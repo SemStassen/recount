@@ -2,7 +2,6 @@ import { describe, expect, it } from "@effect/vitest";
 import { Database, filesTable } from "@recount/db";
 import {
   UpdateWorkspaceCommand,
-  WorkspaceOperations,
   WorkspacePatch,
 } from "@recount/domain/workspace";
 import { Effect, Exit } from "effect";
@@ -14,7 +13,11 @@ import {
   FileOperations,
 } from "../../src/capabilities/file/index.ts";
 import { FileStorage } from "../../src/file-storage/file-storage.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asMember,
+  dispatchAs,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 const fileStorage = FileStorage.of({
   createSignedUploadUrl: ({ key }) =>
@@ -80,17 +83,11 @@ describe("creating a File", () => {
         asMember(member)
       );
 
-      const exit = yield* WorkspaceOperations.pipe(
-        Effect.flatMap((workspaceOperations) =>
-          workspaceOperations.update(
-            UpdateWorkspaceCommand.make({
-              input: { patch: WorkspacePatch.make({ logoFileId: file.id }) },
-            })
-          )
-        ),
-        asMember(otherMember),
-        Effect.exit
-      );
+      const exit = yield* dispatchAs(otherMember)(
+        UpdateWorkspaceCommand.make({
+          input: { patch: WorkspacePatch.make({ logoFileId: file.id }) },
+        })
+      ).pipe(Effect.exit);
 
       expect(Exit.hasDies(exit)).toBe(true);
     }).pipe(

@@ -72,6 +72,7 @@ export const lintConfig = {
     "promise/prefer-await-to-callbacks": "off",
     "recount/boolean-naming": "error",
     "recount/capability-roles": "error",
+    "recount/command-tag-matches-binding": "error",
     "recount/component-props-interface": "error",
     "recount/operation-takes-command": "error",
     "recount/identifier-case": "error",
@@ -197,6 +198,7 @@ export const lintConfig = {
         "eslint/no-console": "off",
         "recount/effect-requires-concurrency": "off",
         "recount/no-dynamic-import": "off",
+        // Each test owns the coordination state that it builds.
       },
     },
     {

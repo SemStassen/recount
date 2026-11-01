@@ -12,17 +12,17 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
     const database = yield* Database;
     const actor = yield* WorkspaceActor;
 
-    const getById = SqlSchema.findOne({
-      Request: WorkspaceMemberId,
+    const getActingMember = SqlSchema.findOne({
+      Request: Schema.Void,
       Result: WorkspaceMember,
-      execute: (id) =>
+      execute: () =>
         database.drizzle
           .select()
           .from(workspaceMembersTable)
           .where(
             and(
               eq(workspaceMembersTable.workspaceId, actor.workspaceId),
-              eq(workspaceMembersTable.id, id)
+              eq(workspaceMembersTable.id, actor.workspaceMemberId)
             )
           )
           .limit(1)
@@ -52,9 +52,8 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
     });
 
     return WorkspaceMemberRepository.of({
-      getById: Effect.fn("WorkspaceMemberRepository.getById")(function* (id) {
-        return yield* getById(id).pipe(Effect.orDie);
-      }),
+      // The Workspace middleware verified the acting membership, so a missing row is a defect.
+      getActingMember: getActingMember().pipe(Effect.orDie),
       update: Effect.fn("WorkspaceMemberRepository.update")(function* (member) {
         return yield* update(member).pipe(Effect.orDie);
       }),

@@ -1,6 +1,8 @@
 /* oxlint-disable oxc/no-barrel-file */
 
+export { SyncCommand } from "./sync-command.ts";
+
 export {
-  WorkspaceCommand,
-  WorkspaceCommandError,
-} from "./workspace-command.ts";
+  SyncCommandOperations,
+  type SyncCommandRejection,
+} from "./sync-command-operations.ts";

@@ -1,56 +1,33 @@
-import { ActivityOperations } from "@recount/domain/activity";
-import { BillingOperations } from "@recount/domain/billing";
-import { ClientOperations } from "@recount/domain/client";
-import { ProjectOperations } from "@recount/domain/project";
-import { WorkspaceCommand } from "@recount/domain/sync";
-import type { WorkspaceCommandError } from "@recount/domain/sync";
-import { TimeTrackingOperations } from "@recount/domain/time-tracking";
-import { WorkspaceOperations } from "@recount/domain/workspace";
-import { WorkspaceMemberOperations } from "@recount/domain/workspace-member";
-import { Transaction } from "@recount/kernel";
-import type { AuthorizationError, CommandRejection } from "@recount/kernel";
-import { Context, Effect, Layer, Option } from "effect";
+import { commandLogTable, Database } from "@recount/db";
+import { SyncCommand, SyncCommandOperations } from "@recount/domain/sync";
+import type { SyncCommandRejection } from "@recount/domain/sync";
+import { Transaction, WorkspaceActor } from "@recount/kernel";
+import { sql } from "drizzle-orm";
+import { Context, Effect, Layer, Option, Schema } from "effect";
+import { SqlSchema } from "effect/sql";
 
-import { CommandLogRepository } from "./command-log-repository.ts";
-import { CommandOrderLock } from "./command-order-lock.ts";
-
-interface CommandReceipt {
-  readonly seq: number;
-  readonly isDuplicate: boolean;
-}
-
-/**
- * One handler for each Workspace Command. A handler may fail only with the rejections its Command
- * declares, so a Command that under-declares does not compile.
- */
-type CommandHandlers = {
-  readonly [Tag in WorkspaceCommand["_tag"]]: (
-    command: Extract<WorkspaceCommand, { readonly _tag: Tag }>
-  ) => Effect.Effect<
-    unknown,
-    CommandRejection<(typeof WorkspaceCommand.cases)[Tag]> | AuthorizationError
-  >;
-};
+// `Duplicate` means an earlier push already applied the Command.
+type CommandReceipt = "Applied" | "Duplicate";
 
 interface CommandDispatcherShape {
   /**
    * Applies a Command and appends it to the Command Log in one transaction. A Command that is
    * already in the log does not run again.
    */
-  readonly dispatch: (
-    command: WorkspaceCommand
-  ) => Effect.Effect<CommandReceipt, WorkspaceCommandError>;
+  readonly dispatch: <Command extends SyncCommand>(
+    command: Command
+  ) => Effect.Effect<CommandReceipt, SyncCommandRejection<Command>>;
   /**
-   * Runs work that dispatches several Commands in one transaction, all or nothing. It holds the
-   * Workspace's Command order before the work takes any row lock, so it cannot deadlock with a
-   * push that holds the order and waits for one of those rows.
+   * Runs work that dispatches several Commands in one transaction, all or nothing. It takes the
+   * Workspace's write order before the work takes any row lock, so it cannot deadlock with a
+   * push that holds the write order and waits for one of those rows.
    */
   readonly runInCommandOrder: <A, E, R>(
     work: Effect.Effect<A, E, R>
   ) => Effect.Effect<A, E, R>;
 }
 
-/** The one place that maps each Workspace Command to the Operation that owns it. */
+/** The only writer of Workspace data: it orders, logs and applies each Sync Command. */
 export class CommandDispatcher extends Context.Service<
   CommandDispatcher,
   CommandDispatcherShape
@@ -59,71 +36,58 @@ export class CommandDispatcher extends Context.Service<
     CommandDispatcher,
     Effect.gen(function* () {
       const transaction = yield* Transaction;
-      const commandLogRepository = yield* CommandLogRepository;
-      const commandOrderLock = yield* CommandOrderLock;
-      const activityOperations = yield* ActivityOperations;
-      const billingOperations = yield* BillingOperations;
-      const clientOperations = yield* ClientOperations;
-      const projectOperations = yield* ProjectOperations;
-      const timeTrackingOperations = yield* TimeTrackingOperations;
-      const workspaceOperations = yield* WorkspaceOperations;
-      const workspaceMemberOperations = yield* WorkspaceMemberOperations;
+      const database = yield* Database;
+      const workspaceActor = yield* WorkspaceActor;
+      const syncCommandOperations = yield* SyncCommandOperations;
 
-      const handlers: CommandHandlers = {
-        "activity/CreateActivity": activityOperations.create,
-        "activity/UpdateActivity": activityOperations.update,
-        "activity/ArchiveActivity": activityOperations.archive,
-        "activity/UnarchiveActivity": activityOperations.unarchive,
-        "activity/DeleteActivity": activityOperations.delete,
-        "billing/SetHourlyRate": billingOperations.setHourlyRate,
-        "billing/UpdateBillingSettings": billingOperations.updateSettings,
-        "client/CreateClient": clientOperations.create,
-        "client/UpdateClient": clientOperations.update,
-        "client/ArchiveClient": clientOperations.archive,
-        "client/UnarchiveClient": clientOperations.unarchive,
-        "client/DeleteClient": clientOperations.delete,
-        "project/CreateProject": projectOperations.create,
-        "project/UpdateProject": projectOperations.update,
-        "project/ArchiveProject": projectOperations.archive,
-        "project/UnarchiveProject": projectOperations.unarchive,
-        "project/DeleteProject": projectOperations.delete,
-        "time-tracking/StartTimer": timeTrackingOperations.startTimer,
-        "time-tracking/StopTimer": timeTrackingOperations.stopTimer,
-        "time-tracking/CreateCompletedTimeEntry":
-          timeTrackingOperations.createCompletedTimeEntry,
-        "time-tracking/UpdateCompletedTimeEntry":
-          timeTrackingOperations.updateCompletedTimeEntry,
-        "time-tracking/DeleteTimeEntry": timeTrackingOperations.deleteTimeEntry,
-        "workspace/UpdateWorkspace": workspaceOperations.update,
-        "workspace-member/UpdateSelfWorkspaceMember":
-          workspaceMemberOperations.updateSelf,
-      };
+      // Holds the write order of the Workspace until the transaction ends, so its Commands commit
+      // one at a time and `seq` increases in commit order.
+      const acquireCommandOrder = database.drizzle
+        .execute(
+          sql`select pg_advisory_xact_lock(hashtextextended(${`command-log:${workspaceActor.workspaceId}`}, 0))`
+        )
+        .pipe(Effect.asVoid, Effect.orDie);
 
-      const execute = (
-        command: WorkspaceCommand
-      ): Effect.Effect<unknown, WorkspaceCommandError> =>
-        WorkspaceCommand.match(command, handlers);
+      // No row when the Command id is already in the log of the Workspace.
+      const insertLogEntry = SqlSchema.findOneOption({
+        Request: SyncCommand,
+        Result: Schema.Struct({ seq: Schema.Int }),
+        execute: (command) =>
+          database.drizzle
+            .insert(commandLogTable)
+            .values({
+              workspaceId: workspaceActor.workspaceId,
+              workspaceMemberId: workspaceActor.workspaceMemberId,
+              commandId: command.commandId,
+              tag: command._tag,
+              input: command.input,
+            })
+            .onConflictDoNothing({
+              target: [commandLogTable.workspaceId, commandLogTable.commandId],
+            })
+            .returning({ seq: commandLogTable.seq })
+            .execute(),
+      });
 
       return CommandDispatcher.of({
         runInCommandOrder: (work) =>
-          transaction.run(commandOrderLock.acquire.pipe(Effect.andThen(work))),
+          transaction.run(acquireCommandOrder.pipe(Effect.andThen(work))),
         dispatch: Effect.fn("CommandDispatcher.dispatch")(function* (command) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              yield* commandOrderLock.acquire;
+              yield* acquireCommandOrder;
 
-              const seq = yield* commandLogRepository.insert(command);
+              const logEntry = yield* insertLogEntry(command).pipe(
+                Effect.orDie
+              );
 
-              if (Option.isNone(seq)) {
-                return {
-                  seq: yield* commandLogRepository.getSeq(command.commandId),
-                  isDuplicate: true,
-                };
+              if (Option.isNone(logEntry)) {
+                return "Duplicate";
               }
 
-              yield* execute(command);
+              yield* syncCommandOperations.apply(command);
 
-              return { seq: seq.value, isDuplicate: false };
+              return "Applied";
             })
           );
         }),

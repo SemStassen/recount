@@ -49,3 +49,7 @@ export const Weekday = Schema.Literals([
 ]);
 
 export type Weekday = typeof Weekday.Type;
+
+export const ClockFormat = Schema.Literals(["12h", "24h"]);
+
+export type ClockFormat = typeof ClockFormat.Type;
