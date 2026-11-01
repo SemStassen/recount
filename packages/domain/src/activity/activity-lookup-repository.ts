@@ -18,4 +18,4 @@ interface ActivityLookupRepositoryShape {
 export class ActivityLookupRepository extends Context.Service<
   ActivityLookupRepository,
   ActivityLookupRepositoryShape
->()("@recount/domain/ActivityLookupRepository") {}
+>()("@recount/domain/activity/ActivityLookupRepository") {}

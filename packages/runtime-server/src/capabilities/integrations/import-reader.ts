@@ -27,7 +27,7 @@ interface ImportReaderShape {
 export class ImportReader extends Context.Service<
   ImportReader,
   ImportReaderShape
->()("@recount/runtime-server/ImportReader") {
+>()("@recount/runtime-server/integrations/ImportReader") {
   static readonly layer = Layer.effect(
     ImportReader,
     Effect.gen(function* () {

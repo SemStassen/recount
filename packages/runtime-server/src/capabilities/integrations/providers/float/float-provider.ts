@@ -8,7 +8,7 @@ import { FloatApiClient } from "./float-api-client.ts";
 export class FloatProvider extends Context.Service<
   FloatProvider,
   ProviderShape
->()("@recount/runtime-server/FloatProvider") {
+>()("@recount/runtime-server/integrations/FloatProvider") {
   static readonly layer = Layer.effect(
     FloatProvider,
     Effect.gen(function* () {

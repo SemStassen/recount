@@ -18,7 +18,7 @@ interface ClientQueriesShape {
 export class ClientQueries extends Context.Service<
   ClientQueries,
   ClientQueriesShape
->()("@recount/runtime-server/ClientQueries") {
+>()("@recount/runtime-server/client/ClientQueries") {
   static readonly layer = Layer.effect(
     ClientQueries,
     Effect.gen(function* () {

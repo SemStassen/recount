@@ -10,6 +10,7 @@ import { effectRequiresConcurrencyRule } from "./rules/effect-requires-concurren
 import { identifierCaseRule } from "./rules/identifier-case.ts";
 import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
+import { noAwaitInArgumentsRule } from "./rules/no-await-in-arguments.ts";
 import { noBoundSchemaCodecRule } from "./rules/no-bound-schema-codec.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
 import { noDoWhileRule } from "./rules/no-do-while.ts";
@@ -46,6 +47,7 @@ export default eslintCompatPlugin({
     "no-bound-schema-codec": noBoundSchemaCodecRule,
     "no-direct-env": noDirectEnvRule,
     "effect-fn-wrapper-pipeable": effectFnWrapperPipeableRule,
+    "no-await-in-arguments": noAwaitInArgumentsRule,
     "no-do-while": noDoWhileRule,
     "prefer-run-main": preferRunMainRule,
     "no-dynamic-import": noDynamicImportRule,

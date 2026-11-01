@@ -28,7 +28,7 @@ interface ProjectQueriesShape {
 export class ProjectQueries extends Context.Service<
   ProjectQueries,
   ProjectQueriesShape
->()("@recount/runtime-server/ProjectQueries") {
+>()("@recount/runtime-server/project/ProjectQueries") {
   static readonly layer = Layer.effect(
     ProjectQueries,
     Effect.gen(function* () {

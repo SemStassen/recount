@@ -13,7 +13,7 @@ interface SupportOperationsShape {
 export class SupportOperations extends Context.Service<
   SupportOperations,
   SupportOperationsShape
->()("@recount/runtime-server/SupportOperations") {
+>()("@recount/runtime-server/support/SupportOperations") {
   static readonly layer = Layer.effect(
     SupportOperations,
     Effect.gen(function* () {

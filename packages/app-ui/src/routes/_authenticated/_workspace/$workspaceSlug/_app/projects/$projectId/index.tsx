@@ -91,29 +91,27 @@ function RouteComponent() {
   const pushCommand = usePushCommand();
 
   const handleArchiveProject = async () => {
-    exitToast(
-      await pushCommand(
-        ArchiveProjectCommand.make({ input: { id: project.id } })
-      ),
-      {
-        success: "Project archived",
-        failure: "Couldn't archive project",
-        errorMessages: projectFailureMessages,
-      }
+    const exit = await pushCommand(
+      ArchiveProjectCommand.make({ input: { id: project.id } })
     );
+
+    exitToast(exit, {
+      success: "Project archived",
+      failure: "Couldn't archive project",
+      errorMessages: projectFailureMessages,
+    });
   };
 
   const handleUnarchiveProject = async () => {
-    exitToast(
-      await pushCommand(
-        UnarchiveProjectCommand.make({ input: { id: project.id } })
-      ),
-      {
-        success: "Project unarchived",
-        failure: "Couldn't unarchive project",
-        errorMessages: projectFailureMessages,
-      }
+    const exit = await pushCommand(
+      UnarchiveProjectCommand.make({ input: { id: project.id } })
     );
+
+    exitToast(exit, {
+      success: "Project unarchived",
+      failure: "Couldn't unarchive project",
+      errorMessages: projectFailureMessages,
+    });
   };
 
   const defaultValues: typeof UpdateProjectForm.Encoded = {

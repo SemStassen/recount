@@ -417,9 +417,12 @@ const invoke = async (
     throw new Error(`No handler registered for '${channel}'`);
   }
 
-  return structuredClone(
-    await handler({ sender: { id: senderId } }, ...structuredClone(args))
+  const result = await handler(
+    { sender: { id: senderId } },
+    ...structuredClone(args)
   );
+
+  return structuredClone(result);
 };
 
 export const ipcRenderer = {

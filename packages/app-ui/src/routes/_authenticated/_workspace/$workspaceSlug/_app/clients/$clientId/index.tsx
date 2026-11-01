@@ -84,29 +84,27 @@ function RouteComponent() {
   const pushCommand = usePushCommand();
 
   const handleArchiveClient = async () => {
-    exitToast(
-      await pushCommand(
-        ArchiveClientCommand.make({ input: { id: client.id } })
-      ),
-      {
-        success: "Client archived",
-        failure: "Couldn't archive client",
-        errorMessages: clientFailureMessages,
-      }
+    const exit = await pushCommand(
+      ArchiveClientCommand.make({ input: { id: client.id } })
     );
+
+    exitToast(exit, {
+      success: "Client archived",
+      failure: "Couldn't archive client",
+      errorMessages: clientFailureMessages,
+    });
   };
 
   const handleUnarchiveClient = async () => {
-    exitToast(
-      await pushCommand(
-        UnarchiveClientCommand.make({ input: { id: client.id } })
-      ),
-      {
-        success: "Client unarchived",
-        failure: "Couldn't unarchive client",
-        errorMessages: clientFailureMessages,
-      }
+    const exit = await pushCommand(
+      UnarchiveClientCommand.make({ input: { id: client.id } })
     );
+
+    exitToast(exit, {
+      success: "Client unarchived",
+      failure: "Couldn't unarchive client",
+      errorMessages: clientFailureMessages,
+    });
   };
 
   const defaultValues: typeof UpdateClientForm.Encoded = {

@@ -31,7 +31,7 @@ interface ClientOperationsShape {
 export class ClientOperations extends Context.Service<
   ClientOperations,
   ClientOperationsShape
->()("@recount/domain/ClientOperations") {
+>()("@recount/domain/client/ClientOperations") {
   static readonly layer = Layer.effect(
     ClientOperations,
     Effect.gen(function* () {

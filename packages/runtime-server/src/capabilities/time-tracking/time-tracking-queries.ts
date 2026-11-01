@@ -44,7 +44,7 @@ interface TimeTrackingQueriesShape {
 export class TimeTrackingQueries extends Context.Service<
   TimeTrackingQueries,
   TimeTrackingQueriesShape
->()("@recount/runtime-server/TimeTrackingQueries") {
+>()("@recount/runtime-server/time-tracking/TimeTrackingQueries") {
   static readonly layer = Layer.effect(
     TimeTrackingQueries,
     Effect.gen(function* () {
