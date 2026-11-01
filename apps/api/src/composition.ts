@@ -1,7 +1,6 @@
 import type { DatabaseOptions } from "@recount/db";
 import { Database, transactionPgLayer, PgPool } from "@recount/db";
-import { AppRpcs } from "@recount/protocol/rpc/v1";
-import type { DesktopVersion } from "@recount/protocol/rpc/v1";
+import { AppRpcs, DesktopVersion } from "@recount/protocol/rpc/v1";
 import {
   BetterAuth,
   WorkspaceActorResolver,
@@ -46,7 +45,7 @@ import { workspaceRpcHandlersLayer } from "./rpc/workspace.ts";
  * The oldest desktop build the server serves. Raise it after a release that older builds cannot
  * follow, or to retire a faulty build. A server deploy applies it; no desktop release is needed.
  */
-const minimumDesktopVersion: DesktopVersion = "0.1.0";
+const minimumDesktopVersion = DesktopVersion.make("0.1.0");
 
 const rpcImplementationsLayer = Layer.mergeAll(
   activityRpcHandlersLayer,

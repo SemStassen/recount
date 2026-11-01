@@ -10,7 +10,7 @@ Each operation takes one Command ([ADR-0008](0008-authoritative-capability-opera
 - Use `.make` for trusted canonical values. A failure is a defect.
 - Use `.makeEffect` one time to materialize a Command and apply its defaults. To decode a materialized Command, each field is necessary. Decoding does not sample the defaults again.
 
-A client materializes a Workspace Command with `.make` or `.makeEffect` and pushes it. The server decodes it with the domain schema, which validates every domain field, and calls the operation ([ADR-0012](0012-one-write-path-through-the-command-log.md)). Server-only RPC handlers do these steps:
+A client materializes a Sync Command with `.make` or `.makeEffect` and pushes it. The server decodes it with the domain schema, which validates every domain field, and calls the operation ([ADR-0012](0012-one-write-path-through-the-command-log.md)). Server-only RPC handlers do these steps:
 
 1. Decode the payload.
 2. Validate each domain field that is stronger than its wire schema.
@@ -19,6 +19,6 @@ A client materializes a Workspace Command with `.make` or `.makeEffect` and push
 
 Commands do not carry caller-supplied identity, role or Workspace scope.
 
-The client makes the generated values of a Workspace Command: IDs, `commandId` and times. Thus the Command is complete before it leaves the client.
+The client makes the generated values of a Sync Command: IDs, `commandId` and times. Thus the Command is complete before it leaves the client.
 
 Brands do not exist at runtime. Before you use a derived string as entity input, pass it through the constructor of the branded schema.

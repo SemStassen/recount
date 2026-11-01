@@ -47,6 +47,7 @@
     },
     "apps/desktop": {
       "name": "@recount/desktop",
+      "version": "0.1.0",
       "dependencies": {
         "@effect/platform-node": "catalog:effect",
         "@recount/app-ui": "workspace:*",
@@ -258,8 +259,6 @@
         "effect": "catalog:effect",
       },
       "devDependencies": {
-        "@effect/platform-bun": "catalog:effect",
-        "@effect/vitest": "catalog:effect",
         "@recount/config": "workspace:*",
       },
     },

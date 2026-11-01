@@ -1,8 +1,7 @@
 import { Transaction } from "@recount/kernel";
-import type { ClientId } from "@recount/kernel";
+import type { ClientId, CommandRejection } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import type { ClientNotFoundError } from "#client";
 import { ClientLookupRepository } from "#client";
 
 import type {
@@ -12,10 +11,6 @@ import type {
   UnarchiveProjectCommand,
   UpdateProjectCommand,
 } from "./commands.ts";
-import type {
-  ProjectInUseError,
-  ProjectNotFoundError,
-} from "./project-errors.ts";
 import { ClientNotAssignableError } from "./project-errors.ts";
 import { ProjectRepository } from "./project-repository.ts";
 import {
@@ -28,22 +23,19 @@ import {
 interface ProjectOperationsShape {
   readonly create: (
     command: CreateProjectCommand
-  ) => Effect.Effect<Project, ClientNotFoundError | ClientNotAssignableError>;
+  ) => Effect.Effect<Project, CommandRejection<typeof CreateProjectCommand>>;
   readonly update: (
     command: UpdateProjectCommand
-  ) => Effect.Effect<
-    Project,
-    ClientNotFoundError | ClientNotAssignableError | ProjectNotFoundError
-  >;
+  ) => Effect.Effect<Project, CommandRejection<typeof UpdateProjectCommand>>;
   readonly archive: (
     command: ArchiveProjectCommand
-  ) => Effect.Effect<Project, ProjectNotFoundError>;
+  ) => Effect.Effect<Project, CommandRejection<typeof ArchiveProjectCommand>>;
   readonly unarchive: (
     command: UnarchiveProjectCommand
-  ) => Effect.Effect<Project, ProjectNotFoundError>;
+  ) => Effect.Effect<Project, CommandRejection<typeof UnarchiveProjectCommand>>;
   readonly delete: (
     command: DeleteProjectCommand
-  ) => Effect.Effect<void, ProjectInUseError | ProjectNotFoundError>;
+  ) => Effect.Effect<void, CommandRejection<typeof DeleteProjectCommand>>;
 }
 
 /** Authoritative Project writes, independent of how their inputs were requested. */
