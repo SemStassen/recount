@@ -8,6 +8,7 @@ import { Effect, FileSystem, Path, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 import { Arch, build, Platform } from "electron-builder";
 
+import desktopPackage from "../package.json" with { type: "json" };
 import { buildStamp, upstreamRevision } from "./screenpipe/config.ts";
 
 const program = Effect.gen(function* () {
@@ -83,7 +84,8 @@ const program = Effect.gen(function* () {
     JSON.stringify({
       name: "recount-desktop",
       productName: "Recount",
-      version: "0.0.0",
+      // The renderer sends this version to the API, so the installed app reports the same one.
+      version: desktopPackage.version,
       type: "module",
       main: "dist/electron/index.js",
     })

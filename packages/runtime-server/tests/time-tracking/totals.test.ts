@@ -1,7 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
-import { TimeTrackingOperations } from "@recount/domain/time-tracking";
+import { StartTimerCommand } from "@recount/domain/time-tracking";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
 import { DateTime, Duration, Effect } from "effect";
+
+import { CommandDispatcher } from "#sync";
 
 import { seedProject } from "../../seed/project.ts";
 import { seedCompletedTimeEntry } from "../../seed/time-entry.ts";
@@ -60,15 +62,19 @@ describe("time-tracking totals", () => {
         });
 
         const totals = yield* Effect.gen(function* () {
-          const timeTrackingOperations = yield* TimeTrackingOperations;
+          const commandDispatcher = yield* CommandDispatcher;
           const timeTrackingQueries = yield* TimeTrackingQueries;
 
-          yield* timeTrackingOperations.startTimer({
-            id: TimeEntryId.make(generateUuid()),
-            projectId: project.id,
-            activityId: null,
-            startedAt: at("2026-10-14T08:00:00Z"),
-          });
+          yield* commandDispatcher.dispatch(
+            StartTimerCommand.make({
+              input: {
+                id: TimeEntryId.make(generateUuid()),
+                projectId: project.id,
+                activityId: null,
+                startedAt: at("2026-10-14T08:00:00Z"),
+              },
+            })
+          );
 
           return yield* timeTrackingQueries.listTimeEntryTotals({
             start: at("2026-10-12T00:00:00Z"),

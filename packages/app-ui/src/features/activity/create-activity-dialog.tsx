@@ -1,4 +1,4 @@
-import { Activity } from "@recount/domain/activity";
+import { Activity, CreateActivityCommand } from "@recount/domain/activity";
 import { Button } from "@recount/ui/button";
 import {
   Dialog,
@@ -16,11 +16,10 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
-import { createActivityMutation } from "#atoms/activities.ts";
 import { useAppForm } from "#components/app-form.tsx";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
+import { usePushCommand } from "#sync/use-push-command.ts";
 
 const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
@@ -37,9 +36,7 @@ export function CreateActivityDialog() {
 
   const toastManager = useToastManager();
 
-  const createActivity = useWorkspaceAtomSet(createActivityMutation, {
-    mode: "promiseExit",
-  });
+  const pushCommand = usePushCommand();
 
   const defaultValues: typeof CreateActivityForm.Encoded = {
     name: "",
@@ -57,15 +54,16 @@ export function CreateActivityDialog() {
         Schema.decodeEffect(CreateActivityForm)(value)
       );
 
-      const exit = await createActivity(input);
+      const command = CreateActivityCommand.make({ input });
+      const exit = await pushCommand(command);
 
       Exit.match(exit, {
-        onSuccess: (activity) => {
+        onSuccess: () => {
           createActivityDialogHandle.close();
           void navigate({
             to: "/$workspaceSlug/activities/$activityId",
             params: {
-              activityId: activity.id,
+              activityId: command.input.id,
             },
           });
         },

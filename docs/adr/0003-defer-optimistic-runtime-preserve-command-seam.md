@@ -1,5 +1,5 @@
 ---
-status: accepted
+status: superseded by 0012
 ---
 
 # Defer the optimistic runtime; preserve the command seam

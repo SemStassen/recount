@@ -1,25 +1,23 @@
 import { useAtomValue } from "@effect/atom-react";
+import {
+  StartTimerCommand,
+  StopTimerCommand,
+} from "@recount/domain/time-tracking";
 import type { Timer } from "@recount/domain/time-tracking";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { useToastManager } from "@recount/ui/toast";
 import { $fontFamily, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime, Duration, Exit, Option } from "effect";
+import { Duration, Exit, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { nowEpochSecondsAtom } from "#atoms/clock.ts";
-import {
-  getActiveTimerQuery,
-  startTimerMutation,
-  stopTimerMutation,
-} from "#atoms/time-tracking.ts";
-import {
-  useWorkspaceAtomValue,
-  useWorkspaceAtomSet,
-} from "#hooks/workspace-atoms.ts";
+import { getActiveTimerQuery } from "#atoms/time-tracking.ts";
+import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { track } from "#runtime/runtime.ts";
+import { usePushCommand } from "#sync/use-push-command.ts";
 
 const formatDuration = (seconds: number) => {
   const parts = Duration.parts(Duration.seconds(seconds));
@@ -60,30 +58,26 @@ export function TimerControls() {
     AsyncResult.value
   );
 
-  const startTimer = useWorkspaceAtomSet(startTimerMutation, {
-    mode: "promiseExit",
-  });
-
-  const stopTimer = useWorkspaceAtomSet(stopTimerMutation, {
-    mode: "promiseExit",
-  });
+  const pushCommand = usePushCommand();
 
   const handleClick = async (activeTimer: Timer | null) => {
     if (activeTimer) {
-      const exit = await stopTimer({
-        id: activeTimer.id,
-        stoppedAt: DateTime.nowUnsafe(),
-      });
+      const exit = await pushCommand(
+        StopTimerCommand.make({
+          input: { id: activeTimer.id },
+        })
+      );
 
       if (Exit.isFailure(exit)) {
         toastManager.add({
           type: "error",
           title: "Couldn't stop timer",
           description: failureMessage(exit.cause, {
-            "rpc/v1/TimeEntryNotFoundError": "This timer no longer exists.",
-            "rpc/v1/TimerExpectedError": "This timer was already stopped.",
-            "rpc/v1/NoActiveTimerError": "There's no running timer to stop.",
-            "rpc/v1/InvalidTimeEntryIntervalError":
+            "time-tracking/TimeEntryNotFoundError":
+              "This timer no longer exists.",
+            "time-tracking/TimerExpectedError":
+              "This timer was already stopped.",
+            "time-tracking/InvalidTimeEntryIntervalError":
               "The timer must run for a moment before it stops.",
           }),
         });
@@ -92,7 +86,7 @@ export function TimerControls() {
       return;
     }
 
-    const exit = await startTimer({ startedAt: DateTime.nowUnsafe() });
+    const exit = await pushCommand(StartTimerCommand.make({ input: {} }));
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -103,14 +97,15 @@ export function TimerControls() {
           type: "error",
           title: "Couldn't start timer",
           description: failureMessage(cause, {
-            "rpc/v1/TimerAlreadyRunningError": "A timer is already running.",
-            "rpc/v1/ProjectNotFoundError":
+            "time-tracking/TimerAlreadyRunningError":
+              "A timer is already running.",
+            "project/ProjectNotFoundError":
               "The selected project no longer exists.",
-            "rpc/v1/ActivityNotFoundError":
+            "activity/ActivityNotFoundError":
               "The selected activity no longer exists.",
-            "rpc/v1/ActivityNotAssignableError":
+            "time-tracking/ActivityNotAssignableError":
               "Archived activities can't be assigned to time entries.",
-            "rpc/v1/ProjectNotAssignableError":
+            "time-tracking/ProjectNotAssignableError":
               "Archived projects can't be assigned to time entries.",
           }),
         });

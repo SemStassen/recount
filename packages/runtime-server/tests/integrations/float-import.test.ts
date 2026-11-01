@@ -1,8 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ClientOperations } from "@recount/domain/client";
+import { commandLogTable, Database } from "@recount/db";
+import { ArchiveClientCommand } from "@recount/domain/client";
 import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Cause, DateTime, Effect, Exit, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
+
+import { CommandDispatcher } from "#sync";
 
 import { seedClient } from "../../seed/client.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
@@ -332,6 +335,18 @@ describe("Float project import", () => {
         imported: 2,
       });
 
+      const database = yield* Database;
+
+      expect(
+        (yield* database.drizzle.select().from(commandLogTable).execute())
+          .map((row) => row.tag)
+          .toSorted()
+      ).toStrictEqual([
+        "client/CreateClient",
+        "project/CreateProject",
+        "project/CreateProject",
+      ]);
+
       const clients = yield* clientQueries.list;
 
       const acme = clients.find((client) => client.name === "Acme");
@@ -426,7 +441,7 @@ describe("Float project import", () => {
           asMember(ownerMember)
         );
 
-        const clientOperations = yield* ClientOperations.pipe(
+        const commandDispatcher = yield* CommandDispatcher.pipe(
           asMember(ownerMember)
         );
 
@@ -463,10 +478,14 @@ describe("Float project import", () => {
           (yield* projectQueries.list).map((project) => project.clientId)
         ).toStrictEqual([acmeGroup.id, acmeGroup.id]);
 
-        yield* clientOperations.archive({
-          id: acmeGroup.id,
-          archivedAt: yield* DateTime.now,
-        });
+        yield* commandDispatcher.dispatch(
+          ArchiveClientCommand.make({
+            input: {
+              id: acmeGroup.id,
+              archivedAt: yield* DateTime.now,
+            },
+          })
+        );
 
         expect(
           (yield* integrationQueries.previewImport(

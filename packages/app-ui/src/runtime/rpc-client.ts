@@ -1,21 +1,59 @@
-import { AppRpcs } from "@recount/protocol/rpc/v1";
-import { Layer } from "effect";
-import { FetchHttpClient } from "effect/http";
-import { AtomRpc } from "effect/reactivity";
+import {
+  AppRpcs,
+  desktopVersionHeader,
+  outdatedDesktopStatus,
+} from "@recount/protocol/rpc/v1";
+import { Effect, identity, Layer } from "effect";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import { AtomRegistry, AtomRpc } from "effect/reactivity";
 import { RpcClient, RpcSerialization } from "effect/rpc";
 
 import { env } from "#env.ts";
 
-const protocolHttpLayer = RpcClient.layerProtocolHttp({
-  url: `${env.VITE_BACKEND_URL}/rpc`,
-}).pipe(
+import { appAtomRuntime } from "./atom-runtime.ts";
+import { isDesktopOutdatedAtom } from "./desktop-version.ts";
+
+// The protocol takes its HTTP client from the context, so the desktop version and the refusal
+// apply to every RPC request. A refusal marks the whole app outdated.
+const httpClientLayer = Layer.effect(
+  HttpClient.HttpClient,
+  Effect.gen(function* () {
+    const httpClient = yield* HttpClient.HttpClient;
+    const atomRegistry = yield* AtomRegistry.AtomRegistry;
+
+    return httpClient.pipe(
+      HttpClient.mapRequest(
+        env.VITE_DESKTOP_VERSION === undefined
+          ? identity
+          : HttpClientRequest.setHeader(
+              desktopVersionHeader,
+              env.VITE_DESKTOP_VERSION
+            )
+      ),
+      HttpClient.tap((response) =>
+        Effect.sync(() => {
+          if (response.status === outdatedDesktopStatus) {
+            atomRegistry.set(isDesktopOutdatedAtom, true);
+          }
+        })
+      ),
+      HttpClient.filterStatus((status) => status !== outdatedDesktopStatus)
+    );
+  })
+).pipe(
   Layer.provide(
     FetchHttpClient.layer.pipe(
       Layer.provideMerge(
         Layer.succeed(FetchHttpClient.RequestInit, { credentials: "include" })
       )
     )
-  ),
+  )
+);
+
+const protocolHttpLayer = RpcClient.layerProtocolHttp({
+  url: `${env.VITE_BACKEND_URL}/rpc`,
+}).pipe(
+  Layer.provide(httpClientLayer),
   Layer.provide(RpcSerialization.layerNdjson)
 );
 
@@ -23,7 +61,11 @@ export class AppRpcClient extends AtomRpc.Service<AppRpcClient>()(
   "@recount/AppRpcClient",
   {
     group: AppRpcs,
-    protocol: protocolHttpLayer,
+    protocol: (get) =>
+      protocolHttpLayer.pipe(
+        Layer.provide(Layer.succeed(AtomRegistry.AtomRegistry, get.registry))
+      ),
+    runtime: appAtomRuntime,
   }
 ) {
   static readonly layer = Layer.effect(

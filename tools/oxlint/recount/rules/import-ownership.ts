@@ -125,6 +125,30 @@ function importsServerImplementation(
   );
 }
 
+// The Sync Command union sits above the capabilities that it combines.
+function importsSyncCommandUnion(
+  source: Owner,
+  target: Owner | undefined
+): boolean {
+  return (
+    source.name === "domain" &&
+    target?.name === "domain" &&
+    capability(target) === "sync" &&
+    capability(source) !== "sync"
+  );
+}
+
+function importsDomainOutsideSync(
+  source: Owner,
+  target: Owner | undefined
+): boolean {
+  return (
+    source.name === "protocol" &&
+    target?.name === "domain" &&
+    source.file !== "src/rpc/v1/sync.ts"
+  );
+}
+
 function dependsOnDeployment(
   source: Owner,
   target: Owner | undefined
@@ -181,6 +205,14 @@ export function importOwnershipViolation(
     if (!allowed) {
       return "Domain modules depend only on domain, kernel, and Effect.";
     }
+  }
+
+  if (importsSyncCommandUnion(source, target)) {
+    return "Capabilities do not import the Sync Command union.";
+  }
+
+  if (importsDomainOutsideSync(source, target)) {
+    return "Protocol imports domain only for the sync contract. Other contracts declare their own schemas.";
   }
 
   if (importsServerImplementation(source, target, specifier)) {

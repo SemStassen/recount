@@ -31,7 +31,7 @@ Add tests when asked, or when substantial domain logic, security, data integrity
 The [task map](docs/README.md) points to the code, guide and tests for each kind of change. [CONTEXT.md](CONTEXT.md) defines domain terms. Before changing ownership, Commands, ports, queries, transport, execution scope or host interfaces, read [architecture](docs/architecture.md) and the ADRs it links.
 
 - **Vendors.** Lock-in is acceptable when it makes the system simpler. Before you build infrastructure, look for a Cloudflare product that the pinned Alchemy version supports. Then look at the other Alchemy providers. Keep vendor SDKs at application and infrastructure edges. Add portability abstractions only for a specific requirement.
-- **Client/server seam.** Capability modules stay runtime-agnostic, so a future client runtime can execute the same workflows with its own adapters. Today the server is the only executor. Prediction, queues, retries and reconciliation wait for the decisions in [ADR-0003](docs/adr/0003-defer-optimistic-runtime-preserve-command-seam.md).
+- **Client/server seam.** Capability modules stay runtime-agnostic, so a future client can run the same Operations against local rows for optimistic results. Today the server is the only executor. Clients write only by pushing Sync Commands ([ADR-0012](docs/adr/0012-one-write-path-through-the-command-log.md)). The local rows, the persistent Command Outbox and optimistic apply are not built yet.
 
 ## Conventions
 
@@ -103,13 +103,14 @@ When review feedback names a pattern, search the full codebase and fix every ins
   - At the end of the operation, if one handling covers the full operation. Examples: domain errors that change at a boundary, or a full run that logs and recovers. In a function, write it as a trailing argument of `Effect.fn` (`Effect.fn("X.op")(function* () {...}, Effect.mapError(...))`), not as `(...) => Effect.gen(...).pipe(...)`. A trailing argument also gets the function's arguments: `(effect, input) => ...`.
   - Test: if the handling at the end also catches failures that already have the correct error, put it on the step. For example, a `mapError` to `ProviderError` at the end wraps a `ProviderError` from a step in a second `ProviderError`.
 - Persisted and wire values describe themselves: store enums as names (`"monday"`), not numbers whose meaning lives in a convention.
+- Call a Schema decoder, encoder or guard where it is used: `Schema.decodeUnknownOption(DesktopVersion)(value)`. Do not bind it to a name such as `decodeVersion`. If the schema is long, name the schema. (lint: `recount/no-bound-schema-codec`)
 - Type from the source of truth (a schema, a library's runtime export, a `Record` over a literal union) and narrow with schemas or guards, not casts.
 - Define each type once. Import or derive it (`typeof X.Type`, the schema's fields) instead of declaring its fields again. The only exception is a contract seam: a protocol schema and the server Command that it maps to are deliberate copies.
 - Make decisions where they are owned: Queries shape views and never write, Operations own transactions, rules and defaults, repositories own storage. A layer that only forwards its input is ceremony.
 - Operations read through their own repositories and other capabilities' lookup ports, and write to another capability through its Operations. Queries read with their own SQL and use no repositories, lookup ports or Operations. See docs/architecture.md. (lint: `recount/capability-roles`)
 - When two paths must agree, such as a preview and the write that it predicts, both call one function that owns the shared rules.
 - A function takes each fact once. If an argument already carries a value, do not also pass that value as a separate argument.
-- Each Operation takes one parameter: its Command. A future client runtime will replay pending Commands through the same Operations (ADR-0003), so the call must not depend on how a caller unpacks the Command. (lint: `recount/operation-takes-command`)
+- Each Operation takes one parameter: its Command. A future client runtime will run pending Commands through the same Operations (ADR-0012), so the call must not depend on how a caller unpacks the Command. (lint: `recount/operation-takes-command`)
 - Prefer plain Effect and library idioms to project helpers that only rename them. Use an existing helper before you write a new one. Before you write code for a common need (sorting, upsert, form submit, redaction), read the library's docs and types for a built-in, and compile it before you recommend it.
 - Keep one feature's pieces close together, and verify user-facing behavior where it happens (a built page in a browser, running code that depends on a library's runtime), including the states the change didn't target (desktop when building mobile, closed when building open).
 - A fix changes only what it fixes. Change the shape of an API as a separate step, with its own reason.

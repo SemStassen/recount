@@ -72,11 +72,13 @@ export const lintConfig = {
     "promise/prefer-await-to-callbacks": "off",
     "recount/boolean-naming": "error",
     "recount/capability-roles": "error",
+    "recount/command-tag-matches-binding": "error",
     "recount/component-props-interface": "error",
     "recount/operation-takes-command": "error",
     "recount/identifier-case": "error",
     "recount/import-ownership": "error",
     "recount/layer-naming": "error",
+    "recount/no-bound-schema-codec": "error",
     "recount/no-direct-env": "error",
     "recount/no-do-while": "error",
     "recount/no-dynamic-import": "error",
@@ -194,6 +196,7 @@ export const lintConfig = {
         "eslint/no-console": "off",
         "recount/effect-requires-concurrency": "off",
         "recount/no-dynamic-import": "off",
+        // Each test owns the coordination state that it builds.
       },
     },
     {

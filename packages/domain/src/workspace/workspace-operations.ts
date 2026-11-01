@@ -2,14 +2,13 @@ import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import type { UpdateWorkspaceCommand } from "./commands.ts";
-import type { WorkspaceNotFoundError } from "./workspace-errors.ts";
 import { WorkspaceRepository } from "./workspace-repository.ts";
 import { Workspace } from "./workspace.ts";
 
 interface WorkspaceOperationsShape {
   readonly update: (
     command: UpdateWorkspaceCommand
-  ) => Effect.Effect<Workspace, WorkspaceNotFoundError>;
+  ) => Effect.Effect<Workspace>;
 }
 
 export class WorkspaceOperations extends Context.Service<
@@ -23,10 +22,12 @@ export class WorkspaceOperations extends Context.Service<
       const transaction = yield* Transaction;
 
       return WorkspaceOperations.of({
-        update: Effect.fn("WorkspaceOperations.update")(function* ({ patch }) {
+        update: Effect.fn("WorkspaceOperations.update")(function* ({
+          input: { patch },
+        }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const workspace = yield* workspaceRepository.getByWorkspaceId;
+              const workspace = yield* workspaceRepository.getActingWorkspace;
 
               return yield* workspaceRepository.update(
                 Workspace.make({ ...workspace, ...patch })

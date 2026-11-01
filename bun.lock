@@ -47,6 +47,7 @@
     },
     "apps/desktop": {
       "name": "@recount/desktop",
+      "version": "0.1.0",
       "dependencies": {
         "@effect/platform-node": "catalog:effect",
         "@recount/app-ui": "workspace:*",
@@ -252,6 +253,7 @@
     "packages/protocol": {
       "name": "@recount/protocol",
       "dependencies": {
+        "@recount/domain": "workspace:*",
         "@recount/kernel": "workspace:*",
         "effect": "catalog:effect",
       },

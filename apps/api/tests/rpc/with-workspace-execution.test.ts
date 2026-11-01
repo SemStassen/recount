@@ -1,15 +1,11 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
-import {
-  Client,
-  ClientOperations,
-  ClientName,
-  CreateClientCommand,
-} from "@recount/domain/client";
+import { ClientName, CreateClientCommand } from "@recount/domain/client";
 import { WorkspaceActor, UserActor } from "@recount/kernel";
 import { ClientQueries } from "@recount/runtime-server/client";
 import { seedUser } from "@recount/runtime-server/seed/user";
 import { seedWorkspace } from "@recount/runtime-server/seed/workspace";
 import { seedWorkspaceMember } from "@recount/runtime-server/seed/workspace-member";
+import { CommandDispatcher } from "@recount/runtime-server/sync";
 import { makeUserActor } from "@recount/runtime-server/tests/fixtures/user-actor";
 import { pgliteRuntimeTestLayer } from "@recount/runtime-server/tests/harness/runtime";
 import { Context, Effect } from "effect";
@@ -22,13 +18,18 @@ class RequestLabel extends Context.Service<RequestLabel, string>()(
 
 const createClient = withWorkspaceExecution(
   Effect.fn("test.createClient")(function* (name: string) {
-    const clientOperations = yield* ClientOperations;
+    const commandDispatcher = yield* CommandDispatcher;
+    const clientQueries = yield* ClientQueries;
 
     const command = yield* CreateClientCommand.makeEffect({
-      name: ClientName.make(name),
+      input: {
+        name: ClientName.make(name),
+      },
     });
 
-    return yield* clientOperations.create(Client.make(command));
+    yield* commandDispatcher.dispatch(command);
+
+    return yield* clientQueries.getById(command.input.id);
   })
 );
 
