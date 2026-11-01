@@ -1,4 +1,4 @@
-import { SyncCommand, SyncCommandError } from "@recount/domain/sync";
+import { SyncCommand } from "@recount/domain/sync";
 import { CommandId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -6,12 +6,18 @@ import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
+type Rejection = (typeof SyncCommand.members)[number]["rejects"][number];
+
+const rejections = SyncCommand.members.flatMap(
+  (command): ReadonlyArray<Rejection> => command.rejects
+);
+
 export const CommandOutcome = Schema.Union([
   Schema.TaggedStruct("Applied", { commandId: CommandId }),
   Schema.TaggedStruct("Duplicate", { commandId: CommandId }),
   Schema.TaggedStruct("Rejected", {
     commandId: CommandId,
-    error: SyncCommandError,
+    error: Schema.Union([...new Set(rejections)]),
   }),
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
