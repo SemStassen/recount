@@ -1,8 +1,7 @@
 import { Transaction } from "@recount/kernel";
-import type { ClientId } from "@recount/kernel";
+import type { ClientId, CommandRejection } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import type { ClientNotFoundError } from "#client";
 import { ClientLookupRepository } from "#client";
 
 import type {
@@ -12,10 +11,6 @@ import type {
   UnarchiveProjectCommand,
   UpdateProjectCommand,
 } from "./commands.ts";
-import type {
-  ProjectInUseError,
-  ProjectNotFoundError,
-} from "./project-errors.ts";
 import { ClientNotAssignableError } from "./project-errors.ts";
 import { ProjectRepository } from "./project-repository.ts";
 import {
@@ -28,22 +23,19 @@ import {
 interface ProjectOperationsShape {
   readonly create: (
     command: CreateProjectCommand
-  ) => Effect.Effect<Project, ClientNotFoundError | ClientNotAssignableError>;
+  ) => Effect.Effect<Project, CommandRejection<typeof CreateProjectCommand>>;
   readonly update: (
     command: UpdateProjectCommand
-  ) => Effect.Effect<
-    Project,
-    ClientNotFoundError | ClientNotAssignableError | ProjectNotFoundError
-  >;
+  ) => Effect.Effect<Project, CommandRejection<typeof UpdateProjectCommand>>;
   readonly archive: (
     command: ArchiveProjectCommand
-  ) => Effect.Effect<Project, ProjectNotFoundError>;
+  ) => Effect.Effect<Project, CommandRejection<typeof ArchiveProjectCommand>>;
   readonly unarchive: (
     command: UnarchiveProjectCommand
-  ) => Effect.Effect<Project, ProjectNotFoundError>;
+  ) => Effect.Effect<Project, CommandRejection<typeof UnarchiveProjectCommand>>;
   readonly delete: (
     command: DeleteProjectCommand
-  ) => Effect.Effect<void, ProjectInUseError | ProjectNotFoundError>;
+  ) => Effect.Effect<void, CommandRejection<typeof DeleteProjectCommand>>;
 }
 
 /** Authoritative Project writes, independent of how their inputs were requested. */
@@ -71,8 +63,8 @@ export class ProjectOperations extends Context.Service<
       });
 
       return ProjectOperations.of({
-        create: Effect.fn("ProjectOperations.create")(function* (command) {
-          const project = Project.make(command);
+        create: Effect.fn("ProjectOperations.create")(function* ({ input }) {
+          const project = Project.make(input);
 
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -85,8 +77,7 @@ export class ProjectOperations extends Context.Service<
           );
         }),
         update: Effect.fn("ProjectOperations.update")(function* ({
-          id: projectId,
-          patch,
+          input: { id: projectId, patch },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -107,8 +98,7 @@ export class ProjectOperations extends Context.Service<
           );
         }),
         archive: Effect.fn("ProjectOperations.archive")(function* ({
-          id: projectId,
-          archivedAt,
+          input: { id: projectId, archivedAt },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -121,7 +111,7 @@ export class ProjectOperations extends Context.Service<
           );
         }),
         unarchive: Effect.fn("ProjectOperations.unarchive")(function* ({
-          id: projectId,
+          input: { id: projectId },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -134,7 +124,7 @@ export class ProjectOperations extends Context.Service<
           );
         }),
         delete: Effect.fn("ProjectOperations.delete")(function* ({
-          id: projectId,
+          input: { id: projectId },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {

@@ -1,4 +1,4 @@
-import { Workspace } from "@recount/domain/workspace";
+import { Workspace, UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
 import { Form } from "@recount/ui/form";
 import {
@@ -12,13 +12,12 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
-import { updateWorkspaceMutation } from "#atoms/workspaces.ts";
 import { FormField, useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
+import { usePushCommand } from "#sync/use-push-command.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {
@@ -43,9 +42,7 @@ function RouteComponent() {
   const router = useRouter();
   const toastManager = useToastManager();
 
-  const updateWorkspace = useWorkspaceAtomSet(updateWorkspaceMutation, {
-    mode: "promiseExit",
-  });
+  const pushCommand = usePushCommand();
 
   const defaultValues: typeof UpdateWorkspaceSchema.Encoded = {
     name: workspace.name,
@@ -65,7 +62,13 @@ function RouteComponent() {
         Schema.decodeEffect(UpdateWorkspaceSchema)(value)
       );
 
-      const exit = await updateWorkspace(changedValues(workspace, input));
+      const exit = await pushCommand(
+        UpdateWorkspaceCommand.make({
+          input: {
+            patch: changedValues(workspace, input),
+          },
+        })
+      );
 
       Exit.match(exit, {
         onSuccess: () => {
@@ -80,10 +83,7 @@ function RouteComponent() {
           toastManager.add({
             type: "error",
             title: "Couldn't update workspace",
-            description: failureMessage(cause, {
-              "rpc/v1/WorkspaceNotFoundError":
-                "This workspace no longer exists.",
-            }),
+            description: failureMessage(cause, {}),
           });
         },
       });

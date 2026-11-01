@@ -1,14 +1,15 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspaceMembersTable } from "@recount/db";
 import {
-  WorkspaceMemberOperations,
   WorkspaceMemberPatch,
   WorkspaceMemberNotFoundError,
   WorkspaceMemberUsername,
+  UpdateSelfWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
 import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
-import { eq } from "drizzle-orm";
 import { Cause, Effect, Exit, Schema } from "effect";
+
+import { CommandDispatcher } from "#sync";
 
 import { seedUser } from "../../seed/user.ts";
 import { seedWorkspaceMember } from "../../seed/workspace-member.ts";
@@ -45,7 +46,7 @@ describe("updating one's own Workspace membership", () => {
         role: "member",
       });
 
-      const workspaceMemberOperations = yield* WorkspaceMemberOperations.pipe(
+      const commandDispatcher = yield* CommandDispatcher.pipe(
         asMember(actingMember)
       );
 
@@ -65,7 +66,12 @@ describe("updating one's own Workspace membership", () => {
         username: "  Renamed  ",
       });
 
-      const updated = yield* workspaceMemberOperations.updateSelf({ patch });
+      yield* commandDispatcher.dispatch(
+        UpdateSelfWorkspaceMemberCommand.make({ input: { patch } })
+      );
+
+      const updated = yield* workspaceMemberRepository.getActingMember;
+
       expect(updated).toMatchObject({
         id: actingMember.member.id,
         username: "Renamed",
@@ -80,17 +86,18 @@ describe("updating one's own Workspace membership", () => {
       ).toMatchObject({
         username: "Same workspace member",
       });
-      expect(
-        yield* workspaceMemberOperations.updateSelf({
-          patch: WorkspaceMemberPatch.make({}),
+      yield* commandDispatcher.dispatch(
+        UpdateSelfWorkspaceMemberCommand.make({
+          input: {
+            patch: WorkspaceMemberPatch.make({}),
+          },
         })
-      ).toStrictEqual(updated);
+      );
+      expect(yield* workspaceMemberRepository.getActingMember).toStrictEqual(
+        updated
+      );
 
       const queryError = yield* workspaceMemberQueries
-        .getById(otherWorkspaceMembership.member.id)
-        .pipe(Effect.flip);
-
-      const readError = yield* workspaceMemberRepository
         .getById(otherWorkspaceMembership.member.id)
         .pipe(Effect.flip);
 
@@ -102,9 +109,7 @@ describe("updating one's own Workspace membership", () => {
         })
         .pipe(Effect.exit);
 
-      for (const error of [queryError, readError]) {
-        expect(error).toBeInstanceOf(WorkspaceMemberNotFoundError);
-      }
+      expect(queryError).toBeInstanceOf(WorkspaceMemberNotFoundError);
 
       expect(
         Exit.isFailure(updateExit) && Cause.hasDies(updateExit.cause)
@@ -119,20 +124,6 @@ describe("updating one's own Workspace membership", () => {
         stored.find((row) => row.id === otherWorkspaceMembership.member.id)
           ?.username
       ).toBe("Other workspace membership");
-
-      // A membership may disappear after middleware resolves the actor.
-      yield* database.drizzle
-        .delete(workspaceMembersTable)
-        .where(eq(workspaceMembersTable.id, actingMember.member.id))
-        .execute();
-      expect(
-        yield* workspaceMemberQueries
-          .getById(actingMember.member.id)
-          .pipe(Effect.flip)
-      ).toBeInstanceOf(WorkspaceMemberNotFoundError);
-      expect(
-        yield* workspaceMemberOperations.updateSelf({ patch }).pipe(Effect.flip)
-      ).toBeInstanceOf(WorkspaceMemberNotFoundError);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

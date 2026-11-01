@@ -1,4 +1,9 @@
-import { Project } from "@recount/domain/project";
+import {
+  Project,
+  ArchiveProjectCommand,
+  UnarchiveProjectCommand,
+  UpdateProjectCommand,
+} from "@recount/domain/project";
 import { ProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
@@ -13,12 +18,7 @@ import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { listClientsQuery } from "#atoms/clients.ts";
-import {
-  archiveProjectMutation,
-  getProjectQuery,
-  unarchiveProjectMutation,
-  updateProjectMutation,
-} from "#atoms/projects.ts";
+import { getProjectQuery } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -30,13 +30,11 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomSuspense,
-} from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
+import { usePushCommand } from "#sync/use-push-command.ts";
 
 const UpdateProjectForm = Schema.Struct({
   clientId: Project.fields.clientId,
@@ -78,7 +76,7 @@ export const Route = createFileRoute(
 });
 
 const projectFailureMessages = {
-  "rpc/v1/ProjectNotFoundError": "This project no longer exists.",
+  "project/ProjectNotFoundError": "This project no longer exists.",
 };
 
 function RouteComponent() {
@@ -91,22 +89,16 @@ function RouteComponent() {
 
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
-  const updateProject = useWorkspaceAtomSet(updateProjectMutation, {
-    mode: "promiseExit",
-  });
-
-  const archiveProject = useWorkspaceAtomSet(archiveProjectMutation, {
-    mode: "promiseExit",
-  });
-
-  const unarchiveProject = useWorkspaceAtomSet(unarchiveProjectMutation, {
-    mode: "promiseExit",
-  });
+  const pushCommand = usePushCommand();
 
   const handleArchiveProject = async () => {
-    const exit = await archiveProject({
-      id: project.id,
-    });
+    const exit = await pushCommand(
+      ArchiveProjectCommand.make({
+        input: {
+          id: project.id,
+        },
+      })
+    );
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -126,9 +118,13 @@ function RouteComponent() {
   };
 
   const handleUnarchiveProject = async () => {
-    const exit = await unarchiveProject({
-      id: project.id,
-    });
+    const exit = await pushCommand(
+      UnarchiveProjectCommand.make({
+        input: {
+          id: project.id,
+        },
+      })
+    );
 
     Exit.match(exit, {
       onSuccess: () => {
@@ -167,12 +163,14 @@ function RouteComponent() {
         Schema.decodeEffect(UpdateProjectForm)(value)
       );
 
-      const patch = changedValues(project, input);
-
-      const exit = await updateProject({
-        id: project.id,
-        patch,
-      });
+      const exit = await pushCommand(
+        UpdateProjectCommand.make({
+          input: {
+            id: project.id,
+            patch: changedValues(project, input),
+          },
+        })
+      );
 
       Exit.match(exit, {
         onSuccess: () => {
@@ -187,9 +185,9 @@ function RouteComponent() {
             title: "Couldn't update project",
             description: failureMessage(cause, {
               ...projectFailureMessages,
-              "rpc/v1/ClientNotFoundError":
+              "client/ClientNotFoundError":
                 "The selected client no longer exists.",
-              "rpc/v1/ClientNotAssignableError":
+              "project/ClientNotAssignableError":
                 "Archived clients can't be assigned to projects.",
             }),
           });

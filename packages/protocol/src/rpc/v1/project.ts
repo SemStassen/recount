@@ -3,12 +3,7 @@ import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import {
-  ClientNotAssignableError,
-  ClientNotFoundError,
-  ProjectInUseError,
-  ProjectNotFoundError,
-} from "./errors.ts";
+import { ProjectNotFoundError } from "./errors.ts";
 import { IntegrationProvider } from "./integration.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
@@ -32,71 +27,6 @@ const ProjectView = Schema.Struct({
 }).annotate({ identifier: "RpcV1ProjectView" });
 
 export class ProjectRpcs extends RpcGroup.make(
-  Rpc.make("v1/project/create", {
-    payload: Schema.Struct({
-      id: Schema.optionalKey(ProjectId),
-      clientId: Schema.optionalKey(Schema.NullOr(ClientId)),
-      name: Schema.String,
-      isBillable: Schema.optionalKey(Schema.Boolean),
-      color: Schema.optionalKey(HexColor),
-      summary: Schema.optionalKey(Schema.String),
-    }),
-    success: Project,
-    error: Schema.Union([
-      ClientNotFoundError,
-      ClientNotAssignableError,
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
-  Rpc.make("v1/project/update", {
-    payload: Schema.Struct({
-      id: ProjectId,
-      patch: Schema.Struct({
-        clientId: Schema.optionalKey(Schema.NullOr(ClientId)),
-        name: Schema.optionalKey(Schema.String),
-        isBillable: Schema.optionalKey(Schema.Boolean),
-        color: Schema.optionalKey(HexColor),
-        summary: Schema.optionalKey(Schema.String),
-      }),
-    }),
-    success: Project,
-    error: Schema.Union([
-      ClientNotFoundError,
-      ClientNotAssignableError,
-      ProjectNotFoundError,
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
-  Rpc.make("v1/project/archive", {
-    payload: Schema.Struct({ id: ProjectId }),
-    success: Project,
-    error: Schema.Union([
-      ProjectNotFoundError,
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
-  Rpc.make("v1/project/unarchive", {
-    payload: Schema.Struct({ id: ProjectId }),
-    success: Project,
-    error: Schema.Union([
-      ProjectNotFoundError,
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
-  Rpc.make("v1/project/delete", {
-    payload: Schema.Struct({ id: ProjectId }),
-    success: Schema.Void,
-    error: Schema.Union([
-      ProjectInUseError,
-      ProjectNotFoundError,
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
   Rpc.make("v1/project/get", {
     payload: Schema.Struct({ id: ProjectId }),
     success: ProjectView,

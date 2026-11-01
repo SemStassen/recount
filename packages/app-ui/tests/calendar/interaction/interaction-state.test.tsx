@@ -1,6 +1,7 @@
 // @vitest-environment happy-dom
 /* oxlint-disable vitest/prefer-import-in-mock -- These mocks deliberately replace UI and runtime adapters with smaller test implementations. */
 import { RegistryContext } from "@effect/atom-react";
+import { SyncCommand } from "@recount/domain/sync";
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { ProjectId, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import { DateTime, Deferred, Effect, Exit } from "effect";
@@ -34,12 +35,6 @@ vi.mock("#components/app-form.tsx", async () => {
   return { useAppForm: useForm };
 });
 
-vi.mock("#atoms/time-tracking.ts", () => ({
-  createTimeEntryMutation: "create",
-  updateTimeEntryMutation: "update",
-  deleteTimeEntryMutation: "delete",
-}));
-
 type EditableFields = Pick<
   CompletedTimeEntry,
   "startedAt" | "stoppedAt" | "projectId" | "activityId"
@@ -67,9 +62,29 @@ const mutations = vi.hoisted(() => ({
     >(),
 }));
 
-vi.mock("#hooks/workspace-atoms.ts", () => ({
-  useWorkspaceAtomSet: (name: "create" | "update" | "delete") =>
-    mutations[name],
+vi.mock("#sync/use-push-command.ts", () => ({
+  usePushCommand: () => async (command: SyncCommand) => {
+    if (SyncCommand.guards["time-tracking/CreateCompletedTimeEntry"](command)) {
+      const { startedAt, stoppedAt, projectId, activityId } = command.input;
+
+      return await mutations.create({
+        startedAt,
+        stoppedAt,
+        projectId,
+        activityId,
+      });
+    }
+
+    if (SyncCommand.guards["time-tracking/UpdateCompletedTimeEntry"](command)) {
+      return await mutations.update(command.input);
+    }
+
+    if (SyncCommand.guards["time-tracking/DeleteTimeEntry"](command)) {
+      return await mutations.delete(command.input);
+    }
+
+    throw new Error(`The editor does not push ${command._tag}`);
+  },
 }));
 
 vi.mock("@recount/ui/toast", () => ({

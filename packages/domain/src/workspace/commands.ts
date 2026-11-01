@@ -1,9 +1,13 @@
-import { Schema } from "effect";
+import { TaggedCommand } from "@recount/kernel";
 
 import { WorkspacePatch } from "./workspace.ts";
 
-export const UpdateWorkspaceCommand = Schema.Struct({
-  patch: WorkspacePatch,
-});
+export const UpdateWorkspaceCommand = TaggedCommand(
+  "workspace/UpdateWorkspace",
+  {
+    patch: WorkspacePatch,
+  },
+  { rejects: [] }
+);
 
 export type UpdateWorkspaceCommand = typeof UpdateWorkspaceCommand.Type;

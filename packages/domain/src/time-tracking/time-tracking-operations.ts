@@ -1,4 +1,9 @@
-import type { ActivityId, ProjectId, TimeEntryId } from "@recount/kernel";
+import type {
+  ActivityId,
+  CommandRejection,
+  ProjectId,
+  TimeEntryId,
+} from "@recount/kernel";
 import {
   AuthorizationError,
   Transaction,
@@ -6,9 +11,7 @@ import {
 } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
-import type { ActivityNotFoundError } from "#activity";
 import { ActivityLookupRepository } from "#activity";
-import type { ProjectNotFoundError } from "#project";
 import { ProjectLookupRepository } from "#project";
 
 import type {
@@ -32,11 +35,9 @@ import {
 import { isCompletedTimeEntry, isTimer } from "./time-entry/time-entry.ts";
 import type { TimeEntry } from "./time-entry/time-entry.ts";
 import { stopTimer, Timer } from "./time-entry/timer.ts";
-import type { InvalidTimeEntryIntervalError } from "./time-tracking-errors.ts";
 import {
   ActivityNotAssignableError,
   CompletedTimeEntryExpectedError,
-  NoActiveTimerError,
   ProjectNotAssignableError,
   TimeEntryNotFoundError,
   TimerAlreadyRunningError,
@@ -56,50 +57,28 @@ const expectCompletedTimeEntry = (timeEntry: TimeEntry) =>
 interface TimeTrackingOperationsShape {
   readonly startTimer: (
     command: StartTimerCommand
-  ) => Effect.Effect<
-    Timer,
-    | TimerAlreadyRunningError
-    | ProjectNotFoundError
-    | ProjectNotAssignableError
-    | ActivityNotFoundError
-    | ActivityNotAssignableError
-  >;
+  ) => Effect.Effect<Timer, CommandRejection<typeof StartTimerCommand>>;
   readonly stopTimer: (
     command: StopTimerCommand
   ) => Effect.Effect<
     CompletedTimeEntry,
-    | TimeEntryNotFoundError
-    | TimerExpectedError
-    | NoActiveTimerError
-    | InvalidTimeEntryIntervalError
-    | AuthorizationError
+    CommandRejection<typeof StopTimerCommand>
   >;
   readonly createCompletedTimeEntry: (
     command: CreateCompletedTimeEntryCommand
   ) => Effect.Effect<
     CompletedTimeEntry,
-    | InvalidTimeEntryIntervalError
-    | ActivityNotFoundError
-    | ActivityNotAssignableError
-    | ProjectNotFoundError
-    | ProjectNotAssignableError
+    CommandRejection<typeof CreateCompletedTimeEntryCommand>
   >;
   readonly updateCompletedTimeEntry: (
     command: UpdateCompletedTimeEntryCommand
   ) => Effect.Effect<
     CompletedTimeEntry,
-    | TimeEntryNotFoundError
-    | CompletedTimeEntryExpectedError
-    | InvalidTimeEntryIntervalError
-    | ActivityNotFoundError
-    | ActivityNotAssignableError
-    | AuthorizationError
-    | ProjectNotFoundError
-    | ProjectNotAssignableError
+    CommandRejection<typeof UpdateCompletedTimeEntryCommand>
   >;
   readonly deleteTimeEntry: (
     command: DeleteTimeEntryCommand
-  ) => Effect.Effect<void, TimeEntryNotFoundError | AuthorizationError>;
+  ) => Effect.Effect<void, CommandRejection<typeof DeleteTimeEntryCommand>>;
 }
 
 export class TimeTrackingOperations extends Context.Service<
@@ -195,65 +174,50 @@ export class TimeTrackingOperations extends Context.Service<
       });
 
       return TimeTrackingOperations.of({
-        startTimer: Effect.fn("TimeTrackingOperations.startTimer")(
-          function* (input) {
-            return yield* transaction.run(
-              Effect.gen(function* () {
-                const maybeRow = yield* timeEntryRepository.findActiveTimer(
-                  workspaceActor.workspaceMemberId
-                );
-
-                if (Option.isSome(maybeRow)) {
-                  return yield* new TimerAlreadyRunningError({
-                    workspaceMemberId: workspaceActor.workspaceMemberId,
-                    timerId: maybeRow.value.id,
-                  });
-                }
-
-                if (input.projectId !== null) {
-                  yield* checkProjectAssignment(input.projectId);
-                }
-
-                if (input.activityId !== null) {
-                  yield* checkActivityAssignment(input.activityId);
-                }
-
-                const timer = Timer.make({
-                  ...input,
-                  workspaceMemberId: workspaceActor.workspaceMemberId,
-                });
-
-                return yield* timeEntryRepository
-                  .insert(timeEntryToRow(timer))
-                  .pipe(
-                    Effect.map(timeEntryFromRow),
-                    Effect.flatMap(expectTimer)
-                  );
-              })
-            );
-          }
-        ),
-        stopTimer: Effect.fn("TimeTrackingOperations.stopTimer")(function* ({
-          id: timeEntryId,
-          stoppedAt,
+        startTimer: Effect.fn("TimeTrackingOperations.startTimer")(function* ({
+          input,
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
-              const timer = timeEntryId
-                ? yield* requireTimer(timeEntryId)
-                : yield* Effect.gen(function* () {
-                    const maybeRow = yield* timeEntryRepository.findActiveTimer(
-                      workspaceActor.workspaceMemberId
-                    );
+              const maybeRow = yield* timeEntryRepository.findActiveTimer(
+                workspaceActor.workspaceMemberId
+              );
 
-                    if (Option.isNone(maybeRow)) {
-                      return yield* new NoActiveTimerError({
-                        workspaceMemberId: workspaceActor.workspaceMemberId,
-                      });
-                    }
+              if (Option.isSome(maybeRow)) {
+                return yield* new TimerAlreadyRunningError({
+                  workspaceMemberId: workspaceActor.workspaceMemberId,
+                  timerId: maybeRow.value.id,
+                });
+              }
 
-                    return yield* expectTimer(timeEntryFromRow(maybeRow.value));
-                  });
+              if (input.projectId !== null) {
+                yield* checkProjectAssignment(input.projectId);
+              }
+
+              if (input.activityId !== null) {
+                yield* checkActivityAssignment(input.activityId);
+              }
+
+              const timer = Timer.make({
+                ...input,
+                workspaceMemberId: workspaceActor.workspaceMemberId,
+              });
+
+              return yield* timeEntryRepository
+                .insert(timeEntryToRow(timer))
+                .pipe(
+                  Effect.map(timeEntryFromRow),
+                  Effect.flatMap(expectTimer)
+                );
+            })
+          );
+        }),
+        stopTimer: Effect.fn("TimeTrackingOperations.stopTimer")(function* ({
+          input: { id: timeEntryId, stoppedAt },
+        }) {
+          return yield* transaction.run(
+            Effect.gen(function* () {
+              const timer = yield* requireTimer(timeEntryId);
 
               if (!TimeTrackingPolicy.canStopTimer(workspaceActor, timer)) {
                 return yield* new AuthorizationError();
@@ -272,7 +236,7 @@ export class TimeTrackingOperations extends Context.Service<
         }),
         createCompletedTimeEntry: Effect.fn(
           "TimeTrackingOperations.createCompletedTimeEntry"
-        )(function* (input) {
+        )(function* ({ input }) {
           return yield* transaction.run(
             Effect.gen(function* () {
               const completedTimeEntry = yield* makeCompletedTimeEntry({
@@ -299,7 +263,7 @@ export class TimeTrackingOperations extends Context.Service<
         }),
         updateCompletedTimeEntry: Effect.fn(
           "TimeTrackingOperations.updateCompletedTimeEntry"
-        )(function* ({ id: timeEntryId, patch }) {
+        )(function* ({ input: { id: timeEntryId, patch } }) {
           return yield* transaction.run(
             Effect.gen(function* () {
               const completedTimeEntry =
@@ -344,7 +308,7 @@ export class TimeTrackingOperations extends Context.Service<
           );
         }),
         deleteTimeEntry: Effect.fn("TimeTrackingOperations.deleteTimeEntry")(
-          function* ({ id: timeEntryId }) {
+          function* ({ input: { id: timeEntryId } }) {
             return yield* transaction.run(
               Effect.gen(function* () {
                 const timeEntry = yield* requireTimeEntry(timeEntryId);

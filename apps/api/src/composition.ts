@@ -1,6 +1,6 @@
 import type { DatabaseOptions } from "@recount/db";
 import { Database, transactionPgLayer, PgPool } from "@recount/db";
-import { AppRpcs } from "@recount/protocol/rpc/v1";
+import { AppRpcs, DesktopVersion } from "@recount/protocol/rpc/v1";
 import {
   BetterAuth,
   WorkspaceActorResolver,
@@ -21,11 +21,13 @@ import { betterAuthRouterLayer } from "./routes/better-auth.ts";
 import { activityRpcHandlersLayer } from "./rpc/activity.ts";
 import { clientRpcHandlersLayer } from "./rpc/client.ts";
 import { integrationRpcHandlersLayer } from "./rpc/integration.ts";
+import { desktopVersionMiddleware } from "./rpc/middleware/desktop-version.ts";
 import { errorBoundaryRpcMiddlewareLayer } from "./rpc/middleware/error-boundary.ts";
 import { sessionRpcMiddlewareLayer } from "./rpc/middleware/session.ts";
 import { workspaceRpcMiddlewareLayer } from "./rpc/middleware/workspace.ts";
 import { projectRpcHandlersLayer } from "./rpc/project.ts";
 import { supportRpcHandlersLayer } from "./rpc/support.ts";
+import { syncRpcHandlersLayer } from "./rpc/sync.ts";
 import { timeTrackingRpcHandlersLayer } from "./rpc/time-tracking.ts";
 import { userPreferencesRpcHandlersLayer } from "./rpc/user-preferences.ts";
 import { workspaceInvitationManagementRpcHandlersLayer } from "./rpc/workspace-invitation-management.ts";
@@ -34,12 +36,19 @@ import { workspaceInvitationRecipientRpcHandlersLayer } from "./rpc/workspace-in
 import { workspaceMemberRpcHandlersLayer } from "./rpc/workspace-member.ts";
 import { workspaceRpcHandlersLayer } from "./rpc/workspace.ts";
 
+/**
+ * The oldest desktop build the server serves. Raise it after a release that older builds cannot
+ * follow, or to retire a faulty build. A server deploy applies it; no desktop release is needed.
+ */
+const minimumDesktopVersion = DesktopVersion.make("0.1.0");
+
 const rpcImplementationsLayer = Layer.mergeAll(
   activityRpcHandlersLayer,
   clientRpcHandlersLayer,
   integrationRpcHandlersLayer,
   projectRpcHandlersLayer,
   supportRpcHandlersLayer,
+  syncRpcHandlersLayer,
   timeTrackingRpcHandlersLayer,
   userPreferencesRpcHandlersLayer,
   workspaceRpcHandlersLayer,
@@ -59,6 +68,7 @@ const rpcRoutesLayer = RpcServer.layerHttp<RpcGroup.Rpcs<typeof AppRpcs>>({
   path: "/rpc",
   protocol: "http",
 }).pipe(
+  Layer.provide(desktopVersionMiddleware(minimumDesktopVersion).layer),
   Layer.provide(RpcSerialization.layerNdjson),
   Layer.provide(rpcImplementationsLayer)
 );

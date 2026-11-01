@@ -1,7 +1,7 @@
+import type { CommandRejection } from "@recount/kernel";
 import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import type { ClientInUseError, ClientNotFoundError } from "./client-errors.ts";
 import { ClientRepository } from "./client-repository.ts";
 import { archiveClient, Client, unarchiveClient } from "./client.ts";
 import type {
@@ -16,16 +16,16 @@ interface ClientOperationsShape {
   readonly create: (command: CreateClientCommand) => Effect.Effect<Client>;
   readonly update: (
     command: UpdateClientCommand
-  ) => Effect.Effect<Client, ClientNotFoundError>;
+  ) => Effect.Effect<Client, CommandRejection<typeof UpdateClientCommand>>;
   readonly archive: (
     command: ArchiveClientCommand
-  ) => Effect.Effect<Client, ClientNotFoundError>;
+  ) => Effect.Effect<Client, CommandRejection<typeof ArchiveClientCommand>>;
   readonly unarchive: (
     command: UnarchiveClientCommand
-  ) => Effect.Effect<Client, ClientNotFoundError>;
+  ) => Effect.Effect<Client, CommandRejection<typeof UnarchiveClientCommand>>;
   readonly delete: (
     command: DeleteClientCommand
-  ) => Effect.Effect<void, ClientInUseError | ClientNotFoundError>;
+  ) => Effect.Effect<void, CommandRejection<typeof DeleteClientCommand>>;
 }
 
 export class ClientOperations extends Context.Service<
@@ -39,14 +39,13 @@ export class ClientOperations extends Context.Service<
       const transaction = yield* Transaction;
 
       return ClientOperations.of({
-        create: Effect.fn("ClientOperations.create")(function* (command) {
+        create: Effect.fn("ClientOperations.create")(function* ({ input }) {
           return yield* transaction.run(
-            clientRepository.insert(Client.make(command))
+            clientRepository.insert(Client.make(input))
           );
         }),
         update: Effect.fn("ClientOperations.update")(function* ({
-          id: clientId,
-          patch,
+          input: { id: clientId, patch },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -59,8 +58,7 @@ export class ClientOperations extends Context.Service<
           );
         }),
         archive: Effect.fn("ClientOperations.archive")(function* ({
-          id: clientId,
-          archivedAt,
+          input: { id: clientId, archivedAt },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -73,7 +71,7 @@ export class ClientOperations extends Context.Service<
           );
         }),
         unarchive: Effect.fn("ClientOperations.unarchive")(function* ({
-          id: clientId,
+          input: { id: clientId },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {
@@ -86,7 +84,7 @@ export class ClientOperations extends Context.Service<
           );
         }),
         delete: Effect.fn("ClientOperations.delete")(function* ({
-          id: clientId,
+          input: { id: clientId },
         }) {
           return yield* transaction.run(
             Effect.gen(function* () {

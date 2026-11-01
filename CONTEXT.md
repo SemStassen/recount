@@ -47,3 +47,9 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 **Work Suggestion**: A proposed, bounded interval of work, read from recorded activity. It suggests a Project and an Activity from the existing ones, or leaves them unknown when the evidence is not sufficient. It covers only work that is finished. After it is proposed, only the user's review or a regenerated day changes it. It is not a Time Entry. It becomes recorded time only after the user approves it.
 
 **Correction**: A traceable change to a Time Entry made by an authorized Workspace Member other than its owner. It records a reason and is distinct from an owner’s Update. _Avoid_: Manager Update
+
+**Sync Command**: A Command that a client pushes to change the data of a Workspace. The server applies it once and records it in the Command Log. Server-only Commands, such as invitations and Workspace creation, are not Sync Commands. _Avoid_: Workspace Command, Mutation
+
+**Command Log**: The ordered record of every Sync Command that the server applied in a Workspace, with the Workspace Member who sent it. Each Command appears once, as its tag, its Command ID and its input. It records intent, not the state before a change, so it is neither the source of truth for current data nor enough for undo. _Avoid_: Event log, Sync feed
+
+**Sync**: How a client and the server keep the data of a Workspace the same. It has two directions. A push sends Sync Commands to the server. A pull, which comes with the row feed, gets the changed rows from the server. Only this meaning uses the word. _Avoid_: Sync for an Integration or an Import

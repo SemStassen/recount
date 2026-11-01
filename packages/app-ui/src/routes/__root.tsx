@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react";
 import { $color } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { HeadContent, Outlet, createRootRoute } from "@tanstack/react-router";
@@ -7,8 +8,11 @@ import { Suspense, lazy, useEffect } from "react";
 
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { sessionAtom } from "#atoms/session.ts";
+import { AppEmptyState } from "#components/app-empty-state.tsx";
+import { RouteFallback } from "#components/route-fallback/route-fallback.tsx";
 import { useAppHost } from "#host/app-host.tsx";
 import { Analytics } from "#runtime/analytics.ts";
+import { isDesktopOutdatedAtom } from "#runtime/desktop-version.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 // React Scan hooks into React on import, so it loads before the app renders.
@@ -49,6 +53,7 @@ export const Route = createRootRoute({
 function RootLayout() {
   const userId = Route.useRouteContext({ select: ({ auth }) => auth?.user.id });
   const host = useAppHost();
+  const isDesktopOutdated = useAtomValue(isDesktopOutdatedAtom);
 
   useEffect(() => {
     if (userId !== undefined) {
@@ -66,7 +71,16 @@ function RootLayout() {
     <>
       <HeadContent />
       <div {...stylex.props(styles.content)}>
-        <Outlet />
+        {isDesktopOutdated ? (
+          <RouteFallback>
+            <AppEmptyState
+              title="Update Recount"
+              description="This version is out of date. Quit and reopen Recount to update."
+            />
+          </RouteFallback>
+        ) : (
+          <Outlet />
+        )}
         {DeveloperTools && (
           <Suspense fallback={null}>
             <DeveloperTools />

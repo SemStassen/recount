@@ -15,10 +15,11 @@ import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
-import { sendSupportMessageMutation } from "#atoms/support.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
+
+import { sendSupportMessageMutation } from "./support-message-mutation.ts";
 
 const SupportMessageForm = Schema.Struct({ message: Schema.NonEmptyString });
 

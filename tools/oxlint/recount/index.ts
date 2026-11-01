@@ -2,12 +2,14 @@ import { eslintCompatPlugin } from "vite-plus/lint/plugins";
 
 import { booleanNamingRule } from "./rules/boolean-naming.ts";
 import { capabilityRolesRule } from "./rules/capability-roles.ts";
+import { commandTagMatchesBindingRule } from "./rules/command-tag-matches-binding.ts";
 import { componentPropsInterfaceRule } from "./rules/component-props-interface.ts";
 import { effectDieRequiresErrorRule } from "./rules/effect-die-requires-error.ts";
 import { effectRequiresConcurrencyRule } from "./rules/effect-requires-concurrency.ts";
 import { identifierCaseRule } from "./rules/identifier-case.ts";
 import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
+import { noBoundSchemaCodecRule } from "./rules/no-bound-schema-codec.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
 import { noDoWhileRule } from "./rules/no-do-while.ts";
 import { noDynamicImportRule } from "./rules/no-dynamic-import.ts";
@@ -30,12 +32,14 @@ export default eslintCompatPlugin({
   rules: {
     "boolean-naming": booleanNamingRule,
     "capability-roles": capabilityRolesRule,
+    "command-tag-matches-binding": commandTagMatchesBindingRule,
     "component-props-interface": componentPropsInterfaceRule,
     "effect-requires-concurrency": effectRequiresConcurrencyRule,
     "effect-die-requires-error": effectDieRequiresErrorRule,
     "identifier-case": identifierCaseRule,
     "import-ownership": importOwnershipRule,
     "layer-naming": layerNamingRule,
+    "no-bound-schema-codec": noBoundSchemaCodecRule,
     "no-direct-env": noDirectEnvRule,
     "no-do-while": noDoWhileRule,
     "no-dynamic-import": noDynamicImportRule,

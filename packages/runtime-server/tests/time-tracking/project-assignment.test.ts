@@ -1,13 +1,20 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, timeEntriesTable } from "@recount/db";
 import { ProjectNotFoundError } from "@recount/domain/project";
-import { TimeTrackingOperations } from "@recount/domain/time-tracking";
+import {
+  CreateCompletedTimeEntryCommand,
+  StartTimerCommand,
+  UpdateCompletedTimeEntryCommand,
+} from "@recount/domain/time-tracking";
 import { generateUuid, ProjectId, TimeEntryId } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
+
+import { CommandDispatcher } from "#sync";
 
 import { seedProject } from "../../seed/project.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
 import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const missingProjectId = ProjectId.make(generateUuid());
@@ -40,18 +47,22 @@ describe("time-tracking project assignment", () => {
 
         const database = yield* Database;
 
-        const timeTrackingOperations = yield* TimeTrackingOperations.pipe(
+        const commandDispatcher = yield* CommandDispatcher.pipe(
           asMember(member)
         );
 
         for (const projectId of [missingProjectId, otherWorkspaceProject.id]) {
-          const error = yield* timeTrackingOperations
-            .startTimer({
-              id: TimeEntryId.make(generateUuid()),
-              projectId,
-              activityId: null,
-              startedAt,
-            })
+          const error = yield* commandDispatcher
+            .dispatch(
+              StartTimerCommand.make({
+                input: {
+                  id: TimeEntryId.make(generateUuid()),
+                  projectId,
+                  activityId: null,
+                  startedAt,
+                },
+              })
+            )
             .pipe(Effect.flip);
 
           expect(error).toStrictEqual(new ProjectNotFoundError({ projectId }));
@@ -61,14 +72,23 @@ describe("time-tracking project assignment", () => {
           yield* database.drizzle.select().from(timeEntriesTable).execute()
         ).toHaveLength(0);
 
-        const timer = yield* timeTrackingOperations.startTimer({
-          id: TimeEntryId.make(generateUuid()),
-          projectId: workspaceProject.id,
-          activityId: null,
-          startedAt,
-        });
+        yield* commandDispatcher.dispatch(
+          StartTimerCommand.make({
+            input: {
+              id: TimeEntryId.make(generateUuid()),
+              projectId: workspaceProject.id,
+              activityId: null,
+              startedAt,
+            },
+          })
+        );
 
-        expect(timer.projectId).toBe(workspaceProject.id);
+        const [timer] = yield* database.drizzle
+          .select()
+          .from(timeEntriesTable)
+          .execute();
+
+        expect(timer?.projectId).toBe(workspaceProject.id);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -81,19 +101,27 @@ describe("time-tracking project assignment", () => {
 
         const database = yield* Database;
 
-        const timeTrackingOperations = yield* TimeTrackingOperations.pipe(
+        const commandDispatcher = yield* CommandDispatcher.pipe(
+          asMember(member)
+        );
+
+        const timeTrackingQueries = yield* TimeTrackingQueries.pipe(
           asMember(member)
         );
 
         for (const projectId of [missingProjectId, otherWorkspaceProject.id]) {
-          const error = yield* timeTrackingOperations
-            .createCompletedTimeEntry({
-              id: TimeEntryId.make(generateUuid()),
-              projectId,
-              activityId: null,
-              startedAt,
-              stoppedAt,
-            })
+          const error = yield* commandDispatcher
+            .dispatch(
+              CreateCompletedTimeEntryCommand.make({
+                input: {
+                  id: TimeEntryId.make(generateUuid()),
+                  projectId,
+                  activityId: null,
+                  startedAt,
+                  stoppedAt,
+                },
+              })
+            )
             .pipe(Effect.flip);
 
           expect(error).toStrictEqual(new ProjectNotFoundError({ projectId }));
@@ -104,15 +132,22 @@ describe("time-tracking project assignment", () => {
         ).toHaveLength(0);
 
         for (const projectId of [workspaceProject.id, null]) {
-          const entry = yield* timeTrackingOperations.createCompletedTimeEntry({
-            id: TimeEntryId.make(generateUuid()),
-            projectId,
-            activityId: null,
-            startedAt,
-            stoppedAt,
+          const command = CreateCompletedTimeEntryCommand.make({
+            input: {
+              id: TimeEntryId.make(generateUuid()),
+              projectId,
+              activityId: null,
+              startedAt,
+              stoppedAt,
+            },
           });
 
-          expect(entry.projectId).toBe(projectId);
+          yield* commandDispatcher.dispatch(command);
+
+          expect(
+            (yield* timeTrackingQueries.getTimeEntry(command.input.id))
+              .projectId
+          ).toBe(projectId);
         }
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
@@ -126,21 +161,38 @@ describe("time-tracking project assignment", () => {
 
         const database = yield* Database;
 
-        const timeTrackingOperations = yield* TimeTrackingOperations.pipe(
+        const commandDispatcher = yield* CommandDispatcher.pipe(
           asMember(member)
         );
 
-        const entry = yield* timeTrackingOperations.createCompletedTimeEntry({
-          id: TimeEntryId.make(generateUuid()),
-          projectId: null,
-          activityId: null,
-          startedAt,
-          stoppedAt,
-        });
+        const timeTrackingQueries = yield* TimeTrackingQueries.pipe(
+          asMember(member)
+        );
+
+        const entryId = TimeEntryId.make(generateUuid());
+
+        yield* commandDispatcher.dispatch(
+          CreateCompletedTimeEntryCommand.make({
+            input: {
+              id: entryId,
+              projectId: null,
+              activityId: null,
+              startedAt,
+              stoppedAt,
+            },
+          })
+        );
 
         for (const projectId of [missingProjectId, otherWorkspaceProject.id]) {
-          const error = yield* timeTrackingOperations
-            .updateCompletedTimeEntry({ id: entry.id, patch: { projectId } })
+          const error = yield* commandDispatcher
+            .dispatch(
+              UpdateCompletedTimeEntryCommand.make({
+                input: {
+                  id: entryId,
+                  patch: { projectId },
+                },
+              })
+            )
             .pipe(Effect.flip);
 
           expect(error).toStrictEqual(new ProjectNotFoundError({ projectId }));
@@ -153,29 +205,47 @@ describe("time-tracking project assignment", () => {
 
         expect(persisted?.projectId).toBeNull();
 
-        const assigned = yield* timeTrackingOperations.updateCompletedTimeEntry(
-          {
-            id: entry.id,
-            patch: {
-              projectId: workspaceProject.id,
+        yield* commandDispatcher.dispatch(
+          UpdateCompletedTimeEntryCommand.make({
+            input: {
+              id: entryId,
+              patch: {
+                projectId: workspaceProject.id,
+              },
             },
-          }
+          })
         );
 
+        const assigned = yield* timeTrackingQueries.getTimeEntry(entryId);
+
         expect(assigned.projectId).toBe(workspaceProject.id);
-        expect(
-          yield* timeTrackingOperations.updateCompletedTimeEntry({
-            id: entry.id,
-            patch: {},
-          })
-        ).toStrictEqual(assigned);
-        expect(
-          (yield* timeTrackingOperations.updateCompletedTimeEntry({
-            id: entry.id,
-            patch: {
-              projectId: null,
+
+        yield* commandDispatcher.dispatch(
+          UpdateCompletedTimeEntryCommand.make({
+            input: {
+              id: entryId,
+              patch: {},
             },
-          })).projectId
+          })
+        );
+
+        expect(yield* timeTrackingQueries.getTimeEntry(entryId)).toStrictEqual(
+          assigned
+        );
+
+        yield* commandDispatcher.dispatch(
+          UpdateCompletedTimeEntryCommand.make({
+            input: {
+              id: entryId,
+              patch: {
+                projectId: null,
+              },
+            },
+          })
+        );
+
+        expect(
+          (yield* timeTrackingQueries.getTimeEntry(entryId)).projectId
         ).toBeNull();
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );

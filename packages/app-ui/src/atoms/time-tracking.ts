@@ -2,10 +2,8 @@ import { CompletedTimeEntry, Timer } from "@recount/domain/time-tracking";
 import { ActivityId, ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
 
-import { AppRpcClient } from "#runtime/rpc-client.ts";
-
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
-import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
+import { workspaceQuery } from "./workspace-rpc.ts";
 
 const timeTrackingReactivityKeys = workspaceReactivityKeys("timeTracking");
 
@@ -38,46 +36,6 @@ export const listTimeEntryTotalsQuery = workspaceQuery(
   "v1/time-tracking/list-time-entry-totals",
   {
     schema: Schema.Array(TimeEntryTotal),
-    reactivityKeys: timeTrackingReactivityKeys,
-  }
-);
-
-export const startTimerMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/time-tracking/start-timer"),
-  {
-    schema: Timer,
-    reactivityKeys: timeTrackingReactivityKeys,
-  }
-);
-
-export const stopTimerMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/time-tracking/stop-timer"),
-  {
-    schema: CompletedTimeEntry,
-    reactivityKeys: timeTrackingReactivityKeys,
-  }
-);
-
-export const createTimeEntryMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/time-tracking/create-time-entry"),
-  {
-    schema: CompletedTimeEntry,
-    reactivityKeys: timeTrackingReactivityKeys,
-  }
-);
-
-export const updateTimeEntryMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/time-tracking/update-time-entry"),
-  {
-    schema: CompletedTimeEntry,
-    reactivityKeys: timeTrackingReactivityKeys,
-  }
-);
-
-export const deleteTimeEntryMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/time-tracking/delete-time-entry"),
-  {
-    schema: Schema.Void,
     reactivityKeys: timeTrackingReactivityKeys,
   }
 );

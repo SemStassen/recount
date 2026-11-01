@@ -1,11 +1,11 @@
 # Architecture
 
-Capability modules do not depend on a runtime. The server runtime executes them and is authoritative. A future client runtime will run the same workflows with its own adapters. Nothing uses this seam yet, but keep it intact ([ADR-0003](adr/0003-defer-optimistic-runtime-preserve-command-seam.md)).
+Capability modules do not depend on a runtime. The server runtime executes them and is authoritative. A future client will run the same Operations against local rows for optimistic results. Clients already write only through Commands, so keep this seam intact ([ADR-0012](adr/0012-one-write-path-through-the-command-log.md)).
 
 ```text
 kernel                  IDs, primitives, actors, Transaction, authorization errors
 domain → kernel         entities, policy, Commands, operations, repository ports
-protocol → kernel       versioned browser-safe RPC contracts
+protocol → kernel       versioned browser-safe RPC contracts (v1/sync also → domain)
 runtime-server          SQL adapters, queries, server-only operations, auth, composition
 api                     HTTP/RPC transport and Worker bindings
 app-ui                  shared browser-safe UI, query/mutation state, host interfaces
@@ -18,11 +18,11 @@ Put a type in the package that owns its meaning, not in the package that is shar
 
 - Kernel holds vocabulary that no capability owns: IDs (also external IDs), formats such as `EmailAddress` and `Weekday`, and the execution ports. `WorkspaceRole` is in kernel because `WorkspaceActor` carries it.
 - A closed set that grows with the product goes in its capability, for example `IntegrationProvider` in `domain/integrations`.
-- Protocol imports only kernel, and it declares its own literal sets. Thus a domain change does not change a released contract. A desktop build decodes responses with the schemas it was built with. After a desktop release, change `v1` only in ways that an older client accepts, and put a breaking change in a new version.
+- Protocol imports only kernel for read contracts, and it declares its own literal sets. Thus a domain change does not change a released read contract. The sync contract uses the domain Sync Commands and their errors. After a desktop release, change a Sync Command only by adding an optional field or a new tag. A desktop build decodes responses with the schemas it was built with. After a desktop release, change `v1` only in ways that an older client accepts, and put a breaking change in a new version. Each desktop request carries the version of its build; the server answers a version below its minimum with HTTP 426 before it decodes the request. Before the first desktop release, add a test that fails a change that would break the oldest served build ([ADR-0012](adr/0012-one-write-path-through-the-command-log.md)).
 
 ## Operations
 
-The public operations of a capability own its writes. They load through narrow repository ports, enforce policy, and write atomically through the kernel's `Transaction` port. Each operation takes one Command. Thus an RPC handler (which adapts its payload to a Command) and a derived internal action (for example, a Linear import that creates Projects) call the same operation ([ADR-0008](adr/0008-authoritative-capability-operations.md)). Operations with server-specific dependencies (Workspace creation, integrations, invitations) live in runtime-server.
+The public operations of a capability own its writes. They load through narrow repository ports, enforce policy, and write atomically through the kernel's `Transaction` port. Each operation takes one Command. Thus a pushed Command and a derived internal action (for example, a Linear import that creates Projects) call the same operation ([ADR-0008](adr/0008-authoritative-capability-operations.md)). Operations with server-specific dependencies (Workspace creation, integrations, invitations) live in runtime-server.
 
 - Repository ports hold only what the operations need. Runtime query services own the caller-facing reads ([ADR-0002](adr/0002-command-side-repositories-and-runtime-owned-reads.md)). `insert` and `update` return the persisted entity. Later logic uses that entity.
 - A repository read gives the operation its own entity to change. No other write can change that entity until the transaction ends. Thus two concurrent edits of different fields do not lose a change. The PostgreSQL adapters use `for no key update`, which does not block inserts that refer to the row.
@@ -35,13 +35,21 @@ The public operations of a capability own its writes. They load through narrow r
 - A nested `Transaction.run` call joins the outer transaction. An inner success does not commit on its own. A failure that escapes the inner call rolls back the inner work. If the outer call does not catch it, it rolls back everything. On the server, this uses SQL savepoints.
 - Entities and transitions are pure. [ADR-0004](adr/0004-command-applicability-and-schema-construction-vocabulary.md) gives the construction vocabulary: decode at edges, `.make` inside, `.makeEffect` for Commands, and a sparse `Patch` merged before invariants are validated.
 
+## Write path
+
+Clients write Workspace data only through `v1/sync/push` ([ADR-0012](adr/0012-one-write-path-through-the-command-log.md)). `SyncCommandOperations` in domain maps each Sync Command to its Operation. `CommandDispatcher` in runtime-server runs that Operation and the Command Log row in one transaction. A Command that is already in the log returns `Duplicate` and does not run again. Server-only coordinators that write Workspace data, such as Imports, dispatch the owner Commands too, so the log is complete.
+
+- A Sync Command is an envelope (`_tag`, `commandId`) around an `input`. Operations read the `input` only, and each Command declares the errors it `rejects`. A Command in the log is complete: the client sets the IDs and times. Do not read the clock or make an ID inside an Operation when the value belongs to the Command. A Command names the entities that it changes by ID, never by a query such as "the running timer".
+- A Sync Command outcome is `Applied`, `Duplicate` or `Rejected`. `Rejected` carries the domain error, so the UI maps domain error tags to messages.
+- The UI pushes one Command for each action with `usePushCommand`. `CommandOutbox` sends Commands to the server one at a time, in the order the UI made them. An applied push, or one whose outcome stays unknown after its retries, refreshes the mounted queries of the Workspace.
+
 ## Error channels
 
 Typed errors are failures that a caller can act on: validation, authorization, absence and conflicts.
 
 - Adapters turn SQL failures, row-decoding failures and impossible states into defects. A missing row keeps its domain meaning.
 - `Transaction` adds no infrastructure error. Typed failures and defects both roll back.
-- RPC handlers map domain failures to wire errors with ordinary catches. The RPC defect middleware logs the defect and returns a sanitized `InternalServerError`.
+- Read RPC handlers map domain failures to wire errors with ordinary catches. The sync contract sends the domain errors of rejected Commands as they are. The RPC defect middleware logs the defect and returns a sanitized `InternalServerError`.
 
 ## Server execution
 

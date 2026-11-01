@@ -67,3 +67,7 @@ export const ExternalClientId = Schema.NonEmptyString.pipe(
 );
 
 export type ExternalClientId = typeof ExternalClientId.Type;
+
+export const CommandId = UuidV7.pipe(Schema.brand("CommandId"));
+
+export type CommandId = typeof CommandId.Type;
