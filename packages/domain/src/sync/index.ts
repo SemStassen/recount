@@ -1,6 +1,6 @@
 /* oxlint-disable oxc/no-barrel-file */
 
-export { SyncCommand, SyncCommandError } from "./sync-command.ts";
+export { SyncCommand } from "./sync-command.ts";
 
 export {
   SyncCommandOperations,

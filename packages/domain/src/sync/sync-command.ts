@@ -61,17 +61,3 @@ export const SyncCommand = Schema.Union([
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
 export type SyncCommand = typeof SyncCommand.Type;
-
-/**
- * The failures of a pushed Command that the client can show or recover from: the declared
- * rejections of every Sync Command.
- */
-type Rejection = (typeof SyncCommand.members)[number]["rejects"][number];
-
-const rejections = SyncCommand.members.flatMap(
-  (command): ReadonlyArray<Rejection> => command.rejects
-);
-
-export const SyncCommandError = Schema.Union([...new Set(rejections)]);
-
-export type SyncCommandError = typeof SyncCommandError.Type;
