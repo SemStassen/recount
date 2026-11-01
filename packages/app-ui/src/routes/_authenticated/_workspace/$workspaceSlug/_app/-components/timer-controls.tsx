@@ -64,10 +64,7 @@ export function TimerControls() {
     if (activeTimer) {
       const exit = await pushCommand(
         StopTimerCommand.make({
-          input: {
-            id: activeTimer.id,
-            stoppedAt: DateTime.nowUnsafe(),
-          },
+          input: { id: activeTimer.id },
         })
       );
 
@@ -90,7 +87,7 @@ export function TimerControls() {
     }
 
     const exit = await pushCommand(
-      StartTimerCommand.make({ input: { startedAt: DateTime.nowUnsafe() } })
+      StartTimerCommand.make({ input: {} })
     );
 
     Exit.match(exit, {
