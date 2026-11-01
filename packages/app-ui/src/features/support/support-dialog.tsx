@@ -47,7 +47,6 @@ export function SupportDialog() {
 
       exitToast(exit, {
         failure: "Couldn't send message",
-        messages: {},
       });
 
       if (Exit.isSuccess(exit)) {

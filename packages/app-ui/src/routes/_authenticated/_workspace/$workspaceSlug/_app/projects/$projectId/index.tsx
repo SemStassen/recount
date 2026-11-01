@@ -98,7 +98,7 @@ function RouteComponent() {
       {
         success: "Project archived",
         failure: "Couldn't archive project",
-        messages: projectFailureMessages,
+        errorMessages: projectFailureMessages,
       }
     );
   };
@@ -111,7 +111,7 @@ function RouteComponent() {
       {
         success: "Project unarchived",
         failure: "Couldn't unarchive project",
-        messages: projectFailureMessages,
+        errorMessages: projectFailureMessages,
       }
     );
   };
@@ -148,7 +148,7 @@ function RouteComponent() {
       exitToast(exit, {
         success: "Project updated",
         failure: "Couldn't update project",
-        messages: {
+        errorMessages: {
           ...projectFailureMessages,
           "client/ClientNotFoundError": "The selected client no longer exists.",
           "project/ClientNotAssignableError":

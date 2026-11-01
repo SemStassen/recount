@@ -11,7 +11,8 @@ interface ExitToast<E, M> {
   /** Shown when the operation succeeds. Leave it out when the result is visible, such as a closed dialog. */
   readonly success?: string;
   readonly failure: string;
-  readonly messages: FailureMessages<E, M>;
+  /** Text for the operation's own errors. Other errors get the shared text. */
+  readonly errorMessages?: FailureMessages<E, M>;
 }
 
 /** Returns a function that reports an operation's Exit in a toast. */
@@ -20,7 +21,7 @@ export function useExitToast() {
 
   return <A, E, const M extends PartialFailureMessages<E>>(
     exit: Exit.Exit<A, E>,
-    { success, failure, messages }: ExitToast<E, M>
+    { success, failure, errorMessages }: ExitToast<E, M>
   ) => {
     Exit.match(exit, {
       onSuccess: () => {
@@ -32,7 +33,7 @@ export function useExitToast() {
         toastManager.add({
           type: "error",
           title: failure,
-          description: failureMessage(cause, messages),
+          description: failureMessage(cause, errorMessages),
         });
       },
     });

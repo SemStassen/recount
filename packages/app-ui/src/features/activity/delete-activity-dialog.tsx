@@ -41,7 +41,7 @@ export function DeleteActivityDialog() {
 
     exitToast(exit, {
       failure: "Couldn't delete activity",
-      messages: {
+      errorMessages: {
         "activity/ActivityInUseError":
           "This activity has time entries. Archive it instead.",
         "activity/ActivityNotFoundError": "This activity no longer exists.",

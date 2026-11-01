@@ -117,7 +117,6 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
 
       exitToast(exit, {
         failure: "Couldn't update username",
-        messages: {},
       });
 
       if (Exit.isSuccess(exit)) {

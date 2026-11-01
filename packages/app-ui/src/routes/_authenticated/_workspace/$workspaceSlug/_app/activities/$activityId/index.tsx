@@ -91,7 +91,7 @@ function RouteComponent() {
       {
         success: "Activity archived",
         failure: "Couldn't archive activity",
-        messages: activityFailureMessages,
+        errorMessages: activityFailureMessages,
       }
     );
   };
@@ -104,7 +104,7 @@ function RouteComponent() {
       {
         success: "Activity unarchived",
         failure: "Couldn't unarchive activity",
-        messages: activityFailureMessages,
+        errorMessages: activityFailureMessages,
       }
     );
   };
@@ -139,7 +139,7 @@ function RouteComponent() {
       exitToast(exit, {
         success: "Activity updated",
         failure: "Couldn't update activity",
-        messages: activityFailureMessages,
+        errorMessages: activityFailureMessages,
       });
     },
   });

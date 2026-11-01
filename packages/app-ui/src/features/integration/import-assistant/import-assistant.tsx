@@ -14,6 +14,7 @@ import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/clients.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { equalsIgnoreCase } from "#lib/utils/equals-ignore-case.ts";
 
 import type { ClientChoice } from "./clients-step.tsx";
 import { ClientsStep } from "./clients-step.tsx";
@@ -22,11 +23,6 @@ import { ConnectStep } from "./connect-step.tsx";
 import { importSourceDisplay } from "./import-source-display.ts";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
-
-/** Compares strings and ignores case, but not accents: "acme" equals "Acme", but not "Ácme". */
-function equalsIgnoreCase(left: string, right: string): boolean {
-  return left.localeCompare(right, undefined, { sensitivity: "accent" }) === 0;
-}
 
 const steps = [
   { id: "intro", label: null },

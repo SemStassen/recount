@@ -75,7 +75,7 @@ export function DailyReviewSettings({ operations }: DailyReviewSettingsProps) {
       toastManager.add({
         type: "error",
         title: "Couldn't save your daily review settings",
-        description: failureMessage(exit.cause, {}),
+        description: failureMessage(exit.cause),
       });
     }
   };

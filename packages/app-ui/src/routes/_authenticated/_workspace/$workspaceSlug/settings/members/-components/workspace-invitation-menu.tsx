@@ -31,7 +31,7 @@ export function WorkspaceInvitationMenu({
 
     exitToast(exit, {
       failure: "Couldn't revoke invitation",
-      messages: {
+      errorMessages: {
         "rpc/v1/WorkspaceInvitationNotFoundError":
           "This invitation no longer exists.",
         "rpc/v1/WorkspaceInvitationNotPendingError":

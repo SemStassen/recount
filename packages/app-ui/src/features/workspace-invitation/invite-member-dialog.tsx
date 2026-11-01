@@ -55,7 +55,7 @@ export function InviteMemberDialog() {
 
       exitToast(exit, {
         failure: "Couldn't invite member",
-        messages: {
+        errorMessages: {
           "rpc/v1/WorkspaceInvitationAlreadyMemberError":
             "This user is already a member of the workspace.",
         },

@@ -91,7 +91,7 @@ function RouteComponent() {
       {
         success: "Client archived",
         failure: "Couldn't archive client",
-        messages: clientFailureMessages,
+        errorMessages: clientFailureMessages,
       }
     );
   };
@@ -104,7 +104,7 @@ function RouteComponent() {
       {
         success: "Client unarchived",
         failure: "Couldn't unarchive client",
-        messages: clientFailureMessages,
+        errorMessages: clientFailureMessages,
       }
     );
   };
@@ -139,7 +139,7 @@ function RouteComponent() {
       exitToast(exit, {
         success: "Client updated",
         failure: "Couldn't update client",
-        messages: clientFailureMessages,
+        errorMessages: clientFailureMessages,
       });
     },
   });

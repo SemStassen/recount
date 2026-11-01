@@ -30,10 +30,13 @@ const sharedMessages = {
 /** Explains a failed operation. It uses the feature's messages for its own errors and the shared messages for all others. */
 export function failureMessage<E, const M extends PartialFailureMessages<E>>(
   cause: Cause.Cause<E>,
-  messages: FailureMessages<E, M>
+  messages?: FailureMessages<E, M>
 ): string {
   const tag = failureTag(cause);
-  const domainMessages: Readonly<Partial<Record<string, string>>> = messages;
+
+  const domainMessages: Readonly<Partial<Record<string, string>>> =
+    messages ?? {};
+
   const domainMessage = tag === undefined ? undefined : domainMessages[tag];
 
   return domainMessage ?? sharedFailureMessage(cause);

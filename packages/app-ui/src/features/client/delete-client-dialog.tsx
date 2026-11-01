@@ -34,7 +34,7 @@ export function DeleteClientDialog() {
 
     exitToast(exit, {
       failure: "Couldn't delete client",
-      messages: {
+      errorMessages: {
         "client/ClientInUseError":
           "This client has projects. Archive it instead.",
         "client/ClientNotFoundError": "This client no longer exists.",

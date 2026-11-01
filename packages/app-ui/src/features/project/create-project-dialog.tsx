@@ -64,7 +64,7 @@ export function CreateProjectDialog() {
 
       exitToast(exit, {
         failure: "Couldn't create project",
-        messages: {
+        errorMessages: {
           "client/ClientNotFoundError": "The selected client no longer exists.",
           "project/ClientNotAssignableError":
             "Archived clients can't be assigned to projects.",

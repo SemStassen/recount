@@ -34,7 +34,7 @@ export function DeleteProjectDialog() {
 
     exitToast(exit, {
       failure: "Couldn't delete project",
-      messages: {
+      errorMessages: {
         "project/ProjectInUseError":
           "This project has time entries. Archive it instead.",
         "project/ProjectNotFoundError": "This project no longer exists.",

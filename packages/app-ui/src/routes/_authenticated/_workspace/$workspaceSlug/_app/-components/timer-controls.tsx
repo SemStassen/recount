@@ -92,7 +92,7 @@ export function TimerControls() {
 
     exitToast(exit, {
       failure: "Couldn't start timer",
-      messages: {
+      errorMessages: {
         "time-tracking/TimerAlreadyRunningError": "A timer is already running.",
         "project/ProjectNotFoundError":
           "The selected project no longer exists.",
