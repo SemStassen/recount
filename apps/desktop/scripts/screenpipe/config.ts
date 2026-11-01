@@ -3,7 +3,6 @@ import { fileURLToPath } from "node:url";
 import { Effect, Path } from "effect";
 
 import { screenpipeExecutablePath } from "../../src/main/recorder/screenpipe/process.ts";
-import { sourceIdentity } from "./source-identity.ts";
 
 /** Immutable MIT provenance boundary; builds use desktop-owned local source. */
 export const upstreamRevision = "892199f742e46d0c5d9e8c06687b35ca7c2b6547";
@@ -20,17 +19,5 @@ export const screenpipePaths = Effect.gen(function* () {
     path.resolve(import.meta.dirname, "../../resources")
   );
 
-  return {
-    executablePath,
-    buildStampPath: `${executablePath}.revision`,
-  };
+  return { executablePath };
 });
-
-/** Informational source identity, not a substitute for Cargo freshness checks. */
-export const buildStamp = (profile: "release" | "release-dev") =>
-  sourceIdentity(sourceDirectory).pipe(
-    Effect.map(
-      (identity) =>
-        `${identity} ${process.platform} ${process.arch} ${profile}\n`
-    )
-  );

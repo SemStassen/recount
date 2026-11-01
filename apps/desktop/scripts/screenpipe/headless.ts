@@ -5,7 +5,7 @@ import {
   awaitScreenpipeReadiness,
   launchScreenpipe,
 } from "../../src/main/recorder/screenpipe/process.ts";
-import { buildStamp, screenpipePaths } from "./config.ts";
+import { screenpipePaths } from "./config.ts";
 
 /**
  * A scoped real recording engine for contract checks. It launches exactly as
@@ -16,16 +16,7 @@ export const acquireHeadlessScreenpipe = Effect.fnUntraced(function* (options: {
   readonly disableVision: boolean;
 }) {
   const fileSystem = yield* FileSystem.FileSystem;
-  const { executablePath, buildStampPath } = yield* screenpipePaths;
-
-  if (
-    (yield* fileSystem.readFileString(buildStampPath)) !==
-    (yield* buildStamp("release"))
-  ) {
-    return yield* Effect.die(
-      new Error("Build the local release recording engine first.")
-    );
-  }
+  const { executablePath } = yield* screenpipePaths;
 
   const dataDirectory = yield* fileSystem.makeTempDirectoryScoped({
     prefix: "recount-recording-engine-check-",

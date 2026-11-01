@@ -9,7 +9,7 @@ import { ChildProcess } from "effect/process";
 import { Arch, build, Platform } from "electron-builder";
 
 import desktopPackage from "../package.json" with { type: "json" };
-import { buildStamp, upstreamRevision } from "./screenpipe/config.ts";
+import { upstreamRevision } from "./screenpipe/config.ts";
 
 const program = Effect.gen(function* () {
   const crypto = yield* Crypto.Crypto;
@@ -96,25 +96,7 @@ const program = Effect.gen(function* () {
 
   yield* fileSystem.makeDirectory(nativeDirectory, { recursive: true });
 
-  const screenpipe = path.join(
-    desktop,
-    "resources/screenpipe/darwin/screenpipe"
-  );
-
-  const screenpipeSourceStamp = yield* buildStamp("release");
-
-  if (
-    (yield* fileSystem.readFileString(`${screenpipe}.revision`)) !==
-    screenpipeSourceStamp
-  ) {
-    return yield* Effect.die(
-      new Error(
-        "Screenpipe does not match the local release source/host build stamp."
-      )
-    );
-  }
-
-  // Include the verified media tools, revision and separate license/provenance notices.
+  // Include the verified media tools and separate license/provenance notices.
   yield* fileSystem.copy(
     path.join(desktop, "resources/screenpipe"),
     path.join(stage, "native/screenpipe")
@@ -185,7 +167,13 @@ const program = Effect.gen(function* () {
         backendUrl: backendUrl.origin,
         screenpipe: {
           upstreamRevision,
-          sourceIdentity: screenpipeSourceStamp.trim(),
+          commit: (yield* run("git", ["rev-parse", "HEAD"], true)).trim(),
+          hasLocalChanges:
+            (yield* run(
+              "git",
+              ["status", "--porcelain", "--", "native/screenpipe"],
+              true
+            )).trim() !== "",
         },
         nativeArtifacts,
       },
