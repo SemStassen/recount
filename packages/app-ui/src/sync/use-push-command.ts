@@ -1,8 +1,10 @@
 import type { WorkspaceCommand } from "@recount/domain/sync";
 import { getRouteApi } from "@tanstack/react-router";
+import type { Exit } from "effect";
 
 import { appRuntime } from "#runtime/runtime.ts";
 import { pushCommand } from "#sync/push-command.ts";
+import type { PushCommandFailure } from "#sync/push-command.ts";
 
 const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
@@ -14,7 +16,8 @@ export function usePushCommand() {
     select: ({ workspace }) => workspace.id,
   });
 
-  // oxlint-disable-next-line typescript/no-unnecessary-type-parameters -- The inferred failure type narrows to this Command.
-  return async <Command extends WorkspaceCommand>(command: Command) =>
+  return async <Command extends WorkspaceCommand>(
+    command: Command
+  ): Promise<Exit.Exit<void, PushCommandFailure<Command>>> =>
     await appRuntime.runPromiseExit(pushCommand(workspaceId, command));
 }

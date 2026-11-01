@@ -34,6 +34,13 @@ const laneFor = (workspaceId: WorkspaceId) => {
   return lane;
 };
 
+/** Why a push of this Command failed: its rejection, or an outcome that stayed unknown. */
+export type PushCommandFailure<Command extends WorkspaceCommand> =
+  | WorkspaceCommandFailure<Command>
+  | Rpc.Error<Rpc.ExtractTag<RpcGroup.Rpcs<typeof SyncRpcs>, "v1/sync/push">>
+  | RpcClientError.RpcClientError
+  | Cause.TimeoutError;
+
 // A push that hangs would hold its Workspace's lane.
 const pushTimeout = Duration.seconds(30);
 
@@ -46,13 +53,7 @@ const pushTimeout = Duration.seconds(30);
 export const pushCommand = <Command extends WorkspaceCommand>(
   workspaceId: WorkspaceId,
   command: Command
-): Effect.Effect<
-  void,
-  | WorkspaceCommandFailure<Command>
-  | Rpc.Error<Rpc.ExtractTag<RpcGroup.Rpcs<typeof SyncRpcs>, "v1/sync/push">>
-  | RpcClientError.RpcClientError
-  | Cause.TimeoutError
-> =>
+): Effect.Effect<void, PushCommandFailure<Command>> =>
   Effect.suspend(() =>
     AtomRegistry.getResult(
       appAtomRegistry,
