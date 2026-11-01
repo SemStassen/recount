@@ -25,7 +25,6 @@ import { workspaceHeaders } from "#atoms/workspace-rpc.ts";
 import { isDesktopOutdatedAtom } from "#runtime/desktop-version.ts";
 import { AppRpcClient } from "#runtime/rpc-client.ts";
 
-/** Why a push of this Command failed: its rejection, or an outcome that stayed unknown. */
 export type PushCommandFailure<Command extends SyncCommand> =
   | SyncCommandFailure<Command>
   | Rpc.Error<Rpc.ExtractTag<RpcGroup.Rpcs<typeof SyncRpcs>, "v1/sync/push">>
@@ -47,7 +46,6 @@ interface CommandOutboxShape {
   ) => Effect.Effect<void, PushCommandFailure<Command>>;
 }
 
-/** Sends the Commands of this client to the server, one at a time for each Workspace. */
 export class CommandOutbox extends Context.Service<
   CommandOutbox,
   CommandOutboxShape

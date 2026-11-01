@@ -6,7 +6,7 @@ import { Context, Effect, Layer } from "effect";
 import { CommandLogRepository } from "./command-log-repository.ts";
 import { CommandOrderLock } from "./command-order-lock.ts";
 
-/** What dispatching a Command did. `Duplicate` means an earlier push already applied it. */
+// `Duplicate` means an earlier push already applied the Command.
 type CommandReceipt = "Applied" | "Duplicate";
 
 interface CommandDispatcherShape {

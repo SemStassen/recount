@@ -10,7 +10,6 @@ import { WorkspaceMemberOperations } from "#workspace-member";
 
 import { SyncCommand } from "./sync-command.ts";
 
-/** What a Sync Command can fail with: its declared rejections and authorization. */
 export type SyncCommandFailure<Command extends SyncCommand> =
   | CommandRejection<(typeof SyncCommand.cases)[Command["_tag"]]>
   | AuthorizationError;
@@ -34,7 +33,6 @@ interface SyncCommandOperationsShape {
   ) => Effect.Effect<unknown, SyncCommandFailure<Command>>;
 }
 
-/** Applies a Sync Command with the Operation that owns it, on the server or on a client. */
 export class SyncCommandOperations extends Context.Service<
   SyncCommandOperations,
   SyncCommandOperationsShape

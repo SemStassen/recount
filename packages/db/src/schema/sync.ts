@@ -12,7 +12,6 @@ import {
 import { workspaceMembersTable } from "./workspace-member.ts";
 import { workspacesTable } from "./workspace.ts";
 
-/** Every Sync Command that the server applied, in the order it applied them. */
 export const commandLogTable = pgTable(
   "command_log",
   {
