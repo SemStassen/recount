@@ -13,9 +13,9 @@ import { AsyncResult } from "effect/reactivity";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
-import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommand } from "#sync/use-push-command.ts";
@@ -87,6 +87,7 @@ interface UpdateWorkspaceMemberFormProps {
 
 function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
   const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const pushCommand = usePushCommand();
 
@@ -114,18 +115,14 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
         })
       );
 
-      Exit.match(exit, {
-        onSuccess: () => {
-          toastManager.add({ type: "success", title: "Username updated" });
-        },
-        onFailure: (cause) => {
-          toastManager.add({
-            type: "error",
-            title: "Couldn't update username",
-            description: failureMessage(cause, {}),
-          });
-        },
+      exitToast(exit, {
+        failure: "Couldn't update username",
+        messages: {},
       });
+
+      if (Exit.isSuccess(exit)) {
+        toastManager.add({ type: "success", title: "Username updated" });
+      }
     },
   });
 

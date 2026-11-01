@@ -11,11 +11,10 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { useToastManager } from "@recount/ui/toast";
 import { getRouteApi } from "@tanstack/react-router";
 import { Exit } from "effect";
 
-import { failureMessage } from "#lib/failure-message.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { usePushCommand } from "#sync/use-push-command.ts";
 
 const workspaceRoute = getRouteApi(
@@ -27,7 +26,7 @@ export const deleteActivityDialogHandle = createDialogHandle<ActivityId>();
 export function DeleteActivityDialog() {
   const navigate = workspaceRoute.useNavigate();
 
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const pushCommand = usePushCommand();
 
@@ -40,23 +39,19 @@ export function DeleteActivityDialog() {
       })
     );
 
-    Exit.match(exit, {
-      onSuccess: () => {
-        deleteActivityDialogHandle.close();
-        void navigate({ to: "/$workspaceSlug/activities" });
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't delete activity",
-          description: failureMessage(cause, {
-            "activity/ActivityInUseError":
-              "This activity has time entries. Archive it instead.",
-            "activity/ActivityNotFoundError": "This activity no longer exists.",
-          }),
-        });
+    exitToast(exit, {
+      failure: "Couldn't delete activity",
+      messages: {
+        "activity/ActivityInUseError":
+          "This activity has time entries. Archive it instead.",
+        "activity/ActivityNotFoundError": "This activity no longer exists.",
       },
     });
+
+    if (Exit.isSuccess(exit)) {
+      deleteActivityDialogHandle.close();
+      void navigate({ to: "/$workspaceSlug/activities" });
+    }
   };
 
   return (

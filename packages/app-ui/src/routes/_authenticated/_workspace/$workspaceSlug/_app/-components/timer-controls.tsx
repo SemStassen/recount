@@ -14,6 +14,7 @@ import { AsyncResult } from "effect/reactivity";
 
 import { nowEpochSecondsAtom } from "#atoms/clock.ts";
 import { findActiveTimerQuery } from "#atoms/time-tracking.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { track } from "#runtime/runtime.ts";
@@ -52,6 +53,7 @@ function TimerDuration({ timer }: TimerDurationProps) {
 
 export function TimerControls() {
   const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   // Until the active timer is known, the button cannot tell starting from stopping.
   const timer = useWorkspaceAtomValue(findActiveTimerQuery).pipe(
@@ -93,29 +95,24 @@ export function TimerControls() {
       StartTimerCommand.make({ input: { startedAt: DateTime.nowUnsafe() } })
     );
 
-    Exit.match(exit, {
-      onSuccess: () => {
-        track({ name: "timer_started" });
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't start timer",
-          description: failureMessage(cause, {
-            "time-tracking/TimerAlreadyRunningError":
-              "A timer is already running.",
-            "project/ProjectNotFoundError":
-              "The selected project no longer exists.",
-            "activity/ActivityNotFoundError":
-              "The selected activity no longer exists.",
-            "time-tracking/ActivityNotAssignableError":
-              "Archived activities can't be assigned to time entries.",
-            "time-tracking/ProjectNotAssignableError":
-              "Archived projects can't be assigned to time entries.",
-          }),
-        });
+    exitToast(exit, {
+      failure: "Couldn't start timer",
+      messages: {
+        "time-tracking/TimerAlreadyRunningError": "A timer is already running.",
+        "project/ProjectNotFoundError":
+          "The selected project no longer exists.",
+        "activity/ActivityNotFoundError":
+          "The selected activity no longer exists.",
+        "time-tracking/ActivityNotAssignableError":
+          "Archived activities can't be assigned to time entries.",
+        "time-tracking/ProjectNotAssignableError":
+          "Archived projects can't be assigned to time entries.",
       },
     });
+
+    if (Exit.isSuccess(exit)) {
+      track({ name: "timer_started" });
+    }
   };
 
   return (
