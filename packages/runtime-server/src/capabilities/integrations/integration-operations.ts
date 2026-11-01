@@ -53,7 +53,7 @@ interface IntegrationOperationsShape {
 export class IntegrationOperations extends Context.Service<
   IntegrationOperations,
   IntegrationOperationsShape
->()("@recount/runtime-server/IntegrationOperations") {
+>()("@recount/runtime-server/integrations/IntegrationOperations") {
   static readonly layer = Layer.effect(
     IntegrationOperations,
     Effect.gen(function* () {

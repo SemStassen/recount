@@ -13,7 +13,7 @@ interface SessionOperationsShape {
 export class SessionOperations extends Context.Service<
   SessionOperations,
   SessionOperationsShape
->()("@recount/runtime-server/SessionOperations") {
+>()("@recount/runtime-server/identity/SessionOperations") {
   static readonly layer = Layer.effect(
     SessionOperations,
     Effect.gen(function* () {

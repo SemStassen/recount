@@ -17,4 +17,4 @@ interface ClientRepositoryShape {
 export class ClientRepository extends Context.Service<
   ClientRepository,
   ClientRepositoryShape
->()("@recount/domain/ClientRepository") {}
+>()("@recount/domain/client/ClientRepository") {}

@@ -51,7 +51,7 @@ interface IntegrationQueriesShape {
 export class IntegrationQueries extends Context.Service<
   IntegrationQueries,
   IntegrationQueriesShape
->()("@recount/runtime-server/IntegrationQueries") {
+>()("@recount/runtime-server/integrations/IntegrationQueries") {
   static readonly layer = Layer.effect(
     IntegrationQueries,
     Effect.gen(function* () {

@@ -49,7 +49,9 @@ const download = Effect.fn("download")(function* (
       throw new Error(`Download failed (${response.status}): ${url}`);
     }
 
-    return new Uint8Array(await response.arrayBuffer());
+    const buffer = await response.arrayBuffer();
+
+    return new Uint8Array(buffer);
   }).pipe(Effect.timeout("2 minutes"), Effect.orDie);
 
   if (hash(bytes) !== expectedHash) {

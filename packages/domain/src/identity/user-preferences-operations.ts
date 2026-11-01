@@ -14,7 +14,7 @@ interface UserPreferencesOperationsShape {
 export class UserPreferencesOperations extends Context.Service<
   UserPreferencesOperations,
   UserPreferencesOperationsShape
->()("@recount/domain/UserPreferencesOperations") {
+>()("@recount/domain/identity/UserPreferencesOperations") {
   static readonly layer = Layer.effect(
     UserPreferencesOperations,
     Effect.gen(function* () {

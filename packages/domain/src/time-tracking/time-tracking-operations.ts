@@ -84,7 +84,7 @@ interface TimeTrackingOperationsShape {
 export class TimeTrackingOperations extends Context.Service<
   TimeTrackingOperations,
   TimeTrackingOperationsShape
->()("@recount/domain/TimeTrackingOperations") {
+>()("@recount/domain/time-tracking/TimeTrackingOperations") {
   static readonly layer = Layer.effect(
     TimeTrackingOperations,
     Effect.gen(function* () {

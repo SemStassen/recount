@@ -12,7 +12,7 @@ interface UserPreferencesQueriesShape {
 export class UserPreferencesQueries extends Context.Service<
   UserPreferencesQueries,
   UserPreferencesQueriesShape
->()("@recount/runtime-server/UserPreferencesQueries") {
+>()("@recount/runtime-server/identity/UserPreferencesQueries") {
   static readonly layer = Layer.effect(
     UserPreferencesQueries,
     Effect.gen(function* () {

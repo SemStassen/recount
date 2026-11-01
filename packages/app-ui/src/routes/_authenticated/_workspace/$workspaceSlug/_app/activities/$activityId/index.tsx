@@ -84,29 +84,27 @@ function RouteComponent() {
   const pushCommand = usePushCommand();
 
   const handleArchiveActivity = async () => {
-    exitToast(
-      await pushCommand(
-        ArchiveActivityCommand.make({ input: { id: activity.id } })
-      ),
-      {
-        success: "Activity archived",
-        failure: "Couldn't archive activity",
-        errorMessages: activityFailureMessages,
-      }
+    const exit = await pushCommand(
+      ArchiveActivityCommand.make({ input: { id: activity.id } })
     );
+
+    exitToast(exit, {
+      success: "Activity archived",
+      failure: "Couldn't archive activity",
+      errorMessages: activityFailureMessages,
+    });
   };
 
   const handleUnarchiveActivity = async () => {
-    exitToast(
-      await pushCommand(
-        UnarchiveActivityCommand.make({ input: { id: activity.id } })
-      ),
-      {
-        success: "Activity unarchived",
-        failure: "Couldn't unarchive activity",
-        errorMessages: activityFailureMessages,
-      }
+    const exit = await pushCommand(
+      UnarchiveActivityCommand.make({ input: { id: activity.id } })
     );
+
+    exitToast(exit, {
+      success: "Activity unarchived",
+      failure: "Couldn't unarchive activity",
+      errorMessages: activityFailureMessages,
+    });
   };
 
   const defaultValues: typeof UpdateActivityForm.Encoded = {

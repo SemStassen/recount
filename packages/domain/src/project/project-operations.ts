@@ -42,7 +42,7 @@ interface ProjectOperationsShape {
 export class ProjectOperations extends Context.Service<
   ProjectOperations,
   ProjectOperationsShape
->()("@recount/domain/ProjectOperations") {
+>()("@recount/domain/project/ProjectOperations") {
   static readonly layer = Layer.effect(
     ProjectOperations,
     Effect.gen(function* () {

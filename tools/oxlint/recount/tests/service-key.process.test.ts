@@ -42,4 +42,35 @@ describe("service-key", () => {
     expect(reports.allowed).toStrictEqual([0]);
     expect(reports.rejected).toStrictEqual([1]);
   });
+
+  test("keys a capability service by its capability", () => {
+    const domain = reportsPerCase(
+      "service-key",
+      {
+        allowed: [
+          `class ClientOperations extends Context.Service<ClientOperations, ClientOperationsShape>()("@recount/domain/client/ClientOperations") {}`,
+        ],
+        rejected: [
+          `class ClientOperations extends Context.Service<ClientOperations, ClientOperationsShape>()("@recount/domain/ClientOperations") {}`,
+        ],
+      },
+      "packages/domain/src/client/client-operations.ts"
+    );
+
+    const runtimeServer = reportsPerCase(
+      "service-key",
+      {
+        allowed: [
+          `class ImportLock extends Context.Service<ImportLock, ImportLockShape>()("@recount/runtime-server/integrations/ImportLock") {}`,
+        ],
+        rejected: [
+          `class ImportLock extends Context.Service<ImportLock, ImportLockShape>()("@recount/runtime-server/ImportLock") {}`,
+        ],
+      },
+      "packages/runtime-server/src/capabilities/integrations/import-lock.ts"
+    );
+
+    expect([domain.allowed, runtimeServer.allowed]).toStrictEqual([[0], [0]]);
+    expect([domain.rejected, runtimeServer.rejected]).toStrictEqual([[1], [1]]);
+  });
 });

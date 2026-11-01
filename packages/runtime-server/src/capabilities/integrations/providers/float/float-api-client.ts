@@ -46,7 +46,7 @@ const FloatProject = Schema.Struct({
  * @see https://developer.float.com/api_reference.html
  */
 export class FloatApiClient extends Context.Service<FloatApiClient>()(
-  "@recount/runtime-server/FloatApiClient",
+  "@recount/runtime-server/integrations/FloatApiClient",
   {
     make: Effect.gen(function* () {
       const httpClient = yield* HttpClient.HttpClient;

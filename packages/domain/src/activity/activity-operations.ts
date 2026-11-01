@@ -34,7 +34,7 @@ interface ActivityOperationsShape {
 export class ActivityOperations extends Context.Service<
   ActivityOperations,
   ActivityOperationsShape
->()("@recount/domain/ActivityOperations") {
+>()("@recount/domain/activity/ActivityOperations") {
   static readonly layer = Layer.effect(
     ActivityOperations,
     Effect.gen(function* () {

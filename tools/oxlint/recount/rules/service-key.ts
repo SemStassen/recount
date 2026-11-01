@@ -1,7 +1,7 @@
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-import { owner } from "./import-ownership.ts";
+import { capability, owner } from "./import-ownership.ts";
 
 // `Context.Service<...>()` or `AtomRpc.Service<...>()`, the call that takes the key.
 function isServiceFactory(node: ESTree.Node): boolean {
@@ -18,7 +18,7 @@ export const serviceKeyRule = defineRule({
     type: "problem",
     docs: {
       description:
-        "Key a service `@recount/<package>/<ClassName>` (`@recount/protocol/rpc/v<n>/<ClassName>` in a protocol version), so every key is unique and names where the service lives.",
+        "Key a service `@recount/<package>/<ClassName>`, with the capability (`@recount/domain/<capability>/<ClassName>`) or protocol version (`@recount/protocol/rpc/v<n>/<ClassName>`) in between, so every key is unique and names where the service lives.",
     },
     schema: [],
     messages: {
@@ -46,7 +46,10 @@ export const serviceKeyRule = defineRule({
         const version = /^src\/(?<version>rpc\/v\d+)\//u.exec(source.file)
           ?.groups?.version;
 
-        const expected = `@recount/${[source.name, version, id.name].filter(Boolean).join("/")}`;
+        // Capabilities may reuse a class name, such as an ImportLock in two of them.
+        const namespace = capability(source) ?? version;
+
+        const expected = `@recount/${[source.name, namespace, id.name].filter(Boolean).join("/")}`;
 
         if (key?.type !== "Literal" || key.value !== expected) {
           context.report({

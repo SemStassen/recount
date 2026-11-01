@@ -22,4 +22,4 @@ interface ActivityRepositoryShape {
 export class ActivityRepository extends Context.Service<
   ActivityRepository,
   ActivityRepositoryShape
->()("@recount/domain/ActivityRepository") {}
+>()("@recount/domain/activity/ActivityRepository") {}

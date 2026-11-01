@@ -49,7 +49,7 @@ interface IntegrationRepositoryShape {
 export class IntegrationRepository extends Context.Service<
   IntegrationRepository,
   IntegrationRepositoryShape
->()("@recount/runtime-server/IntegrationRepository") {
+>()("@recount/runtime-server/integrations/IntegrationRepository") {
   static readonly layer = Layer.effect(
     IntegrationRepository,
     Effect.gen(function* () {

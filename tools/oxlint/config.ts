@@ -81,6 +81,7 @@ export const lintConfig = {
     "recount/no-bound-schema-codec": "error",
     "recount/no-direct-env": "error",
     "recount/effect-fn-wrapper-pipeable": "error",
+    "recount/no-await-in-arguments": "error",
     "recount/no-do-while": "error",
     "recount/prefer-run-main": "error",
     "recount/no-dynamic-import": "error",
