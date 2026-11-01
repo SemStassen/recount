@@ -1,8 +1,5 @@
 import { Database, workspaceMembersTable } from "@recount/db";
-import {
-  WorkspaceMember,
-  WorkspaceMemberNotFoundError,
-} from "@recount/domain/workspace-member";
+import { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
 import { WorkspaceActor, WorkspaceMemberId } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
@@ -15,7 +12,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
 
-    const getById = SqlSchema.findOneOption({
+    const getById = SqlSchema.findOne({
       Request: WorkspaceMemberId,
       Result: WorkspaceMember,
       execute: (id) =>
@@ -55,14 +52,8 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
 
     return WorkspaceMemberRepository.of({
       getById: Effect.fn("WorkspaceMemberRepository.getById")(function* (id) {
-        return yield* getById(id).pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              () => new WorkspaceMemberNotFoundError({ workspaceMemberId: id })
-            )
-          )
-        );
+        // The Workspace middleware verified the acting membership, so a missing row is a defect.
+        return yield* getById(id).pipe(Effect.orDie);
       }),
       update: Effect.fn("WorkspaceMemberRepository.update")(function* (member) {
         return yield* update(member).pipe(Effect.orDie);

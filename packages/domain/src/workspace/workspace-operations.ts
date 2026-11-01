@@ -25,10 +25,7 @@ export class WorkspaceOperations extends Context.Service<
         update: Effect.fn("WorkspaceOperations.update")(function* ({
           input: { patch },
         }) {
-          // The Workspace middleware verified the acting Workspace.
-          const workspace = yield* workspaceRepository.getByWorkspaceId.pipe(
-            Effect.orDie
-          );
+          const workspace = yield* workspaceRepository.getByWorkspaceId;
 
           return yield* workspaceRepository.update(
             Workspace.make({ ...workspace, ...patch })
