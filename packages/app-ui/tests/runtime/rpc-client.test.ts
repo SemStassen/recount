@@ -1,7 +1,7 @@
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
+import { AtomRegistry } from "effect/reactivity";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { appAtomRegistry } from "../../src/atoms/registry.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/desktop-version.ts";
 import { AppRpcClient } from "../../src/runtime/rpc-client.ts";
 
@@ -24,19 +24,26 @@ describe(AppRpcClient, () => {
 
     vi.stubGlobal("fetch", fetch);
 
-    await Effect.runPromiseExit(
+    const isDesktopOutdated = await Effect.runPromise(
       Effect.gen(function* () {
         const appRpcClient = yield* AppRpcClient;
+        const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
-        return yield* appRpcClient("v1/user-preferences/update", {});
-      }).pipe(Effect.provide(AppRpcClient.layer))
+        yield* Effect.exit(appRpcClient("v1/user-preferences/update", {}));
+
+        return atomRegistry.get(isDesktopOutdatedAtom);
+      }).pipe(
+        Effect.provide(
+          AppRpcClient.layer.pipe(Layer.provideMerge(AtomRegistry.layer))
+        )
+      )
     );
 
     const [input = "", init] = fetch.mock.calls[0] ?? [];
 
     expect(
-      new Request(input, init).headers.get("x-recount-desktop-version")
+      new Request(input, init).headers.get("recount-desktop-version")
     ).toBe("0.1.0");
-    expect(appAtomRegistry.get(isDesktopOutdatedAtom)).toBe(true);
+    expect(isDesktopOutdated).toBe(true);
   });
 });

@@ -1,4 +1,6 @@
-import type { SyncCommand, SyncCommandFailure } from "@recount/domain/sync";
+import { SyncCommand } from "@recount/domain/sync";
+import type { SyncCommandFailure } from "@recount/domain/sync";
+import { AuthorizationError } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc/v1";
 import type { SyncRpcs } from "@recount/protocol/rpc/v1";
@@ -10,6 +12,7 @@ import {
   Layer,
   RcMap,
   Schedule,
+  Schema,
   Semaphore,
 } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -18,7 +21,6 @@ import { RpcClientError } from "effect/rpc";
 import type { Rpc, RpcGroup } from "effect/rpc";
 
 import { allWorkspaceReactivityKeys } from "#atoms/reactivity-keys.ts";
-import { appAtomRegistry } from "#atoms/registry.ts";
 import { workspaceHeaders } from "#atoms/workspace-rpc.ts";
 import { isDesktopOutdatedAtom } from "#runtime/desktop-version.ts";
 import { AppRpcClient } from "#runtime/rpc-client.ts";
@@ -32,40 +34,6 @@ export type PushCommandFailure<Command extends SyncCommand> =
 
 // A push that hangs would hold up the later Commands of its Workspace.
 const pushTimeout = Duration.seconds(30);
-
-// Each attempt gets its own atom, so concurrent writes do not interrupt each other. The atom runs
-// in the RPC runtime, because the Reactivity of that runtime refreshes the queries.
-const send = <Command extends SyncCommand>(
-  workspaceId: WorkspaceId,
-  command: Command
-): Effect.Effect<void, PushCommandFailure<Command>> =>
-  Effect.suspend(() =>
-    AtomRegistry.getResult(
-      appAtomRegistry,
-      AppRpcClient.runtime.atom(
-        Effect.gen(function* () {
-          const appRpcClient = yield* AppRpcClient;
-
-          const outcomes = yield* appRpcClient(
-            "v1/sync/push",
-            { commands: [command] },
-            { headers: workspaceHeaders(workspaceId) }
-          );
-
-          const rejected = outcomes.find(CommandOutcome.guards.Rejected);
-
-          // The server rejects a Command only with that Command's declared failures.
-          if (rejected !== undefined) {
-            return yield* rejected.error;
-          }
-
-          return yield* Reactivity.invalidate(
-            allWorkspaceReactivityKeys(workspaceId)
-          );
-        })
-      )
-    ).pipe(Effect.timeout(pushTimeout))
-  );
 
 interface CommandOutboxShape {
   /**
@@ -87,15 +55,53 @@ export class CommandOutbox extends Context.Service<
   static readonly layer = Layer.effect(
     CommandOutbox,
     Effect.gen(function* () {
+      const appRpcClient = yield* AppRpcClient;
+      const reactivity = yield* Reactivity.Reactivity;
+      const atomRegistry = yield* AtomRegistry.AtomRegistry;
+
       // The server applies the Commands of a Workspace in the order they arrive, so a Command is
       // sent only after the one before it has an outcome.
       const workspaceLocks = yield* RcMap.make({
         lookup: (_workspaceId: WorkspaceId) => Semaphore.make(1),
       });
 
+      const send = Effect.fnUntraced(function* (
+        workspaceId: WorkspaceId,
+        command: SyncCommand
+      ) {
+        const outcomes = yield* appRpcClient(
+          "v1/sync/push",
+          { commands: [command] },
+          { headers: workspaceHeaders(workspaceId) }
+        );
+
+        const rejected = outcomes.find(CommandOutcome.guards.Rejected);
+
+        if (rejected !== undefined) {
+          // The server rejects a Command only with the failures that the Command declares.
+          if (
+            !Schema.is(
+              Schema.Union([
+                AuthorizationError,
+                ...SyncCommand.cases[command._tag].rejects,
+              ])
+            )(rejected.error)
+          ) {
+            return yield* Effect.die(rejected.error);
+          }
+
+          return yield* rejected.error;
+        }
+
+        return yield* reactivity.invalidate(
+          allWorkspaceReactivityKeys(workspaceId)
+        );
+      });
+
       return CommandOutbox.of({
         push: (workspaceId, command) =>
           send(workspaceId, command).pipe(
+            Effect.timeout(pushTimeout),
             Effect.retry({
               schedule: Schedule.exponential(Duration.seconds(1)),
               times: 3,
@@ -105,7 +111,7 @@ export class CommandOutbox extends Context.Service<
                 (error instanceof RpcClientError.RpcClientError ||
                   error instanceof HttpApiError.InternalServerError ||
                   Cause.isTimeoutError(error)) &&
-                !appAtomRegistry.get(isDesktopOutdatedAtom),
+                !atomRegistry.get(isDesktopOutdatedAtom),
             }),
             (attempts) =>
               RcMap.get(workspaceLocks, workspaceId).pipe(

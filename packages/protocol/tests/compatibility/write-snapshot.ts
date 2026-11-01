@@ -1,3 +1,4 @@
+import * as BunRuntime from "@effect/platform-bun/BunRuntime";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import { Effect, FileSystem, Path } from "effect";
 
@@ -18,4 +19,4 @@ const writeSnapshot = Effect.gen(function* () {
   );
 });
 
-await Effect.runPromise(writeSnapshot.pipe(Effect.provide(BunServices.layer)));
+BunRuntime.runMain(writeSnapshot.pipe(Effect.provide(BunServices.layer)));

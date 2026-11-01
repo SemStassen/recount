@@ -18,5 +18,7 @@ export const fmtConfig = {
     ".windsurf/**",
     "tools/oxlint/anti-slop/**",
     "apps/desktop/native/screenpipe/**",
+    // Written by `bun run snapshot:surface`.
+    "packages/protocol/tests/compatibility/v1-surface.json",
   ],
 } satisfies OxfmtConfig;
