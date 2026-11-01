@@ -19,8 +19,16 @@ import { Exit, Schema } from "effect";
 import { createWorkspaceMutation } from "#atoms/workspaces.ts";
 import { useAppForm, FormField } from "#components/app-form.tsx";
 import { failureMessage } from "#lib/failure-message.ts";
-import { slugify } from "#lib/utils/slugify.ts";
 import { appRuntime, track } from "#runtime/runtime.ts";
+
+function slugify(value: string): string {
+  return value
+    .normalize("NFKD")
+    .replaceAll(/\p{Mark}/gu, "")
+    .toLowerCase()
+    .replaceAll(/[^a-z0-9]+/gu, "-")
+    .replaceAll(/^-+|-+$/gu, "");
+}
 
 export const Route = createFileRoute(
   "/_authenticated/_profileComplete/create-workspace"

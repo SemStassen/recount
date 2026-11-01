@@ -1,14 +1,21 @@
 import { DateTime, Duration } from "effect";
 
-import { isAmbiguousLocalTime } from "./date-time.ts";
+/** Whether another instant in this zone has the same local date and clock time. */
+function isAmbiguousLocalTime(time: DateTime.Zoned): boolean {
+  const parts = DateTime.toParts(time);
+  const options = { timeZone: time.zone, adjustForTimeZone: true };
 
-export function formatLocalDate(date: DateTime.DateTime) {
-  return DateTime.formatLocal(date, { dateStyle: "medium" });
-}
+  const earlier = DateTime.makeZonedUnsafe(parts, {
+    ...options,
+    disambiguation: "earlier",
+  });
 
-/** Formats a 24-hour clock hour without needing a date or time zone. */
-export function formatHour(hour: number) {
-  return `${hour % 12 || 12} ${hour < 12 ? "am" : "pm"}`;
+  const later = DateTime.makeZonedUnsafe(parts, {
+    ...options,
+    disambiguation: "later",
+  });
+
+  return earlier.epochMilliseconds !== later.epochMilliseconds;
 }
 
 /** Compact display for a canonical ±HH:mm offset from DateTime.zonedOffsetIso. */

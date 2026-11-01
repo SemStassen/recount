@@ -2,13 +2,56 @@ import { useAtom } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 import { StatusDot } from "@recount/ui/status-dot";
-import { DateTime } from "effect";
+import { DateTime, Duration } from "effect";
 
 import { clockOffsetMillisAtom } from "#atoms/clock.ts";
 import { calendarSelectionAtom } from "#features/time-tracking/calendar/calendar-state.ts";
-import { startOfDayInZone } from "#lib/utils/date-time.ts";
+import {
+  getOffsetTransitions,
+  startOfDayInZone,
+  zonedDayBounds,
+} from "#lib/utils/date-time.ts";
 
-import { getNextOffsetTransitionPreset } from "./clock-presets.ts";
+/** A development preset 15 minutes after the next matching offset transition. */
+function getNextOffsetTransitionPreset(
+  now: DateTime.Zoned,
+  direction: "forward" | "backward"
+): DateTime.Zoned | null {
+  if (DateTime.isTimeZoneOffset(now.zone)) {
+    return null;
+  }
+
+  let day = DateTime.startOf(now, "day");
+
+  for (let index = 0; index < 400; index += 1) {
+    const { start, end } = zonedDayBounds(day);
+    const beforeDay = DateTime.subtractDuration(start, Duration.millis(1));
+    const nextDayStart = DateTime.addDuration(end, Duration.millis(1));
+
+    if (
+      DateTime.zonedOffset(beforeDay) !== DateTime.zonedOffset(nextDayStart)
+    ) {
+      const transition = getOffsetTransitions(beforeDay, nextDayStart).find(
+        ({ atUtc, offsetBeforeMillis, offsetAfterMillis }) =>
+          DateTime.isGreaterThanOrEqualTo(atUtc, now) &&
+          (direction === "forward"
+            ? offsetAfterMillis > offsetBeforeMillis
+            : offsetAfterMillis < offsetBeforeMillis)
+      );
+
+      if (transition) {
+        return DateTime.setZone(
+          DateTime.addDuration(transition.atUtc, Duration.minutes(15)),
+          now.zone
+        );
+      }
+    }
+
+    day = nextDayStart;
+  }
+
+  return null;
+}
 
 export function ClockMenu() {
   const [offsetMillis, setOffsetMillis] = useAtom(clockOffsetMillisAtom);
