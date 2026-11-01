@@ -52,9 +52,6 @@
       "entry": ["drizzle-dev.config.ts"],
       "project": ["src/**/*.ts!", "*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
     },
-    "packages/protocol": {
-      "project": ["src/**/*.ts!", "tests/**/*.ts"]
-    },
     "tools/oxlint": {
       "entry": ["anti-slop/index.ts", "anti-slop/effect/index.ts"],
       "project": ["**/*.ts"]

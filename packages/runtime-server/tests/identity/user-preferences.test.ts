@@ -11,7 +11,7 @@ import { seedUser } from "../../seed/user.ts";
 import { asUser, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 describe("user preferences", () => {
-  it.effect("change only the acting user's week start", () =>
+  it.effect("change only the acting user's preferences", () =>
     Effect.gen(function* () {
       const actingUser = yield* seedUser();
       const otherUser = yield* seedUser();
@@ -28,18 +28,25 @@ describe("user preferences", () => {
           asUser(user)
         );
 
-      expect(yield* get(actingUser)).toStrictEqual({ weekStartsOn: "monday" });
+      const defaults = { weekStartsOn: "monday", clockFormat: "24h" };
+      const changed = { weekStartsOn: "sunday", clockFormat: "12h" };
+
+      expect(yield* get(actingUser)).toStrictEqual(defaults);
 
       expect(
         yield* update(UserPreferencesPatch.make({ weekStartsOn: "sunday" }))
-      ).toStrictEqual({ weekStartsOn: "sunday" });
+      ).toStrictEqual({ ...defaults, weekStartsOn: "sunday" });
 
-      expect(yield* update(UserPreferencesPatch.make({}))).toStrictEqual({
-        weekStartsOn: "sunday",
-      });
+      expect(
+        yield* update(UserPreferencesPatch.make({ clockFormat: "12h" }))
+      ).toStrictEqual(changed);
 
-      expect(yield* get(actingUser)).toStrictEqual({ weekStartsOn: "sunday" });
-      expect(yield* get(otherUser)).toStrictEqual({ weekStartsOn: "monday" });
+      expect(yield* update(UserPreferencesPatch.make({}))).toStrictEqual(
+        changed
+      );
+
+      expect(yield* get(actingUser)).toStrictEqual(changed);
+      expect(yield* get(otherUser)).toStrictEqual(defaults);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

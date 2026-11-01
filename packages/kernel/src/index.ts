@@ -20,6 +20,7 @@ export {
   HexColor,
   WorkspaceRole,
   Weekday,
+  ClockFormat,
   HttpUrlString,
   HttpUrlFromString,
 } from "./primitives.ts";
