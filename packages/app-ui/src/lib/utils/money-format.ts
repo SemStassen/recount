@@ -10,24 +10,26 @@ function minorUnitDigits(currency: CurrencyCode): number {
   );
 }
 
-function roundedAmount(
+/** Rounds to the currency's minor unit, half away from zero, as invoices do. */
+export function roundToCurrency(
   amount: BigDecimal.BigDecimal,
   currency: CurrencyCode
-): number {
-  // Round as a decimal first, so the float that Intl formats cannot change a shown digit.
-  return BigDecimal.toNumberUnsafe(
-    BigDecimal.round(amount, { scale: minorUnitDigits(currency) })
-  );
+): BigDecimal.BigDecimal {
+  return BigDecimal.round(amount, {
+    scale: minorUnitDigits(currency),
+    mode: "half-from-zero",
+  });
 }
 
 export function formatMoney(
   amount: BigDecimal.BigDecimal,
   currency: CurrencyCode
 ): string {
+  // Round as a decimal first, so the float that Intl formats cannot change a shown digit.
   return new Intl.NumberFormat(undefined, {
     style: "currency",
     currency,
-  }).format(roundedAmount(amount, currency));
+  }).format(BigDecimal.toNumberUnsafe(roundToCurrency(amount, currency)));
 }
 
 /** A plain amount such as `1234.50`, for files that other programs read. */
@@ -41,7 +43,7 @@ export function formatMoneyDecimal(
     minimumFractionDigits: digits,
     maximumFractionDigits: digits,
     useGrouping: false,
-  }).format(roundedAmount(amount, currency));
+  }).format(BigDecimal.toNumberUnsafe(roundToCurrency(amount, currency)));
 }
 
 export function currencySymbol(currency: CurrencyCode): string {
