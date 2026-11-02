@@ -1,3 +1,4 @@
+import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import type { HexColor } from "@recount/kernel";
 import { Meter, MeterBar, MeterLabel, MeterValue } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
@@ -11,14 +12,13 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { Array, BigDecimal, Duration } from "effect";
 
-import type { TimeEntryTotal } from "#atoms/time-tracking.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
 import { formatMoney } from "#lib/utils/money-format.ts";
 
 import type { ReportCatalog } from "./report-catalog.ts";
-import { groupTotals } from "./report-groups.ts";
+import { groupTimeEntries } from "./report-groups.ts";
 import type { ReportGroup, ReportGrouping } from "./report-groups.ts";
 
 const columnHelper = createAppColumnHelper<ReportGroup>();
@@ -30,18 +30,18 @@ const groupingLabels = {
 } satisfies Record<ReportGrouping, string>;
 
 interface ReportSummaryProps {
-  readonly totals: ReadonlyArray<TimeEntryTotal>;
+  readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
   readonly grouping: ReportGrouping;
   readonly catalog: ReportCatalog;
 }
 
 export function ReportSummary({
-  totals,
+  timeEntries,
   grouping,
   catalog,
 }: ReportSummaryProps) {
   const { groups, duration, billableDuration, billableAmount, timeEntryCount } =
-    groupTotals(totals, grouping, catalog);
+    groupTimeEntries(timeEntries, grouping, catalog);
 
   const columns = columnHelper.columns([
     columnHelper.accessor("name", {

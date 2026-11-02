@@ -27,26 +27,25 @@ const toWorkspaceMemberResponse = Effect.fnUntraced(function* <
 });
 
 export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
-  "v1/workspace-member/get-self": withWorkspaceExecution(
-    Effect.fn("Rpc.WorkspaceMember.getSelf")(
-      function* () {
-        const workspaceMemberQueries = yield* WorkspaceMemberQueries;
-        const workspaceActor = yield* WorkspaceActor;
+  "v1/workspace-member/get-self": Effect.fn("Rpc.WorkspaceMember.getSelf")(
+    function* () {
+      const workspaceMemberQueries = yield* WorkspaceMemberQueries;
+      const workspaceActor = yield* WorkspaceActor;
 
-        const member = yield* workspaceMemberQueries.getById(
-          workspaceActor.workspaceMemberId
-        );
+      const member = yield* workspaceMemberQueries.getById(
+        workspaceActor.workspaceMemberId
+      );
 
-        return yield* toWorkspaceMemberResponse(member);
-      },
-      Effect.catchTags({
-        "workspace-member/WorkspaceMemberNotFoundError": () =>
-          Effect.fail(new HttpApiError.Forbidden()),
-      })
-    )
+      return yield* toWorkspaceMemberResponse(member);
+    },
+    withWorkspaceExecution,
+    Effect.catchTags({
+      "workspace-member/WorkspaceMemberNotFoundError": () =>
+        Effect.fail(new HttpApiError.Forbidden()),
+    })
   ),
-  "v1/workspace-member/list": withWorkspaceExecution(
-    Effect.fn("Rpc.WorkspaceMember.list")(function* () {
+  "v1/workspace-member/list": Effect.fn("Rpc.WorkspaceMember.list")(
+    function* () {
       const workspaceMemberQueries = yield* WorkspaceMemberQueries;
 
       const members = yield* workspaceMemberQueries.list;
@@ -54,6 +53,7 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
       return yield* Effect.forEach(members, toWorkspaceMemberResponse, {
         concurrency: "unbounded",
       });
-    })
+    },
+    withWorkspaceExecution
   ),
 });

@@ -1,5 +1,7 @@
 import {
+  effectiveHourlyRate,
   HourlyRateTarget,
+  ownHourlyRate,
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
 import {
@@ -34,16 +36,13 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
-import {
-  isSameHourlyRate,
-  ownHourlyRate,
-} from "#features/billing/hourly-rates.ts";
 import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
+import { currencySymbol } from "#lib/utils/money-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommand, usePushCommands } from "#sync/use-push-command.ts";
+import { usePushCommands } from "#sync/use-push-commands.ts";
 
 const UpdateProjectForm = Schema.Struct({
   clientId: Project.fields.clientId,
@@ -106,18 +105,12 @@ function RouteComponent() {
 
   const projectRate = ownHourlyRate(billing.hourlyRates, rateTarget);
 
-  const workspaceRate = ownHourlyRate(
-    billing.hourlyRates,
-    HourlyRateTarget.cases.Workspace.make({})
-  );
-
-  const pushCommand = usePushCommand();
   const pushCommands = usePushCommands();
 
   const handleArchiveProject = async () => {
-    const exit = await pushCommand(
-      ArchiveProjectCommand.make({ input: { id: project.id } })
-    );
+    const exit = await pushCommands([
+      ArchiveProjectCommand.make({ input: { id: project.id } }),
+    ]);
 
     exitToast(exit, {
       success: "Project archived",
@@ -127,9 +120,9 @@ function RouteComponent() {
   };
 
   const handleUnarchiveProject = async () => {
-    const exit = await pushCommand(
-      UnarchiveProjectCommand.make({ input: { id: project.id } })
-    );
+    const exit = await pushCommands([
+      UnarchiveProjectCommand.make({ input: { id: project.id } }),
+    ]);
 
     exitToast(exit, {
       success: "Project unarchived",
@@ -155,15 +148,18 @@ function RouteComponent() {
       onDynamic: Schema.toStandardSchemaV1(UpdateProjectForm),
     },
     onSubmit: async ({ value }) => {
-      const { hourlyRate, ...input } = await appRuntime.runPromise(
+      const decoded = await appRuntime.runPromise(
         Schema.decodeEffect(UpdateProjectForm)(value)
       );
 
+      const { hourlyRate, ...patch } = changedValues(
+        { ...project, hourlyRate: projectRate },
+        decoded
+      );
+
       const exit = await pushCommands([
-        UpdateProjectCommand.make({
-          input: { id: project.id, patch: changedValues(project, input) },
-        }),
-        ...(isSameHourlyRate(projectRate, hourlyRate)
+        UpdateProjectCommand.make({ input: { id: project.id, patch } }),
+        ...(hourlyRate === undefined
           ? []
           : [
               SetHourlyRateCommand.make({
@@ -297,18 +293,33 @@ function RouteComponent() {
                 <field.Switch label={{ children: "Billable" }} />
               )}
             />
-            <form.AppField
-              name="hourlyRate"
-              children={(field) => (
-                <field.HourlyRate
-                  label={{ children: "Rate" }}
-                  description={{
-                    children:
-                      "Leave empty to use the member or workspace rate.",
-                  }}
-                  currency={billing.settings.currency}
-                  placeholder={Schema.encodeSync(HourlyRateInput)(
-                    workspaceRate
+            <form.Subscribe
+              selector={(state) =>
+                Schema.decodeSync(UpdateProjectForm.fields.clientId)(
+                  state.values.clientId
+                )
+              }
+              children={(clientId) => (
+                <form.AppField
+                  name="hourlyRate"
+                  children={(field) => (
+                    <field.InputGroup
+                      label={{ children: "Rate" }}
+                      description={{
+                        children:
+                          "Leave empty to use the client or default rate.",
+                      }}
+                      prefix={currencySymbol(billing.settings.currency)}
+                      suffix="per hour"
+                      input={{
+                        placeholder: Schema.encodeSync(HourlyRateInput)(
+                          effectiveHourlyRate(billing.hourlyRates, {
+                            projectId: null,
+                            clientId,
+                          })
+                        ),
+                      }}
+                    />
                   )}
                 />
               )}

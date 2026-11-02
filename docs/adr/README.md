@@ -1,6 +1,10 @@
 # Architecture decisions
 
-These record the constraints that a change must keep. [Architecture](../architecture.md) describes the current system. Do not change the numbers. When a decision is replaced, keep its ADR, set its status to `superseded by` the ADR that replaces it, and move it to the superseded list, so the reason for the old decision stays readable.
+These records explain consequential choices and their reasons. [Architecture](../architecture.md) describes the current system.
+
+Add an ADR only when a decision is costly to reverse, surprising without context, and based on a real trade-off. State the context, choice, reason and non-obvious consequences. Link current APIs, procedures and implementation details instead of copying them. Keep proposed work visibly separate from accepted constraints.
+
+Preserve numbers and superseded records. When replacing a decision, name its replacement in the status and move its index entry below. This preserves the reason without presenting an old decision as current guidance.
 
 | Decision | Read when changing |
 | --- | --- |

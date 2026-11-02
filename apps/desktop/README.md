@@ -27,7 +27,7 @@ Login launches (`wasOpenedAtLogin` on macOS) start without a window. Cmd+Q is Qu
 
 ## Recorder
 
-[The Recorder](src/main/recorder/README.md) runs capture for the full life of the main process. It keeps what the user wants (`isCaptureEnabled`) apart from what the machine does (sleep, lock, engine state). It serializes all transitions, so disable, wake and recovery cannot conflict.
+[The Recorder guide](src/main/recorder/README.md) owns capture transitions, recovery, and the distinction between Enable and Retry.
 
 ## Request path
 
@@ -39,7 +39,7 @@ Shared UI → renderer/recorded-activity.ts → preload/main.ts
 
 [ipc/contracts.ts](src/ipc/contracts.ts) declares the payload, success and error schemas of each channel once, with the app-ui host schemas. Requests are objects. Operations without input use `Schema.Void`. [register-ipc.ts](src/main/register-ipc.ts) validates the sender. [renderer-request-owner.ts](src/main/renderer-request-owner.ts) cancels reads and generation when the window or document goes away. Capture mutations finish even if the renderer disappears.
 
-- Only failures that the interface explains are typed (Work Suggestion reasons such as `appleIntelligenceOff`). All other failures die, and the interface shows a generic retry.
+- Follow the [failure policy](../../docs/guides/code-conventions.md#failures-and-schemas) for typed errors and defects.
 - The returned status carries the actionable reason of a failed capture (`permissionRequired` or `unavailable`).
 - Activity summaries expose only app and window metadata, frame counts and active time. Work Suggestion evidence, which includes captured text, stays in the main process.
 
@@ -57,12 +57,7 @@ Recorder evidence → preparation → Work Classifier → generation → suggest
 
 Inference stays in the main process. app-ui owns only the browser-safe [host contract](../../packages/app-ui/src/host/work-suggestions.ts) and the review UI. It has no prompts, model configuration or process protocols. Evidence, including captured text, never leaves the main process. The app does not store it.
 
-[Work Suggestions](src/main/work-suggestions/README.md) tells about generation, the suggestion timeline and the Work Classifier. In summary:
-
-- A run cuts recorded focus into blocks.
-- The on-device classifier names the Project and the Activity of each block.
-- The run merges the blocks into suggestions on the timeline of the Workspace, in `daily-review/suggestions.json`.
-- Runs are incremental. Decisions stay when the user regenerates a day.
+[Work Suggestions](src/main/work-suggestions/README.md) owns generation, incremental runs, stored decisions, retention, and Work Classifier constraints.
 
 ### When runs occur
 
@@ -101,6 +96,8 @@ The calendar shows pending suggestions next to the Time Entries of the day ([app
 Electron checks macOS Screen Recording consent before Screenpipe starts. Only an explicit Enable or Retry can show the prompt. A background start leaves capture failed and keeps the setting. Ad-hoc builds are signed by code hash, so a replaced app can leave an old permission entry that you must remove. The Screenpipe permission probe gives false positives, so Recount does not use it.
 
 ## Before distribution
+
+These requirements remain open. Keep them here until a durable release tracker owns them.
 
 - Developer ID signing, notarization, updates, uninstall, Linux login items, respecting OS-disabled background execution, and a crash-restart supervisor.
 - Electron security review: CSP, redirects and subframes, packaging, and IPC.

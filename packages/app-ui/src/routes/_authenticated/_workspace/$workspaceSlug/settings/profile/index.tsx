@@ -19,7 +19,7 @@ import { useSignOut } from "#hooks/use-sign-out.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommand } from "#sync/use-push-command.ts";
+import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import { AvatarSetting } from "../-components/avatar-setting.tsx";
 import { SettingsContent } from "../-components/settings-content.tsx";
@@ -90,14 +90,14 @@ interface UpdateWorkspaceMemberFormProps {
 function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
   const exitToast = useExitToast();
 
-  const pushCommand = usePushCommand();
+  const pushCommands = usePushCommands();
 
   const handleAvatarChange = async (avatarFileId: FileId | null) => {
-    const exit = await pushCommand(
+    const exit = await pushCommands([
       UpdateSelfWorkspaceMemberCommand.make({
         input: { patch: { avatarFileId } },
-      })
-    );
+      }),
+    ]);
 
     exitToast(exit, { failure: "Couldn't update avatar" });
   };
@@ -118,13 +118,13 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
         Schema.decodeEffect(UpdateWorkspaceMemberSchema)(value)
       );
 
-      const exit = await pushCommand(
+      const exit = await pushCommands([
         UpdateSelfWorkspaceMemberCommand.make({
           input: {
             patch: changedValues(member, input),
           },
-        })
-      );
+        }),
+      ]);
 
       exitToast(exit, {
         success: "Username updated",

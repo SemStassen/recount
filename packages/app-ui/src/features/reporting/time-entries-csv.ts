@@ -1,6 +1,5 @@
-import { billableAmount } from "@recount/domain/billing";
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
-import { Array, DateTime, Duration, Order } from "effect";
+import { Array, BigDecimal, DateTime, Duration, Order } from "effect";
 
 import { formatMoneyDecimal } from "#lib/utils/money-format.ts";
 
@@ -23,11 +22,10 @@ export function formatTimeEntriesCsv(
       (entry: CompletedTimeEntry) => entry.startedAt
     )
   ).map((entry) => {
-    const { project, client, activity, isBillable, hourlyRate } =
+    const { project, client, activity, isBillable, billableRate, amount } =
       catalog.classify(entry);
 
     const duration = DateTime.distance(entry.startedAt, entry.stoppedAt);
-    const billableRate = isBillable ? hourlyRate : null;
 
     return [
       localDateTime(entry.startedAt),
@@ -37,15 +35,8 @@ export function formatTimeEntriesCsv(
       client?.name ?? "",
       activity?.name ?? "",
       isBillable ? "Yes" : "No",
-      billableRate === null
-        ? ""
-        : formatMoneyDecimal(billableRate, catalog.currency),
-      billableRate === null
-        ? ""
-        : formatMoneyDecimal(
-            billableAmount(duration, billableRate),
-            catalog.currency
-          ),
+      billableRate === null ? "" : BigDecimal.format(billableRate),
+      billableRate === null ? "" : formatMoneyDecimal(amount, catalog.currency),
     ];
   });
 

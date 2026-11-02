@@ -1,4 +1,3 @@
-import type { CurrencyCode } from "@recount/domain/billing";
 import { HexColor } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import type { ComboboxProps, ComboboxTriggerProps } from "@recount/ui/combobox";
@@ -57,7 +56,6 @@ import { DateTime, Option, Schema } from "effect";
 import type { ComponentProps, PropsWithChildren } from "react";
 
 import { zonedFromMillis } from "#lib/utils/date-time.ts";
-import { currencySymbol } from "#lib/utils/money-format.ts";
 
 import { ColorPickerPopover } from "./color-picker-popover.tsx";
 import { TimeCombobox } from "./time-combobox.tsx";
@@ -68,7 +66,7 @@ const { fieldContext, formContext, useFieldContext, useFormContext } =
 
 const ValidationError = Schema.Struct({ message: Schema.String });
 
-interface FormFieldProps extends PropsWithChildren {
+export interface FormFieldProps extends PropsWithChildren {
   layout?: FieldProps["layout"];
   field?: Omit<FieldProps, "dirty" | "invalid" | "layout" | "name" | "touched">;
   label: Omit<FieldLabelProps, "children"> & { children: React.ReactNode };
@@ -162,6 +160,50 @@ function FormInput({ input, ...props }: FormInputProps) {
         }}
         onBlur={field.handleBlur}
       />
+    </FormField>
+  );
+}
+
+interface FormInputGroupProps extends FormFieldProps {
+  input?: Omit<
+    ComponentProps<typeof InputGroupInput>,
+    "name" | "value" | "onChange" | "onBlur"
+  >;
+  prefix?: React.ReactNode;
+  suffix?: React.ReactNode;
+}
+
+function FormInputGroup({
+  input,
+  prefix,
+  suffix,
+  ...props
+}: FormInputGroupProps) {
+  const field = useFieldContext<string>();
+
+  return (
+    <FormField {...props}>
+      <InputGroup>
+        {prefix != null && (
+          <InputGroupAddon>
+            <InputGroupText>{prefix}</InputGroupText>
+          </InputGroupAddon>
+        )}
+        <InputGroupInput
+          {...input}
+          name={field.name}
+          value={field.state.value}
+          onChange={(event) => {
+            field.handleChange(event.target.value);
+          }}
+          onBlur={field.handleBlur}
+        />
+        {suffix != null && (
+          <InputGroupAddon align="inlineEnd">
+            <InputGroupText>{suffix}</InputGroupText>
+          </InputGroupAddon>
+        )}
+      </InputGroup>
     </FormField>
   );
 }
@@ -346,42 +388,6 @@ function FormTimeCombobox({
   );
 }
 
-interface FormHourlyRateProps extends FormFieldProps {
-  currency: CurrencyCode;
-  /** The rate that applies while the field is empty. */
-  placeholder?: string;
-}
-
-function FormHourlyRate({
-  currency,
-  placeholder,
-  ...props
-}: FormHourlyRateProps) {
-  const field = useFieldContext<string>();
-
-  return (
-    <FormField {...props}>
-      <InputGroup>
-        <InputGroupAddon>
-          <InputGroupText>{currencySymbol(currency)}</InputGroupText>
-        </InputGroupAddon>
-        <InputGroupInput
-          name={field.name}
-          placeholder={placeholder}
-          value={field.state.value}
-          onChange={(event) => {
-            field.handleChange(event.target.value);
-          }}
-          onBlur={field.handleBlur}
-        />
-        <InputGroupAddon align="inlineEnd">
-          <InputGroupText>per hour</InputGroupText>
-        </InputGroupAddon>
-      </InputGroup>
-    </FormField>
-  );
-}
-
 function FormSwitch({ switch: switchProps, ...props }: FormSwitchProps) {
   const field = useFieldContext<boolean>();
 
@@ -455,11 +461,11 @@ function FormSubmitButton({
 export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     Input: FormInput,
+    InputGroup: FormInputGroup,
     Textarea: FormTextarea,
     Select: FormSelect,
     Combobox: FormCombobox,
     TimeCombobox: FormTimeCombobox,
-    HourlyRate: FormHourlyRate,
     Switch: FormSwitch,
     ColorPicker: FormColorPicker,
   },

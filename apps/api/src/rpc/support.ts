@@ -12,24 +12,23 @@ import { RateLimits } from "../rate-limits.ts";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const supportRpcHandlersLayer = SupportRpcs.toLayer({
-  "v1/support/send-message": withWorkspaceExecution(
-    Effect.fn("Rpc.Support.sendMessage")(
-      function* (payload) {
-        const userActor = yield* UserActor;
-        const rateLimits = yield* RateLimits;
-        const supportOperations = yield* SupportOperations;
+  "v1/support/send-message": Effect.fn("Rpc.Support.sendMessage")(
+    function* (payload) {
+      const userActor = yield* UserActor;
+      const rateLimits = yield* RateLimits;
+      const supportOperations = yield* SupportOperations;
 
-        if (!(yield* rateLimits.allows("supportMessage", userActor.userId))) {
-          return yield* new TooManyRequestsError();
-        }
+      if (!(yield* rateLimits.allows("supportMessage", userActor.userId))) {
+        return yield* new TooManyRequestsError();
+      }
 
-        const command = yield* SendSupportMessageCommand.makeEffect(payload);
+      const command = yield* SendSupportMessageCommand.makeEffect(payload);
 
-        return yield* supportOperations.sendMessage(command);
-      },
-      Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
-      )
+      return yield* supportOperations.sendMessage(command);
+    },
+    withWorkspaceExecution,
+    Effect.catchIf(SchemaIssue.isIssue, () =>
+      Effect.fail(new HttpApiError.BadRequest())
     )
   ),
 });

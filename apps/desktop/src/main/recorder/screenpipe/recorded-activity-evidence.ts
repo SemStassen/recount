@@ -165,9 +165,12 @@ export const readRecordedActivityEvidence = Effect.fn(
 
     return EffectArray.sort(
       [...observations.values()],
-      Order.make(
-        (a: WorkEvidence, b: WorkEvidence) =>
-          Order.Number(a.timestamp, b.timestamp) || Order.String(a.id, b.id)
+      Order.combine(
+        Order.mapInput(
+          Order.Number,
+          (evidence: WorkEvidence) => evidence.timestamp
+        ),
+        Order.mapInput(Order.String, (evidence: WorkEvidence) => evidence.id)
       )
     );
   });

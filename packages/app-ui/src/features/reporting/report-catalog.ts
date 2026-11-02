@@ -1,10 +1,11 @@
 import type { Activity } from "@recount/domain/activity";
-import { effectiveHourlyRate } from "@recount/domain/billing";
+import { billableAmount, effectiveHourlyRate } from "@recount/domain/billing";
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
-import type { ActivityId, ProjectId, WorkspaceMemberId } from "@recount/kernel";
+import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import { BigDecimal, DateTime } from "effect";
 
-import type { Billing } from "#atoms/billing.ts";
+import type { BillingView } from "#atoms/billing.ts";
 import type { ProjectView } from "#atoms/projects.ts";
 
 export interface Classification {
@@ -12,27 +13,23 @@ export interface Classification {
   readonly client: Client | undefined;
   readonly activity: Activity | undefined;
   readonly isBillable: boolean;
-  readonly hourlyRate: HourlyRateAmount | null;
+  /** Null when the time is not billable or no rate applies. */
+  readonly billableRate: HourlyRateAmount | null;
+  readonly amount: BigDecimal.BigDecimal;
 }
 
 export interface ReportCatalog {
   readonly currency: CurrencyCode;
-  readonly classify: (assignment: {
-    readonly projectId: ProjectId | null;
-    readonly activityId: ActivityId | null;
-  }) => Classification;
+  readonly classify: (timeEntry: CompletedTimeEntry) => Classification;
 }
 
-/** Reports show the time of one Workspace Member, so their rates apply. */
 export function makeReportCatalog({
   billing,
-  workspaceMemberId,
   projects,
   clients,
   activities,
 }: {
-  readonly billing: Billing;
-  readonly workspaceMemberId: WorkspaceMemberId;
+  readonly billing: BillingView;
   readonly projects: ReadonlyArray<ProjectView>;
   readonly clients: ReadonlyArray<Client>;
   readonly activities: ReadonlyArray<Activity>;
@@ -49,7 +46,7 @@ export function makeReportCatalog({
 
   return {
     currency: billing.settings.currency,
-    classify: ({ projectId, activityId }) => {
+    classify: ({ projectId, activityId, startedAt, stoppedAt }) => {
       const project =
         projectId === null ? undefined : projectsById.get(projectId);
 
@@ -58,16 +55,29 @@ export function makeReportCatalog({
           ? undefined
           : clientsById.get(project.clientId);
 
+      const billableRate =
+        project?.isBillable === true
+          ? effectiveHourlyRate(billing.hourlyRates, {
+              projectId,
+              clientId: project.clientId,
+            })
+          : null;
+
       return {
         project,
         client,
         activity:
           activityId === null ? undefined : activitiesById.get(activityId),
         isBillable: project?.isBillable ?? false,
-        hourlyRate: effectiveHourlyRate(billing.hourlyRates, {
-          projectId,
-          workspaceMemberId,
-        }),
+        billableRate,
+        amount:
+          billableRate === null
+            ? BigDecimal.fromBigInt(0n)
+            : billableAmount(
+                DateTime.distance(startedAt, stoppedAt),
+                billableRate,
+                billing.settings.currency
+              ),
       };
     },
   };

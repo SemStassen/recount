@@ -4,7 +4,7 @@ import type { HourlyRate } from "@recount/domain/billing";
 import { HourlyRateRow } from "@recount/domain/billing/ports";
 import { WorkspaceActor } from "@recount/kernel";
 import { eq } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 interface BillingQueriesShape {
@@ -24,7 +24,7 @@ export class BillingQueries extends Context.Service<
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
 
-      const getSettings = SqlSchema.findOne({
+      const findSettings = SqlSchema.findOneOption({
         Request: Schema.Void,
         Result: BillingSettings,
         execute: () =>
@@ -50,10 +50,14 @@ export class BillingQueries extends Context.Service<
       });
 
       return BillingQueries.of({
-        get: Effect.all(
-          { settings: getSettings(), hourlyRates: listHourlyRates() },
-          { concurrency: 1 }
-        ).pipe(Effect.orDie, Effect.withSpan("BillingQueries.get")),
+        get: Effect.gen(function* () {
+          // A Workspace that never changed its Billing Settings has no stored row yet.
+          const settings = Option.getOrElse(yield* findSettings(), () =>
+            BillingSettings.make({})
+          );
+
+          return { settings, hourlyRates: yield* listHourlyRates() };
+        }).pipe(Effect.orDie, Effect.withSpan("BillingQueries.get")),
       });
     })
   );

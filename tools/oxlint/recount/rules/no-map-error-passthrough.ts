@@ -98,7 +98,7 @@ export const noMapErrorPassthroughRule = defineRule({
 
         const { body } = mapper;
 
-        if (body === null || body === undefined) {
+        if (body == null) {
           return;
         }
 

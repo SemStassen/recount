@@ -29,30 +29,28 @@ const toWorkspaceResponse = Effect.fnUntraced(function* (workspace: Workspace) {
 });
 
 export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
-  "v1/workspace/create": withUserExecution(
-    Effect.fn("Rpc.Workspace.create")(
-      (payload) =>
-        Effect.gen(function* () {
-          const workspaceCreationOperations =
-            yield* WorkspaceCreationOperations;
+  "v1/workspace/create": Effect.fn("Rpc.Workspace.create")(
+    (payload) =>
+      Effect.gen(function* () {
+        const workspaceCreationOperations = yield* WorkspaceCreationOperations;
 
-          const command = yield* CreateWorkspaceCommand.makeEffect(payload);
+        const command = yield* CreateWorkspaceCommand.makeEffect(payload);
 
-          const workspace = yield* workspaceCreationOperations.create(command);
+        const workspace = yield* workspaceCreationOperations.create(command);
 
-          return yield* toWorkspaceResponse(workspace);
-        }),
-      Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
-      ),
-      Effect.catchTags({
-        "workspace/WorkspaceSlugTakenError": () =>
-          Effect.fail(new WorkspaceSlugTakenError()),
-      })
-    )
+        return yield* toWorkspaceResponse(workspace);
+      }),
+    withUserExecution,
+    Effect.catchIf(SchemaIssue.isIssue, () =>
+      Effect.fail(new HttpApiError.BadRequest())
+    ),
+    Effect.catchTags({
+      "workspace/WorkspaceSlugTakenError": () =>
+        Effect.fail(new WorkspaceSlugTakenError()),
+    })
   ),
-  "v1/workspace/list": withUserExecution(
-    Effect.fn("Rpc.Workspace.list")(() =>
+  "v1/workspace/list": Effect.fn("Rpc.Workspace.list")(
+    () =>
       Effect.gen(function* () {
         const userActor = yield* UserActor;
         const workspaceQueries = yield* WorkspaceQueries;
@@ -64,7 +62,7 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
         return yield* Effect.forEach(workspaces, toWorkspaceResponse, {
           concurrency: "unbounded",
         });
-      })
-    )
+      }),
+    withUserExecution
   ),
 });

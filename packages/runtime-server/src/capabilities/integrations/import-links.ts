@@ -51,11 +51,11 @@ export function linkExternalRecords(
   return {
     clients: clients.map((client) => ({
       ...client,
-      clientId: clientIds.get(client.id) ?? null,
+      clientId: clientIds.get(client.externalId) ?? null,
     })),
     projects: projects.map((project) => ({
       ...project,
-      projectId: projectIds.get(project.id) ?? null,
+      projectId: projectIds.get(project.externalId) ?? null,
     })),
   };
 }

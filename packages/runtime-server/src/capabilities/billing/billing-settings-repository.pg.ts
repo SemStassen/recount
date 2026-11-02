@@ -12,7 +12,7 @@ export const billingSettingsRepositoryPgLayer = Layer.effect(
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
 
-    const getBillingSettings = SqlSchema.findOne({
+    const findBillingSettings = SqlSchema.findOneOption({
       Request: Schema.Void,
       Result: BillingSettings,
       execute: () =>
@@ -27,28 +27,32 @@ export const billingSettingsRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const updateBillingSettings = SqlSchema.findOne({
+    const upsertBillingSettings = SqlSchema.findOne({
       Request: BillingSettings,
       Result: BillingSettings,
       execute: (billingSettings) =>
         database.drizzle
-          .update(billingSettingsTable)
-          .set(billingSettings)
-          .where(
-            eq(billingSettingsTable.workspaceId, workspaceActor.workspaceId)
-          )
+          .insert(billingSettingsTable)
+          .values({
+            workspaceId: workspaceActor.workspaceId,
+            ...billingSettings,
+          })
+          .onConflictDoUpdate({
+            target: billingSettingsTable.workspaceId,
+            set: billingSettings,
+          })
           .returning({ currency: billingSettingsTable.currency })
           .execute(),
     });
 
     return BillingSettingsRepository.of({
-      get: getBillingSettings().pipe(
+      find: findBillingSettings().pipe(
         Effect.orDie,
-        Effect.withSpan("BillingSettingsRepository.get")
+        Effect.withSpan("BillingSettingsRepository.find")
       ),
-      update: Effect.fn("BillingSettingsRepository.update")(
+      upsert: Effect.fn("BillingSettingsRepository.upsert")(
         function* (billingSettings) {
-          return yield* updateBillingSettings(billingSettings).pipe(
+          return yield* upsertBillingSettings(billingSettings).pipe(
             Effect.orDie
           );
         }

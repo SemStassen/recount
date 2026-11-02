@@ -120,9 +120,6 @@ export class ScreenpipeClient extends Context.Service<
 
               return yield* Effect.void;
             },
-            Effect.catchTag(["HttpClientError", "SchemaError"], (cause) =>
-              Effect.fail(new ScreenpipeError({ cause }))
-            ),
             Effect.timeoutOrElse({
               duration: "15 seconds",
               orElse: () =>
@@ -131,7 +128,10 @@ export class ScreenpipeClient extends Context.Service<
                     cause: "Capture transition timed out",
                   })
                 ),
-            })
+            }),
+            Effect.catchTag(["HttpClientError", "SchemaError"], (cause) =>
+              Effect.fail(new ScreenpipeError({ cause }))
+            )
           ),
           checkHistoryReady: Effect.gen(function* () {
             const response = yield* httpClient
