@@ -1,0 +1,66 @@
+# Code conventions
+
+Read this guide before changing code. [Architecture](../architecture.md) owns module boundaries. [Test support](testing.md) owns test placement and execution. Rules marked `lint` have automated checks. Keep their semantic requirements and exceptions when a check covers only part of a rule.
+
+## Names and types
+
+- Name things for what they are, not their origin or a sample value. One function does one thing.
+- Name functions by their operation or result. Name predicate functions with `is` or `has`.
+- Do not add “creates X unless you pass one” options.
+- `make…` builds a value and saves nothing. It can return an Effect. `create…` names a domain operation that persists.
+- Repository Shape methods start with `insert`, `update`, `upsert`, `delete`, `find`, `get` or `list`. (lint: `recount/repository-verbs`)
+- Use PascalCase for types, classes, interfaces, schemas, branded IDs, service tags, errors and components. A schema and its type share one name. Objects that group these names also use PascalCase, such as `Icons.Check`.
+- Use camelCase for other bindings: functions, hooks, layers, atoms, tables, resources and constants. Do not use SCREAMING_CASE.
+- Property names follow their data, such as `Project.fields.name`. Preserve names required by a library, such as `export const Route`.
+- Write acronyms as words: `HttpUrl`, `generateUuid`, `DesktopIpcError`.
+- Name values for their contents: `timer`, not `maybeTimer` or `optionTimer`. Name boolean properties as predicates unless an external shape sets the name.
+- Put the unit in plain numeric names, such as `edgePixels` or `topPercent`. Use `Duration` for time spans where possible.
+- Name files in kebab-case. These binding and schema rules use `recount/identifier-case` where supported.
+- `TimeTracking` and `time-tracking` name the capability. `TimeEntry` and `time-entry` name the entity. `timeEntries` names collections and persistence bindings.
+- Type from schemas, library runtime exports, or a `Record` over a literal union. Narrow with schemas or guards, not casts.
+- Define each type once. Import or derive it, for example with `typeof X.Type` or schema fields. A protocol schema and its mapped server Command are deliberate copies at a contract seam.
+- Store persisted and wire enums as names, such as `"monday"`, not numbers with conventional meanings.
+
+## Services and Layers
+
+- Keep each service in its own file, with its Shape and implementation together. Shared PostgreSQL adapters use `<service>.pg.ts` beside their contract's `<service>.ts` in runtime-server.
+- Declare `interface <Service>Shape` above its class. Pass it to `Context.Service<Service, ServiceShape>()`. (lint: `recount/service-shape-interface`)
+- Name Layer bindings in camelCase with a `Layer` suffix. (lint: `recount/layer-naming`)
+- Name adapter constants and factories `<token>[Implementation]Layer`. PostgreSQL adapters use `PgLayer`.
+- A service owns its default Layer as `static readonly layer` or `layer(options)`. Do not declare a separate default Layer constant beside the service. External contract adapters use named Layer constants. (lint: `recount/service-static-layer`)
+- Return `Service.of({...})` from a Layer, with members inline so their parameters inherit the Shape types. Bind a member first only when the Layer also uses it. (lint: `recount/service-layer-of`)
+- Read services from context or provide them to a scope. Do not pass a service Shape as a parameter or field. Use `Service.use` for one call. Actor facts can be parameters of pure rules. (lint: `recount/no-service-params`)
+- Yield each service to a named constant at the generator's top. Do not nest service yields. (lint: `recount/no-inline-service-yield`)
+- Name the constant after its service class in camelCase. Use the same name in every file. (lint: `recount/service-binding-name`)
+- Key services `@recount/<package>/<ClassName>`. Capability keys use `@recount/<package>/<capability>/<ClassName>`. Protocol-version keys use `@recount/protocol/rpc/v<n>/<ClassName>`. (lint: `recount/service-key`)
+
+## Effect execution
+
+- Use `Effect.gen` or `Effect.fn` for logic with multiple inline steps. Reserve pipes for short operators. (lint: `recount/prefer-effect-gen`)
+- Declare named Effect functions with `Effect.fn("Name.op")(function* (...) {...})` or `Effect.fnUntraced(function* (...) {...})`. Do not wrap `Effect.gen` in a named arrow function. (lint: `recount/prefer-effect-fn`)
+- Use `Effect.fn` for service methods, Operations, RPC handlers, jobs and script entry points. Use `Effect.fnUntraced` for internal helpers, including seeds and harnesses. A helper that sends only one HTTP request or SQL query is untraced because the client already adds a span. Inline callbacks, such as `it.effect(() => Effect.gen(...))`, remain arrows.
+- When a wrapper covers an entire `Effect.fn`, pass it as a trailing argument, such as `transaction.run`. Do not nest a generator just to wrap its full body. (lint: `recount/effect-fn-wrapper-pipeable`)
+- Run script and process entry points with `NodeRuntime.runMain` or `BunRuntime.runMain`. These handle interruption, finalizers and exit codes. Do not use top-level `await Effect.runPromise` or manual signal handlers. (lint: `recount/prefer-run-main`)
+- Use Effect services for time, randomness, IDs, logging, timers and HTTP inside Effect code. Use `Clock` or `DateTime`, `Random`, `generateUuid`, `Effect.log`, `Effect.sleep` and `HttpClient`. Check Schema classes with `Schema.is`, not `instanceof`. Effect's strict lint preset enforces supported cases.
+- Hold state in a service, `Ref` or atom. Do not use module-level `let` or `var`, which all callers share. (lint: `recount/no-module-level-mutable-state`)
+
+## Failures and schemas
+
+- Type a failure only when a caller recovers or the interface shows a specific message. All other failures die. Use `Effect.orDie` or `Effect.die`. The interface shows its generic retry. Do not log an error and replace it with a generic one.
+- Keep failures in the error channel. Branch with `yield* Effect.result(...)`. Do not return a caught error as success. (lint: `recount/no-error-as-success`)
+- Handle a failure on its step when only that step needs different handling, or the flow continues after recovery.
+- Handle failures at the operation's end when one handler covers the whole operation. In `Effect.fn`, use a trailing argument, such as `Effect.mapError(...)`. That argument also receives the function's inputs. Put it after the other trailing arguments, such as `withWorkspaceExecution`, so that it also covers them.
+- Check whether end handling catches failures that already have the correct type. Put the handler on the step if it would wrap an existing `ProviderError` in another `ProviderError`.
+- Call schema decoders, encoders and guards where used: `Schema.decodeUnknownOption(DesktopVersion)(value)`. Do not bind a codec to a name. Name a long schema instead. (lint: `recount/no-bound-schema-codec`)
+- Keep RPC group internals private unless a caller needs them. Wire errors expose only recovery-relevant data.
+
+## Implementation discipline
+
+- Comment only non-obvious behavior or choices. Do not restate a name, type or the next line.
+- Give every lint disable directive a reason that names its safe boundary or invariant. (lint: `recount/directive-reason`)
+- Bind awaited values before passing them to another call. (lint: `recount/no-await-in-arguments`)
+- When two paths must agree, both call one function that owns their shared rules.
+- Pass each fact once. Do not pass a value separately when another argument already carries it.
+- Prefer plain Effect and library idioms to helpers that only rename them. Use existing helpers before adding another.
+- Before implementing sorting, upsert, form submit, redaction or another common need, inspect library docs and types for a built-in. Compile it before recommending it.
+- Keep each feature's pieces close together. A Layer that only forwards its input is ceremony.
