@@ -48,10 +48,15 @@ export function reportsPerCase(
       writeFileSync(file, source);
     }
 
-    const result = spawnSync("vp", ["lint", ".", "--format", "json"], {
-      cwd: directory,
-      encoding: "utf-8",
-    });
+    // Vitest parallelizes fixtures. Each small lint run needs only one thread.
+    const result = spawnSync(
+      "vp",
+      ["lint", ".", "--format", "json", "--threads", "1"],
+      {
+        cwd: directory,
+        encoding: "utf-8",
+      }
+    );
 
     if (result.error !== undefined) {
       throw result.error;
