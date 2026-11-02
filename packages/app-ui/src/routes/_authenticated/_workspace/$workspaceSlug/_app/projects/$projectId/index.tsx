@@ -1,6 +1,7 @@
 import {
   effectiveHourlyRate,
   HourlyRateTarget,
+  ownHourlyRate,
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
 import {
@@ -9,7 +10,7 @@ import {
   UnarchiveProjectCommand,
   UpdateProjectCommand,
 } from "@recount/domain/project";
-import { ClientId, ProjectId } from "@recount/kernel";
+import { ProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
@@ -35,10 +36,7 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
-import {
-  isSameHourlyRate,
-  ownHourlyRate,
-} from "#features/billing/hourly-rates.ts";
+import { isSameHourlyRate } from "#features/billing/hourly-rates.ts";
 import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
@@ -295,9 +293,9 @@ function RouteComponent() {
             />
             <form.Subscribe
               selector={(state) =>
-                state.values.clientId === null
-                  ? null
-                  : ClientId.make(state.values.clientId)
+                Schema.decodeSync(UpdateProjectForm.fields.clientId)(
+                  state.values.clientId
+                )
               }
               children={(clientId) => (
                 <form.AppField

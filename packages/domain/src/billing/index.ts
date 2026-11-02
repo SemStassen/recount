@@ -3,6 +3,7 @@ export { CurrencyCode } from "./currency.ts";
 export {
   billableAmount,
   effectiveHourlyRate,
+  ownHourlyRate,
   HourlyRate,
   HourlyRateAmount,
   HourlyRateAmountFromString,

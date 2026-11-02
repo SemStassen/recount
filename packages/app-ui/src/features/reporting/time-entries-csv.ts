@@ -1,6 +1,6 @@
 import { billableAmount } from "@recount/domain/billing";
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
-import { Array, DateTime, Duration, Order } from "effect";
+import { Array, BigDecimal, DateTime, Duration, Order } from "effect";
 
 import { formatMoneyDecimal } from "#lib/utils/money-format.ts";
 
@@ -37,9 +37,8 @@ export function formatTimeEntriesCsv(
       client?.name ?? "",
       activity?.name ?? "",
       isBillable ? "Yes" : "No",
-      billableRate === null
-        ? ""
-        : formatMoneyDecimal(billableRate, catalog.currency),
+      // The rate is exact; only the amount rounds to the currency.
+      billableRate === null ? "" : BigDecimal.format(billableRate),
       billableRate === null
         ? ""
         : formatMoneyDecimal(

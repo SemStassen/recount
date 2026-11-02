@@ -1,5 +1,6 @@
 import {
   HourlyRateTarget,
+  ownHourlyRate,
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
 import {
@@ -33,10 +34,7 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
-import {
-  isSameHourlyRate,
-  ownHourlyRate,
-} from "#features/billing/hourly-rates.ts";
+import { isSameHourlyRate } from "#features/billing/hourly-rates.ts";
 import { deleteClientDialogHandle } from "#features/client/delete-client-dialog.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";

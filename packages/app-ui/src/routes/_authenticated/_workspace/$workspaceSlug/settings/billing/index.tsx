@@ -1,6 +1,7 @@
 import {
   CurrencyCode,
   HourlyRateTarget,
+  ownHourlyRate,
   SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
@@ -13,10 +14,7 @@ import { getBillingQuery } from "#atoms/billing.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
-import {
-  isSameHourlyRate,
-  ownHourlyRate,
-} from "#features/billing/hourly-rates.ts";
+import { isSameHourlyRate } from "#features/billing/hourly-rates.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#runtime/runtime.ts";
@@ -120,7 +118,11 @@ function RouteComponent() {
             }}
           >
             <form.Subscribe
-              selector={(state) => CurrencyCode.make(state.values.currency)}
+              selector={(state) =>
+                Schema.decodeSync(BillingForm.fields.currency)(
+                  state.values.currency
+                )
+              }
               children={(currency) => (
                 <SettingsSection title="Workspace">
                   <SettingsGroup>
