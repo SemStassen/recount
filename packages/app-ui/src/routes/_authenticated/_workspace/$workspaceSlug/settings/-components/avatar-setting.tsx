@@ -1,15 +1,16 @@
 import type { FileId } from "@recount/kernel";
 import type { AvatarProps } from "@recount/ui/avatar";
 import { Button } from "@recount/ui/button";
-import { useToastManager } from "@recount/ui/toast";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { Exit } from "effect";
 import { useRef, useState } from "react";
 import type { Area } from "react-easy-crop";
 
+import { uploadAvatarMutation } from "#atoms/files.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
-import { useUploadFile } from "#hooks/use-upload-file.ts";
-import { makeAvatarImage } from "#lib/avatar-image.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 
 import { EditAvatarDialog } from "./edit-avatar-dialog.tsx";
 import { SettingsGroupRow } from "./settings-group.tsx";
@@ -21,34 +22,29 @@ interface PickedImage {
 
 interface AvatarSettingProps {
   label: string;
+  /** The title of the dialog that crops a picked image. */
+  editTitle: string;
   imageUrl: string | null;
   name: string;
   shape: NonNullable<AvatarProps["shape"]>;
-  onChange: (fileId: FileId | null) => Promise<void>;
+  onChange: (fileId: FileId | null) => void;
 }
 
 export function AvatarSetting({
   label,
+  editTitle,
   imageUrl,
   name,
   shape,
   onChange,
 }: AvatarSettingProps) {
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
   const inputRef = useRef<HTMLInputElement>(null);
-  const uploadFile = useUploadFile();
   const [picked, setPicked] = useState<PickedImage | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
 
-  const save = async (fileId: FileId | null) => {
-    setIsSaving(true);
-
-    try {
-      await onChange(fileId);
-    } finally {
-      setIsSaving(false);
-    }
-  };
+  const [uploadResult, uploadAvatar] = useWorkspaceAtom(uploadAvatarMutation, {
+    mode: "promiseExit",
+  });
 
   const closeEditor = () => {
     if (picked !== null) {
@@ -63,18 +59,19 @@ export function AvatarSetting({
       return;
     }
 
-    try {
-      const image = await makeAvatarImage(picked.file, area);
+    const exit = await uploadAvatar({ image: picked.file, area });
 
-      const fileId = await uploadFile(image);
+    exitToast(exit, {
+      failure: "Couldn't upload this image",
+      errorMessages: {
+        "avatar/AvatarImageError":
+          "Choose a PNG, JPEG or WebP file and try again.",
+      },
+    });
+
+    if (Exit.isSuccess(exit)) {
       closeEditor();
-      void save(fileId);
-    } catch {
-      toastManager.add({
-        type: "error",
-        title: "Couldn't upload this image",
-        description: "Choose a PNG, JPEG or WebP file and try again.",
-      });
+      onChange(exit.value);
     }
   };
 
@@ -100,7 +97,6 @@ export function AvatarSetting({
         <Button
           type="button"
           variant="outline"
-          disabled={isSaving}
           onClick={() => {
             inputRef.current?.click();
           }}
@@ -111,9 +107,8 @@ export function AvatarSetting({
           <Button
             type="button"
             variant="ghost"
-            disabled={isSaving}
             onClick={() => {
-              void save(null);
+              onChange(null);
             }}
           >
             Remove
@@ -122,10 +117,13 @@ export function AvatarSetting({
       </div>
       <EditAvatarDialog
         imageUrl={picked?.url ?? null}
-        title={`Edit ${label.toLowerCase()}`}
+        title={editTitle}
         shape={shape}
+        isSaving={uploadResult.waiting}
         onCancel={closeEditor}
-        onSave={handleSave}
+        onSave={(area) => {
+          void handleSave(area);
+        }}
       />
     </SettingsGroupRow>
   );

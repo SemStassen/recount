@@ -30,8 +30,9 @@ interface EditAvatarDialogProps {
   imageUrl: string | null;
   title: string;
   shape: NonNullable<AvatarProps["shape"]>;
+  isSaving: boolean;
   onCancel: () => void;
-  onSave: (area: Area) => Promise<void>;
+  onSave: (area: Area) => void;
 }
 
 /** Lets the user pan and zoom a picked image before it becomes the avatar. */
@@ -39,6 +40,7 @@ export function EditAvatarDialog({
   imageUrl,
   title,
   shape,
+  isSaving,
   onCancel,
   onSave,
 }: EditAvatarDialogProps) {
@@ -56,7 +58,12 @@ export function EditAvatarDialog({
           <DialogTitle>{title}</DialogTitle>
         </DialogHeader>
         {imageUrl != null && (
-          <AvatarCropper imageUrl={imageUrl} shape={shape} onSave={onSave} />
+          <AvatarCropper
+            imageUrl={imageUrl}
+            shape={shape}
+            isSaving={isSaving}
+            onSave={onSave}
+          />
         )}
       </DialogContent>
     </Dialog>
@@ -66,27 +73,22 @@ export function EditAvatarDialog({
 interface AvatarCropperProps {
   imageUrl: string;
   shape: NonNullable<AvatarProps["shape"]>;
-  onSave: (area: Area) => Promise<void>;
+  isSaving: boolean;
+  onSave: (area: Area) => void;
 }
 
-function AvatarCropper({ imageUrl, shape, onSave }: AvatarCropperProps) {
+function AvatarCropper({
+  imageUrl,
+  shape,
+  isSaving,
+  onSave,
+}: AvatarCropperProps) {
   const [crop, setCrop] = useState(centered);
   const [zoom, setZoom] = useState(minZoom);
   const [area, setArea] = useState<Area | null>(null);
-  const [isSaving, setIsSaving] = useState(false);
 
   const changeZoom = (next: number) => {
     setZoom(Math.min(maxZoom, Math.max(minZoom, next)));
-  };
-
-  const save = async (selectedArea: Area) => {
-    setIsSaving(true);
-
-    try {
-      await onSave(selectedArea);
-    } finally {
-      setIsSaving(false);
-    }
   };
 
   return (
@@ -167,7 +169,7 @@ function AvatarCropper({ imageUrl, shape, onSave }: AvatarCropperProps) {
           disabled={area === null || isSaving}
           onClick={() => {
             if (area !== null) {
-              void save(area);
+              onSave(area);
             }
           }}
         >
