@@ -8,7 +8,7 @@ import {
 import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
-import { Array, Exit, Schema } from "effect";
+import { Array, Schema } from "effect";
 
 import { getBillingQuery } from "#atoms/billing.ts";
 import { useAppForm } from "#components/app-form.tsx";
@@ -100,9 +100,11 @@ function RouteComponent() {
             ]),
       ];
 
-      const exit = Array.isArrayNonEmpty(commands)
-        ? await pushCommands(commands)
-        : Exit.void;
+      if (!Array.isArrayNonEmpty(commands)) {
+        return;
+      }
+
+      const exit = await pushCommands(commands);
 
       exitToast(exit, {
         success: "Billing updated",

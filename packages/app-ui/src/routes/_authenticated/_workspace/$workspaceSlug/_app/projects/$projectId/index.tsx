@@ -19,7 +19,7 @@ import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { Array, Effect, Exit, Option, Schema } from "effect";
+import { Array, Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { getBillingQuery } from "#atoms/billing.ts";
@@ -170,9 +170,11 @@ function RouteComponent() {
             ]),
       ];
 
-      const exit = Array.isArrayNonEmpty(commands)
-        ? await pushCommands(commands)
-        : Exit.void;
+      if (!Array.isArrayNonEmpty(commands)) {
+        return;
+      }
+
+      const exit = await pushCommands(commands);
 
       exitToast(exit, {
         success: "Project updated",
