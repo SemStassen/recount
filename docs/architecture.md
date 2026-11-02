@@ -2,6 +2,8 @@
 
 Capability modules do not depend on a runtime. The server runtime executes them and is authoritative. A future client will run the same Operations against local rows for optimistic results. Clients already write only through Commands, so keep this seam intact ([ADR-0012](adr/0012-one-write-path-through-the-command-log.md)).
 
+Local rows, a persistent Command Outbox and optimistic apply are not built yet. The current outbox holds pending Commands in memory.
+
 ```text
 kernel                  IDs, primitives, actors, Transaction, authorization errors
 domain → kernel         entities, policy, Commands, operations, repository ports
@@ -14,11 +16,19 @@ web / desktop           host composition; desktop also owns the local Recorder
 
 Arrows are imports. Domain does not import the database, the server, transport, browser state, Electron or provider SDKs. `recount/import-ownership` enforces the package boundaries.
 
+A capability's `index.ts` serves consumers. Its `ports.ts` exports executor-supplied contracts and codecs. Runtime `adapters.ts` exports concrete implementations. Execution-root and test `composition.ts` files wire dependencies. Import other capabilities through public entry points, `/ports` or `/adapters`. Production modules do not import test support.
+
+## Vendors
+
+Accept vendor lock-in when it simplifies the system. Before building infrastructure, check products that the pinned Alchemy version supports, starting with Cloudflare, then other Alchemy providers. Keep vendor SDKs at application and infrastructure edges. Add portability abstractions only for a specific requirement.
+
+## Type ownership
+
 Put a type in the package that owns its meaning, not in the package that is shared by the most callers.
 
 - Kernel holds vocabulary that no capability owns: IDs (also external IDs), formats such as `EmailAddress` and `Weekday`, and the execution ports. `WorkspaceRole` is in kernel because `WorkspaceActor` carries it.
 - A closed set that grows with the product goes in its capability, for example `IntegrationProvider` in `domain/integrations`.
-- Protocol imports only kernel for read contracts, and it declares its own literal sets. Thus a domain change does not change a released read contract. The sync contract uses the domain Sync Commands and their errors. After a desktop release, change a Sync Command only by adding an optional field or a new tag. A desktop build decodes responses with the schemas it was built with. After a desktop release, change `v1` only in ways that an older client accepts, and put a breaking change in a new version. Each desktop request carries the version of its build; the server answers a version below its minimum with HTTP 426 before it decodes the request. Before the first desktop release, add a test that fails a change that would break the oldest served build ([ADR-0012](adr/0012-one-write-path-through-the-command-log.md)).
+- Protocol read contracts import only kernel and declare their own literal sets. Thus domain changes do not change released read contracts. The sync contract uses domain Commands and errors directly. [ADR-0012](adr/0012-one-write-path-through-the-command-log.md#wire-compatibility) owns compatibility and the required pre-release tests. Keep `v1` readable by supported clients. Put breaking read-contract changes in a new version.
 
 ## Operations
 
@@ -34,6 +44,8 @@ The public operations of a capability own its writes. They load through narrow r
 - The Client, Project and Activity lookups (used by Project and Time Tracking) expose only `getById`. For a missing ID or an ID from another Workspace, they return the owner's NotFound error. They take no lock. An archive at the same time gives the same result as an archive just after the operation, and the archive rules permit that state. A concurrent delete fails on the foreign key.
 - A nested `Transaction.run` call joins the outer transaction. An inner success does not commit on its own. A failure that escapes the inner call rolls back the inner work. If the outer call does not catch it, it rolls back everything. On the server, this uses SQL savepoints.
 - Entities and transitions are pure. [ADR-0004](adr/0004-command-applicability-and-schema-construction-vocabulary.md) gives the construction vocabulary: decode at edges, `.make` inside, `.makeEffect` for Commands, and a sparse `Patch` merged before invariants are validated.
+
+`recount/capability-roles` checks repository, query and Operation boundaries. `recount/operation-takes-command` preserves the single-Command calling convention across runtimes.
 
 ## Write path
 
@@ -58,8 +70,6 @@ Session middleware provides a trusted `UserActor` (User ID, name, email, verific
 The execution scope follows authority. To create a Workspace or accept an invitation, `UserActor` is sufficient. Roles are stored, but they restrict nothing yet. Operations enforce the capability-specific checks that exist. Internal callers use the trusted actor again. There is no bypass flag.
 
 The Cloudflare Worker builds the HTTP composition for each invocation, locally and in production. Thus its database pools live in the event scope, also for streamed responses. In production, Hyperdrive owns the reusable connections. Locally, it connects directly to Docker PostgreSQL. Effect SQL owns the Drizzle pool. Better Auth owns a separate node-postgres pool on the same URL.
-
-`EmailAddress` decoding trims whitespace and requires lowercase. It does not change the case.
 
 ## Host capabilities
 

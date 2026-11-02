@@ -8,4 +8,4 @@ The browser-safe React application that web and desktop share. Guides: [frontend
 - [components](src/components) own repeated Recount patterns and library adapters. Generic primitives go in [ui](../ui/README.md).
 - [host](src/host/index.ts) defines the capabilities that web and desktop implement.
 
-After a route change, generate `src/routeTree.gen.ts` again with `vp run @recount/app-ui#generate-routes`.
+For route generation, follow [generated-file rules](../../AGENTS.md#tooling).
