@@ -53,7 +53,7 @@ export class WorkSuggestionHost extends Context.Service<
           Effect.uninterruptibleMask((restore) =>
             Effect.gen(function* () {
               if (active) {
-                return yield* new WorkSuggestionError({ reason: "busy" });
+                return yield* WorkSuggestionError.make({ reason: "busy" });
               }
 
               progress = {
@@ -107,7 +107,7 @@ export class WorkSuggestionHost extends Context.Service<
                     Exit.isFailure(exit) &&
                     Cause.hasInterruptsOnly(exit.cause)
                   ) {
-                    return yield* new WorkSuggestionError({
+                    return yield* WorkSuggestionError.make({
                       reason: "cancelled",
                     });
                   }
@@ -132,7 +132,7 @@ export class WorkSuggestionHost extends Context.Service<
           Effect.suspend(() =>
             progress?.runId === runId
               ? Effect.succeed(progress)
-              : Effect.fail(new WorkSuggestionError({ reason: "cancelled" }))
+              : Effect.fail(WorkSuggestionError.make({ reason: "cancelled" }))
           ),
         listForDay: (dayRange) =>
           workSuggestionStore

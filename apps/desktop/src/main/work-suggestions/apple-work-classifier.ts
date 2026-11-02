@@ -110,8 +110,8 @@ export const acquireAppleWorkClassifier = Effect.fn(
         yield* Deferred.complete(
           response,
           Schema.decodeEffect(Schema.fromJsonString(NativeReply))(line).pipe(
-            Effect.mapError(
-              () => new WorkSuggestionError({ reason: "invalidResult" })
+            Effect.mapError(() =>
+              WorkSuggestionError.make({ reason: "invalidResult" })
             )
           )
         );
@@ -177,17 +177,17 @@ export const acquireAppleWorkClassifier = Effect.fn(
     const encoded = JSON.stringify(payload);
 
     if (encoder.encode(encoded).byteLength > 16_384) {
-      return yield* new WorkSuggestionError({ reason: "limitExceeded" });
+      return yield* WorkSuggestionError.make({ reason: "limitExceeded" });
     }
 
     const reply = yield* exchange(encoded);
 
     if (reply.requestId !== payload.requestId) {
-      return yield* new WorkSuggestionError({ reason: "invalidResult" });
+      return yield* WorkSuggestionError.make({ reason: "invalidResult" });
     }
 
     if ("error" in reply) {
-      return yield* new WorkSuggestionError({ reason: reply.error });
+      return yield* WorkSuggestionError.make({ reason: reply.error });
     }
 
     return reply;

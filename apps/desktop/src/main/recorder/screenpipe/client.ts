@@ -82,7 +82,7 @@ export class ScreenpipeClient extends Context.Service<
 
           // A degraded recording engine returns a structured health body with HTTP 503.
           if (response.status !== 200 && response.status !== 503) {
-            return yield* new ScreenpipeError({
+            return yield* ScreenpipeError.make({
               cause: `Health endpoint responded with HTTP ${response.status}`,
             });
           }
@@ -92,7 +92,7 @@ export class ScreenpipeClient extends Context.Service<
           );
         }).pipe(
           Effect.catchTag(["HttpClientError", "SchemaError"], (cause) =>
-            Effect.fail(new ScreenpipeError({ cause }))
+            Effect.fail(ScreenpipeError.make({ cause }))
           )
         );
 
@@ -113,7 +113,7 @@ export class ScreenpipeClient extends Context.Service<
               )(yield* response.json);
 
               if (status.enabled !== isEnabled) {
-                return yield* new ScreenpipeError({
+                return yield* ScreenpipeError.make({
                   cause: "Capture transition was not acknowledged",
                 });
               }
@@ -121,13 +121,13 @@ export class ScreenpipeClient extends Context.Service<
               return yield* Effect.void;
             },
             Effect.catchTag(["HttpClientError", "SchemaError"], (cause) =>
-              Effect.fail(new ScreenpipeError({ cause }))
+              Effect.fail(ScreenpipeError.make({ cause }))
             ),
             Effect.timeoutOrElse({
               duration: "15 seconds",
               orElse: () =>
                 Effect.fail(
-                  new ScreenpipeError({
+                  ScreenpipeError.make({
                     cause: "Capture transition timed out",
                   })
                 ),
@@ -141,13 +141,13 @@ export class ScreenpipeClient extends Context.Service<
             yield* Schema.decodeUnknownEffect(ScreenpipeCaptureStatus)(
               yield* response.json
             );
-          }).pipe(Effect.mapError((cause) => new ScreenpipeError({ cause }))),
+          }).pipe(Effect.mapError((cause) => ScreenpipeError.make({ cause }))),
           checkCaptureReady: getHealth.pipe(
             Effect.flatMap((health) =>
               health.frame_status === "ok"
                 ? Effect.void
                 : Effect.fail(
-                    new ScreenpipeError({
+                    ScreenpipeError.make({
                       cause: `Visual capture is not ready (${health.frame_status})`,
                     })
                   )
@@ -184,7 +184,7 @@ export class ScreenpipeClient extends Context.Service<
                   return yield* response.json;
                 },
                 Effect.timeout("60 seconds"),
-                Effect.mapError((cause) => new ScreenpipeError({ cause }))
+                Effect.mapError((cause) => ScreenpipeError.make({ cause }))
               )
             ),
           getRecordedActivitySummary: Effect.fn(
@@ -210,7 +210,7 @@ export class ScreenpipeClient extends Context.Service<
 
               return toRecordedActivitySummary(summary);
             },
-            Effect.mapError((cause) => new ScreenpipeError({ cause }))
+            Effect.mapError((cause) => ScreenpipeError.make({ cause }))
           ),
         });
       })

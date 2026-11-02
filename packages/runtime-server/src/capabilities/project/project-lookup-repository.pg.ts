@@ -37,7 +37,9 @@ export const projectLookupRepositoryPgLayer = Layer.effect(
         return yield* getProjectById(id).pipe(
           Effect.orDie,
           Effect.flatMap(
-            Effect.fromOption(() => new ProjectNotFoundError({ projectId: id }))
+            Effect.fromOption(() =>
+              ProjectNotFoundError.make({ projectId: id })
+            )
           )
         );
       }),

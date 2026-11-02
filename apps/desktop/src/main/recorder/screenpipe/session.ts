@@ -90,8 +90,8 @@ const acquireScreenpipeSession = Effect.fn("acquireScreenpipeSession")(
           client
             .getRecordedActivitySummary(query)
             .pipe(
-              Effect.mapError(
-                (cause) => new RecordingEngineSessionError({ cause })
+              Effect.mapError((cause) =>
+                RecordingEngineSessionError.make({ cause })
               )
             ),
         getRecordedActivityEvidence: (query) =>
@@ -99,7 +99,7 @@ const acquireScreenpipeSession = Effect.fn("acquireScreenpipeSession")(
             .getRecordedActivityEvidence(query)
             .pipe(
               Effect.catchTag("desktop/ScreenpipeError", (cause) =>
-                Effect.fail(new RecordingEngineSessionError({ cause }))
+                Effect.fail(RecordingEngineSessionError.make({ cause }))
               )
             ),
         waitForFailure: health.waitForFailure.pipe(

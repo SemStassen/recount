@@ -67,12 +67,12 @@ export const workSuggestionGenerationLocalLayer = (classifierPath: string) =>
                         "desktop/RecordedActivityEvidenceError"
                       )
                     ) {
-                      return new WorkSuggestionError({
+                      return WorkSuggestionError.make({
                         reason: error.reason,
                       });
                     }
 
-                    return new WorkSuggestionError({
+                    return WorkSuggestionError.make({
                       reason: "historyUnavailable",
                     });
                   })

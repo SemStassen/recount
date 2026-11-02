@@ -31,8 +31,8 @@ export const workspaceLookupRepositoryPgLayer = Layer.effect(
         return yield* getById(id).pipe(
           Effect.orDie,
           Effect.flatMap(
-            Effect.fromOption(
-              () => new WorkspaceNotFoundError({ workspaceId: id })
+            Effect.fromOption(() =>
+              WorkspaceNotFoundError.make({ workspaceId: id })
             )
           )
         );

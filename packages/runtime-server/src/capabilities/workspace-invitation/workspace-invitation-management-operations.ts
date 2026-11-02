@@ -75,7 +75,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                   });
 
                 if (Option.isSome(member)) {
-                  return yield* new WorkspaceInvitationAlreadyMemberError();
+                  return yield* WorkspaceInvitationAlreadyMemberError.make();
                 }
 
                 const pendingInvitations =
@@ -140,7 +140,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                   yield* workspaceInvitationRepository.getById(id);
 
                 if (invitation.status !== "pending") {
-                  return yield* new WorkspaceInvitationNotPendingError({
+                  return yield* WorkspaceInvitationNotPendingError.make({
                     invitationId: id,
                     status: invitation.status,
                   });

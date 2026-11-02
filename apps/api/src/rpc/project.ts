@@ -15,7 +15,7 @@ export const projectRpcHandlersLayer = ProjectRpcs.toLayer({
       },
       Effect.catchTags({
         "project/ProjectNotFoundError": () =>
-          Effect.fail(new ProjectNotFoundError()),
+          Effect.fail(ProjectNotFoundError.make()),
       })
     )
   ),

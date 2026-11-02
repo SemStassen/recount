@@ -58,7 +58,7 @@ export const readRecordedActivityEvidence = Effect.fn(
     !Number.isFinite(query.end) ||
     query.end <= query.start
   ) {
-    return yield* new RecordedActivityEvidenceError({
+    return yield* RecordedActivityEvidenceError.make({
       reason: "invalidResult",
     });
   }
@@ -74,8 +74,8 @@ export const readRecordedActivityEvidence = Effect.fn(
       const page = yield* Schema.decodeUnknownEffect(SearchPage)(
         yield* fetchPage(offset)
       ).pipe(
-        Effect.mapError(
-          () => new RecordedActivityEvidenceError({ reason: "invalidResult" })
+        Effect.mapError(() =>
+          RecordedActivityEvidenceError.make({ reason: "invalidResult" })
         )
       );
 
@@ -84,7 +84,7 @@ export const readRecordedActivityEvidence = Effect.fn(
         page.pagination.limit !== evidenceLimits.pageSize ||
         (expected !== undefined && expected !== page.pagination.total)
       ) {
-        return yield* new RecordedActivityEvidenceError({
+        return yield* RecordedActivityEvidenceError.make({
           reason: "evidenceChanged",
         });
       }
@@ -96,7 +96,7 @@ export const readRecordedActivityEvidence = Effect.fn(
         offset + page.data.length > expected ||
         (page.data.length === 0 && offset < expected)
       ) {
-        return yield* new RecordedActivityEvidenceError({
+        return yield* RecordedActivityEvidenceError.make({
           reason: "evidenceChanged",
         });
       }
@@ -105,7 +105,7 @@ export const readRecordedActivityEvidence = Effect.fn(
         const timestamp = Date.parse(content.timestamp);
 
         if (!Number.isFinite(timestamp)) {
-          return yield* new RecordedActivityEvidenceError({
+          return yield* RecordedActivityEvidenceError.make({
             reason: "invalidResult",
           });
         }
@@ -122,7 +122,7 @@ export const readRecordedActivityEvidence = Effect.fn(
         });
 
         if (!Number.isFinite(observation.timestamp)) {
-          return yield* new RecordedActivityEvidenceError({
+          return yield* RecordedActivityEvidenceError.make({
             reason: "invalidResult",
           });
         }
@@ -130,7 +130,7 @@ export const readRecordedActivityEvidence = Effect.fn(
         bytes += encoder.encode(JSON.stringify(observation)).length;
 
         if (bytes > evidenceLimits.bytes) {
-          return yield* new RecordedActivityEvidenceError({
+          return yield* RecordedActivityEvidenceError.make({
             reason: "limitExceeded",
           });
         }
@@ -141,7 +141,7 @@ export const readRecordedActivityEvidence = Effect.fn(
           existing &&
           JSON.stringify(existing) !== JSON.stringify(observation)
         ) {
-          return yield* new RecordedActivityEvidenceError({
+          return yield* RecordedActivityEvidenceError.make({
             reason: "evidenceChanged",
           });
         }
@@ -158,7 +158,7 @@ export const readRecordedActivityEvidence = Effect.fn(
 
     // A repeated frame on different offset pages could mask a skipped row.
     if (observations.size !== expected) {
-      return yield* new RecordedActivityEvidenceError({
+      return yield* RecordedActivityEvidenceError.make({
         reason: "evidenceChanged",
       });
     }

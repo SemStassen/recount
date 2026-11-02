@@ -36,8 +36,8 @@ export class WorkspaceCreationRepository extends Context.Service<
             return yield* insertWorkspace(workspace).pipe(
               Effect.orDie,
               Effect.flatMap(
-                Effect.fromOption(
-                  () => new WorkspaceSlugTakenError({ slug: workspace.slug })
+                Effect.fromOption(() =>
+                  WorkspaceSlugTakenError.make({ slug: workspace.slug })
                 )
               )
             );
