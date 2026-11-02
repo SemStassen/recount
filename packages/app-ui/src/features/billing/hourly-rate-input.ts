@@ -1,14 +1,5 @@
-import {
-  HourlyRateAmountFromString,
-  ownHourlyRate,
-  SetHourlyRateCommand,
-} from "@recount/domain/billing";
-import type {
-  HourlyRate,
-  HourlyRateAmount,
-  HourlyRateTarget,
-} from "@recount/domain/billing";
-import { Equal, Schema, SchemaTransformation } from "effect";
+import { HourlyRateAmountFromString } from "@recount/domain/billing";
+import { Schema, SchemaTransformation } from "effect";
 
 /** The text of an hourly rate field. Empty text means no rate of its own. */
 export const HourlyRateInput = Schema.Trim.check(
@@ -31,14 +22,3 @@ export const HourlyRateInput = Schema.Trim.check(
     ])
   )
 );
-
-/** What a save pushes for a rate field: nothing when the target's own rate is unchanged. */
-export function makeSetHourlyRateCommands(
-  hourlyRates: ReadonlyArray<HourlyRate>,
-  target: HourlyRateTarget,
-  amount: HourlyRateAmount | null
-): ReadonlyArray<SetHourlyRateCommand> {
-  return Equal.equals(ownHourlyRate(hourlyRates, target), amount)
-    ? []
-    : [SetHourlyRateCommand.make({ input: { target, amount } })];
-}

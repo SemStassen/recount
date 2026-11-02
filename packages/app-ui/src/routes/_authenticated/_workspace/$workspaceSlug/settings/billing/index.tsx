@@ -2,6 +2,7 @@ import {
   CurrencyCode,
   HourlyRateTarget,
   ownHourlyRate,
+  SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
 import { Form } from "@recount/ui/form";
@@ -12,12 +13,10 @@ import { Array, Exit, Schema } from "effect";
 import { getBillingQuery } from "#atoms/billing.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import {
-  HourlyRateInput,
-  makeSetHourlyRateCommands,
-} from "#features/billing/hourly-rate-input.ts";
+import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { changedValues } from "#lib/utils/changed-values.ts";
 import { currencySymbol } from "#lib/utils/money-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
@@ -72,23 +71,33 @@ function RouteComponent() {
       onDynamic: Schema.toStandardSchemaV1(BillingForm),
     },
     onSubmit: async ({ value }) => {
-      const { currency, workspaceRate } = await appRuntime.runPromise(
+      const decoded = await appRuntime.runPromise(
         Schema.decodeEffect(BillingForm)(value)
       );
 
+      const { currency, workspaceRate } = changedValues(
+        {
+          currency: billing.settings.currency,
+          workspaceRate: ownHourlyRate(billing.hourlyRates, workspaceTarget),
+        },
+        decoded
+      );
+
       const commands = [
-        ...(currency === billing.settings.currency
+        ...(currency === undefined
           ? []
           : [
               UpdateBillingSettingsCommand.make({
                 input: { patch: { currency } },
               }),
             ]),
-        ...makeSetHourlyRateCommands(
-          billing.hourlyRates,
-          workspaceTarget,
-          workspaceRate
-        ),
+        ...(workspaceRate === undefined
+          ? []
+          : [
+              SetHourlyRateCommand.make({
+                input: { target: workspaceTarget, amount: workspaceRate },
+              }),
+            ]),
       ];
 
       const exit = Array.isArrayNonEmpty(commands)

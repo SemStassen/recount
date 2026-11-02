@@ -1,4 +1,8 @@
-import { HourlyRateTarget, ownHourlyRate } from "@recount/domain/billing";
+import {
+  HourlyRateTarget,
+  ownHourlyRate,
+  SetHourlyRateCommand,
+} from "@recount/domain/billing";
 import {
   Client,
   ArchiveClientCommand,
@@ -29,10 +33,7 @@ import {
   AppPageHeaderStart,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import {
-  HourlyRateInput,
-  makeSetHourlyRateCommands,
-} from "#features/billing/hourly-rate-input.ts";
+import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
 import { deleteClientDialogHandle } from "#features/client/delete-client-dialog.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
@@ -136,19 +137,24 @@ function RouteComponent() {
       onDynamic: Schema.toStandardSchemaV1(UpdateClientForm),
     },
     onSubmit: async ({ value }) => {
-      const { hourlyRate, ...input } = await appRuntime.runPromise(
+      const decoded = await appRuntime.runPromise(
         Schema.decodeEffect(UpdateClientForm)(value)
       );
 
+      const { hourlyRate, ...patch } = changedValues(
+        { ...client, hourlyRate: clientRate },
+        decoded
+      );
+
       const exit = await pushCommands([
-        UpdateClientCommand.make({
-          input: { id: client.id, patch: changedValues(client, input) },
-        }),
-        ...makeSetHourlyRateCommands(
-          billing.hourlyRates,
-          rateTarget,
-          hourlyRate
-        ),
+        UpdateClientCommand.make({ input: { id: client.id, patch } }),
+        ...(hourlyRate === undefined
+          ? []
+          : [
+              SetHourlyRateCommand.make({
+                input: { target: rateTarget, amount: hourlyRate },
+              }),
+            ]),
       ]);
 
       exitToast(exit, {
