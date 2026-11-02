@@ -39,7 +39,7 @@ function isTypePosition(node: ESTree.Node): boolean {
 function isPassed(node: ESTree.Node): boolean {
   const { parent } = node;
 
-  if (parent === null || parent === undefined) {
+  if (parent == null) {
     return false;
   }
 
