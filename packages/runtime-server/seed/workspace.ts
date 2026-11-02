@@ -1,4 +1,4 @@
-import { billingSettingsTable, Database, workspacesTable } from "@recount/db";
+import { Database, workspacesTable } from "@recount/db";
 import { Workspace } from "@recount/domain/workspace";
 import { generateUuid, Slug, WorkspaceId } from "@recount/kernel";
 import { Effect } from "effect";
@@ -30,11 +30,6 @@ export const seedWorkspace = Effect.fnUntraced(function* ({
       name: workspace.name,
       slug: workspace.slug,
     } satisfies Workspace)
-    .execute();
-
-  yield* database.drizzle
-    .insert(billingSettingsTable)
-    .values({ workspaceId: workspace.id, currency: "EUR" })
     .execute();
 
   return workspace;

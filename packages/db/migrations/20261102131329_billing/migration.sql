@@ -20,5 +20,4 @@ CREATE TABLE "hourly_rates" (
 ALTER TABLE "billing_settings" ADD CONSTRAINT "billing_settings_workspace_id_fkey" FOREIGN KEY ("workspace_id") REFERENCES "workspaces"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "hourly_rates" ADD CONSTRAINT "hourly_rates_workspace_id_fkey" FOREIGN KEY ("workspace_id") REFERENCES "workspaces"("id") ON DELETE CASCADE;--> statement-breakpoint
 ALTER TABLE "hourly_rates" ADD CONSTRAINT "hourly_rates_project_id_workspace_id_fkey" FOREIGN KEY ("project_id","workspace_id") REFERENCES "projects"("id","workspace_id") ON DELETE CASCADE;--> statement-breakpoint
-ALTER TABLE "hourly_rates" ADD CONSTRAINT "hourly_rates_client_id_workspace_id_fkey" FOREIGN KEY ("client_id","workspace_id") REFERENCES "clients"("id","workspace_id") ON DELETE CASCADE;--> statement-breakpoint
-INSERT INTO "billing_settings" ("workspace_id", "currency") SELECT "id", 'EUR' FROM "workspaces";
+ALTER TABLE "hourly_rates" ADD CONSTRAINT "hourly_rates_client_id_workspace_id_fkey" FOREIGN KEY ("client_id","workspace_id") REFERENCES "clients"("id","workspace_id") ON DELETE CASCADE;

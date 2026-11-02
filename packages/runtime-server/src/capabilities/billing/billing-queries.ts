@@ -4,7 +4,7 @@ import type { HourlyRate } from "@recount/domain/billing";
 import { HourlyRateRow } from "@recount/domain/billing/ports";
 import { WorkspaceActor } from "@recount/kernel";
 import { eq } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 interface BillingQueriesShape {
@@ -24,7 +24,7 @@ export class BillingQueries extends Context.Service<
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
 
-      const getSettings = SqlSchema.findOne({
+      const findSettings = SqlSchema.findOneOption({
         Request: Schema.Void,
         Result: BillingSettings,
         execute: () =>
@@ -51,7 +51,12 @@ export class BillingQueries extends Context.Service<
 
       return BillingQueries.of({
         get: Effect.all(
-          { settings: getSettings(), hourlyRates: listHourlyRates() },
+          {
+            settings: findSettings().pipe(
+              Effect.map(Option.getOrElse(() => BillingSettings.make({})))
+            ),
+            hourlyRates: listHourlyRates(),
+          },
           { concurrency: 1 }
         ).pipe(Effect.orDie, Effect.withSpan("BillingQueries.get")),
       });
