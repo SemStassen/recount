@@ -21,7 +21,7 @@ interface TimeTrackingQueriesShape {
   readonly getTimeEntry: (
     id: TimeEntryId
   ) => Effect.Effect<CompletedTimeEntry, TimeEntryNotFoundError>;
-  readonly listTimeEntries: Effect.Effect<Array<CompletedTimeEntry>>;
+  readonly listTimeEntries: Effect.Effect<ReadonlyArray<CompletedTimeEntry>>;
   // A Time Entry counts whole in the period it starts in.
   readonly listTimeEntryTotals: (range: {
     readonly start: DateTime.Utc;
@@ -176,7 +176,6 @@ export class TimeTrackingQueries extends Context.Service<
         ),
         listTimeEntries: listCompletedTimeEntries().pipe(
           Effect.orDie,
-          Effect.map((timeEntries) => [...timeEntries]),
           Effect.withSpan("TimeTrackingQueries.listTimeEntries")
         ),
         listTimeEntryTotals: Effect.fn(
