@@ -10,6 +10,13 @@
     "@fontsource-variable/geist-mono"
   ],
   "ignoreIssues": {
+    "alchemy.run.ts": ["exports"],
+    "stacks/github.ts": ["exports"],
+    "packages/app-ui/src/routes/_authenticated/_workspace/$workspaceSlug/_app/-components/timer-controls.tsx": [
+      "exports"
+    ],
+    "packages/db/drizzle-dev.config.ts": ["exports"],
+    "packages/db/src/schema/**": ["exports"],
     "tools/oxlint/anti-slop/**": ["exports", "types"]
   },
   "workspaces": {
@@ -51,6 +58,9 @@
     "packages/db": {
       "entry": ["drizzle-dev.config.ts"],
       "project": ["src/**/*.ts!", "*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
+    },
+    "packages/ui": {
+      "includeEntryExports": false
     },
     "tools/oxlint": {
       "entry": ["anti-slop/effect/index.ts"],
