@@ -6,11 +6,13 @@ import {
 } from "@recount/domain/activity";
 import { ActivityId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
+import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { useToastManager } from "@recount/ui/toast";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
@@ -18,6 +20,7 @@ import { AtomRegistry } from "effect/reactivity";
 import { getActivityQuery } from "#atoms/activities.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageContent,
@@ -26,13 +29,13 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { deleteActivityDialogHandle } from "#features/activity/delete-activity-dialog.tsx";
-import { useCommitForm } from "#hooks/use-commit-form.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
+import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommand } from "#sync/use-push-command.ts";
 
-const ActivityFields = Schema.Struct({
+const UpdateActivityForm = Schema.Struct({
   name: Activity.fields.name,
 });
 
@@ -133,14 +136,49 @@ function RouteComponent() {
     });
   };
 
-  const form = useCommitForm({
+  const defaultValues: typeof UpdateActivityForm.Encoded = {
+    name: activity.name,
+  };
+
+  const form = useAppForm({
     formId: "update-activity",
-    schema: ActivityFields,
-    value: activity,
-    toCommand: (patch) =>
-      UpdateActivityCommand.make({ input: { id: activity.id, patch } }),
-    failureTitle: "Couldn't update activity",
-    failureMessages: activityFailureMessages,
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(UpdateActivityForm),
+    },
+    onSubmit: async ({ value }) => {
+      const input = await appRuntime.runPromise(
+        Schema.decodeEffect(UpdateActivityForm)(value)
+      );
+
+      const patch = changedValues(activity, input);
+
+      const exit = await pushCommand(
+        UpdateActivityCommand.make({
+          input: {
+            id: activity.id,
+            patch,
+          },
+        })
+      );
+
+      Exit.match(exit, {
+        onSuccess: () => {
+          toastManager.add({
+            type: "success",
+            title: "Activity updated",
+          });
+        },
+        onFailure: (cause) => {
+          toastManager.add({
+            type: "error",
+            title: "Couldn't update activity",
+            description: failureMessage(cause, activityFailureMessages),
+          });
+        },
+      });
+    },
   });
 
   return (
@@ -184,7 +222,13 @@ function RouteComponent() {
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="wide">
-        <div {...stylex.props(styles.fields)}>
+        <Form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void form.handleSubmit();
+          }}
+          {...stylex.props(styles.form)}
+        >
           <form.AppField
             name="name"
             children={(field) => (
@@ -194,14 +238,19 @@ function RouteComponent() {
               />
             )}
           />
-        </div>
+          <form.AppForm>
+            <form.SubmitButton variant="primary">
+              Update activity
+            </form.SubmitButton>
+          </form.AppForm>
+        </Form>
       </AppPageContent>
     </AppPage>
   );
 }
 
 const styles = stylex.create({
-  fields: {
+  form: {
     gap: $spacing[3],
     display: "flex",
     flexDirection: "column",

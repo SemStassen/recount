@@ -27,9 +27,9 @@ Command schemas, Operations and repository ports stay free of the database, HTTP
 - The outcome of each Command is `Applied`, `Duplicate` or `Rejected`. A rejected Command writes nothing, and the Commands after it in the batch still run. `Rejected` carries the domain error as the Operation raised it. Session and Workspace access failures fail the whole request.
 - A server-only coordinator that writes Workspace data dispatches the owner Commands through `CommandDispatcher`. For example, an Import pushes `client/CreateClient` and `project/CreateProject` for the importing member. Thus the log contains every change to Workspace data.
 
-## Compositions
+## Saves across owners
 
-The unit of a write is the user's intent, not the page. An edit page has no save button: each field commits its owner's Command with a Patch of that field, so a page can show the fields of two capabilities without a composition. A field whose rule couples it to another field of the same owner commits with that field. A composition is only for one intent that must change two owners together or not at all. It is a Command in `domain/compositions` with a pure planner that returns owner Commands. The dispatcher applies them in plan order in one transaction, so the first failure rolls back all of them. A planner reads only its Command, and it never returns a composition. The log stores the composition, not its plan. No composition exists yet. The dispatcher and the import rules get compositions with the first one.
+An edit page is a form with a Save button. A save pushes one Command for each owner whose fields changed, in one request: the Project page pushes `UpdateProject` and, when the rate changed, `SetHourlyRate`. The server applies each Command on its own, so a save across two owners is not atomic. A composition, one Command whose owner Commands apply together or not at all, waits for an intent that needs it.
 
 ## Wire contract
 
@@ -37,8 +37,8 @@ The unit of a write is the user's intent, not the page. An edit page has no save
 
 ## Command Outbox
 
-- The client's `CommandOutbox` sends Commands one at a time, in order, so the server applies them in the order the user made them.
-- After a transport failure, an `InternalServerError` or a push that takes more than 10 seconds, the outcome is unknown: the Command can still apply on the server. Only the same Command answers that, so the client sends it again with the same `commandId`, with backoff, before the next Command goes. Until the outbox persists Commands, the push fails after three more attempts, the field keeps the edit, and its next commit sends a new Command. A persistent outbox will keep the Command instead.
+- The client's `CommandOutbox` sends one push at a time, in order, so the server applies them in the order the user made them.
+- After a transport failure, an `InternalServerError` or a push that takes more than 10 seconds, the outcome is unknown: the Command can still apply on the server. Only the same Command answers that, so the client sends it again with the same `commandId`, with backoff, before the next Command goes. Until the outbox persists Commands, the push fails after three more attempts, the form keeps the edit, and the next save sends new Commands. A persistent outbox will keep the Command instead.
 - A rejection drops only that Command. The client shows the error, and the Commands after it still go.
 
 ## Conflicts
