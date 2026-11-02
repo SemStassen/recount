@@ -1,6 +1,7 @@
-import { currencyMinorUnits } from "@recount/domain/billing";
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { Array, BigDecimal, DateTime, Duration, Order } from "effect";
+
+import { formatMoneyDecimal } from "#lib/utils/money-format.ts";
 
 import type { ReportCatalog } from "./report-catalog.ts";
 
@@ -42,9 +43,7 @@ export function formatTimeEntriesCsv(
       hourlyRate === null ? "" : BigDecimal.format(hourlyRate),
       hourlyRate === null
         ? ""
-        : BigDecimal.toNumberUnsafe(billableAmount).toFixed(
-            currencyMinorUnits(catalog.currency)
-          ),
+        : formatMoneyDecimal(billableAmount, catalog.currency),
     ];
   });
 

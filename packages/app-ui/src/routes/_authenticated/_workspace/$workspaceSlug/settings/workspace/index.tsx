@@ -57,12 +57,13 @@ function RouteComponent() {
 
       const patch = changedValues(workspace, input);
 
-      const exit =
-        Object.keys(patch).length === 0
-          ? Exit.void
-          : await pushCommands([
-              UpdateWorkspaceCommand.make({ input: { patch } }),
-            ]);
+      if (Object.keys(patch).length === 0) {
+        return;
+      }
+
+      const exit = await pushCommands([
+        UpdateWorkspaceCommand.make({ input: { patch } }),
+      ]);
 
       exitToast(exit, {
         success: "Workspace updated",

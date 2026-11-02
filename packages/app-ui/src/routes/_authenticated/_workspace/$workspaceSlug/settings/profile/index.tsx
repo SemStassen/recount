@@ -6,7 +6,7 @@ import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
-import { Cause, Exit, Schema } from "effect";
+import { Cause, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
@@ -107,12 +107,13 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
 
       const patch = changedValues(member, input);
 
-      const exit =
-        Object.keys(patch).length === 0
-          ? Exit.void
-          : await pushCommands([
-              UpdateSelfWorkspaceMemberCommand.make({ input: { patch } }),
-            ]);
+      if (Object.keys(patch).length === 0) {
+        return;
+      }
+
+      const exit = await pushCommands([
+        UpdateSelfWorkspaceMemberCommand.make({ input: { patch } }),
+      ]);
 
       exitToast(exit, {
         success: "Username updated",
