@@ -34,6 +34,19 @@ export const HourlyRate = Schema.Struct({
 
 export type HourlyRate = typeof HourlyRate.Type;
 
+/** The rate set on this target itself, not one it inherits. */
+export function ownHourlyRate(
+  hourlyRates: ReadonlyArray<HourlyRate>,
+  target: HourlyRateTarget
+): HourlyRateAmount | null {
+  const isTarget = Schema.toEquivalence(HourlyRateTarget);
+
+  return (
+    hourlyRates.find((hourlyRate) => isTarget(hourlyRate.target, target))
+      ?.amount ?? null
+  );
+}
+
 /** The most specific rate applies: Project, then Client, then Workspace. */
 export function effectiveHourlyRate(
   hourlyRates: ReadonlyArray<HourlyRate>,
@@ -45,21 +58,20 @@ export function effectiveHourlyRate(
     readonly clientId: ClientId | null;
   }
 ): HourlyRateAmount | null {
-  const amountFor = (applies: (target: HourlyRateTarget) => boolean) =>
-    hourlyRates.find((hourlyRate) => applies(hourlyRate.target))?.amount;
-
   return (
-    amountFor(
-      (target) =>
-        HourlyRateTarget.guards.Project(target) &&
-        target.projectId === projectId
-    ) ??
-    amountFor(
-      (target) =>
-        HourlyRateTarget.guards.Client(target) && target.clientId === clientId
-    ) ??
-    amountFor(HourlyRateTarget.guards.Workspace) ??
-    null
+    (projectId === null
+      ? null
+      : ownHourlyRate(
+          hourlyRates,
+          HourlyRateTarget.cases.Project.make({ projectId })
+        )) ??
+    (clientId === null
+      ? null
+      : ownHourlyRate(
+          hourlyRates,
+          HourlyRateTarget.cases.Client.make({ clientId })
+        )) ??
+    ownHourlyRate(hourlyRates, HourlyRateTarget.cases.Workspace.make({}))
   );
 }
 

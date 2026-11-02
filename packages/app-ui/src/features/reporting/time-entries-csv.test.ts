@@ -45,22 +45,25 @@ const activity = Activity.make({
   name: Activity.fields.name.make("Design"),
 });
 
-const catalog = makeReportCatalog({
-  billing: {
-    settings: { currency: CurrencyCode.make("EUR") },
-    hourlyRates: [
-      HourlyRate.make({
-        target: HourlyRateTarget.cases.Project.make({ projectId: project.id }),
-        amount: Schema.decodeSync(HourlyRateAmount)(
-          BigDecimal.fromStringUnsafe("85.50")
-        ),
-      }),
-    ],
-  },
-  projects: [project],
-  clients: [client],
-  activities: [activity],
-});
+const catalogIn = (currency: string, rate: string) =>
+  makeReportCatalog({
+    billing: {
+      settings: { currency: CurrencyCode.make(currency) },
+      hourlyRates: [
+        HourlyRate.make({
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: project.id,
+          }),
+          amount: Schema.decodeSync(HourlyRateAmount)(
+            BigDecimal.fromStringUnsafe(rate)
+          ),
+        }),
+      ],
+    },
+    projects: [project],
+    clients: [client],
+    activities: [activity],
+  });
 
 const entry = (
   startedAt: string,
@@ -88,14 +91,29 @@ describe("time entries CSV", () => {
           activityId: activity.id,
         }),
       ],
-      catalog,
+      catalogIn("EUR", "85.50"),
       DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam")
     );
 
     expect(csv.split("\r\n")).toStrictEqual([
       "Start,Stop,Hours,Project,Client,Activity,Billable,Rate (EUR),Amount (EUR)",
-      `2026-10-12 09:00,2026-10-12 10:30,1.50,'=HYPERLINK(1),"Acme, ""West""",Design,Yes,85.50,128.25`,
+      `2026-10-12 09:00,2026-10-12 10:30,1.50,'=HYPERLINK(1),"Acme, ""West""",Design,Yes,85.5,128.25`,
       "2026-10-13 10:00,2026-10-13 10:20,0.33,,,,No,,",
     ]);
+  });
+
+  it("writes the exact rate and rounds only the amount to the currency", () => {
+    const csv = formatTimeEntriesCsv(
+      [
+        entry("2026-10-12T07:00:00Z", "2026-10-12T09:00:00Z", {
+          projectId: project.id,
+          activityId: null,
+        }),
+      ],
+      catalogIn("JPY", "100.50"),
+      DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam")
+    );
+
+    expect(csv.split("\r\n")[1]).toMatch(/,100\.5,201$/u);
   });
 });
