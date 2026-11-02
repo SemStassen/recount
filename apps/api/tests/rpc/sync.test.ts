@@ -73,7 +73,7 @@ describe("v1/sync/push", () => {
         expect(rejected).toStrictEqual(
           CommandOutcome.cases.Rejected.make({
             commandId: rejectedCommand.commandId,
-            error: ClientNotFoundError.make({
+            error: new ClientNotFoundError({
               clientId: rejectedCommand.input.id,
             }),
           })

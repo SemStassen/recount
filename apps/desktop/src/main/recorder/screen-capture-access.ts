@@ -12,7 +12,7 @@ export const checkScreenCaptureAccess = Effect.gen(function* () {
   const currentStatus = systemPreferences.getMediaAccessStatus("screen");
 
   if (currentStatus !== "granted") {
-    return yield* RecordingEngineFailure.make({
+    return yield* new RecordingEngineFailure({
       reason: "permissionDenied",
       cause: `Screen Recording access is ${currentStatus}. Allow Recount in System Settings > Privacy & Security > Screen & System Audio Recording, then quit both the dashboard and recorder and reopen Recount.`,
     });
@@ -36,8 +36,9 @@ export const requestScreenCaptureAccess = Effect.gen(function* () {
       });
     }).pipe(
       Effect.timeout("30 seconds"),
-      Effect.mapError((cause) =>
-        RecordingEngineFailure.make({ reason: "permissionDenied", cause })
+      Effect.mapError(
+        (cause) =>
+          new RecordingEngineFailure({ reason: "permissionDenied", cause })
       )
     );
   }

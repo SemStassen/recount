@@ -250,7 +250,7 @@ describe("client archival and project assignment", () => {
           .pipe(Effect.flip);
 
         expect(rejectedCreate).toStrictEqual(
-          ClientNotAssignableError.make({ clientId: workspaceClient.id })
+          new ClientNotAssignableError({ clientId: workspaceClient.id })
         );
 
         const rejectedDerived = yield* commandDispatcher
@@ -269,7 +269,7 @@ describe("client archival and project assignment", () => {
           .pipe(Effect.flip);
 
         expect(rejectedDerived).toStrictEqual(
-          ClientNotAssignableError.make({ clientId: workspaceClient.id })
+          new ClientNotAssignableError({ clientId: workspaceClient.id })
         );
 
         const rejectedUpdate = yield* commandDispatcher
@@ -287,7 +287,7 @@ describe("client archival and project assignment", () => {
           .pipe(Effect.flip);
 
         expect(rejectedUpdate).toStrictEqual(
-          ClientNotAssignableError.make({ clientId: workspaceClient.id })
+          new ClientNotAssignableError({ clientId: workspaceClient.id })
         );
         expect(yield* projectQueries.list).toHaveLength(2);
         expect(
@@ -384,12 +384,12 @@ describe("client archival and project assignment", () => {
                 })
               )
               .pipe(Effect.flip)
-          ).toStrictEqual(ClientNotFoundError.make({ clientId: id }));
+          ).toStrictEqual(new ClientNotFoundError({ clientId: id }));
           expect(
             yield* commandDispatcher
               .dispatch(UnarchiveClientCommand.make({ input: { id } }))
               .pipe(Effect.flip)
-          ).toStrictEqual(ClientNotFoundError.make({ clientId: id }));
+          ).toStrictEqual(new ClientNotFoundError({ clientId: id }));
           expect(
             yield* commandDispatcher
               .dispatch(
@@ -403,7 +403,7 @@ describe("client archival and project assignment", () => {
                 )
               )
               .pipe(Effect.flip)
-          ).toStrictEqual(ClientNotFoundError.make({ clientId: id }));
+          ).toStrictEqual(new ClientNotFoundError({ clientId: id }));
         }
 
         const [stored] = yield* database.drizzle
@@ -433,7 +433,7 @@ describe("client archival and project assignment", () => {
             DeleteClientCommand.make({ input: { id: workspaceClient.id } })
           )
           .pipe(Effect.flip)
-      ).toStrictEqual(ClientInUseError.make({ clientId: workspaceClient.id }));
+      ).toStrictEqual(new ClientInUseError({ clientId: workspaceClient.id }));
 
       yield* commandDispatcher.dispatch(
         DeleteClientCommand.make({ input: { id: unusedClient.id } })

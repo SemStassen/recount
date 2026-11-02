@@ -45,7 +45,7 @@ export class WorkspaceCreationOperations extends Context.Service<
             const workspace = Workspace.make(command);
 
             if (reservedWorkspaceSlugs.has(workspace.slug)) {
-              return yield* WorkspaceSlugTakenError.make({
+              return yield* new WorkspaceSlugTakenError({
                 slug: workspace.slug,
               });
             }

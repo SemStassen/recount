@@ -24,11 +24,11 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
           return yield* workspaceCreationOperations.create(command);
         }),
       Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(HttpApiError.BadRequest.make())
+        Effect.fail(new HttpApiError.BadRequest())
       ),
       Effect.catchTags({
         "workspace/WorkspaceSlugTakenError": () =>
-          Effect.fail(WorkspaceSlugTakenError.make()),
+          Effect.fail(new WorkspaceSlugTakenError()),
       })
     )
   ),
