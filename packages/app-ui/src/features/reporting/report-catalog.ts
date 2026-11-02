@@ -1,11 +1,13 @@
 import type { Activity } from "@recount/domain/activity";
-import { effectiveHourlyRate } from "@recount/domain/billing";
+import { billableAmount, effectiveHourlyRate } from "@recount/domain/billing";
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
-import type { ActivityId, ProjectId } from "@recount/kernel";
+import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import { BigDecimal, DateTime } from "effect";
 
 import type { BillingView } from "#atoms/billing.ts";
 import type { ProjectView } from "#atoms/projects.ts";
+import { roundToCurrency } from "#lib/utils/money-format.ts";
 
 export interface Classification {
   readonly project: ProjectView | undefined;
@@ -14,14 +16,13 @@ export interface Classification {
   readonly isBillable: boolean;
   /** Null when the time is not billable or no rate applies. */
   readonly billableRate: HourlyRateAmount | null;
+  /** The entry's billable value, rounded to the currency. Reports add these up. */
+  readonly amount: BigDecimal.BigDecimal;
 }
 
 export interface ReportCatalog {
   readonly currency: CurrencyCode;
-  readonly classify: (assignment: {
-    readonly projectId: ProjectId | null;
-    readonly activityId: ActivityId | null;
-  }) => Classification;
+  readonly classify: (timeEntry: CompletedTimeEntry) => Classification;
 }
 
 export function makeReportCatalog({
@@ -47,7 +48,7 @@ export function makeReportCatalog({
 
   return {
     currency: billing.settings.currency,
-    classify: ({ projectId, activityId }) => {
+    classify: ({ projectId, activityId, startedAt, stoppedAt }) => {
       const project =
         projectId === null ? undefined : projectsById.get(projectId);
 
@@ -56,19 +57,31 @@ export function makeReportCatalog({
           ? undefined
           : clientsById.get(project.clientId);
 
+      const billableRate =
+        project?.isBillable === true
+          ? effectiveHourlyRate(billing.hourlyRates, {
+              projectId,
+              clientId: project.clientId,
+            })
+          : null;
+
       return {
         project,
         client,
         activity:
           activityId === null ? undefined : activitiesById.get(activityId),
         isBillable: project?.isBillable ?? false,
-        billableRate:
-          project?.isBillable === true
-            ? effectiveHourlyRate(billing.hourlyRates, {
-                projectId,
-                clientId: project.clientId,
-              })
-            : null,
+        billableRate,
+        amount:
+          billableRate === null
+            ? BigDecimal.fromBigInt(0n)
+            : roundToCurrency(
+                billableAmount(
+                  DateTime.distance(startedAt, stoppedAt),
+                  billableRate
+                ),
+                billing.settings.currency
+              ),
       };
     },
   };

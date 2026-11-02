@@ -1,4 +1,3 @@
-import { billableAmount } from "@recount/domain/billing";
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { Array, BigDecimal, DateTime, Duration, Order } from "effect";
 
@@ -23,7 +22,7 @@ export function formatTimeEntriesCsv(
       (entry: CompletedTimeEntry) => entry.startedAt
     )
   ).map((entry) => {
-    const { project, client, activity, isBillable, billableRate } =
+    const { project, client, activity, isBillable, billableRate, amount } =
       catalog.classify(entry);
 
     const duration = DateTime.distance(entry.startedAt, entry.stoppedAt);
@@ -36,14 +35,8 @@ export function formatTimeEntriesCsv(
       client?.name ?? "",
       activity?.name ?? "",
       isBillable ? "Yes" : "No",
-      // The rate is exact; only the amount rounds to the currency.
       billableRate === null ? "" : BigDecimal.format(billableRate),
-      billableRate === null
-        ? ""
-        : formatMoneyDecimal(
-            billableAmount(duration, billableRate),
-            catalog.currency
-          ),
+      billableRate === null ? "" : formatMoneyDecimal(amount, catalog.currency),
     ];
   });
 

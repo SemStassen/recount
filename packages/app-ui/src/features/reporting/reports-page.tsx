@@ -21,10 +21,7 @@ import { getBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
-import {
-  listTimeEntriesQuery,
-  listTimeEntryTotalsQuery,
-} from "#atoms/time-tracking.ts";
+import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import {
@@ -125,14 +122,16 @@ export function ReportsPage() {
   const includesToday =
     !DateTime.isLessThan(today, start) && DateTime.isLessThan(today, end);
 
-  const totalsResult = useWorkspaceAtomValue((workspaceId) =>
-    listTimeEntryTotalsQuery(workspaceId, {
-      start: DateTime.toUtc(start),
-      end: DateTime.toUtc(end),
-    })
+  // A Time Entry counts whole in the period it starts in.
+  const timeEntriesResult = AsyncResult.map(
+    useWorkspaceAtomValue(listTimeEntriesQuery),
+    (timeEntries) =>
+      timeEntries.filter(
+        (entry) =>
+          !DateTime.isLessThan(entry.startedAt, start) &&
+          DateTime.isLessThan(entry.startedAt, end)
+      )
   );
-
-  const timeEntriesResult = useWorkspaceAtomValue(listTimeEntriesQuery);
 
   const handleExport = () => {
     const timeEntries = AsyncResult.value(timeEntriesResult);
@@ -149,15 +148,7 @@ export function ReportsPage() {
       return;
     }
 
-    const csv = formatTimeEntriesCsv(
-      timeEntries.value.filter(
-        (entry) =>
-          !DateTime.isLessThan(entry.startedAt, start) &&
-          DateTime.isLessThan(entry.startedAt, end)
-      ),
-      catalog,
-      zone
-    );
+    const csv = formatTimeEntriesCsv(timeEntries.value, catalog, zone);
 
     // The byte order mark makes Excel read the file as UTF-8.
     const url = URL.createObjectURL(
@@ -273,12 +264,12 @@ export function ReportsPage() {
       </AppPageHeader>
       <AppPageContent width="wide">
         <QueryResult
-          result={totalsResult}
+          result={timeEntriesResult}
           failureTitle="Couldn't load the report"
         >
-          {(totals) => (
+          {(timeEntries) => (
             <ReportSummary
-              totals={totals}
+              timeEntries={timeEntries}
               grouping={grouping}
               catalog={catalog}
             />
