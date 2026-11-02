@@ -5,6 +5,7 @@ import {
   WorkspaceInvitation,
   WorkspaceInvitationNotPendingError,
   WorkspaceInvitationExpiredError,
+  workspaceInvitationStatusAt,
 } from "@recount/domain/workspace-invitation";
 import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
 import type { WorkspaceId } from "@recount/kernel";
@@ -76,28 +77,28 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
                 userId: userActor.userId,
               });
 
-            if (
-              invitation.status === "accepted" &&
-              Option.isSome(existingMember)
-            ) {
+            const status = workspaceInvitationStatusAt(
+              invitation,
+              yield* DateTime.now
+            );
+
+            if (status === "accepted" && Option.isSome(existingMember)) {
               return {
                 workspaceId: invitation.workspaceId,
                 workspaceSlug: workspace.slug,
               };
             }
 
-            const now = yield* DateTime.now;
-
-            if (invitation.status !== "pending") {
-              return yield* new WorkspaceInvitationNotPendingError({
+            if (status === "expired") {
+              return yield* new WorkspaceInvitationExpiredError({
                 invitationId: id,
-                status: invitation.status,
               });
             }
 
-            if (DateTime.isLessThanOrEqualTo(invitation.expiresAt, now)) {
-              return yield* new WorkspaceInvitationExpiredError({
+            if (status !== "pending") {
+              return yield* new WorkspaceInvitationNotPendingError({
                 invitationId: id,
+                status,
               });
             }
 

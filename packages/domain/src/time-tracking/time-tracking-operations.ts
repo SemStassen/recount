@@ -28,31 +28,15 @@ import {
   makeCompletedTimeEntry,
   updateCompletedTimeEntry,
 } from "./time-entry/completed-time-entry.ts";
-import {
-  timeEntryFromRow,
-  timeEntryToRow,
-} from "./time-entry/time-entry-row.ts";
 import { isCompletedTimeEntry, isTimer } from "./time-entry/time-entry.ts";
-import type { TimeEntry } from "./time-entry/time-entry.ts";
 import { stopTimer, Timer } from "./time-entry/timer.ts";
 import {
   ActivityNotAssignableError,
   CompletedTimeEntryExpectedError,
   ProjectNotAssignableError,
-  TimeEntryNotFoundError,
   TimerAlreadyRunningError,
   TimerExpectedError,
 } from "./time-tracking-errors.ts";
-
-const expectTimer = (timeEntry: TimeEntry) =>
-  isTimer(timeEntry)
-    ? Effect.succeed(timeEntry)
-    : Effect.die(new Error("Expected persisted Timer"));
-
-const expectCompletedTimeEntry = (timeEntry: TimeEntry) =>
-  isCompletedTimeEntry(timeEntry)
-    ? Effect.succeed(timeEntry)
-    : Effect.die(new Error("Expected persisted Time Entry"));
 
 interface TimeTrackingOperationsShape {
   readonly startTimer: (
@@ -123,32 +107,10 @@ export class TimeTrackingOperations extends Context.Service<
         return yield* Effect.void;
       });
 
-      const requireTimeEntry = Effect.fnUntraced(function* (
-        timeEntryId: TimeEntryId
-      ) {
-        const row = yield* timeEntryRepository.findById(timeEntryId).pipe(
-          Effect.flatMap(
-            Option.match({
-              onNone: () =>
-                Effect.fail(
-                  new TimeEntryNotFoundError({
-                    timeEntryId,
-                  })
-                ),
-              onSome: Effect.succeed,
-            })
-          )
-        );
-
-        const timeEntry = timeEntryFromRow(row);
-
-        return timeEntry;
-      });
-
       const requireCompletedTimeEntry = Effect.fnUntraced(function* (
         timeEntryId: TimeEntryId
       ) {
-        const timeEntry = yield* requireTimeEntry(timeEntryId);
+        const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
         if (!isCompletedTimeEntry(timeEntry)) {
           return yield* new CompletedTimeEntryExpectedError({
@@ -162,7 +124,7 @@ export class TimeTrackingOperations extends Context.Service<
       const requireTimer = Effect.fnUntraced(function* (
         timeEntryId: TimeEntryId
       ) {
-        const timeEntry = yield* requireTimeEntry(timeEntryId);
+        const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
         if (!isTimer(timeEntry)) {
           return yield* new TimerExpectedError({
@@ -201,9 +163,7 @@ export class TimeTrackingOperations extends Context.Service<
             workspaceMemberId: workspaceActor.workspaceMemberId,
           });
 
-          return yield* timeEntryRepository
-            .insert(timeEntryToRow(timer))
-            .pipe(Effect.map(timeEntryFromRow), Effect.flatMap(expectTimer));
+          return yield* timeEntryRepository.insertTimer(timer);
         }, transaction.run),
         stopTimer: Effect.fn("TimeTrackingOperations.stopTimer")(function* ({
           input: { id: timeEntryId, stoppedAt },
@@ -216,12 +176,9 @@ export class TimeTrackingOperations extends Context.Service<
 
           const completedTimeEntry = yield* stopTimer(timer, stoppedAt);
 
-          return yield* timeEntryRepository
-            .update(timeEntryToRow(completedTimeEntry))
-            .pipe(
-              Effect.map(timeEntryFromRow),
-              Effect.flatMap(expectCompletedTimeEntry)
-            );
+          return yield* timeEntryRepository.updateCompletedTimeEntry(
+            completedTimeEntry
+          );
         }, transaction.run),
         createCompletedTimeEntry: Effect.fn(
           "TimeTrackingOperations.createCompletedTimeEntry"
@@ -239,12 +196,9 @@ export class TimeTrackingOperations extends Context.Service<
             yield* checkActivityAssignment(completedTimeEntry.activityId);
           }
 
-          return yield* timeEntryRepository
-            .insert(timeEntryToRow(completedTimeEntry))
-            .pipe(
-              Effect.map(timeEntryFromRow),
-              Effect.flatMap(expectCompletedTimeEntry)
-            );
+          return yield* timeEntryRepository.insertCompletedTimeEntry(
+            completedTimeEntry
+          );
         }, transaction.run),
         updateCompletedTimeEntry: Effect.fn(
           "TimeTrackingOperations.updateCompletedTimeEntry"
@@ -281,16 +235,11 @@ export class TimeTrackingOperations extends Context.Service<
             yield* checkActivityAssignment(updated.activityId);
           }
 
-          return yield* timeEntryRepository
-            .update(timeEntryToRow(updated))
-            .pipe(
-              Effect.map(timeEntryFromRow),
-              Effect.flatMap(expectCompletedTimeEntry)
-            );
+          return yield* timeEntryRepository.updateCompletedTimeEntry(updated);
         }, transaction.run),
         deleteTimeEntry: Effect.fn("TimeTrackingOperations.deleteTimeEntry")(
           function* ({ input: { id: timeEntryId } }) {
-            const timeEntry = yield* requireTimeEntry(timeEntryId);
+            const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
             if (
               !TimeTrackingPolicy.canDeleteTimeEntry(workspaceActor, timeEntry)
@@ -298,9 +247,7 @@ export class TimeTrackingOperations extends Context.Service<
               return yield* new AuthorizationError();
             }
 
-            yield* timeEntryRepository.delete(timeEntryToRow(timeEntry));
-
-            return yield* Effect.void;
+            return yield* timeEntryRepository.delete(timeEntry);
           },
           transaction.run
         ),
