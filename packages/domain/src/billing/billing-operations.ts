@@ -1,5 +1,5 @@
 import { Transaction } from "@recount/kernel";
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer } from "effect";
 
 import { ClientLookupRepository } from "#client";
 import type { ClientNotFoundError } from "#client";
@@ -57,21 +57,15 @@ export class BillingOperations extends Context.Service<
         }) {
           yield* ensureTargetExists(target);
 
-          const existing = yield* hourlyRateRepository.findByTarget(target);
-
           if (amount === null) {
-            if (Option.isSome(existing)) {
-              yield* hourlyRateRepository.delete(existing.value);
-            }
+            yield* hourlyRateRepository.delete(target);
 
             return null;
           }
 
-          const hourlyRate = HourlyRate.make({ target, amount });
-
-          return Option.isSome(existing)
-            ? yield* hourlyRateRepository.update(hourlyRate)
-            : yield* hourlyRateRepository.insert(hourlyRate);
+          return yield* hourlyRateRepository.upsert(
+            HourlyRate.make({ target, amount })
+          );
         }, transaction.run),
         updateSettings: Effect.fn("BillingOperations.updateSettings")(
           function* ({ input: { patch } }) {

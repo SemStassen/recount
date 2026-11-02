@@ -1,19 +1,15 @@
 import { ClientId, ProjectId } from "@recount/kernel";
 import { BigDecimal, Duration, Schema } from "effect";
 
-const hourlyRateAmountChecks = [
+/** An amount of the Workspace currency for one hour of billable work. */
+export const HourlyRateAmount = Schema.BigDecimal.check(
   Schema.isGreaterThanOrEqualToBigDecimal(BigDecimal.fromBigInt(0n)),
   // PostgreSQL stores amounts as numeric(12, 2).
   Schema.isLessThanBigDecimal(BigDecimal.fromBigInt(10_000_000_000n)),
   Schema.makeFilter(
     (amount: BigDecimal.BigDecimal) => BigDecimal.normalize(amount).scale <= 2,
     { message: "Use at most two decimals" }
-  ),
-] as const;
-
-/** An amount of the Workspace currency for one hour of billable work. */
-export const HourlyRateAmount = Schema.BigDecimal.check(
-  ...hourlyRateAmountChecks
+  )
 ).pipe(Schema.brand("HourlyRateAmount"));
 
 export type HourlyRateAmount = typeof HourlyRateAmount.Type;
