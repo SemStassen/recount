@@ -108,7 +108,7 @@ export const booleanNamingRule = defineRule({
       VariableDeclarator(node) {
         if (
           node.id.type === "Identifier" &&
-          (node.id.typeAnnotation ?? null) === null &&
+          node.id.typeAnnotation == null &&
           node.init !== null &&
           isBooleanExpression(node.init)
         ) {
@@ -118,7 +118,7 @@ export const booleanNamingRule = defineRule({
       AssignmentPattern(node) {
         if (
           node.left.type === "Identifier" &&
-          (node.left.typeAnnotation ?? null) === null &&
+          node.left.typeAnnotation == null &&
           isBooleanExpression(node.right)
         ) {
           checkName(node.left);
