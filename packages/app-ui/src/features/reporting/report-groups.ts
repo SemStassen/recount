@@ -1,7 +1,6 @@
+import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import type { HexColor } from "@recount/kernel";
-import { Array, Duration, Match, Order, Schema } from "effect";
-
-import type { TimeEntryTotal } from "#atoms/time-tracking.ts";
+import { Array, BigDecimal, Duration, Match, Order, Schema } from "effect";
 
 import type { Classification, ReportCatalog } from "./report-catalog.ts";
 
@@ -19,13 +18,13 @@ export interface ReportGroup {
   readonly color: HexColor | null;
   readonly duration: Duration.Duration;
   readonly billableDuration: Duration.Duration;
+  /** The sum of the entries' rounded amounts, so it matches the CSV. */
+  readonly billableAmount: BigDecimal.BigDecimal;
   readonly share: number | null;
   readonly subGroups: ReadonlyArray<ReportGroup>;
 }
 
-type ClassifiedTotal = TimeEntryTotal & {
-  readonly classification: Classification;
-};
+const noAmount = BigDecimal.fromBigInt(0n);
 
 // A Project belongs to one Client, so nothing nests a Client under a Project.
 const levelsByGrouping = {
@@ -58,7 +57,7 @@ function dimension(level: ReportGrouping, classification: Classification) {
 }
 
 function groupLevel(
-  totals: ReadonlyArray<ClassifiedTotal>,
+  entries: ReadonlyArray<Classification>,
   [level, ...nextLevels]: ReadonlyArray<ReportGrouping>,
   parentId: string
 ): ReadonlyArray<ReportGroup> {
@@ -71,32 +70,35 @@ function groupLevel(
     {
       readonly name: string;
       readonly color: HexColor | null;
-      readonly totals: Array<ClassifiedTotal>;
+      readonly entries: Array<Classification>;
     }
   >();
 
-  for (const total of totals) {
-    const { id, name, color } = dimension(level, total.classification);
+  for (const entry of entries) {
+    const { id, name, color } = dimension(level, entry);
     const key = `${parentId}/${level}:${id ?? "none"}`;
     const bucket = buckets.get(key);
 
     if (bucket === undefined) {
-      buckets.set(key, { name, color, totals: [total] });
+      buckets.set(key, { name, color, entries: [entry] });
     } else {
-      bucket.totals.push(total);
+      bucket.entries.push(entry);
     }
   }
 
   const groups = Array.fromIterable(buckets).map(([id, bucket]) => {
     let duration = Duration.zero;
     let billableDuration = Duration.zero;
+    let amount = noAmount;
 
-    for (const total of bucket.totals) {
-      duration = Duration.sum(duration, total.duration);
+    for (const entry of bucket.entries) {
+      duration = Duration.sum(duration, entry.duration);
 
-      if (total.classification.isBillable) {
-        billableDuration = Duration.sum(billableDuration, total.duration);
+      if (entry.isBillable) {
+        billableDuration = Duration.sum(billableDuration, entry.duration);
       }
+
+      amount = BigDecimal.sum(amount, entry.billableAmount);
     }
 
     const [nextLevel] = nextLevels;
@@ -104,9 +106,7 @@ function groupLevel(
     // A level where everything is unassigned would only repeat its parent.
     const splitsFurther =
       nextLevel !== undefined &&
-      bucket.totals.some(
-        (total) => dimension(nextLevel, total.classification).id !== null
-      );
+      bucket.entries.some((entry) => dimension(nextLevel, entry).id !== null);
 
     return {
       id,
@@ -114,8 +114,11 @@ function groupLevel(
       color: bucket.color,
       duration,
       billableDuration,
+      billableAmount: amount,
       share: null,
-      subGroups: splitsFurther ? groupLevel(bucket.totals, nextLevels, id) : [],
+      subGroups: splitsFurther
+        ? groupLevel(bucket.entries, nextLevels, id)
+        : [],
     };
   });
 
@@ -128,32 +131,25 @@ function groupLevel(
   );
 }
 
-export function groupTotals(
-  totals: ReadonlyArray<TimeEntryTotal>,
+export function groupTimeEntries(
+  timeEntries: ReadonlyArray<CompletedTimeEntry>,
   grouping: ReportGrouping,
   catalog: ReportCatalog
 ) {
   const groups = groupLevel(
-    totals.map((total) => ({
-      ...total,
-      classification: catalog.classify(total),
-    })),
+    timeEntries.map(catalog.classify),
     levelsByGrouping[grouping],
     "report"
   );
 
   let duration = Duration.zero;
   let billableDuration = Duration.zero;
+  let amount = noAmount;
 
   for (const group of groups) {
     duration = Duration.sum(duration, group.duration);
     billableDuration = Duration.sum(billableDuration, group.billableDuration);
-  }
-
-  let timeEntryCount = 0;
-
-  for (const total of totals) {
-    timeEntryCount += total.timeEntryCount;
+    amount = BigDecimal.sum(amount, group.billableAmount);
   }
 
   return {
@@ -165,6 +161,7 @@ export function groupTotals(
     })),
     duration,
     billableDuration,
-    timeEntryCount,
+    billableAmount: amount,
+    timeEntryCount: timeEntries.length,
   };
 }

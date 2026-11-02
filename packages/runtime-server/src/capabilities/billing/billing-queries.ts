@@ -1,0 +1,64 @@
+import { billingSettingsTable, Database, hourlyRatesTable } from "@recount/db";
+import { BillingSettings } from "@recount/domain/billing";
+import type { HourlyRate } from "@recount/domain/billing";
+import { HourlyRateRow } from "@recount/domain/billing/ports";
+import { WorkspaceActor } from "@recount/kernel";
+import { eq } from "drizzle-orm";
+import { Context, Effect, Layer, Option, Schema } from "effect";
+import { SqlSchema } from "effect/sql";
+
+interface BillingQueriesShape {
+  readonly get: Effect.Effect<{
+    readonly settings: BillingSettings;
+    readonly hourlyRates: ReadonlyArray<HourlyRate>;
+  }>;
+}
+
+export class BillingQueries extends Context.Service<
+  BillingQueries,
+  BillingQueriesShape
+>()("@recount/runtime-server/billing/BillingQueries") {
+  static readonly layer = Layer.effect(
+    BillingQueries,
+    Effect.gen(function* () {
+      const database = yield* Database;
+      const workspaceActor = yield* WorkspaceActor;
+
+      const findSettings = SqlSchema.findOneOption({
+        Request: Schema.Void,
+        Result: BillingSettings,
+        execute: () =>
+          database.drizzle
+            .select({ currency: billingSettingsTable.currency })
+            .from(billingSettingsTable)
+            .where(
+              eq(billingSettingsTable.workspaceId, workspaceActor.workspaceId)
+            )
+            .limit(1)
+            .execute(),
+      });
+
+      const listHourlyRates = SqlSchema.findAll({
+        Request: Schema.Void,
+        Result: HourlyRateRow,
+        execute: () =>
+          database.drizzle
+            .select()
+            .from(hourlyRatesTable)
+            .where(eq(hourlyRatesTable.workspaceId, workspaceActor.workspaceId))
+            .execute(),
+      });
+
+      return BillingQueries.of({
+        get: Effect.gen(function* () {
+          // A Workspace that never changed its Billing Settings has no stored row yet.
+          const settings = Option.getOrElse(yield* findSettings(), () =>
+            BillingSettings.make({})
+          );
+
+          return { settings, hourlyRates: yield* listHourlyRates() };
+        }).pipe(Effect.orDie, Effect.withSpan("BillingQueries.get")),
+      });
+    })
+  );
+}

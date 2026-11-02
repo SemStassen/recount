@@ -14,6 +14,11 @@ Name database objects in lowercase `snake_case`.
 
 For partial or expression indexes, use the business rule in place of columns, for example: `time_entries_one_running_per_member_idx`.
 
+## Primary keys
+
+- A table of entities has the generated `id` from `primaryIdColumn()`, even when a unique key also identifies a row.
+- A settings table holds one row per owner, so the owner's ID is its primary key (`user_preferences.user_id`, `billing_settings.workspace_id`). It has no `id`.
+
 ## Workspace isolation
 
 - A workspace-scoped table has a non-null `workspace_id` foreign key to `workspaces(id)`.

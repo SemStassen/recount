@@ -52,6 +52,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Handle failures at the operation's end when one handler covers the whole operation. In `Effect.fn`, use a trailing argument, such as `Effect.mapError(...)`. That argument also receives the function's inputs. Put it after the other trailing arguments, such as `withWorkspaceExecution`, so that it also covers them.
 - Check whether end handling catches failures that already have the correct type. Put the handler on the step if it would wrap an existing `ProviderError` in another `ProviderError`.
 - Call schema decoders, encoders and guards where used: `Schema.decodeUnknownOption(DesktopVersion)(value)`. Do not bind a codec to a name. Name a long schema instead. (lint: `recount/no-bound-schema-codec`)
+- Store settings that have defaults, such as User Preferences or Billing Settings, in an optional row. The entity schema declares the defaults with `withConstructorDefault`. Reads use `X.make({})` when no row exists, and saves upsert. Do not create the row together with its owner, and do not backfill it.
 - Keep RPC group internals private unless a caller needs them. Wire errors expose only recovery-relevant data.
 
 ## Implementation discipline
