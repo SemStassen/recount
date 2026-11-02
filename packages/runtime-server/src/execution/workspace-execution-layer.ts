@@ -1,4 +1,5 @@
 import { ActivityOperations } from "@recount/domain/activity";
+import { BillingOperations } from "@recount/domain/billing";
 import { ClientOperations } from "@recount/domain/client";
 import { ProjectOperations } from "@recount/domain/project";
 import { SyncCommandOperations } from "@recount/domain/sync";
@@ -8,6 +9,11 @@ import { WorkspaceMemberOperations } from "@recount/domain/workspace-member";
 import { Layer } from "effect";
 
 import { ActivityQueries } from "#capabilities/activity";
+import { BillingQueries } from "#capabilities/billing";
+import {
+  billingSettingsRepositoryPgLayer,
+  hourlyRateRepositoryPgLayer,
+} from "#capabilities/billing/adapters";
 import { ClientQueries } from "#capabilities/client";
 import {
   ImportReader,
@@ -62,6 +68,8 @@ import { userExecutionLayer } from "./user-execution-layer.ts";
 const repositoriesLayer = Layer.mergeAll(
   activityRepositoryPgLayer,
   activityLookupRepositoryPgLayer,
+  billingSettingsRepositoryPgLayer,
+  hourlyRateRepositoryPgLayer,
   clientRepositoryPgLayer,
   clientLookupRepositoryPgLayer,
   projectRepositoryPgLayer,
@@ -82,6 +90,7 @@ const syncLayer = CommandDispatcher.layer.pipe(
       Layer.provide(
         Layer.mergeAll(
           ActivityOperations.layer,
+          BillingOperations.layer,
           ClientOperations.layer,
           ProjectOperations.layer,
           TimeTrackingOperations.layer,
@@ -130,6 +139,7 @@ export const workspaceExecutionLayer = Layer.mergeAll(
   integrationsLayer,
   syncLayer,
   ActivityQueries.layer,
+  BillingQueries.layer,
   ClientQueries.layer,
   ProjectQueries.layer,
   TimeTrackingQueries.layer,

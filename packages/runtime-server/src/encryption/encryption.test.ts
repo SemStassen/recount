@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Effect, Exit, Redacted } from "effect";
 import { Base64 } from "effect/encoding";
 
-import { DecryptionError, EncryptedValue, Encryption } from "./encryption.ts";
+import { EncryptedValue, Encryption } from "./encryption.ts";
 
 const encryptionLayer = Encryption.layer({
   key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
@@ -58,7 +58,7 @@ describe(Encryption, () => {
         .decrypt(EncryptedValue.make(value))
         .pipe(Effect.flip);
 
-      expect(error).toBeInstanceOf(DecryptionError);
+      expect(error._tag).toBe("DecryptionError");
     }).pipe(Effect.provide(encryptionLayer))
   );
 
@@ -76,7 +76,7 @@ describe(Encryption, () => {
         .decrypt(EncryptedValue.make({ ...encrypted, ciphertext }))
         .pipe(Effect.flip);
 
-      expect(error).toBeInstanceOf(DecryptionError);
+      expect(error._tag).toBe("DecryptionError");
     }).pipe(Effect.provide(encryptionLayer))
   );
 });

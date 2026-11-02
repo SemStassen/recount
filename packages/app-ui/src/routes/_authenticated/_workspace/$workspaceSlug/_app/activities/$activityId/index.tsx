@@ -32,7 +32,7 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommand } from "#sync/use-push-command.ts";
+import { usePushCommands } from "#sync/use-push-commands.ts";
 
 const UpdateActivityForm = Schema.Struct({
   name: Activity.fields.name,
@@ -81,12 +81,12 @@ function RouteComponent() {
     getActivityQuery(workspaceId, { id: activityId })
   );
 
-  const pushCommand = usePushCommand();
+  const pushCommands = usePushCommands();
 
   const handleArchiveActivity = async () => {
-    const exit = await pushCommand(
-      ArchiveActivityCommand.make({ input: { id: activity.id } })
-    );
+    const exit = await pushCommands([
+      ArchiveActivityCommand.make({ input: { id: activity.id } }),
+    ]);
 
     exitToast(exit, {
       success: "Activity archived",
@@ -96,9 +96,9 @@ function RouteComponent() {
   };
 
   const handleUnarchiveActivity = async () => {
-    const exit = await pushCommand(
-      UnarchiveActivityCommand.make({ input: { id: activity.id } })
-    );
+    const exit = await pushCommands([
+      UnarchiveActivityCommand.make({ input: { id: activity.id } }),
+    ]);
 
     exitToast(exit, {
       success: "Activity unarchived",
@@ -125,14 +125,13 @@ function RouteComponent() {
 
       const patch = changedValues(activity, input);
 
-      const exit = await pushCommand(
-        UpdateActivityCommand.make({
-          input: {
-            id: activity.id,
-            patch,
-          },
-        })
-      );
+      if (Object.keys(patch).length === 0) {
+        return;
+      }
+
+      const exit = await pushCommands([
+        UpdateActivityCommand.make({ input: { id: activity.id, patch } }),
+      ]);
 
       exitToast(exit, {
         success: "Activity updated",
