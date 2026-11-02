@@ -76,10 +76,11 @@ export class WorkspaceMemberQueries extends Context.Service<
           return yield* getWorkspaceMember(id).pipe(
             Effect.orDie,
             Effect.flatMap(
-              Effect.fromOption(() =>
-                WorkspaceMemberNotFoundError.make({
-                  workspaceMemberId: id,
-                })
+              Effect.fromOption(
+                () =>
+                  new WorkspaceMemberNotFoundError({
+                    workspaceMemberId: id,
+                  })
               )
             )
           );

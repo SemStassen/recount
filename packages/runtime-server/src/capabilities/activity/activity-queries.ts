@@ -59,8 +59,8 @@ export class ActivityQueries extends Context.Service<
           return yield* getActivity(id).pipe(
             Effect.orDie,
             Effect.flatMap(
-              Effect.fromOption(() =>
-                ActivityNotFoundError.make({ activityId: id })
+              Effect.fromOption(
+                () => new ActivityNotFoundError({ activityId: id })
               )
             )
           );

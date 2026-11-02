@@ -94,9 +94,7 @@ export const projectRepositoryPgLayer = Layer.effect(
         return yield* getProjectById(id).pipe(
           Effect.orDie,
           Effect.flatMap(
-            Effect.fromOption(() =>
-              ProjectNotFoundError.make({ projectId: id })
-            )
+            Effect.fromOption(() => new ProjectNotFoundError({ projectId: id }))
           )
         );
       }),
@@ -113,8 +111,7 @@ export const projectRepositoryPgLayer = Layer.effect(
         return yield* deleteProject(project.id).pipe(
           Effect.catchIf(
             isConstraintError,
-            () =>
-              Effect.fail(ProjectInUseError.make({ projectId: project.id })),
+            () => Effect.fail(new ProjectInUseError({ projectId: project.id })),
             Effect.die
           )
         );

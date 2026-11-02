@@ -14,7 +14,7 @@ export const workspaceInvitationPublicRpcHandlersLayer =
       },
       Effect.catchTags({
         "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
-          Effect.fail(WorkspaceInvitationNotFoundError.make()),
+          Effect.fail(new WorkspaceInvitationNotFoundError()),
       })
     ),
   });

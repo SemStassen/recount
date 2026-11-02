@@ -87,7 +87,7 @@ export const clientRepositoryPgLayer = Layer.effect(
         return yield* getClientById(id).pipe(
           Effect.orDie,
           Effect.flatMap(
-            Effect.fromOption(() => ClientNotFoundError.make({ clientId: id }))
+            Effect.fromOption(() => new ClientNotFoundError({ clientId: id }))
           )
         );
       }),
@@ -104,7 +104,7 @@ export const clientRepositoryPgLayer = Layer.effect(
         return yield* deleteClient(client.id).pipe(
           Effect.catchIf(
             isConstraintError,
-            () => Effect.fail(ClientInUseError.make({ clientId: client.id })),
+            () => Effect.fail(new ClientInUseError({ clientId: client.id })),
             Effect.die
           )
         );

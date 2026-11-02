@@ -22,7 +22,7 @@ export const sessionRpcMiddlewareLayer = Layer.effect(
         );
 
         if (authenticated === null) {
-          return yield* HttpApiError.Unauthorized.make();
+          return yield* new HttpApiError.Unauthorized();
         }
 
         const sessionId = SessionId.make(authenticated.session.id);

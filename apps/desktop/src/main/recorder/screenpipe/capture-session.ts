@@ -53,8 +53,9 @@ export const acquireScreenpipeCapture = Effect.fn("acquireScreenpipeCapture")(
     yield* screenpipeClient
       .setCaptureEnabled(true, access === "request")
       .pipe(
-        Effect.mapError((cause) =>
-          RecordingEngineFailure.make({ reason: "unavailable", cause })
+        Effect.mapError(
+          (cause) =>
+            new RecordingEngineFailure({ reason: "unavailable", cause })
         )
       );
     yield* awaitScreenpipeReadiness(engine, screenpipeClient.checkCaptureReady);

@@ -65,7 +65,7 @@ describe("time-tracking project assignment", () => {
             )
             .pipe(Effect.flip);
 
-          expect(error).toStrictEqual(ProjectNotFoundError.make({ projectId }));
+          expect(error).toStrictEqual(new ProjectNotFoundError({ projectId }));
         }
 
         expect(
@@ -124,7 +124,7 @@ describe("time-tracking project assignment", () => {
             )
             .pipe(Effect.flip);
 
-          expect(error).toStrictEqual(ProjectNotFoundError.make({ projectId }));
+          expect(error).toStrictEqual(new ProjectNotFoundError({ projectId }));
         }
 
         expect(
@@ -195,7 +195,7 @@ describe("time-tracking project assignment", () => {
             )
             .pipe(Effect.flip);
 
-          expect(error).toStrictEqual(ProjectNotFoundError.make({ projectId }));
+          expect(error).toStrictEqual(new ProjectNotFoundError({ projectId }));
         }
 
         const [persisted] = yield* database.drizzle

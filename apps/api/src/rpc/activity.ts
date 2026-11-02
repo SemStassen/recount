@@ -15,7 +15,7 @@ export const activityRpcHandlersLayer = ActivityRpcs.toLayer({
       },
       Effect.catchTags({
         "activity/ActivityNotFoundError": () =>
-          Effect.fail(ActivityNotFoundError.make()),
+          Effect.fail(new ActivityNotFoundError()),
       })
     )
   ),
