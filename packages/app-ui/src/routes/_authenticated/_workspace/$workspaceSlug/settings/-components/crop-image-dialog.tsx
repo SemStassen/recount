@@ -13,7 +13,7 @@ import { Icons } from "@recount/ui/icons";
 import { Slider } from "@recount/ui/slider";
 import { $color, $radius, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
+import { useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import type { Area, Point } from "react-easy-crop";
 
@@ -91,7 +91,8 @@ function ImageCropper({
   const [crop, setCrop] = useState(centered);
   const [zoom, setZoom] = useState(minZoom);
   const [rotation, setRotation] = useState(0);
-  const [area, setArea] = useState<Area | null>(null);
+  // Read only on save, so updates while dragging do not re-render.
+  const areaRef = useRef<Area | null>(null);
 
   const changeZoom = (next: number) => {
     setZoom(Math.min(maxZoom, Math.max(minZoom, next)));
@@ -114,7 +115,7 @@ function ImageCropper({
             onCropChange={setCrop}
             onZoomChange={setZoom}
             onCropComplete={(_, croppedAreaPixels) => {
-              setArea(croppedAreaPixels);
+              areaRef.current = croppedAreaPixels;
             }}
           />
           <Button
@@ -182,10 +183,10 @@ function ImageCropper({
         <Button
           type="button"
           variant="primary"
-          disabled={area === null || isSaving}
+          disabled={isSaving}
           onClick={() => {
-            if (area !== null) {
-              onSave({ area, rotation });
+            if (areaRef.current !== null) {
+              onSave({ area: areaRef.current, rotation });
             }
           }}
         >
