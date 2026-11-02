@@ -247,9 +247,9 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
       })
     ) =>
       Effect.suspend(() =>
-        engineFailure === undefined
-          ? Effect.die(new Error("No engine is open to crash."))
-          : Deferred.fail(engineFailure, failure)
+        engineFailure
+          ? Deferred.fail(engineFailure, failure)
+          : Effect.die(new Error("No engine is open to crash."))
       ),
     /** Fails the running capture, as if its health checks stalled. */
     failCapture: (
@@ -259,9 +259,9 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
       })
     ) =>
       Effect.suspend(() =>
-        captureFailure === undefined
-          ? Effect.die(new Error("No capture is running to fail."))
-          : Deferred.fail(captureFailure, failure)
+        captureFailure
+          ? Deferred.fail(captureFailure, failure)
+          : Effect.die(new Error("No capture is running to fail."))
       ),
     /** Closes the Recorder as quitting would. */
     shutdown: Scope.close(recorderScope, Exit.void),

@@ -23,8 +23,9 @@ interface TimeEntryPanelProps {
 export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
   const { form, selection } = editor;
 
-  const submitLabel =
-    selection?.entry == null ? "Create time entry" : "Update time entry";
+  const submitLabel = selection?.entry
+    ? "Update time entry"
+    : "Create time entry";
 
   return (
     <AnimatePresence initial={false}>
@@ -40,9 +41,7 @@ export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
           <div {...stylex.props(styles.root)}>
             <div {...stylex.props(styles.header)}>
               <h2 {...stylex.props(styles.heading)}>
-                {selection.entry == null
-                  ? "New time entry"
-                  : "Update time entry"}
+                {selection.entry ? "Update time entry" : "New time entry"}
               </h2>
               <Menu>
                 <MenuTrigger

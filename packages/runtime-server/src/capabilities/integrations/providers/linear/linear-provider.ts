@@ -39,7 +39,7 @@ export class LinearProvider extends Context.Service<
 
               return projectConnection.nodes.map(
                 ({ id, name, color, description }) => ({
-                  id,
+                  externalId: id,
                   name,
                   color,
                   summary: description,

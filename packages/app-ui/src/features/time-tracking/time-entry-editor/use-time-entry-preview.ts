@@ -19,7 +19,7 @@ export function useTimeEntryPreview({
   const projectId = useStore(draftState, (state) => state.values.projectId);
   const activityId = useStore(draftState, (state) => state.values.activityId);
 
-  if (selection == null) {
+  if (!selection) {
     return null;
   }
 

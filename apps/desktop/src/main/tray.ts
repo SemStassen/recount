@@ -106,7 +106,7 @@ export const trayLayer = Layer.effectDiscard(
       menu.on("menu-will-show", () => {
         const startAtLogin = menu.getMenuItemById("start-at-login");
 
-        if (startAtLogin !== null) {
+        if (startAtLogin) {
           startAtLogin.checked = isStartAtLoginEnabled();
         }
       });

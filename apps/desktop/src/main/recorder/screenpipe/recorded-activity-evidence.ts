@@ -138,7 +138,7 @@ export const readRecordedActivityEvidence = Effect.fn(
         const existing = observations.get(observation.id);
 
         if (
-          existing !== undefined &&
+          existing &&
           JSON.stringify(existing) !== JSON.stringify(observation)
         ) {
           return yield* new RecordedActivityEvidenceError({
@@ -165,9 +165,12 @@ export const readRecordedActivityEvidence = Effect.fn(
 
     return EffectArray.sort(
       [...observations.values()],
-      Order.make(
-        (a: WorkEvidence, b: WorkEvidence) =>
-          Order.Number(a.timestamp, b.timestamp) || Order.String(a.id, b.id)
+      Order.combine(
+        Order.mapInput(
+          Order.Number,
+          (evidence: WorkEvidence) => evidence.timestamp
+        ),
+        Order.mapInput(Order.String, (evidence: WorkEvidence) => evidence.id)
       )
     );
   });

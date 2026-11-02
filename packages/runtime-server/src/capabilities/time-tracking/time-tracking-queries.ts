@@ -1,13 +1,9 @@
 import { Database, timeEntriesTable } from "@recount/db";
-import {
-  isCompletedTimeEntry,
-  isTimer,
-  TimeEntryNotFoundError,
-} from "@recount/domain/time-tracking";
+import { TimeEntryNotFoundError } from "@recount/domain/time-tracking";
 import type { CompletedTimeEntry, Timer } from "@recount/domain/time-tracking";
 import {
-  timeEntryFromRow,
-  TimeEntryRow,
+  CompletedTimeEntryRow,
+  TimerRow,
 } from "@recount/domain/time-tracking/ports";
 import {
   ActivityId,
@@ -16,8 +12,8 @@ import {
   WorkspaceActor,
 } from "@recount/kernel";
 import { and, count, eq, gte, isNull, isNotNull, lt, sql } from "drizzle-orm";
-import type { DateTime } from "effect";
-import { Context, Duration, Effect, Layer, Option, Schema } from "effect";
+import type { DateTime, Option } from "effect";
+import { Context, Duration, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 interface TimeTrackingQueriesShape {
@@ -25,7 +21,7 @@ interface TimeTrackingQueriesShape {
   readonly getTimeEntry: (
     id: TimeEntryId
   ) => Effect.Effect<CompletedTimeEntry, TimeEntryNotFoundError>;
-  readonly listTimeEntries: Effect.Effect<Array<CompletedTimeEntry>>;
+  readonly listTimeEntries: Effect.Effect<ReadonlyArray<CompletedTimeEntry>>;
   // A Time Entry counts whole in the period it starts in.
   readonly listTimeEntryTotals: (range: {
     readonly start: DateTime.Utc;
@@ -53,7 +49,7 @@ export class TimeTrackingQueries extends Context.Service<
 
       const findActiveTimer = SqlSchema.findOneOption({
         Request: Schema.Void,
-        Result: TimeEntryRow,
+        Result: TimerRow,
         execute: () =>
           database.drizzle
             .select({
@@ -81,7 +77,7 @@ export class TimeTrackingQueries extends Context.Service<
 
       const getCompletedTimeEntry = SqlSchema.findOneOption({
         Request: TimeEntryId,
-        Result: TimeEntryRow,
+        Result: CompletedTimeEntryRow,
         execute: (id) =>
           database.drizzle
             .select()
@@ -99,7 +95,7 @@ export class TimeTrackingQueries extends Context.Service<
 
       const listCompletedTimeEntries = SqlSchema.findAll({
         Request: Schema.Void,
-        Result: TimeEntryRow,
+        Result: CompletedTimeEntryRow,
         execute: () =>
           database.drizzle
             .select({
@@ -162,26 +158,13 @@ export class TimeTrackingQueries extends Context.Service<
       });
 
       return TimeTrackingQueries.of({
-        findActiveTimer: Effect.gen(function* () {
-          const timerRow = yield* findActiveTimer().pipe(Effect.orDie);
-
-          if (Option.isNone(timerRow)) {
-            return Option.none();
-          }
-
-          const timeEntry = timeEntryFromRow(timerRow.value);
-
-          if (!isTimer(timeEntry)) {
-            return yield* Effect.die(
-              new Error("findActiveTimer returned a completed time entry")
-            );
-          }
-
-          return Option.some(timeEntry);
-        }).pipe(Effect.withSpan("TimeTrackingQueries.findActiveTimer")),
+        findActiveTimer: findActiveTimer().pipe(
+          Effect.orDie,
+          Effect.withSpan("TimeTrackingQueries.findActiveTimer")
+        ),
         getTimeEntry: Effect.fn("TimeTrackingQueries.getTimeEntry")(
           function* (id) {
-            const timeEntryRow = yield* getCompletedTimeEntry(id).pipe(
+            return yield* getCompletedTimeEntry(id).pipe(
               Effect.orDie,
               Effect.flatMap(
                 Effect.fromOption(
@@ -189,37 +172,12 @@ export class TimeTrackingQueries extends Context.Service<
                 )
               )
             );
-
-            const timeEntry = timeEntryFromRow(timeEntryRow);
-
-            if (!isCompletedTimeEntry(timeEntry)) {
-              return yield* Effect.die(
-                new Error("getTimeEntry returned an active timer")
-              );
-            }
-
-            return timeEntry;
           }
         ),
-        listTimeEntries: Effect.gen(function* () {
-          const rows = yield* listCompletedTimeEntries().pipe(Effect.orDie);
-
-          return yield* Effect.forEach(
-            rows,
-            (row) => {
-              const timeEntry = timeEntryFromRow(row);
-
-              if (!isCompletedTimeEntry(timeEntry)) {
-                return Effect.die(
-                  new Error("listTimeEntries returned an active timer")
-                );
-              }
-
-              return Effect.succeed(timeEntry);
-            },
-            { concurrency: 1 }
-          );
-        }).pipe(Effect.withSpan("TimeTrackingQueries.listTimeEntries")),
+        listTimeEntries: listCompletedTimeEntries().pipe(
+          Effect.orDie,
+          Effect.withSpan("TimeTrackingQueries.listTimeEntries")
+        ),
         listTimeEntryTotals: Effect.fn(
           "TimeTrackingQueries.listTimeEntryTotals"
         )(function* (range) {

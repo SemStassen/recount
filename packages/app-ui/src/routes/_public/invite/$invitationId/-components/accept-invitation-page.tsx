@@ -57,20 +57,7 @@ export function AcceptInvitationPage({
               checkedAt={timestamp}
               user={auth?.user ?? null}
             >
-              {auth == null ? (
-                <Button
-                  size="xl"
-                  nativeButton={false}
-                  render={
-                    <Link
-                      to="/login"
-                      search={{ redirect: returnTo, email: invitation.email }}
-                    />
-                  }
-                >
-                  Sign in
-                </Button>
-              ) : (
+              {auth ? (
                 <AcceptInvitationButton
                   invitationId={invitation.id}
                   onAccepted={onAccepted}
@@ -87,6 +74,19 @@ export function AcceptInvitationPage({
                     return false;
                   }}
                 />
+              ) : (
+                <Button
+                  size="xl"
+                  nativeButton={false}
+                  render={
+                    <Link
+                      to="/login"
+                      search={{ redirect: returnTo, email: invitation.email }}
+                    />
+                  }
+                >
+                  Sign in
+                </Button>
               )}
             </InvitationDetails>
           ),

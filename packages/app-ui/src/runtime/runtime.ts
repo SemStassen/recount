@@ -43,7 +43,7 @@ export const track = (event: AnalyticsEvent): void => {
   );
 };
 
-if (import.meta.hot != null) {
+if (import.meta.hot) {
   // Release the old runtime's resources when HMR replaces this module.
   import.meta.hot.dispose(() => {
     void appRuntime.dispose();

@@ -36,15 +36,15 @@ function TimerDuration({ timer }: TimerDurationProps) {
 
   return (
     <div {...stylex.props(styles.duration)}>
-      {timer == null
-        ? formatDuration(0)
-        : formatDuration(
+      {timer
+        ? formatDuration(
             Math.max(
               0,
               nowEpochSeconds -
                 Math.floor(timer.startedAt.epochMilliseconds / 1000)
             )
-          )}
+          )
+        : formatDuration(0)}
     </div>
   );
 }
@@ -60,7 +60,7 @@ export function TimerControls() {
   const pushCommand = usePushCommand();
 
   const handleClick = async (activeTimer: Timer | null) => {
-    if (activeTimer != null) {
+    if (activeTimer) {
       const exit = await pushCommand(
         StopTimerCommand.make({
           input: { id: activeTimer.id },
@@ -116,7 +116,7 @@ export function TimerControls() {
             }
           }}
         >
-          {Option.getOrNull(timer) == null ? <Icons.Play /> : <Icons.Pause />}
+          {Option.getOrNull(timer) ? <Icons.Pause /> : <Icons.Play />}
         </Button>
       </div>
     </div>

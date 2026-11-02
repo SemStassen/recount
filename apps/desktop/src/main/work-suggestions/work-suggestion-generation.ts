@@ -191,7 +191,7 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
 
       const previous = proposals.at(-1);
 
-      if (previous !== undefined && canMerge(previous, suggestion, snapshot)) {
+      if (previous && canMerge(previous, suggestion, snapshot)) {
         proposals[proposals.length - 1] = {
           ...previous,
           end: suggestion.end,

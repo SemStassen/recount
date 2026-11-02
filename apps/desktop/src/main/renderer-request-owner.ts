@@ -18,11 +18,11 @@ export const acquireRendererRequestOwner = Effect.gen(function* () {
     current = shouldOpen ? Scope.forkUnsafe(owner) : undefined;
     closing = dispatch(
       Effect.gen(function* () {
-        if (preceding !== undefined) {
+        if (preceding) {
           yield* Fiber.join(preceding);
         }
 
-        if (previous !== undefined) {
+        if (previous) {
           yield* Scope.close(previous, Exit.void);
         }
       }).pipe(Effect.uninterruptible)
@@ -94,7 +94,7 @@ export const acquireRendererRequestOwner = Effect.gen(function* () {
       }
 
       return Effect.gen(function* () {
-        if (preceding !== undefined) {
+        if (preceding) {
           yield* Fiber.join(preceding);
         }
 
