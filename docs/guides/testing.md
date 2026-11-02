@@ -123,6 +123,7 @@ it.effect("capture starts only when the user enables it", () =>
 
 ## Lifetime and runner rules
 
+- Limit PGlite suites to two workers. Concurrent WASM database startup can exceed the five-second test budget, even when packages run sequentially.
 - Use `it.effect` for controlled Effect time and test services. Use `it.live` only when real scheduling is the subject. Native `Date`, Vitest timers and the Effect clock are not interchangeable.
 - In Effect 4, `it.effect` scopes each test. **`layer(...)` and `it.layer(...)` share acquired services across their block**, although each inner test has its own scope. Do not move stateful tests to those blocks without an explicit reset or isolation strategy.
 - Pair acquisition with cleanup before assertions. Close runtimes, fibers, servers or child processes before you remove their files. Do not use arbitrary sleeps as readiness signals.

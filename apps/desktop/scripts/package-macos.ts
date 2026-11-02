@@ -1,12 +1,14 @@
 import { createRequire } from "node:module";
 
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import {
   productionApiDomain,
   productionUploadsDomain,
 } from "@recount/deployment/domains";
-import { Crypto, Effect, FileSystem, Path, Stream } from "effect";
+import { Effect, FileSystem, Layer, Path, Stream } from "effect";
+import { Digest } from "effect/crypto";
 import { Hex } from "effect/encoding";
 import { ChildProcess } from "effect/process";
 import { Arch, build, Platform } from "electron-builder";
@@ -15,7 +17,7 @@ import desktopPackage from "../package.json" with { type: "json" };
 import { upstreamRevision } from "./screenpipe/config.ts";
 
 const program = Effect.gen(function* () {
-  const crypto = yield* Crypto.Crypto;
+  const digest = yield* Digest.Digest;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -158,7 +160,10 @@ const program = Effect.gen(function* () {
           path: relativePath,
           architecture,
           buildInputSha256: Hex.encode(
-            yield* crypto.digest("SHA-256", yield* fileSystem.readFile(binary))
+            yield* digest.digest(
+              Digest.sha256,
+              yield* fileSystem.readFile(binary)
+            )
           ),
         };
       }),
@@ -249,5 +254,8 @@ const program = Effect.gen(function* () {
 });
 
 NodeRuntime.runMain(
-  program.pipe(Effect.scoped, Effect.provide(NodeServices.layer))
+  program.pipe(
+    Effect.scoped,
+    Effect.provide(Layer.merge(NodeServices.layer, NodeCrypto.layerDigest))
+  )
 );

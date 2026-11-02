@@ -17,7 +17,7 @@ import type { ReactNode } from "react";
 
 import { Header } from "../components/header.tsx";
 
-import stylesUrl from "../styles.css?url";
+import "../styles.css";
 
 // The StyleX plugin serves dev CSS from its own endpoint and appends it to styles.css only in builds.
 // oxlint-disable-next-line recount/no-direct-env -- Vite replaces DEV at build time.
@@ -31,7 +31,6 @@ export const Route = createRootRoute({
       { title: "Recount" },
     ],
     links: [
-      { rel: "stylesheet", href: stylesUrl },
       ...(isDev ? [{ rel: "stylesheet", href: "/virtual:stylex.css" }] : []),
       { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
