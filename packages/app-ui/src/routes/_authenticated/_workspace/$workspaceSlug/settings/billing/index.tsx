@@ -40,14 +40,12 @@ const BillingForm = Schema.Struct({
   workspaceRate: HourlyRateInput,
 });
 
-const currencyNames = new Intl.DisplayNames(undefined, { type: "currency" });
-
 const currencyItems = Intl.supportedValuesOf("currency").map((code) => {
   const currency = CurrencyCode.make(code);
 
   return {
     value: currency,
-    label: `${currencyNames.of(currency) ?? currency} (${currency})`,
+    label: `${new Intl.DisplayNames(undefined, { type: "currency" }).of(currency) ?? currency} (${currency})`,
   };
 });
 

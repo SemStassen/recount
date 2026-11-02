@@ -3,10 +3,7 @@ import { Workspace } from "@recount/domain/workspace";
 import { generateUuid, Slug, WorkspaceId } from "@recount/kernel";
 import { Effect } from "effect";
 
-/**
- * Store a Workspace with no members and its Billing Settings. People and
- * authority are seeded explicitly.
- */
+/** Store a Workspace with no members; people and authority are seeded explicitly. */
 export const seedWorkspace = Effect.fnUntraced(function* ({
   name = "Test workspace",
   slug,
