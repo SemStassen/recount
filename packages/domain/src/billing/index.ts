@@ -1,4 +1,8 @@
-export { CurrencyCode } from "./currency.ts";
+export {
+  CurrencyCode,
+  currencyMinorUnits,
+  roundToCurrency,
+} from "./currency.ts";
 
 export {
   billableAmount,

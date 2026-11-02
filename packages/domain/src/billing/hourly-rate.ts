@@ -1,6 +1,9 @@
 import { ClientId, ProjectId } from "@recount/kernel";
 import { BigDecimal, Duration, Schema } from "effect";
 
+import { roundToCurrency } from "./currency.ts";
+import type { CurrencyCode } from "./currency.ts";
+
 /** An amount of the Workspace currency for one hour of billable work. */
 export const HourlyRateAmount = Schema.BigDecimal.check(
   Schema.isGreaterThanOrEqualToBigDecimal(BigDecimal.fromBigInt(0n)),
@@ -81,15 +84,20 @@ export function effectiveHourlyRate(
   return ownHourlyRate(hourlyRates, HourlyRateTarget.cases.Workspace.make({}));
 }
 
+/** What billable time charges, rounded per time entry so the lines of a bill add up to its total. */
 export function billableAmount(
   duration: Duration.Duration,
-  amount: HourlyRateAmount
+  amount: HourlyRateAmount,
+  currency: CurrencyCode
 ): BigDecimal.BigDecimal {
-  return BigDecimal.divideUnsafe(
-    BigDecimal.multiply(
-      amount,
-      BigDecimal.fromNumberUnsafe(Duration.toMillis(duration))
+  return roundToCurrency(
+    BigDecimal.divideUnsafe(
+      BigDecimal.multiply(
+        amount,
+        BigDecimal.fromNumberUnsafe(Duration.toMillis(duration))
+      ),
+      BigDecimal.fromBigInt(3_600_000n)
     ),
-    BigDecimal.fromBigInt(3_600_000n)
+    currency
   );
 }

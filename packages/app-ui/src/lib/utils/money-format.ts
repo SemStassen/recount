@@ -1,25 +1,6 @@
+import { currencyMinorUnits, roundToCurrency } from "@recount/domain/billing";
 import type { CurrencyCode } from "@recount/domain/billing";
 import { BigDecimal } from "effect";
-
-function minorUnitDigits(currency: CurrencyCode): number {
-  return (
-    new Intl.NumberFormat("en-US", {
-      style: "currency",
-      currency,
-    }).resolvedOptions().maximumFractionDigits ?? 2
-  );
-}
-
-/** Rounds to the currency's minor unit, half away from zero, as invoices do. */
-export function roundToCurrency(
-  amount: BigDecimal.BigDecimal,
-  currency: CurrencyCode
-): BigDecimal.BigDecimal {
-  return BigDecimal.round(amount, {
-    scale: minorUnitDigits(currency),
-    mode: "half-from-zero",
-  });
-}
 
 export function formatMoney(
   amount: BigDecimal.BigDecimal,
@@ -37,7 +18,7 @@ export function formatMoneyDecimal(
   amount: BigDecimal.BigDecimal,
   currency: CurrencyCode
 ): string {
-  const digits = minorUnitDigits(currency);
+  const digits = currencyMinorUnits(currency);
 
   return new Intl.NumberFormat("en-US", {
     minimumFractionDigits: digits,
