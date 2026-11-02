@@ -1,6 +1,8 @@
+import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Crypto, Effect, FileSystem, Layer, Path, Stream } from "effect";
+import { Effect, FileSystem, Layer, Path, Stream } from "effect";
+import { Digest } from "effect/crypto";
 import { Hex } from "effect/encoding";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import { ChildProcess } from "effect/process";
@@ -36,9 +38,9 @@ const licenses = [
 ];
 
 const hash = Effect.fnUntraced(function* (bytes: Uint8Array) {
-  const crypto = yield* Crypto.Crypto;
+  const digest = yield* Digest.Digest;
 
-  return Hex.encode(yield* crypto.digest("SHA-256", bytes));
+  return Hex.encode(yield* digest.digest(Digest.sha256, bytes));
 });
 
 const download = Effect.fn("download")(function* (
@@ -232,6 +234,12 @@ const program = Effect.gen(function* () {
 NodeRuntime.runMain(
   program.pipe(
     Effect.scoped,
-    Effect.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer))
+    Effect.provide(
+      Layer.mergeAll(
+        NodeServices.layer,
+        NodeCrypto.layerDigest,
+        FetchHttpClient.layer
+      )
+    )
   )
 );

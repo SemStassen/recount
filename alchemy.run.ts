@@ -6,7 +6,7 @@ import { previewComment } from "@recount/deployment/preview-comment";
 import { previewDatabaseProviderLayer } from "@recount/deployment/preview-database-provider";
 import { isPreviewStage, productionStage } from "@recount/deployment/stage";
 import * as Alchemy from "alchemy";
-import { PLACEHOLDER_STAGE } from "alchemy/Alchemist/Session";
+import { PLACEHOLDER_STAGE } from "alchemy/Alchemist/Operations";
 import * as Command from "alchemy/Command";
 import * as Secrets from "alchemy/Secrets";
 import { Config, Effect, Layer } from "effect";
