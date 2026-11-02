@@ -39,7 +39,7 @@ export const componentPropsInterfaceRule = defineRule({
 
       const annotation = propsAnnotation(parameters[0]);
 
-      if (annotation === undefined || annotation === null) {
+      if (annotation == null) {
         return;
       }
 
