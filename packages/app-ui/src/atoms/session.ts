@@ -12,9 +12,9 @@ const betterAuthAtomRuntime = appAtomRuntime(BetterAuthClient.layer);
 export const sessionAtom = betterAuthAtomRuntime
   .atom(
     Effect.gen(function* () {
-      const auth = yield* BetterAuthClient;
+      const betterAuthClient = yield* BetterAuthClient;
 
-      const { data } = yield* auth.use(
+      const { data } = yield* betterAuthClient.use(
         async (client) => await client.getSession()
       );
 

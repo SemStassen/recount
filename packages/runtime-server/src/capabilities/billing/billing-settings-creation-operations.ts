@@ -14,7 +14,7 @@ interface BillingSettingsCreationOperationsShape {
 export class BillingSettingsCreationOperations extends Context.Service<
   BillingSettingsCreationOperations,
   BillingSettingsCreationOperationsShape
->()("@recount/runtime-server/BillingSettingsCreationOperations") {
+>()("@recount/runtime-server/billing/BillingSettingsCreationOperations") {
   static readonly layer = Layer.effect(
     BillingSettingsCreationOperations,
     Effect.gen(function* () {

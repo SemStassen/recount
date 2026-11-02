@@ -14,7 +14,7 @@ interface WorkspaceQueriesShape {
 export class WorkspaceQueries extends Context.Service<
   WorkspaceQueries,
   WorkspaceQueriesShape
->()("@recount/runtime-server/WorkspaceQueries") {
+>()("@recount/runtime-server/workspace/WorkspaceQueries") {
   static readonly layer = Layer.effect(
     WorkspaceQueries,
     Effect.gen(function* () {

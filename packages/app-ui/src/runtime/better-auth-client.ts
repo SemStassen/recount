@@ -12,7 +12,7 @@ export class BetterAuthClientError extends Schema.TaggedError<BetterAuthClientEr
 ) {}
 
 export class BetterAuthClient extends Context.Service<BetterAuthClient>()(
-  "@recount/BetterAuthClient",
+  "@recount/app-ui/BetterAuthClient",
   {
     make: Effect.succeed({
       use: Effect.fn("BetterAuthClient.use")(

@@ -4,7 +4,6 @@ import { Effect, FileSystem, Path } from "effect";
 
 import { runCargo } from "./cargo.ts";
 import {
-  buildStamp,
   screenpipePaths,
   sourceDirectory,
   upstreamRevision,
@@ -38,7 +37,7 @@ const verifyProvenance = Effect.fnUntraced(function* (path: Path.Path) {
 const build = Effect.gen(function* () {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
-  const { executablePath, buildStampPath } = yield* screenpipePaths;
+  const { executablePath } = yield* screenpipePaths;
 
   yield* verifyProvenance(path);
 
@@ -52,8 +51,6 @@ const build = Effect.gen(function* () {
       new Error("Usage: build.ts [release|release-dev]")
     );
   }
-
-  const sourceStamp = yield* buildStamp(profile);
 
   // Always consult Cargo: source, toolchain, flags, and dependency freshness
   // cannot be represented safely by the former fixed snapshot cache key.
@@ -71,14 +68,6 @@ const build = Effect.gen(function* () {
     "--bin",
     "screenpipe",
   ]);
-
-  if ((yield* buildStamp(profile)) !== sourceStamp) {
-    return yield* Effect.die(
-      new Error(
-        "Screenpipe source changed during compilation. Run the build again."
-      )
-    );
-  }
 
   yield* fileSystem.makeDirectory(path.dirname(executablePath), {
     recursive: true,
@@ -132,7 +121,6 @@ const build = Effect.gen(function* () {
   }
 
   // Replace the pathname atomically so a running recording engine keeps its old inode.
-  yield* fileSystem.remove(buildStampPath, { force: true });
   yield* fileSystem.rename(stagedExecutablePath, executablePath);
 
   for (const filename of runtimeDlls) {
@@ -171,9 +159,8 @@ const build = Effect.gen(function* () {
     }
   }
 
-  yield* fileSystem.writeFileString(buildStampPath, sourceStamp);
   yield* Effect.log(
-    `Built local Screenpipe fork (${sourceStamp.trim()}) at ${executablePath}.`
+    `Built local Screenpipe fork (${profile}) at ${executablePath}.`
   );
 
   return yield* Effect.void;

@@ -13,7 +13,7 @@ import { Context, Effect } from "effect";
 import { withWorkspaceExecution } from "../../src/rpc/with-workspace-execution.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
-  "test/RequestLabel"
+  "@recount/api/RequestLabel"
 ) {}
 
 const createClient = withWorkspaceExecution(
@@ -37,9 +37,12 @@ const listClients = withWorkspaceExecution(
   Effect.fn("test.listClients")(function* (prefix: string) {
     const clientQueries = yield* ClientQueries;
 
-    const label = yield* RequestLabel;
+    const requestLabel = yield* RequestLabel;
 
-    return { label: `${prefix}${label}`, clients: yield* clientQueries.list };
+    return {
+      label: `${prefix}${requestLabel}`,
+      clients: yield* clientQueries.list,
+    };
   })
 );
 

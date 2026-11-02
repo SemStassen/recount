@@ -30,10 +30,12 @@ interface WorkspaceInvitationRepositoryShape {
 export class WorkspaceInvitationRepository extends Context.Service<
   WorkspaceInvitationRepository,
   WorkspaceInvitationRepositoryShape
->()("@recount/runtime-server/WorkspaceInvitationRepository") {
+>()(
+  "@recount/runtime-server/workspace-invitation/WorkspaceInvitationRepository"
+) {
   static readonly make = Effect.gen(function* () {
     const database = yield* Database;
-    const actor = yield* WorkspaceActor;
+    const workspaceActor = yield* WorkspaceActor;
 
     const getById = SqlSchema.findOneOption({
       Request: WorkspaceInvitationId,
@@ -45,7 +47,10 @@ export class WorkspaceInvitationRepository extends Context.Service<
           .where(
             and(
               eq(workspaceInvitationsTable.id, id),
-              eq(workspaceInvitationsTable.workspaceId, actor.workspaceId)
+              eq(
+                workspaceInvitationsTable.workspaceId,
+                workspaceActor.workspaceId
+              )
             )
           )
           .limit(1)
@@ -62,7 +67,10 @@ export class WorkspaceInvitationRepository extends Context.Service<
           .from(workspaceInvitationsTable)
           .where(
             and(
-              eq(workspaceInvitationsTable.workspaceId, actor.workspaceId),
+              eq(
+                workspaceInvitationsTable.workspaceId,
+                workspaceActor.workspaceId
+              ),
               eq(workspaceInvitationsTable.email, params.email),
               eq(workspaceInvitationsTable.status, "pending")
             )
@@ -85,7 +93,10 @@ export class WorkspaceInvitationRepository extends Context.Service<
           .where(
             and(
               eq(workspaceInvitationsTable.id, invitation.id),
-              eq(workspaceInvitationsTable.workspaceId, actor.workspaceId)
+              eq(
+                workspaceInvitationsTable.workspaceId,
+                workspaceActor.workspaceId
+              )
             )
           )
           .returning()
@@ -98,7 +109,7 @@ export class WorkspaceInvitationRepository extends Context.Service<
       execute: (invitation) =>
         database.drizzle
           .insert(workspaceInvitationsTable)
-          .values({ ...invitation, workspaceId: actor.workspaceId })
+          .values({ ...invitation, workspaceId: workspaceActor.workspaceId })
           .returning()
           .execute(),
     });

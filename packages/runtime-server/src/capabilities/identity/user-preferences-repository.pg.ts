@@ -10,7 +10,7 @@ export const userPreferencesRepositoryPgLayer = Layer.effect(
   UserPreferencesRepository,
   Effect.gen(function* () {
     const database = yield* Database;
-    const user = yield* UserActor;
+    const userActor = yield* UserActor;
 
     const findPreferences = SqlSchema.findOneOption({
       Request: Schema.Void,
@@ -22,7 +22,7 @@ export const userPreferencesRepositoryPgLayer = Layer.effect(
             clockFormat: userPreferencesTable.clockFormat,
           })
           .from(userPreferencesTable)
-          .where(eq(userPreferencesTable.userId, user.userId))
+          .where(eq(userPreferencesTable.userId, userActor.userId))
           .limit(1)
           .for("no key update")
           .execute(),
@@ -34,7 +34,7 @@ export const userPreferencesRepositoryPgLayer = Layer.effect(
       execute: (preferences) =>
         database.drizzle
           .insert(userPreferencesTable)
-          .values({ userId: user.userId, ...preferences })
+          .values({ userId: userActor.userId, ...preferences })
           .onConflictDoUpdate({
             target: userPreferencesTable.userId,
             set: preferences,

@@ -8,12 +8,12 @@ import { HttpApiError } from "effect/http-api";
 export const workspaceRpcMiddlewareLayer = Layer.effect(
   WorkspaceRpcMiddleware,
   Effect.gen(function* () {
-    const resolver = yield* WorkspaceActorResolver;
+    const workspaceActorResolver = yield* WorkspaceActorResolver;
 
     return WorkspaceRpcMiddleware.of(
       Effect.fn("WorkspaceRpcMiddleware.provideWorkspaceActor")(
         function* (effect, { headers }) {
-          const user = yield* UserActor;
+          const userActor = yield* UserActor;
           const rawWorkspaceId = headers[workspaceIdHeader];
 
           if (rawWorkspaceId === undefined) {
@@ -28,8 +28,8 @@ export const workspaceRpcMiddlewareLayer = Layer.effect(
             rawWorkspaceId
           ).pipe(Effect.mapError(() => new HttpApiError.BadRequest()));
 
-          const resolvedWorkspaceActor = yield* resolver.resolve({
-            userId: user.userId,
+          const resolvedWorkspaceActor = yield* workspaceActorResolver.resolve({
+            userId: userActor.userId,
             workspaceId,
           });
 

@@ -17,4 +17,6 @@ These record the constraints that a change must keep. [Architecture](../architec
 
 | Decision | Superseded by |
 | --- | --- |
+| [0001: Materialize Commands at the transport boundary](0001-materialize-commands-at-the-transport-boundary.md) | [0004](0004-command-applicability-and-schema-construction-vocabulary.md) |
 | [0003: Defer the optimistic runtime](0003-defer-optimistic-runtime-preserve-command-seam.md) | [0012](0012-one-write-path-through-the-command-log.md) |
+| [0006: Command Facades own atomic workflow scope](0006-command-facades-own-atomic-workflow-scope.md) | [0008](0008-authoritative-capability-operations.md) |

@@ -10,7 +10,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
   WorkspaceMemberRepository,
   Effect.gen(function* () {
     const database = yield* Database;
-    const actor = yield* WorkspaceActor;
+    const workspaceActor = yield* WorkspaceActor;
 
     const getActingMember = SqlSchema.findOne({
       Request: Schema.Void,
@@ -21,8 +21,8 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
           .from(workspaceMembersTable)
           .where(
             and(
-              eq(workspaceMembersTable.workspaceId, actor.workspaceId),
-              eq(workspaceMembersTable.id, actor.workspaceMemberId)
+              eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
+              eq(workspaceMembersTable.id, workspaceActor.workspaceMemberId)
             )
           )
           .limit(1)
@@ -42,7 +42,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
           .set({ username })
           .where(
             and(
-              eq(workspaceMembersTable.workspaceId, actor.workspaceId),
+              eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
               eq(workspaceMembersTable.id, id)
             )
           )

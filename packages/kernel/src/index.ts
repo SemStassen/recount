@@ -1,5 +1,3 @@
-/* oxlint-disable oxc/no-barrel-file -- Preserve namespaces */
-
 export type { UserActorShape, WorkspaceActorShape } from "./actors.ts";
 
 export { UserActor, WorkspaceActor } from "./actors.ts";

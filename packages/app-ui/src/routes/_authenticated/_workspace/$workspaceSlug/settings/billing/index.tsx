@@ -6,7 +6,6 @@ import {
 } from "@recount/domain/billing";
 import { WorkspaceMemberId } from "@recount/kernel";
 import { Form } from "@recount/ui/form";
-import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
 import { Array, Exit, Schema } from "effect";
@@ -20,8 +19,8 @@ import {
   isSameHourlyRate,
   ownHourlyRate,
 } from "#features/billing/hourly-rates.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-command.ts";
 
@@ -61,7 +60,7 @@ const memberTarget = (workspaceMemberId: WorkspaceMemberId) =>
   HourlyRateTarget.cases.WorkspaceMember.make({ workspaceMemberId });
 
 function RouteComponent() {
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
   const billing = useWorkspaceAtomSuspense(getBillingQuery);
   const members = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
 
@@ -121,20 +120,14 @@ function RouteComponent() {
         ? await pushCommands(commands)
         : Exit.void;
 
-      if (Exit.isFailure(exit)) {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't update billing",
-          description: failureMessage(exit.cause, {
-            "workspace-member/WorkspaceMemberNotFoundError":
-              "A member is no longer in this workspace.",
-          }),
-        });
-
-        return;
-      }
-
-      toastManager.add({ type: "success", title: "Billing updated" });
+      exitToast(exit, {
+        success: "Billing updated",
+        failure: "Couldn't update billing",
+        errorMessages: {
+          "workspace-member/WorkspaceMemberNotFoundError":
+            "A member is no longer in this workspace.",
+        },
+      });
     },
   });
 

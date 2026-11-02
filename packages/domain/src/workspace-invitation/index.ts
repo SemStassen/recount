@@ -1,7 +1,6 @@
 export {
   WorkspaceInvitation,
   WorkspaceInvitationStatus,
-  isWorkspaceInvitationExpired,
 } from "./workspace-invitation.ts";
 
 export {

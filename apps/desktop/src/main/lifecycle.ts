@@ -12,10 +12,10 @@ const windowAllClosed = () => {
 /** Runs the ready process: dashboard on demand, capture for the process lifetime. */
 export const desktopLifecycle = Effect.gen(function* () {
   const run = yield* FiberSet.makeRuntime();
-  const window = yield* MainWindow;
+  const mainWindow = yield* MainWindow;
   const recorder = yield* Recorder;
 
-  const openWindow = window.openOrFocus.pipe(
+  const openWindow = mainWindow.openOrFocus.pipe(
     Effect.catchCause((cause) =>
       Effect.gen(function* () {
         if (Cause.hasInterruptsOnly(cause)) {
@@ -69,7 +69,7 @@ export const desktopLifecycle = Effect.gen(function* () {
             label: "Quit Dashboard",
             accelerator: "CommandOrControl+Q",
             click: () => {
-              run(window.close);
+              run(mainWindow.close);
             },
           },
           {

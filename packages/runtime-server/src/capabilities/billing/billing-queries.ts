@@ -17,7 +17,7 @@ interface BillingQueriesShape {
 export class BillingQueries extends Context.Service<
   BillingQueries,
   BillingQueriesShape
->()("@recount/runtime-server/BillingQueries") {
+>()("@recount/runtime-server/billing/BillingQueries") {
   static readonly layer = Layer.effect(
     BillingQueries,
     Effect.gen(function* () {

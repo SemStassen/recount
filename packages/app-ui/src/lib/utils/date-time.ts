@@ -80,24 +80,6 @@ export function isSameDayInZone(
   );
 }
 
-/** Whether another instant in this zone has the same local date and clock time. */
-export function isAmbiguousLocalTime(time: DateTime.Zoned): boolean {
-  const parts = DateTime.toParts(time);
-  const options = { timeZone: time.zone, adjustForTimeZone: true };
-
-  const earlier = DateTime.makeZonedUnsafe(parts, {
-    ...options,
-    disambiguation: "earlier",
-  });
-
-  const later = DateTime.makeZonedUnsafe(parts, {
-    ...options,
-    disambiguation: "later",
-  });
-
-  return earlier.epochMilliseconds !== later.epochMilliseconds;
-}
-
 interface OffsetTransition {
   readonly atUtc: DateTime.Utc;
   readonly offsetBeforeMillis: number;

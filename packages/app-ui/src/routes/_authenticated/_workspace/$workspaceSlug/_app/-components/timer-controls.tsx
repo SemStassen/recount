@@ -6,16 +6,15 @@ import {
 import type { Timer } from "@recount/domain/time-tracking";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
-import { useToastManager } from "@recount/ui/toast";
 import { $fontFamily, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Duration, Exit, Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { nowEpochSecondsAtom } from "#atoms/clock.ts";
-import { getActiveTimerQuery } from "#atoms/time-tracking.ts";
+import { findActiveTimerQuery } from "#atoms/time-tracking.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
-import { failureMessage } from "#lib/failure-message.ts";
 import { track } from "#runtime/runtime.ts";
 import { usePushCommand } from "#sync/use-push-command.ts";
 
@@ -51,10 +50,10 @@ function TimerDuration({ timer }: TimerDurationProps) {
 }
 
 export function TimerControls() {
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   // Until the active timer is known, the button cannot tell starting from stopping.
-  const timer = useWorkspaceAtomValue(getActiveTimerQuery).pipe(
+  const timer = useWorkspaceAtomValue(findActiveTimerQuery).pipe(
     AsyncResult.value
   );
 
@@ -68,49 +67,40 @@ export function TimerControls() {
         })
       );
 
-      if (Exit.isFailure(exit)) {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't stop timer",
-          description: failureMessage(exit.cause, {
-            "time-tracking/TimeEntryNotFoundError":
-              "This timer no longer exists.",
-            "time-tracking/TimerExpectedError":
-              "This timer was already stopped.",
-            "time-tracking/InvalidTimeEntryIntervalError":
-              "The timer must run for a moment before it stops.",
-          }),
-        });
-      }
+      exitToast(exit, {
+        failure: "Couldn't stop timer",
+        errorMessages: {
+          "time-tracking/TimeEntryNotFoundError":
+            "This timer no longer exists.",
+          "time-tracking/TimerExpectedError": "This timer was already stopped.",
+          "time-tracking/InvalidTimeEntryIntervalError":
+            "The timer must run for a moment before it stops.",
+        },
+      });
 
       return;
     }
 
     const exit = await pushCommand(StartTimerCommand.make({ input: {} }));
 
-    Exit.match(exit, {
-      onSuccess: () => {
-        track({ name: "timer_started" });
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't start timer",
-          description: failureMessage(cause, {
-            "time-tracking/TimerAlreadyRunningError":
-              "A timer is already running.",
-            "project/ProjectNotFoundError":
-              "The selected project no longer exists.",
-            "activity/ActivityNotFoundError":
-              "The selected activity no longer exists.",
-            "time-tracking/ActivityNotAssignableError":
-              "Archived activities can't be assigned to time entries.",
-            "time-tracking/ProjectNotAssignableError":
-              "Archived projects can't be assigned to time entries.",
-          }),
-        });
+    exitToast(exit, {
+      failure: "Couldn't start timer",
+      errorMessages: {
+        "time-tracking/TimerAlreadyRunningError": "A timer is already running.",
+        "project/ProjectNotFoundError":
+          "The selected project no longer exists.",
+        "activity/ActivityNotFoundError":
+          "The selected activity no longer exists.",
+        "time-tracking/ActivityNotAssignableError":
+          "Archived activities can't be assigned to time entries.",
+        "time-tracking/ProjectNotAssignableError":
+          "Archived projects can't be assigned to time entries.",
       },
     });
+
+    if (Exit.isSuccess(exit)) {
+      track({ name: "timer_started" });
+    }
   };
 
   return (
