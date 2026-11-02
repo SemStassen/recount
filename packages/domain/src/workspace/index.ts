@@ -1,4 +1,4 @@
-export { Workspace, WorkspacePatch } from "./workspace.ts";
+export { Workspace } from "./workspace.ts";
 
 export { UpdateWorkspaceCommand } from "./commands.ts";
 
