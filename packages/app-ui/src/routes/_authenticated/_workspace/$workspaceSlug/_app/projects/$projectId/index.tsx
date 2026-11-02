@@ -19,7 +19,7 @@ import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { Effect, Option, Schema } from "effect";
+import { Array, Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { getBillingQuery } from "#atoms/billing.ts";
@@ -157,8 +157,10 @@ function RouteComponent() {
         decoded
       );
 
-      const exit = await pushCommands([
-        UpdateProjectCommand.make({ input: { id: project.id, patch } }),
+      const commands = [
+        ...(Object.keys(patch).length === 0
+          ? []
+          : [UpdateProjectCommand.make({ input: { id: project.id, patch } })]),
         ...(hourlyRate === undefined
           ? []
           : [
@@ -166,7 +168,11 @@ function RouteComponent() {
                 input: { target: rateTarget, amount: hourlyRate },
               }),
             ]),
-      ]);
+      ];
+
+      const exit = Array.isArrayNonEmpty(commands)
+        ? await pushCommands(commands)
+        : Exit.void;
 
       exitToast(exit, {
         success: "Project updated",

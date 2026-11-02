@@ -1,17 +1,11 @@
 import { Workspace, UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
 import { Form } from "@recount/ui/form";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@recount/ui/input-group";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
-import { FormField, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
@@ -61,13 +55,14 @@ function RouteComponent() {
         Schema.decodeEffect(UpdateWorkspaceSchema)(value)
       );
 
-      const exit = await pushCommands([
-        UpdateWorkspaceCommand.make({
-          input: {
-            patch: changedValues(workspace, input),
-          },
-        }),
-      ]);
+      const patch = changedValues(workspace, input);
+
+      const exit =
+        Object.keys(patch).length === 0
+          ? Exit.void
+          : await pushCommands([
+              UpdateWorkspaceCommand.make({ input: { patch } }),
+            ]);
 
       exitToast(exit, {
         success: "Workspace updated",
@@ -110,27 +105,12 @@ function RouteComponent() {
                   <form.AppField
                     name="slug"
                     children={(field) => (
-                      <FormField
+                      <field.InputGroup
                         layout="horizontal"
-                        label={{
-                          children: "Slug",
-                        }}
-                      >
-                        <InputGroup>
-                          <InputGroupAddon>
-                            <InputGroupText>recount.dev/</InputGroupText>
-                          </InputGroupAddon>
-                          <InputGroupInput
-                            disabled
-                            name={field.name}
-                            value={field.state.value}
-                            onChange={(e) => {
-                              field.handleChange(e.target.value);
-                            }}
-                            onBlur={field.handleBlur}
-                          />
-                        </InputGroup>
-                      </FormField>
+                        label={{ children: "Slug" }}
+                        prefix="recount.dev/"
+                        input={{ disabled: true }}
+                      />
                     )}
                   />
                 </SettingsGroupRow>

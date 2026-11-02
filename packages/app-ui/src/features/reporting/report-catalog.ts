@@ -4,6 +4,7 @@ import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { BigDecimal, DateTime } from "effect";
+import type { Duration } from "effect";
 
 import type { BillingView } from "#atoms/billing.ts";
 import type { ProjectView } from "#atoms/projects.ts";
@@ -13,9 +14,11 @@ export interface Classification {
   readonly client: Client | undefined;
   readonly activity: Activity | undefined;
   readonly isBillable: boolean;
+  readonly duration: Duration.Duration;
   /** Null when the time is not billable or no rate applies. */
-  readonly billableRate: HourlyRateAmount | null;
-  readonly amount: BigDecimal.BigDecimal;
+  readonly hourlyRate: HourlyRateAmount | null;
+  /** Zero when `hourlyRate` is null. */
+  readonly billableAmount: BigDecimal.BigDecimal;
 }
 
 export interface ReportCatalog {
@@ -55,7 +58,9 @@ export function makeReportCatalog({
           ? undefined
           : clientsById.get(project.clientId);
 
-      const billableRate =
+      const duration = DateTime.distance(startedAt, stoppedAt);
+
+      const hourlyRate =
         project?.isBillable === true
           ? effectiveHourlyRate(billing.hourlyRates, {
               projectId,
@@ -69,15 +74,12 @@ export function makeReportCatalog({
         activity:
           activityId === null ? undefined : activitiesById.get(activityId),
         isBillable: project?.isBillable ?? false,
-        billableRate,
-        amount:
-          billableRate === null
+        duration,
+        hourlyRate,
+        billableAmount:
+          hourlyRate === null
             ? BigDecimal.fromBigInt(0n)
-            : billableAmount(
-                DateTime.distance(startedAt, stoppedAt),
-                billableRate,
-                billing.settings.currency
-              ),
+            : billableAmount(duration, hourlyRate, billing.settings.currency),
       };
     },
   };

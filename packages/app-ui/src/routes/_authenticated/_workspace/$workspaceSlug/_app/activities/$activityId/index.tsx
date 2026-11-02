@@ -13,7 +13,7 @@ import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { getActivityQuery } from "#atoms/activities.ts";
@@ -125,14 +125,12 @@ function RouteComponent() {
 
       const patch = changedValues(activity, input);
 
-      const exit = await pushCommands([
-        UpdateActivityCommand.make({
-          input: {
-            id: activity.id,
-            patch,
-          },
-        }),
-      ]);
+      const exit =
+        Object.keys(patch).length === 0
+          ? Exit.void
+          : await pushCommands([
+              UpdateActivityCommand.make({ input: { id: activity.id, patch } }),
+            ]);
 
       exitToast(exit, {
         success: "Activity updated",

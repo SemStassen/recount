@@ -105,7 +105,7 @@ describe("time entries CSV", () => {
   it("writes the exact rate and rounds only the amount to the currency", () => {
     const csv = formatTimeEntriesCsv(
       [
-        entry("2026-10-12T07:00:00Z", "2026-10-12T09:00:00Z", {
+        entry("2026-10-12T07:00:00Z", "2026-10-12T08:00:00Z", {
           projectId: project.id,
           activityId: null,
         }),
@@ -114,6 +114,6 @@ describe("time entries CSV", () => {
       DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam")
     );
 
-    expect(csv.split("\r\n")[1]).toMatch(/,100\.5,201$/u);
+    expect(csv.split("\r\n")[1]).toMatch(/,100\.5,101$/u);
   });
 });
