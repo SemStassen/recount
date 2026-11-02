@@ -27,6 +27,7 @@ The next upstream commit, `81e412ff5315dd7f6e270bed1911fadb2de5dc44`, moved Scre
 Start with the [task map](docs/README.md). Use [CONTEXT.md](CONTEXT.md) for product terms.
 
 - Before changing code, read [code conventions](docs/guides/code-conventions.md).
+- Before writing Effect code, read `node_modules/effect/AGENTS.md`. It matches the installed Effect version.
 - Before changing ownership, Commands, ports, queries, transport, execution scope or host interfaces, read [architecture](docs/architecture.md) and its linked ADRs.
 - Before building infrastructure, read the [vendor policy](docs/architecture.md#vendors).
 - Before changing forms, query state, routes or UI composition, read [frontend](docs/guides/frontend.md).
