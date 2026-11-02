@@ -25,6 +25,12 @@ import {
 } from "@recount/ui/field";
 import { Input } from "@recount/ui/input";
 import type { InputProps } from "@recount/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@recount/ui/input-group";
 import type {
   SelectItemProps,
   SelectProps,
@@ -57,8 +63,6 @@ import type { TimeComboboxProps } from "./time-combobox.tsx";
 
 const { fieldContext, formContext, useFieldContext, useFormContext } =
   createFormHookContexts();
-
-export { useFieldContext };
 
 const ValidationError = Schema.Struct({ message: Schema.String });
 
@@ -156,6 +160,50 @@ function FormInput({ input, ...props }: FormInputProps) {
         }}
         onBlur={field.handleBlur}
       />
+    </FormField>
+  );
+}
+
+interface FormInputGroupProps extends FormFieldProps {
+  input?: Omit<
+    ComponentProps<typeof InputGroupInput>,
+    "name" | "value" | "onChange" | "onBlur"
+  >;
+  prefix?: React.ReactNode;
+  suffix?: React.ReactNode;
+}
+
+function FormInputGroup({
+  input,
+  prefix,
+  suffix,
+  ...props
+}: FormInputGroupProps) {
+  const field = useFieldContext<string>();
+
+  return (
+    <FormField {...props}>
+      <InputGroup>
+        {prefix != null && (
+          <InputGroupAddon>
+            <InputGroupText>{prefix}</InputGroupText>
+          </InputGroupAddon>
+        )}
+        <InputGroupInput
+          {...input}
+          name={field.name}
+          value={field.state.value}
+          onChange={(event) => {
+            field.handleChange(event.target.value);
+          }}
+          onBlur={field.handleBlur}
+        />
+        {suffix != null && (
+          <InputGroupAddon align="inlineEnd">
+            <InputGroupText>{suffix}</InputGroupText>
+          </InputGroupAddon>
+        )}
+      </InputGroup>
     </FormField>
   );
 }
@@ -413,6 +461,7 @@ function FormSubmitButton({
 export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     Input: FormInput,
+    InputGroup: FormInputGroup,
     Textarea: FormTextarea,
     Select: FormSelect,
     Combobox: FormCombobox,
