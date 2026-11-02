@@ -2,7 +2,6 @@ import {
   CurrencyCode,
   HourlyRateTarget,
   ownHourlyRate,
-  SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
 import { Form } from "@recount/ui/form";
@@ -13,8 +12,11 @@ import { Array, Exit, Schema } from "effect";
 import { getBillingQuery } from "#atoms/billing.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
-import { isSameHourlyRate } from "#features/billing/hourly-rates.ts";
+import {
+  HourlyRateField,
+  HourlyRateInput,
+  makeSetHourlyRateCommands,
+} from "#features/billing/hourly-rate-field.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#runtime/runtime.ts";
@@ -84,16 +86,11 @@ function RouteComponent() {
                 input: { patch: { currency } },
               }),
             ]),
-        ...(isSameHourlyRate(
-          ownHourlyRate(billing.hourlyRates, workspaceTarget),
+        ...makeSetHourlyRateCommands(
+          billing.hourlyRates,
+          workspaceTarget,
           workspaceRate
-        )
-          ? []
-          : [
-              SetHourlyRateCommand.make({
-                input: { target: workspaceTarget, amount: workspaceRate },
-              }),
-            ]),
+        ),
       ];
 
       const exit = Array.isArrayNonEmpty(commands)
@@ -141,8 +138,8 @@ function RouteComponent() {
                     <SettingsGroupRow>
                       <form.AppField
                         name="workspaceRate"
-                        children={(field) => (
-                          <field.HourlyRate
+                        children={() => (
+                          <HourlyRateField
                             layout="horizontal"
                             label={{ children: "Default rate" }}
                             description={{
