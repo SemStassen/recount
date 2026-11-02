@@ -137,10 +137,13 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
     <SettingsGroup>
       <AvatarSetting
         label="Avatar"
+        editTitle="Edit avatar"
         imageUrl={member.avatarUrl}
         name={member.username}
         shape="circle"
-        onChange={handleAvatarChange}
+        onChange={(fileId) => {
+          void handleAvatarChange(fileId);
+        }}
       />
       <Form
         onSubmit={(event) => {

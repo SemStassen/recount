@@ -102,10 +102,13 @@ function RouteComponent() {
             <SettingsGroup>
               <AvatarSetting
                 label="Logo"
+                editTitle="Edit logo"
                 imageUrl={workspace.logoUrl}
                 name={workspace.name}
                 shape="square"
-                onChange={handleLogoChange}
+                onChange={(fileId) => {
+                  void handleLogoChange(fileId);
+                }}
               />
               <Form
                 onSubmit={(e) => {
