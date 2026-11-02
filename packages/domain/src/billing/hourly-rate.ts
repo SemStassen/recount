@@ -18,7 +18,6 @@ export const HourlyRateAmountFromString = Schema.BigDecimalFromString.pipe(
   Schema.decodeTo(HourlyRateAmount)
 );
 
-/** What an Hourly Rate applies to. */
 export const HourlyRateTarget = Schema.Union([
   Schema.TaggedStruct("Workspace", {}),
   Schema.TaggedStruct("Client", { clientId: ClientId }),
