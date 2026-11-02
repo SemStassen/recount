@@ -1,10 +1,6 @@
 # Development
 
-To set up:
-
-1. Install Git, Docker, Bun and [Vite+](https://viteplus.dev/guide/).
-2. Start Docker.
-3. Follow the root [README](../../README.md).
+Follow the [root quick start](../../README.md) for installation and startup.
 
 `.node-version` and `devEngines.packageManager` pin Node.js and Bun. After you upgrade either, run `vp run ready`.
 

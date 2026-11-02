@@ -1,9 +1,18 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "d53a890e-0b39-434c-a62b-ecc01506f8f2",
-  "prevIds": ["9063764b-67b8-4ac4-892d-6b9f3564cc85"],
+  "id": "3d3e94ea-3d71-4c97-83d6-344768e13b24",
+  "prevIds": [
+    "9063764b-67b8-4ac4-892d-6b9f3564cc85",
+    "985b4516-094e-48b4-b1a7-f764b67bfa5b"
+  ],
   "ddl": [
+    {
+      "values": ["12h", "24h"],
+      "name": "clock_format",
+      "entityType": "enums",
+      "schema": "public"
+    },
     {
       "values": [
         "sunday",
@@ -1467,6 +1476,19 @@
       "table": "user_preferences"
     },
     {
+      "type": "clock_format",
+      "typeSchema": "public",
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "clock_format",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "user_preferences"
+    },
+    {
       "type": "timestamp(0) with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -2447,7 +2469,7 @@
       "tableTo": "workspace_members",
       "columnsTo": ["id", "workspace_id"],
       "onUpdate": "NO ACTION",
-      "onDelete": "NO ACTION",
+      "onDelete": "RESTRICT",
       "name": "command_log_workspace_member_id_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",

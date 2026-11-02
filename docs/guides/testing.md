@@ -1,12 +1,20 @@
 # Test support
 
 - When to add tests: [testing scope](../../AGENTS.md#testing-scope).
-- Where tests go: [conventions](../../AGENTS.md#conventions).
 - Why helpers have this shape: [ADR-0010](../adr/0010-package-owned-test-support-and-explicit-fidelity.md).
+
+## Placement and public surfaces
+
+A test sits in `src` only when it exercises one file. Mirror that file's name and import only it and libraries. Put every other test in the package's `tests/` directory, grouped by capability. Use `fixtures` for values and `harness` for resources with a lifetime. Put seeds in the package's `seed/` directory because tests and preview deployments both use them. Name process-spawning tests `*.process.test.ts`.
+
+Test the public surface. Do not export a value only for a test. If logic needs its own test, move it into a module that production code imports. A type that names part of a public signature can be exported for tests. `knip --production --exclude types` enforces production exports.
+
+## Test structure
 
 The name of test-support directories and subpaths is `tests`. Helpers are ordinary `.ts` files. Do not export helpers from a `*.test.ts` file.
 
 - Tests import from `@effect/vitest`, which adds `it.effect`. Frontend packages (`app-ui`, `ui`) use plain Vitest from `vite-plus/test`.
+- Run backend Effects through `it.effect` or `it.layer`, not `Effect.runPromise`. (lint: `recount/no-manual-effect-runtime-in-tests`)
 - Each file has a top-level `describe`.
 - Table cases use `it.each` or `it.effect.each`. Do not name tuple elements that only the title uses (`([, reason]) =>`).
 

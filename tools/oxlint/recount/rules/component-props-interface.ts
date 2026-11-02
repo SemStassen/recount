@@ -39,7 +39,7 @@ export const componentPropsInterfaceRule = defineRule({
 
       const annotation = propsAnnotation(parameters[0]);
 
-      if (annotation === undefined || annotation === null) {
+      if (annotation == null) {
         return;
       }
 
@@ -58,8 +58,7 @@ export const componentPropsInterfaceRule = defineRule({
       // A component can take a props type from another package, or a generic derivation such as `BaseProps<ComponentProps<"div">>`, as it is.
       const isBorrowedProps =
         propsType.type === "TSTypeReference" &&
-        ((propsType.typeArguments !== undefined &&
-          propsType.typeArguments !== null) ||
+        (propsType.typeArguments !== null ||
           (propsType.typeName.type === "Identifier" &&
             importedNames.has(propsType.typeName.name)));
 

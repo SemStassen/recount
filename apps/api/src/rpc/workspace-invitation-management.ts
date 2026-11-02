@@ -17,56 +17,57 @@ import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const workspaceInvitationManagementRpcHandlersLayer =
   WorkspaceInvitationManagementRpcs.toLayer({
-    "v1/workspace-invitation/list-pending": withWorkspaceExecution(
-      Effect.fn("Rpc.WorkspaceInvitation.listPending")(function* () {
-        const workspaceInvitationManagementQueries =
-          yield* WorkspaceInvitationManagementQueries;
+    "v1/workspace-invitation/list-pending": Effect.fn(
+      "Rpc.WorkspaceInvitation.listPending"
+    )(function* () {
+      const workspaceInvitationManagementQueries =
+        yield* WorkspaceInvitationManagementQueries;
 
-        return yield* workspaceInvitationManagementQueries.listPending;
+      return yield* workspaceInvitationManagementQueries.listPending;
+    }, withWorkspaceExecution),
+    "v1/workspace-invitation/invite": Effect.fn(
+      "Rpc.WorkspaceInvitation.invite"
+    )(
+      function* (payload) {
+        const workspaceInvitationManagementOperations =
+          yield* WorkspaceInvitationManagementOperations;
+
+        const command = yield* InviteWorkspaceMemberCommand.makeEffect(payload);
+
+        return yield* workspaceInvitationManagementOperations.invite(command);
+      },
+      withWorkspaceExecution,
+      Effect.catchIf(SchemaIssue.isIssue, () =>
+        Effect.fail(new HttpApiError.BadRequest())
+      ),
+      Effect.catchTags({
+        "workspace-invitation/AlreadyMember": () =>
+          Effect.fail(new WorkspaceInvitationAlreadyMemberError()),
       })
     ),
-    "v1/workspace-invitation/invite": withWorkspaceExecution(
-      Effect.fn("Rpc.WorkspaceInvitation.invite")(
-        function* (payload) {
-          const workspaceInvitationManagementOperations =
-            yield* WorkspaceInvitationManagementOperations;
+    "v1/workspace-invitation/revoke": Effect.fn(
+      "Rpc.WorkspaceInvitation.revoke"
+    )(
+      function* (payload) {
+        const workspaceInvitationManagementOperations =
+          yield* WorkspaceInvitationManagementOperations;
 
-          const command =
-            yield* InviteWorkspaceMemberCommand.makeEffect(payload);
+        const command =
+          yield* RevokeWorkspaceInvitationCommand.makeEffect(payload);
 
-          return yield* workspaceInvitationManagementOperations.invite(command);
-        },
-        Effect.catchIf(SchemaIssue.isIssue, () =>
-          Effect.fail(new HttpApiError.BadRequest())
-        ),
-        Effect.catchTags({
-          "workspace-invitation/AlreadyMember": () =>
-            Effect.fail(new WorkspaceInvitationAlreadyMemberError()),
-        })
-      )
-    ),
-    "v1/workspace-invitation/revoke": withWorkspaceExecution(
-      Effect.fn("Rpc.WorkspaceInvitation.revoke")(
-        function* (payload) {
-          const workspaceInvitationManagementOperations =
-            yield* WorkspaceInvitationManagementOperations;
-
-          const command =
-            yield* RevokeWorkspaceInvitationCommand.makeEffect(payload);
-
-          return yield* workspaceInvitationManagementOperations.revoke(command);
-        },
-        Effect.catchIf(SchemaIssue.isIssue, () =>
-          Effect.fail(new HttpApiError.BadRequest())
-        ),
-        Effect.catchTags({
-          "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
-            Effect.fail(new WorkspaceInvitationNotFoundError()),
-          "workspace-invitation/WorkspaceInvitationNotPendingError": (error) =>
-            Effect.fail(
-              new WorkspaceInvitationNotPendingError({ status: error.status })
-            ),
-        })
-      )
+        return yield* workspaceInvitationManagementOperations.revoke(command);
+      },
+      withWorkspaceExecution,
+      Effect.catchIf(SchemaIssue.isIssue, () =>
+        Effect.fail(new HttpApiError.BadRequest())
+      ),
+      Effect.catchTags({
+        "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
+          Effect.fail(new WorkspaceInvitationNotFoundError()),
+        "workspace-invitation/WorkspaceInvitationNotPendingError": (error) =>
+          Effect.fail(
+            new WorkspaceInvitationNotPendingError({ status: error.status })
+          ),
+      })
     ),
   });

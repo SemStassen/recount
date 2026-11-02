@@ -17,14 +17,6 @@ const migratedData = await Effect.gen(function* () {
   const path = yield* Path.Path;
   const source = inject("pgliteDataDirectory");
 
-  if (source === undefined) {
-    return yield* Effect.die(
-      new Error(
-        "List @recount/db/tests/harness/pglite-setup as globalSetup in this package's vite.config.ts."
-      )
-    );
-  }
-
   const directories = ["/pglite/data"];
 
   const files: Array<{ readonly path: string; readonly bytes: Uint8Array }> =

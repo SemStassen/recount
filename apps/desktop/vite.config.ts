@@ -61,7 +61,7 @@ export default defineConfig(
             build: {
               outDir: "dist/electron",
               emptyOutDir: false,
-              rollupOptions: {
+              rolldownOptions: {
                 output: { entryFileNames: "preload.cjs" },
               },
             },
