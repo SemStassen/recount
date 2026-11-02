@@ -124,7 +124,7 @@ const interruptAndJoinWorker = Effect.fnUntraced(function* <A, E>(
   yield* Fiber.interrupt(worker);
   const exit = yield* Fiber.await(worker);
 
-  if (Exit.hasDies(exit)) {
+  if (Exit.isFailure(exit) && Exit.hasDies(exit)) {
     return yield* failWithFatalCause(exit.cause);
   }
 
