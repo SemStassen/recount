@@ -6,24 +6,21 @@ import { Effect } from "effect";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const projectRpcHandlersLayer = ProjectRpcs.toLayer({
-  "v1/project/get": withWorkspaceExecution(
-    Effect.fn("Rpc.Project.get")(
-      function* (payload) {
-        const projectQueries = yield* ProjectQueries;
-
-        return yield* projectQueries.getById(payload.id);
-      },
-      Effect.catchTags({
-        "project/ProjectNotFoundError": () =>
-          Effect.fail(new ProjectNotFoundError()),
-      })
-    )
-  ),
-  "v1/project/list": withWorkspaceExecution(
-    Effect.fn("Rpc.Project.list")(function* () {
+  "v1/project/get": Effect.fn("Rpc.Project.get")(
+    function* (payload) {
       const projectQueries = yield* ProjectQueries;
 
-      return yield* projectQueries.list;
+      return yield* projectQueries.getById(payload.id);
+    },
+    withWorkspaceExecution,
+    Effect.catchTags({
+      "project/ProjectNotFoundError": () =>
+        Effect.fail(new ProjectNotFoundError()),
     })
   ),
+  "v1/project/list": Effect.fn("Rpc.Project.list")(function* () {
+    const projectQueries = yield* ProjectQueries;
+
+    return yield* projectQueries.list;
+  }, withWorkspaceExecution),
 });

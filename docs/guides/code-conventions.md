@@ -49,7 +49,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Type a failure only when a caller recovers or the interface shows a specific message. All other failures die. Use `Effect.orDie` or `Effect.die`. The interface shows its generic retry. Do not log an error and replace it with a generic one.
 - Keep failures in the error channel. Branch with `yield* Effect.result(...)`. Do not return a caught error as success. (lint: `recount/no-error-as-success`)
 - Handle a failure on its step when only that step needs different handling, or the flow continues after recovery.
-- Handle failures at the operation's end when one handler covers the whole operation. In `Effect.fn`, use a trailing argument, such as `Effect.mapError(...)`. That argument also receives the function's inputs.
+- Handle failures at the operation's end when one handler covers the whole operation. In `Effect.fn`, use a trailing argument, such as `Effect.mapError(...)`. That argument also receives the function's inputs. Put it after the other trailing arguments, such as `withWorkspaceExecution`, so that it also covers them.
 - Check whether end handling catches failures that already have the correct type. Put the handler on the step if it would wrap an existing `ProviderError` in another `ProviderError`.
 - Call schema decoders, encoders and guards where used: `Schema.decodeUnknownOption(DesktopVersion)(value)`. Do not bind a codec to a name. Name a long schema instead. (lint: `recount/no-bound-schema-codec`)
 - Keep RPC group internals private unless a caller needs them. Wire errors expose only recovery-relevant data.
