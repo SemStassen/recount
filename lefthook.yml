@@ -14,7 +14,3 @@ pre-commit:
       glob:
         - "*.md"
         - "**/*.md"
-
-pre-push:
-  jobs:
-    - run: bun x vp run ready
