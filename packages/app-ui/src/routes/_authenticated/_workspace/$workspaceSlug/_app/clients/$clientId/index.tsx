@@ -1,4 +1,8 @@
 import {
+  HourlyRateTarget,
+  SetHourlyRateCommand,
+} from "@recount/domain/billing";
+import {
   Client,
   ArchiveClientCommand,
   UnarchiveClientCommand,
@@ -16,6 +20,7 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
+import { getBillingQuery } from "#atoms/billing.ts";
 import { getClientQuery } from "#atoms/clients.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
@@ -27,15 +32,21 @@ import {
   AppPageHeaderStart,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
+import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
+import {
+  isSameHourlyRate,
+  ownHourlyRate,
+} from "#features/billing/hourly-rates.ts";
 import { deleteClientDialogHandle } from "#features/client/delete-client-dialog.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommand } from "#sync/use-push-command.ts";
+import { usePushCommand, usePushCommands } from "#sync/use-push-command.ts";
 
 const UpdateClientForm = Schema.Struct({
   name: Client.fields.name,
+  hourlyRate: HourlyRateInput,
 });
 
 export const Route = createFileRoute(
@@ -81,7 +92,21 @@ function RouteComponent() {
     getClientQuery(workspaceId, { id: clientId })
   );
 
+  const billing = useWorkspaceAtomSuspense(getBillingQuery);
+
+  const rateTarget = HourlyRateTarget.cases.Client.make({
+    clientId: client.id,
+  });
+
+  const clientRate = ownHourlyRate(billing.hourlyRates, rateTarget);
+
+  const workspaceRate = ownHourlyRate(
+    billing.hourlyRates,
+    HourlyRateTarget.cases.Workspace.make({})
+  );
+
   const pushCommand = usePushCommand();
+  const pushCommands = usePushCommands();
 
   const handleArchiveClient = async () => {
     const exit = await pushCommand(
@@ -109,6 +134,7 @@ function RouteComponent() {
 
   const defaultValues: typeof UpdateClientForm.Encoded = {
     name: client.name,
+    hourlyRate: Schema.encodeSync(HourlyRateInput)(clientRate),
   };
 
   const form = useAppForm({
@@ -119,20 +145,22 @@ function RouteComponent() {
       onDynamic: Schema.toStandardSchemaV1(UpdateClientForm),
     },
     onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
+      const { hourlyRate, ...input } = await appRuntime.runPromise(
         Schema.decodeEffect(UpdateClientForm)(value)
       );
 
-      const patch = changedValues(client, input);
-
-      const exit = await pushCommand(
+      const exit = await pushCommands([
         UpdateClientCommand.make({
-          input: {
-            id: client.id,
-            patch,
-          },
-        })
-      );
+          input: { id: client.id, patch: changedValues(client, input) },
+        }),
+        ...(isSameHourlyRate(clientRate, hourlyRate)
+          ? []
+          : [
+              SetHourlyRateCommand.make({
+                input: { target: rateTarget, amount: hourlyRate },
+              }),
+            ]),
+      ]);
 
       exitToast(exit, {
         success: "Client updated",
@@ -196,6 +224,19 @@ function RouteComponent() {
               <field.Input
                 label={{ children: "Name", xstyle: a11yStyles.visuallyHidden }}
                 input={{ type: "text", size: "xl", variant: "ghost" }}
+              />
+            )}
+          />
+          <form.AppField
+            name="hourlyRate"
+            children={(field) => (
+              <field.HourlyRate
+                label={{ children: "Rate" }}
+                description={{
+                  children: "Leave empty to use the workspace rate.",
+                }}
+                currency={billing.settings.currency}
+                placeholder={Schema.encodeSync(HourlyRateInput)(workspaceRate)}
               />
             )}
           />

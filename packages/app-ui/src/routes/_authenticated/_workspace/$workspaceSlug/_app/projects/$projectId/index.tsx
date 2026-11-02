@@ -1,4 +1,5 @@
 import {
+  effectiveHourlyRate,
   HourlyRateTarget,
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
@@ -8,7 +9,7 @@ import {
   UnarchiveProjectCommand,
   UpdateProjectCommand,
 } from "@recount/domain/project";
-import { ProjectId } from "@recount/kernel";
+import { ClientId, ProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
@@ -105,11 +106,6 @@ function RouteComponent() {
   });
 
   const projectRate = ownHourlyRate(billing.hourlyRates, rateTarget);
-
-  const workspaceRate = ownHourlyRate(
-    billing.hourlyRates,
-    HourlyRateTarget.cases.Workspace.make({})
-  );
 
   const pushCommand = usePushCommand();
   const pushCommands = usePushCommands();
@@ -297,18 +293,30 @@ function RouteComponent() {
                 <field.Switch label={{ children: "Billable" }} />
               )}
             />
-            <form.AppField
-              name="hourlyRate"
-              children={(field) => (
-                <field.HourlyRate
-                  label={{ children: "Rate" }}
-                  description={{
-                    children:
-                      "Leave empty to use the member or workspace rate.",
-                  }}
-                  currency={billing.settings.currency}
-                  placeholder={Schema.encodeSync(HourlyRateInput)(
-                    workspaceRate
+            <form.Subscribe
+              selector={(state) =>
+                state.values.clientId === null
+                  ? null
+                  : ClientId.make(state.values.clientId)
+              }
+              children={(clientId) => (
+                <form.AppField
+                  name="hourlyRate"
+                  children={(field) => (
+                    <field.HourlyRate
+                      label={{ children: "Rate" }}
+                      description={{
+                        children:
+                          "Leave empty to use the client or workspace rate.",
+                      }}
+                      currency={billing.settings.currency}
+                      placeholder={Schema.encodeSync(HourlyRateInput)(
+                        effectiveHourlyRate(billing.hourlyRates, {
+                          projectId: null,
+                          clientId,
+                        })
+                      )}
+                    />
                   )}
                 />
               )}

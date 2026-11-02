@@ -1,10 +1,10 @@
-import { Transaction, WorkspaceActor } from "@recount/kernel";
+import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
+import { ClientLookupRepository } from "#client";
+import type { ClientNotFoundError } from "#client";
 import { ProjectLookupRepository } from "#project";
 import type { ProjectNotFoundError } from "#project";
-import { WorkspaceMemberLookupRepository } from "#workspace-member";
-import type { WorkspaceMemberNotFoundError } from "#workspace-member";
 
 import { BillingSettingsRepository } from "./billing-settings-repository.ts";
 import { BillingSettings } from "./billing-settings.ts";
@@ -20,7 +20,7 @@ interface BillingOperationsShape {
     command: SetHourlyRateCommand
   ) => Effect.Effect<
     HourlyRate | null,
-    ProjectNotFoundError | WorkspaceMemberNotFoundError
+    ProjectNotFoundError | ClientNotFoundError
   >;
   readonly updateSettings: (
     command: UpdateBillingSettingsCommand
@@ -38,22 +38,15 @@ export class BillingOperations extends Context.Service<
       const billingSettingsRepository = yield* BillingSettingsRepository;
       const projectLookupRepository = yield* ProjectLookupRepository;
 
-      const workspaceMemberLookupRepository =
-        yield* WorkspaceMemberLookupRepository;
+      const clientLookupRepository = yield* ClientLookupRepository;
 
       const transaction = yield* Transaction;
-      const workspaceActor = yield* WorkspaceActor;
 
       const ensureTargetExists = (target: HourlyRateTarget) =>
         HourlyRateTarget.match(target, {
           Workspace: () => Effect.void,
-          WorkspaceMember: ({ workspaceMemberId }) =>
-            Effect.asVoid(
-              workspaceMemberLookupRepository.getById({
-                workspaceId: workspaceActor.workspaceId,
-                workspaceMemberId,
-              })
-            ),
+          Client: ({ clientId }) =>
+            Effect.asVoid(clientLookupRepository.getById(clientId)),
           Project: ({ projectId }) =>
             Effect.asVoid(projectLookupRepository.getById(projectId)),
         });

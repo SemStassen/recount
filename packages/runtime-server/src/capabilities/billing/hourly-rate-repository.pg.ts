@@ -4,14 +4,14 @@ import {
   HourlyRateRow,
   hourlyRateTargetColumns,
 } from "@recount/domain/billing/ports";
-import { ProjectId, WorkspaceActor, WorkspaceMemberId } from "@recount/kernel";
+import { ProjectId, WorkspaceActor, ClientId } from "@recount/kernel";
 import { and, eq, isNull } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 const TargetColumns = Schema.Struct({
   projectId: Schema.NullOr(ProjectId),
-  workspaceMemberId: Schema.NullOr(WorkspaceMemberId),
+  clientId: Schema.NullOr(ClientId),
 });
 
 type TargetColumns = typeof TargetColumns.Encoded;
@@ -22,15 +22,15 @@ export const hourlyRateRepositoryPgLayer = Layer.effect(
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
 
-    const targetIs = ({ projectId, workspaceMemberId }: TargetColumns) =>
+    const targetIs = ({ projectId, clientId }: TargetColumns) =>
       and(
         eq(hourlyRatesTable.workspaceId, workspaceActor.workspaceId),
         projectId === null
           ? isNull(hourlyRatesTable.projectId)
           : eq(hourlyRatesTable.projectId, projectId),
-        workspaceMemberId === null
-          ? isNull(hourlyRatesTable.workspaceMemberId)
-          : eq(hourlyRatesTable.workspaceMemberId, workspaceMemberId)
+        clientId === null
+          ? isNull(hourlyRatesTable.clientId)
+          : eq(hourlyRatesTable.clientId, clientId)
       );
 
     const findHourlyRate = SqlSchema.findOneOption({

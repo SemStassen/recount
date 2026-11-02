@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "3d3e94ea-3d71-4c97-83d6-344768e13b24",
+  "id": "9b36ebf0-6c38-4b1a-a166-9ecfe81b7770",
   "prevIds": [
     "9063764b-67b8-4ac4-892d-6b9f3564cc85",
     "985b4516-094e-48b4-b1a7-f764b67bfa5b"
@@ -781,7 +781,7 @@
       "default": null,
       "generated": null,
       "identity": null,
-      "name": "workspace_member_id",
+      "name": "client_id",
       "entityType": "columns",
       "schema": "public",
       "table": "hourly_rates"
@@ -2503,13 +2503,13 @@
     },
     {
       "nameExplicit": true,
-      "columns": ["workspace_member_id", "workspace_id"],
+      "columns": ["client_id", "workspace_id"],
       "schemaTo": "public",
-      "tableTo": "workspace_members",
+      "tableTo": "clients",
       "columnsTo": ["id", "workspace_id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
-      "name": "hourly_rates_workspace_member_id_workspace_id_fkey",
+      "name": "hourly_rates_client_id_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "hourly_rates"
@@ -2902,7 +2902,7 @@
     },
     {
       "nameExplicit": true,
-      "columns": ["workspace_id", "project_id", "workspace_member_id"],
+      "columns": ["workspace_id", "project_id", "client_id"],
       "nullsNotDistinct": true,
       "name": "hourly_rates_target_key",
       "entityType": "uniques",
@@ -2919,7 +2919,7 @@
       "entityType": "uniques"
     },
     {
-      "value": "num_nonnulls(\"project_id\", \"workspace_member_id\") <= 1",
+      "value": "num_nonnulls(\"project_id\", \"client_id\") <= 1",
       "name": "hourly_rates_one_target_check",
       "entityType": "checks",
       "schema": "public",

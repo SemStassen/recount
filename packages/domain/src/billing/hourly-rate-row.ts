@@ -1,4 +1,4 @@
-import { ProjectId, WorkspaceMemberId } from "@recount/kernel";
+import { ClientId, ProjectId } from "@recount/kernel";
 import { Schema, SchemaTransformation } from "effect";
 
 import {
@@ -10,14 +10,14 @@ import {
 /** A row stores its target as nullable columns: neither means the Workspace. */
 export const HourlyRateRow = Schema.Struct({
   projectId: Schema.NullOr(ProjectId),
-  workspaceMemberId: Schema.NullOr(WorkspaceMemberId),
+  clientId: Schema.NullOr(ClientId),
   amount: HourlyRateAmountFromString,
 }).pipe(
   Schema.decodeTo(
     Schema.toType(HourlyRate),
     SchemaTransformation.transform({
-      decode: ({ projectId, workspaceMemberId, amount }) => ({
-        target: hourlyRateTargetFromColumns({ projectId, workspaceMemberId }),
+      decode: ({ projectId, clientId, amount }) => ({
+        target: hourlyRateTargetFromColumns({ projectId, clientId }),
         amount,
       }),
       encode: ({ target, amount }) => ({
@@ -30,31 +30,31 @@ export const HourlyRateRow = Schema.Struct({
 
 export function hourlyRateTargetColumns(target: HourlyRateTarget): {
   readonly projectId: ProjectId | null;
-  readonly workspaceMemberId: WorkspaceMemberId | null;
+  readonly clientId: ClientId | null;
 } {
   return HourlyRateTarget.match(target, {
-    Workspace: () => ({ projectId: null, workspaceMemberId: null }),
-    WorkspaceMember: ({ workspaceMemberId }) => ({
+    Workspace: () => ({ projectId: null, clientId: null }),
+    Client: ({ clientId }) => ({
       projectId: null,
-      workspaceMemberId,
+      clientId,
     }),
-    Project: ({ projectId }) => ({ projectId, workspaceMemberId: null }),
+    Project: ({ projectId }) => ({ projectId, clientId: null }),
   });
 }
 
 function hourlyRateTargetFromColumns({
   projectId,
-  workspaceMemberId,
+  clientId,
 }: {
   readonly projectId: ProjectId | null;
-  readonly workspaceMemberId: WorkspaceMemberId | null;
+  readonly clientId: ClientId | null;
 }): HourlyRateTarget {
   if (projectId !== null) {
     return HourlyRateTarget.cases.Project.make({ projectId });
   }
 
-  if (workspaceMemberId !== null) {
-    return HourlyRateTarget.cases.WorkspaceMember.make({ workspaceMemberId });
+  if (clientId !== null) {
+    return HourlyRateTarget.cases.Client.make({ clientId });
   }
 
   return HourlyRateTarget.cases.Workspace.make({});
