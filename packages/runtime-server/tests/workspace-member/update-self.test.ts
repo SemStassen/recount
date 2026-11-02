@@ -61,14 +61,16 @@ describe("updating one's own Workspace membership", () => {
 
       const database = yield* Database;
 
-      const patch = {
-        username: yield* Schema.decodeEffect(WorkspaceMemberUsername)(
-          "  Renamed  "
-        ),
-      };
-
       yield* commandDispatcher.dispatch(
-        UpdateSelfWorkspaceMemberCommand.make({ input: { patch } })
+        UpdateSelfWorkspaceMemberCommand.make({
+          input: {
+            patch: {
+              username: yield* Schema.decodeEffect(WorkspaceMemberUsername)(
+                "  Renamed  "
+              ),
+            },
+          },
+        })
       );
 
       const updated = yield* workspaceMemberRepository.getActingMember;
