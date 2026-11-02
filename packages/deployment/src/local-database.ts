@@ -65,24 +65,22 @@ export const localDatabaseOrigin = Effect.gen(function* () {
   ).pipe(
     Output.mapEffect(
       Effect.fnUntraced(function* ([, containerId]) {
-        const dockerClient = yield* Docker.Docker;
+        const docker = yield* Docker.Docker;
 
-        const isHealthy = yield* dockerClient.container
-          .inspect(containerId)
-          .pipe(
-            Effect.map(
-              (containerDetails) =>
-                containerDetails.State.Status === "running" &&
-                containerDetails.State.Health?.Status === "healthy"
+        const isHealthy = yield* docker.container.inspect(containerId).pipe(
+          Effect.map(
+            (containerDetails) =>
+              containerDetails.State.Status === "running" &&
+              containerDetails.State.Health?.Status === "healthy"
+          ),
+          Effect.repeat({
+            while: (isReady) => !isReady,
+            schedule: Schedule.recurs(59).pipe(
+              Schedule.addDelay(() => Effect.succeed("1 second"))
             ),
-            Effect.repeat({
-              while: (isReady) => !isReady,
-              schedule: Schedule.recurs(59).pipe(
-                Schedule.addDelay(() => Effect.succeed("1 second"))
-              ),
-            }),
-            Effect.orDie
-          );
+          }),
+          Effect.orDie
+        );
 
         if (!isHealthy) {
           return yield* Effect.die(

@@ -30,7 +30,7 @@ interface BillingOperationsShape {
 export class BillingOperations extends Context.Service<
   BillingOperations,
   BillingOperationsShape
->()("@recount/billing/BillingOperations") {
+>()("@recount/domain/billing/BillingOperations") {
   static readonly layer = Layer.effect(
     BillingOperations,
     Effect.gen(function* () {
@@ -62,40 +62,33 @@ export class BillingOperations extends Context.Service<
         setHourlyRate: Effect.fn("BillingOperations.setHourlyRate")(function* ({
           input: { target, amount },
         }) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              yield* ensureTargetExists(target);
+          yield* ensureTargetExists(target);
 
-              const existing = yield* hourlyRateRepository.findByTarget(target);
+          const existing = yield* hourlyRateRepository.findByTarget(target);
 
-              if (amount === null) {
-                if (Option.isSome(existing)) {
-                  yield* hourlyRateRepository.delete(existing.value);
-                }
+          if (amount === null) {
+            if (Option.isSome(existing)) {
+              yield* hourlyRateRepository.delete(existing.value);
+            }
 
-                return null;
-              }
+            return null;
+          }
 
-              const hourlyRate = HourlyRate.make({ target, amount });
+          const hourlyRate = HourlyRate.make({ target, amount });
 
-              return Option.isSome(existing)
-                ? yield* hourlyRateRepository.update(hourlyRate)
-                : yield* hourlyRateRepository.insert(hourlyRate);
-            })
-          );
-        }),
+          return Option.isSome(existing)
+            ? yield* hourlyRateRepository.update(hourlyRate)
+            : yield* hourlyRateRepository.insert(hourlyRate);
+        }, transaction.run),
         updateSettings: Effect.fn("BillingOperations.updateSettings")(
           function* ({ input: { patch } }) {
-            return yield* transaction.run(
-              Effect.gen(function* () {
-                const billingSettings = yield* billingSettingsRepository.get;
+            const billingSettings = yield* billingSettingsRepository.get;
 
-                return yield* billingSettingsRepository.update(
-                  BillingSettings.make({ ...billingSettings, ...patch })
-                );
-              })
+            return yield* billingSettingsRepository.update(
+              BillingSettings.make({ ...billingSettings, ...patch })
             );
-          }
+          },
+          transaction.run
         ),
       });
     })

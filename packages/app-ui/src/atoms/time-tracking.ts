@@ -7,8 +7,8 @@ import { workspaceQuery } from "./workspace-rpc.ts";
 
 const timeTrackingReactivityKeys = workspaceReactivityKeys("timeTracking");
 
-export const getActiveTimerQuery = workspaceQuery(
-  "v1/time-tracking/get-active-timer",
+export const findActiveTimerQuery = workspaceQuery(
+  "v1/time-tracking/find-active-timer",
   {
     schema: Schema.NullOr(Timer),
     reactivityKeys: timeTrackingReactivityKeys,

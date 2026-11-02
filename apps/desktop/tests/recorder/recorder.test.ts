@@ -35,7 +35,7 @@ describe("consent and privacy", () => {
     "a capture restored at launch or after sleep never prompts, and waits for both wake and unlock",
     () =>
       Effect.gen(function* () {
-        const harness = yield* makeRecorderHarness({ captureEnabled: true });
+        const harness = yield* makeRecorderHarness({ isCaptureEnabled: true });
         yield* harness.awaitStatus({ capture: { phase: "ready" } });
 
         yield* harness.recorder.handlePowerEvent("lock-screen");
@@ -87,7 +87,7 @@ describe("consent and privacy", () => {
   >)("%s stops capture", ([action, stopCapture, historyAvailability]) =>
     Effect.gen(function* () {
       const harness = yield* makeRecorderHarness({
-        captureEnabled: true,
+        isCaptureEnabled: true,
         savePreferences: () =>
           action === "Disable that cannot be saved"
             ? Effect.die(new Error("The disk is full."))
@@ -113,8 +113,8 @@ describe("consent and privacy", () => {
         const release = yield* Deferred.make<boolean>();
 
         const harness = yield* makeRecorderHarness({
-          savePreferences: ({ captureEnabled }) =>
-            captureEnabled
+          savePreferences: ({ isCaptureEnabled }) =>
+            isCaptureEnabled
               ? Deferred.succeed(saving, true).pipe(
                   Effect.andThen(Deferred.await(release))
                 )
@@ -149,7 +149,7 @@ describe("consent and privacy", () => {
   it.effect("a denied permission is not retried automatically", () =>
     Effect.gen(function* () {
       const harness = yield* makeRecorderHarness({
-        captureEnabled: true,
+        isCaptureEnabled: true,
         acquireCapture: (attempt) =>
           attempt === 1
             ? Effect.fail(
@@ -184,7 +184,7 @@ describe("recovery", () => {
     (failing) =>
       Effect.gen(function* () {
         const harness = yield* makeRecorderHarness({
-          captureEnabled: true,
+          isCaptureEnabled: true,
           recoveryAttempts: 2,
           openEngine: () =>
             failing === "engine" ? Effect.fail(unavailable) : Effect.void,
@@ -200,7 +200,7 @@ describe("recovery", () => {
 
         expect(failedAttempts).toHaveLength(3);
         expect(yield* harness.recorder.getCaptureStatus).toMatchObject({
-          captureEnabled: true,
+          isCaptureEnabled: true,
           capture: { phase: "failed", reason: "unavailable" },
         });
       })
@@ -211,7 +211,7 @@ describe("recovery", () => {
     () =>
       Effect.gen(function* () {
         const harness = yield* makeRecorderHarness({
-          captureEnabled: true,
+          isCaptureEnabled: true,
           recoveryAttempts: 1,
           acquireCapture: (attempt) =>
             attempt <= 2 ? Effect.fail(unavailable) : Effect.void,
@@ -267,7 +267,7 @@ describe("recovery", () => {
         const release = yield* Deferred.make<boolean>();
 
         const harness = yield* makeRecorderHarness({
-          captureEnabled: true,
+          isCaptureEnabled: true,
           acquireCapture: (attempt) =>
             attempt === 1
               ? Effect.addFinalizer(() =>
@@ -307,7 +307,7 @@ describe("recovery", () => {
         const dieOnCleanup = Effect.addFinalizer(() => Effect.die(defect));
 
         const harness = yield* makeRecorderHarness({
-          captureEnabled: failing === "capture",
+          isCaptureEnabled: failing === "capture",
           recoveryAttempts: 3,
           // A typed failure must not hide the defect of the same cleanup.
           openEngine: () =>
@@ -376,7 +376,7 @@ describe("history", () => {
     "history keeps working and recovers while capture is disabled",
     () =>
       Effect.gen(function* () {
-        const harness = yield* makeRecorderHarness({ captureEnabled: false });
+        const harness = yield* makeRecorderHarness({ isCaptureEnabled: false });
         yield* harness.awaitStatus({ historyAvailability: "available" });
         yield* harness.recorder.getRecordedActivitySummary(
           recordedActivityQuery

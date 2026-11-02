@@ -31,8 +31,7 @@ const makePlugins = (): Array<PluginOption> => {
   });
 
   return [
-    // StyleX ties its CSS-update timer cleanup to an HTTP server that Vitest does not run.
-    // oxlint-disable-next-line recount/no-direct-env
+    // oxlint-disable-next-line recount/no-direct-env -- StyleX ties its CSS-update timer cleanup to an HTTP server that Vitest does not run.
     process.env.VITEST === "true" ? undefined : stylexPlugin,
     devtools(),
     tanstackRouter({

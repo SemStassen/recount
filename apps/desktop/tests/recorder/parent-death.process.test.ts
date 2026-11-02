@@ -11,7 +11,7 @@ describe("Recount crash", () => {
   it.live("Screenpipe exits when Recount crashes", () =>
     Effect.gen(function* () {
       const path = yield* Path.Path;
-      const fake = yield* makeFakeScreenpipe({ captureEnabled: true });
+      const fake = yield* makeFakeScreenpipe({ isCaptureEnabled: true });
 
       const recount = yield* ChildProcess.make(
         "bun",

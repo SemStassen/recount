@@ -16,7 +16,7 @@ import { catalogOf } from "./use-work-suggestions.ts";
  * and the calendar time zone. Thus background generation and the review reminder use what the user
  * sees.
  */
-export function useActiveWorkspaceSync(workspace: WorkspaceView) {
+export function useShareActiveWorkspaceWithHost(workspace: WorkspaceView) {
   const { workSuggestions } = useAppHost();
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
@@ -24,7 +24,7 @@ export function useActiveWorkspaceSync(workspace: WorkspaceView) {
 
   useEffect(() => {
     if (workSuggestions.kind === "supported") {
-      void Effect.runPromiseExit(
+      Effect.runFork(
         workSuggestions.operations.setActiveWorkspace({
           workspaceId: workspace.id,
           catalog: catalogOf(projects, activities),

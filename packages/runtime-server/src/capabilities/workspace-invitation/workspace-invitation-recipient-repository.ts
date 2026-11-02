@@ -21,7 +21,9 @@ interface WorkspaceInvitationRecipientRepositoryShape {
 export class WorkspaceInvitationRecipientRepository extends Context.Service<
   WorkspaceInvitationRecipientRepository,
   WorkspaceInvitationRecipientRepositoryShape
->()("@recount/runtime-server/WorkspaceInvitationRecipientRepository") {
+>()(
+  "@recount/runtime-server/workspace-invitation/WorkspaceInvitationRecipientRepository"
+) {
   static readonly make = Effect.gen(function* () {
     const database = yield* Database;
 

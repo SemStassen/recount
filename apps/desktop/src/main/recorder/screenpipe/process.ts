@@ -69,10 +69,11 @@ export interface ScreenpipeProcess {
 
 const readOptionalConfig = (name: string) =>
   Config.option(Config.String(name)).pipe(
-    Effect.map(Option.getOrUndefined),
-    Effect.mapError(
-      (cause) => new RecordingEngineFailure({ reason: "configuration", cause })
-    )
+    Effect.mapBoth({
+      onSuccess: Option.getOrUndefined,
+      onFailure: (cause) =>
+        new RecordingEngineFailure({ reason: "configuration", cause }),
+    })
   );
 
 /** Spawns the engine on a free loopback port with a fresh API token. Does not wait for readiness. */

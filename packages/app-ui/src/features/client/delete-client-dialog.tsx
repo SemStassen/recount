@@ -11,16 +11,15 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
-import { failureMessage } from "#lib/failure-message.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { usePushCommand } from "#sync/use-push-command.ts";
 
 export const deleteClientDialogHandle = createDialogHandle<ClientId>();
 
 export function DeleteClientDialog() {
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const pushCommand = usePushCommand();
 
@@ -33,22 +32,18 @@ export function DeleteClientDialog() {
       })
     );
 
-    Exit.match(exit, {
-      onSuccess: () => {
-        deleteClientDialogHandle.close();
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't delete client",
-          description: failureMessage(cause, {
-            "client/ClientInUseError":
-              "This client has projects. Archive it instead.",
-            "client/ClientNotFoundError": "This client no longer exists.",
-          }),
-        });
+    exitToast(exit, {
+      failure: "Couldn't delete client",
+      errorMessages: {
+        "client/ClientInUseError":
+          "This client has projects. Archive it instead.",
+        "client/ClientNotFoundError": "This client no longer exists.",
       },
     });
+
+    if (Exit.isSuccess(exit)) {
+      deleteClientDialogHandle.close();
+    }
   };
 
   return (

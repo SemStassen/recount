@@ -1,4 +1,8 @@
+import { Effect } from "effect";
+import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+
 import { createFileMutation } from "#atoms/files.ts";
+import { appRuntime } from "#runtime/runtime.ts";
 
 import { useWorkspaceAtomSet } from "./workspace-atoms.ts";
 
@@ -16,15 +20,24 @@ export function useUploadFile() {
   return async ({ blob, contentType }: UploadableFile) => {
     const { id, signedUploadUrl } = await createFile({ contentType });
 
-    const response = await fetch(signedUploadUrl, {
-      method: "PUT",
-      body: blob,
-      headers: { "content-type": contentType },
-    });
+    await appRuntime.runPromise(
+      Effect.gen(function* () {
+        const httpClient = yield* HttpClient.HttpClient;
 
-    if (!response.ok) {
-      throw new Error(`Upload failed with status ${response.status}`);
-    }
+        const body = new Uint8Array(
+          yield* Effect.promise(async () => await blob.arrayBuffer())
+        );
+
+        yield* HttpClient.filterStatusOk(httpClient).execute(
+          HttpClientRequest.put(signedUploadUrl).pipe(
+            HttpClientRequest.bodyUint8Array(body, contentType)
+          )
+        );
+      }).pipe(
+        // Storage is another origin, so the request sends no credentials.
+        Effect.provide(FetchHttpClient.layer)
+      )
+    );
 
     return id;
   };

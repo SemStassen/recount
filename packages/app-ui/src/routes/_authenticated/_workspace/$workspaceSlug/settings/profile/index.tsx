@@ -4,18 +4,21 @@ import {
 } from "@recount/domain/workspace-member";
 import type { FileId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { useToastManager } from "@recount/ui/toast";
+import { Form } from "@recount/ui/form";
+import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
-import { Cause, Exit, Schema } from "effect";
+import { Cause, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
+import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { useCommitForm } from "#hooks/use-commit-form.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
-import { failureMessage } from "#lib/failure-message.ts";
+import { changedValues } from "#lib/utils/changed-values.ts";
+import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommand } from "#sync/use-push-command.ts";
 
 import { AvatarSetting } from "../-components/avatar-setting.tsx";
@@ -30,7 +33,7 @@ export const Route = createFileRoute(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/profile/"
 )({ component: RouteComponent });
 
-const WorkspaceMemberFields = Schema.Struct({
+const UpdateWorkspaceMemberSchema = Schema.Struct({
   username: WorkspaceMember.fields.username,
 });
 
@@ -85,7 +88,7 @@ interface UpdateWorkspaceMemberFormProps {
 }
 
 function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const pushCommand = usePushCommand();
 
@@ -96,23 +99,38 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
       })
     );
 
-    if (Exit.isFailure(exit)) {
-      toastManager.add({
-        type: "error",
-        title: "Couldn't update avatar",
-        description: failureMessage(exit.cause, {}),
-      });
-    }
+    exitToast(exit, { failure: "Couldn't update avatar" });
   };
 
-  const form = useCommitForm({
+  const defaultValues: typeof UpdateWorkspaceMemberSchema.Encoded = {
+    username: member.username,
+  };
+
+  const form = useAppForm({
     formId: "update-workspace-member",
-    schema: WorkspaceMemberFields,
-    value: member,
-    toCommand: (patch) =>
-      UpdateSelfWorkspaceMemberCommand.make({ input: { patch } }),
-    failureTitle: "Couldn't update username",
-    failureMessages: {},
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceMemberSchema),
+    },
+    onSubmit: async ({ value }) => {
+      const input = await appRuntime.runPromise(
+        Schema.decodeEffect(UpdateWorkspaceMemberSchema)(value)
+      );
+
+      const exit = await pushCommand(
+        UpdateSelfWorkspaceMemberCommand.make({
+          input: {
+            patch: changedValues(member, input),
+          },
+        })
+      );
+
+      exitToast(exit, {
+        success: "Username updated",
+        failure: "Couldn't update username",
+      });
+    },
   });
 
   return (
@@ -124,18 +142,30 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
         shape="circle"
         onChange={handleAvatarChange}
       />
-      <SettingsGroupRow>
-        <form.AppField
-          name="username"
-          children={(field) => (
-            <field.Input
-              layout="horizontal"
-              label={{ children: "Username" }}
-              input={{ type: "text", autoComplete: "nickname" }}
-            />
-          )}
-        />
-      </SettingsGroupRow>
+      <Form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void form.handleSubmit();
+        }}
+      >
+        <SettingsGroupRow>
+          <form.AppField
+            name="username"
+            children={(field) => (
+              <field.Input
+                layout="horizontal"
+                label={{ children: "Username" }}
+                input={{ type: "text", autoComplete: "nickname" }}
+              />
+            )}
+          />
+        </SettingsGroupRow>
+        <SettingsGroupRow>
+          <form.AppForm>
+            <form.SubmitButton>Save</form.SubmitButton>
+          </form.AppForm>
+        </SettingsGroupRow>
+      </Form>
     </SettingsGroup>
   );
 }

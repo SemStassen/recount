@@ -13,19 +13,19 @@ import { isReminderDue } from "./reminder-schedule.ts";
 // Electron stops sending clicks for a notification that nothing references.
 const shown = new Set<Notification>();
 
-const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
+const remindIfDue = Effect.fn("remindIfDue")(function* (
   now: DateTime.DateTime
 ) {
-  const store = yield* DailyReviewStore;
-  const suggestions = yield* WorkSuggestionHost;
-  const window = yield* MainWindow;
+  const dailyReviewStore = yield* DailyReviewStore;
+  const workSuggestionHost = yield* WorkSuggestionHost;
+  const mainWindow = yield* MainWindow;
   const context = yield* Effect.context();
 
   const {
     settings: { reminder },
     activeWorkspace,
     lastRemindedDayStart,
-  } = yield* store.get;
+  } = yield* dailyReviewStore.get;
 
   if (activeWorkspace === null) {
     return;
@@ -51,14 +51,14 @@ const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
     return;
   }
 
-  yield* store.update((current) => ({
+  yield* dailyReviewStore.update((current) => ({
     ...current,
     lastRemindedDayStart: dayRange.start,
   }));
 
-  const pending = (yield* suggestions.listForDay(dayRange)).suggestions.filter(
-    (suggestion) => suggestion.status.kind === "pending"
-  );
+  const pending = (yield* workSuggestionHost.listForDay(
+    dayRange
+  )).suggestions.filter((suggestion) => suggestion.status.kind === "pending");
 
   if (pending.length === 0) {
     return;
@@ -69,9 +69,9 @@ const remindIfDue = Effect.fn("desktop/remindIfDue")(function* (
   );
 
   const openReview = Effect.gen(function* () {
-    yield* store.requestDayToOpen(dayRange);
-    yield* window.openOrFocus;
-    window.signal(desktopSignals.dayToOpen);
+    yield* dailyReviewStore.requestDayToOpen(dayRange);
+    yield* mainWindow.openOrFocus;
+    mainWindow.signal(desktopSignals.dayToOpen);
   }).pipe(
     Effect.catchCause((cause) =>
       Effect.logError("[desktop] could not open the review.", cause)

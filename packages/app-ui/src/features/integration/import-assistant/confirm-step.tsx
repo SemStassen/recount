@@ -63,7 +63,7 @@ export function ConfirmStep({
         toastManager.add({
           type: "error",
           title: "Couldn't import",
-          description: failureMessage(cause, {}),
+          description: failureMessage(cause),
         });
       },
     });

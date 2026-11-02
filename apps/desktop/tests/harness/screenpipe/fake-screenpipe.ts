@@ -54,13 +54,15 @@ export const fakeScreenpipeSpawner = (options: {
   Layer.effect(
     ChildProcessSpawner.ChildProcessSpawner,
     Effect.gen(function* () {
-      const native = yield* ChildProcessSpawner.ChildProcessSpawner;
+      const childProcessSpawner =
+        yield* ChildProcessSpawner.ChildProcessSpawner;
+
       const path = yield* Path.Path;
       const script = yield* path.fromFileUrl(fakeScreenpipeScript);
 
       return ChildProcessSpawner.make((command) =>
         ChildProcess.isStandardCommand(command)
-          ? native
+          ? childProcessSpawner
               .spawn(
                 ChildProcess.make("bun", [script, ...command.args], {
                   ...command.options,
@@ -94,37 +96,37 @@ export const fakeScreenpipeSpawner = (options: {
  * A fake Screenpipe for one test: its spawner layer, a data directory and the
  * executable path to configure, and what it logged. The directory and its log
  * are removed with the test scope, after the processes it started.
- * `captureEnabled` stores that preference in the directory, as a user who
+ * `isCaptureEnabled` stores that preference in the directory, as a user who
  * enabled capture before quitting would have.
  */
 export const makeFakeScreenpipe = Effect.fnUntraced(function* ({
   mode = "healthy",
-  captureEnabled = false,
+  isCaptureEnabled = false,
 }: {
   readonly mode?: FakeScreenpipeMode;
-  readonly captureEnabled?: boolean;
+  readonly isCaptureEnabled?: boolean;
 } = {}) {
-  const fs = yield* FileSystem.FileSystem;
+  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
-  const directory = yield* fs.makeTempDirectoryScoped({
+  const directory = yield* fileSystem.makeTempDirectoryScoped({
     prefix: "recount-fake-screenpipe-",
   });
 
-  if (captureEnabled) {
-    yield* fs.writeFileString(
+  if (isCaptureEnabled) {
+    yield* fileSystem.writeFileString(
       path.join(directory, "recorder-preferences.json"),
-      JSON.stringify({ captureEnabled })
+      JSON.stringify({ isCaptureEnabled })
     );
   }
 
   const logPath = path.join(directory, "fake-screenpipe.log");
-  yield* fs.writeFileString(logPath, "");
+  yield* fileSystem.writeFileString(logPath, "");
 
   const spawned =
     yield* Deferred.make<ChildProcessSpawner.ChildProcessHandle>();
 
-  const log = fs.readFileString(logPath).pipe(
+  const log = fileSystem.readFileString(logPath).pipe(
     Effect.orDie,
     Effect.map((contents) =>
       Schema.decodeSync(

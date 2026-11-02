@@ -1,19 +1,22 @@
 import { Workspace, UpdateWorkspaceCommand } from "@recount/domain/workspace";
+import { Slug } from "@recount/kernel";
 import type { FileId } from "@recount/kernel";
+import { Form } from "@recount/ui/form";
 import {
   InputGroup,
   InputGroupAddon,
   InputGroupInput,
   InputGroupText,
 } from "@recount/ui/input-group";
-import { useToastManager } from "@recount/ui/toast";
+import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
-import { FieldLayout } from "#components/app-form.tsx";
+import { FormField, useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { useCommitForm } from "#hooks/use-commit-form.ts";
-import { failureMessage } from "#lib/failure-message.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { changedValues } from "#lib/utils/changed-values.ts";
+import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommand } from "#sync/use-push-command.ts";
 
 import { AvatarSetting } from "../-components/avatar-setting.tsx";
@@ -30,15 +33,16 @@ export const Route = createFileRoute(
   component: RouteComponent,
 });
 
-const WorkspaceFields = Schema.Struct({
+const UpdateWorkspaceSchema = Schema.Struct({
   name: Workspace.fields.name,
+  slug: Slug,
 });
 
 function RouteComponent() {
   const { workspace } = Route.useRouteContext();
   const router = useRouter();
+  const exitToast = useExitToast();
 
-  const toastManager = useToastManager();
   const pushCommand = usePushCommand();
 
   const handleLogoChange = async (logoFileId: FileId | null) => {
@@ -46,31 +50,48 @@ function RouteComponent() {
       UpdateWorkspaceCommand.make({ input: { patch: { logoFileId } } })
     );
 
-    Exit.match(exit, {
-      onSuccess: () => {
-        void router.invalidate();
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't update logo",
-          description: failureMessage(cause, {}),
-        });
-      },
-    });
+    exitToast(exit, { failure: "Couldn't update logo" });
+
+    if (Exit.isSuccess(exit)) {
+      void router.invalidate();
+    }
   };
 
-  const form = useCommitForm({
+  const defaultValues: typeof UpdateWorkspaceSchema.Encoded = {
+    name: workspace.name,
+    slug: workspace.slug,
+  };
+
+  const form = useAppForm({
     formId: "update-workspace",
-    schema: WorkspaceFields,
-    value: workspace,
-    toCommand: (patch) => UpdateWorkspaceCommand.make({ input: { patch } }),
-    // The Workspace is route context, so the router loads it again.
-    onCommitted: () => {
-      void router.invalidate();
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceSchema),
     },
-    failureTitle: "Couldn't update workspace",
-    failureMessages: {},
+    onSubmit: async ({ value }) => {
+      // The slug cannot change yet.
+      const { slug: _slug, ...input } = await appRuntime.runPromise(
+        Schema.decodeEffect(UpdateWorkspaceSchema)(value)
+      );
+
+      const exit = await pushCommand(
+        UpdateWorkspaceCommand.make({
+          input: {
+            patch: changedValues(workspace, input),
+          },
+        })
+      );
+
+      exitToast(exit, {
+        success: "Workspace updated",
+        failure: "Couldn't update workspace",
+      });
+
+      if (Exit.isSuccess(exit)) {
+        void router.invalidate();
+      }
+    },
   });
 
   return (
@@ -86,31 +107,60 @@ function RouteComponent() {
                 shape="square"
                 onChange={handleLogoChange}
               />
-              <SettingsGroupRow>
-                <form.AppField
-                  name="name"
-                  children={(field) => (
-                    <field.Input
-                      layout="horizontal"
-                      label={{ children: "Name" }}
-                      input={{
-                        type: "text",
-                      }}
-                    />
-                  )}
-                />
-              </SettingsGroupRow>
-              <SettingsGroupRow>
-                {/* The slug cannot change yet. */}
-                <FieldLayout layout="horizontal" label={{ children: "Slug" }}>
-                  <InputGroup>
-                    <InputGroupAddon>
-                      <InputGroupText>recount.dev/</InputGroupText>
-                    </InputGroupAddon>
-                    <InputGroupInput disabled={true} value={workspace.slug} />
-                  </InputGroup>
-                </FieldLayout>
-              </SettingsGroupRow>
+              <Form
+                onSubmit={(e) => {
+                  e.preventDefault();
+                  void form.handleSubmit();
+                }}
+              >
+                <SettingsGroupRow>
+                  <form.AppField
+                    name="name"
+                    children={(field) => (
+                      <field.Input
+                        layout="horizontal"
+                        label={{ children: "Name" }}
+                        input={{
+                          type: "text",
+                        }}
+                      />
+                    )}
+                  />
+                </SettingsGroupRow>
+                <SettingsGroupRow>
+                  <form.AppField
+                    name="slug"
+                    children={(field) => (
+                      <FormField
+                        layout="horizontal"
+                        label={{
+                          children: "Slug",
+                        }}
+                      >
+                        <InputGroup>
+                          <InputGroupAddon>
+                            <InputGroupText>recount.dev/</InputGroupText>
+                          </InputGroupAddon>
+                          <InputGroupInput
+                            disabled
+                            name={field.name}
+                            value={field.state.value}
+                            onChange={(e) => {
+                              field.handleChange(e.target.value);
+                            }}
+                            onBlur={field.handleBlur}
+                          />
+                        </InputGroup>
+                      </FormField>
+                    )}
+                  />
+                </SettingsGroupRow>
+                <SettingsGroupRow>
+                  <form.AppForm>
+                    <form.SubmitButton>Save</form.SubmitButton>
+                  </form.AppForm>
+                </SettingsGroupRow>
+              </Form>
             </SettingsGroup>
           </SettingsSection>
         </SettingsContent>

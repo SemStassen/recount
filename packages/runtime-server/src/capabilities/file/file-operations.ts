@@ -17,11 +17,11 @@ interface FileOperationsShape {
 export class FileOperations extends Context.Service<
   FileOperations,
   FileOperationsShape
->()("@recount/runtime-server/FileOperations") {
+>()("@recount/runtime-server/file/FileOperations") {
   static readonly layer = Layer.effect(
     FileOperations,
     Effect.gen(function* () {
-      const actor = yield* WorkspaceActor;
+      const workspaceActor = yield* WorkspaceActor;
       const fileRepository = yield* FileRepository;
       const fileStorage = yield* FileStorage;
 
@@ -30,7 +30,10 @@ export class FileOperations extends Context.Service<
           const file = yield* fileRepository.insert(command);
 
           const signedUploadUrl = yield* fileStorage.createSignedUploadUrl({
-            key: fileKey({ workspaceId: actor.workspaceId, fileId: file.id }),
+            key: fileKey({
+              workspaceId: workspaceActor.workspaceId,
+              fileId: file.id,
+            }),
             contentType: file.contentType,
           });
 

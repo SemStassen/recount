@@ -53,7 +53,7 @@ interface IntegrationOperationsShape {
 export class IntegrationOperations extends Context.Service<
   IntegrationOperations,
   IntegrationOperationsShape
->()("@recount/integrations/IntegrationOperations") {
+>()("@recount/runtime-server/integrations/IntegrationOperations") {
   static readonly layer = Layer.effect(
     IntegrationOperations,
     Effect.gen(function* () {
@@ -63,7 +63,7 @@ export class IntegrationOperations extends Context.Service<
       const commandDispatcher = yield* CommandDispatcher;
       const projectIntegrationRepository = yield* ProjectIntegrationRepository;
       const clientIntegrationRepository = yield* ClientIntegrationRepository;
-      const clientLookup = yield* ClientLookupRepository;
+      const clientLookupRepository = yield* ClientLookupRepository;
       const importReader = yield* ImportReader;
       const importLock = yield* ImportLock;
 
@@ -94,7 +94,7 @@ export class IntegrationOperations extends Context.Service<
             const clientLinks = yield* Effect.forEach(
               clientIntegrations,
               Effect.fnUntraced(function* (clientIntegration) {
-                const client = yield* clientLookup.getById(
+                const client = yield* clientLookupRepository.getById(
                   clientIntegration.clientId
                 );
 
@@ -161,7 +161,8 @@ export class IntegrationOperations extends Context.Service<
 
                     return { id: command.input.id };
                   }),
-                  Link: ({ clientId }) => clientLookup.getById(clientId),
+                  Link: ({ clientId }) =>
+                    clientLookupRepository.getById(clientId),
                 });
 
                 yield* clientIntegrationRepository.upsert(
@@ -256,14 +257,11 @@ export class IntegrationOperations extends Context.Service<
         ),
         deleteIntegration: Effect.fn("IntegrationOperations.deleteIntegration")(
           function* ({ id }) {
-            return yield* transaction.run(
-              Effect.gen(function* () {
-                const integration = yield* integrationRepository.getById(id);
+            const integration = yield* integrationRepository.getById(id);
 
-                yield* integrationRepository.delete(integration);
-              })
-            );
-          }
+            yield* integrationRepository.delete(integration);
+          },
+          transaction.run
         ),
         importProjects: Effect.fn("IntegrationOperations.importProjects")(
           function* ({ id }) {

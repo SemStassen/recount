@@ -39,7 +39,7 @@ const workspaceId = WorkspaceId.make(generateUuid());
 const push = Effect.fnUntraced(function* (command: DeleteActivityCommand) {
   const commandOutbox = yield* CommandOutbox;
 
-  return yield* commandOutbox.push(workspaceId, command);
+  return yield* commandOutbox.push(workspaceId, [command]);
 });
 
 const command = () =>
@@ -206,6 +206,47 @@ describe(CommandOutbox, () => {
     expect(exit).toStrictEqual(Exit.fail(rejection));
     expect(call).toHaveBeenCalledOnce();
     expect(refreshes).toBe(0);
+  });
+
+  it("sends the Commands of one push in one request and fails with a rejection", async () => {
+    const deleteActivity = command();
+    const deleteOtherActivity = command();
+
+    const rejection = new ActivityNotFoundError({
+      activityId: deleteOtherActivity.input.id,
+    });
+
+    const call = vi.fn<PushCall>(() =>
+      Effect.succeed([
+        ...applied(deleteActivity),
+        CommandOutcome.cases.Rejected.make({
+          commandId: deleteOtherActivity.commandId,
+          error: rejection,
+        }),
+      ])
+    );
+
+    const { exit, refreshes } = await Effect.runPromise(
+      countRefreshes(
+        Effect.gen(function* () {
+          const commandOutbox = yield* CommandOutbox;
+
+          return yield* commandOutbox.push(workspaceId, [
+            deleteActivity,
+            deleteOtherActivity,
+          ]);
+        })
+      ).pipe(Effect.provide(outboxLayer(call)))
+    );
+
+    expect(exit).toStrictEqual(Exit.fail(rejection));
+    expect(call).toHaveBeenCalledOnce();
+    expect(call.mock.calls[0]?.[1].commands).toStrictEqual([
+      deleteActivity,
+      deleteOtherActivity,
+    ]);
+    // The applied Command changed data, so the screens read it again.
+    expect(refreshes).toBe(1);
   });
 
   it("refreshes the Workspace's data after an applied push", async () => {

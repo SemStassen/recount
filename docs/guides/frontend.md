@@ -6,17 +6,13 @@ Forms, query state, route loading and UI composition in [app-ui](../../packages/
 
 Build form schemas from canonical entity fields. Form state is the schema's `Encoded` side (`const defaultValues: typeof schema.Encoded = …`), and decoding is the only way to domain values: decode on submit, and decode a live draft through the same schema when reading it as domain values, never re-brand fields by hand. The installed TanStack Form integration validates without replacing state with decoded output. Start from [create-project-dialog.tsx](../../packages/app-ui/src/features/project/create-project-dialog.tsx) and [app-form.tsx](../../packages/app-ui/src/components/app-form.tsx).
 
-A create dialog is a form with a submit button: the entity does not exist until the user submits it.
+For updates, validate all editable values. Then [changedValues](../../packages/app-ui/src/lib/utils/changed-values.ts) makes a sparse Patch:
 
-An edit page has no save button. [useCommitForm](../../packages/app-ui/src/hooks/use-commit-form.ts) gives each field its own commit:
+- An omitted field is unchanged.
+- An explicit `null` or `false` is intent.
+- A field that changed and then changed back is not in the Patch.
 
-- A text field commits when it loses focus or when the user presses Enter. Escape puts back the committed value. A choice control, such as a select, switch or combobox, commits when the user chooses. The color picker commits when its popover closes, because a drag changes the value many times.
-- A commit pushes the owner's Command with a Patch of that field only. [changedValues](../../packages/app-ui/src/lib/utils/changed-values.ts) makes the Patch, so a value that did not change pushes nothing. An explicit `null` or `false` is intent.
-- An invalid value stays in the field with its error, and pushes nothing. A failed push keeps the edit and shows a toast, so the user can correct it or press Escape.
-- A field without an edit follows the committed value, also when a refresh brings a change from another device. A field with an edit keeps it.
-- A form that unmounts commits its fields, because leaving the page does not blur the focused field.
-
-A field of another capability is its own control that carries its Command, for example [HourlyRateField](../../packages/app-ui/src/features/billing/hourly-rate-field.tsx) on the Project page. Thus one page can show the fields of two owners without a composition.
+It compares own fields with Effect equality. It is not a deep diff or a conflict detector. If you add autosave or live refresh, decide the editing baseline. Move it forward after success, keep edits after failure, and handle edits made during a save.
 
 Controls convert between widget values and form input. Option values are stable primitives, such as ids. An option value can also be an Effect value when the control needs more than an identity, and then the control compares options with its `Equivalence` (`isItemEqualToValue`). For example, the time picker uses `DateTime.Zoned`, because its labels need the zone, and the form field stores epoch milliseconds. Clearing a nullable selection is not the same as selecting a distinct item.
 
