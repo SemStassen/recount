@@ -16,34 +16,35 @@ import { withUserExecution } from "./with-user-execution.ts";
 
 export const workspaceInvitationRecipientRpcHandlersLayer =
   WorkspaceInvitationRecipientRpcs.toLayer({
-    "v1/workspace-invitation/accept": withUserExecution(
-      Effect.fn("Rpc.WorkspaceInvitation.accept")(
-        function* (payload) {
-          const workspaceInvitationRecipientOperations =
-            yield* WorkspaceInvitationRecipientOperations;
+    "v1/workspace-invitation/accept": Effect.fn(
+      "Rpc.WorkspaceInvitation.accept"
+    )(
+      function* (payload) {
+        const workspaceInvitationRecipientOperations =
+          yield* WorkspaceInvitationRecipientOperations;
 
-          const command =
-            yield* AcceptWorkspaceInvitationCommand.makeEffect(payload);
+        const command =
+          yield* AcceptWorkspaceInvitationCommand.makeEffect(payload);
 
-          return yield* workspaceInvitationRecipientOperations.accept(command);
-        },
-        Effect.catchIf(SchemaIssue.isIssue, () =>
-          Effect.fail(new HttpApiError.BadRequest())
-        ),
-        Effect.catchTags({
-          "authorization/AuthorizationError": () =>
-            Effect.fail(new HttpApiError.Forbidden()),
-          "workspace/WorkspaceNotFoundError": () =>
-            Effect.fail(new WorkspaceNotFoundError()),
-          "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
-            Effect.fail(new WorkspaceInvitationNotFoundError()),
-          "workspace-invitation/WorkspaceInvitationNotPendingError": (error) =>
-            Effect.fail(
-              new WorkspaceInvitationNotPendingError({ status: error.status })
-            ),
-          "workspace-invitation/WorkspaceInvitationExpiredError": () =>
-            Effect.fail(new WorkspaceInvitationExpiredError()),
-        })
-      )
+        return yield* workspaceInvitationRecipientOperations.accept(command);
+      },
+      withUserExecution,
+      Effect.catchIf(SchemaIssue.isIssue, () =>
+        Effect.fail(new HttpApiError.BadRequest())
+      ),
+      Effect.catchTags({
+        "authorization/AuthorizationError": () =>
+          Effect.fail(new HttpApiError.Forbidden()),
+        "workspace/WorkspaceNotFoundError": () =>
+          Effect.fail(new WorkspaceNotFoundError()),
+        "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
+          Effect.fail(new WorkspaceInvitationNotFoundError()),
+        "workspace-invitation/WorkspaceInvitationNotPendingError": (error) =>
+          Effect.fail(
+            new WorkspaceInvitationNotPendingError({ status: error.status })
+          ),
+        "workspace-invitation/WorkspaceInvitationExpiredError": () =>
+          Effect.fail(new WorkspaceInvitationExpiredError()),
+      })
     ),
   });

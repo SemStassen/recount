@@ -16,13 +16,13 @@ import { Effect } from "effect";
 
 import { withUserExecution } from "../../src/rpc/with-user-execution.ts";
 
-const createWorkspace = withUserExecution(
-  Effect.fn("test.createWorkspace")(function* (workspace: Workspace) {
-    const workspaceCreationOperations = yield* WorkspaceCreationOperations;
+const createWorkspace = Effect.fn("test.createWorkspace")(function* (
+  workspace: Workspace
+) {
+  const workspaceCreationOperations = yield* WorkspaceCreationOperations;
 
-    return yield* workspaceCreationOperations.create(workspace);
-  })
-);
+  return yield* workspaceCreationOperations.create(workspace);
+}, withUserExecution);
 
 describe(withUserExecution, () => {
   it.effect(

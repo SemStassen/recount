@@ -10,7 +10,7 @@ import {
   generateUuid,
 } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc/v1";
-import { Effect, Exit, Fiber, Latch, Layer } from "effect";
+import { Effect, Exit, Fiber, Latch, Layer, Option } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 import { TestClock } from "effect/testing";
@@ -203,7 +203,7 @@ describe(CommandOutbox, () => {
       )
     );
 
-    expect(exit).toStrictEqual(Exit.fail(rejection));
+    expect(Exit.findErrorOption(exit)).toStrictEqual(Option.some(rejection));
     expect(call).toHaveBeenCalledOnce();
     expect(refreshes).toBe(0);
   });
