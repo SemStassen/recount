@@ -4,8 +4,8 @@ status: accepted
 
 # Command workflows, repository ports, and runtime-owned reads
 
-The repository port of a capability holds only the reads and writes that its operations need. Each runtime that executes those operations implements the port. Caller-facing reads belong to runtime query services. Each query service has the shape that the UI or API of its runtime needs. Query services are not shared domain contracts.
+Capability repository ports serve Operations, not caller-facing reads. Runtime query services shape their own UI and API views. This keeps read models independent of the write workflow and its storage contracts.
 
-The public operations of a capability own its decisions and atomic workflows ([ADR-0008](0008-authoritative-capability-operations.md)). Delete methods that only forward to a repository.
+Operations declare atomic scope through the runtime-agnostic `Transaction` port. Nested Operations join that scope. Adapters supply the required lookup, ownership and rollback guarantees without promising SQL isolation or locking in every runtime. For example, a client that executes Commands serially can preserve exclusive access without database locks.
 
-Operations declare their atomic scope through the runtime-agnostic `Transaction` port. Nested operations join the outer scope. Runtime adapters implement atomicity and rollback. `Database` stays a query adapter. Thus workflows stay shareable, and they do not assume that each runtime has SQL isolation or locking. A port states a guarantee, for example that a repository read holds the entity until the transaction ends. Each adapter chooses the mechanism. A client runtime that runs one Command at a time gives it without locks.
+[ADR-0008](0008-authoritative-capability-operations.md) assigns decisions to Operations rather than repository-forwarding wrappers. [Architecture](../architecture.md#operations) owns the current repository and query rules. `Database` remains a query adapter, not the transaction boundary.
