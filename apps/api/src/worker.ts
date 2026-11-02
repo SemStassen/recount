@@ -99,8 +99,8 @@ export default ApiWorker.make(
                 key: encryptionKey,
               },
               uploads: isLocalDev
-                ? UploadsHosting.Local({ apiUrl: url })
-                : UploadsHosting.Domain({
+                ? UploadsHosting.cases.Local.make({ apiUrl: url })
+                : UploadsHosting.cases.Domain.make({
                     url: yield* Config.String("UPLOADS_URL").pipe(Effect.orDie),
                   }),
             }).pipe(
