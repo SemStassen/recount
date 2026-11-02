@@ -59,6 +59,9 @@
       "entry": ["drizzle-dev.config.ts"],
       "project": ["src/**/*.ts!", "*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
     },
+    "packages/ui": {
+      "includeEntryExports": false
+    },
     "tools/oxlint": {
       "entry": ["anti-slop/effect/index.ts"],
       "project": ["**/*.ts"]
