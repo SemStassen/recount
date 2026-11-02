@@ -1,8 +1,8 @@
 import type { FileId } from "@recount/kernel";
 import type { AvatarProps } from "@recount/ui/avatar";
-import { Button } from "@recount/ui/button";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
-import { $spacing } from "@recount/ui/tokens.stylex";
+import { Icons } from "@recount/ui/icons";
+import { Menu, MenuContent, MenuItem, MenuPrimitive } from "@recount/ui/menu";
+import { $color, $duration, $radius } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Exit } from "effect";
 import { useRef, useState } from "react";
@@ -73,13 +73,19 @@ export function AvatarUpload({
   return (
     <>
       <Menu>
-        <MenuTrigger
-          render={
-            <Button type="button" variant="ghost" xstyle={styles.trigger} />
-          }
+        {/* The shared trigger adds a chevron; the avatar alone is the trigger here. */}
+        <MenuPrimitive.Trigger
+          {...stylex.props(
+            styles.trigger,
+            styles[shape],
+            stylex.defaultMarker()
+          )}
         >
           <AppAvatar imageUrl={imageUrl} name={name} shape={shape} size="lg" />
-        </MenuTrigger>
+          <span {...stylex.props(styles.editOverlay)}>
+            <Icons.Edit size={18} />
+          </span>
+        </MenuPrimitive.Trigger>
         <MenuContent align="end">
           <MenuItem
             onClick={() => {
@@ -128,8 +134,39 @@ export function AvatarUpload({
 
 const styles = stylex.create({
   trigger: {
-    padding: $spacing[1],
-    gap: $spacing[1],
-    height: "auto",
+    padding: 0,
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    cursor: "pointer",
+    display: "inline-flex",
+    outlineColor: $color.ring,
+    outlineOffset: 2,
+    outlineStyle: { default: "none", ":focus-visible": "solid" },
+    outlineWidth: 2,
+    position: "relative",
+  },
+  // Match the avatar's shape so the overlay and focus ring follow its outline.
+  circle: {
+    borderRadius: $radius.full,
+  },
+  square: {
+    borderRadius: "25%",
+  },
+  editOverlay: {
+    inset: 0,
+    borderRadius: "inherit",
+    alignItems: "center",
+    backgroundColor: "rgb(7 11 18 / 0.5)",
+    color: "white",
+    display: "flex",
+    justifyContent: "center",
+    opacity: {
+      default: 0,
+      [stylex.when.ancestor(":focus-visible")]: 1,
+      [stylex.when.ancestor(":hover")]: 1,
+    },
+    position: "absolute",
+    transitionDuration: $duration.fast,
+    transitionProperty: "opacity",
   },
 });
