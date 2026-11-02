@@ -9,21 +9,16 @@ import {
 } from "@recount/domain/billing";
 import { DeleteClientCommand } from "@recount/domain/client";
 import { DeleteProjectCommand } from "@recount/domain/project";
-import { Workspace } from "@recount/domain/workspace";
-import { generateUuid, Slug, WorkspaceId } from "@recount/kernel";
 import { BigDecimal, Effect, Schema } from "effect";
 
 import { BillingQueries } from "#capabilities/billing";
-import { WorkspaceCreationOperations } from "#capabilities/workspace";
 
 import { seedClient } from "../../seed/client.ts";
 import { seedProject } from "../../seed/project.ts";
-import { seedUser } from "../../seed/user.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   asMember,
-  asUser,
   dispatchAs,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
@@ -213,45 +208,29 @@ describe("hourly rates", () => {
 describe("billing settings", () => {
   it.effect("start in euros and change currency", () =>
     Effect.gen(function* () {
-      const creator = yield* seedUser();
-
-      const workspace = yield* WorkspaceCreationOperations.pipe(
-        Effect.flatMap((workspaceCreationOperations) =>
-          workspaceCreationOperations.create(
-            Workspace.make({
-              id: WorkspaceId.make(generateUuid()),
-              name: "New workspace",
-              slug: Slug.make(`new-${generateUuid()}`),
-            })
-          )
-        ),
-        asUser(creator)
-      );
+      const workspace = yield* seedWorkspace();
 
       const owner = yield* seedUserWithWorkspaceMembership({
         workspace,
         role: "owner",
       });
 
-      const getBilling = BillingQueries.pipe(
-        Effect.flatMap((billingQueries) => billingQueries.get),
-        asMember(owner)
-      );
+      const getCurrency = Effect.gen(function* () {
+        const billingQueries = yield* BillingQueries;
 
-      const created = yield* getBilling;
+        return (yield* billingQueries.get).settings.currency;
+      }).pipe(asMember(owner));
+
+      const initial = yield* getCurrency;
 
       yield* dispatchAs(owner)(
         UpdateBillingSettingsCommand.make({
-          input: {
-            patch: { currency: CurrencyCode.make("USD") },
-          },
+          input: { patch: { currency: CurrencyCode.make("USD") } },
         })
       );
 
-      const updated = yield* getBilling;
-
-      expect(created.settings.currency).toBe("EUR");
-      expect(updated.settings.currency).toBe("USD");
+      expect(initial).toBe("EUR");
+      expect(yield* getCurrency).toBe("USD");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });
