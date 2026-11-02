@@ -175,7 +175,6 @@ const styles = stylex.create({
     [$appPage.headerInsetStart]: `calc(${$controlHeight.sm} + ${$spacing[3]})`,
   },
   // The page is one layer, so nothing it positions can cover the sidebar toggle.
-  // On mobile the page fills the screen, so the page header's border is its only edge.
   main: {
     margin: { default: $appShell.margin, [$breakpoint.mobile]: "0px" },
     borderColor: $color.border,
@@ -187,8 +186,8 @@ const styles = stylex.create({
     flexDirection: "column",
     isolation: "isolate",
   },
-  // Pinned in the top-left corner of the page, in a box the size of the page header's
-  // start, so the toggle lines up with header content. Positioned against the AppShell.
+  // A box the size of the page header's start, so the toggle lines up with header content.
+  // Positioned against the AppShell, not the page.
   toggle: {
     paddingInline: $appPageHeader.paddingInline,
     alignItems: "center",
