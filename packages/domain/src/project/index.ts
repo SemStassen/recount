@@ -3,7 +3,6 @@ export {
   Project,
   projectDefaults,
   ProjectName,
-  ProjectPatch,
 } from "./project.ts";
 
 export * from "./project-errors.ts";

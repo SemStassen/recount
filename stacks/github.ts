@@ -1,7 +1,7 @@
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as GitHub from "@alchemy.run/github";
 import { productionWebDomain } from "@recount/deployment/domains";
 import * as Alchemy from "alchemy";
-import * as Cloudflare from "alchemy/Cloudflare";
-import * as GitHub from "alchemy/GitHub";
 import * as Secrets from "alchemy/Secrets";
 import { Config, Effect, Layer, Redacted } from "effect";
 
@@ -55,7 +55,9 @@ export default Alchemy.Stack(
               "Hyperdrive Write",
               // Alchemy's state store reads its own token from Secrets Store.
               "Secrets Store Write",
-              "Access: Apps and Policies Write",
+              // The account group "Access: Apps and Policies Write". A zone
+              // group has the same name, and Alchemy selects the zone group.
+              { id: "1e13c5124ca64b72b1969a67e8829049" },
             ],
             resources: { [account]: "*" },
           },

@@ -205,6 +205,47 @@ describe("hourly rates", () => {
   );
 });
 
+describe("billing reads", () => {
+  it.effect("see only their own Workspace", () =>
+    Effect.gen(function* () {
+      const workspace = yield* seedWorkspace();
+      const otherWorkspace = yield* seedWorkspace();
+
+      const owner = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "owner",
+      });
+
+      const otherOwner = yield* seedUserWithWorkspaceMembership({
+        workspace: otherWorkspace,
+        role: "owner",
+      });
+
+      yield* dispatchAs(otherOwner)(
+        SetHourlyRateCommand.make({
+          input: { target: workspaceTarget, amount: amount("90") },
+        })
+      );
+      yield* dispatchAs(otherOwner)(
+        UpdateBillingSettingsCommand.make({
+          input: { patch: { currency: CurrencyCode.make("USD") } },
+        })
+      );
+
+      const billing = yield* Effect.gen(function* () {
+        const billingQueries = yield* BillingQueries;
+
+        return yield* billingQueries.get;
+      }).pipe(asMember(owner));
+
+      expect(billing).toStrictEqual({
+        settings: { currency: "EUR" },
+        hourlyRates: [],
+      });
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+});
+
 describe("billing settings", () => {
   it.effect("start in euros and change currency", () =>
     Effect.gen(function* () {

@@ -1,7 +1,7 @@
 import { Context } from "effect";
 import type { Effect, Option } from "effect";
 
-export interface StoredFile {
+interface StoredFile {
   readonly bytes: Uint8Array;
   readonly contentType: string;
 }

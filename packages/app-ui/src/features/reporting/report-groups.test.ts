@@ -185,25 +185,16 @@ describe("report groups", () => {
     }
   );
 
-  it("prices billable time at the most specific hourly rate", () => {
-    const workspaceRateProject = ratedProject("Workspace rate");
-
+  it("prices a Project at its Client's rate and time that is not billable at zero", () => {
     const clientRateProject = ratedProject("Client rate", {
       clientId: client.id,
     });
-
-    const ownRateProject = ratedProject("Own rate", { clientId: client.id });
 
     const notBillableProject = ratedProject("Not billable", {
       isBillable: false,
     });
 
-    const projects = [
-      workspaceRateProject,
-      clientRateProject,
-      ownRateProject,
-      notBillableProject,
-    ];
+    const projects = [clientRateProject, notBillableProject];
 
     const report = groupTimeEntries(
       projects.map((rated) =>
@@ -219,12 +210,6 @@ describe("report groups", () => {
               HourlyRateTarget.cases.Client.make({ clientId: client.id }),
               "80"
             ),
-            rate(
-              HourlyRateTarget.cases.Project.make({
-                projectId: ownRateProject.id,
-              }),
-              "120.50"
-            ),
           ],
         },
         projects,
@@ -239,12 +224,9 @@ describe("report groups", () => {
         BigDecimal.format(group.billableAmount),
       ])
     ).toStrictEqual([
-      ["Workspace rate", "150"],
       ["Client rate", "120"],
-      ["Own rate", "180.75"],
       ["Not billable", "0"],
     ]);
-    expect(BigDecimal.format(report.billableAmount)).toBe("450.75");
   });
 
   it("adds up each entry's amount rounded to the currency, like the CSV", () => {

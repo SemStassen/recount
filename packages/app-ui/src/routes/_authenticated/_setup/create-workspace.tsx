@@ -3,12 +3,6 @@ import { Workspace } from "@recount/domain/workspace";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Input } from "@recount/ui/input";
-import {
-  InputGroup,
-  InputGroupAddon,
-  InputGroupInput,
-  InputGroupText,
-} from "@recount/ui/input-group";
 import { useToastManager } from "@recount/ui/toast";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -133,25 +127,11 @@ function RouteComponent() {
           <form.AppField
             name="slug"
             children={(field) => (
-              <FormField
-                label={{
-                  children: "Slug",
-                }}
-              >
-                <InputGroup size="xl">
-                  <InputGroupAddon>
-                    <InputGroupText>recount.dev/</InputGroupText>
-                  </InputGroupAddon>
-                  <InputGroupInput
-                    name={field.name}
-                    value={field.state.value}
-                    onChange={(e) => {
-                      field.handleChange(e.target.value);
-                    }}
-                    onBlur={field.handleBlur}
-                  />
-                </InputGroup>
-              </FormField>
+              <field.InputGroup
+                label={{ children: "Slug" }}
+                inputGroup={{ size: "xl" }}
+                prefix="recount.dev/"
+              />
             )}
           />
           <form.AppForm>

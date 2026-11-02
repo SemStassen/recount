@@ -125,13 +125,12 @@ function RouteComponent() {
 
       const patch = changedValues(activity, input);
 
+      if (Object.keys(patch).length === 0) {
+        return;
+      }
+
       const exit = await pushCommands([
-        UpdateActivityCommand.make({
-          input: {
-            id: activity.id,
-            patch,
-          },
-        }),
+        UpdateActivityCommand.make({ input: { id: activity.id, patch } }),
       ]);
 
       exitToast(exit, {

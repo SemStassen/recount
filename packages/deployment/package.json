@@ -14,11 +14,17 @@
     "./storage": "./src/storage.ts"
   },
   "dependencies": {
+    "@alchemy.run/cloudflare": "catalog:alchemy",
+    "@alchemy.run/docker": "catalog:alchemy",
+    "@alchemy.run/github": "catalog:alchemy",
+    "@alchemy.run/planetscale": "catalog:alchemy",
+    "@alchemy.run/sql": "catalog:alchemy",
+    "@effect/sql-pg": "catalog:effect",
     "@recount/db": "workspace:*",
     "@recount/domain": "workspace:*",
     "@recount/kernel": "workspace:*",
     "@recount/runtime-server": "workspace:*",
-    "alchemy": "catalog:",
+    "alchemy": "catalog:alchemy",
     "effect": "catalog:effect",
     "pg": "catalog:"
   },
