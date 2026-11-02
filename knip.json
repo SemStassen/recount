@@ -53,7 +53,7 @@
       "project": ["src/**/*.ts!", "*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
     },
     "tools/oxlint": {
-      "entry": ["anti-slop/index.ts", "anti-slop/effect/index.ts"],
+      "entry": ["anti-slop/effect/index.ts"],
       "project": ["**/*.ts"]
     },
     "tools/scripts": {

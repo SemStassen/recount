@@ -106,24 +106,28 @@ export class CommandOutbox extends Context.Service<
       });
 
       return CommandOutbox.of({
-        push: (workspaceId, commands) =>
-          send(workspaceId, commands).pipe(
-            Effect.timeout(pushTimeout),
-            Effect.retry({
-              schedule: Schedule.exponential(Duration.seconds(1)),
-              times: 3,
-              // Only the same Command tells whether it applied: the server applies a Command id once.
-              while: (error) =>
-                isUnknownOutcome(error) &&
-                !atomRegistry.get(isDesktopOutdatedAtom),
-            }),
-            // The Command may have applied after all, so the screens read the server again.
-            Effect.tapError((error) =>
+        push: Effect.fn("CommandOutbox.push")(
+          function* (workspaceId, commands) {
+            return yield* send(workspaceId, commands);
+          },
+          Effect.timeout(pushTimeout),
+          Effect.retry({
+            schedule: Schedule.exponential(Duration.seconds(1)),
+            times: 3,
+            // Only the same Command tells whether it applied: the server applies a Command id once.
+            while: (error) =>
+              isUnknownOutcome(error) &&
+              !atomRegistry.get(isDesktopOutdatedAtom),
+          }),
+          // The Command may have applied after all, so the screens read the server again.
+          (effect, workspaceId) =>
+            Effect.tapError(effect, (error) =>
               isUnknownOutcome(error)
                 ? reactivity.invalidate(allWorkspaceReactivityKeys(workspaceId))
                 : Effect.void
             ),
-            Effect.tapDefect((defect) =>
+          (effect, _workspaceId, commands) =>
+            Effect.tapDefect(effect, (defect) =>
               Effect.logError("Command push failed unexpectedly", defect).pipe(
                 Effect.annotateLogs({
                   commandTags: commands.map(({ _tag }) => _tag),
@@ -131,8 +135,8 @@ export class CommandOutbox extends Context.Service<
                 })
               )
             ),
-            (attempts) => pushLock.withPermit(attempts)
-          ),
+          (effect) => pushLock.withPermit(effect)
+        ),
       });
     })
   );

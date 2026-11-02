@@ -20,7 +20,7 @@ export const usersTable = pgTable("users", {
   fullName: varchar("full_name").notNull(),
   email: varchar("email").notNull(),
   emailVerified: boolean("email_verified").default(false).notNull(),
-  /** @deprecated Moved to `workspace_member`. Kept for Better Auth compatibility. */
+  // Moved to `workspace_member`. Kept for Better Auth compatibility.
   imageUrl: varchar("image_url"),
   ...metadataColumns(),
 });

@@ -29,14 +29,13 @@ import type { ProviderCredentialsRejectedError } from "./providers/provider.ts";
 /** The Integration Provider's records, each with the local record an Import links it to. */
 interface ImportPreview {
   readonly clients: ReadonlyArray<
-    Pick<LinkedExternalClient, "name" | "clientId"> & {
-      readonly externalId: LinkedExternalClient["id"];
-    }
+    Pick<LinkedExternalClient, "externalId" | "name" | "clientId">
   >;
   readonly projects: ReadonlyArray<
-    Pick<LinkedExternalProject, "name" | "externalClientId" | "projectId"> & {
-      readonly externalId: LinkedExternalProject["id"];
-    }
+    Pick<
+      LinkedExternalProject,
+      "externalId" | "name" | "externalClientId" | "projectId"
+    >
   >;
 }
 
@@ -170,12 +169,12 @@ export class IntegrationQueries extends Context.Service<
 
             return {
               clients: clients.map((client) => ({
-                externalId: client.id,
+                externalId: client.externalId,
                 name: client.name,
                 clientId: client.clientId,
               })),
               projects: projects.map((project) => ({
-                externalId: project.id,
+                externalId: project.externalId,
                 name: project.name,
                 externalClientId: project.externalClientId,
                 projectId: project.projectId,
