@@ -4,14 +4,15 @@ status: accepted
 
 # Credential-independent Project identity
 
-Imported Projects are ordinary Projects that users can edit. Their upstream identity is in a separate relationship. Within a Workspace, the key of this relationship is the Provider, the provider-defined source scope (for Linear, the organization ID; for Float, the fixed value `float`, because Float has no account ID in its API and its IDs are unique across Float accounts) and the external project ID. A Connected Integration supplies credentials, not identity. If a user replaces or deletes it, the relationship stays. Thus a repeat import does not make duplicate Projects. Do not infer uniqueness from the shape of an ID. Do not use a credential ID as source scope.
+Imported Projects remain ordinary editable Projects. A separate relationship records their upstream identity independently of connection credentials. Replacing or deleting a Connected Integration must not lose that identity or make repeat imports create duplicate Projects.
 
-Within a Workspace, the pairing is one-to-one. An external identity maps to a maximum of one Project. A Project maps to a maximum of one external identity. Thus repeat imports and Project origin stay clear, and fields from different sources need no reconciliation. Billing and time exports are separate downstream relationships.
+Within a Workspace, identity consists of the Provider, provider-defined source scope and external project ID. Linear uses its organization ID. Float uses the fixed scope `float` because its API exposes no account ID and project IDs span accounts. Do not infer uniqueness from ID shape or use a credential ID as source scope.
 
-- A repeat import skips linked identities, so local edits stay.
-- Project creation and relationship insertion use one transaction. A failure rolls back the whole import.
-- Imports from one source scope in a Workspace run one at a time. A second Import waits for the first to commit, then skips what the first linked. Database uniqueness alone cannot do this: the Import creates the Client before its link, and a Client link can move to a different Client.
-- A disconnect keeps Projects and relationships.
-- When a user deletes a Project, its relationship is also deleted. A later import then creates a new copy.
+Pair Projects and external identities one-to-one within a Workspace. This preserves origin without requiring reconciliation between several upstream sources. Billing and time exports use separate downstream relationships.
 
-The relationship records provenance. It does not sync. Selection, links to existing Projects and field sync are deferred.
+- Repeat imports skip linked identities and preserve local edits.
+- Project creation and relationship insertion share the import transaction. A failure rolls back the import.
+- Serialize imports for one Workspace and source scope. Uniqueness alone cannot prevent duplicate Clients created before their Project links. A Client link can also move to another Client.
+- Disconnect preserves Projects and relationships. Project deletion removes its relationship, so a later import creates a new copy.
+
+The relationship records provenance, not synchronization. Selection, linking existing Projects and field sync remain deferred. Current execution lives in [integration Operations](../../packages/runtime-server/src/capabilities/integrations/integration-operations.ts).
