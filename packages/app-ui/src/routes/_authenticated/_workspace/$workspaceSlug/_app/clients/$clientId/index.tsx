@@ -30,14 +30,14 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import {
-  HourlyRateField,
   HourlyRateInput,
   makeSetHourlyRateCommands,
-} from "#features/billing/hourly-rate-field.tsx";
+} from "#features/billing/hourly-rate-input.ts";
 import { deleteClientDialogHandle } from "#features/client/delete-client-dialog.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
+import { currencySymbol } from "#lib/utils/money-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
@@ -218,19 +218,22 @@ function RouteComponent() {
           />
           <form.AppField
             name="hourlyRate"
-            children={() => (
-              <HourlyRateField
+            children={(field) => (
+              <field.InputGroup
                 label={{ children: "Rate" }}
                 description={{
                   children: "Leave empty to use the default rate.",
                 }}
-                currency={billing.settings.currency}
-                placeholder={Schema.encodeSync(HourlyRateInput)(
-                  ownHourlyRate(
-                    billing.hourlyRates,
-                    HourlyRateTarget.cases.Workspace.make({})
-                  )
-                )}
+                prefix={currencySymbol(billing.settings.currency)}
+                suffix="per hour"
+                input={{
+                  placeholder: Schema.encodeSync(HourlyRateInput)(
+                    ownHourlyRate(
+                      billing.hourlyRates,
+                      HourlyRateTarget.cases.Workspace.make({})
+                    )
+                  ),
+                }}
               />
             )}
           />

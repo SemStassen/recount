@@ -13,12 +13,12 @@ import { getBillingQuery } from "#atoms/billing.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import {
-  HourlyRateField,
   HourlyRateInput,
   makeSetHourlyRateCommands,
-} from "#features/billing/hourly-rate-field.tsx";
+} from "#features/billing/hourly-rate-input.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { currencySymbol } from "#lib/utils/money-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
@@ -136,15 +136,16 @@ function RouteComponent() {
                     <SettingsGroupRow>
                       <form.AppField
                         name="workspaceRate"
-                        children={() => (
-                          <HourlyRateField
+                        children={(field) => (
+                          <field.InputGroup
                             layout="horizontal"
                             label={{ children: "Default rate" }}
                             description={{
                               children:
                                 "Applies to clients and projects without a rate of their own.",
                             }}
-                            currency={currency}
+                            prefix={currencySymbol(currency)}
+                            suffix="per hour"
                           />
                         )}
                       />
