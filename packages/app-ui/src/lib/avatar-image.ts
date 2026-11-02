@@ -9,25 +9,43 @@ class AvatarImageError extends Schema.TaggedError<AvatarImageError>()(
   {}
 ) {}
 
-/** Cuts the area out of the image and scales it to the stored size. */
+/** Rotates the image, cuts the area out of it, and scales it to the stored size. */
 export const makeAvatarImage = Effect.fn("makeAvatarImage")(function* (
   file: Blob,
-  area: Area
+  area: Area,
+  /** Clockwise, in degrees. The area is relative to the rotated image. */
+  rotation: number
 ) {
   const bitmap = yield* Effect.tryPromise({
     try: async () => await createImageBitmap(file),
     catch: () => new AvatarImageError(),
   });
 
+  const radians = (rotation * Math.PI) / 180;
+  const sin = Math.abs(Math.sin(radians));
+  const cos = Math.abs(Math.cos(radians));
+
+  const rotated = new OffscreenCanvas(
+    Math.round(bitmap.width * cos + bitmap.height * sin),
+    Math.round(bitmap.width * sin + bitmap.height * cos)
+  );
+
+  const rotatedContext = rotated.getContext("2d");
+
   const canvas = new OffscreenCanvas(avatarSidePx, avatarSidePx);
   const context = canvas.getContext("2d");
 
-  if (context === null) {
+  if (rotatedContext === null || context === null) {
     return yield* new AvatarImageError();
   }
 
+  rotatedContext.translate(rotated.width / 2, rotated.height / 2);
+  rotatedContext.rotate(radians);
+  rotatedContext.drawImage(bitmap, -bitmap.width / 2, -bitmap.height / 2);
+  bitmap.close();
+
   context.drawImage(
-    bitmap,
+    rotated,
     area.x,
     area.y,
     area.width,
@@ -37,7 +55,6 @@ export const makeAvatarImage = Effect.fn("makeAvatarImage")(function* (
     avatarSidePx,
     avatarSidePx
   );
-  bitmap.close();
 
   // Browsers without a WebP encoder return a PNG.
   const blob = yield* Effect.tryPromise({
