@@ -20,7 +20,7 @@ const brokenReplies = [
   [
     "a malformed status",
     // oxlint-disable-next-line anti-slop-effect/no-manual-tagged-construction -- A deliberately malformed wire reply.
-    () => ({ _tag: "Success", success: { captureEnabled: "sometimes" } }),
+    () => ({ _tag: "Success", success: { isCaptureEnabled: "sometimes" } }),
   ],
   [
     "a failed handler",

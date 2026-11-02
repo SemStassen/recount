@@ -36,7 +36,7 @@ const TimeEntryTotal = Schema.Struct({
 }).annotate({ identifier: "RpcV1TimeEntryTotal" });
 
 export class TimeTrackingRpcs extends RpcGroup.make(
-  Rpc.make("v1/time-tracking/get-active-timer", {
+  Rpc.make("v1/time-tracking/find-active-timer", {
     payload: Schema.Void,
     success: Schema.NullOr(Timer),
     error: Schema.Union([

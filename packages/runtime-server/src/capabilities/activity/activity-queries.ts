@@ -18,7 +18,7 @@ interface ActivityQueriesShape {
 export class ActivityQueries extends Context.Service<
   ActivityQueries,
   ActivityQueriesShape
->()("@recount/runtime-server/ActivityQueries") {
+>()("@recount/runtime-server/activity/ActivityQueries") {
   static readonly layer = Layer.effect(
     ActivityQueries,
     Effect.gen(function* () {

@@ -21,7 +21,7 @@ describe("desktop startup and quit", () => {
     "quitting leaves no listener, IPC handler, window or engine behind",
     () =>
       Effect.gen(function* () {
-        const fake = yield* makeFakeScreenpipe({ captureEnabled: true });
+        const fake = yield* makeFakeScreenpipe({ isCaptureEnabled: true });
         fakeElectron.state.paths.set("userData", fake.directory);
 
         // The app's whole lifetime, as the process scope in the main entry point.

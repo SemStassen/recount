@@ -15,11 +15,11 @@ export const supportRpcHandlersLayer = SupportRpcs.toLayer({
   "v1/support/send-message": withWorkspaceExecution(
     Effect.fn("Rpc.Support.sendMessage")(
       function* (payload) {
-        const user = yield* UserActor;
+        const userActor = yield* UserActor;
         const rateLimits = yield* RateLimits;
         const supportOperations = yield* SupportOperations;
 
-        if (!(yield* rateLimits.allows("supportMessage", user.userId))) {
+        if (!(yield* rateLimits.allows("supportMessage", userActor.userId))) {
           return yield* new TooManyRequestsError();
         }
 

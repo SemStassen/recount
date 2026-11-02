@@ -1,8 +1,8 @@
-import { createHash } from "node:crypto";
-
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem, Path, Stream } from "effect";
+import { Crypto, Effect, FileSystem, Layer, Path, Stream } from "effect";
+import { Hex } from "effect/encoding";
+import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
 import { ChildProcess } from "effect/process";
 
 // Versioned static builds from the provider that the native engine already uses.
@@ -35,24 +35,25 @@ const licenses = [
   },
 ];
 
-const hash = (bytes: Uint8Array) =>
-  createHash("sha256").update(bytes).digest("hex");
+const hash = Effect.fnUntraced(function* (bytes: Uint8Array) {
+  const crypto = yield* Crypto.Crypto;
+
+  return Hex.encode(yield* crypto.digest("SHA-256", bytes));
+});
 
 const download = Effect.fn("download")(function* (
   url: string,
   expectedHash: string
 ) {
-  const bytes = yield* Effect.tryPromise(async (signal) => {
-    const response = await fetch(url, { signal });
+  const response = yield* HttpClient.get(url).pipe(
+    Effect.flatMap(HttpClientResponse.filterStatusOk),
+    Effect.timeout("2 minutes"),
+    Effect.orDie
+  );
 
-    if (!response.ok) {
-      throw new Error(`Download failed (${response.status}): ${url}`);
-    }
+  const bytes = new Uint8Array(yield* response.arrayBuffer.pipe(Effect.orDie));
 
-    return new Uint8Array(await response.arrayBuffer());
-  }).pipe(Effect.timeout("2 minutes"), Effect.orDie);
-
-  if (hash(bytes) !== expectedHash) {
+  if ((yield* hash(bytes)) !== expectedHash) {
     return yield* Effect.die(new Error(`Checksum mismatch: ${url}`));
   }
 
@@ -105,7 +106,7 @@ const program = Effect.gen(function* () {
       return false;
     }
 
-    return hash(yield* fileSystem.readFile(filename)) === expectedHash;
+    return (yield* hash(yield* fileSystem.readFile(filename))) === expectedHash;
   });
 
   yield* fileSystem.makeDirectory(binaries, { recursive: true });
@@ -229,5 +230,8 @@ const program = Effect.gen(function* () {
 });
 
 NodeRuntime.runMain(
-  program.pipe(Effect.scoped, Effect.provide(NodeServices.layer))
+  program.pipe(
+    Effect.scoped,
+    Effect.provide(Layer.merge(NodeServices.layer, FetchHttpClient.layer))
+  )
 );

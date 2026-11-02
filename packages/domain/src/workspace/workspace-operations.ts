@@ -14,7 +14,7 @@ interface WorkspaceOperationsShape {
 export class WorkspaceOperations extends Context.Service<
   WorkspaceOperations,
   WorkspaceOperationsShape
->()("@recount/workspace/WorkspaceOperations") {
+>()("@recount/domain/workspace/WorkspaceOperations") {
   static readonly layer = Layer.effect(
     WorkspaceOperations,
     Effect.gen(function* () {
@@ -25,16 +25,12 @@ export class WorkspaceOperations extends Context.Service<
         update: Effect.fn("WorkspaceOperations.update")(function* ({
           input: { patch },
         }) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const workspace = yield* workspaceRepository.getActingWorkspace;
+          const workspace = yield* workspaceRepository.getActingWorkspace;
 
-              return yield* workspaceRepository.update(
-                Workspace.make({ ...workspace, ...patch })
-              );
-            })
+          return yield* workspaceRepository.update(
+            Workspace.make({ ...workspace, ...patch })
           );
-        }),
+        }, transaction.run),
       });
     })
   );

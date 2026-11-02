@@ -28,7 +28,7 @@ export const acquireScreenpipeCapture = Effect.fn("acquireScreenpipeCapture")(
     { engine, health, record, requireAccess }: ScreenpipeCaptureOptions,
     access: CaptureAccessMode
   ) {
-    const client = yield* ScreenpipeClient;
+    const screenpipeClient = yield* ScreenpipeClient;
 
     yield* requireAccess(access);
     yield* record({ event: "starting", capture: "starting" });
@@ -36,7 +36,7 @@ export const acquireScreenpipeCapture = Effect.fn("acquireScreenpipeCapture")(
     yield* Effect.addFinalizer(() =>
       Effect.gen(function* () {
         if (yield* engine.isRunning) {
-          const stopped = yield* client
+          const stopped = yield* screenpipeClient
             .setCaptureEnabled(false)
             .pipe(Effect.result);
 
@@ -50,7 +50,7 @@ export const acquireScreenpipeCapture = Effect.fn("acquireScreenpipeCapture")(
       })
     );
 
-    yield* client
+    yield* screenpipeClient
       .setCaptureEnabled(true, access === "request")
       .pipe(
         Effect.mapError(
@@ -58,7 +58,7 @@ export const acquireScreenpipeCapture = Effect.fn("acquireScreenpipeCapture")(
             new RecordingEngineFailure({ reason: "unavailable", cause })
         )
       );
-    yield* awaitScreenpipeReadiness(engine, client.checkCaptureReady);
+    yield* awaitScreenpipeReadiness(engine, screenpipeClient.checkCaptureReady);
     yield* record({ event: "ready", capture: "ready" });
 
     const captureHealth = yield* health.observeCapture;

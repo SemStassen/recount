@@ -35,7 +35,6 @@ The [task map](docs/README.md) points to the code, guide and tests for each kind
 
 ## Conventions
 
-- Bind operation services as `<entity>Operations` (`workspaceMemberOperations`) and lookups as `<entity>Lookup` (`workspaceLookup`).
 - Layer constants are `<token>[Implementation]Layer`, Layer factories `<token>[Implementation]Layer(...)`, colocated defaults `.layer` or `.layer(options)`. PostgreSQL adapters use `PgLayer`.
 - Each service has its own file named after it, with its Shape and implementation together. PostgreSQL implementations of shared contracts are `<service>.pg.ts` in runtime-server, beside the contract's `<service>.ts`.
 - Entry points: a capability's `index.ts` serves consumers, `ports.ts` exports executor-supplied contracts and codecs, runtime `adapters.ts` exports concrete implementations, and `composition.ts` wires dependencies in execution roots and test setup.
@@ -77,6 +76,8 @@ Check each change against these rules before you send it. `recount/*` Oxlint rul
 
 When review feedback names a pattern, search the full codebase and fix every instance in the same change. Say how many instances you fixed.
 
+Before you add a name, a helper or a page, search for how the codebase already does the same thing. Use the existing form, or replace every instance in the same change. Repetition is fine: extract a shared part only when it names a shared concept or guards an invariant.
+
 - Every new file, helper, hook, option, test or plugin serves a caller or failure that exists today. Delete the rest.
 - Comment only non-obvious behavior or choices. No comments that restate a name, type or the next line.
 - Names say what a thing is, not where it came from or a sample value. One function does one thing. Do not add "creates X unless you pass one" options.
@@ -86,6 +87,7 @@ When review feedback names a pattern, search the full codebase and fix every ins
 - Use camelCase for all other names: functions, hooks, layers, atoms, tables, resources and constants. Do not use SCREAMING_CASE, because `const` already marks a fixed value. Put the unit in the name of a plain number (`edgePixels`). Use a `Duration` for a span of time where the code can (`Duration.days(14)`). (lint: `recount/identifier-case`)
 - Property names follow the data they describe (`Project.fields.name`). A name that a library requires stays as the library wants it (`export const Route`).
 - Write acronyms as words: `HttpUrl`, `generateUuid`, `DesktopIpcError`. (lint: `recount/identifier-case`)
+- Name a value for what it holds, not for its type: `timer`, not `maybeTimer` or `optionTimer`. Name a boolean property as a predicate (`isCaptureEnabled`), unless an external shape sets the name. (lint: `recount/identifier-case` for bindings)
 - Name files in kebab-case.
 - Variables that hold a Layer are camelCase and end in `Layer`. (lint: `recount/layer-naming`)
 - Declare the shape of a service as `interface <Service>Shape` above the class. Pass it to `Context.Service<Service, ServiceShape>()`. (lint: `recount/service-shape-interface`)
@@ -94,6 +96,8 @@ When review feedback names a pattern, search the full codebase and fix every ins
 - A layer returns `Service.of({...})`, with each member written inline. Thus the parameters get their types from the shape. Make a member a const first only if the layer also uses it. (lint: `recount/service-layer-of`)
 - Read Effect services from context (`yield* Service`, or provide them to a scope). Do not pass a service's Shape as a parameter or field. To run one call against a service, use `Service.use`. An actor holds facts about the caller, so pure rules can take it. (lint: `recount/no-service-params`)
 - Yield each service into a named const at the top of the generator (`const store = yield* Store;`). Do not write `yield* (yield* Store).get`. (lint: `recount/no-inline-service-yield`)
+- Name the const after the service class in camelCase (`const workspaceMemberOperations = yield* WorkspaceMemberOperations;`, `const fileSystem = yield* FileSystem.FileSystem;`). One service has one name in every file. (lint: `recount/service-binding-name`)
+- Key a service `@recount/<package>/<ClassName>`. In a capability, key it `@recount/<package>/<capability>/<ClassName>`; in a protocol version, `@recount/protocol/rpc/v<n>/<ClassName>`. (lint: `recount/service-key`)
 - Type a failure only if the interface shows a specific message for it, or a caller recovers from it. All other failures die (`Effect.orDie`, `Effect.die`), and the interface shows its generic retry. Do not log an error and then replace it with a generic one.
 - Write Effect logic with more than one inline step as `Effect.gen` or `Effect.fn`. Use pipes only for short operators such as `orDie` and `withSpan`. (lint: `recount/prefer-effect-gen`)
 - Write a named function that returns an Effect as `Effect.fn("Name.op")(function* (...) {...})`, or as `Effect.fnUntraced(function* (...) {...})`. Do not write `(...) => Effect.gen(...)`. Use `Effect.fn` for named units of work: service and Operations methods, RPC handlers, jobs and script entry points. Use `Effect.fnUntraced` for helpers inside them, including test seeds and harnesses. A helper that only sends one `HttpClient` request or SQL query is untraced, because those clients add their own span. Inline callbacks, such as `it.effect(() => Effect.gen(...))`, stay arrows. (lint: `recount/prefer-effect-fn`)
@@ -102,7 +106,15 @@ When review feedback names a pattern, search the full codebase and fix every ins
   - On the step, if only the failure of that step gets different handling. Examples: each step maps to its own reason, the other steps already fail with the correct error, or the flow continues after recovery.
   - At the end of the operation, if one handling covers the full operation. Examples: domain errors that change at a boundary, or a full run that logs and recovers. In a function, write it as a trailing argument of `Effect.fn` (`Effect.fn("X.op")(function* () {...}, Effect.mapError(...))`), not as `(...) => Effect.gen(...).pipe(...)`. A trailing argument also gets the function's arguments: `(effect, input) => ...`.
   - Test: if the handling at the end also catches failures that already have the correct error, put it on the step. For example, a `mapError` to `ProviderError` at the end wraps a `ProviderError` from a step in a second `ProviderError`.
+- When a wrapper covers the full body of an `Effect.fn`, such as `transaction.run`, pass it as a trailing argument: `Effect.fn("X.op")(function* () {...}, transaction.run)`. Do not write `return yield* transaction.run(Effect.gen(...))`. (lint: `recount/effect-fn-wrapper-pipeable`)
+- Run a script or process entry point with `NodeRuntime.runMain` or `BunRuntime.runMain`. It interrupts on SIGINT and SIGTERM, runs finalizers and sets the exit code. Do not write `await Effect.runPromise(program)` at the top level, or handle signals by hand. (lint: `recount/prefer-run-main`)
+- In the interface, report the result of an operation with `useExitToast`. Do not write an `Exit.match` that only adds toasts.
 - Persisted and wire values describe themselves: store enums as names (`"monday"`), not numbers whose meaning lives in a convention.
+- Give every lint disable directive a reason: `// oxlint-disable-next-line <rule> -- <reason>`. Name the invariant or boundary that makes the override safe. (lint: `recount/directive-reason`)
+- Do not keep state in a module-level `let` or `var`. It is shared by every caller and every test; hold it in a service, a `Ref` or an atom. (lint: `recount/no-module-level-mutable-state`)
+- In backend tests, run Effects through `it.effect` or `it.layer`, not `Effect.runPromise`. Frontend tests use plain Vitest. (lint: `recount/no-manual-effect-runtime-in-tests`)
+- Use Effect's services for time, randomness, ids, logging, timers and HTTP inside Effect code: `Clock` or `DateTime`, `Random`, `generateUuid`, `Effect.log`, `Effect.sleep`, `HttpClient`. Check a Schema class with `Schema.is`, not `instanceof`. (lint: Effect's `strict` preset with its native rules)
+- Bind an awaited value to a const before you pass it on: `const exit = await pushCommand(command);`, then `exitToast(exit, {...})`. Do not write `exitToast(await pushCommand(command), {...})`. (lint: `recount/no-await-in-arguments`)
 - Call a Schema decoder, encoder or guard where it is used: `Schema.decodeUnknownOption(DesktopVersion)(value)`. Do not bind it to a name such as `decodeVersion`. If the schema is long, name the schema. (lint: `recount/no-bound-schema-codec`)
 - Type from the source of truth (a schema, a library's runtime export, a `Record` over a literal union) and narrow with schemas or guards, not casts.
 - Define each type once. Import or derive it (`typeof X.Type`, the schema's fields) instead of declaring its fields again. The only exception is a contract seam: a protocol schema and the server Command that it maps to are deliberate copies.

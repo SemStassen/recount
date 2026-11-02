@@ -17,7 +17,7 @@ interface AnalyticsShape {
 
 /** Product analytics. Only this module imports a provider SDK. */
 export class Analytics extends Context.Service<Analytics, AnalyticsShape>()(
-  "@recount/Analytics"
+  "@recount/app-ui/Analytics"
 ) {
   static readonly noopLayer = Layer.succeed(
     Analytics,

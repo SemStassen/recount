@@ -73,11 +73,7 @@ export function makeCalendarEntrySurface(
     }
   }
 
-  const shape = createSurfaceOutline(
-    rectangles,
-    rightInsetPercent,
-    cornerRadius
-  );
+  const shape = makeSurfaceOutline(rectangles, rightInsetPercent, cornerRadius);
 
   if (shape.isRectangle) {
     label = {
@@ -107,7 +103,7 @@ function toRoundedPercent(value: number, extent: number) {
     : Math.round((value / extent) * 100_000_000) / 1_000_000;
 }
 
-function createSurfaceOutline(
+function makeSurfaceOutline(
   rectangles: ReadonlyArray<CalendarRectangle>,
   rightInsetPercent: number,
   cornerRadius: Point
@@ -247,7 +243,7 @@ function createSurfaceOutline(
       return { x: isRightEdge ? x - rightInsetPercent : x, y };
     });
 
-    contours.push(createRoundedContourPath(insetPoints, cornerRadius));
+    contours.push(makeRoundedContourPath(insetPoints, cornerRadius));
   }
 
   return {
@@ -258,7 +254,7 @@ function createSurfaceOutline(
 }
 
 /** Separate view-box radii keep corners circular when the SVG is stretched. */
-function createRoundedContourPath(points: ReadonlyArray<Point>, radius: Point) {
+function makeRoundedContourPath(points: ReadonlyArray<Point>, radius: Point) {
   const vertices = points.filter((point, index) => {
     const previous = points.at(index - 1) ?? point;
     const next = points[(index + 1) % points.length] ?? point;

@@ -8,7 +8,7 @@ import { fakeElectron } from "../harness/electron.ts";
 import { makeRecorderHarness } from "../harness/recorder.ts";
 
 const startDesktop = Effect.gen(function* () {
-  const harness = yield* makeRecorderHarness({ captureEnabled: true });
+  const harness = yield* makeRecorderHarness({ isCaptureEnabled: true });
   yield* desktopLifecycle.pipe(
     Effect.provide(
       Layer.merge(

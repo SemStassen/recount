@@ -90,7 +90,7 @@ function CreateIntegrationForm({ provider }: CreateIntegrationFormProps) {
           toastManager.add({
             type: "error",
             title: `Couldn't connect ${providerLabels[provider]}`,
-            description: failureMessage(cause, {}),
+            description: failureMessage(cause),
           });
         },
       });

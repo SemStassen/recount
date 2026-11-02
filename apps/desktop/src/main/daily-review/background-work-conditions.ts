@@ -18,9 +18,10 @@ export class BackgroundWorkConditions extends Context.Service<
   static readonly layer = Layer.effect(
     BackgroundWorkConditions,
     Effect.gen(function* () {
-      const spawner = yield* ChildProcessSpawner.ChildProcessSpawner;
+      const childProcessSpawner =
+        yield* ChildProcessSpawner.ChildProcessSpawner;
 
-      const isLowPowerMode = spawner
+      const isLowPowerMode = childProcessSpawner
         .string(ChildProcess.make("/usr/bin/pmset", ["-g"]))
         .pipe(
           Effect.map((output) => /^\s*lowpowermode\s+1\s*$/mu.test(output)),

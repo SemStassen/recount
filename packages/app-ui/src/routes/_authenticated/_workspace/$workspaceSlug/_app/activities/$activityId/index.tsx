@@ -9,12 +9,11 @@ import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
-import { useToastManager } from "@recount/ui/toast";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { Effect, Exit, Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { getActivityQuery } from "#atoms/activities.ts";
@@ -29,8 +28,8 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { deleteActivityDialogHandle } from "#features/activity/delete-activity-dialog.tsx";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommand } from "#sync/use-push-command.ts";
@@ -76,7 +75,7 @@ const activityFailureMessages = {
 
 function RouteComponent() {
   const { activityId } = Route.useParams();
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const activity = useWorkspaceAtomSuspense((workspaceId) =>
     getActivityQuery(workspaceId, { id: activityId })
@@ -86,53 +85,25 @@ function RouteComponent() {
 
   const handleArchiveActivity = async () => {
     const exit = await pushCommand(
-      ArchiveActivityCommand.make({
-        input: {
-          id: activity.id,
-        },
-      })
+      ArchiveActivityCommand.make({ input: { id: activity.id } })
     );
 
-    Exit.match(exit, {
-      onSuccess: () => {
-        toastManager.add({
-          type: "success",
-          title: "Activity archived",
-        });
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't archive activity",
-          description: failureMessage(cause, activityFailureMessages),
-        });
-      },
+    exitToast(exit, {
+      success: "Activity archived",
+      failure: "Couldn't archive activity",
+      errorMessages: activityFailureMessages,
     });
   };
 
   const handleUnarchiveActivity = async () => {
     const exit = await pushCommand(
-      UnarchiveActivityCommand.make({
-        input: {
-          id: activity.id,
-        },
-      })
+      UnarchiveActivityCommand.make({ input: { id: activity.id } })
     );
 
-    Exit.match(exit, {
-      onSuccess: () => {
-        toastManager.add({
-          type: "success",
-          title: "Activity unarchived",
-        });
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't unarchive activity",
-          description: failureMessage(cause, activityFailureMessages),
-        });
-      },
+    exitToast(exit, {
+      success: "Activity unarchived",
+      failure: "Couldn't unarchive activity",
+      errorMessages: activityFailureMessages,
     });
   };
 
@@ -163,20 +134,10 @@ function RouteComponent() {
         })
       );
 
-      Exit.match(exit, {
-        onSuccess: () => {
-          toastManager.add({
-            type: "success",
-            title: "Activity updated",
-          });
-        },
-        onFailure: (cause) => {
-          toastManager.add({
-            type: "error",
-            title: "Couldn't update activity",
-            description: failureMessage(cause, activityFailureMessages),
-          });
-        },
+      exitToast(exit, {
+        success: "Activity updated",
+        failure: "Couldn't update activity",
+        errorMessages: activityFailureMessages,
       });
     },
   });
@@ -199,15 +160,15 @@ function RouteComponent() {
           />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          {activity.archivedAt ? (
-            <Button variant="ghost" onClick={handleUnarchiveActivity}>
-              <Icons.Unarchive />
-              Unarchive
-            </Button>
-          ) : (
+          {activity.archivedAt == null ? (
             <Button variant="ghost" onClick={handleArchiveActivity}>
               <Icons.Archive />
               Archive
+            </Button>
+          ) : (
+            <Button variant="ghost" onClick={handleUnarchiveActivity}>
+              <Icons.Unarchive />
+              Unarchive
             </Button>
           )}
           <Button

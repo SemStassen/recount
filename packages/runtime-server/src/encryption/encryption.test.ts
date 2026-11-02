@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Effect, Redacted } from "effect";
+import { Effect, Exit, Redacted } from "effect";
 import { Base64 } from "effect/encoding";
 
 import { DecryptionError, EncryptedValue, Encryption } from "./encryption.ts";
@@ -8,25 +8,8 @@ const encryptionLayer = Encryption.layer({
   key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
 });
 
-const runEncryption = async <A, E>(
-  use: (encryption: typeof Encryption.Service) => Effect.Effect<A, E>
-): Promise<A> => {
-  const result = await Effect.runPromise(
-    Effect.gen(function* () {
-      return yield* use(yield* Encryption);
-    }).pipe(Effect.provide(encryptionLayer))
-  );
-
-  return result;
-};
-
-const decryptFailure = async (value: EncryptedValue) =>
-  await runEncryption((encryption) =>
-    encryption.decrypt(value).pipe(Effect.flip)
-  );
-
 describe(Encryption, () => {
-  it.each([
+  it.effect.each([
     { description: "invalid base64", key: "not base64" },
     { description: "an empty key", key: "" },
     { description: "line breaks", key: `${"A".repeat(43)}=\n` },
@@ -35,54 +18,65 @@ describe(Encryption, () => {
     { description: "a 24-byte key", key: Base64.encode(new Uint8Array(24)) },
     { description: "a 31-byte key", key: Base64.encode(new Uint8Array(31)) },
     { description: "a 33-byte key", key: Base64.encode(new Uint8Array(33)) },
-  ])("rejects $description during construction", async ({ key }) => {
-    const construction = Encryption.pipe(
-      Effect.provide(Encryption.layer({ key: Redacted.make(key) }))
-    );
+  ])("rejects $description during construction", ({ key }) =>
+    Effect.gen(function* () {
+      const exit = yield* Encryption.pipe(
+        Effect.provide(Encryption.layer({ key: Redacted.make(key) })),
+        Effect.exit
+      );
 
-    await expect(Effect.runPromise(construction)).rejects.toThrow(
-      "Encryption key must be canonical base64 and decode to exactly 32 bytes for AES-256-GCM."
-    );
-  });
+      expect(Exit.isFailure(exit)).toBe(true);
+      expect(String(exit)).toContain(
+        "Encryption key must be canonical base64 and decode to exactly 32 bytes for AES-256-GCM."
+      );
+    })
+  );
 
-  it("round trips UTF-8 plaintext with fresh authenticated ciphertext", async () => {
-    const first = await runEncryption((encryption) =>
-      encryption.encrypt("secret ✅")
-    );
+  it.effect(
+    "round trips UTF-8 plaintext with fresh authenticated ciphertext",
+    () =>
+      Effect.gen(function* () {
+        const encryption = yield* Encryption;
 
-    const second = await runEncryption((encryption) =>
-      encryption.encrypt("secret ✅")
-    );
+        const first = yield* encryption.encrypt("secret ✅");
+        const second = yield* encryption.encrypt("secret ✅");
 
-    expect(first.iv).not.toBe(second.iv);
-    await expect(
-      runEncryption((encryption) => encryption.decrypt(first))
-    ).resolves.toBe("secret ✅");
-  });
+        expect(first.iv).not.toBe(second.iv);
+        expect(yield* encryption.decrypt(first)).toBe("secret ✅");
+      }).pipe(Effect.provide(encryptionLayer))
+  );
 
-  it.each([
+  it.effect.each([
     { iv: "AAAA", ciphertext: "AAAAAAAAAAAAAAAAAAAAAA==" },
     { iv: "not base64", ciphertext: "AAAAAAAAAAAAAAAAAAAAAA==" },
     { iv: "AAAAAAAAAAAAAAAA", ciphertext: "AAAA" },
-  ])("rejects malformed encrypted values", async (value) => {
-    const error = await decryptFailure(EncryptedValue.make(value));
+  ])("rejects malformed encrypted values", (value) =>
+    Effect.gen(function* () {
+      const encryption = yield* Encryption;
 
-    expect(error).toBeInstanceOf(DecryptionError);
-  });
+      const error = yield* encryption
+        .decrypt(EncryptedValue.make(value))
+        .pipe(Effect.flip);
 
-  it("rejects a modified ciphertext", async () => {
-    const encrypted = await runEncryption((encryption) =>
-      encryption.encrypt("secret")
-    );
+      expect(error).toBeInstanceOf(DecryptionError);
+    }).pipe(Effect.provide(encryptionLayer))
+  );
 
-    const ciphertext = `${
-      encrypted.ciphertext.startsWith("A") ? "B" : "A"
-    }${encrypted.ciphertext.slice(1)}`;
+  it.effect("rejects a modified ciphertext", () =>
+    Effect.gen(function* () {
+      const encryption = yield* Encryption;
 
-    const error = await decryptFailure(
-      EncryptedValue.make({ ...encrypted, ciphertext })
-    );
+      const encrypted = yield* encryption.encrypt("secret");
 
-    expect(error).toBeInstanceOf(DecryptionError);
-  });
+      const ciphertext = `${
+        encrypted.ciphertext.startsWith("A") ? "B" : "A"
+      }${encrypted.ciphertext.slice(1)}`;
+
+      const error = yield* encryption
+        .decrypt(EncryptedValue.make({ ...encrypted, ciphertext }))
+        .pipe(Effect.flip);
+
+      expect(error).toBeInstanceOf(DecryptionError);
+    }).pipe(Effect.provide(encryptionLayer))
+  );
 });

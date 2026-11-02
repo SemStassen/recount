@@ -9,12 +9,11 @@ import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
-import { useToastManager } from "@recount/ui/toast";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { Effect, Exit, Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { listClientsQuery } from "#atoms/clients.ts";
@@ -30,8 +29,8 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { failureMessage } from "#lib/failure-message.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommand } from "#sync/use-push-command.ts";
@@ -81,7 +80,7 @@ const projectFailureMessages = {
 
 function RouteComponent() {
   const { projectId } = Route.useParams();
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const project = useWorkspaceAtomSuspense((workspaceId) =>
     getProjectQuery(workspaceId, { id: projectId })
@@ -93,53 +92,25 @@ function RouteComponent() {
 
   const handleArchiveProject = async () => {
     const exit = await pushCommand(
-      ArchiveProjectCommand.make({
-        input: {
-          id: project.id,
-        },
-      })
+      ArchiveProjectCommand.make({ input: { id: project.id } })
     );
 
-    Exit.match(exit, {
-      onSuccess: () => {
-        toastManager.add({
-          type: "success",
-          title: "Project archived",
-        });
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't archive project",
-          description: failureMessage(cause, projectFailureMessages),
-        });
-      },
+    exitToast(exit, {
+      success: "Project archived",
+      failure: "Couldn't archive project",
+      errorMessages: projectFailureMessages,
     });
   };
 
   const handleUnarchiveProject = async () => {
     const exit = await pushCommand(
-      UnarchiveProjectCommand.make({
-        input: {
-          id: project.id,
-        },
-      })
+      UnarchiveProjectCommand.make({ input: { id: project.id } })
     );
 
-    Exit.match(exit, {
-      onSuccess: () => {
-        toastManager.add({
-          type: "success",
-          title: "Project unarchived",
-        });
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't unarchive project",
-          description: failureMessage(cause, projectFailureMessages),
-        });
-      },
+    exitToast(exit, {
+      success: "Project unarchived",
+      failure: "Couldn't unarchive project",
+      errorMessages: projectFailureMessages,
     });
   };
 
@@ -172,25 +143,14 @@ function RouteComponent() {
         })
       );
 
-      Exit.match(exit, {
-        onSuccess: () => {
-          toastManager.add({
-            type: "success",
-            title: "Project updated",
-          });
-        },
-        onFailure: (cause) => {
-          toastManager.add({
-            type: "error",
-            title: "Couldn't update project",
-            description: failureMessage(cause, {
-              ...projectFailureMessages,
-              "client/ClientNotFoundError":
-                "The selected client no longer exists.",
-              "project/ClientNotAssignableError":
-                "Archived clients can't be assigned to projects.",
-            }),
-          });
+      exitToast(exit, {
+        success: "Project updated",
+        failure: "Couldn't update project",
+        errorMessages: {
+          ...projectFailureMessages,
+          "client/ClientNotFoundError": "The selected client no longer exists.",
+          "project/ClientNotAssignableError":
+            "Archived clients can't be assigned to projects.",
         },
       });
     },
@@ -214,15 +174,15 @@ function RouteComponent() {
           />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          {project.archivedAt ? (
-            <Button variant="ghost" onClick={handleUnarchiveProject}>
-              <Icons.Unarchive />
-              Unarchive
-            </Button>
-          ) : (
+          {project.archivedAt == null ? (
             <Button variant="ghost" onClick={handleArchiveProject}>
               <Icons.Archive />
               Archive
+            </Button>
+          ) : (
+            <Button variant="ghost" onClick={handleUnarchiveProject}>
+              <Icons.Unarchive />
+              Unarchive
             </Button>
           )}
           <Button
