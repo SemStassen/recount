@@ -4,7 +4,7 @@ import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
 import type { ActivityId, ProjectId } from "@recount/kernel";
 
-import type { Billing } from "#atoms/billing.ts";
+import type { BillingView } from "#atoms/billing.ts";
 import type { ProjectView } from "#atoms/projects.ts";
 
 export interface Classification {
@@ -30,7 +30,7 @@ export function makeReportCatalog({
   clients,
   activities,
 }: {
-  readonly billing: Billing;
+  readonly billing: BillingView;
   readonly projects: ReadonlyArray<ProjectView>;
   readonly clients: ReadonlyArray<Client>;
   readonly activities: ReadonlyArray<Activity>;
