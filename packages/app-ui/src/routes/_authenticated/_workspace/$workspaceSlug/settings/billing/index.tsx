@@ -36,7 +36,7 @@ export const Route = createFileRoute(
 
 const BillingForm = Schema.Struct({
   currency: CurrencyCode,
-  workspaceRate: HourlyRateInput,
+  defaultRate: HourlyRateInput,
 });
 
 const currencyItems = Intl.supportedValuesOf("currency").map((code) => {
@@ -58,7 +58,7 @@ function RouteComponent() {
 
   const defaultValues: typeof BillingForm.Encoded = {
     currency: billing.settings.currency,
-    workspaceRate: Schema.encodeSync(HourlyRateInput)(
+    defaultRate: Schema.encodeSync(HourlyRateInput)(
       ownHourlyRate(billing.hourlyRates, workspaceTarget)
     ),
   };
@@ -75,10 +75,10 @@ function RouteComponent() {
         Schema.decodeEffect(BillingForm)(value)
       );
 
-      const { currency, workspaceRate } = changedValues(
+      const { currency, defaultRate } = changedValues(
         {
           currency: billing.settings.currency,
-          workspaceRate: ownHourlyRate(billing.hourlyRates, workspaceTarget),
+          defaultRate: ownHourlyRate(billing.hourlyRates, workspaceTarget),
         },
         decoded
       );
@@ -91,11 +91,11 @@ function RouteComponent() {
                 input: { patch: { currency } },
               }),
             ]),
-        ...(workspaceRate === undefined
+        ...(defaultRate === undefined
           ? []
           : [
               SetHourlyRateCommand.make({
-                input: { target: workspaceTarget, amount: workspaceRate },
+                input: { target: workspaceTarget, amount: defaultRate },
               }),
             ]),
       ];
@@ -144,7 +144,7 @@ function RouteComponent() {
                     </SettingsGroupRow>
                     <SettingsGroupRow>
                       <form.AppField
-                        name="workspaceRate"
+                        name="defaultRate"
                         children={(field) => (
                           <field.InputGroup
                             layout="horizontal"
