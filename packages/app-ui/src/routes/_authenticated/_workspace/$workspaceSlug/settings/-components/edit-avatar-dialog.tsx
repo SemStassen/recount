@@ -25,6 +25,13 @@ const zoomStep = 0.1;
 
 const centered: Point = { x: 0, y: 0 };
 
+/** The part of the picked image that becomes the avatar. */
+export interface AvatarCrop {
+  readonly area: Area;
+  /** Clockwise, in degrees. */
+  readonly rotation: number;
+}
+
 interface EditAvatarDialogProps {
   /** The picked image; the dialog is open while it is set. */
   imageUrl: string | null;
@@ -32,10 +39,10 @@ interface EditAvatarDialogProps {
   shape: NonNullable<AvatarProps["shape"]>;
   isSaving: boolean;
   onCancel: () => void;
-  onSave: (area: Area) => void;
+  onSave: (crop: AvatarCrop) => void;
 }
 
-/** Lets the user pan and zoom a picked image before it becomes the avatar. */
+/** Lets the user pan, zoom and rotate a picked image before it becomes the avatar. */
 export function EditAvatarDialog({
   imageUrl,
   title,
@@ -74,7 +81,7 @@ interface AvatarCropperProps {
   imageUrl: string;
   shape: NonNullable<AvatarProps["shape"]>;
   isSaving: boolean;
-  onSave: (area: Area) => void;
+  onSave: (crop: AvatarCrop) => void;
 }
 
 function AvatarCropper({
@@ -85,6 +92,7 @@ function AvatarCropper({
 }: AvatarCropperProps) {
   const [crop, setCrop] = useState(centered);
   const [zoom, setZoom] = useState(minZoom);
+  const [rotation, setRotation] = useState(0);
   const [area, setArea] = useState<Area | null>(null);
 
   const changeZoom = (next: number) => {
@@ -99,6 +107,7 @@ function AvatarCropper({
             image={imageUrl}
             crop={crop}
             zoom={zoom}
+            rotation={rotation}
             minZoom={minZoom}
             maxZoom={maxZoom}
             aspect={1}
@@ -110,6 +119,17 @@ function AvatarCropper({
               setArea(croppedAreaPixels);
             }}
           />
+          <Button
+            type="button"
+            variant="outline"
+            size="icon-sm"
+            xstyle={styles.rotate}
+            onClick={() => {
+              setRotation((current) => (current + 90) % 360);
+            }}
+          >
+            <Icons.Rotate />
+          </Button>
         </div>
         <div {...stylex.props(styles.zoom)}>
           <Button
@@ -149,6 +169,7 @@ function AvatarCropper({
           onClick={() => {
             setCrop(centered);
             setZoom(minZoom);
+            setRotation(0);
           }}
         >
           Reset
@@ -166,7 +187,7 @@ function AvatarCropper({
           disabled={area === null || isSaving}
           onClick={() => {
             if (area !== null) {
-              onSave(area);
+              onSave({ area, rotation });
             }
           }}
         >
@@ -190,6 +211,13 @@ const styles = stylex.create({
     paddingBlock: $spacing[2],
     alignItems: "center",
     display: "flex",
+  },
+  rotate: {
+    borderRadius: $radius.full,
+    insetBlockStart: $spacing[2],
+    insetInlineEnd: $spacing[2],
+    position: "absolute",
+    zIndex: 1,
   },
   reset: {
     marginInlineEnd: "auto",

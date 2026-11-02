@@ -19,7 +19,7 @@ import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
-import { AvatarSetting } from "../-components/avatar-setting.tsx";
+import { AvatarUpload } from "../-components/avatar-upload.tsx";
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {
   SettingsGroup,
@@ -100,16 +100,17 @@ function RouteComponent() {
         <SettingsContent title="Workspace">
           <SettingsSection title="Details">
             <SettingsGroup>
-              <AvatarSetting
-                label="Logo"
-                editTitle="Edit logo"
-                imageUrl={workspace.logoUrl}
-                name={workspace.name}
-                shape="square"
-                onChange={(fileId) => {
-                  void handleLogoChange(fileId);
-                }}
-              />
+              <SettingsGroupRow label="Logo">
+                <AvatarUpload
+                  editTitle="Edit logo"
+                  imageUrl={workspace.logoUrl}
+                  name={workspace.name}
+                  shape="square"
+                  onChange={(fileId) => {
+                    void handleLogoChange(fileId);
+                  }}
+                />
+              </SettingsGroupRow>
               <Form
                 onSubmit={(e) => {
                   e.preventDefault();

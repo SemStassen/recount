@@ -21,7 +21,7 @@ import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
-import { AvatarSetting } from "../-components/avatar-setting.tsx";
+import { AvatarUpload } from "../-components/avatar-upload.tsx";
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {
   SettingsGroup,
@@ -135,16 +135,17 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
 
   return (
     <SettingsGroup>
-      <AvatarSetting
-        label="Avatar"
-        editTitle="Edit avatar"
-        imageUrl={member.avatarUrl}
-        name={member.username}
-        shape="circle"
-        onChange={(fileId) => {
-          void handleAvatarChange(fileId);
-        }}
-      />
+      <SettingsGroupRow label="Avatar">
+        <AvatarUpload
+          editTitle="Edit avatar"
+          imageUrl={member.avatarUrl}
+          name={member.username}
+          shape="circle"
+          onChange={(fileId) => {
+            void handleAvatarChange(fileId);
+          }}
+        />
+      </SettingsGroupRow>
       <Form
         onSubmit={(event) => {
           event.preventDefault();

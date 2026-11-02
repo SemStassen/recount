@@ -12,38 +12,42 @@ import { workspaceHeaders } from "./workspace-rpc.ts";
 interface UploadAvatarInput {
   readonly image: Blob;
   readonly area: Area;
+  readonly rotation: number;
 }
 
 /** Crops the picked image, records it as a File, uploads it straight to storage, and returns its id. */
 export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
   AppRpcClient.runtime.fn(
-    Effect.fnUntraced(
-      function* ({ image, area }: UploadAvatarInput) {
-        const appRpcClient = yield* AppRpcClient;
-        const httpClient = yield* HttpClient.HttpClient;
+    Effect.fnUntraced(function* ({ image, area, rotation }: UploadAvatarInput) {
+      const appRpcClient = yield* AppRpcClient;
+      const httpClient = yield* HttpClient.HttpClient;
 
-        const avatar = yield* makeAvatarImage(image, area);
+      const avatar = yield* makeAvatarImage(image, area, rotation);
 
-        const { id, signedUploadUrl } = yield* appRpcClient(
-          "v1/file/create",
-          { contentType: avatar.contentType },
-          { headers: workspaceHeaders(workspaceId) }
-        );
+      const { id, signedUploadUrl } = yield* appRpcClient(
+        "v1/file/create",
+        { contentType: avatar.contentType },
+        { headers: workspaceHeaders(workspaceId) }
+      );
 
-        const body = new Uint8Array(
-          yield* Effect.promise(async () => await avatar.blob.arrayBuffer())
-        );
+      const body = new Uint8Array(
+        yield* Effect.promise(async () => await avatar.blob.arrayBuffer())
+      );
 
-        yield* HttpClient.filterStatusOk(httpClient).execute(
+      yield* HttpClient.filterStatusOk(httpClient)
+        .execute(
           HttpClientRequest.put(signedUploadUrl).pipe(
             HttpClientRequest.bodyUint8Array(body, avatar.contentType)
           )
+        )
+        .pipe(
+          // The app runtime sends credentials to the API. Storage allows any origin, which browsers reject for credentialed requests.
+          Effect.provideService(FetchHttpClient.RequestInit, {
+            credentials: "omit",
+          })
         );
 
-        return id;
-      },
-      // Storage is another origin, so the upload sends no credentials.
-      Effect.provide(FetchHttpClient.layer)
-    )
+      return id;
+    }, Effect.provide(FetchHttpClient.layer))
   )
 );

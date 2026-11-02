@@ -5,7 +5,6 @@ import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Exit } from "effect";
 import { useRef, useState } from "react";
-import type { Area } from "react-easy-crop";
 
 import { uploadAvatarMutation } from "#atoms/files.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
@@ -13,15 +12,14 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 
 import { EditAvatarDialog } from "./edit-avatar-dialog.tsx";
-import { SettingsGroupRow } from "./settings-group.tsx";
+import type { AvatarCrop } from "./edit-avatar-dialog.tsx";
 
 interface PickedImage {
   readonly file: File;
   readonly url: string;
 }
 
-interface AvatarSettingProps {
-  label: string;
+interface AvatarUploadProps {
   /** The title of the dialog that crops a picked image. */
   editTitle: string;
   imageUrl: string | null;
@@ -30,14 +28,13 @@ interface AvatarSettingProps {
   onChange: (fileId: FileId | null) => void;
 }
 
-export function AvatarSetting({
-  label,
+export function AvatarUpload({
   editTitle,
   imageUrl,
   name,
   shape,
   onChange,
-}: AvatarSettingProps) {
+}: AvatarUploadProps) {
   const exitToast = useExitToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [picked, setPicked] = useState<PickedImage | null>(null);
@@ -54,12 +51,12 @@ export function AvatarSetting({
     setPicked(null);
   };
 
-  const handleSave = async (area: Area) => {
+  const handleSave = async (crop: AvatarCrop) => {
     if (picked === null) {
       return;
     }
 
-    const exit = await uploadAvatar({ image: picked.file, area });
+    const exit = await uploadAvatar({ image: picked.file, ...crop });
 
     exitToast(exit, {
       failure: "Couldn't upload this image",
@@ -76,55 +73,53 @@ export function AvatarSetting({
   };
 
   return (
-    <SettingsGroupRow label={label}>
-      <div {...stylex.props(styles.controls)}>
-        <AppAvatar imageUrl={imageUrl} name={name} shape={shape} size="lg" />
-        <input
-          ref={inputRef}
-          type="file"
-          accept="image/png,image/jpeg,image/webp"
-          hidden
-          onChange={(event) => {
-            const file = event.target.files?.[0];
-            event.target.value = "";
+    <div {...stylex.props(styles.controls)}>
+      <AppAvatar imageUrl={imageUrl} name={name} shape={shape} size="lg" />
+      <input
+        ref={inputRef}
+        type="file"
+        accept="image/png,image/jpeg,image/webp"
+        hidden
+        onChange={(event) => {
+          const file = event.target.files?.[0];
+          event.target.value = "";
 
-            if (file !== undefined) {
-              setPicked({ file, url: URL.createObjectURL(file) });
-            }
-          }}
-        />
+          if (file !== undefined) {
+            setPicked({ file, url: URL.createObjectURL(file) });
+          }
+        }}
+      />
+      <Button
+        type="button"
+        variant="outline"
+        onClick={() => {
+          inputRef.current?.click();
+        }}
+      >
+        {imageUrl == null ? "Upload" : "Change"}
+      </Button>
+      {imageUrl != null && (
         <Button
           type="button"
-          variant="outline"
+          variant="ghost"
           onClick={() => {
-            inputRef.current?.click();
+            onChange(null);
           }}
         >
-          Upload
+          Remove
         </Button>
-        {imageUrl != null && (
-          <Button
-            type="button"
-            variant="ghost"
-            onClick={() => {
-              onChange(null);
-            }}
-          >
-            Remove
-          </Button>
-        )}
-      </div>
+      )}
       <EditAvatarDialog
         imageUrl={picked?.url ?? null}
         title={editTitle}
         shape={shape}
         isSaving={uploadResult.waiting}
         onCancel={closeEditor}
-        onSave={(area) => {
-          void handleSave(area);
+        onSave={(crop) => {
+          void handleSave(crop);
         }}
       />
-    </SettingsGroupRow>
+    </div>
   );
 }
 
