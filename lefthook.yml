@@ -1,6 +1,6 @@
 pre-commit:
   jobs:
-    - run: bun x vp check
+    - run: bun x vp check --fix {staged_files}
       glob:
         - "**/*.js"
         - "**/*.jsx"
@@ -14,3 +14,7 @@ pre-commit:
       glob:
         - "*.md"
         - "**/*.md"
+
+pre-push:
+  jobs:
+    - run: bun x vp run ready
