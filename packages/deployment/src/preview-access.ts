@@ -8,7 +8,7 @@ export const previewViewers = [
 // Cloudflare Access protects preview web apps. Viewers sign in with a
 // one-time PIN sent to their email. The API stays open, because the app calls
 // it cross-site and it requires a Recount session. The web Worker enrolls in
-// this application, and the preview comment waits for it.
+// this application. The preview comment waits for it.
 export const previewAccess = Cloudflare.Access.Application("PreviewAccess", {
   type: "self_hosted",
   policies: [

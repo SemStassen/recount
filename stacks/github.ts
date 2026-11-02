@@ -55,8 +55,8 @@ export default Alchemy.Stack(
               "Hyperdrive Write",
               // Alchemy's state store reads its own token from Secrets Store.
               "Secrets Store Write",
-              // Access: Apps and Policies Write. A zone-scoped group has the
-              // same name, and Alchemy resolves the name to that group.
+              // The account group "Access: Apps and Policies Write". A zone
+              // group has the same name, and Alchemy selects the zone group.
               { id: "1e13c5124ca64b72b1969a67e8829049" },
             ],
             resources: { [account]: "*" },
