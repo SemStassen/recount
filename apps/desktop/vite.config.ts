@@ -24,7 +24,6 @@ export default defineConfig(
         ),
       },
       setupFiles: ["tests/harness/setup.ts"],
-      // Bun creates a separate peer context for desktop's TypeScript 5 tooling.
       // Inline adapters so Vitest resolves their imports to the active runner.
       server: { deps: { inline: ["@effect/vitest", "vite-plus"] } },
       projects: [

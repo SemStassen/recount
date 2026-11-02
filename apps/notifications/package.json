@@ -13,7 +13,7 @@
     "effect": "catalog:effect",
     "react": "catalog:react",
     "react-dom": "catalog:react",
-    "react-email": "6.11.2"
+    "react-email": "^6.11.6"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:effect",
