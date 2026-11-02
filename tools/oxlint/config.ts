@@ -15,15 +15,10 @@ const scopeOverrides = (
     files: override.files.map((file) => `${scope}/${file}`),
   }));
 
-// Effect's barrels tree-shake under Rolldown and load only installed code. The
-// platform barrels re-export every adapter, including ones whose optional peers
-// (such as redis) are not installed, so those import per module.
+// `effecttsgo/prefer-barrel-import` keeps `effect` on its barrels. The platform
+// barrels re-export every adapter, including ones whose optional peers (such as
+// redis) are not installed, so those import per module.
 const restrictedImportPatterns = [
-  {
-    regex: "^effect/([A-Z]|[a-z-]+/)",
-    message:
-      'Import Effect modules from "effect" or an "effect/<area>" barrel.',
-  },
   {
     regex: "^@effect/platform-[a-z]+$",
     message:
@@ -84,6 +79,7 @@ export const lintConfig = {
     "effecttsgo/nested-effect-gen-yield": "error",
     "effecttsgo/new-schema-class": "error",
     "effecttsgo/node-builtin-import": "error",
+    "effecttsgo/prefer-barrel-import": "error",
     "effecttsgo/prefer-schema-tagged-error": "error",
     "effecttsgo/prefer-schema-type-property": "error",
     "effecttsgo/schema-union-of-literals": "error",
@@ -141,10 +137,8 @@ export const lintConfig = {
       },
     ],
     "@stylexjs/sort-keys": "error",
-    "anti-slop-effect/no-manual-effect-error-tag": "error",
     "anti-slop-effect/no-manual-tag-comparison": "error",
     "anti-slop-effect/no-manual-tagged-construction": "error",
-    "anti-slop-effect/prefer-effect-match": "error",
     "anti-slop/no-array-filter-map": "error",
     "anti-slop/no-chained-type-assertions": "error",
     "anti-slop/no-conditional-empty-object-spread": "error",
