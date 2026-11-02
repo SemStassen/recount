@@ -4,8 +4,10 @@ import { serviceBindingNameRule } from "../rules/service-binding-name.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("service-binding-name", () => {
-  describe("binds a yielded service to the camelCase of its name", () => {
-    ruleTester.run("service-binding-name", serviceBindingNameRule, {
+  ruleTester.run(
+    "binds a yielded service to the camelCase of its name",
+    serviceBindingNameRule,
+    {
       valid: [
         `const run = Effect.gen(function* () { const mailer = yield* Mailer; });`,
         `const run = Effect.gen(function* () { const fileSystem = yield* FileSystem.FileSystem; });`,
@@ -27,6 +29,6 @@ describe("service-binding-name", () => {
           errors: 1,
         },
       ],
-    });
-  });
+    }
+  );
 });

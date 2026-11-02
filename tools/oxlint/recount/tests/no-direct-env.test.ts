@@ -4,8 +4,10 @@ import { noDirectEnvRule } from "../rules/no-direct-env.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("no-direct-env", () => {
-  describe("requires Effect Config for direct, computed, optional, and destructured env access", () => {
-    ruleTester.run("no-direct-env", noDirectEnvRule, {
+  ruleTester.run(
+    "requires Effect Config for direct, computed, optional, and destructured env access",
+    noDirectEnvRule,
+    {
       valid: [
         `import { Config } from "effect"; const key = Config.String("API_KEY");`,
         `import { ConfigProvider } from "effect"; const provider = ConfigProvider.fromEnv();`,
@@ -42,6 +44,6 @@ describe("no-direct-env", () => {
         { code: `({ env: assignedEnv } = process);`, errors: 1 },
         { code: `const { API_KEY } = process.env;`, errors: 1 },
       ],
-    });
-  });
+    }
+  );
 });

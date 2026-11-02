@@ -4,8 +4,10 @@ import { noServiceParamsRule } from "../rules/no-service-params.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("no-service-params", () => {
-  describe("rejects service Shapes passed as parameters or stored in fields", () => {
-    ruleTester.run("no-service-params", noServiceParamsRule, {
+  ruleTester.run(
+    "rejects service Shapes passed as parameters or stored in fields",
+    noServiceParamsRule,
+    {
       valid: [
         `const run = Effect.gen(function* () { const recorder = yield* Recorder; return recorder; });`,
         `const fake: Context.Service.Shape<typeof Recorder> = makeFake();`,
@@ -57,6 +59,6 @@ describe("no-service-params", () => {
           errors: 1,
         },
       ],
-    });
-  });
+    }
+  );
 });

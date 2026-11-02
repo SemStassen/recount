@@ -4,8 +4,10 @@ import { identifierCaseRule } from "../rules/identifier-case.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("identifier-case", () => {
-  describe("uses PascalCase for schemas, camelCase for constants and words for acronyms", () => {
-    ruleTester.run("identifier-case", identifierCaseRule, {
+  ruleTester.run(
+    "uses PascalCase for schemas, camelCase for constants and words for acronyms",
+    identifierCaseRule,
+    {
       valid: [
         `const retention = Duration.days(14);`,
         `const Project = Schema.Struct({ name: Schema.String });`,
@@ -36,6 +38,6 @@ describe("identifier-case", () => {
         { code: `const timer = (maybeTimer) => maybeTimer;`, errors: 1 },
         { code: `function load(optionUser = Option.none()) {}`, errors: 1 },
       ],
-    });
-  });
+    }
+  );
 });

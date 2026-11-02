@@ -4,8 +4,10 @@ import { noBoundSchemaCodecRule } from "../rules/no-bound-schema-codec.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("no-bound-schema-codec", () => {
-  describe("rejects a Schema decoder, encoder or guard bound to a name", () => {
-    ruleTester.run("no-bound-schema-codec", noBoundSchemaCodecRule, {
+  ruleTester.run(
+    "rejects a Schema decoder, encoder or guard bound to a name",
+    noBoundSchemaCodecRule,
+    {
       valid: [
         `const project = Schema.decodeSync(Project)(input);`,
         `const encoded = Schema.encodeSync(Query)(query);`,
@@ -36,6 +38,6 @@ describe("no-bound-schema-codec", () => {
           errors: 1,
         },
       ],
-    });
-  });
+    }
+  );
 });

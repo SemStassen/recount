@@ -4,8 +4,10 @@ import { directiveReasonRule } from "../rules/directive-reason.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("directive-reason", () => {
-  describe("requires a reason on a disable directive", () => {
-    ruleTester.run("directive-reason", directiveReasonRule, {
+  ruleTester.run(
+    "requires a reason on a disable directive",
+    directiveReasonRule,
+    {
       valid: [
         `// oxlint-disable-next-line no-console -- The CLI prints its report.\nconsole.log(1);`,
         `/* oxlint-disable no-console -- The CLI prints its report. */\nconsole.log(1);`,
@@ -18,6 +20,6 @@ describe("directive-reason", () => {
         },
         { code: `/* oxlint-disable no-console */\nconsole.log(1);`, errors: 1 },
       ],
-    });
-  });
+    }
+  );
 });

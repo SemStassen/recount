@@ -7,8 +7,10 @@ import {
 import { ruleTester } from "./rule-tester.ts";
 
 describe("import ownership", () => {
-  describe("checks imports, re-exports, and dynamic imports through the lint plugin", () => {
-    ruleTester.run("import-ownership", importOwnershipRule, {
+  ruleTester.run(
+    "checks imports, re-exports, and dynamic imports through the lint plugin",
+    importOwnershipRule,
+    {
       valid: [],
       invalid: [
         {
@@ -32,8 +34,8 @@ describe("import ownership", () => {
           filename: "packages/domain/src/project/project.ts",
         },
       ],
-    });
-  });
+    }
+  );
 
   test.each([
     ["packages/domain/src/project/project.ts", "@recount/kernel"],

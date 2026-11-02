@@ -4,8 +4,10 @@ import { componentPropsInterfaceRule } from "../rules/component-props-interface.
 import { ruleTester } from "./rule-tester.ts";
 
 describe("component-props-interface", () => {
-  describe("rejects component props that are not the component's own interface", () => {
-    ruleTester.run("component-props-interface", componentPropsInterfaceRule, {
+  ruleTester.run(
+    "rejects component props that are not the component's own interface",
+    componentPropsInterfaceRule,
+    {
       valid: [
         `interface ButtonProps { label: string }
 export function Button({ label }: ButtonProps) { return <button>{label}</button>; }`,
@@ -47,6 +49,6 @@ export function IconButton({ label }: ButtonProps) { return <button>{label}</but
           errors: 1,
         },
       ],
-    });
-  });
+    }
+  );
 });

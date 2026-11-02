@@ -4,8 +4,10 @@ import { noMapErrorPassthroughRule } from "../rules/no-map-error-passthrough.ts"
 import { ruleTester } from "./rule-tester.ts";
 
 describe("no-map-error-passthrough", () => {
-  describe("rejects mapError callbacks that hand an error back", () => {
-    ruleTester.run("no-map-error-passthrough", noMapErrorPassthroughRule, {
+  ruleTester.run(
+    "rejects mapError callbacks that hand an error back",
+    noMapErrorPassthroughRule,
+    {
       valid: [
         `Effect.mapError((cause) => new ScreenpipeError({ cause }));`,
         `Effect.mapError((cause) => (cause instanceof Error ? cause.message : String(cause)));`,
@@ -53,6 +55,6 @@ describe("no-map-error-passthrough", () => {
           errors: 1,
         },
       ],
-    });
-  });
+    }
+  );
 });
