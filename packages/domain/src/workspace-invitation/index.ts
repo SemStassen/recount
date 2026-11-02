@@ -1,6 +1,7 @@
 export {
   WorkspaceInvitation,
   WorkspaceInvitationStatus,
+  workspaceInvitationStatusAt,
 } from "./workspace-invitation.ts";
 
 export {
