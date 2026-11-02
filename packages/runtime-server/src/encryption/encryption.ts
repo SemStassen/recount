@@ -17,7 +17,7 @@ export const EncryptedValue = Schema.Struct({
 
 export type EncryptedValue = typeof EncryptedValue.Type;
 
-export class DecryptionError extends Schema.TaggedError<DecryptionError>()(
+class DecryptionError extends Schema.TaggedError<DecryptionError>()(
   "DecryptionError",
   {
     cause: Schema.Unknown,

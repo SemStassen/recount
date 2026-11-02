@@ -4,6 +4,8 @@ Forms, query state, route loading and UI composition in [app-ui](../../packages/
 
 ## Forms and sparse updates
 
+Report operation outcomes with `useExitToast`. Do not write an `Exit.match` that only adds toasts.
+
 Build form schemas from canonical entity fields. Form state is the schema's `Encoded` side (`const defaultValues: typeof schema.Encoded = …`), and decoding is the only way to domain values: decode on submit, and decode a live draft through the same schema when reading it as domain values, never re-brand fields by hand. The installed TanStack Form integration validates without replacing state with decoded output. Start from [create-project-dialog.tsx](../../packages/app-ui/src/features/project/create-project-dialog.tsx) and [app-form.tsx](../../packages/app-ui/src/components/app-form.tsx).
 
 For updates, validate all editable values. Then [changedValues](../../packages/app-ui/src/lib/utils/changed-values.ts) makes a sparse Patch:
@@ -22,11 +24,13 @@ Controls convert between widget values and form input. Option values are stable 
 
 - Query atoms yield `AsyncResult`. Render them with [QueryResult](../../packages/app-ui/src/components/query-result.tsx), or with `useWorkspaceAtomSuspense` where a loader already loaded the data. Both keep the last value when a refresh fails, and show Reload only when there is no value. Do not fall back to an empty array. It hides failures.
 - Every user-visible failure goes through [failureMessage](../../packages/app-ui/src/lib/failure-message.ts). Its map is partial and keyed by the errors the RPC declares, so a stale or misspelled key fails to compile.
-- Queries revalidate on mount or window focus when they are older than ten seconds ([revalidation.ts](../../packages/app-ui/src/atoms/revalidation.ts)). Writes to Workspace data push a Command with [usePushCommand](../../packages/app-ui/src/sync/use-push-command.ts). An accepted push refreshes all mounted queries of the Workspace, because the server decides which tables a Command changes. Server-only mutations (imports, invitations, support) invalidate [reactivity keys](../../packages/app-ui/src/atoms/reactivity-keys.ts), scoped by Workspace and data kind. Writes do not patch cached queries.
+- Queries revalidate on mount or window focus when they are older than ten seconds ([revalidation.ts](../../packages/app-ui/src/atoms/revalidation.ts)). Writes to Workspace data push their Commands with [usePushCommands](../../packages/app-ui/src/sync/use-push-commands.ts). An accepted push refreshes all mounted queries of the Workspace, because the server decides which tables a Command changes. Server-only mutations (imports, invitations, support) invalidate [reactivity keys](../../packages/app-ui/src/atoms/reactivity-keys.ts), scoped by Workspace and data kind. Writes do not patch cached queries.
 - Components subscribe to query atoms for changing data. Loaders prewarm, check existence, or compute route-owned metadata. Refresh the router only when that metadata must be computed again. Example: [project detail](../../packages/app-ui/src/routes/_authenticated/_workspace/$workspaceSlug/_app/projects/$projectId/index.tsx).
 - The Workspace root preloads Projects, Clients and Activities, and keeps them subscribed while the Workspace is open. Their 30-second idle TTL only covers the handoff from loader to layout. Other data loads on demand.
 
 ## Composition
+
+Declare `interface <Component>Props` above each component. Do not use inline props shapes or share one interface between components. A component can use a library props type or generic derivation such as `BaseProps<ComponentProps<"div">>` directly. `recount/component-props-interface` enforces this rule.
 
 Routes own routing and persistent shells. `features/` owns capability screens and their supporting UI. For example, Time Tracking keeps the page, calendar, editor and suggestions together. Extract shared UI only for a real second caller.
 

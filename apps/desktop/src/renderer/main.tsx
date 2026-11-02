@@ -20,7 +20,7 @@ const host: AppHost = {
 
 const rootElement = document.querySelector("#root");
 
-if (rootElement && !rootElement.innerHTML) {
+if (rootElement && rootElement.innerHTML === "") {
   ReactDOM.createRoot(rootElement).render(
     <StrictMode>
       <App host={host} />

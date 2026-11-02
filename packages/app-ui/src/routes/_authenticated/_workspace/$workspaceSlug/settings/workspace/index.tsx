@@ -17,7 +17,7 @@ import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommand } from "#sync/use-push-command.ts";
+import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import { AvatarSetting } from "../-components/avatar-setting.tsx";
 import { SettingsContent } from "../-components/settings-content.tsx";
@@ -43,12 +43,12 @@ function RouteComponent() {
   const router = useRouter();
   const exitToast = useExitToast();
 
-  const pushCommand = usePushCommand();
+  const pushCommands = usePushCommands();
 
   const handleLogoChange = async (logoFileId: FileId | null) => {
-    const exit = await pushCommand(
-      UpdateWorkspaceCommand.make({ input: { patch: { logoFileId } } })
-    );
+    const exit = await pushCommands([
+      UpdateWorkspaceCommand.make({ input: { patch: { logoFileId } } }),
+    ]);
 
     exitToast(exit, { failure: "Couldn't update logo" });
 
@@ -75,13 +75,13 @@ function RouteComponent() {
         Schema.decodeEffect(UpdateWorkspaceSchema)(value)
       );
 
-      const exit = await pushCommand(
+      const exit = await pushCommands([
         UpdateWorkspaceCommand.make({
           input: {
             patch: changedValues(workspace, input),
           },
-        })
-      );
+        }),
+      ]);
 
       exitToast(exit, {
         success: "Workspace updated",

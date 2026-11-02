@@ -1,7 +1,10 @@
 import { Database, timeEntriesTable } from "@recount/db";
+import { TimeEntryNotFoundError } from "@recount/domain/time-tracking";
 import {
+  CompletedTimeEntryRow,
   TimeEntryRepository,
   TimeEntryRow,
+  TimerRow,
 } from "@recount/domain/time-tracking/ports";
 import {
   TimeEntryId,
@@ -9,7 +12,7 @@ import {
   WorkspaceMemberId,
 } from "@recount/kernel";
 import { and, eq, isNull } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
 export const timeEntryRepositoryPgLayer = Layer.effect(
@@ -19,7 +22,7 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
 
     const workspaceActor = yield* WorkspaceActor;
 
-    const findTimeEntryById = SqlSchema.findOneOption({
+    const getTimeEntryById = SqlSchema.findOneOption({
       Request: TimeEntryId,
       Result: TimeEntryRow,
       execute: (timeEntryId) =>
@@ -39,7 +42,7 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
 
     const findActiveTimer = SqlSchema.findOneOption({
       Request: WorkspaceMemberId,
-      Result: TimeEntryRow,
+      Result: TimerRow,
       execute: (workspaceMemberId) =>
         database.drizzle
           .select()
@@ -56,33 +59,32 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const insertTimeEntry = SqlSchema.findOne({
-      Request: TimeEntryRow,
-      Result: TimeEntryRow,
-      execute: (timeEntry) =>
+    const insertTimer = SqlSchema.findOne({
+      Request: TimerRow,
+      Result: TimerRow,
+      execute: (timer) =>
         database.drizzle
           .insert(timeEntriesTable)
-          .values({
-            ...timeEntry,
-            workspaceId: workspaceActor.workspaceId,
-          })
+          .values({ ...timer, workspaceId: workspaceActor.workspaceId })
           .returning()
           .execute(),
     });
 
-    const updateTimeEntry = SqlSchema.findOne({
-      Request: Schema.Struct({
-        id: TimeEntryRow.fields.id,
-        workspaceMemberId: TimeEntryRow.fields.workspaceMemberId,
-        values: Schema.Struct({
-          projectId: TimeEntryRow.fields.projectId,
-          activityId: TimeEntryRow.fields.activityId,
-          startedAt: TimeEntryRow.fields.startedAt,
-          stoppedAt: TimeEntryRow.fields.stoppedAt,
-        }),
-      }),
-      Result: TimeEntryRow,
-      execute: ({ id, workspaceMemberId, values }) =>
+    const insertCompletedTimeEntry = SqlSchema.findOne({
+      Request: CompletedTimeEntryRow,
+      Result: CompletedTimeEntryRow,
+      execute: (timeEntry) =>
+        database.drizzle
+          .insert(timeEntriesTable)
+          .values({ ...timeEntry, workspaceId: workspaceActor.workspaceId })
+          .returning()
+          .execute(),
+    });
+
+    const updateCompletedTimeEntry = SqlSchema.findOne({
+      Request: CompletedTimeEntryRow,
+      Result: CompletedTimeEntryRow,
+      execute: ({ id, workspaceMemberId, ...values }) =>
         database.drizzle
           .update(timeEntriesTable)
           .set(values)
@@ -116,29 +118,41 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
     });
 
     return TimeEntryRepository.of({
-      insert: Effect.fn("TimeEntryRepository.insert")(function* (timeEntry) {
-        return yield* insertTimeEntry(timeEntry).pipe(Effect.orDie);
-      }),
-      update: Effect.fn("TimeEntryRepository.update")(function* (timeEntry) {
-        return yield* updateTimeEntry({
-          id: timeEntry.id,
-          workspaceMemberId: timeEntry.workspaceMemberId,
-          values: timeEntry,
-        }).pipe(Effect.orDie);
-      }),
-      delete: Effect.fn("TimeEntryRepository.delete")(function* (timeEntry) {
-        return yield* deleteTimeEntry(timeEntry).pipe(Effect.orDie);
-      }),
+      getById: Effect.fn("TimeEntryRepository.getById")(
+        function* (timeEntryId) {
+          return yield* getTimeEntryById(timeEntryId).pipe(
+            Effect.orDie,
+            Effect.flatMap(
+              Effect.fromOption(
+                () => new TimeEntryNotFoundError({ timeEntryId })
+              )
+            )
+          );
+        }
+      ),
       findActiveTimer: Effect.fn("TimeEntryRepository.findActiveTimer")(
         function* (workspaceMemberId) {
           return yield* findActiveTimer(workspaceMemberId).pipe(Effect.orDie);
         }
       ),
-      findById: Effect.fn("TimeEntryRepository.findById")(
-        function* (timeEntryId) {
-          return yield* findTimeEntryById(timeEntryId).pipe(Effect.orDie);
+      insertTimer: Effect.fn("TimeEntryRepository.insertTimer")(
+        function* (timer) {
+          return yield* insertTimer(timer).pipe(Effect.orDie);
         }
       ),
+      insertCompletedTimeEntry: Effect.fn(
+        "TimeEntryRepository.insertCompletedTimeEntry"
+      )(function* (timeEntry) {
+        return yield* insertCompletedTimeEntry(timeEntry).pipe(Effect.orDie);
+      }),
+      updateCompletedTimeEntry: Effect.fn(
+        "TimeEntryRepository.updateCompletedTimeEntry"
+      )(function* (timeEntry) {
+        return yield* updateCompletedTimeEntry(timeEntry).pipe(Effect.orDie);
+      }),
+      delete: Effect.fn("TimeEntryRepository.delete")(function* (timeEntry) {
+        return yield* deleteTimeEntry(timeEntry).pipe(Effect.orDie);
+      }),
     });
   })
 );

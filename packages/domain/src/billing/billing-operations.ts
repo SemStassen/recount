@@ -1,10 +1,10 @@
-import { Transaction, WorkspaceActor } from "@recount/kernel";
+import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
+import { ClientLookupRepository } from "#client";
+import type { ClientNotFoundError } from "#client";
 import { ProjectLookupRepository } from "#project";
 import type { ProjectNotFoundError } from "#project";
-import { WorkspaceMemberLookupRepository } from "#workspace-member";
-import type { WorkspaceMemberNotFoundError } from "#workspace-member";
 
 import { BillingSettingsRepository } from "./billing-settings-repository.ts";
 import { BillingSettings } from "./billing-settings.ts";
@@ -20,7 +20,7 @@ interface BillingOperationsShape {
     command: SetHourlyRateCommand
   ) => Effect.Effect<
     HourlyRate | null,
-    ProjectNotFoundError | WorkspaceMemberNotFoundError
+    ProjectNotFoundError | ClientNotFoundError
   >;
   readonly updateSettings: (
     command: UpdateBillingSettingsCommand
@@ -37,54 +37,41 @@ export class BillingOperations extends Context.Service<
       const hourlyRateRepository = yield* HourlyRateRepository;
       const billingSettingsRepository = yield* BillingSettingsRepository;
       const projectLookupRepository = yield* ProjectLookupRepository;
-
-      const workspaceMemberLookupRepository =
-        yield* WorkspaceMemberLookupRepository;
+      const clientLookupRepository = yield* ClientLookupRepository;
 
       const transaction = yield* Transaction;
-      const workspaceActor = yield* WorkspaceActor;
-
-      const ensureTargetExists = (target: HourlyRateTarget) =>
-        HourlyRateTarget.match(target, {
-          Workspace: () => Effect.void,
-          WorkspaceMember: ({ workspaceMemberId }) =>
-            Effect.asVoid(
-              workspaceMemberLookupRepository.getById({
-                workspaceId: workspaceActor.workspaceId,
-                workspaceMemberId,
-              })
-            ),
-          Project: ({ projectId }) =>
-            Effect.asVoid(projectLookupRepository.getById(projectId)),
-        });
 
       return BillingOperations.of({
         setHourlyRate: Effect.fn("BillingOperations.setHourlyRate")(function* ({
           input: { target, amount },
         }) {
-          yield* ensureTargetExists(target);
-
-          const existing = yield* hourlyRateRepository.findByTarget(target);
+          yield* HourlyRateTarget.match(target, {
+            Workspace: () => Effect.void,
+            Client: ({ clientId }) =>
+              Effect.asVoid(clientLookupRepository.getById(clientId)),
+            Project: ({ projectId }) =>
+              Effect.asVoid(projectLookupRepository.getById(projectId)),
+          });
 
           if (amount === null) {
-            if (Option.isSome(existing)) {
-              yield* hourlyRateRepository.delete(existing.value);
-            }
+            yield* hourlyRateRepository.delete(target);
 
             return null;
           }
 
-          const hourlyRate = HourlyRate.make({ target, amount });
-
-          return Option.isSome(existing)
-            ? yield* hourlyRateRepository.update(hourlyRate)
-            : yield* hourlyRateRepository.insert(hourlyRate);
+          return yield* hourlyRateRepository.upsert(
+            HourlyRate.make({ target, amount })
+          );
         }, transaction.run),
         updateSettings: Effect.fn("BillingOperations.updateSettings")(
           function* ({ input: { patch } }) {
-            const billingSettings = yield* billingSettingsRepository.get;
+            // A Workspace that never changed its Billing Settings has no stored row yet.
+            const billingSettings = Option.getOrElse(
+              yield* billingSettingsRepository.find,
+              () => BillingSettings.make({})
+            );
 
-            return yield* billingSettingsRepository.update(
+            return yield* billingSettingsRepository.upsert(
               BillingSettings.make({ ...billingSettings, ...patch })
             );
           },

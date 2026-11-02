@@ -2,7 +2,7 @@ import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { useStore } from "@tanstack/react-form";
+import { useSelector } from "@tanstack/react-form";
 import { DateTime, Duration } from "effect";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
@@ -44,13 +44,16 @@ export const TimeEntryFormFields = withForm({
 
     const timeFormat = useTimeFormat();
 
-    const startedAt = useStore(form.store, (state) => state.values.startedAt);
+    const startedAt = useSelector(
+      form.store,
+      (state) => state.values.startedAt
+    );
 
     // Both fields hold epoch milliseconds. Only the start needs a zone, because both pickers build
     // their options from its day and time. The duration is elapsed time, so it needs none.
     const start = zonedFromMillis(startedAt, zone);
 
-    const durationMillis = useStore(
+    const durationMillis = useSelector(
       form.store,
       (state) => state.values.stoppedAt - state.values.startedAt
     );

@@ -1,8 +1,8 @@
 import { TaggedCommand } from "@recount/kernel";
 import { Schema } from "effect";
 
+import { ClientNotFoundError } from "#client";
 import { ProjectNotFoundError } from "#project";
-import { WorkspaceMemberNotFoundError } from "#workspace-member";
 
 import { BillingSettingsPatch } from "./billing-settings.ts";
 import { HourlyRateAmount, HourlyRateTarget } from "./hourly-rate.ts";
@@ -14,7 +14,7 @@ export const SetHourlyRateCommand = TaggedCommand(
     target: HourlyRateTarget,
     amount: Schema.NullOr(HourlyRateAmount),
   },
-  { rejects: [ProjectNotFoundError, WorkspaceMemberNotFoundError] }
+  { rejects: [ClientNotFoundError, ProjectNotFoundError] }
 );
 
 export type SetHourlyRateCommand = typeof SetHourlyRateCommand.Type;
