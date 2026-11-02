@@ -39,11 +39,10 @@ export function ownHourlyRate(
   hourlyRates: ReadonlyArray<HourlyRate>,
   target: HourlyRateTarget
 ): HourlyRateAmount | null {
-  const isTarget = Schema.toEquivalence(HourlyRateTarget);
-
   return (
-    hourlyRates.find((hourlyRate) => isTarget(hourlyRate.target, target))
-      ?.amount ?? null
+    hourlyRates.find((hourlyRate) =>
+      Schema.toEquivalence(HourlyRateTarget)(hourlyRate.target, target)
+    )?.amount ?? null
   );
 }
 

@@ -14,24 +14,11 @@ const TargetColumns = Schema.Struct({
   clientId: Schema.NullOr(ClientId),
 });
 
-type TargetColumns = typeof TargetColumns.Encoded;
-
 export const hourlyRateRepositoryPgLayer = Layer.effect(
   HourlyRateRepository,
   Effect.gen(function* () {
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
-
-    const targetIs = ({ projectId, clientId }: TargetColumns) =>
-      and(
-        eq(hourlyRatesTable.workspaceId, workspaceActor.workspaceId),
-        projectId === null
-          ? isNull(hourlyRatesTable.projectId)
-          : eq(hourlyRatesTable.projectId, projectId),
-        clientId === null
-          ? isNull(hourlyRatesTable.clientId)
-          : eq(hourlyRatesTable.clientId, clientId)
-      );
 
     const upsertHourlyRate = SqlSchema.findOne({
       Request: HourlyRateRow,
@@ -54,10 +41,20 @@ export const hourlyRateRepositoryPgLayer = Layer.effect(
 
     const deleteHourlyRate = SqlSchema.void({
       Request: TargetColumns,
-      execute: (target) =>
+      execute: ({ projectId, clientId }) =>
         database.drizzle
           .delete(hourlyRatesTable)
-          .where(targetIs(target))
+          .where(
+            and(
+              eq(hourlyRatesTable.workspaceId, workspaceActor.workspaceId),
+              projectId === null
+                ? isNull(hourlyRatesTable.projectId)
+                : eq(hourlyRatesTable.projectId, projectId),
+              clientId === null
+                ? isNull(hourlyRatesTable.clientId)
+                : eq(hourlyRatesTable.clientId, clientId)
+            )
+          )
           .execute(),
     });
 
