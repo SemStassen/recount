@@ -2,6 +2,7 @@ import type { CommandRejection } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ActivityOperations } from "#activity";
+import { BillingOperations } from "#billing";
 import { ClientOperations } from "#client";
 import { ProjectOperations } from "#project";
 import { TimeTrackingOperations } from "#time-tracking";
@@ -40,6 +41,7 @@ export class SyncCommandOperations extends Context.Service<
     SyncCommandOperations,
     Effect.gen(function* () {
       const activityOperations = yield* ActivityOperations;
+      const billingOperations = yield* BillingOperations;
       const clientOperations = yield* ClientOperations;
       const projectOperations = yield* ProjectOperations;
       const timeTrackingOperations = yield* TimeTrackingOperations;
@@ -52,6 +54,8 @@ export class SyncCommandOperations extends Context.Service<
         "activity/ArchiveActivity": activityOperations.archive,
         "activity/UnarchiveActivity": activityOperations.unarchive,
         "activity/DeleteActivity": activityOperations.delete,
+        "billing/SetHourlyRate": billingOperations.setHourlyRate,
+        "billing/UpdateBillingSettings": billingOperations.updateSettings,
         "client/CreateClient": clientOperations.create,
         "client/UpdateClient": clientOperations.update,
         "client/ArchiveClient": clientOperations.archive,

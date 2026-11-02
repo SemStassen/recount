@@ -3,6 +3,7 @@ import { Drawer, DrawerContent, DrawerTrigger } from "@recount/ui/drawer";
 import { Icons } from "@recount/ui/icons";
 import { motionTransitions } from "@recount/ui/motion";
 import {
+  $breakpoint,
   $color,
   $controlHeight,
   $radius,
@@ -175,23 +176,30 @@ const styles = stylex.create({
   },
   // The page is one layer, so nothing it positions can cover the sidebar toggle.
   main: {
-    margin: $appShell.margin,
+    margin: { default: $appShell.margin, [$breakpoint.mobile]: "0px" },
     borderColor: $color.border,
-    borderRadius: $radius.lg,
+    borderRadius: { default: $radius.lg, [$breakpoint.mobile]: "0px" },
     borderStyle: "solid",
-    borderWidth: "0.5px",
+    borderWidth: { default: "0.5px", [$breakpoint.mobile]: "0px" },
     flex: 1,
     display: "flex",
     flexDirection: "column",
     isolation: "isolate",
   },
-  // Pinned in the top-left corner, where the page header's content starts when the
-  // sidebar is closed. It is vertically centered in the header and positioned against the AppShell.
+  // A box the size of the page header's start, so the toggle lines up with header content.
+  // Positioned against the AppShell, not the page.
   toggle: {
-    insetBlockStart: `calc(${$appShell.margin} + (${$appPageHeader.height} - ${$controlHeight.sm}) / 2)`,
-    insetInlineStart: `calc(${$appShell.margin} + ${$appPageHeader.paddingInline})`,
+    paddingInline: $appPageHeader.paddingInline,
+    alignItems: "center",
+    display: "flex",
+    insetBlockStart: { default: $appShell.margin, [$breakpoint.mobile]: "0px" },
+    insetInlineStart: {
+      default: $appShell.margin,
+      [$breakpoint.mobile]: "0px",
+    },
     position: "absolute",
     zIndex: 1,
+    height: $appPageHeader.height,
   },
   // The sidebar keeps no gap on its right, where the page's margin provides one.
   sheet: {

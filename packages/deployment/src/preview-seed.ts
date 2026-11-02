@@ -1,10 +1,12 @@
 import { Database } from "@recount/db";
 import type { Activity } from "@recount/domain/activity";
+import { HourlyRateTarget } from "@recount/domain/billing";
 import type { Project } from "@recount/domain/project";
 import { Weekday } from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
 import { seedActivity } from "@recount/runtime-server/seed/activity";
 import { seedClient } from "@recount/runtime-server/seed/client";
+import { seedHourlyRate } from "@recount/runtime-server/seed/hourly-rate";
 import { seedProject } from "@recount/runtime-server/seed/project";
 import { seedCompletedTimeEntry } from "@recount/runtime-server/seed/time-entry";
 import { seedUser } from "@recount/runtime-server/seed/user";
@@ -125,8 +127,21 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       slug: "northwind-studio",
     });
 
+    yield* seedHourlyRate({
+      workspace,
+      target: HourlyRateTarget.cases.Workspace.make({}),
+      amount: "95",
+    });
+
     const acme = yield* seedClient({ workspace, name: "Acme Corp" });
     const globex = yield* seedClient({ workspace, name: "Globex" });
+
+    yield* seedHourlyRate({
+      workspace,
+      target: HourlyRateTarget.cases.Client.make({ clientId: globex.id }),
+      amount: "110",
+    });
+
     const initech = yield* seedClient({ workspace, name: "Initech" });
     yield* seedClient({ workspace, name: "Hooli", archivedAt });
 
@@ -142,6 +157,12 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       client: acme,
       name: "Mobile app",
       color: "#7c3aed",
+    });
+
+    yield* seedHourlyRate({
+      workspace,
+      target: HourlyRateTarget.cases.Project.make({ projectId: mobileApp.id }),
+      amount: "125",
     });
 
     const brandRefresh = yield* seedProject({

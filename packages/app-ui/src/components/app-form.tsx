@@ -25,6 +25,13 @@ import {
 } from "@recount/ui/field";
 import { Input } from "@recount/ui/input";
 import type { InputProps } from "@recount/ui/input";
+import {
+  InputGroup,
+  InputGroupAddon,
+  InputGroupInput,
+  InputGroupText,
+} from "@recount/ui/input-group";
+import type { InputGroupProps } from "@recount/ui/input-group";
 import type {
   SelectItemProps,
   SelectProps,
@@ -99,7 +106,8 @@ export function FormField({
   const controlContent = (
     <>
       {children}
-      <FieldError {...error}>
+      {/* Base UI shows a Field error only for its own validity, so match the form's errors. */}
+      <FieldError {...error} match={errors.length > 0}>
         {errors.length === 0 ? null : validationMessage}
       </FieldError>
     </>
@@ -153,6 +161,52 @@ function FormInput({ input, ...props }: FormInputProps) {
         }}
         onBlur={field.handleBlur}
       />
+    </FormField>
+  );
+}
+
+interface FormInputGroupProps extends FormFieldProps {
+  inputGroup?: Omit<InputGroupProps, "children">;
+  input?: Omit<
+    ComponentProps<typeof InputGroupInput>,
+    "name" | "value" | "onChange" | "onBlur"
+  >;
+  prefix?: React.ReactNode;
+  suffix?: React.ReactNode;
+}
+
+function FormInputGroup({
+  inputGroup,
+  input,
+  prefix,
+  suffix,
+  ...props
+}: FormInputGroupProps) {
+  const field = useFieldContext<string>();
+
+  return (
+    <FormField {...props}>
+      <InputGroup {...inputGroup}>
+        {prefix != null && (
+          <InputGroupAddon>
+            <InputGroupText>{prefix}</InputGroupText>
+          </InputGroupAddon>
+        )}
+        <InputGroupInput
+          {...input}
+          name={field.name}
+          value={field.state.value}
+          onChange={(event) => {
+            field.handleChange(event.target.value);
+          }}
+          onBlur={field.handleBlur}
+        />
+        {suffix != null && (
+          <InputGroupAddon align="inlineEnd">
+            <InputGroupText>{suffix}</InputGroupText>
+          </InputGroupAddon>
+        )}
+      </InputGroup>
     </FormField>
   );
 }
@@ -410,6 +464,7 @@ function FormSubmitButton({
 export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     Input: FormInput,
+    InputGroup: FormInputGroup,
     Textarea: FormTextarea,
     Select: FormSelect,
     Combobox: FormCombobox,

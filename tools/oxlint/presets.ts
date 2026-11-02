@@ -19,6 +19,7 @@ export const testLint = {
             "it.live",
             "it.effect.each",
             "it.live.each",
+            "it.prop",
           ],
         },
       ],

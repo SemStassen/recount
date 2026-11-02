@@ -1,3 +1,4 @@
+import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import type { HexColor } from "@recount/kernel";
 import { Meter, MeterBar, MeterLabel, MeterValue } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
@@ -9,15 +10,15 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Array, Duration } from "effect";
+import { Array, BigDecimal, Duration } from "effect";
 
-import type { TimeEntryTotal } from "#atoms/time-tracking.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
+import { formatMoney } from "#lib/utils/money-format.ts";
 
 import type { ReportCatalog } from "./report-catalog.ts";
-import { groupTotals } from "./report-groups.ts";
+import { groupTimeEntries } from "./report-groups.ts";
 import type { ReportGroup, ReportGrouping } from "./report-groups.ts";
 
 const columnHelper = createAppColumnHelper<ReportGroup>();
@@ -29,21 +30,18 @@ const groupingLabels = {
 } satisfies Record<ReportGrouping, string>;
 
 interface ReportSummaryProps {
-  readonly totals: ReadonlyArray<TimeEntryTotal>;
+  readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
   readonly grouping: ReportGrouping;
   readonly catalog: ReportCatalog;
 }
 
 export function ReportSummary({
-  totals,
+  timeEntries,
   grouping,
   catalog,
 }: ReportSummaryProps) {
-  const { groups, duration, billableDuration, timeEntryCount } = groupTotals(
-    totals,
-    grouping,
-    catalog
-  );
+  const { groups, duration, billableDuration, billableAmount, timeEntryCount } =
+    groupTimeEntries(timeEntries, grouping, catalog);
 
   const columns = columnHelper.columns([
     columnHelper.accessor("name", {
@@ -77,6 +75,18 @@ export function ReportSummary({
           Duration.isZero(row.original.billableDuration)
             ? "—"
             : formatDuration(row.original.billableDuration),
+      }
+    ),
+    columnHelper.accessor(
+      (group) => BigDecimal.toNumberUnsafe(group.billableAmount),
+      {
+        id: "amount",
+        header: "Amount",
+        sortFn: "number",
+        cell: ({ row }) =>
+          BigDecimal.isZero(row.original.billableAmount)
+            ? "—"
+            : formatMoney(row.original.billableAmount, catalog.currency),
       }
     ),
     columnHelper.accessor((group) => Duration.toMillis(group.duration), {
@@ -126,6 +136,12 @@ export function ReportSummary({
           <dt {...stylex.props(styles.figureLabel)}>Billable</dt>
           <dd {...stylex.props(styles.figureValue)}>
             {formatDuration(billableDuration)}
+          </dd>
+        </div>
+        <div>
+          <dt {...stylex.props(styles.figureLabel)}>Amount</dt>
+          <dd {...stylex.props(styles.figureValue)}>
+            {formatMoney(billableAmount, catalog.currency)}
           </dd>
         </div>
         <div>

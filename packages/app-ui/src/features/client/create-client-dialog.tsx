@@ -18,7 +18,7 @@ import { Exit, Schema } from "effect";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommand } from "#sync/use-push-command.ts";
+import { usePushCommands } from "#sync/use-push-commands.ts";
 
 const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
@@ -35,7 +35,7 @@ export function CreateClientDialog() {
 
   const exitToast = useExitToast();
 
-  const pushCommand = usePushCommand();
+  const pushCommands = usePushCommands();
 
   const defaultValues: typeof CreateClientForm.Encoded = {
     name: "",
@@ -54,7 +54,7 @@ export function CreateClientDialog() {
       );
 
       const command = CreateClientCommand.make({ input });
-      const exit = await pushCommand(command);
+      const exit = await pushCommands([command]);
 
       exitToast(exit, {
         failure: "Couldn't create client",

@@ -214,6 +214,7 @@ export const lintConfig = {
         "effecttsgo/global-timers": "off",
         // Frontend tests exercise plain functions and components with plain Vitest.
         "recount/no-manual-effect-runtime-in-tests": "off",
+        // vi.mock hoists only when vi comes from vite-plus/test. Property tests use it.prop from @effect/vitest.
         "eslint/no-restricted-imports": [
           "error",
           {
@@ -221,10 +222,6 @@ export const lintConfig = {
               {
                 name: "vitest",
                 message: "Import test APIs from vite-plus/test.",
-              },
-              {
-                name: "@effect/vitest",
-                message: "Frontend tests import test APIs from vite-plus/test.",
               },
             ],
             patterns: restrictedImportPatterns,

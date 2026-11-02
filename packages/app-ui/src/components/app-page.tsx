@@ -26,17 +26,18 @@ interface AppPageBackLinkProps {
 /** Goes up one level in the route tree, so it also works when a link opened the page. */
 export function AppPageBackLink({ children }: AppPageBackLinkProps) {
   return (
-    <Button
-      nativeButton={false}
-      variant="ghost"
-      xstyle={styles.backLink}
-      render={
-        <Link to="..">
-          <Icons.ChevronLeft />
-          {children}
-        </Link>
-      }
-    />
+    <div {...stylex.props(styles.header, styles.backLinkBar)}>
+      <Button
+        nativeButton={false}
+        variant="ghost"
+        render={
+          <Link to="..">
+            <Icons.ChevronLeft />
+            {children}
+          </Link>
+        }
+      />
+    </div>
   );
 }
 
@@ -91,10 +92,12 @@ const styles = stylex.create({
     position: "relative",
     minHeight: 0,
   },
-  backLink: {
-    insetBlockStart: $spacing[4],
-    insetInlineStart: $spacing[4],
+  // A header without its border, so the link clears a pinned sidebar toggle like header content.
+  backLinkBar: {
+    insetBlockStart: 0,
+    insetInlineStart: 0,
     position: "absolute",
+    borderBottomWidth: 0,
   },
   header: {
     gap: $spacing[3],
