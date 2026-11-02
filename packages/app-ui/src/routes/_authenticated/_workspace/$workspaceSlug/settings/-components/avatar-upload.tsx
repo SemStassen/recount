@@ -1,6 +1,7 @@
 import type { FileId } from "@recount/kernel";
 import type { AvatarProps } from "@recount/ui/avatar";
 import { Button } from "@recount/ui/button";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Exit } from "effect";
@@ -70,8 +71,34 @@ export function AvatarUpload({
   };
 
   return (
-    <div {...stylex.props(styles.controls)}>
-      <AppAvatar imageUrl={imageUrl} name={name} shape={shape} size="lg" />
+    <>
+      <Menu>
+        <MenuTrigger
+          render={
+            <Button type="button" variant="ghost" xstyle={styles.trigger} />
+          }
+        >
+          <AppAvatar imageUrl={imageUrl} name={name} shape={shape} size="lg" />
+        </MenuTrigger>
+        <MenuContent align="end">
+          <MenuItem
+            onClick={() => {
+              inputRef.current?.click();
+            }}
+          >
+            Upload image
+          </MenuItem>
+          {imageUrl != null && (
+            <MenuItem
+              onClick={() => {
+                onChange(null);
+              }}
+            >
+              Remove image
+            </MenuItem>
+          )}
+        </MenuContent>
+      </Menu>
       <input
         ref={inputRef}
         type="file"
@@ -86,26 +113,6 @@ export function AvatarUpload({
           }
         }}
       />
-      <Button
-        type="button"
-        variant="outline"
-        onClick={() => {
-          inputRef.current?.click();
-        }}
-      >
-        {imageUrl == null ? "Upload" : "Change"}
-      </Button>
-      {imageUrl != null && (
-        <Button
-          type="button"
-          variant="ghost"
-          onClick={() => {
-            onChange(null);
-          }}
-        >
-          Remove
-        </Button>
-      )}
       <CropImageDialog
         imageUrl={picked?.url ?? null}
         shape={shape}
@@ -115,14 +122,14 @@ export function AvatarUpload({
           void handleSave(crop);
         }}
       />
-    </div>
+    </>
   );
 }
 
 const styles = stylex.create({
-  controls: {
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
+  trigger: {
+    padding: $spacing[1],
+    gap: $spacing[1],
+    height: "auto",
   },
 });
