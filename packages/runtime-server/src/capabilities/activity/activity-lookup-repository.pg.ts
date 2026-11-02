@@ -37,8 +37,8 @@ export const activityLookupRepositoryPgLayer = Layer.effect(
         return yield* getActivityById(id).pipe(
           Effect.orDie,
           Effect.flatMap(
-            Effect.fromOption(() =>
-              ActivityNotFoundError.make({ activityId: id })
+            Effect.fromOption(
+              () => new ActivityNotFoundError({ activityId: id })
             )
           )
         );

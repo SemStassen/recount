@@ -101,7 +101,7 @@ export class TimeTrackingOperations extends Context.Service<
         const project = yield* projectLookupRepository.getById(projectId);
 
         if (project.archivedAt !== null) {
-          return yield* ProjectNotAssignableError.make({
+          return yield* new ProjectNotAssignableError({
             projectId: project.id,
           });
         }
@@ -115,7 +115,7 @@ export class TimeTrackingOperations extends Context.Service<
         const activity = yield* activityLookupRepository.getById(activityId);
 
         if (activity.archivedAt !== null) {
-          return yield* ActivityNotAssignableError.make({
+          return yield* new ActivityNotAssignableError({
             activityId: activity.id,
           });
         }
@@ -131,7 +131,7 @@ export class TimeTrackingOperations extends Context.Service<
             Option.match({
               onNone: () =>
                 Effect.fail(
-                  TimeEntryNotFoundError.make({
+                  new TimeEntryNotFoundError({
                     timeEntryId,
                   })
                 ),
@@ -151,7 +151,7 @@ export class TimeTrackingOperations extends Context.Service<
         const timeEntry = yield* requireTimeEntry(timeEntryId);
 
         if (!isCompletedTimeEntry(timeEntry)) {
-          return yield* CompletedTimeEntryExpectedError.make({
+          return yield* new CompletedTimeEntryExpectedError({
             timeEntryId,
           });
         }
@@ -165,7 +165,7 @@ export class TimeTrackingOperations extends Context.Service<
         const timeEntry = yield* requireTimeEntry(timeEntryId);
 
         if (!isTimer(timeEntry)) {
-          return yield* TimerExpectedError.make({
+          return yield* new TimerExpectedError({
             timeEntryId,
           });
         }
@@ -182,7 +182,7 @@ export class TimeTrackingOperations extends Context.Service<
           );
 
           if (Option.isSome(runningTimer)) {
-            return yield* TimerAlreadyRunningError.make({
+            return yield* new TimerAlreadyRunningError({
               workspaceMemberId: workspaceActor.workspaceMemberId,
               timerId: runningTimer.value.id,
             });
@@ -211,7 +211,7 @@ export class TimeTrackingOperations extends Context.Service<
           const timer = yield* requireTimer(timeEntryId);
 
           if (!TimeTrackingPolicy.canStopTimer(workspaceActor, timer)) {
-            return yield* AuthorizationError.make();
+            return yield* new AuthorizationError();
           }
 
           const completedTimeEntry = yield* stopTimer(timer, stoppedAt);
@@ -258,7 +258,7 @@ export class TimeTrackingOperations extends Context.Service<
               completedTimeEntry
             )
           ) {
-            return yield* AuthorizationError.make();
+            return yield* new AuthorizationError();
           }
 
           const updated = yield* updateCompletedTimeEntry(
@@ -295,7 +295,7 @@ export class TimeTrackingOperations extends Context.Service<
             if (
               !TimeTrackingPolicy.canDeleteTimeEntry(workspaceActor, timeEntry)
             ) {
-              return yield* AuthorizationError.make();
+              return yield* new AuthorizationError();
             }
 
             yield* timeEntryRepository.delete(timeEntryToRow(timeEntry));

@@ -184,8 +184,8 @@ export class TimeTrackingQueries extends Context.Service<
             const timeEntryRow = yield* getCompletedTimeEntry(id).pipe(
               Effect.orDie,
               Effect.flatMap(
-                Effect.fromOption(() =>
-                  TimeEntryNotFoundError.make({ timeEntryId: id })
+                Effect.fromOption(
+                  () => new TimeEntryNotFoundError({ timeEntryId: id })
                 )
               )
             );

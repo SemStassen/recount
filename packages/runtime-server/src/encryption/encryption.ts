@@ -105,10 +105,11 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
                 ciphertext: Base64.decode(value.ciphertext),
               })
             ).pipe(
-              Effect.mapError(() =>
-                DecryptionError.make({
-                  cause: "Value must be canonical base64.",
-                })
+              Effect.mapError(
+                () =>
+                  new DecryptionError({
+                    cause: "Value must be canonical base64.",
+                  })
               )
             );
 
@@ -116,19 +117,19 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
               Base64.encode(iv) !== value.iv ||
               Base64.encode(ciphertext) !== value.ciphertext
             ) {
-              return yield* DecryptionError.make({
+              return yield* new DecryptionError({
                 cause: "Value must be canonical base64.",
               });
             }
 
             if (iv.byteLength !== aesGcmIvLength) {
-              return yield* DecryptionError.make({
+              return yield* new DecryptionError({
                 cause: "Encrypted value has an invalid AES-GCM IV.",
               });
             }
 
             if (ciphertext.byteLength < aesGcmTagLength) {
-              return yield* DecryptionError.make({
+              return yield* new DecryptionError({
                 cause:
                   "Encrypted value is shorter than its AES-GCM authentication tag.",
               });
@@ -148,7 +149,7 @@ export class Encryption extends Context.Service<Encryption, EncryptionShape>()(
 
                 return decoder.decode(plaintext);
               },
-              catch: (cause) => DecryptionError.make({ cause }),
+              catch: (cause) => new DecryptionError({ cause }),
             });
           }),
         });

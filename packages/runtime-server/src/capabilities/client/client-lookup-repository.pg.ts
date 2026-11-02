@@ -37,7 +37,7 @@ export const clientLookupRepositoryPgLayer = Layer.effect(
         return yield* getClientById(id).pipe(
           Effect.orDie,
           Effect.flatMap(
-            Effect.fromOption(() => ClientNotFoundError.make({ clientId: id }))
+            Effect.fromOption(() => new ClientNotFoundError({ clientId: id }))
           )
         );
       }),

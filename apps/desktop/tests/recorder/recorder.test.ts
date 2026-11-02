@@ -8,7 +8,7 @@ import { recordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
 import { makeRecorderHarness } from "../harness/recorder.ts";
 import type { RecorderHarness } from "../harness/recorder.ts";
 
-const unavailable = RecordingEngineFailure.make({
+const unavailable = new RecordingEngineFailure({
   reason: "unavailable",
   cause: "The test engine is unavailable.",
 });
@@ -153,7 +153,7 @@ describe("consent and privacy", () => {
         acquireCapture: (attempt) =>
           attempt === 1
             ? Effect.fail(
-                RecordingEngineFailure.make({
+                new RecordingEngineFailure({
                   reason: "permissionDenied",
                   cause: "denied",
                 })

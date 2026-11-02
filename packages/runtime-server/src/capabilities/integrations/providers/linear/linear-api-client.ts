@@ -24,9 +24,7 @@ export class LinearApiClient extends Context.Service<LinearApiClient>()(
                   error.cause instanceof AuthenticationLinearError,
                 () =>
                   Effect.fail(
-                    ProviderCredentialsRejectedError.make({
-                      provider: "linear",
-                    })
+                    new ProviderCredentialsRejectedError({ provider: "linear" })
                   ),
                 Effect.die
               )

@@ -23,7 +23,7 @@ export const timeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
       },
       Effect.catchTags({
         "time-tracking/TimeEntryNotFoundError": () =>
-          Effect.fail(TimeEntryNotFoundError.make()),
+          Effect.fail(new TimeEntryNotFoundError()),
       })
     )
   ),

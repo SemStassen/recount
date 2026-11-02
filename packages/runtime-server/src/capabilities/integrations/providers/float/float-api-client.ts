@@ -108,7 +108,7 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
                   error.response?.status === 403),
               () =>
                 Effect.fail(
-                  ProviderCredentialsRejectedError.make({ provider: "float" })
+                  new ProviderCredentialsRejectedError({ provider: "float" })
                 ),
               Effect.die
             ),

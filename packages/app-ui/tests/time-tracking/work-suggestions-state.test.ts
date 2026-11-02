@@ -68,7 +68,7 @@ function makeFakeHost() {
         cancelled.push(runId);
       }),
     progress: () =>
-      Effect.fail(WorkSuggestionError.make({ reason: "unavailable" })),
+      Effect.fail(new WorkSuggestionError({ reason: "unavailable" })),
     listForDay: () => Effect.sync(() => stored),
     recordDecision: () => Effect.sync(() => stored),
     onDayChanged: () => () => {},
@@ -137,7 +137,7 @@ describe("Work Suggestion generation", () => {
         ...host.host,
         generate: () =>
           Effect.fail(
-            WorkSuggestionError.make({ reason: "historyUnavailable" })
+            new WorkSuggestionError({ reason: "historyUnavailable" })
           ),
       },
       request

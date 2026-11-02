@@ -133,7 +133,7 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
     const snapshot = yield* dependencies.readEvidence(request);
 
     if (!validSnapshot(request, snapshot)) {
-      return yield* WorkSuggestionError.make({ reason: "invalidResult" });
+      return yield* new WorkSuggestionError({ reason: "invalidResult" });
     }
 
     const { candidates } = prepareCandidates(snapshot);
@@ -159,8 +159,8 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
             Schema.decodeUnknownEffect(
               offeredClassification(candidate, request)
             )(reply).pipe(
-              Effect.mapError(() =>
-                WorkSuggestionError.make({ reason: "invalidResult" })
+              Effect.mapError(
+                () => new WorkSuggestionError({ reason: "invalidResult" })
               )
             )
           )

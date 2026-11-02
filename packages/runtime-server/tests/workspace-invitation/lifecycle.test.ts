@@ -324,7 +324,7 @@ describe("workspace invitation lifecycle", () => {
         expect(
           yield* acceptInvitation(replacement.id).pipe(Effect.flip)
         ).toMatchObject(
-          WorkspaceInvitationNotPendingError.make({
+          new WorkspaceInvitationNotPendingError({
             invitationId: replacement.id,
             status: "accepted",
           })
@@ -476,7 +476,7 @@ describe("workspace invitation lifecycle", () => {
         );
         yield* revoke(invitation.id).pipe(asMember(seeded.inviter));
         expect(yield* acceptanceRequest.pipe(Effect.flip)).toMatchObject(
-          WorkspaceInvitationNotPendingError.make({
+          new WorkspaceInvitationNotPendingError({
             invitationId: invitation.id,
             status: "revoked",
           })
@@ -511,7 +511,7 @@ describe("workspace invitation lifecycle", () => {
           revocationRequest,
         ]) {
           expect(yield* request.pipe(Effect.flip)).toMatchObject(
-            WorkspaceInvitationNotFoundError.make({ invitationId: id })
+            new WorkspaceInvitationNotFoundError({ invitationId: id })
           );
         }
       }).pipe(

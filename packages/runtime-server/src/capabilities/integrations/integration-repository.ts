@@ -170,8 +170,8 @@ export class IntegrationRepository extends Context.Service<
             ).pipe(
               Effect.orDie,
               Effect.flatMap(
-                Effect.fromOption(() =>
-                  IntegrationNotFoundError.make({ integrationId })
+                Effect.fromOption(
+                  () => new IntegrationNotFoundError({ integrationId })
                 )
               )
             );
@@ -195,8 +195,8 @@ export class IntegrationRepository extends Context.Service<
             return yield* findIntegrationById(integrationId).pipe(
               Effect.orDie,
               Effect.flatMap(
-                Effect.fromOption(() =>
-                  IntegrationNotFoundError.make({ integrationId })
+                Effect.fromOption(
+                  () => new IntegrationNotFoundError({ integrationId })
                 )
               )
             );
