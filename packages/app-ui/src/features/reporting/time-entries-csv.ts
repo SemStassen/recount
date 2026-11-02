@@ -23,11 +23,10 @@ export function formatTimeEntriesCsv(
       (entry: CompletedTimeEntry) => entry.startedAt
     )
   ).map((entry) => {
-    const { project, client, activity, isBillable, hourlyRate } =
+    const { project, client, activity, isBillable, billableRate } =
       catalog.classify(entry);
 
     const duration = DateTime.distance(entry.startedAt, entry.stoppedAt);
-    const billableRate = isBillable ? hourlyRate : null;
 
     return [
       localDateTime(entry.startedAt),

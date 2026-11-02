@@ -53,64 +53,43 @@ describe("hourly rates", () => {
         clientId: client.id,
       });
 
-      const dispatch = dispatchAs(owner);
+      const setHourlyRate = (target: HourlyRateTarget, value: string | null) =>
+        dispatchAs(owner)(
+          SetHourlyRateCommand.make({
+            input: { target, amount: value === null ? null : amount(value) },
+          })
+        );
 
-      yield* dispatch(
-        SetHourlyRateCommand.make({
-          input: {
-            target: workspaceTarget,
-            amount: amount("95.10"),
-          },
-        })
-      );
-      yield* dispatch(
-        SetHourlyRateCommand.make({
-          input: {
-            target: clientTarget,
-            amount: amount("80"),
-          },
-        })
-      );
-      yield* dispatch(
-        SetHourlyRateCommand.make({
-          input: {
-            target: projectTarget,
-            amount: amount("100"),
-          },
-        })
-      );
-      yield* dispatch(
-        SetHourlyRateCommand.make({
-          input: {
-            target: projectTarget,
-            amount: amount("0.01"),
-          },
-        })
-      );
-      yield* dispatch(
-        SetHourlyRateCommand.make({
-          input: {
-            target: clientTarget,
-            amount: null,
-          },
-        })
-      );
+      const getHourlyRates = Effect.gen(function* () {
+        const billingQueries = yield* BillingQueries;
 
-      const billing = yield* BillingQueries.pipe(
-        Effect.flatMap((billingQueries) => billingQueries.get),
-        asMember(owner)
-      );
+        return (yield* billingQueries.get).hourlyRates;
+      }).pipe(asMember(owner));
+
+      yield* setHourlyRate(workspaceTarget, "95.10");
+      yield* setHourlyRate(workspaceTarget, "90.00");
+      yield* setHourlyRate(clientTarget, "80");
+      yield* setHourlyRate(projectTarget, "100");
+      yield* setHourlyRate(projectTarget, "0.01");
+      yield* setHourlyRate(clientTarget, null);
 
       // PostgreSQL returns every amount with two decimals.
-      expect(billing.hourlyRates).toHaveLength(2);
-      expect(billing.hourlyRates).toContainEqual({
+      const replaced = yield* getHourlyRates;
+
+      yield* setHourlyRate(workspaceTarget, null);
+
+      expect(replaced).toHaveLength(2);
+      expect(replaced).toContainEqual({
         target: workspaceTarget,
-        amount: amount("95.10"),
+        amount: amount("90.00"),
       });
-      expect(billing.hourlyRates).toContainEqual({
+      expect(replaced).toContainEqual({
         target: projectTarget,
         amount: amount("0.01"),
       });
+      expect(yield* getHourlyRates).toStrictEqual([
+        { target: projectTarget, amount: amount("0.01") },
+      ]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 

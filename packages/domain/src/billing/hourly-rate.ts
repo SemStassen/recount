@@ -74,8 +74,6 @@ export function effectiveHourlyRate(
   );
 }
 
-const millisPerHour = BigDecimal.fromBigInt(3_600_000n);
-
 export function billableAmount(
   duration: Duration.Duration,
   amount: HourlyRateAmount
@@ -85,6 +83,6 @@ export function billableAmount(
       amount,
       BigDecimal.fromNumberUnsafe(Duration.toMillis(duration))
     ),
-    millisPerHour
+    BigDecimal.fromBigInt(3_600_000n)
   );
 }

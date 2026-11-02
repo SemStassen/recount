@@ -77,7 +77,6 @@ export class CommandOutbox extends Context.Service<
           { headers: workspaceHeaders(workspaceId) }
         );
 
-        // The other Commands of a push apply even when one is rejected.
         if (!outcomes.every(CommandOutcome.guards.Rejected)) {
           yield* reactivity.invalidate(allWorkspaceReactivityKeys(workspaceId));
         }

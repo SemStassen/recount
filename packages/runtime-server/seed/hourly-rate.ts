@@ -1,9 +1,12 @@
 import { Database, hourlyRatesTable } from "@recount/db";
-import { HourlyRate, HourlyRateAmount } from "@recount/domain/billing";
+import {
+  HourlyRate,
+  HourlyRateAmountFromString,
+} from "@recount/domain/billing";
 import type { HourlyRateTarget } from "@recount/domain/billing";
 import { HourlyRateRow } from "@recount/domain/billing/ports";
 import type { Workspace } from "@recount/domain/workspace";
-import { BigDecimal, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 export const seedHourlyRate = Effect.fnUntraced(function* ({
   workspace,
@@ -18,9 +21,7 @@ export const seedHourlyRate = Effect.fnUntraced(function* ({
 
   const hourlyRate = HourlyRate.make({
     target,
-    amount: yield* Schema.decodeEffect(HourlyRateAmount)(
-      BigDecimal.fromStringUnsafe(amount)
-    ),
+    amount: yield* Schema.decodeEffect(HourlyRateAmountFromString)(amount),
   });
 
   const row = yield* Schema.encodeEffect(HourlyRateRow)(hourlyRate);

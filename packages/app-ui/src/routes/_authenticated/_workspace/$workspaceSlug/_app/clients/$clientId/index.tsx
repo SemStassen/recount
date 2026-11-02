@@ -223,7 +223,7 @@ function RouteComponent() {
               <HourlyRateField
                 label={{ children: "Rate" }}
                 description={{
-                  children: "Leave empty to use the workspace rate.",
+                  children: "Leave empty to use the default rate.",
                 }}
                 currency={billing.settings.currency}
                 placeholder={Schema.encodeSync(HourlyRateInput)(

@@ -2,17 +2,13 @@ import { Database, hourlyRatesTable } from "@recount/db";
 import {
   HourlyRateRepository,
   HourlyRateRow,
+  HourlyRateTargetColumns,
   hourlyRateTargetColumns,
 } from "@recount/domain/billing/ports";
-import { ClientId, ProjectId, WorkspaceActor } from "@recount/kernel";
+import { WorkspaceActor } from "@recount/kernel";
 import { and, eq, isNull } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
-
-const TargetColumns = Schema.Struct({
-  projectId: Schema.NullOr(ProjectId),
-  clientId: Schema.NullOr(ClientId),
-});
 
 export const hourlyRateRepositoryPgLayer = Layer.effect(
   HourlyRateRepository,
@@ -40,7 +36,7 @@ export const hourlyRateRepositoryPgLayer = Layer.effect(
     });
 
     const deleteHourlyRate = SqlSchema.void({
-      Request: TargetColumns,
+      Request: HourlyRateTargetColumns,
       execute: ({ projectId, clientId }) =>
         database.drizzle
           .delete(hourlyRatesTable)

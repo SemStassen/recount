@@ -8,18 +8,35 @@ import {
 } from "./hourly-rate.ts";
 
 /** A row stores its target as nullable columns: neither means the Workspace. */
-export const HourlyRateRow = Schema.Struct({
+export const HourlyRateTargetColumns = Schema.Struct({
   projectId: Schema.NullOr(ProjectId),
   clientId: Schema.NullOr(ClientId),
+});
+
+export const HourlyRateRow = Schema.Struct({
+  ...HourlyRateTargetColumns.fields,
   amount: HourlyRateAmountFromString,
 }).pipe(
   Schema.decodeTo(
     Schema.toType(HourlyRate),
     SchemaTransformation.transform({
-      decode: ({ projectId, clientId, amount }) => ({
-        target: hourlyRateTargetFromColumns({ projectId, clientId }),
-        amount,
-      }),
+      decode: ({ projectId, clientId, amount }): HourlyRate => {
+        if (projectId !== null) {
+          return {
+            target: HourlyRateTarget.cases.Project.make({ projectId }),
+            amount,
+          };
+        }
+
+        if (clientId !== null) {
+          return {
+            target: HourlyRateTarget.cases.Client.make({ clientId }),
+            amount,
+          };
+        }
+
+        return { target: HourlyRateTarget.cases.Workspace.make({}), amount };
+      },
       encode: ({ target, amount }) => ({
         ...hourlyRateTargetColumns(target),
         amount,
@@ -28,34 +45,12 @@ export const HourlyRateRow = Schema.Struct({
   )
 );
 
-export function hourlyRateTargetColumns(target: HourlyRateTarget): {
-  readonly projectId: ProjectId | null;
-  readonly clientId: ClientId | null;
-} {
+export function hourlyRateTargetColumns(
+  target: HourlyRateTarget
+): typeof HourlyRateTargetColumns.Type {
   return HourlyRateTarget.match(target, {
     Workspace: () => ({ projectId: null, clientId: null }),
-    Client: ({ clientId }) => ({
-      projectId: null,
-      clientId,
-    }),
+    Client: ({ clientId }) => ({ projectId: null, clientId }),
     Project: ({ projectId }) => ({ projectId, clientId: null }),
   });
-}
-
-function hourlyRateTargetFromColumns({
-  projectId,
-  clientId,
-}: {
-  readonly projectId: ProjectId | null;
-  readonly clientId: ClientId | null;
-}): HourlyRateTarget {
-  if (projectId !== null) {
-    return HourlyRateTarget.cases.Project.make({ projectId });
-  }
-
-  if (clientId !== null) {
-    return HourlyRateTarget.cases.Client.make({ clientId });
-  }
-
-  return HourlyRateTarget.cases.Workspace.make({});
 }

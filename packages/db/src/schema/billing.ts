@@ -52,7 +52,7 @@ export const hourlyRatesTable = pgTable(
       columns: [table.clientId, table.workspaceId],
       foreignColumns: [clientsTable.id, clientsTable.workspaceId],
     }).onDelete("cascade"),
-    unique("hourly_rates_target_key")
+    unique("hourly_rates_workspace_id_project_id_client_id_key")
       .on(table.workspaceId, table.projectId, table.clientId)
       .nullsNotDistinct(),
     check(
