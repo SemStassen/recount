@@ -98,11 +98,6 @@ function RouteComponent() {
 
   const clientRate = ownHourlyRate(billing.hourlyRates, rateTarget);
 
-  const workspaceRate = ownHourlyRate(
-    billing.hourlyRates,
-    HourlyRateTarget.cases.Workspace.make({})
-  );
-
   const pushCommand = usePushCommand();
   const pushCommands = usePushCommands();
 
@@ -234,7 +229,12 @@ function RouteComponent() {
                   children: "Leave empty to use the workspace rate.",
                 }}
                 currency={billing.settings.currency}
-                placeholder={Schema.encodeSync(HourlyRateInput)(workspaceRate)}
+                placeholder={Schema.encodeSync(HourlyRateInput)(
+                  ownHourlyRate(
+                    billing.hourlyRates,
+                    HourlyRateTarget.cases.Workspace.make({})
+                  )
+                )}
               />
             )}
           />

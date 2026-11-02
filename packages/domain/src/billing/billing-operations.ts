@@ -37,25 +37,21 @@ export class BillingOperations extends Context.Service<
       const hourlyRateRepository = yield* HourlyRateRepository;
       const billingSettingsRepository = yield* BillingSettingsRepository;
       const projectLookupRepository = yield* ProjectLookupRepository;
-
       const clientLookupRepository = yield* ClientLookupRepository;
 
       const transaction = yield* Transaction;
-
-      const ensureTargetExists = (target: HourlyRateTarget) =>
-        HourlyRateTarget.match(target, {
-          Workspace: () => Effect.void,
-          Client: ({ clientId }) =>
-            Effect.asVoid(clientLookupRepository.getById(clientId)),
-          Project: ({ projectId }) =>
-            Effect.asVoid(projectLookupRepository.getById(projectId)),
-        });
 
       return BillingOperations.of({
         setHourlyRate: Effect.fn("BillingOperations.setHourlyRate")(function* ({
           input: { target, amount },
         }) {
-          yield* ensureTargetExists(target);
+          yield* HourlyRateTarget.match(target, {
+            Workspace: () => Effect.void,
+            Client: ({ clientId }) =>
+              Effect.asVoid(clientLookupRepository.getById(clientId)),
+            Project: ({ projectId }) =>
+              Effect.asVoid(projectLookupRepository.getById(projectId)),
+          });
 
           if (amount === null) {
             yield* hourlyRateRepository.delete(target);
