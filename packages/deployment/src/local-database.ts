@@ -1,7 +1,7 @@
+import * as Docker from "@alchemy.run/docker";
 import { localDatabase } from "@recount/db/local-database";
 import * as Alchemy from "alchemy";
 import * as Command from "alchemy/Command";
-import * as Docker from "alchemy/Docker";
 import * as Output from "alchemy/Output";
 import { Effect, Schedule } from "effect";
 

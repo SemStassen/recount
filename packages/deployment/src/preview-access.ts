@@ -1,4 +1,4 @@
-import * as Cloudflare from "alchemy/Cloudflare";
+import * as Cloudflare from "@alchemy.run/cloudflare";
 
 /** People who may open preview web apps; previews seed each as a Workspace owner. */
 export const previewViewers = [

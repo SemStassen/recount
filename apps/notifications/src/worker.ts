@@ -1,10 +1,10 @@
+import * as Cloudflare from "@alchemy.run/cloudflare";
 import {
   notificationEmail,
   notificationSenderAddress,
 } from "@recount/deployment/email";
 import { Mailer } from "@recount/notifications-shared";
 import * as Alchemy from "alchemy";
-import * as Cloudflare from "alchemy/Cloudflare";
 import { Config, Effect, Layer } from "effect";
 
 import { WebWorker } from "../../web/deployment.ts";

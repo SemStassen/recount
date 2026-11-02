@@ -1,8 +1,8 @@
+import type * as Cloudflare from "@alchemy.run/cloudflare";
 import { webDomainForStage } from "@recount/deployment/domains";
 import { previewAccess } from "@recount/deployment/preview-access";
 import { isPreviewStage, productionStage } from "@recount/deployment/stage";
 import * as Alchemy from "alchemy";
-import type * as Cloudflare from "alchemy/Cloudflare";
 import { Config, Effect } from "effect";
 
 import { ApiWorker } from "../api/deployment.ts";
