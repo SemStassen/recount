@@ -1,5 +1,5 @@
 import { Transaction } from "@recount/kernel";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 
 import { ClientLookupRepository } from "#client";
 import type { ClientNotFoundError } from "#client";
@@ -65,9 +65,13 @@ export class BillingOperations extends Context.Service<
         }, transaction.run),
         updateSettings: Effect.fn("BillingOperations.updateSettings")(
           function* ({ input: { patch } }) {
-            const billingSettings = yield* billingSettingsRepository.get;
+            // A Workspace that never changed its Billing Settings has no stored row yet.
+            const billingSettings = Option.getOrElse(
+              yield* billingSettingsRepository.find,
+              () => BillingSettings.make({})
+            );
 
-            return yield* billingSettingsRepository.update(
+            return yield* billingSettingsRepository.upsert(
               BillingSettings.make({ ...billingSettings, ...patch })
             );
           },
