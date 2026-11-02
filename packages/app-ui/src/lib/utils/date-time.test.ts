@@ -1,8 +1,9 @@
-import { DateTime, Duration } from "effect";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "@effect/vitest";
+import { DateTime, Duration, Schema } from "effect";
 
 import {
   addCalendarDays,
+  getOffsetTransitions,
   instantsEvery,
   isSameDayInZone,
   startOfDayInZone,
@@ -159,6 +160,99 @@ describe("calendar dates", () => {
         millisecond: 999,
       });
       expect(end.zone).toBe(calendarDay.zone);
+    }
+  );
+});
+
+const InstantMillis = Schema.Int.check(
+  Schema.isBetween({
+    minimum: Date.UTC(2000, 0, 1),
+    maximum: Date.UTC(2040, 0, 1),
+  })
+);
+
+// Each zone has a different offset quirk: whole-hour DST, midnight skips,
+// a half-hour DST shift, a 45-minute offset and no DST.
+const TimeZoneName = Schema.Literals([
+  "Europe/Amsterdam",
+  "America/Santiago",
+  "Africa/Cairo",
+  "Australia/Lord_Howe",
+  "Pacific/Chatham",
+  "Asia/Kolkata",
+]);
+
+describe("calendar date properties", () => {
+  it.prop(
+    "bounds a year of local dates without gaps or overlaps",
+    { millis: InstantMillis, timeZone: TimeZoneName },
+    ({ millis, timeZone }) => {
+      const zone = DateTime.zoneMakeNamedUnsafe(timeZone);
+      let day = startOfDayInZone(DateTime.makeUnsafe(millis), zone);
+
+      expect(day.epochMilliseconds).toBeLessThanOrEqual(millis);
+      expect(zonedDayBounds(day).end.epochMilliseconds).toBeGreaterThanOrEqual(
+        millis
+      );
+
+      // A year from any start day crosses every offset change of that year.
+      for (let index = 0; index < 366; index += 1) {
+        const nextDay = addCalendarDays(day, 1);
+        const parts = DateTime.toParts(day);
+
+        const expectedDate = new Date(
+          Date.UTC(parts.year, parts.month - 1, parts.day + 1)
+        );
+
+        expect(DateTime.toParts(nextDay)).toMatchObject({
+          year: expectedDate.getUTCFullYear(),
+          month: expectedDate.getUTCMonth() + 1,
+          day: expectedDate.getUTCDate(),
+        });
+        expect(zonedDayBounds(day).end.epochMilliseconds + 1).toBe(
+          nextDay.epochMilliseconds
+        );
+        expect(addCalendarDays(nextDay, -1).epochMilliseconds).toBe(
+          day.epochMilliseconds
+        );
+
+        day = nextDay;
+      }
+    },
+    { arbitrary: { runs: 20 } }
+  );
+
+  it.prop(
+    "finds every offset change at its exact millisecond",
+    {
+      millis: InstantMillis,
+      timeZone: TimeZoneName,
+      days: Schema.Int.check(Schema.isBetween({ minimum: 1, maximum: 200 })),
+    },
+    ({ millis, timeZone, days }) => {
+      const zone = DateTime.zoneMakeNamedUnsafe(timeZone);
+      const start = DateTime.setZone(DateTime.makeUnsafe(millis), zone);
+      const end = DateTime.addDuration(start, Duration.days(days));
+
+      const offsetAt = (instantMillis: number) =>
+        DateTime.zonedOffset(
+          DateTime.setZone(DateTime.makeUnsafe(instantMillis), zone)
+        );
+
+      const transitions = getOffsetTransitions(start, end);
+
+      expect(
+        transitions.at(-1)?.offsetAfterMillis ?? DateTime.zonedOffset(start)
+      ).toBe(offsetAt(end.epochMilliseconds));
+
+      for (const transition of transitions) {
+        const atMillis = transition.atUtc.epochMilliseconds;
+
+        expect(atMillis).toBeGreaterThan(millis);
+        expect(atMillis).toBeLessThanOrEqual(end.epochMilliseconds);
+        expect(offsetAt(atMillis - 1)).toBe(transition.offsetBeforeMillis);
+        expect(offsetAt(atMillis)).toBe(transition.offsetAfterMillis);
+      }
     }
   );
 });
