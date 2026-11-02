@@ -1,4 +1,10 @@
 import {
+  effectiveHourlyRate,
+  HourlyRateTarget,
+  ownHourlyRate,
+  SetHourlyRateCommand,
+} from "@recount/domain/billing";
+import {
   Client,
   ArchiveClientCommand,
   UnarchiveClientCommand,
@@ -13,9 +19,10 @@ import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { Effect, Option, Schema } from "effect";
+import { Array, Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
+import { getBillingQuery } from "#atoms/billing.ts";
 import { getClientQuery } from "#atoms/clients.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
@@ -27,15 +34,18 @@ import {
   AppPageHeaderStart,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
+import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
 import { deleteClientDialogHandle } from "#features/client/delete-client-dialog.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
+import { currencySymbol } from "#lib/utils/money-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommand } from "#sync/use-push-command.ts";
+import { usePushCommands } from "#sync/use-push-commands.ts";
 
 const UpdateClientForm = Schema.Struct({
   name: Client.fields.name,
+  hourlyRate: HourlyRateInput,
 });
 
 export const Route = createFileRoute(
@@ -81,12 +91,20 @@ function RouteComponent() {
     getClientQuery(workspaceId, { id: clientId })
   );
 
-  const pushCommand = usePushCommand();
+  const billing = useWorkspaceAtomSuspense(getBillingQuery);
+
+  const rateTarget = HourlyRateTarget.cases.Client.make({
+    clientId: client.id,
+  });
+
+  const clientRate = ownHourlyRate(billing.hourlyRates, rateTarget);
+
+  const pushCommands = usePushCommands();
 
   const handleArchiveClient = async () => {
-    const exit = await pushCommand(
-      ArchiveClientCommand.make({ input: { id: client.id } })
-    );
+    const exit = await pushCommands([
+      ArchiveClientCommand.make({ input: { id: client.id } }),
+    ]);
 
     exitToast(exit, {
       success: "Client archived",
@@ -96,9 +114,9 @@ function RouteComponent() {
   };
 
   const handleUnarchiveClient = async () => {
-    const exit = await pushCommand(
-      UnarchiveClientCommand.make({ input: { id: client.id } })
-    );
+    const exit = await pushCommands([
+      UnarchiveClientCommand.make({ input: { id: client.id } }),
+    ]);
 
     exitToast(exit, {
       success: "Client unarchived",
@@ -109,6 +127,7 @@ function RouteComponent() {
 
   const defaultValues: typeof UpdateClientForm.Encoded = {
     name: client.name,
+    hourlyRate: Schema.encodeSync(HourlyRateInput)(clientRate),
   };
 
   const form = useAppForm({
@@ -119,20 +138,33 @@ function RouteComponent() {
       onDynamic: Schema.toStandardSchemaV1(UpdateClientForm),
     },
     onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
+      const decoded = await appRuntime.runPromise(
         Schema.decodeEffect(UpdateClientForm)(value)
       );
 
-      const patch = changedValues(client, input);
-
-      const exit = await pushCommand(
-        UpdateClientCommand.make({
-          input: {
-            id: client.id,
-            patch,
-          },
-        })
+      const { hourlyRate, ...patch } = changedValues(
+        { ...client, hourlyRate: clientRate },
+        decoded
       );
+
+      const commands = [
+        ...(Object.keys(patch).length === 0
+          ? []
+          : [UpdateClientCommand.make({ input: { id: client.id, patch } })]),
+        ...(hourlyRate === undefined
+          ? []
+          : [
+              SetHourlyRateCommand.make({
+                input: { target: rateTarget, amount: hourlyRate },
+              }),
+            ]),
+      ];
+
+      if (!Array.isArrayNonEmpty(commands)) {
+        return;
+      }
+
+      const exit = await pushCommands(commands);
 
       exitToast(exit, {
         success: "Client updated",
@@ -196,6 +228,27 @@ function RouteComponent() {
               <field.Input
                 label={{ children: "Name", xstyle: a11yStyles.visuallyHidden }}
                 input={{ type: "text", size: "xl", variant: "ghost" }}
+              />
+            )}
+          />
+          <form.AppField
+            name="hourlyRate"
+            children={(field) => (
+              <field.InputGroup
+                label={{ children: "Rate" }}
+                description={{
+                  children: "Leave empty to use the default rate.",
+                }}
+                prefix={currencySymbol(billing.settings.currency)}
+                suffix="per hour"
+                input={{
+                  placeholder: Schema.encodeSync(HourlyRateInput)(
+                    effectiveHourlyRate(billing.hourlyRates, {
+                      projectId: null,
+                      clientId: null,
+                    })
+                  ),
+                }}
               />
             )}
           />

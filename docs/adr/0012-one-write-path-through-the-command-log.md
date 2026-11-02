@@ -23,9 +23,13 @@ A rejection rolls back its Command, not later Commands in a push batch. Session 
 
 The [dispatcher](../../packages/runtime-server/src/sync/command-dispatcher.ts) owns locking and log insertion. The [sync contract](../../packages/protocol/src/rpc/v1/sync.ts) owns exact `Applied`, `Duplicate` and `Rejected` shapes. [Architecture](../architecture.md#write-path) describes the current execution path.
 
+## Saves across owners
+
+An edit page saves with one push that holds one Command for each owner whose fields changed. A save that changes nothing pushes nothing. The Project page pushes `UpdateProject` and, when the rate changed, `SetHourlyRate`. Each Command applies on its own, so a save across owners is not atomic. This is correct while no rule spans the owners: a Project and its rate are valid in every combination, so a partial save leaves consistent data, and the UI reports the rejected Command.
+
 ## Delivery
 
-Send Commands serially. Retry an unknown outcome with the same Command ID before sending the next Command. Transport failures, server defects and timeouts do not prove that the server rejected a write. A known rejection drops only that Command.
+Send one push at a time, in order. Retry an unknown outcome with the same Commands before sending the next push. Transport failures, server defects and timeouts do not prove that the server rejected a write. A known rejection drops only that Command, and the other Commands of the push still apply.
 
 The current [outbox](../../packages/app-ui/src/sync/command-outbox.ts) owns timeout and retry limits. It holds Commands in memory, so bounded retries cannot guarantee recovery after failure or restart. After retries are exhausted, another user submission creates a new Command.
 
@@ -39,6 +43,6 @@ Before the first desktop release, add compatibility tests against JSON Schemas f
 
 ## Deferred work
 
-No composition exists yet. The proposed design uses one Command and a pure planner returning owner Commands, without nested compositions. Execute that plan atomically and log the composition, not its expansion. Implement this with the first composition, not in advance.
+A composition is for an intent with a rule that spans owners. A form save has no such rule, so it is not a composition. No composition exists yet. The proposed design uses one Command and a pure planner returning owner Commands, without nested compositions. Execute that plan atomically and log the composition, not its expansion. Implement this with the first composition, not in advance.
 
 Future clients hold local rows rather than replaying the log. Row changes carrying a Command ID can confirm optimistic results. The server's `seq` orders the log, not client reads. The row feed, `v1/sync/pull`, persistent outbox, optimistic apply and log retention remain outside this decision.

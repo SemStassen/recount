@@ -61,6 +61,12 @@ export function SettingsSidebar() {
           </SidebarLink>
           <SidebarLink
             from="/$workspaceSlug"
+            to="/$workspaceSlug/settings/billing"
+          >
+            Billing
+          </SidebarLink>
+          <SidebarLink
+            from="/$workspaceSlug"
             to="/$workspaceSlug/settings/integrations"
           >
             Integrations

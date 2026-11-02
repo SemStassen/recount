@@ -1,4 +1,5 @@
 import { ActivityRpcs } from "./activity.ts";
+import { BillingRpcs } from "./billing.ts";
 import { ClientRpcs } from "./client.ts";
 import { IntegrationRpcs } from "./integration.ts";
 import { RpcErrorBoundaryMiddleware } from "./middleware.ts";
@@ -14,6 +15,8 @@ import { WorkspaceMemberRpcs } from "./workspace-member.ts";
 import { WorkspaceRpcs } from "./workspace.ts";
 
 export { ActivityRpcs } from "./activity.ts";
+
+export { BillingRpcs } from "./billing.ts";
 
 export {
   DesktopVersion,
@@ -54,6 +57,7 @@ export { WorkspaceInvitationRecipientRpcs } from "./workspace-invitation-recipie
 
 export class AppRpcs extends ClientRpcs.merge(
   ActivityRpcs,
+  BillingRpcs,
   ProjectRpcs,
   IntegrationRpcs,
   SupportRpcs,

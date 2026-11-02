@@ -1,4 +1,10 @@
 import { Activity } from "@recount/domain/activity";
+import {
+  CurrencyCode,
+  HourlyRate,
+  HourlyRateAmount,
+  HourlyRateTarget,
+} from "@recount/domain/billing";
 import { Client } from "@recount/domain/client";
 import { Project } from "@recount/domain/project";
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
@@ -11,7 +17,7 @@ import {
   TimeEntryId,
   WorkspaceMemberId,
 } from "@recount/kernel";
-import { DateTime } from "effect";
+import { BigDecimal, DateTime, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeReportCatalog } from "./report-catalog.ts";
@@ -39,11 +45,25 @@ const activity = Activity.make({
   name: Activity.fields.name.make("Design"),
 });
 
-const catalog = makeReportCatalog({
-  projects: [project],
-  clients: [client],
-  activities: [activity],
-});
+const catalogIn = (currency: string, rate: string) =>
+  makeReportCatalog({
+    billing: {
+      settings: { currency: CurrencyCode.make(currency) },
+      hourlyRates: [
+        HourlyRate.make({
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: project.id,
+          }),
+          amount: Schema.decodeSync(HourlyRateAmount)(
+            BigDecimal.fromStringUnsafe(rate)
+          ),
+        }),
+      ],
+    },
+    projects: [project],
+    clients: [client],
+    activities: [activity],
+  });
 
 const entry = (
   startedAt: string,
@@ -59,7 +79,7 @@ const entry = (
   });
 
 describe("time entries CSV", () => {
-  it("writes local times, decimal hours, and escaped, formula-safe names in start order", () => {
+  it("writes local times, decimal hours, amounts, and escaped, formula-safe names in start order", () => {
     const csv = formatTimeEntriesCsv(
       [
         entry("2026-10-13T08:00:00Z", "2026-10-13T08:20:00Z", {
@@ -71,14 +91,29 @@ describe("time entries CSV", () => {
           activityId: activity.id,
         }),
       ],
-      catalog,
+      catalogIn("EUR", "85.50"),
       DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam")
     );
 
     expect(csv.split("\r\n")).toStrictEqual([
-      "Start,Stop,Hours,Project,Client,Activity,Billable",
-      `2026-10-12 09:00,2026-10-12 10:30,1.50,'=HYPERLINK(1),"Acme, ""West""",Design,Yes`,
-      "2026-10-13 10:00,2026-10-13 10:20,0.33,,,,No",
+      "Start,Stop,Hours,Project,Client,Activity,Billable,Rate (EUR),Amount (EUR)",
+      `2026-10-12 09:00,2026-10-12 10:30,1.50,'=HYPERLINK(1),"Acme, ""West""",Design,Yes,85.5,128.25`,
+      "2026-10-13 10:00,2026-10-13 10:20,0.33,,,,No,,",
     ]);
+  });
+
+  it("writes the exact rate and rounds only the amount to the currency", () => {
+    const csv = formatTimeEntriesCsv(
+      [
+        entry("2026-10-12T07:00:00Z", "2026-10-12T08:00:00Z", {
+          projectId: project.id,
+          activityId: null,
+        }),
+      ],
+      catalogIn("JPY", "100.50"),
+      DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam")
+    );
+
+    expect(csv.split("\r\n")[1]).toMatch(/,100\.5,101$/u);
   });
 });

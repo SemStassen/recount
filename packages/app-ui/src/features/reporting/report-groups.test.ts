@@ -1,19 +1,41 @@
 import { Activity } from "@recount/domain/activity";
+import {
+  CurrencyCode,
+  HourlyRate,
+  HourlyRateAmount,
+  HourlyRateTarget,
+} from "@recount/domain/billing";
 import { Client } from "@recount/domain/client";
 import { Project } from "@recount/domain/project";
+import { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import {
   ActivityId,
   ClientId,
   generateUuid,
   HexColor,
   ProjectId,
+  TimeEntryId,
+  WorkspaceMemberId,
 } from "@recount/kernel";
-import { Duration } from "effect";
+import { BigDecimal, DateTime, Duration, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeReportCatalog } from "./report-catalog.ts";
-import { groupTotals } from "./report-groups.ts";
+import { groupTimeEntries } from "./report-groups.ts";
 import type { ReportGroup } from "./report-groups.ts";
+
+const rate = (target: HourlyRateTarget, amount: string) =>
+  HourlyRate.make({
+    target,
+    amount: Schema.decodeSync(HourlyRateAmount)(
+      BigDecimal.fromStringUnsafe(amount)
+    ),
+  });
+
+const billing = {
+  settings: { currency: CurrencyCode.make("EUR") },
+  hourlyRates: [rate(HourlyRateTarget.cases.Workspace.make({}), "100")],
+};
 
 const client = Client.make({
   id: ClientId.make(generateUuid()),
@@ -43,30 +65,32 @@ const development = Activity.make({
 });
 
 const catalog = makeReportCatalog({
+  billing,
   projects: [billableProject],
   clients: [client],
   activities: [design, development],
 });
 
-const totals = [
-  {
-    projectId: billableProject.id,
-    activityId: design.id,
-    duration: Duration.minutes(60),
-    timeEntryCount: 2,
-  },
-  {
-    projectId: billableProject.id,
-    activityId: development.id,
-    duration: Duration.minutes(120),
-    timeEntryCount: 1,
-  },
-  {
-    projectId: null,
-    activityId: null,
-    duration: Duration.minutes(60),
-    timeEntryCount: 1,
-  },
+const entry = (
+  minutes: number,
+  assignment: Pick<CompletedTimeEntry, "projectId" | "activityId">
+) => {
+  const startedAt = DateTime.makeUnsafe("2026-10-12T09:00:00Z");
+
+  return CompletedTimeEntry.make({
+    id: TimeEntryId.make(generateUuid()),
+    workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
+    startedAt,
+    stoppedAt: DateTime.add(startedAt, { minutes }),
+    ...assignment,
+  });
+};
+
+const timeEntries = [
+  entry(30, { projectId: billableProject.id, activityId: design.id }),
+  entry(30, { projectId: billableProject.id, activityId: design.id }),
+  entry(120, { projectId: billableProject.id, activityId: development.id }),
+  entry(60, { projectId: null, activityId: null }),
 ];
 
 const outline = (groups: ReadonlyArray<ReportGroup>): Array<unknown> =>
@@ -78,9 +102,27 @@ const outline = (groups: ReadonlyArray<ReportGroup>): Array<unknown> =>
     subGroups: outline(group.subGroups),
   }));
 
+const ratedProject = (
+  name: string,
+  {
+    clientId = null,
+    isBillable = true,
+  }: Partial<Pick<Project, "clientId" | "isBillable">> = {}
+) => ({
+  ...Project.make({
+    id: ProjectId.make(generateUuid()),
+    clientId,
+    name: Project.fields.name.make(name),
+    isBillable,
+    color: HexColor.make("#ff8800"),
+    summary: "",
+  }),
+  externalProject: null,
+});
+
 describe("report groups", () => {
   it("nests Projects and Activities under Clients, largest first, with shares on top-level rows only", () => {
-    const report = groupTotals(totals, "client", catalog);
+    const report = groupTimeEntries(timeEntries, "client", catalog);
 
     expect(Duration.toMinutes(report.duration)).toBe(240);
     expect(Duration.toMinutes(report.billableDuration)).toBe(180);
@@ -129,7 +171,7 @@ describe("report groups", () => {
   it.each(["project", "activity"] as const)(
     "starts from the %s and gives every row a distinct id",
     (grouping) => {
-      const { groups } = groupTotals(totals, grouping, catalog);
+      const { groups } = groupTimeEntries(timeEntries, grouping, catalog);
 
       const ids = groups.flatMap((group) => [
         group.id,
@@ -142,4 +184,61 @@ describe("report groups", () => {
       );
     }
   );
+
+  it("prices a Project at its Client's rate and time that is not billable at zero", () => {
+    const clientRateProject = ratedProject("Client rate", {
+      clientId: client.id,
+    });
+
+    const notBillableProject = ratedProject("Not billable", {
+      isBillable: false,
+    });
+
+    const projects = [clientRateProject, notBillableProject];
+
+    const report = groupTimeEntries(
+      projects.map((rated) =>
+        entry(90, { projectId: rated.id, activityId: null })
+      ),
+      "project",
+      makeReportCatalog({
+        billing: {
+          ...billing,
+          hourlyRates: [
+            ...billing.hourlyRates,
+            rate(
+              HourlyRateTarget.cases.Client.make({ clientId: client.id }),
+              "80"
+            ),
+          ],
+        },
+        projects,
+        clients: [client],
+        activities: [],
+      })
+    );
+
+    expect(
+      report.groups.map((group) => [
+        group.name,
+        BigDecimal.format(group.billableAmount),
+      ])
+    ).toStrictEqual([
+      ["Client rate", "120"],
+      ["Not billable", "0"],
+    ]);
+  });
+
+  it("adds up each entry's amount rounded to the currency, like the CSV", () => {
+    const report = groupTimeEntries(
+      [7, 7, 7].map((minutes) =>
+        entry(minutes, { projectId: billableProject.id, activityId: null })
+      ),
+      "project",
+      catalog
+    );
+
+    // 7 minutes at 100 per hour is 11.666…, which rounds to 11.67 per entry.
+    expect(BigDecimal.format(report.billableAmount)).toBe("35.01");
+  });
 });

@@ -13,7 +13,7 @@ Test the public surface. Do not export a value only for a test. If logic needs i
 
 The name of test-support directories and subpaths is `tests`. Helpers are ordinary `.ts` files. Do not export helpers from a `*.test.ts` file.
 
-- Tests import from `@effect/vitest`, which adds `it.effect`. Frontend packages (`app-ui`, `ui`) use plain Vitest from `vite-plus/test`.
+- Tests import from `@effect/vitest`, which adds `it.effect` and `it.prop`. Frontend packages (`app-ui`, `ui`) use plain Vitest from `vite-plus/test`, because `vi.mock` hoists only from that import. A frontend property test imports from `@effect/vitest`.
 - Run backend Effects through `it.effect` or `it.layer`, not `Effect.runPromise`. (lint: `recount/no-manual-effect-runtime-in-tests`)
 - Each file has a top-level `describe`.
 - Table cases use `it.each` or `it.effect.each`. Do not name tuple elements that only the title uses (`([, reason]) =>`).
@@ -127,3 +127,4 @@ it.effect("capture starts only when the user enables it", () =>
 - In Effect 4, `it.effect` scopes each test. **`layer(...)` and `it.layer(...)` share acquired services across their block**, although each inner test has its own scope. Do not move stateful tests to those blocks without an explicit reset or isolation strategy.
 - Pair acquisition with cleanup before assertions. Close runtimes, fibers, servers or child processes before you remove their files. Do not use arbitrary sleeps as readiness signals.
 - Pure schemas, entity functions, synchronous atoms and value utilities need no test Layers. Test a domain rule next to its file (for example [`completed-time-entry.test.ts`](../../packages/domain/src/time-tracking/time-entry/completed-time-entry.test.ts)).
+- Use `it.prop` when a rule holds for every input, such as date and interval arithmetic. Generate inputs from Schemas. Before you trust a new property, put a bug in the code and make sure that the property fails (for example [`date-time.test.ts`](../../packages/app-ui/src/lib/utils/date-time.test.ts)).

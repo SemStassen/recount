@@ -61,6 +61,8 @@ The [preview workflow](../../.github/workflows/preview.yml) does these steps:
 - It destroys `pr-<n>` when the pull request closes.
 - It comments `pr-<n>-landing.recount.dev`, `pr-<n>-app.recount.dev` and `pr-<n>-api.recount.dev`. The app and API are same-site, so auth cookies work.
 
+Alchemy cannot roll back a deploy. If one resource fails, the other resources stay deployed and the job fails. The comment waits for all resources, so a failed deploy does not post or edit it. Fix the cause and push again.
+
 Each preview gets a logical database `pr_<n>` on the production node ([declaration](../../packages/deployment/src/preview-database.ts)). The deploy that creates the database [seeds](../../packages/deployment/src/preview-seed.ts) it with a demo Workspace that the preview viewers own. Thus reviewers sign in to weeks of Time Entries. The database role inherits `postgres`, so a preview can access production data. We accept this for now. Cloudflare Access permits only the emails in [preview access](../../packages/deployment/src/preview-access.ts) to open preview web apps. Preview APIs stay public behind the Recount login.
 
 To run a preview locally, use `vp run deploy:preview pr-24` or `vp run destroy:preview pr-24` from the branch of the pull request. Local runs and workflow runs share state.

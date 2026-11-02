@@ -16,7 +16,7 @@ import { findActiveTimerQuery } from "#atoms/time-tracking.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { track } from "#runtime/runtime.ts";
-import { usePushCommand } from "#sync/use-push-command.ts";
+import { usePushCommands } from "#sync/use-push-commands.ts";
 
 const formatDuration = (seconds: number) => {
   const parts = Duration.parts(Duration.seconds(seconds));
@@ -57,15 +57,15 @@ export function TimerControls() {
     AsyncResult.value
   );
 
-  const pushCommand = usePushCommand();
+  const pushCommands = usePushCommands();
 
   const handleClick = async (activeTimer: Timer | null) => {
     if (activeTimer) {
-      const exit = await pushCommand(
+      const exit = await pushCommands([
         StopTimerCommand.make({
           input: { id: activeTimer.id },
-        })
-      );
+        }),
+      ]);
 
       exitToast(exit, {
         failure: "Couldn't stop timer",
@@ -81,7 +81,7 @@ export function TimerControls() {
       return;
     }
 
-    const exit = await pushCommand(StartTimerCommand.make({ input: {} }));
+    const exit = await pushCommands([StartTimerCommand.make({ input: {} })]);
 
     exitToast(exit, {
       failure: "Couldn't start timer",

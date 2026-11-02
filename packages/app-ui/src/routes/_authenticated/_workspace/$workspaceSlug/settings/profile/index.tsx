@@ -17,7 +17,7 @@ import { useSignOut } from "#hooks/use-sign-out.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommand } from "#sync/use-push-command.ts";
+import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {
@@ -87,7 +87,7 @@ interface UpdateWorkspaceMemberFormProps {
 function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
   const exitToast = useExitToast();
 
-  const pushCommand = usePushCommand();
+  const pushCommands = usePushCommands();
 
   const defaultValues: typeof UpdateWorkspaceMemberSchema.Encoded = {
     username: member.username,
@@ -105,13 +105,15 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
         Schema.decodeEffect(UpdateWorkspaceMemberSchema)(value)
       );
 
-      const exit = await pushCommand(
-        UpdateSelfWorkspaceMemberCommand.make({
-          input: {
-            patch: changedValues(member, input),
-          },
-        })
-      );
+      const patch = changedValues(member, input);
+
+      if (Object.keys(patch).length === 0) {
+        return;
+      }
+
+      const exit = await pushCommands([
+        UpdateSelfWorkspaceMemberCommand.make({ input: { patch } }),
+      ]);
 
       exitToast(exit, {
         success: "Username updated",
