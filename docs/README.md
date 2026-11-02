@@ -5,7 +5,8 @@ Use this table to find the code and guidance for a change. Search by capability 
 | Task | Start in | Also read |
 | --- | --- | --- |
 | Setup, editor, local development | [Development](guides/development.md) | [Desktop](../apps/desktop/README.md#development-and-builds) |
-| Deployment, previews, secrets, migrations | [Deployment](guides/deployment.md), [Alchemy stack](../alchemy.run.ts) |  |
+| Deployment, previews, secrets, migrations | [Deployment](guides/deployment.md), [Alchemy stack](../alchemy.run.ts) | [Deployment package](../packages/deployment/README.md) |
+| Naming, Effect, services, schemas, coding policy | [Code conventions](guides/code-conventions.md) | [Review standards](../AGENTS.md#review-standards) |
 | Entities, policy, Commands, shared writes | [Domain](../packages/domain/README.md), [kernel](../packages/kernel/README.md) | [Architecture](architecture.md), [ADRs](adr/README.md) |
 | SQL adapters, queries, external providers | [Server runtime](../packages/runtime-server/README.md) | [Server execution](architecture.md#server-execution) |
 | Workspace creation, invitations, membership | [Workspace access](guides/workspace-access.md) |  |
@@ -14,6 +15,8 @@ Use this table to find the code and guidance for a change. Search by capability 
 | Calendar layout, gestures, time semantics | [Calendar](../packages/app-ui/src/features/time-tracking/calendar/README.md) | [Time zones](guides/time-zones.md) |
 | Tables, constraints, migrations | [Database](../packages/db/README.md) | [Schema rules](../packages/db/src/schema/AGENTS.md) |
 | Capture, history, tray, IPC, native lifetime | [Desktop](../apps/desktop/README.md) | [ADR-0007](adr/0007-separate-capture-intent-from-history-availability.md) |
+| Browser host composition | [Web](../apps/web/README.md) | [App UI](../packages/app-ui/README.md) |
+| Public landing page | [Landing](../apps/landing/README.md) |  |
 | Screenpipe fork build and HTTP contract | [Native build](../apps/desktop/scripts/screenpipe/README.md) | [Licensing boundary](../AGENTS.md#screenpipe-licensing-constraint) |
 | Fixtures, seeds, harnesses, test lifetime | [Test support](guides/testing.md) | [Testing scope](../AGENTS.md#testing-scope) |
 | Lint rules | [Oxlint config](../tools/oxlint/config.ts), [Recount rules](../tools/oxlint/recount/rules) | `vp run @tools/oxlint#test` |
