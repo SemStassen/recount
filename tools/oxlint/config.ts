@@ -1,5 +1,6 @@
 // `strict` is `recommended` with every rule as an error: warnings do not fail `vp check`.
 import { strict as effectLint } from "@effect/tsgo/oxlint-presets";
+import ultraciteOxlintAntiSlop from "ultracite/oxlint/anti-slop";
 import ultraciteOxlintCore from "ultracite/oxlint/core";
 import ultraciteOxlintTanstack from "ultracite/oxlint/tanstack";
 import type { OxlintConfig, OxlintOverride } from "vite-plus/lint";
@@ -27,7 +28,8 @@ const restrictedImportPatterns = [
 ];
 
 export const lintConfig = {
-  extends: [ultraciteOxlintCore, testLint, effectLint],
+  // Anti-slop follows core: it turns off core rules whose autofixes loop with its own.
+  extends: [ultraciteOxlintCore, ultraciteOxlintAntiSlop, testLint, effectLint],
   ignorePatterns: [
     ".agent/**",
     ".agents/**",
@@ -47,7 +49,6 @@ export const lintConfig = {
   jsPlugins: [
     { name: "recount", specifier: "./tools/oxlint/recount/index.ts" },
     { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
-    { name: "anti-slop", specifier: "./tools/oxlint/anti-slop/index.ts" },
     {
       name: "anti-slop-effect",
       specifier: "./tools/oxlint/anti-slop/effect/index.ts",
@@ -138,29 +139,35 @@ export const lintConfig = {
     "@stylexjs/sort-keys": "error",
     "anti-slop-effect/no-manual-tag-comparison": "error",
     "anti-slop-effect/no-manual-tagged-construction": "error",
-    "anti-slop/no-array-filter-map": "error",
-    "anti-slop/no-chained-type-assertions": "error",
-    "anti-slop/no-conditional-empty-object-spread": "error",
-    "anti-slop/no-known-value-widening": "error",
-    "anti-slop/no-module-mocking": "error",
-    "anti-slop/no-object-parameters": "error",
-    "anti-slop/no-reduce-accumulator-copy": "error",
-    "anti-slop/no-reflect-apply": "error",
-    "anti-slop/no-reflect-get": "error",
-    "anti-slop/no-runtime-typeof": "error",
-    "anti-slop/no-unknown-parameters": "error",
-    "anti-slop/no-unknown-returns": "error",
-    "anti-slop/no-unknown-type-aliases": "error",
-    "anti-slop/no-unsafe-dictionary-type": "error",
-    "anti-slop/no-widen-then-assert": "error",
-    "anti-slop/require-readable-spacing": "error",
-    "anti-slop/require-safety-comment-for-type-assertion": "error",
+    // A service's `XShape` interface is the repository convention.
+    "anti-slop/no-shape-in-symbol-names": "off",
     "vite-plus/prefer-vite-plus-imports": "error",
+    "typescript/no-unnecessary-condition": [
+      "error",
+      { allowConstantLoopConditions: "only-allowed-literals" },
+    ],
     "eslint/func-names": [
       "error",
       "as-needed",
       {
         generators: "never",
+      },
+    ],
+    // `== null` is the one comparison for a value that can be missing, null or undefined.
+    "eslint/no-eq-null": "off",
+    "eslint/eqeqeq": ["error", "always", { null: "ignore" }],
+    // Objects are always truthy, so a nullable object may be tested directly.
+    "typescript/strict-boolean-expressions": [
+      "error",
+      {
+        allowString: false,
+        allowNumber: false,
+        allowNullableObject: true,
+        allowNullableBoolean: false,
+        allowNullableString: false,
+        allowNullableNumber: false,
+        allowNullableEnum: false,
+        allowAny: false,
       },
     ],
     "eslint/func-style": "off",
@@ -177,7 +184,6 @@ export const lintConfig = {
     // Disabled because: Effect's Schema.TaggedError superclass is a factory, not an error throw.
     "unicorn/throw-new-error": "off",
     "typescript/array-type": ["error", { default: "generic" }],
-    "typescript/no-deprecated": ["off"],
   },
   overrides: [
     {

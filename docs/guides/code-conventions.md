@@ -59,6 +59,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Comment only non-obvious behavior or choices. Do not restate a name, type or the next line.
 - Give every lint disable directive a reason that names its safe boundary or invariant. (lint: `recount/directive-reason`)
 - Bind awaited values before passing them to another call. (lint: `recount/no-await-in-arguments`)
+- Do not test a string, number, Promise or Effect for truthiness: compare it (`!== ""`, `> 0`) or await or yield it first. A value that can be null or undefined may be tested directly or with `== null`. (lint: `typescript/strict-boolean-expressions`)
 - When two paths must agree, both call one function that owns their shared rules.
 - Pass each fact once. Do not pass a value separately when another argument already carries it.
 - Prefer plain Effect and library idioms to helpers that only rename them. Use existing helpers before adding another.
