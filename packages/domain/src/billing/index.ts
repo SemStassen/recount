@@ -10,7 +10,7 @@ export {
   HourlyRateTarget,
 } from "./hourly-rate.ts";
 
-export { BillingSettings, BillingSettingsPatch } from "./billing-settings.ts";
+export { BillingSettings } from "./billing-settings.ts";
 
 export {
   SetHourlyRateCommand,
