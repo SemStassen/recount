@@ -116,7 +116,6 @@ function AvatarCropper({
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label="Zoom out"
             onClick={() => {
               changeZoom(zoom - zoomStep);
             }}
@@ -124,7 +123,6 @@ function AvatarCropper({
             <Icons.Minus />
           </Button>
           <Slider
-            aria-label="Zoom"
             value={zoom}
             min={minZoom}
             max={maxZoom}
@@ -135,7 +133,6 @@ function AvatarCropper({
             type="button"
             variant="ghost"
             size="icon-sm"
-            aria-label="Zoom in"
             onClick={() => {
               changeZoom(zoom + zoomStep);
             }}

@@ -84,7 +84,6 @@ export function AvatarSetting({
           type="file"
           accept="image/png,image/jpeg,image/webp"
           hidden
-          aria-label={label}
           onChange={(event) => {
             const file = event.target.files?.[0];
             event.target.value = "";
