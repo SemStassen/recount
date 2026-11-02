@@ -3,7 +3,7 @@ import { Effect, Schema } from "effect";
 import type { DesktopBridge, DesktopSignal } from "../ipc/contracts.ts";
 
 const preloadBridge = () => {
-  const bridge = globalThis.window?.recount;
+  const bridge = globalThis.window.recount;
 
   if (!bridge) {
     throw new Error("The preload bridge is missing.");
