@@ -57,21 +57,29 @@ export function effectiveHourlyRate(
     readonly clientId: ClientId | null;
   }
 ): HourlyRateAmount | null {
-  return (
-    (projectId === null
-      ? null
-      : ownHourlyRate(
-          hourlyRates,
-          HourlyRateTarget.cases.Project.make({ projectId })
-        )) ??
-    (clientId === null
-      ? null
-      : ownHourlyRate(
-          hourlyRates,
-          HourlyRateTarget.cases.Client.make({ clientId })
-        )) ??
-    ownHourlyRate(hourlyRates, HourlyRateTarget.cases.Workspace.make({}))
-  );
+  if (projectId !== null) {
+    const projectRate = ownHourlyRate(
+      hourlyRates,
+      HourlyRateTarget.cases.Project.make({ projectId })
+    );
+
+    if (projectRate !== null) {
+      return projectRate;
+    }
+  }
+
+  if (clientId !== null) {
+    const clientRate = ownHourlyRate(
+      hourlyRates,
+      HourlyRateTarget.cases.Client.make({ clientId })
+    );
+
+    if (clientRate !== null) {
+      return clientRate;
+    }
+  }
+
+  return ownHourlyRate(hourlyRates, HourlyRateTarget.cases.Workspace.make({}));
 }
 
 export function billableAmount(
