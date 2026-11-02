@@ -66,7 +66,7 @@ export function CalendarTimeEntriesLane({
           const { entry } = laneEntry;
           const layoutPieces = layoutPiecesByEntryId.get(entry.id);
 
-          if (!layoutPieces) {
+          if (layoutPieces == null) {
             return null;
           }
 

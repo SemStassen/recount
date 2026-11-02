@@ -39,7 +39,7 @@ function getNextOffsetTransitionPreset(
             : offsetAfterMillis < offsetBeforeMillis)
       );
 
-      if (transition) {
+      if (transition != null) {
         return DateTime.setZone(
           DateTime.addDuration(transition.atUtc, Duration.minutes(15)),
           now.zone

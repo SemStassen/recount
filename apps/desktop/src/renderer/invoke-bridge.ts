@@ -5,7 +5,7 @@ import type { DesktopBridge, DesktopSignal } from "../ipc/contracts.ts";
 const preloadBridge = () => {
   const bridge = globalThis.window?.recount;
 
-  if (!bridge) {
+  if (bridge === undefined) {
     throw new Error("The preload bridge is missing.");
   }
 

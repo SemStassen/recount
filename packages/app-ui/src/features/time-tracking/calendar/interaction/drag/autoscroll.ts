@@ -58,7 +58,7 @@ export function startDragAutoscroll(
 
     const scroller = options.scroller();
 
-    if (!scroller) {
+    if (scroller == null) {
       stop();
 
       return;

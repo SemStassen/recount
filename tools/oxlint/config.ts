@@ -84,6 +84,7 @@ export const lintConfig = {
     "effecttsgo/prefer-schema-type-property": "error",
     "effecttsgo/schema-union-of-literals": "error",
     "effecttsgo/service-not-as-class": "error",
+    "effecttsgo/strict-boolean-expressions": "error",
     "effecttsgo/unnecessary-arrow-block": "error",
     "effecttsgo/unsafe-effect-type-assertion": "error",
     // Callback-name heuristics misclassify Effect combinators such as tapError.

@@ -72,7 +72,7 @@ export function WorkSuggestionsLane({ editor }: WorkSuggestionsLaneProps) {
             const layoutPieces = layoutPiecesByEntryId.get(entry.id);
             const { suggestion } = entry;
 
-            if (!layoutPieces) {
+            if (layoutPieces == null) {
               return null;
             }
 
