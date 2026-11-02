@@ -31,7 +31,7 @@ export function CalendarResizeHandles({
   return (["start", "stop"] as const).map((endpoint) => {
     const piece = pieces[endpoint];
 
-    if (piece == null) {
+    if (!piece) {
       return null;
     }
 

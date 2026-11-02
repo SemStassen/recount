@@ -194,13 +194,12 @@ export function importOwnershipViolation(
   }
 
   if (source.name === "domain") {
-    const allowed =
-      target === undefined
-        ? specifier === "effect" ||
-          specifier.startsWith("effect/") ||
-          (isTestSource && specifier === "@effect/vitest")
-        : target.kind === "packages" &&
-          (target.name === "domain" || target.name === "kernel");
+    const allowed = target
+      ? target.kind === "packages" &&
+        (target.name === "domain" || target.name === "kernel")
+      : specifier === "effect" ||
+        specifier.startsWith("effect/") ||
+        (isTestSource && specifier === "@effect/vitest");
 
     if (!allowed) {
       return "Domain modules depend only on domain, kernel, and Effect.";

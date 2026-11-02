@@ -82,10 +82,7 @@ function groupOverlappingEntries<Id extends string>(
   for (const entry of sortedEntries) {
     const currentCluster = clusters.at(-1);
 
-    if (
-      currentCluster == null ||
-      entry.startMinute >= currentCluster.endMinute
-    ) {
+    if (!currentCluster || entry.startMinute >= currentCluster.endMinute) {
       clusters.push({
         entries: [entry],
         endMinute: entry.endMinute,

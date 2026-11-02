@@ -108,9 +108,7 @@ export function useCalendarInteraction({
     const entry = timeEntries.find(({ id }) => id === target.entryId);
 
     // An unknown card is neither a saved entry nor the open draft.
-    return entry == null
-      ? null
-      : { kind: "entry", entry, action: target.action };
+    return entry ? { kind: "entry", entry, action: target.action } : null;
   }
 
   function onPointerDown(event: ReactPointerEvent<HTMLElement>) {
@@ -120,7 +118,7 @@ export function useCalendarInteraction({
       !event.isPrimary ||
       event.pointerType !== "mouse" ||
       editor.isWriting ||
-      gesture.current != null
+      gesture.current
     ) {
       return;
     }
@@ -132,13 +130,13 @@ export function useCalendarInteraction({
     const first = scales.at(0);
     const last = scales.at(-1);
 
-    if (target == null || firstHit == null || first == null || last == null) {
+    if (!target || !firstHit || !first || !last) {
       return;
     }
 
     const subject = resolveSubject(target);
 
-    if (subject == null) {
+    if (!subject) {
       return;
     }
 
@@ -172,7 +170,7 @@ export function useCalendarInteraction({
   // A drag's release click never gets here: the capture handler above stops it.
   function onClick(event: MouseEvent<HTMLElement>) {
     if (
-      editor.selection != null &&
+      editor.selection &&
       isCalendarBackground(event.target, event.currentTarget)
     ) {
       editor.handleClose();

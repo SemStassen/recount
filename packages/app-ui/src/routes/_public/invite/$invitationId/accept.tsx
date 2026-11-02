@@ -31,7 +31,7 @@ export const Route = createFileRoute("/invite/$invitationId/accept")({
 
     if (
       invitation?.status !== "accepted" ||
-      auth == null ||
+      !auth ||
       auth.user.email !== invitation.email ||
       !auth.user.emailVerified
     ) {
@@ -48,7 +48,7 @@ export const Route = createFileRoute("/invite/$invitationId/accept")({
       (entry) => entry.id === invitation.workspaceId
     );
 
-    if (workspace != null) {
+    if (workspace) {
       /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router redirects are intentionally thrown. */
       throw redirect({
         to: "/$workspaceSlug",

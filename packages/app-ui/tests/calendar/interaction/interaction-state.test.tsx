@@ -199,7 +199,7 @@ function setup() {
   render();
   const section = container.querySelector("section");
 
-  if (section == null) {
+  if (!section) {
     throw new Error("Calendar did not mount");
   }
 
@@ -223,7 +223,7 @@ function setup() {
         ? container.querySelector(isEmpty ? "[data-calendar-day]" : "button")
         : window;
 
-    if (target == null) {
+    if (!target) {
       throw new Error("Calendar pointer target is missing");
     }
 
@@ -246,7 +246,7 @@ function setup() {
   function click(selector: string) {
     const target = container.querySelector(selector);
 
-    if (target == null) {
+    if (!target) {
       throw new Error("Calendar click target is missing");
     }
 
@@ -267,14 +267,14 @@ function setup() {
 
   return {
     get editor() {
-      if (rendered == null) {
+      if (!rendered) {
         throw new Error("Editor did not mount");
       }
 
       return rendered.editor;
     },
     get draft() {
-      if (rendered == null) {
+      if (!rendered) {
         throw new Error("Editor did not mount");
       }
 

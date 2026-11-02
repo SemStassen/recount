@@ -33,18 +33,18 @@ export function getCalendarPointerTarget(
 
   const recorded = closestCalendarDay(target);
 
-  if (recorded == null || !root.contains(recorded)) {
+  if (!recorded || !root.contains(recorded)) {
     return null;
   }
 
   const entry = closestCalendarEntry(target);
 
-  if (entry != null) {
+  if (entry) {
     return { kind: "entry", ...entry };
   }
 
   // Other controls inside a lane keep their own behavior.
-  if (target.closest(interactiveSelector) != null) {
+  if (target.closest(interactiveSelector)) {
     return null;
   }
 
@@ -56,10 +56,7 @@ export function isCalendarBackground(
   target: EventTarget | null,
   root: HTMLElement
 ) {
-  if (
-    !(target instanceof Element) ||
-    target.closest(interactiveSelector) != null
-  ) {
+  if (!(target instanceof Element) || target.closest(interactiveSelector)) {
     return false;
   }
 
@@ -77,9 +74,9 @@ export function readCalendarHit(
   point: DragPoint
 ): CalendarHit | null {
   const { clientX } = point;
-  const scroller = root == null ? null : findCalendarScroller(root);
+  const scroller = root ? findCalendarScroller(root) : null;
 
-  if (root == null || scroller == null) {
+  if (!root || !scroller) {
     return null;
   }
 
@@ -108,7 +105,7 @@ export function readCalendarHit(
       ({ day }) => day.epochMilliseconds === dayMillis
     );
 
-    if (projection == null) {
+    if (!projection) {
       continue;
     }
 
@@ -133,7 +130,7 @@ export function readCalendarHit(
       calendarTimeStepMinutes
     );
 
-    if (instant == null || floor == null || nearest == null) {
+    if (!instant || !floor || !nearest) {
       return null;
     }
 

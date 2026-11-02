@@ -1,6 +1,8 @@
+import { workspaceInvitationStatusAt } from "@recount/domain/workspace-invitation";
 import type { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
 import { $fontSize, $fontWeight } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { DateTime } from "effect";
 
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 
@@ -17,7 +19,12 @@ export function InvitationDetails({
   user,
   children,
 }: InvitationDetailsProps) {
-  if (invitation.status === "revoked") {
+  const status = workspaceInvitationStatusAt(
+    invitation,
+    DateTime.makeUnsafe(checkedAt)
+  );
+
+  if (status === "revoked") {
     return (
       <AppEmptyState
         title="Invitation revoked"
@@ -26,10 +33,7 @@ export function InvitationDetails({
     );
   }
 
-  if (
-    invitation.status === "pending" &&
-    invitation.expiresAt.epochMilliseconds <= checkedAt
-  ) {
+  if (status === "expired") {
     return (
       <AppEmptyState
         title="Invitation expired"
@@ -38,10 +42,7 @@ export function InvitationDetails({
     );
   }
 
-  if (
-    user != null &&
-    (user.email !== invitation.email || !user.emailVerified)
-  ) {
+  if (user && (user.email !== invitation.email || !user.emailVerified)) {
     return (
       <AppEmptyState
         title="Use your invited email address"
@@ -50,7 +51,7 @@ export function InvitationDetails({
     );
   }
 
-  if (invitation.status === "accepted") {
+  if (status === "accepted") {
     return <AppEmptyState title="This invitation has already been accepted" />;
   }
 

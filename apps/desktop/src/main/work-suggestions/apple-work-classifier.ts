@@ -70,7 +70,7 @@ export const acquireAppleWorkClassifier = Effect.fn(
   const fail = Effect.gen(function* () {
     isClosed = true;
 
-    if (pending !== undefined) {
+    if (pending) {
       yield* Deferred.die(pending, new Error("The work classifier stopped."));
       pending = undefined;
     }
@@ -100,7 +100,7 @@ export const acquireAppleWorkClassifier = Effect.fn(
         buffer = buffer.slice(boundary + 1);
         const response = pending;
 
-        if (response === undefined || buffer.length > 0) {
+        if (!response || buffer.length > 0) {
           yield* fail;
 
           return;
@@ -126,7 +126,7 @@ export const acquireAppleWorkClassifier = Effect.fn(
   ) {
     return yield* Effect.uninterruptibleMask((restore) =>
       Effect.gen(function* () {
-        if (isClosed || pending !== undefined) {
+        if (isClosed || pending) {
           return yield* Effect.die(
             new Error("The work classifier is closed or already busy.")
           );

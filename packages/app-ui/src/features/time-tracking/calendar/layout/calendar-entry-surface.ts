@@ -58,7 +58,7 @@ export function makeCalendarEntrySurface(
 
   let [label] = rectangles;
 
-  if (label == null) {
+  if (!label) {
     throw new Error(
       "A calendar entry surface requires at least one layout piece"
     );
@@ -202,7 +202,7 @@ function makeSurfaceOutline(
     const ends = edges.get(from);
     const next = ends?.pop();
 
-    if (ends === undefined || next === undefined) {
+    if (!ends || next === undefined) {
       throw new Error("Calendar entry outline must form closed contours");
     }
 

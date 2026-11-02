@@ -83,7 +83,6 @@ export const lintConfig = {
     "effecttsgo/prefer-schema-type-property": "error",
     "effecttsgo/schema-union-of-literals": "error",
     "effecttsgo/service-not-as-class": "error",
-    "effecttsgo/strict-boolean-expressions": "error",
     "effecttsgo/unnecessary-arrow-block": "error",
     "effecttsgo/unsafe-effect-type-assertion": "error",
     // Callback-name heuristics misclassify Effect combinators such as tapError.
@@ -167,6 +166,20 @@ export const lintConfig = {
     // `== null` is the one comparison for a value that can be missing, null or undefined.
     "eslint/no-eq-null": "off",
     "eslint/eqeqeq": ["error", "always", { null: "ignore" }],
+    // Objects are always truthy, so a nullable object may be tested directly.
+    "typescript/strict-boolean-expressions": [
+      "error",
+      {
+        allowString: false,
+        allowNumber: false,
+        allowNullableObject: true,
+        allowNullableBoolean: false,
+        allowNullableString: false,
+        allowNullableNumber: false,
+        allowNullableEnum: false,
+        allowAny: false,
+      },
+    ],
     "eslint/func-style": "off",
     "eslint/max-classes-per-file": "off",
     "eslint/no-inline-comments": "off",

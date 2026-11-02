@@ -242,11 +242,11 @@ export function Toaster({ portalProps, ...props }: ToasterProps) {
               <div {...stylex.props(styles.body)}>
                 <ToastTitle />
                 {toast.description == null ? null : <ToastDescription />}
-                {toast.actionProps == null ? null : (
+                {toast.actionProps ? (
                   <div {...stylex.props(styles.actionContainer)}>
                     <ToastAction />
                   </div>
-                )}
+                ) : null}
               </div>
               <ToastClose>
                 <Icons.Close />

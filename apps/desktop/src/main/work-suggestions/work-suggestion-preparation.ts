@@ -58,9 +58,12 @@ function ambiguousObservations(observations: ReadonlyArray<WorkEvidence>) {
 export function prepareCandidates(snapshot: RecordedActivityEvidence) {
   const observations = EffectArray.sort(
     snapshot.observations,
-    Order.make(
-      (a: WorkEvidence, b: WorkEvidence) =>
-        Order.Number(a.timestamp, b.timestamp) || Order.String(a.id, b.id)
+    Order.combine(
+      Order.mapInput(
+        Order.Number,
+        (evidence: WorkEvidence) => evidence.timestamp
+      ),
+      Order.mapInput(Order.String, (evidence: WorkEvidence) => evidence.id)
     )
   );
 
@@ -75,8 +78,8 @@ export function prepareCandidates(snapshot: RecordedActivityEvidence) {
     const last = block.at(-1);
 
     if (
-      first !== undefined &&
-      last !== undefined &&
+      first &&
+      last &&
       last.timestamp - first.timestamp >= preparationLimits.minimum
     ) {
       candidates.push({
@@ -110,7 +113,7 @@ export function prepareCandidates(snapshot: RecordedActivityEvidence) {
     }
 
     if (
-      previous !== undefined &&
+      previous &&
       (observation.timestamp - previous.timestamp > preparationLimits.gap ||
         observation.timestamp - (block[0]?.timestamp ?? previous.timestamp) >=
           preparationLimits.maximum)
@@ -119,21 +122,18 @@ export function prepareCandidates(snapshot: RecordedActivityEvidence) {
       flush();
     }
 
-    if (block[0] === undefined || context(observation) === context(block[0])) {
+    if (!block[0] || context(observation) === context(block[0])) {
       drain();
       block.push(observation);
     } else {
-      if (
-        pending[0] !== undefined &&
-        context(pending[0]) !== context(observation)
-      ) {
+      if (pending[0] && context(pending[0]) !== context(observation)) {
         drain();
       }
 
       pending.push(observation);
 
       if (
-        pending[0] !== undefined &&
+        pending[0] &&
         observation.timestamp - pending[0].timestamp >= preparationLimits.switch
       ) {
         flush();
@@ -172,7 +172,7 @@ export function compactEvidence(candidate: Candidate) {
 
   const samples = [
     ...new Set([0, Math.floor(unique.length / 2), unique.length - 1]),
-  ].flatMap((index) => (unique[index] === undefined ? [] : [unique[index]]));
+  ].flatMap((index) => (unique[index] ? [unique[index]] : []));
 
   return JSON.stringify({
     observations: candidate.evidence.length,
