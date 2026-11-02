@@ -39,7 +39,7 @@ export default WebWorker.make(
       vite: { rootDir: "apps/web" },
       dev: { port: 1337, strictPort: true },
       domain: domain === undefined ? null : { name: domain },
-      ...(isPreviewStage(stack.stage) && { access: previewAccess }),
+      ...(isPreviewStage(stack.stage) && { access: yield* previewAccess }),
       workersDev: isLocalDev
         ? true
         : { enabled: false, previewsEnabled: false },
