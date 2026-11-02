@@ -1,5 +1,5 @@
+import * as Cloudflare from "@alchemy.run/cloudflare";
 import type { MailerShape } from "@recount/notifications-shared";
-import * as Cloudflare from "alchemy/Cloudflare";
 
 export class NotificationsWorker extends Cloudflare.Worker<
   NotificationsWorker,

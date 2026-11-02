@@ -10,17 +10,15 @@ There is no deployment lock, so coordinate releases.
 
 ## Credentials
 
-Local development needs no credentials. Remote deployment uses three Alchemy profiles. Set them up with `vpx alchemy profile create <name>` and `vpx alchemy profile edit --profile <name>`:
+Local development needs no credentials. Remote deployment uses two Alchemy profiles. Set them up with `vpx alchemy profile create <name>` and `vpx alchemy profile edit --profile <name>`:
 
 | Profile | Used by | Providers |
 | --- | --- | --- |
 | `prod` | `deploy:prod`, `deploy:plan` | Cloudflare (OAuth), PlanetScale (OAuth) |
-| `default` | `deploy:preview`, `destroy:preview` | Cloudflare (OAuth), PlanetScale (OAuth), GitHub (GitHub CLI) |
-| `admin` | `deploy:github` | Cloudflare (API token), GitHub (GitHub CLI) |
+| `default` | `deploy:preview`, `destroy:preview`, `deploy:github` | Cloudflare (OAuth), PlanetScale (OAuth), GitHub (GitHub CLI) |
 
-- Cloudflare OAuth needs **All Scopes**. The basic scopes do not include Email Sending and Access. The account needs an active `recount.dev` zone and a Workers subdomain.
-- `default` needs GitHub, because a local run on a preview that the workflow created deletes its pull request comment.
-- `admin` creates the CI token. OAuth cannot do this. Use an account API token with all permissions on the Recount account and zones, or the Global API Key. Treat it as a root credential.
+- Cloudflare OAuth needs **All Scopes**. The basic scopes do not include Email Sending, Access and Account API Token Provisioning. The account needs an active `recount.dev` zone and a Workers subdomain.
+- `default` needs GitHub for two reasons. A local run on a preview that the workflow created deletes its pull request comment. `deploy:github` writes the repository secrets.
 - Exported provider credentials override profiles. Do not set them.
 
 Copy `.env.production.example` to `.env.production` for the analytics settings and the `CI_PLANETSCALE_*` values. Previews read the committed `.env.preview`, which keeps analytics off. Domains come from the [domain declarations](../../packages/deployment/src/domains.ts).

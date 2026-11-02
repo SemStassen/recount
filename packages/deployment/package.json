@@ -13,6 +13,12 @@
     "./stage": "./src/stage.ts"
   },
   "dependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
+    "@alchemy.run/docker": "catalog:",
+    "@alchemy.run/github": "catalog:",
+    "@alchemy.run/planetscale": "catalog:",
+    "@alchemy.run/sql": "catalog:",
+    "@effect/sql-pg": "catalog:effect",
     "@recount/db": "workspace:*",
     "@recount/domain": "workspace:*",
     "@recount/kernel": "workspace:*",

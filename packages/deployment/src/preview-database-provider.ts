@@ -1,11 +1,11 @@
-import { Database } from "@recount/db";
-import * as Provider from "alchemy/Provider";
 import {
   applyMigrations,
   makePgMigrationExecutor,
   MigrationError,
   quoteIdentifier,
-} from "alchemy/SQL/Migrations/index";
+} from "@alchemy.run/sql/Migrations";
+import { Database } from "@recount/db";
+import * as Provider from "alchemy/Provider";
 import { Effect, FileSystem, Path, Redacted } from "effect";
 import { Client } from "pg";
 
