@@ -160,7 +160,7 @@ const program = Effect.gen(function* () {
 
   yield* fileSystem.writeFileString(
     path.join(data, "recorder-preferences.json"),
-    JSON.stringify({ captureEnabled: false }),
+    JSON.stringify({ isCaptureEnabled: false }),
     { mode: 0o600 }
   );
 
@@ -357,7 +357,7 @@ const program = Effect.gen(function* () {
     Effect.orDie
   );
 
-  assert.equal(status.captureEnabled, false);
+  assert.equal(status.isCaptureEnabled, false);
   assert.equal(status.capture.phase, "stopped");
 
   // Closing the dashboard leaves the process, tray, and recording engine running.

@@ -10,30 +10,30 @@ describe("recorder preference persistence", () => {
     "loads and saves capture intent without leaving temporary files",
     () =>
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
+        const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const directory = yield* fs.makeTempDirectoryScoped();
+        const directory = yield* fileSystem.makeTempDirectoryScoped();
         const statePath = path.join(directory, "recorder-preferences.json");
-        yield* fs.writeFileString(
+        yield* fileSystem.writeFileString(
           statePath,
           JSON.stringify({
-            captureEnabled: true,
+            isCaptureEnabled: true,
           })
         );
 
         yield* Effect.gen(function* () {
-          const store = yield* RecorderPreferenceStore;
-          expect(yield* store.load).toStrictEqual({
-            captureEnabled: true,
+          const recorderPreferenceStore = yield* RecorderPreferenceStore;
+          expect(yield* recorderPreferenceStore.load).toStrictEqual({
+            isCaptureEnabled: true,
           });
-          yield* store.save({ captureEnabled: false });
-          expect(yield* fs.readFileString(statePath)).toBe(
-            JSON.stringify({ captureEnabled: false })
+          yield* recorderPreferenceStore.save({ isCaptureEnabled: false });
+          expect(yield* fileSystem.readFileString(statePath)).toBe(
+            JSON.stringify({ isCaptureEnabled: false })
           );
-          expect(yield* store.load).toStrictEqual({
-            captureEnabled: false,
+          expect(yield* recorderPreferenceStore.load).toStrictEqual({
+            isCaptureEnabled: false,
           });
-          expect(yield* fs.readDirectory(directory)).toStrictEqual([
+          expect(yield* fileSystem.readDirectory(directory)).toStrictEqual([
             "recorder-preferences.json",
           ]);
         }).pipe(Effect.provide(RecorderPreferenceStore.layer(directory)));
@@ -68,9 +68,11 @@ describe("recorder preference persistence", () => {
         });
 
         const defect = yield* Effect.gen(function* () {
-          const store = yield* RecorderPreferenceStore;
+          const recorderPreferenceStore = yield* RecorderPreferenceStore;
 
-          return yield* store.save({ captureEnabled: false });
+          return yield* recorderPreferenceStore.save({
+            isCaptureEnabled: false,
+          });
         }).pipe(
           Effect.catchDefect(Effect.succeed),
           Effect.provide(

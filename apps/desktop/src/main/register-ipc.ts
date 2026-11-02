@@ -1,5 +1,4 @@
-import type { Schema } from "effect";
-import { Data, Effect, FiberSet, Layer, Record } from "effect";
+import { Effect, FiberSet, Layer, Record, Schema } from "effect";
 
 import type { DesktopIpcOperation } from "../ipc/contracts.ts";
 import {
@@ -9,7 +8,10 @@ import {
 import type { DesktopIpcHandler } from "./ipc-handlers.ts";
 import { MainWindow } from "./main-window.ts";
 
-class DesktopIpcError extends Data.TaggedError("desktop/IpcError") {
+class DesktopIpcError extends Schema.TaggedError<DesktopIpcError>()(
+  "desktop/IpcError",
+  {}
+) {
   override readonly message = "Desktop request failed.";
 }
 
@@ -35,7 +37,7 @@ interface IpcRegistration {
 export const desktopIpcLayer = (registration: IpcRegistration) =>
   Layer.effectDiscard(
     Effect.gen(function* () {
-      const window = yield* MainWindow;
+      const mainWindow = yield* MainWindow;
       const run = yield* FiberSet.makeRuntimePromise();
 
       const handlers = {
@@ -47,7 +49,7 @@ export const desktopIpcLayer = (registration: IpcRegistration) =>
         yield* Effect.acquireRelease(
           Effect.sync(() => {
             registration.handle(channel, async (event, ...args) => {
-              if (!window.isTrustedSender(event.sender.id)) {
+              if (!mainWindow.isTrustedSender(event.sender.id)) {
                 throw new Error(
                   "Desktop IPC is only available to the main window."
                 );
@@ -58,7 +60,7 @@ export const desktopIpcLayer = (registration: IpcRegistration) =>
               return await run(
                 (handler.lifetime === "process"
                   ? operation
-                  : window.withRenderer(operation)
+                  : mainWindow.withRenderer(operation)
                 ).pipe(
                   Effect.catchDefect((cause) =>
                     Effect.logError("[desktop] IPC defect.", cause).pipe(

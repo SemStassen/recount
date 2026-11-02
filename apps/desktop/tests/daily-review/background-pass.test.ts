@@ -16,7 +16,7 @@ import { WorkSuggestionHost } from "../../src/main/work-suggestions/work-suggest
 import { dailyReviewStorageTempLayer } from "../harness/daily-review-storage.ts";
 
 const recording: RecordedActivityStatus = {
-  captureEnabled: true,
+  isCaptureEnabled: true,
   capture: { phase: "ready" },
   historyAvailability: "available",
 };
@@ -103,7 +103,7 @@ describe("background pass", () => {
       when: "recording is off but history is readable",
       status: {
         ...recording,
-        captureEnabled: false,
+        isCaptureEnabled: false,
         capture: { phase: "stopped" },
       } satisfies RecordedActivityStatus,
       requests: [aucklandSaturday],

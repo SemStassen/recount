@@ -39,10 +39,10 @@ export const desktopVersionMiddleware = (
 ) =>
   HttpRouter.middleware((httpEffect) =>
     Effect.gen(function* () {
-      const request = yield* HttpServerRequest.HttpServerRequest;
+      const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;
 
       const isOutdated = Option.match(
-        Headers.get(request.headers, desktopVersionHeader),
+        Headers.get(httpServerRequest.headers, desktopVersionHeader),
         {
           onNone: () => false,
           onSome: (header) =>

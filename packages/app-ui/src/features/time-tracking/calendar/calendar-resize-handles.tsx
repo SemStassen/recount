@@ -47,7 +47,7 @@ export function CalendarResizeHandles({
         key={endpoint}
         type="button"
         tabIndex={-1}
-        aria-hidden={true}
+        aria-hidden
         {...calendarEntryProps(id, endpoint)}
         title={`Drag to change ${endpoint === "start" ? "start" : "end"} time; click to edit`}
         onClick={onClick}

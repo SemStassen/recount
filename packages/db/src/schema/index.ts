@@ -1,4 +1,3 @@
-/* oxlint-disable oxc/no-barrel-file */
 export * from "./activity.ts";
 
 export * from "./billing.ts";

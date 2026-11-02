@@ -9,15 +9,13 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@recount/ui/select";
-import { useToastManager } from "@recount/ui/toast";
-import { Exit } from "effect";
 
 import {
   getUserPreferencesQuery,
   updateUserPreferencesMutation,
 } from "#atoms/user-preferences.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
-import { failureMessage } from "#lib/failure-message.ts";
 
 const clockFormatItems: ReadonlyArray<{ label: string; value: ClockFormat }> = [
   { label: "12-hour", value: "12h" },
@@ -25,7 +23,7 @@ const clockFormatItems: ReadonlyArray<{ label: string; value: ClockFormat }> = [
 ];
 
 export function ClockFormatSelect() {
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
   const { clockFormat } = useQuerySuspense(getUserPreferencesQuery);
 
   const updatePreferences = useAtomSet(updateUserPreferencesMutation, {
@@ -35,13 +33,7 @@ export function ClockFormatSelect() {
   const handleChange = async (value: ClockFormat) => {
     const exit = await updatePreferences({ clockFormat: value });
 
-    if (Exit.isFailure(exit)) {
-      toastManager.add({
-        type: "error",
-        title: "Couldn't change your time format",
-        description: failureMessage(exit.cause, {}),
-      });
-    }
+    exitToast(exit, { failure: "Couldn't change your time format" });
   };
 
   return (

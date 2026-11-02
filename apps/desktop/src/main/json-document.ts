@@ -11,19 +11,19 @@ export const makeJsonDocument = Effect.fnUntraced(function* <A, I>(
   filePath: string,
   initial: A
 ) {
-  const fs = yield* FileSystem.FileSystem;
+  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const codec = Schema.fromJsonString(schema);
   const writes = yield* Semaphore.make(1);
   const directory = path.dirname(filePath);
 
   const get = Effect.gen(function* () {
-    if (!(yield* fs.exists(filePath))) {
+    if (!(yield* fileSystem.exists(filePath))) {
       return initial;
     }
 
     return yield* Schema.decodeEffect(codec)(
-      yield* fs.readFileString(filePath)
+      yield* fileSystem.readFileString(filePath)
     );
   }).pipe(Effect.orDie);
 
@@ -35,7 +35,7 @@ export const makeJsonDocument = Effect.fnUntraced(function* <A, I>(
           const next = update(yield* get);
           const contents = yield* Schema.encodeEffect(codec)(next);
 
-          yield* fs.makeDirectory(directory, {
+          yield* fileSystem.makeDirectory(directory, {
             recursive: true,
             mode: 0o700,
           });
@@ -43,11 +43,11 @@ export const makeJsonDocument = Effect.fnUntraced(function* <A, I>(
           yield* Effect.acquireUseRelease(
             Effect.succeed(path.join(directory, `.${generateUuid()}.tmp`)),
             (temporary) =>
-              fs
+              fileSystem
                 .writeFileString(temporary, contents, { mode: 0o600 })
-                .pipe(Effect.andThen(fs.rename(temporary, filePath))),
+                .pipe(Effect.andThen(fileSystem.rename(temporary, filePath))),
             (temporary) =>
-              fs
+              fileSystem
                 .remove(temporary, { force: true })
                 .pipe(
                   Effect.catch((error) =>

@@ -9,7 +9,8 @@ export const invokeIpc = async <Operation extends DesktopIpcOperation>(
   operation: Operation,
   // Infer from the operation alone; arguments must not widen its payload type.
   ...args: Parameters<Invoke<NoInfer<Operation>>>
-): Promise<Schema.Json> =>
-  Schema.decodeUnknownSync(Schema.Json)(
-    await ipcRenderer.invoke(operation.channel, ...args)
-  );
+): Promise<Schema.Json> => {
+  const result: unknown = await ipcRenderer.invoke(operation.channel, ...args);
+
+  return Schema.decodeUnknownSync(Schema.Json)(result);
+};

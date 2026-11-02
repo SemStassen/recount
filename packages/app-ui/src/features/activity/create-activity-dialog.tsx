@@ -11,13 +11,12 @@ import {
   DialogTitle,
 } from "@recount/ui/dialog";
 import { Form } from "@recount/ui/form";
-import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
-import { failureMessage } from "#lib/failure-message.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommand } from "#sync/use-push-command.ts";
 
@@ -34,7 +33,7 @@ export const createActivityDialogHandle = createDialogHandle();
 export function CreateActivityDialog() {
   const navigate = workspaceRoute.useNavigate();
 
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const pushCommand = usePushCommand();
 
@@ -57,24 +56,19 @@ export function CreateActivityDialog() {
       const command = CreateActivityCommand.make({ input });
       const exit = await pushCommand(command);
 
-      Exit.match(exit, {
-        onSuccess: () => {
-          createActivityDialogHandle.close();
-          void navigate({
-            to: "/$workspaceSlug/activities/$activityId",
-            params: {
-              activityId: command.input.id,
-            },
-          });
-        },
-        onFailure: (cause) => {
-          toastManager.add({
-            type: "error",
-            title: "Couldn't create activity",
-            description: failureMessage(cause, {}),
-          });
-        },
+      exitToast(exit, {
+        failure: "Couldn't create activity",
       });
+
+      if (Exit.isSuccess(exit)) {
+        createActivityDialogHandle.close();
+        void navigate({
+          to: "/$workspaceSlug/activities/$activityId",
+          params: {
+            activityId: command.input.id,
+          },
+        });
+      }
     },
   });
 

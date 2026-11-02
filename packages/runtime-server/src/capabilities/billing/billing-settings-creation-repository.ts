@@ -14,7 +14,7 @@ interface BillingSettingsCreationRepositoryShape {
 export class BillingSettingsCreationRepository extends Context.Service<
   BillingSettingsCreationRepository,
   BillingSettingsCreationRepositoryShape
->()("@recount/billing/BillingSettingsCreationRepository") {
+>()("@recount/runtime-server/billing/BillingSettingsCreationRepository") {
   static readonly layer = Layer.effect(
     BillingSettingsCreationRepository,
     Effect.gen(function* () {
