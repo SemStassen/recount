@@ -1,8 +1,4 @@
-import {
-  HourlyRateTarget,
-  ownHourlyRate,
-  SetHourlyRateCommand,
-} from "@recount/domain/billing";
+import { HourlyRateTarget, ownHourlyRate } from "@recount/domain/billing";
 import {
   Client,
   ArchiveClientCommand,
@@ -33,8 +29,11 @@ import {
   AppPageHeaderStart,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
-import { isSameHourlyRate } from "#features/billing/hourly-rates.ts";
+import {
+  HourlyRateField,
+  HourlyRateInput,
+  makeSetHourlyRateCommands,
+} from "#features/billing/hourly-rate-field.tsx";
 import { deleteClientDialogHandle } from "#features/client/delete-client-dialog.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
@@ -146,13 +145,11 @@ function RouteComponent() {
         UpdateClientCommand.make({
           input: { id: client.id, patch: changedValues(client, input) },
         }),
-        ...(isSameHourlyRate(clientRate, hourlyRate)
-          ? []
-          : [
-              SetHourlyRateCommand.make({
-                input: { target: rateTarget, amount: hourlyRate },
-              }),
-            ]),
+        ...makeSetHourlyRateCommands(
+          billing.hourlyRates,
+          rateTarget,
+          hourlyRate
+        ),
       ]);
 
       exitToast(exit, {
@@ -222,8 +219,8 @@ function RouteComponent() {
           />
           <form.AppField
             name="hourlyRate"
-            children={(field) => (
-              <field.HourlyRate
+            children={() => (
+              <HourlyRateField
                 label={{ children: "Rate" }}
                 description={{
                   children: "Leave empty to use the workspace rate.",
