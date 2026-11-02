@@ -232,6 +232,7 @@ class FakeWebContents extends EventEmitter {
       url
     );
 
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- The will-navigate handler sets it, which TypeScript does not see.
     if (!isPrevented) {
       this.loadDocument();
     }
