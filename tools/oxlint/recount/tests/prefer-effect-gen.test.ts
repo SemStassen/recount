@@ -4,8 +4,10 @@ import { preferEffectGenRule } from "../rules/prefer-effect-gen.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("prefer-effect-gen", () => {
-  describe("rejects pipes that chain more than one inline success step", () => {
-    ruleTester.run("prefer-effect-gen", preferEffectGenRule, {
+  ruleTester.run(
+    "rejects pipes that chain more than one inline success step",
+    preferEffectGenRule,
+    {
       valid: [
         `find(id).pipe(Effect.orDie, Effect.withSpan("find"));`,
         `find(id).pipe(Effect.orDie, Effect.flatMap(Effect.fromOption(() => new NotFound())));`,
@@ -24,6 +26,6 @@ describe("prefer-effect-gen", () => {
           errors: 1,
         },
       ],
-    });
-  });
+    }
+  );
 });

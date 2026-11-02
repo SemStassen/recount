@@ -4,8 +4,10 @@ import { serviceStaticLayerRule } from "../rules/service-static-layer.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("service-static-layer", () => {
-  describe("rejects a service's layer declared beside its class", () => {
-    ruleTester.run("service-static-layer", serviceStaticLayerRule, {
+  ruleTester.run(
+    "rejects a service's layer declared beside its class",
+    serviceStaticLayerRule,
+    {
       valid: [
         `export class Store extends Context.Service<Store, StoreShape>()("Store") {\n  static readonly layer = Layer.effect(Store, make);\n}`,
         `import { Store } from "./store.ts";\nexport const storePgLayer = Layer.effect(Store, make);`,
@@ -21,6 +23,6 @@ describe("service-static-layer", () => {
           errors: 1,
         },
       ],
-    });
-  });
+    }
+  );
 });

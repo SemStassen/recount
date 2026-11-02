@@ -4,8 +4,10 @@ import { noHandPluralRule } from "../rules/no-hand-plural.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("no-hand-plural", () => {
-  describe("rejects singular and plural text picked by comparing a count with 1", () => {
-    ruleTester.run("no-hand-plural", noHandPluralRule, {
+  ruleTester.run(
+    "rejects singular and plural text picked by comparing a count with 1",
+    noHandPluralRule,
+    {
       valid: [
         `const width = count === 1 ? 100 : 200;`,
         `const state = speed === 1 ? "success" : "warning";`,
@@ -26,6 +28,6 @@ describe("no-hand-plural", () => {
           errors: 1,
         },
       ],
-    });
-  });
+    }
+  );
 });

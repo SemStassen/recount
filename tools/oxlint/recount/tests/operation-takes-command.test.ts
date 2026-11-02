@@ -4,8 +4,10 @@ import { operationTakesCommandRule } from "../rules/operation-takes-command.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("operation-takes-command", () => {
-  describe("rejects Operations that do not take one Command", () => {
-    ruleTester.run("operation-takes-command", operationTakesCommandRule, {
+  ruleTester.run(
+    "rejects Operations that do not take one Command",
+    operationTakesCommandRule,
+    {
       valid: [
         `interface ClientOperationsShape { readonly archive: (command: ArchiveClientCommand) => void }`,
         `interface ClientQueriesShape { readonly getById: (id: ClientId) => void }`,
@@ -28,6 +30,6 @@ describe("operation-takes-command", () => {
           errors: 1,
         },
       ],
-    });
-  });
+    }
+  );
 });

@@ -4,8 +4,10 @@ import { preferEffectFnRule } from "../rules/prefer-effect-fn.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("prefer-effect-fn", () => {
-  describe("rejects named functions that return Effect.gen", () => {
-    ruleTester.run("prefer-effect-fn", preferEffectFnRule, {
+  ruleTester.run(
+    "rejects named functions that return Effect.gen",
+    preferEffectFnRule,
+    {
       valid: [
         `const archive = Effect.fn("Clients.archive")(function* (id) { yield* store.archive(id); });`,
         `const archive = Effect.fnUntraced(function* (id) { yield* store.archive(id); });`,
@@ -31,6 +33,6 @@ describe("prefer-effect-fn", () => {
           errors: 1,
         },
       ],
-    });
-  });
+    }
+  );
 });

@@ -4,8 +4,10 @@ import { noInlineServiceYieldRule } from "../rules/no-inline-service-yield.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("no-inline-service-yield", () => {
-  describe("rejects members read straight off a yielded service", () => {
-    ruleTester.run("no-inline-service-yield", noInlineServiceYieldRule, {
+  ruleTester.run(
+    "rejects members read straight off a yielded service",
+    noInlineServiceYieldRule,
+    {
       valid: [
         `const run = Effect.gen(function* () { const store = yield* Store; return yield* store.get; });`,
         `const run = Effect.gen(function* () { return (yield* client.getHealth).status; });`,
@@ -25,6 +27,6 @@ describe("no-inline-service-yield", () => {
           errors: 1,
         },
       ],
-    });
-  });
+    }
+  );
 });

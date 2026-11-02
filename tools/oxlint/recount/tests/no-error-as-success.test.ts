@@ -4,8 +4,10 @@ import { noErrorAsSuccessRule } from "../rules/no-error-as-success.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("no-error-as-success", () => {
-  describe("rejects a catch that returns its error as a success", () => {
-    ruleTester.run("no-error-as-success", noErrorAsSuccessRule, {
+  ruleTester.run(
+    "rejects a catch that returns its error as a success",
+    noErrorAsSuccessRule,
+    {
       valid: [
         `run.pipe(Effect.catch((error) => Effect.fail(new AppError({ cause: error }))));`,
         `run.pipe(Effect.catchTag("Busy", () => Effect.succeed(false)));`,
@@ -26,6 +28,6 @@ describe("no-error-as-success", () => {
           errors: 1,
         },
       ],
-    });
-  });
+    }
+  );
 });

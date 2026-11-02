@@ -4,8 +4,10 @@ import { effectDieRequiresErrorRule } from "../rules/effect-die-requires-error.t
 import { ruleTester } from "./rule-tester.ts";
 
 describe("effect-die-requires-error", () => {
-  describe("rejects defects that can never be an Error", () => {
-    ruleTester.run("effect-die-requires-error", effectDieRequiresErrorRule, {
+  ruleTester.run(
+    "rejects defects that can never be an Error",
+    effectDieRequiresErrorRule,
+    {
       valid: [
         `Effect.die(new Error("broken"));`,
         `Effect.die(new TypeError("broken"));`,
@@ -25,6 +27,6 @@ describe("effect-die-requires-error", () => {
         { code: `Effect.die([]);`, errors: 1 },
         { code: `Effect.die();`, errors: 1 },
       ],
-    });
-  });
+    }
+  );
 });

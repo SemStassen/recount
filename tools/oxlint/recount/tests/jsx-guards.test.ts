@@ -4,8 +4,10 @@ import { preferNullishJsxGuardRule } from "../rules/prefer-nullish-jsx-guard.ts"
 import { ruleTester } from "./rule-tester.ts";
 
 describe("prefer-nullish-jsx-guard", () => {
-  describe("enforces nullish JSX guards without changing other undefined checks", () => {
-    ruleTester.run("prefer-nullish-jsx-guard", preferNullishJsxGuardRule, {
+  ruleTester.run(
+    "enforces nullish JSX guards without changing other undefined checks",
+    preferNullishJsxGuardRule,
+    {
       valid: [
         `const page = <p>{description != null && <p>{description}</p>}</p>;`,
         `const page = <p>{count != null && <span>{count}</span>}</p>;`,
@@ -54,6 +56,6 @@ describe("prefer-nullish-jsx-guard", () => {
           errors: 1,
         },
       ],
-    });
-  });
+    }
+  );
 });

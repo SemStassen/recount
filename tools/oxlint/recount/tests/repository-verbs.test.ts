@@ -4,8 +4,10 @@ import { repositoryVerbsRule } from "../rules/repository-verbs.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("repository-verbs", () => {
-  describe("requires storage verbs on repository Shape members", () => {
-    ruleTester.run("repository-verbs", repositoryVerbsRule, {
+  ruleTester.run(
+    "requires storage verbs on repository Shape members",
+    repositoryVerbsRule,
+    {
       valid: [
         `interface ClientRepositoryShape {
           readonly insert: (client: Client) => Effect<Client>;
@@ -41,6 +43,6 @@ describe("repository-verbs", () => {
           errors: 1,
         },
       ],
-    });
-  });
+    }
+  );
 });

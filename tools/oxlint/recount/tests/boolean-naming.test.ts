@@ -4,8 +4,10 @@ import { booleanNamingRule } from "../rules/boolean-naming.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("boolean-naming", () => {
-  describe("requires boolean bindings to read as predicates", () => {
-    ruleTester.run("boolean-naming", booleanNamingRule, {
+  ruleTester.run(
+    "requires boolean bindings to read as predicates",
+    booleanNamingRule,
+    {
       valid: [
         `const isActive = true;`,
         `let hasEntries: boolean;`,
@@ -59,6 +61,6 @@ describe("boolean-naming", () => {
         { code: `const { [key]: checked = false } = props;`, errors: 1 },
         { code: `const [visible = false] = values;`, errors: 1 },
       ],
-    });
-  });
+    }
+  );
 });

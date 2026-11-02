@@ -11,7 +11,6 @@ RuleTester.it = it;
 /** Runs a rule in process. A case parses as TSX unless its filename says otherwise. */
 export const ruleTester = new RuleTester({
   languageOptions: {
-    sourceType: "module",
     env: { builtin: true },
     parserOptions: { lang: "tsx" },
   },

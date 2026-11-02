@@ -4,8 +4,10 @@ import { capabilityRolesRule } from "../rules/capability-roles.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("capability-roles", () => {
-  describe("keeps Operations off Queries and off other capabilities' repositories", () => {
-    ruleTester.run("capability-roles", capabilityRolesRule, {
+  ruleTester.run(
+    "keeps Operations off Queries and off other capabilities' repositories",
+    capabilityRolesRule,
+    {
       valid: [
         {
           code: `import { ProjectRepository } from "./project-repository.ts";`,
@@ -32,11 +34,13 @@ describe("capability-roles", () => {
           filename: "packages/domain/src/project/project-operations.ts",
         },
       ],
-    });
-  });
+    }
+  );
 
-  describe("keeps Queries off repositories, lookups and Operations", () => {
-    ruleTester.run("capability-roles", capabilityRolesRule, {
+  ruleTester.run(
+    "keeps Queries off repositories, lookups and Operations",
+    capabilityRolesRule,
+    {
       valid: [
         {
           code: `import { Database } from "@recount/db";`,
@@ -69,6 +73,6 @@ describe("capability-roles", () => {
             "packages/runtime-server/src/capabilities/integrations/integration-queries.ts",
         },
       ],
-    });
-  });
+    }
+  );
 });

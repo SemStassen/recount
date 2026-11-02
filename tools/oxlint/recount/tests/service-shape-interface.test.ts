@@ -4,8 +4,10 @@ import { serviceShapeInterfaceRule } from "../rules/service-shape-interface.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("service-shape-interface", () => {
-  describe("rejects service shapes written inline", () => {
-    ruleTester.run("service-shape-interface", serviceShapeInterfaceRule, {
+  ruleTester.run(
+    "rejects service shapes written inline",
+    serviceShapeInterfaceRule,
+    {
       valid: [
         `interface StoreShape { readonly get: Effect.Effect<number>; }\nexport class Store extends Context.Service<Store, StoreShape>()("Store") {}`,
         `export class PgPool extends Context.Service<PgPool, Pool>()("PgPool") {}`,
@@ -16,6 +18,6 @@ describe("service-shape-interface", () => {
           errors: 1,
         },
       ],
-    });
-  });
+    }
+  );
 });

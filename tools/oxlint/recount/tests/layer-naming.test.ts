@@ -4,8 +4,10 @@ import { layerNamingRule } from "../rules/layer-naming.ts";
 import { ruleTester } from "./rule-tester.ts";
 
 describe("layer-naming", () => {
-  describe("requires a camelCase name with a Layer suffix on variables built from Layer", () => {
-    ruleTester.run("layer-naming", layerNamingRule, {
+  ruleTester.run(
+    "requires a camelCase name with a Layer suffix on variables built from Layer",
+    layerNamingRule,
+    {
       valid: [
         `const recorderLayer = Layer.effect(Recorder, make);`,
         `const dependenciesLayer = Layer.mergeAll(aLayer, bLayer);`,
@@ -33,6 +35,6 @@ describe("layer-naming", () => {
           errors: 1,
         },
       ],
-    });
-  });
+    }
+  );
 });
