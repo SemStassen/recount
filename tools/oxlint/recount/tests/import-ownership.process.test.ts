@@ -63,7 +63,7 @@ describe("import ownership", () => {
     ["packages/domain/src/project/project.ts", "@recount/api"],
     ["packages/domain/src/project/project.ts", "../../../db/src/database.ts"],
     ["packages/domain/src/project/project.ts", "react"],
-    ["packages/domain/src/project/project.ts", "alchemy/Cloudflare"],
+    ["packages/domain/src/project/project.ts", "@alchemy.run/cloudflare"],
     ["packages/domain/src/project/project.ts", "../client/client.ts"],
     ["packages/domain/src/project/project.ts", "#client/client.ts"],
     [
