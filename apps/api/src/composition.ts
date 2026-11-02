@@ -10,7 +10,7 @@ import { Encryption } from "@recount/runtime-server/encryption";
 import type { EncryptionOptions } from "@recount/runtime-server/encryption";
 import { FileUrls } from "@recount/runtime-server/file";
 import { WorkspaceInvitationRecipientQueries } from "@recount/runtime-server/workspace-invitation";
-import { Data, Layer } from "effect";
+import { Layer, Schema } from "effect";
 import { FetchHttpClient, HttpMiddleware, HttpRouter } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import type { RpcGroup } from "effect/rpc";
@@ -97,12 +97,12 @@ const applicationServicesLayer = Layer.mergeAll(
 );
 
 /** Local dev serves uploads from the API, as local R2 has no public domain. */
-export type UploadsHosting = Data.TaggedEnum<{
-  Local: { readonly apiUrl: string };
-  Domain: { readonly url: string };
-}>;
+export const UploadsHosting = Schema.Union([
+  Schema.TaggedStruct("Local", { apiUrl: Schema.String }),
+  Schema.TaggedStruct("Domain", { url: Schema.String }),
+]).pipe(Schema.toTaggedUnion("_tag"));
 
-export const UploadsHosting = Data.taggedEnum<UploadsHosting>();
+export type UploadsHosting = typeof UploadsHosting.Type;
 
 export const apiHttpLayer = (config: {
   readonly db: DatabaseOptions;
@@ -110,7 +110,7 @@ export const apiHttpLayer = (config: {
   readonly encryption: EncryptionOptions;
   readonly uploads: UploadsHosting;
 }) => {
-  const uploadsUrl = UploadsHosting.$match(config.uploads, {
+  const uploadsUrl = UploadsHosting.match(config.uploads, {
     Local: ({ apiUrl }) => `${apiUrl}${localUploadsPath}`,
     Domain: ({ url }) => url,
   });
@@ -131,7 +131,7 @@ export const apiHttpLayer = (config: {
     FetchHttpClient.layer
   );
 
-  const routesLayer = UploadsHosting.$is("Local")(config.uploads)
+  const routesLayer = UploadsHosting.guards.Local(config.uploads)
     ? Layer.merge(httpRoutesLayer, localUploadsRouterLayer)
     : httpRoutesLayer;
 
