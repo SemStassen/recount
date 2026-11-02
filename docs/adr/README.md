@@ -11,10 +11,12 @@ These record the constraints that a change must keep. [Architecture](../architec
 | [0008: Authoritative capability operations](0008-authoritative-capability-operations.md) | Write interfaces, cross-capability calls, policy, nested transactions |
 | [0009: Credential-independent Project identity](0009-credential-independent-project-identity.md) | Imports, provider source scope, disconnection |
 | [0010: Package-owned test support](0010-package-owned-test-support-and-explicit-fidelity.md) | Test helper ownership, actor isolation, fidelity |
-| [0012: One write path through the Command Log](0012-one-write-path-through-the-command-log.md) | Client writes, Command tags and IDs, compositions, sync, module agnosticism |
+| [0012: One write path through the Command Log](0012-one-write-path-through-the-command-log.md) | Client writes, Command tags and IDs, saves across owners, sync, module agnosticism |
 
 ## Superseded
 
 | Decision | Superseded by |
 | --- | --- |
+| [0001: Materialize Commands at the transport boundary](0001-materialize-commands-at-the-transport-boundary.md) | [0004](0004-command-applicability-and-schema-construction-vocabulary.md) |
 | [0003: Defer the optimistic runtime](0003-defer-optimistic-runtime-preserve-command-seam.md) | [0012](0012-one-write-path-through-the-command-log.md) |
+| [0006: Command Facades own atomic workflow scope](0006-command-facades-own-atomic-workflow-scope.md) | [0008](0008-authoritative-capability-operations.md) |

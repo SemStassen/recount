@@ -14,7 +14,7 @@ interface UserPreferencesOperationsShape {
 export class UserPreferencesOperations extends Context.Service<
   UserPreferencesOperations,
   UserPreferencesOperationsShape
->()("@recount/identity/UserPreferencesOperations") {
+>()("@recount/domain/identity/UserPreferencesOperations") {
   static readonly layer = Layer.effect(
     UserPreferencesOperations,
     Effect.gen(function* () {
@@ -25,20 +25,16 @@ export class UserPreferencesOperations extends Context.Service<
         update: Effect.fn("UserPreferencesOperations.update")(function* ({
           patch,
         }) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              // A user who never chose anything has no stored preferences yet.
-              const preferences = Option.getOrElse(
-                yield* userPreferencesRepository.find,
-                () => UserPreferences.make({})
-              );
-
-              return yield* userPreferencesRepository.upsert(
-                UserPreferences.make({ ...preferences, ...patch })
-              );
-            })
+          // A user who never chose anything has no stored preferences yet.
+          const preferences = Option.getOrElse(
+            yield* userPreferencesRepository.find,
+            () => UserPreferences.make({})
           );
-        }),
+
+          return yield* userPreferencesRepository.upsert(
+            UserPreferences.make({ ...preferences, ...patch })
+          );
+        }, transaction.run),
       });
     })
   );

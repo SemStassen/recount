@@ -7,9 +7,9 @@ import { WorkSuggestionStore } from "../../src/main/work-suggestions/work-sugges
 
 export const dailyReviewStorageTempLayer = Layer.unwrap(
   Effect.gen(function* () {
-    const fs = yield* FileSystem.FileSystem;
+    const fileSystem = yield* FileSystem.FileSystem;
 
-    const directory = yield* fs.makeTempDirectoryScoped({
+    const directory = yield* fileSystem.makeTempDirectoryScoped({
       prefix: "recount-daily-review-",
     });
 

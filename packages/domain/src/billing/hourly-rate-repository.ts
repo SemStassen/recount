@@ -15,4 +15,4 @@ interface HourlyRateRepositoryShape {
 export class HourlyRateRepository extends Context.Service<
   HourlyRateRepository,
   HourlyRateRepositoryShape
->()("@recount/billing/HourlyRateRepository") {}
+>()("@recount/domain/billing/HourlyRateRepository") {}

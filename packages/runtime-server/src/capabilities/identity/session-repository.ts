@@ -15,7 +15,7 @@ interface SessionRepositoryShape {
 export class SessionRepository extends Context.Service<
   SessionRepository,
   SessionRepositoryShape
->()("@recount/identity/SessionRepository") {
+>()("@recount/runtime-server/identity/SessionRepository") {
   static readonly layer = Layer.effect(
     SessionRepository,
     Effect.gen(function* () {

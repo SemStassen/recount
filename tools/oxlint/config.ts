@@ -1,4 +1,5 @@
-import { recommended as effectLint } from "@effect/tsgo/oxlint-presets";
+// `strict` is `recommended` with every rule as an error: warnings do not fail `vp check`.
+import { strict as effectLint } from "@effect/tsgo/oxlint-presets";
 import ultraciteOxlintCore from "ultracite/oxlint/core";
 import ultraciteOxlintTanstack from "ultracite/oxlint/tanstack";
 import type { OxlintConfig, OxlintOverride } from "vite-plus/lint";
@@ -14,26 +15,14 @@ const scopeOverrides = (
     files: override.files.map((file) => `${scope}/${file}`),
   }));
 
-// Effect's barrels tree-shake under Rolldown and load only installed code. The
-// platform barrels re-export every adapter, including ones whose optional peers
-// (such as redis) are not installed, so those import per module. Effect's
-// FileSystem, Path and ChildProcess replace the Node modules: they put failures
-// in the error channel and tie processes and temporary files to a Scope.
+// `effecttsgo/prefer-barrel-import` keeps `effect` on its barrels. The platform
+// barrels re-export every adapter, including ones whose optional peers (such as
+// redis) are not installed, so those import per module.
 const restrictedImportPatterns = [
-  {
-    regex: "^effect/([A-Z]|[a-z-]+/)",
-    message:
-      'Import Effect modules from "effect" or an "effect/<area>" barrel.',
-  },
   {
     regex: "^@effect/platform-[a-z]+$",
     message:
       'Import platform modules per module, e.g. "@effect/platform-node/NodeRuntime".',
-  },
-  {
-    regex: "^(node:)?(fs|fs/promises|child_process|path)$",
-    message:
-      'Use FileSystem and Path from "effect", and ChildProcess from "effect/process".',
   },
 ];
 
@@ -68,6 +57,34 @@ export const lintConfig = {
   rules: {
     // These APIs are intentionally used and pinned; per-call warnings add no signal.
     "effecttsgo/unstable-api-usage": "off",
+    // Each error's literal `_tag` already makes its type distinct.
+    "effecttsgo/schema-class-missing-brand": "off",
+    "effecttsgo/any-unknown-in-error-context": "error",
+    "effecttsgo/crypto-random-uuid": "error",
+    "effecttsgo/crypto-random-uuid-in-effect": "error",
+    "effecttsgo/effect-do-notation": "error",
+    "effecttsgo/global-console": "error",
+    "effecttsgo/global-console-in-effect": "error",
+    "effecttsgo/global-date": "error",
+    "effecttsgo/global-date-in-effect": "error",
+    "effecttsgo/global-fetch": "error",
+    "effecttsgo/global-fetch-in-effect": "error",
+    "effecttsgo/global-random": "error",
+    "effecttsgo/global-random-in-effect": "error",
+    "effecttsgo/global-timers": "error",
+    "effecttsgo/global-timers-in-effect": "error",
+    "effecttsgo/instance-of-schema": "error",
+    "effecttsgo/map-map-error-to-map-both": "error",
+    "effecttsgo/missing-effect-service-dependency": "error",
+    "effecttsgo/nested-effect-gen-yield": "error",
+    "effecttsgo/node-builtin-import": "error",
+    "effecttsgo/prefer-barrel-import": "error",
+    "effecttsgo/prefer-schema-tagged-error": "error",
+    "effecttsgo/prefer-schema-type-property": "error",
+    "effecttsgo/schema-union-of-literals": "error",
+    "effecttsgo/service-not-as-class": "error",
+    "effecttsgo/unnecessary-arrow-block": "error",
+    "effecttsgo/unsafe-effect-type-assertion": "error",
     // Callback-name heuristics misclassify Effect combinators such as tapError.
     "promise/prefer-await-to-callbacks": "off",
     "recount/boolean-naming": "error",
@@ -80,7 +97,12 @@ export const lintConfig = {
     "recount/layer-naming": "error",
     "recount/no-bound-schema-codec": "error",
     "recount/no-direct-env": "error",
+    "recount/effect-fn-wrapper-pipeable": "error",
+    "recount/directive-reason": "error",
+    "recount/no-await-in-arguments": "error",
+    "recount/no-module-level-mutable-state": "error",
     "recount/no-do-while": "error",
+    "recount/prefer-run-main": "error",
     "recount/no-dynamic-import": "error",
     "recount/no-error-as-success": "error",
     "recount/no-hand-plural": "error",
@@ -91,6 +113,8 @@ export const lintConfig = {
     "recount/prefer-effect-gen": "error",
     "recount/prefer-nullish-jsx-guard": "error",
     "recount/repository-verbs": "error",
+    "recount/service-binding-name": "error",
+    "recount/service-key": "error",
     "recount/service-layer-of": "error",
     "recount/service-shape-interface": "error",
     "recount/service-static-layer": "error",
@@ -112,10 +136,8 @@ export const lintConfig = {
       },
     ],
     "@stylexjs/sort-keys": "error",
-    "anti-slop-effect/no-manual-effect-error-tag": "error",
     "anti-slop-effect/no-manual-tag-comparison": "error",
     "anti-slop-effect/no-manual-tagged-construction": "error",
-    "anti-slop-effect/prefer-effect-match": "error",
     "anti-slop/no-array-filter-map": "error",
     "anti-slop/no-chained-type-assertions": "error",
     "anti-slop/no-conditional-empty-object-spread": "error",
@@ -163,17 +185,31 @@ export const lintConfig = {
     {
       files: ["apps/**", "packages/**"],
       rules: {
-        // Effect logging is configurable and testable; UI packages and tests are exempt below.
-        "eslint/no-console": "error",
         "recount/effect-requires-concurrency": "error",
         "recount/effect-die-requires-error": "error",
       },
     },
     {
-      files: ["packages/app-ui/**", "packages/ui/**"],
+      files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
       rules: {
-        "eslint/no-console": "off",
-        // Frontend tests exercise plain functions and components, so they use plain Vitest.
+        "recount/effect-requires-concurrency": "off",
+        "recount/no-dynamic-import": "off",
+        "recount/no-manual-effect-runtime-in-tests": "error",
+        // Fixtures build fixed dates; tests control "now" through TestClock.
+        "effecttsgo/global-date": "off",
+        "effecttsgo/global-date-in-effect": "off",
+      },
+    },
+    {
+      files: ["packages/app-ui/**", "packages/ui/**"],
+      plugins: reactLint.plugins,
+      rules: {
+        ...reactLint.rules,
+        // React code runs outside Effect, so these globals have no Effect service to use.
+        "effecttsgo/global-console": "off",
+        "effecttsgo/global-timers": "off",
+        // Frontend tests exercise plain functions and components with plain Vitest.
+        "recount/no-manual-effect-runtime-in-tests": "off",
         "eslint/no-restricted-imports": [
           "error",
           {
@@ -193,22 +229,23 @@ export const lintConfig = {
       },
     },
     {
-      files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
-      rules: {
-        "eslint/no-console": "off",
-        "recount/effect-requires-concurrency": "off",
-        "recount/no-dynamic-import": "off",
-        // Each test owns the coordination state that it builds.
-      },
+      // Package entry points are barrels by design.
+      files: [
+        "packages/*/src/**/index.ts",
+        "packages/*/src/**/ports.ts",
+        "packages/*/src/**/adapters.ts",
+      ],
+      rules: { "oxc/no-barrel-file": "off" },
+    },
+    {
+      // Oxlint runs plugin rules synchronously, outside an Effect runtime.
+      files: ["tools/oxlint/**"],
+      rules: { "effecttsgo/node-builtin-import": "off" },
     },
     {
       files: ["**/*.ts", "**/*.tsx"],
       // The JS rule flags valid schema value/type pairs; TypeScript checks redeclarations.
       rules: { "eslint/no-redeclare": "off" },
-    },
-    {
-      files: ["packages/app-ui/**", "packages/ui/**"],
-      ...reactLint,
     },
     ...scopeOverrides(
       "packages/app-ui",

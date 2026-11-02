@@ -54,10 +54,12 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
   "v1/workspace/list": withUserExecution(
     Effect.fn("Rpc.Workspace.list")(() =>
       Effect.gen(function* () {
-        const user = yield* UserActor;
+        const userActor = yield* UserActor;
         const workspaceQueries = yield* WorkspaceQueries;
 
-        const workspaces = yield* workspaceQueries.listForUser(user.userId);
+        const workspaces = yield* workspaceQueries.listForUser(
+          userActor.userId
+        );
 
         return yield* Effect.forEach(workspaces, toWorkspaceResponse, {
           concurrency: "unbounded",

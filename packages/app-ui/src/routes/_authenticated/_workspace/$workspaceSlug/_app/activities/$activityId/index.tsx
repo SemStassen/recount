@@ -6,18 +6,20 @@ import {
 } from "@recount/domain/activity";
 import { ActivityId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
+import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
-import { useToastManager } from "@recount/ui/toast";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { Effect, Exit, Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { getActivityQuery } from "#atoms/activities.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageContent,
@@ -26,13 +28,13 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { deleteActivityDialogHandle } from "#features/activity/delete-activity-dialog.tsx";
-import { useCommitForm } from "#hooks/use-commit-form.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { failureMessage } from "#lib/failure-message.ts";
+import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommand } from "#sync/use-push-command.ts";
 
-const ActivityFields = Schema.Struct({
+const UpdateActivityForm = Schema.Struct({
   name: Activity.fields.name,
 });
 
@@ -73,7 +75,7 @@ const activityFailureMessages = {
 
 function RouteComponent() {
   const { activityId } = Route.useParams();
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const activity = useWorkspaceAtomSuspense((workspaceId) =>
     getActivityQuery(workspaceId, { id: activityId })
@@ -83,64 +85,61 @@ function RouteComponent() {
 
   const handleArchiveActivity = async () => {
     const exit = await pushCommand(
-      ArchiveActivityCommand.make({
-        input: {
-          id: activity.id,
-        },
-      })
+      ArchiveActivityCommand.make({ input: { id: activity.id } })
     );
 
-    Exit.match(exit, {
-      onSuccess: () => {
-        toastManager.add({
-          type: "success",
-          title: "Activity archived",
-        });
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't archive activity",
-          description: failureMessage(cause, activityFailureMessages),
-        });
-      },
+    exitToast(exit, {
+      success: "Activity archived",
+      failure: "Couldn't archive activity",
+      errorMessages: activityFailureMessages,
     });
   };
 
   const handleUnarchiveActivity = async () => {
     const exit = await pushCommand(
-      UnarchiveActivityCommand.make({
-        input: {
-          id: activity.id,
-        },
-      })
+      UnarchiveActivityCommand.make({ input: { id: activity.id } })
     );
 
-    Exit.match(exit, {
-      onSuccess: () => {
-        toastManager.add({
-          type: "success",
-          title: "Activity unarchived",
-        });
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't unarchive activity",
-          description: failureMessage(cause, activityFailureMessages),
-        });
-      },
+    exitToast(exit, {
+      success: "Activity unarchived",
+      failure: "Couldn't unarchive activity",
+      errorMessages: activityFailureMessages,
     });
   };
 
-  const form = useCommitForm({
+  const defaultValues: typeof UpdateActivityForm.Encoded = {
+    name: activity.name,
+  };
+
+  const form = useAppForm({
     formId: "update-activity",
-    schema: ActivityFields,
-    value: activity,
-    toCommand: (patch) =>
-      UpdateActivityCommand.make({ input: { id: activity.id, patch } }),
-    failureTitle: "Couldn't update activity",
-    failureMessages: activityFailureMessages,
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(UpdateActivityForm),
+    },
+    onSubmit: async ({ value }) => {
+      const input = await appRuntime.runPromise(
+        Schema.decodeEffect(UpdateActivityForm)(value)
+      );
+
+      const patch = changedValues(activity, input);
+
+      const exit = await pushCommand(
+        UpdateActivityCommand.make({
+          input: {
+            id: activity.id,
+            patch,
+          },
+        })
+      );
+
+      exitToast(exit, {
+        success: "Activity updated",
+        failure: "Couldn't update activity",
+        errorMessages: activityFailureMessages,
+      });
+    },
   });
 
   return (
@@ -161,15 +160,15 @@ function RouteComponent() {
           />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          {activity.archivedAt ? (
-            <Button variant="ghost" onClick={handleUnarchiveActivity}>
-              <Icons.Unarchive />
-              Unarchive
-            </Button>
-          ) : (
+          {activity.archivedAt == null ? (
             <Button variant="ghost" onClick={handleArchiveActivity}>
               <Icons.Archive />
               Archive
+            </Button>
+          ) : (
+            <Button variant="ghost" onClick={handleUnarchiveActivity}>
+              <Icons.Unarchive />
+              Unarchive
             </Button>
           )}
           <Button
@@ -184,7 +183,13 @@ function RouteComponent() {
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="wide">
-        <div {...stylex.props(styles.fields)}>
+        <Form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void form.handleSubmit();
+          }}
+          {...stylex.props(styles.form)}
+        >
           <form.AppField
             name="name"
             children={(field) => (
@@ -194,14 +199,19 @@ function RouteComponent() {
               />
             )}
           />
-        </div>
+          <form.AppForm>
+            <form.SubmitButton variant="primary">
+              Update activity
+            </form.SubmitButton>
+          </form.AppForm>
+        </Form>
       </AppPageContent>
     </AppPage>
   );
 }
 
 const styles = stylex.create({
-  fields: {
+  form: {
     gap: $spacing[3],
     display: "flex",
     flexDirection: "column",

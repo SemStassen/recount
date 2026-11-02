@@ -8,7 +8,7 @@ import { LinearApiClient } from "./linear-api-client.ts";
 export class LinearProvider extends Context.Service<
   LinearProvider,
   ProviderShape
->()("@recount/integrations/LinearProvider") {
+>()("@recount/runtime-server/integrations/LinearProvider") {
   static readonly layer = Layer.effect(
     LinearProvider,
     Effect.gen(function* () {
@@ -33,8 +33,7 @@ export class LinearProvider extends Context.Service<
               });
 
               while (projectConnection.pageInfo.hasNextPage) {
-                // Cursor pagination depends on the preceding response.
-                // eslint-disable-next-line no-await-in-loop
+                // eslint-disable-next-line no-await-in-loop -- Cursor pagination depends on the preceding response.
                 await projectConnection.fetchNext();
               }
 

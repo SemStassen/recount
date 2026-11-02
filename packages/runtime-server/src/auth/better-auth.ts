@@ -6,7 +6,11 @@ import { bearer, customSession, emailOTP } from "better-auth/plugins";
 import { eq } from "drizzle-orm";
 import { Layer, Context, Effect, Redacted, Schema } from "effect";
 
-import { HttpOrigin } from "./origins.ts";
+const HttpOrigin = HttpUrlString.check(
+  Schema.makeFilter((value) => URL.parse(value)?.origin === value, {
+    message: "Expected an HTTP(S) origin without a path or trailing slash",
+  })
+);
 
 const BetterAuthOptions = Schema.Struct({
   secret: Schema.Redacted(Schema.NonEmptyString.check(Schema.isMinLength(32))),
@@ -17,14 +21,14 @@ const BetterAuthOptions = Schema.Struct({
 export type BetterAuthOptions = typeof BetterAuthOptions.Encoded;
 
 export class BetterAuth extends Context.Service<BetterAuth>()(
-  "@recount/runtime-server/auth/BetterAuth",
+  "@recount/runtime-server/BetterAuth",
   {
     make: Effect.fnUntraced(function* (options: BetterAuthOptions) {
       const config = yield* Schema.decodeEffect(BetterAuthOptions)(
         options
       ).pipe(Effect.orDie);
 
-      const pool = yield* PgPool;
+      const pgPool = yield* PgPool;
       const database = yield* Database;
       const mailer = yield* Mailer;
 
@@ -35,7 +39,7 @@ export class BetterAuth extends Context.Service<BetterAuth>()(
         appName: "Recount",
         secret: Redacted.value(config.secret),
         baseURL: config.baseUrl,
-        database: pool,
+        database: pgPool,
         trustedOrigins: [...config.trustedOrigins],
         // The HTTP host limits requests. This per-request instance can't keep counts.
         rateLimit: { enabled: false },

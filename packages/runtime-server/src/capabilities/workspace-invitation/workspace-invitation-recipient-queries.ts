@@ -31,7 +31,9 @@ interface WorkspaceInvitationRecipientQueriesShape {
 export class WorkspaceInvitationRecipientQueries extends Context.Service<
   WorkspaceInvitationRecipientQueries,
   WorkspaceInvitationRecipientQueriesShape
->()("@recount/runtime-server/WorkspaceInvitationRecipientQueries") {
+>()(
+  "@recount/runtime-server/workspace-invitation/WorkspaceInvitationRecipientQueries"
+) {
   static readonly layer = Layer.effect(
     WorkspaceInvitationRecipientQueries,
     Effect.gen(function* () {

@@ -1,4 +1,3 @@
-// oxlint-disable eslint/no-restricted-imports -- Oxlint runs plugin rules synchronously, outside an Effect runtime.
 import { readdirSync } from "node:fs";
 import path from "node:path";
 

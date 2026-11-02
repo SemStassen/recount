@@ -24,7 +24,7 @@ import type {
 import { emptyRecordedActivitySummary } from "../fixtures/recorded-activity-summary.ts";
 
 interface RecorderPreferences {
-  readonly captureEnabled: boolean;
+  readonly isCaptureEnabled: boolean;
 }
 
 /** What ran, what stopped and what never started, in order: the outcomes a user depends on. */
@@ -38,7 +38,7 @@ export type RecorderEvent =
 
 /** A partial status: only the named fields must match. */
 export interface StatusMatch {
-  readonly captureEnabled?: boolean;
+  readonly isCaptureEnabled?: boolean;
   readonly historyAvailability?: RecordedActivityStatus["historyAvailability"];
   readonly capture?: {
     readonly phase?: RecordedActivityStatus["capture"]["phase"];
@@ -48,7 +48,7 @@ export interface StatusMatch {
 
 export interface RecorderHarnessOptions {
   /** The persisted capture intent at startup; leave it out for a first launch. */
-  readonly captureEnabled?: boolean;
+  readonly isCaptureEnabled?: boolean;
   readonly recoveryAttempts?: number;
   readonly recoveryDelay?: number;
   /**
@@ -72,8 +72,8 @@ export interface RecorderHarnessOptions {
 }
 
 const matches = (status: RecordedActivityStatus, expected: StatusMatch) =>
-  (expected.captureEnabled === undefined ||
-    status.captureEnabled === expected.captureEnabled) &&
+  (expected.isCaptureEnabled === undefined ||
+    status.isCaptureEnabled === expected.isCaptureEnabled) &&
   (expected.historyAvailability === undefined ||
     status.historyAvailability === expected.historyAvailability) &&
   (expected.capture?.phase === undefined ||
@@ -103,9 +103,9 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
     | undefined;
 
   let stored: RecorderPreferences | null =
-    options.captureEnabled === undefined
+    options.isCaptureEnabled === undefined
       ? null
-      : { captureEnabled: options.captureEnabled };
+      : { isCaptureEnabled: options.isCaptureEnabled };
 
   const record = (event: RecorderEvent) =>
     Effect.sync(() => {
@@ -196,7 +196,7 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
   });
 
   const preferences = RecorderPreferenceStore.of({
-    load: Effect.sync(() => stored ?? { captureEnabled: false }),
+    load: Effect.sync(() => stored ?? { isCaptureEnabled: false }),
     save: (next) =>
       (options.savePreferences?.(next) ?? Effect.void).pipe(
         Effect.andThen(

@@ -54,7 +54,7 @@ import type { TextareaProps } from "@recount/ui/textarea";
 import * as stylex from "@stylexjs/stylex";
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { DateTime, Option, Schema } from "effect";
-import type { ComponentProps, KeyboardEvent, PropsWithChildren } from "react";
+import type { ComponentProps, PropsWithChildren } from "react";
 
 import { zonedFromMillis } from "#lib/utils/date-time.ts";
 import { currencySymbol } from "#lib/utils/money-format.ts";
@@ -68,62 +68,21 @@ const { fieldContext, formContext, useFieldContext, useFormContext } =
 
 const ValidationError = Schema.Struct({ message: Schema.String });
 
-interface FieldLayoutProps extends PropsWithChildren {
+interface FormFieldProps extends PropsWithChildren {
   layout?: FieldProps["layout"];
-  field?: Omit<FieldProps, "layout">;
+  field?: Omit<FieldProps, "dirty" | "invalid" | "layout" | "name" | "touched">;
   label: Omit<FieldLabelProps, "children"> & { children: React.ReactNode };
   description?: FieldDescriptionProps;
-}
-
-/** The label and control of a field, also for a value that the form does not hold. */
-export function FieldLayout({
-  layout = "vertical",
-  field,
-  label,
-  description,
-  children,
-}: FieldLayoutProps) {
-  const labelContent = (
-    <>
-      <FieldLabel {...label} />
-      {description && <FieldDescription {...description} />}
-    </>
-  );
-
-  return (
-    <Field
-      {...field}
-      layout={layout}
-      xstyle={[
-        layout === "horizontal" && styles.horizontalField,
-        field?.xstyle,
-      ]}
-    >
-      {layout === "horizontal" ? (
-        <>
-          <div {...stylex.props(styles.horizontalContent)}>{labelContent}</div>
-          <div {...stylex.props(styles.horizontalContent)}>{children}</div>
-        </>
-      ) : (
-        <>
-          {labelContent}
-          {children}
-        </>
-      )}
-    </Field>
-  );
-}
-
-export interface FormFieldProps extends Omit<FieldLayoutProps, "field"> {
-  field?: Omit<FieldProps, "dirty" | "invalid" | "layout" | "name" | "touched">;
   error?: Omit<FieldErrorProps, "children">;
 }
 
 export function FormField({
+  layout = "vertical",
   field: fieldProps,
+  label,
+  description,
   error,
   children,
-  ...props
 }: FormFieldProps) {
   const field = useFieldContext<unknown>();
 
@@ -138,49 +97,51 @@ export function FormField({
     onNone: () => "Invalid value",
   });
 
-  return (
-    <FieldLayout
-      {...props}
-      field={{
-        ...fieldProps,
-        dirty: field.state.meta.isDirty,
-        invalid: errors.length > 0,
-        name: field.name,
-        touched: field.state.meta.isTouched,
-      }}
-    >
+  const labelContent = (
+    <>
+      <FieldLabel {...label} />
+      {description && <FieldDescription {...description} />}
+    </>
+  );
+
+  const controlContent = (
+    <>
       {children}
       {/* Base UI shows a Field error only for its own validity, so match the form's errors. */}
       <FieldError {...error} match={errors.length > 0}>
         {errors.length === 0 ? null : validationMessage}
       </FieldError>
-    </FieldLayout>
+    </>
   );
-}
 
-/**
- * Keys of a text field that commits by itself, which is a field outside a submit form: Enter
- * commits a single-line field, and Escape puts back the committed value.
- */
-function useCommitKeys() {
-  const field = useFieldContext<unknown>();
-
-  return (event: KeyboardEvent<HTMLInputElement | HTMLTextAreaElement>) => {
-    const control = event.currentTarget;
-
-    if (control.form !== null) {
-      return;
-    }
-
-    if (event.key === "Escape") {
-      field.form.resetField(field.name);
-      control.blur();
-    }
-
-    if (event.key === "Enter" && control instanceof HTMLInputElement) {
-      control.blur();
-    }
-  };
+  return (
+    <Field
+      {...fieldProps}
+      dirty={field.state.meta.isDirty}
+      invalid={errors.length > 0}
+      layout={layout}
+      name={field.name}
+      touched={field.state.meta.isTouched}
+      xstyle={[
+        layout === "horizontal" && styles.horizontalField,
+        fieldProps?.xstyle,
+      ]}
+    >
+      {layout === "horizontal" ? (
+        <>
+          <div {...stylex.props(styles.horizontalContent)}>{labelContent}</div>
+          <div {...stylex.props(styles.horizontalContent)}>
+            {controlContent}
+          </div>
+        </>
+      ) : (
+        <>
+          {labelContent}
+          {controlContent}
+        </>
+      )}
+    </Field>
+  );
 }
 
 interface FormInputProps extends FormFieldProps {
@@ -189,7 +150,6 @@ interface FormInputProps extends FormFieldProps {
 
 function FormInput({ input, ...props }: FormInputProps) {
   const field = useFieldContext<string>();
-  const handleCommitKeys = useCommitKeys();
 
   return (
     <FormField {...props}>
@@ -201,10 +161,6 @@ function FormInput({ input, ...props }: FormInputProps) {
           field.handleChange(event.target.value);
         }}
         onBlur={field.handleBlur}
-        onKeyDown={(event) => {
-          input.onKeyDown?.(event);
-          handleCommitKeys(event);
-        }}
       />
     </FormField>
   );
@@ -216,7 +172,6 @@ interface FormTextareaProps extends FormFieldProps {
 
 function FormTextarea({ textarea, ...props }: FormTextareaProps) {
   const field = useFieldContext<string>();
-  const handleCommitKeys = useCommitKeys();
 
   return (
     <FormField {...props}>
@@ -228,10 +183,6 @@ function FormTextarea({ textarea, ...props }: FormTextareaProps) {
           field.handleChange(event.target.value);
         }}
         onBlur={field.handleBlur}
-        onKeyDown={(event) => {
-          textarea.onKeyDown?.(event);
-          handleCommitKeys(event);
-        }}
       />
     </FormField>
   );
@@ -273,7 +224,6 @@ function FormSelect<
         value={field.state.value}
         onValueChange={(nextValue) => {
           field.handleChange(nextValue);
-          field.handleBlur();
         }}
       >
         <SelectTrigger onBlur={field.handleBlur}>
@@ -399,7 +349,7 @@ function FormTimeCombobox({
 interface FormHourlyRateProps extends FormFieldProps {
   currency: CurrencyCode;
   /** The rate that applies while the field is empty. */
-  placeholder?: string | undefined;
+  placeholder?: string;
 }
 
 function FormHourlyRate({
@@ -408,7 +358,6 @@ function FormHourlyRate({
   ...props
 }: FormHourlyRateProps) {
   const field = useFieldContext<string>();
-  const handleCommitKeys = useCommitKeys();
 
   return (
     <FormField {...props}>
@@ -424,7 +373,6 @@ function FormHourlyRate({
             field.handleChange(event.target.value);
           }}
           onBlur={field.handleBlur}
-          onKeyDown={handleCommitKeys}
         />
         <InputGroupAddon align="inlineEnd">
           <InputGroupText>per hour</InputGroupText>
@@ -445,7 +393,6 @@ function FormSwitch({ switch: switchProps, ...props }: FormSwitchProps) {
         checked={field.state.value}
         onCheckedChange={(checked) => {
           field.handleChange(checked);
-          field.handleBlur();
         }}
         onBlur={field.handleBlur}
       />
@@ -463,11 +410,6 @@ function FormColorPicker(props: FormColorPickerProps) {
       <ColorPickerPopover
         value={HexColor.make(field.state.value)}
         onValueChange={field.handleChange}
-        onOpenChange={(open) => {
-          if (!open) {
-            field.handleBlur();
-          }
-        }}
       />
     </FormField>
   );

@@ -14,4 +14,4 @@ interface BillingSettingsRepositoryShape {
 export class BillingSettingsRepository extends Context.Service<
   BillingSettingsRepository,
   BillingSettingsRepositoryShape
->()("@recount/billing/BillingSettingsRepository") {}
+>()("@recount/domain/billing/BillingSettingsRepository") {}

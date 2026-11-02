@@ -1,6 +1,7 @@
+import * as BunRuntime from "@effect/platform-bun/BunRuntime";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import type { PlatformError } from "effect";
-import { Effect, FileSystem, Path } from "effect";
+import { Console, Effect, FileSystem, Path } from "effect";
 
 const skippedDirectories = new Set([
   ".git",
@@ -155,14 +156,28 @@ const checkDocs = Effect.gen(function* () {
     concurrency: "unbounded",
   });
 
-  const failures = documentResults.flat();
+  // A replaced ADR stays, marked superseded, so the README must still list every ADR.
+  const adrDirectory = path.join(root, "docs", "adr");
+
+  const adrIndex = yield* fileSystem.readFileString(
+    path.join(adrDirectory, "README.md")
+  );
+
+  const unlistedAdrs = (yield* fileSystem.readDirectory(adrDirectory))
+    .filter((name) => /^\d{4}-.+\.md$/u.test(name))
+    .filter((name) => !adrIndex.includes(`(${name})`))
+    .map((name) => `docs/adr/README.md: list ${name}`);
+
+  const failures = [...documentResults.flat(), ...unlistedAdrs];
 
   if (failures.length > 0) {
-    console.error(failures.join("\n"));
+    yield* Console.error(failures.join("\n"));
     process.exitCode = 1;
   } else {
-    console.log(`Checked local Markdown links in ${files.length} documents.`);
+    yield* Console.log(
+      `Checked local Markdown links in ${files.length} documents.`
+    );
   }
 });
 
-await Effect.runPromise(checkDocs.pipe(Effect.provide(BunServices.layer)));
+BunRuntime.runMain(checkDocs.pipe(Effect.provide(BunServices.layer)));

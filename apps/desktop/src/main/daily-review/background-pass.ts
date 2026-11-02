@@ -14,18 +14,18 @@ import { WorkSuggestionStore } from "../work-suggestions/work-suggestion-store.t
 import { BackgroundWorkConditions } from "./background-work-conditions.ts";
 import { DailyReviewStore } from "./daily-review-store.ts";
 
-export const continueDay = Effect.fn("desktop/continueDay")(
+export const continueDay = Effect.fn("continueDay")(
   function* (dayRange: WorkSuggestionDayRange, { catalog }: ActiveWorkspace) {
-    const host = yield* WorkSuggestionHost;
-    const window = yield* MainWindow;
+    const workSuggestionHost = yield* WorkSuggestionHost;
+    const mainWindow = yield* MainWindow;
 
-    yield* host.generate({
+    yield* workSuggestionHost.generate({
       runId: generateUuid(),
       scope: "remaining",
       ...dayRange,
       ...catalog,
     });
-    window.signal(desktopSignals.dayChanged);
+    mainWindow.signal(desktopSignals.dayChanged);
   },
   Effect.catchIf(
     (error) => error.reason !== "busy",
@@ -48,15 +48,15 @@ export const continueDay = Effect.fn("desktop/continueDay")(
  * brings today up to date. Recording can be off, because work recorded earlier still needs
  * suggestions.
  */
-export const generateInBackground = Effect.fn("desktop/generateInBackground")(
+export const generateInBackground = Effect.fn("generateInBackground")(
   function* (now: DateTime.DateTime) {
-    const suggestionStore = yield* WorkSuggestionStore;
+    const workSuggestionStore = yield* WorkSuggestionStore;
     const dailyReviewStore = yield* DailyReviewStore;
-    const host = yield* WorkSuggestionHost;
+    const workSuggestionHost = yield* WorkSuggestionHost;
     const recorder = yield* Recorder;
-    const conditions = yield* BackgroundWorkConditions;
+    const backgroundWorkConditions = yield* BackgroundWorkConditions;
 
-    yield* suggestionStore.deleteExpired(now.epochMilliseconds);
+    yield* workSuggestionStore.deleteExpired(now.epochMilliseconds);
 
     const { settings, activeWorkspace } = yield* dailyReviewStore.get;
     const { historyAvailability } = yield* recorder.getCaptureStatus;
@@ -65,7 +65,7 @@ export const generateInBackground = Effect.fn("desktop/generateInBackground")(
       !settings.backgroundGeneration ||
       activeWorkspace === null ||
       historyAvailability !== "available" ||
-      !(yield* conditions.allowsWork)
+      !(yield* backgroundWorkConditions.allowsWork)
     ) {
       return;
     }
@@ -73,7 +73,7 @@ export const generateInBackground = Effect.fn("desktop/generateInBackground")(
     const nowZoned = DateTime.setZone(now, activeWorkspace.calendarZone);
     const today = workSuggestionDayRange(activeWorkspace.workspaceId, nowZoned);
 
-    const { through } = yield* host.listForDay({
+    const { through } = yield* workSuggestionHost.listForDay({
       workspaceId: activeWorkspace.workspaceId,
       start: 0,
       end: today.start,

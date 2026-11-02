@@ -16,8 +16,8 @@ export function useSignOut() {
   return async () => {
     const exit = await appRuntime.runPromiseExit(
       Effect.gen(function* () {
-        const auth = yield* BetterAuthClient;
-        yield* auth.use(async (client) => await client.signOut());
+        const betterAuthClient = yield* BetterAuthClient;
+        yield* betterAuthClient.use(async (client) => await client.signOut());
       })
     );
 

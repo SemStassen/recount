@@ -15,13 +15,12 @@ import {
   DialogTitle,
 } from "@recount/ui/dialog";
 import { Form } from "@recount/ui/form";
-import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
-import { failureMessage } from "#lib/failure-message.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommand } from "#sync/use-push-command.ts";
 
@@ -39,7 +38,7 @@ export const createProjectDialogHandle = createDialogHandle();
 export function CreateProjectDialog() {
   const navigate = workspaceRoute.useNavigate();
 
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const pushCommand = usePushCommand();
 
@@ -63,29 +62,24 @@ export function CreateProjectDialog() {
       const command = CreateProjectCommand.make({ input });
       const exit = await pushCommand(command);
 
-      Exit.match(exit, {
-        onSuccess: () => {
-          createProjectDialogHandle.close();
-          void navigate({
-            to: "/$workspaceSlug/projects/$projectId",
-            params: {
-              projectId: command.input.id,
-            },
-          });
-        },
-        onFailure: (cause) => {
-          toastManager.add({
-            type: "error",
-            title: "Couldn't create project",
-            description: failureMessage(cause, {
-              "client/ClientNotFoundError":
-                "The selected client no longer exists.",
-              "project/ClientNotAssignableError":
-                "Archived clients can't be assigned to projects.",
-            }),
-          });
+      exitToast(exit, {
+        failure: "Couldn't create project",
+        errorMessages: {
+          "client/ClientNotFoundError": "The selected client no longer exists.",
+          "project/ClientNotAssignableError":
+            "Archived clients can't be assigned to projects.",
         },
       });
+
+      if (Exit.isSuccess(exit)) {
+        createProjectDialogHandle.close();
+        void navigate({
+          to: "/$workspaceSlug/projects/$projectId",
+          params: {
+            projectId: command.input.id,
+          },
+        });
+      }
     },
   });
 

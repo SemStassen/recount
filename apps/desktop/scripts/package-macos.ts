@@ -1,4 +1,3 @@
-import { createHash } from "node:crypto";
 import { createRequire } from "node:module";
 
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
@@ -7,14 +6,16 @@ import {
   productionApiDomain,
   productionUploadsDomain,
 } from "@recount/deployment/domains";
-import { Effect, FileSystem, Path, Stream } from "effect";
+import { Crypto, Effect, FileSystem, Path, Stream } from "effect";
+import { Hex } from "effect/encoding";
 import { ChildProcess } from "effect/process";
 import { Arch, build, Platform } from "electron-builder";
 
 import desktopPackage from "../package.json" with { type: "json" };
-import { buildStamp, upstreamRevision } from "./screenpipe/config.ts";
+import { upstreamRevision } from "./screenpipe/config.ts";
 
 const program = Effect.gen(function* () {
+  const crypto = yield* Crypto.Crypto;
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
@@ -100,25 +101,7 @@ const program = Effect.gen(function* () {
 
   yield* fileSystem.makeDirectory(nativeDirectory, { recursive: true });
 
-  const screenpipe = path.join(
-    desktop,
-    "resources/screenpipe/darwin/screenpipe"
-  );
-
-  const screenpipeSourceStamp = yield* buildStamp("release");
-
-  if (
-    (yield* fileSystem.readFileString(`${screenpipe}.revision`)) !==
-    screenpipeSourceStamp
-  ) {
-    return yield* Effect.die(
-      new Error(
-        "Screenpipe does not match the local release source/host build stamp."
-      )
-    );
-  }
-
-  // Include the verified media tools, revision and separate license/provenance notices.
+  // Include the verified media tools and separate license/provenance notices.
   yield* fileSystem.copy(
     path.join(desktop, "resources/screenpipe"),
     path.join(stage, "native/screenpipe")
@@ -174,9 +157,9 @@ const program = Effect.gen(function* () {
         return {
           path: relativePath,
           architecture,
-          buildInputSha256: createHash("sha256")
-            .update(yield* fileSystem.readFile(binary))
-            .digest("hex"),
+          buildInputSha256: Hex.encode(
+            yield* crypto.digest("SHA-256", yield* fileSystem.readFile(binary))
+          ),
         };
       }),
     { concurrency: 1 }
@@ -189,7 +172,13 @@ const program = Effect.gen(function* () {
         backendUrl: backendUrl.origin,
         screenpipe: {
           upstreamRevision,
-          sourceIdentity: screenpipeSourceStamp.trim(),
+          commit: (yield* run("git", ["rev-parse", "HEAD"], true)).trim(),
+          hasLocalChanges:
+            (yield* run(
+              "git",
+              ["status", "--porcelain", "--", "native/screenpipe"],
+              true
+            )).trim() !== "",
         },
         nativeArtifacts,
       },

@@ -1,5 +1,3 @@
-/* oxlint-disable oxc/no-barrel-file */
-
 export { SyncCommand } from "./sync-command.ts";
 
 export {

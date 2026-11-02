@@ -1,20 +1,28 @@
 import {
-  BillingSettings,
   CurrencyCode,
   HourlyRateTarget,
+  SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
+import { WorkspaceMemberId } from "@recount/kernel";
+import { Form } from "@recount/ui/form";
+import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
-import { Schema } from "effect";
+import { Array, Exit, Schema } from "effect";
 
 import { getBillingQuery } from "#atoms/billing.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
+import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { HourlyRateField } from "#features/billing/hourly-rate-field.tsx";
 import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
-import { ownHourlyRate } from "#features/billing/hourly-rates.ts";
-import { useCommitForm } from "#hooks/use-commit-form.ts";
+import {
+  isSameHourlyRate,
+  ownHourlyRate,
+} from "#features/billing/hourly-rates.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { appRuntime } from "#runtime/runtime.ts";
+import { usePushCommands } from "#sync/use-push-command.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {
@@ -29,8 +37,10 @@ export const Route = createFileRoute(
   component: RouteComponent,
 });
 
-const BillingSettingsFields = Schema.Struct({
-  currency: BillingSettings.fields.currency,
+const BillingForm = Schema.Struct({
+  currency: CurrencyCode,
+  workspaceRate: HourlyRateInput,
+  memberRates: Schema.Record(WorkspaceMemberId, HourlyRateInput),
 });
 
 const currencyNames = new Intl.DisplayNames(undefined, { type: "currency" });
@@ -46,80 +56,159 @@ const currencyItems = Intl.supportedValuesOf("currency").map((code) => {
 
 const workspaceTarget = HourlyRateTarget.cases.Workspace.make({});
 
+const memberTarget = (workspaceMemberId: WorkspaceMemberId) =>
+  HourlyRateTarget.cases.WorkspaceMember.make({ workspaceMemberId });
+
 function RouteComponent() {
+  const exitToast = useExitToast();
   const billing = useWorkspaceAtomSuspense(getBillingQuery);
   const members = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
 
-  const { currency } = billing.settings;
+  const pushCommands = usePushCommands();
 
-  const workspaceRate = Schema.encodeSync(HourlyRateInput)(
-    ownHourlyRate(billing.hourlyRates, workspaceTarget)
-  );
+  const defaultValues: typeof BillingForm.Encoded = {
+    currency: billing.settings.currency,
+    workspaceRate: Schema.encodeSync(HourlyRateInput)(
+      ownHourlyRate(billing.hourlyRates, workspaceTarget)
+    ),
+    memberRates: Object.fromEntries(
+      members.map((member) => [
+        member.id,
+        Schema.encodeSync(HourlyRateInput)(
+          ownHourlyRate(billing.hourlyRates, memberTarget(member.id))
+        ),
+      ])
+    ),
+  };
 
-  const form = useCommitForm({
-    formId: "update-billing-settings",
-    schema: BillingSettingsFields,
-    value: billing.settings,
-    toCommand: (patch) =>
-      UpdateBillingSettingsCommand.make({ input: { patch } }),
-    failureTitle: "Couldn't update currency",
-    failureMessages: {},
+  const form = useAppForm({
+    formId: "update-billing",
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(BillingForm),
+    },
+    onSubmit: async ({ value }) => {
+      const { currency, workspaceRate, memberRates } =
+        await appRuntime.runPromise(Schema.decodeEffect(BillingForm)(value));
+
+      const changedRates = [
+        { target: workspaceTarget, amount: workspaceRate },
+        ...members.map((member) => ({
+          target: memberTarget(member.id),
+          amount: memberRates[member.id] ?? null,
+        })),
+      ].filter(
+        ({ target, amount }) =>
+          !isSameHourlyRate(ownHourlyRate(billing.hourlyRates, target), amount)
+      );
+
+      const commands = [
+        ...(currency === billing.settings.currency
+          ? []
+          : [
+              UpdateBillingSettingsCommand.make({
+                input: { patch: { currency } },
+              }),
+            ]),
+        ...changedRates.map((change) =>
+          SetHourlyRateCommand.make({ input: change })
+        ),
+      ];
+
+      const exit = Array.isArrayNonEmpty(commands)
+        ? await pushCommands(commands)
+        : Exit.void;
+
+      exitToast(exit, {
+        success: "Billing updated",
+        failure: "Couldn't update billing",
+        errorMessages: {
+          "workspace-member/WorkspaceMemberNotFoundError":
+            "A member is no longer in this workspace.",
+        },
+      });
+    },
   });
 
   return (
     <AppPage>
       <AppPageContent width="narrow">
         <SettingsContent title="Billing">
-          <SettingsSection title="Workspace">
-            <SettingsGroup>
-              <SettingsGroupRow>
-                <form.AppField
-                  name="currency"
-                  children={(field) => (
-                    <field.Combobox
-                      layout="horizontal"
-                      label={{ children: "Currency" }}
-                      combobox={{ items: currencyItems }}
-                    />
-                  )}
-                />
-              </SettingsGroupRow>
-              <SettingsGroupRow>
-                <HourlyRateField
-                  layout="horizontal"
-                  label={{ children: "Default rate" }}
-                  description={{
-                    children:
-                      "Applies to members and projects without a rate of their own.",
-                  }}
-                  target={workspaceTarget}
-                  hourlyRates={billing.hourlyRates}
-                  currency={currency}
-                />
-              </SettingsGroupRow>
-            </SettingsGroup>
-          </SettingsSection>
-          <SettingsSection
-            title="Member rates"
-            description="A project rate applies before a member rate."
+          <Form
+            onSubmit={(e) => {
+              e.preventDefault();
+              void form.handleSubmit();
+            }}
           >
-            <SettingsGroup>
-              {members.map((member) => (
-                <SettingsGroupRow key={member.id}>
-                  <HourlyRateField
-                    layout="horizontal"
-                    label={{ children: member.username }}
-                    target={HourlyRateTarget.cases.WorkspaceMember.make({
-                      workspaceMemberId: member.id,
-                    })}
-                    hourlyRates={billing.hourlyRates}
-                    currency={currency}
-                    placeholder={workspaceRate}
-                  />
-                </SettingsGroupRow>
-              ))}
-            </SettingsGroup>
-          </SettingsSection>
+            <form.Subscribe
+              selector={(state) => ({
+                currency: CurrencyCode.make(state.values.currency),
+                workspaceRate: state.values.workspaceRate,
+              })}
+              children={({ currency, workspaceRate }) => (
+                <>
+                  <SettingsSection title="Workspace">
+                    <SettingsGroup>
+                      <SettingsGroupRow>
+                        <form.AppField
+                          name="currency"
+                          children={(field) => (
+                            <field.Combobox
+                              layout="horizontal"
+                              label={{ children: "Currency" }}
+                              combobox={{ items: currencyItems }}
+                            />
+                          )}
+                        />
+                      </SettingsGroupRow>
+                      <SettingsGroupRow>
+                        <form.AppField
+                          name="workspaceRate"
+                          children={(field) => (
+                            <field.HourlyRate
+                              layout="horizontal"
+                              label={{ children: "Default rate" }}
+                              description={{
+                                children:
+                                  "Applies to members and projects without a rate of their own.",
+                              }}
+                              currency={currency}
+                            />
+                          )}
+                        />
+                      </SettingsGroupRow>
+                    </SettingsGroup>
+                  </SettingsSection>
+                  <SettingsSection
+                    title="Member rates"
+                    description="A project rate applies before a member rate."
+                  >
+                    <SettingsGroup>
+                      {members.map((member) => (
+                        <SettingsGroupRow key={member.id}>
+                          <form.AppField
+                            name={`memberRates.${member.id}`}
+                            children={(field) => (
+                              <field.HourlyRate
+                                layout="horizontal"
+                                label={{ children: member.username }}
+                                currency={currency}
+                                placeholder={workspaceRate}
+                              />
+                            )}
+                          />
+                        </SettingsGroupRow>
+                      ))}
+                    </SettingsGroup>
+                  </SettingsSection>
+                </>
+              )}
+            />
+            <form.AppForm>
+              <form.SubmitButton>Save</form.SubmitButton>
+            </form.AppForm>
+          </Form>
         </SettingsContent>
       </AppPageContent>
     </AppPage>

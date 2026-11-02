@@ -11,7 +11,7 @@ import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 const toWorkspaceMemberResponse = Effect.fnUntraced(function* <
   Member extends WorkspaceMember,
 >(member: Member) {
-  const actor = yield* WorkspaceActor;
+  const workspaceActor = yield* WorkspaceActor;
   const fileUrls = yield* FileUrls;
 
   return {
@@ -20,7 +20,7 @@ const toWorkspaceMemberResponse = Effect.fnUntraced(function* <
       member.avatarFileId === null
         ? null
         : fileUrls.make({
-            workspaceId: actor.workspaceId,
+            workspaceId: workspaceActor.workspaceId,
             fileId: member.avatarFileId,
           }),
   };
@@ -31,10 +31,10 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
     Effect.fn("Rpc.WorkspaceMember.getSelf")(
       function* () {
         const workspaceMemberQueries = yield* WorkspaceMemberQueries;
-        const actor = yield* WorkspaceActor;
+        const workspaceActor = yield* WorkspaceActor;
 
         const member = yield* workspaceMemberQueries.getById(
-          actor.workspaceMemberId
+          workspaceActor.workspaceMemberId
         );
 
         return yield* toWorkspaceMemberResponse(member);

@@ -12,7 +12,7 @@ interface FileRepositoryShape {
 export class FileRepository extends Context.Service<
   FileRepository,
   FileRepositoryShape
->()("@recount/runtime-server/FileRepository") {
+>()("@recount/runtime-server/file/FileRepository") {
   static readonly layer = Layer.effect(
     FileRepository,
     Effect.gen(function* () {

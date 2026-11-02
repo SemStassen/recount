@@ -18,16 +18,16 @@ export const previewComment = Effect.fn(function* ({
   webUrl,
   apiUrl,
 }: PreviewUrls) {
-  const github = yield* GitHub.GitHubEnv;
+  const gitHubEnv = yield* GitHub.GitHubEnv;
 
-  if (github?.pr === undefined) {
+  if (gitHubEnv?.pr === undefined) {
     return;
   }
 
   yield* GitHub.Comment("preview-comment", {
-    owner: github.owner,
-    repository: github.repository,
-    issueNumber: github.pr,
+    owner: gitHubEnv.owner,
+    repository: gitHubEnv.repository,
+    issueNumber: gitHubEnv.pr,
     body: Output.interpolate`
       ### Preview
 
@@ -37,7 +37,7 @@ export const previewComment = Effect.fn(function* ({
       | Web app | ${webUrl} |
       | Client API | ${apiUrl} |
 
-      Deployed from ${github.sha.slice(0, 7)} with its own empty database; this pull request's migrations apply to that database only.
+      Deployed from ${gitHubEnv.sha.slice(0, 7)} with its own empty database; this pull request's migrations apply to that database only.
     `,
   });
 }, Effect.orDie);

@@ -50,7 +50,7 @@ When you need the next date's start, use [addCalendarDays(dayStartZoned, 1)](../
 
 ## Formatting
 
-Call [formatTimeWithMinutes](../../packages/app-ui/src/lib/utils/date-time-format.ts) with a `DateTime.Zoned`. It formats in the value's attached zone. Zone the UTC instant at the view boundary, using the calendar's chosen zone. Day headings already receive a zoned date and use that same zone. Whole-hour labels on the time axis use `formatHour(hour)` instead: it formats a clock hour as `1 pm` without a date or zone.
+Call [formatTimeWithMinutes](../../packages/app-ui/src/lib/utils/date-time-format.ts) with a `DateTime.Zoned`. It formats in the value's attached zone. Zone the UTC instant at the view boundary, using the calendar's chosen zone. Day headings already receive a zoned date and use that same zone. Whole-hour labels on the [time axis](../../packages/app-ui/src/features/time-tracking/calendar/calendar-time-grid.tsx) use `formatHour(hour)` instead: it formats a clock hour as `1 pm` without a date or zone.
 
 Do not use an implicit browser-local formatter for calendar content. It may look correct while the calendar preference is “Browser,” then disagree with the selected day when a named zone is chosen. `DateTime.formatLocal` is appropriate only for UI that explicitly promises the device's current zone, independent of the calendar preference.
 

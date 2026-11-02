@@ -64,7 +64,9 @@ export function AvatarSetting({
     }
 
     try {
-      const fileId = await uploadFile(await makeAvatarImage(picked.file, area));
+      const image = await makeAvatarImage(picked.file, area);
+
+      const fileId = await uploadFile(image);
       closeEditor();
       void save(fileId);
     } catch {
@@ -84,7 +86,7 @@ export function AvatarSetting({
           ref={inputRef}
           type="file"
           accept="image/png,image/jpeg,image/webp"
-          hidden={true}
+          hidden
           aria-label={label}
           onChange={(event) => {
             const file = event.target.files?.[0];

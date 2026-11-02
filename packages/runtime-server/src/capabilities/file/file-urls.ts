@@ -19,7 +19,7 @@ interface FileUrlsShape {
 }
 
 export class FileUrls extends Context.Service<FileUrls, FileUrlsShape>()(
-  "@recount/runtime-server/FileUrls"
+  "@recount/runtime-server/file/FileUrls"
 ) {
   static readonly layer = (options: FileUrlsOptions) =>
     Layer.effect(
