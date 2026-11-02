@@ -12,4 +12,4 @@ interface WorkspaceMemberRepositoryShape {
 export class WorkspaceMemberRepository extends Context.Service<
   WorkspaceMemberRepository,
   WorkspaceMemberRepositoryShape
->()("@recount/workspace-member/WorkspaceMemberRepository") {}
+>()("@recount/domain/workspace-member/WorkspaceMemberRepository") {}

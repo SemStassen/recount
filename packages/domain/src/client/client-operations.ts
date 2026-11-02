@@ -31,7 +31,7 @@ interface ClientOperationsShape {
 export class ClientOperations extends Context.Service<
   ClientOperations,
   ClientOperationsShape
->()("@recount/client/ClientOperations") {
+>()("@recount/domain/client/ClientOperations") {
   static readonly layer = Layer.effect(
     ClientOperations,
     Effect.gen(function* () {
@@ -47,55 +47,39 @@ export class ClientOperations extends Context.Service<
         update: Effect.fn("ClientOperations.update")(function* ({
           input: { id: clientId, patch },
         }) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const client = yield* clientRepository.getById(clientId);
+          const client = yield* clientRepository.getById(clientId);
 
-              const updated = Client.make({ ...client, ...patch });
+          const updated = Client.make({ ...client, ...patch });
 
-              return yield* clientRepository.update(updated);
-            })
-          );
-        }),
+          return yield* clientRepository.update(updated);
+        }, transaction.run),
         archive: Effect.fn("ClientOperations.archive")(function* ({
           input: { id: clientId, archivedAt },
         }) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const client = yield* clientRepository.getById(clientId);
+          const client = yield* clientRepository.getById(clientId);
 
-              const archived = archiveClient(client, archivedAt);
+          const archived = archiveClient(client, archivedAt);
 
-              return yield* clientRepository.update(archived);
-            })
-          );
-        }),
+          return yield* clientRepository.update(archived);
+        }, transaction.run),
         unarchive: Effect.fn("ClientOperations.unarchive")(function* ({
           input: { id: clientId },
         }) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const client = yield* clientRepository.getById(clientId);
+          const client = yield* clientRepository.getById(clientId);
 
-              const unarchived = unarchiveClient(client);
+          const unarchived = unarchiveClient(client);
 
-              return yield* clientRepository.update(unarchived);
-            })
-          );
-        }),
+          return yield* clientRepository.update(unarchived);
+        }, transaction.run),
         delete: Effect.fn("ClientOperations.delete")(function* ({
           input: { id: clientId },
         }) {
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              const client = yield* clientRepository.getById(clientId);
+          const client = yield* clientRepository.getById(clientId);
 
-              yield* clientRepository.delete(client);
+          yield* clientRepository.delete(client);
 
-              return yield* Effect.void;
-            })
-          );
-        }),
+          return yield* Effect.void;
+        }, transaction.run),
       });
     })
   );

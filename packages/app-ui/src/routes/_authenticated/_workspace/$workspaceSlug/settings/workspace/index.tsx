@@ -7,14 +7,13 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@recount/ui/input-group";
-import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
 import { FormField, useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { failureMessage } from "#lib/failure-message.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommand } from "#sync/use-push-command.ts";
@@ -40,7 +39,7 @@ const UpdateWorkspaceSchema = Schema.Struct({
 function RouteComponent() {
   const { workspace } = Route.useRouteContext();
   const router = useRouter();
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const pushCommand = usePushCommand();
 
@@ -70,23 +69,14 @@ function RouteComponent() {
         })
       );
 
-      Exit.match(exit, {
-        onSuccess: () => {
-          void router.invalidate();
-
-          toastManager.add({
-            type: "success",
-            title: "Workspace updated",
-          });
-        },
-        onFailure: (cause) => {
-          toastManager.add({
-            type: "error",
-            title: "Couldn't update workspace",
-            description: failureMessage(cause, {}),
-          });
-        },
+      exitToast(exit, {
+        success: "Workspace updated",
+        failure: "Couldn't update workspace",
       });
+
+      if (Exit.isSuccess(exit)) {
+        void router.invalidate();
+      }
     },
   });
 
@@ -131,7 +121,7 @@ function RouteComponent() {
                             <InputGroupText>recount.dev/</InputGroupText>
                           </InputGroupAddon>
                           <InputGroupInput
-                            disabled={true}
+                            disabled
                             name={field.name}
                             value={field.state.value}
                             onChange={(e) => {

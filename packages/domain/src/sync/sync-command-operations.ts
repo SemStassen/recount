@@ -10,9 +10,8 @@ import { WorkspaceMemberOperations } from "#workspace-member";
 
 import { SyncCommand } from "./sync-command.ts";
 
-export type SyncCommandRejection<Command extends SyncCommand> = CommandRejection<
-  (typeof SyncCommand.cases)[Command["_tag"]]
->;
+export type SyncCommandRejection<Command extends SyncCommand> =
+  CommandRejection<(typeof SyncCommand.cases)[Command["_tag"]]>;
 
 /**
  * One Operation for each Sync Command. A handler may fail only with the rejections its
@@ -36,7 +35,7 @@ interface SyncCommandOperationsShape {
 export class SyncCommandOperations extends Context.Service<
   SyncCommandOperations,
   SyncCommandOperationsShape
->()("@recount/sync/SyncCommandOperations") {
+>()("@recount/domain/sync/SyncCommandOperations") {
   static readonly layer = Layer.effect(
     SyncCommandOperations,
     Effect.gen(function* () {

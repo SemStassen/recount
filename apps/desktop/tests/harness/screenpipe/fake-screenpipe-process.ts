@@ -4,6 +4,7 @@
 // capture routes, but it captures nothing. It appends each start and request to
 // FAKE_SCREENPIPE_LOG as a JSON line, so the test can see what crossed the boundary.
 
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- NodeHttpServer.layer takes node:http createServer.
 import { createServer } from "node:http";
 
 import * as NodeHttpServer from "@effect/platform-node/NodeHttpServer";
@@ -31,10 +32,12 @@ const program = Effect.gen(function* () {
   const logPath = yield* Config.String("FAKE_SCREENPIPE_LOG");
   const apiKey = yield* Config.String("SCREENPIPE_API_KEY");
 
-  const fs = yield* FileSystem.FileSystem;
+  const fileSystem = yield* FileSystem.FileSystem;
 
   const log = (entry: FakeScreenpipeLogEntry) =>
-    fs.writeFileString(logPath, `${JSON.stringify(entry)}\n`, { flag: "a" });
+    fileSystem.writeFileString(logPath, `${JSON.stringify(entry)}\n`, {
+      flag: "a",
+    });
 
   yield* log({ event: "started", pid: process.pid });
 
@@ -77,26 +80,26 @@ const program = Effect.gen(function* () {
   let hasDroppedRequest = false;
 
   const app = Effect.gen(function* () {
-    const request = yield* HttpServerRequest.HttpServerRequest;
+    const httpServerRequest = yield* HttpServerRequest.HttpServerRequest;
 
     const body =
-      request.method === "POST"
+      httpServerRequest.method === "POST"
         ? yield* Schema.decodeUnknownEffect(
             Schema.Struct({
               enabled: Schema.Boolean,
               request_permissions: Schema.Boolean,
             })
-          )(yield* request.json)
+          )(yield* httpServerRequest.json)
         : undefined;
 
     yield* log({
       event: "request",
-      method: request.method,
-      url: request.url,
+      method: httpServerRequest.method,
+      url: httpServerRequest.url,
       body,
     });
 
-    if (request.headers.authorization !== `Bearer ${apiKey}`) {
+    if (httpServerRequest.headers.authorization !== `Bearer ${apiKey}`) {
       return HttpServerResponse.empty({ status: 401 });
     }
 
@@ -110,7 +113,7 @@ const program = Effect.gen(function* () {
       return HttpServerResponse.empty({ status: 503 });
     }
 
-    if (request.url === "/capture") {
+    if (httpServerRequest.url === "/capture") {
       if (body !== undefined) {
         if (mode === "stop-rejected" && !body.enabled) {
           return HttpServerResponse.empty({ status: 503 });
@@ -122,7 +125,7 @@ const program = Effect.gen(function* () {
       return HttpServerResponse.jsonUnsafe({ enabled: isCaptureEnabled });
     }
 
-    if (request.url.startsWith("/activity-summary")) {
+    if (httpServerRequest.url.startsWith("/activity-summary")) {
       return HttpServerResponse.jsonUnsafe({
         apps: [],
         audio_summary: {

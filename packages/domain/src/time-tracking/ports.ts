@@ -1,5 +1,3 @@
-/* oxlint-disable oxc/no-barrel-file */
-
 export { TimeEntryRepository } from "./time-entry-repository.ts";
 
 export {

@@ -27,7 +27,7 @@ Login launches (`wasOpenedAtLogin` on macOS) start without a window. Cmd+Q is Qu
 
 ## Recorder
 
-[The Recorder](src/main/recorder/README.md) runs capture for the full life of the main process. It keeps what the user wants (`captureEnabled`) apart from what the machine does (sleep, lock, engine state). It serializes all transitions, so disable, wake and recovery cannot conflict.
+[The Recorder](src/main/recorder/README.md) runs capture for the full life of the main process. It keeps what the user wants (`isCaptureEnabled`) apart from what the machine does (sleep, lock, engine state). It serializes all transitions, so disable, wake and recovery cannot conflict.
 
 ## Request path
 

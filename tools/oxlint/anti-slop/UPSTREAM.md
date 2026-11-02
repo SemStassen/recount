@@ -12,6 +12,7 @@ Installed plugin paths:
 Intentional local configuration:
 
 - All generic rules are enabled at error severity.
+- `no-manual-effect-error-tag` and `prefer-effect-match` are off: `effecttsgo/catch-all-tag-dispatch-to-catch-tag` and `eslint/no-nested-ternary` report the same code.
 - All Effect rules are enabled because this repository directly depends on `effect`, except `no-service-constructor-imports`, which is removed: it matched any `make*` name, while exporting a service's `make` next to its `layer` is idiomatic Effect. `recount/no-service-params` guards the actual misuse, passing a service as a parameter.
 - The plugin source is excluded from Vite+ linting and formatting.
 

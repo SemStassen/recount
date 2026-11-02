@@ -40,7 +40,7 @@ const encoder = new TextEncoder();
 
 /** One serial native classifier, with streams and termination owned by the run scope. */
 export const acquireAppleWorkClassifier = Effect.fn(
-  "desktop/acquireAppleWorkClassifier"
+  "acquireAppleWorkClassifier"
 )(function* (path: string) {
   const owner = yield* Effect.scope;
   const input = yield* Queue.unbounded<Uint8Array>();
@@ -81,7 +81,7 @@ export const acquireAppleWorkClassifier = Effect.fn(
   const read = child.stdout.pipe(
     Stream.decodeText,
     Stream.runForEach(
-      Effect.fn("desktop/AppleWorkClassifier.read")(function* (chunk) {
+      Effect.fn("AppleWorkClassifier.read")(function* (chunk) {
         buffer += chunk;
 
         if (encoder.encode(buffer).byteLength > 16_384) {
@@ -121,7 +121,7 @@ export const acquireAppleWorkClassifier = Effect.fn(
     Effect.andThen(fail)
   );
 
-  const exchange = Effect.fn("desktop/AppleWorkClassifier.exchange")(function* (
+  const exchange = Effect.fn("AppleWorkClassifier.exchange")(function* (
     payload: string
   ) {
     return yield* Effect.uninterruptibleMask((restore) =>
@@ -161,7 +161,7 @@ export const acquireAppleWorkClassifier = Effect.fn(
     );
   });
 
-  const classify = Effect.fn("desktop/AppleWorkClassifier.classify")(function* (
+  const classify = Effect.fn("AppleWorkClassifier.classify")(function* (
     candidate: Candidate,
     request: WorkSuggestionRequest
   ) {

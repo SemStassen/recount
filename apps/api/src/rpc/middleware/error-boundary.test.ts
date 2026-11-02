@@ -27,11 +27,12 @@ describe("RPC error boundary", () => {
       });
 
       return Effect.gen(function* () {
-        const middleware = yield* RpcErrorBoundaryMiddleware;
+        const rpcErrorBoundaryMiddleware = yield* RpcErrorBoundaryMiddleware;
 
-        const error = yield* middleware(Effect.die(defect), options).pipe(
-          Effect.flip
-        );
+        const error = yield* rpcErrorBoundaryMiddleware(
+          Effect.die(defect),
+          options
+        ).pipe(Effect.flip);
 
         expect(error).toBeInstanceOf(HttpApiError.InternalServerError);
         expect(JSON.stringify(error)).not.toContain(defect.message);
