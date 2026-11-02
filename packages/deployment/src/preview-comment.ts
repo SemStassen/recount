@@ -15,10 +15,11 @@ interface PreviewUrls {
  * GitHub Actions. The fixed logical ID keeps one comment for each pull
  * request. Each push edits that comment.
  *
- * Alchemy has no rollback: a failed resource leaves the others deployed.
- * Alchemy posts the comment only after every resource it reads deployed, so
- * the web app link also waits for Access to protect it. A failed deploy keeps
- * the previous comment.
+ * Alchemy cannot roll back a deploy. If one resource fails, the other
+ * resources stay deployed. Alchemy creates the comment only after all
+ * resources that the comment reads. The web app link reads the Access
+ * application, so the comment waits for Access. If the deploy fails, the
+ * previous comment stays.
  */
 export const previewComment = Effect.fn(function* ({
   landingUrl,
