@@ -79,7 +79,7 @@ export function useTimeEntryEditor() {
       onDynamic: Schema.toStandardSchemaV1(TimeEntryFields),
     },
     onSubmit: async ({ value }) => {
-      if (!selection) {
+      if (selection == null) {
         return;
       }
 
@@ -87,7 +87,7 @@ export function useTimeEntryEditor() {
         Schema.decodeEffect(TimeEntryFields)(value)
       );
 
-      if (!selection.entry) {
+      if (selection.entry == null) {
         if (await writes.create(input)) {
           selection.suggestion?.onAccepted();
           closeIfStillOpen(selection);
@@ -194,7 +194,7 @@ export function useTimeEntryEditor() {
   }
 
   async function handleDelete() {
-    if (!selection?.entry || writes.isWriting) {
+    if (selection?.entry == null || writes.isWriting) {
       return;
     }
 
@@ -204,7 +204,7 @@ export function useTimeEntryEditor() {
   }
 
   async function handleDismissSuggestion() {
-    if (!selection?.suggestion) {
+    if (selection?.suggestion == null) {
       return;
     }
 

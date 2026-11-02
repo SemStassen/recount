@@ -38,7 +38,10 @@ export function InvitationDetails({
     );
   }
 
-  if (user && (user.email !== invitation.email || !user.emailVerified)) {
+  if (
+    user != null &&
+    (user.email !== invitation.email || !user.emailVerified)
+  ) {
     return (
       <AppEmptyState
         title="Use your invited email address"

@@ -84,7 +84,7 @@ export function InputGroupAddon({
     <div
       role="group"
       onClick={(e) => {
-        if (e.target instanceof Element && e.target.closest("button")) {
+        if (e.target instanceof Element && e.target.closest("button") != null) {
           return;
         }
 

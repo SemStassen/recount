@@ -79,7 +79,7 @@ export function ColorPickerPopover({
       />
       <PopoverContent xstyle={styles.popoverContent}>
         <ToggleGroupPrimitive
-          value={selectedPreset ? [selectedPreset.color] : []}
+          value={selectedPreset == null ? [] : [selectedPreset.color]}
           multiple={false}
           onValueChange={([nextColor]) => {
             if (nextColor !== undefined) {

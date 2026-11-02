@@ -82,9 +82,9 @@ export const fakeScreenpipeSpawner = (options: {
               )
               .pipe(
                 Effect.tap((handle) =>
-                  options.spawned
-                    ? Deferred.succeed(options.spawned, handle)
-                    : Effect.void
+                  options.spawned === undefined
+                    ? Effect.void
+                    : Deferred.succeed(options.spawned, handle)
                 )
               )
           : Effect.die(new Error("Screenpipe is launched as a single command."))

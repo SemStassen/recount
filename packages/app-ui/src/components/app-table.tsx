@@ -102,7 +102,7 @@ function TableHeader(props: TableHeaderProps) {
                   <ListHead
                     key={header.id}
                     colSpan={header.colSpan}
-                    aria-sort={sort ? direction : undefined}
+                    aria-sort={sort == null ? undefined : direction}
                   >
                     {!header.isPlaceholder &&
                       (header.column.getCanSort() ? (

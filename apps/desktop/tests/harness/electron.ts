@@ -103,7 +103,7 @@ const findItem = (
 
     const nested = item.submenu && findItem(item.submenu, matches);
 
-    if (nested) {
+    if (nested !== undefined) {
       return nested;
     }
   }
@@ -116,7 +116,7 @@ const activate = (item: MenuTemplateItem | undefined, name: string) => {
     throw new Error(`No enabled menu item ${name}.`);
   }
 
-  if (item.click) {
+  if (item.click !== undefined) {
     item.click(item);
   } else if (item.role === "quit") {
     app.quit();

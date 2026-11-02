@@ -52,7 +52,7 @@ export class WorkSuggestionHost extends Context.Service<
         generate: (request) =>
           Effect.uninterruptibleMask((restore) =>
             Effect.gen(function* () {
-              if (active) {
+              if (active !== undefined) {
                 return yield* WorkSuggestionError.make({ reason: "busy" });
               }
 

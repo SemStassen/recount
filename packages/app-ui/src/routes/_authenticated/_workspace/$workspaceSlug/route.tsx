@@ -29,7 +29,7 @@ export const Route = createFileRoute(
       (workspace) => workspace.slug === params.workspaceSlug
     );
 
-    if (!activeWorkspace) {
+    if (activeWorkspace == null) {
       /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router notFound is intentionally thrown. */
       throw notFound();
     }

@@ -178,7 +178,7 @@ export function makeCalendarScale(
           minute >= candidate.startMinute && minute < candidate.endMinute
       );
 
-      if (!band || band.occurrences.length === 0) {
+      if (band == null || band.occurrences.length === 0) {
         return null;
       }
 
@@ -190,7 +190,7 @@ export function makeCalendarScale(
           )
         ];
 
-      if (!occurrence) {
+      if (occurrence == null) {
         return null;
       }
 

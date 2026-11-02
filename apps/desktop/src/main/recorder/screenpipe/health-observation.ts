@@ -91,7 +91,7 @@ export const acquireScreenpipeHealthObservation = Effect.fn(
     yield* report("recordingEngine", "healthy", 0, previousProcess);
     previousProcess = "healthy";
 
-    if (!observed || capture !== observed) {
+    if (observed === undefined || capture !== observed) {
       return yield* Effect.void;
     }
 

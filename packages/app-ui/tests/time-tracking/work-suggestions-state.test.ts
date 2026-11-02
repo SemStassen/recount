@@ -82,7 +82,7 @@ function makeFakeHost() {
   const complete = (runId: string) => {
     const completion = completions.get(runId);
 
-    if (!completion) {
+    if (completion == null) {
       throw new Error("No pending generation for the run.");
     }
 
@@ -92,7 +92,7 @@ function makeFakeHost() {
   const latestRunId = () => {
     const latest = requests.at(-1);
 
-    if (!latest) {
+    if (latest == null) {
       throw new Error("No generation request was made.");
     }
 

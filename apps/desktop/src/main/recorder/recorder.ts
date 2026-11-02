@@ -242,9 +242,10 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           const captureWorkerFiber = captureLifetime.attemptFiber;
 
           return {
-            waitForCleanup: captureWorkerFiber
-              ? interruptAndJoinWorker(captureWorkerFiber)
-              : Effect.void,
+            waitForCleanup:
+              captureWorkerFiber === undefined
+                ? Effect.void
+                : interruptAndJoinWorker(captureWorkerFiber),
           };
         });
 
@@ -358,7 +359,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
               })
             );
 
-            if (!captureWorkerFiber) {
+            if (captureWorkerFiber === null) {
               yield* captureLifetime.changeRequested.await;
 
               return yield* Effect.void;
@@ -689,7 +690,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
             yield* retiredCapture.waitForCleanup.pipe(
               Effect.ensuring(
                 Effect.gen(function* () {
-                  if (!recordingEngineLifetime.workerFiber) {
+                  if (recordingEngineLifetime.workerFiber === undefined) {
                     return yield* Effect.void;
                   }
 

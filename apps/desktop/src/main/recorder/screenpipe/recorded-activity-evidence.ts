@@ -138,7 +138,7 @@ export const readRecordedActivityEvidence = Effect.fn(
         const existing = observations.get(observation.id);
 
         if (
-          existing &&
+          existing !== undefined &&
           JSON.stringify(existing) !== JSON.stringify(observation)
         ) {
           return yield* RecordedActivityEvidenceError.make({

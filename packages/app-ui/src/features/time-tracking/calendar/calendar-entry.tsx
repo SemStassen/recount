@@ -70,7 +70,7 @@ export function CalendarEntry({
 
   const measureSurface = useCallback((element: HTMLButtonElement) => {
     const observer = new ResizeObserver(([size]) => {
-      if (size) {
+      if (size != null) {
         const computedStyle = getComputedStyle(element);
 
         setSurfaceSize({
@@ -95,7 +95,7 @@ export function CalendarEntry({
 
   const geometry = getEntryGeometry(layoutPieces, surfaceSize);
 
-  if (!geometry) {
+  if (geometry == null) {
     return null;
   }
 
@@ -130,7 +130,7 @@ export function CalendarEntry({
 
   return (
     <button
-      ref={surface ? measureSurface : undefined}
+      ref={surface == null ? undefined : measureSurface}
       type="button"
       tabIndex={isPreview ? -1 : undefined}
       {...calendarEntryProps(entryId, "move")}
@@ -181,7 +181,7 @@ function getEntryGeometry(
 ) {
   const [first] = pieces;
 
-  if (!first) {
+  if (first == null) {
     return null;
   }
 
@@ -212,7 +212,7 @@ interface EntrySurfaceProps {
 function EntrySurface({ surface, isSuggested, color }: EntrySurfaceProps) {
   const clipId = useId();
 
-  if (!surface) {
+  if (surface == null) {
     return isSuggested ? null : (
       <span {...stylex.props(styles.accent(color))} />
     );

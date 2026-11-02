@@ -101,7 +101,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
   function propose(hit: CalendarHit) {
     const interval = proposeCalendarInterval(intent, hit);
 
-    if (lastProposal && isSameInterval(lastProposal, interval)) {
+    if (lastProposal != null && isSameInterval(lastProposal, interval)) {
       return interval;
     }
 
@@ -124,7 +124,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
     point = next;
     const hit = options.hit(next);
 
-    if (hit) {
+    if (hit != null) {
       propose(hit);
     }
   }
@@ -160,7 +160,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
   function release(event: DragPointerEvent, isDragActive: boolean) {
     const hit = options.hit(event);
 
-    if (!isDragActive || !hit) {
+    if (!isDragActive || hit == null) {
       cancel();
 
       return;
