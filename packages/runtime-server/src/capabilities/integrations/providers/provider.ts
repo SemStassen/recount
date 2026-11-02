@@ -23,15 +23,17 @@ export type ProviderShape = (credentials: ApiKeyCredentials) => {
     ExternalScopeId,
     ProviderCredentialsRejectedError
   >;
-  readonly listClients: Effect.Effect<
-    ReadonlyArray<ExternalClient>,
-    ProviderCredentialsRejectedError
-  >;
-  readonly listProjects: Effect.Effect<
-    ReadonlyArray<ExternalProject>,
+  readonly readExternalRecords: Effect.Effect<
+    ProviderRecords,
     ProviderCredentialsRejectedError
   >;
 };
+
+export interface ProviderRecords {
+  readonly externalScopeId: ExternalScopeId;
+  readonly clients: ReadonlyArray<ExternalClient>;
+  readonly projects: ReadonlyArray<ExternalProject>;
+}
 
 export const ExternalClient = Schema.Struct({
   externalId: ClientIntegration.fields.externalClientId,

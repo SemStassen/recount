@@ -62,7 +62,7 @@ const floatHttpClientLayer = (projectPages: typeof floatProjectPages) =>
               ),
               projectPages.length,
             ]
-          : [floatClients, 1];
+          : [floatClients.slice(page - 1, page), floatClients.length];
 
       return Effect.succeed(
         HttpClientResponse.fromWeb(
@@ -104,13 +104,43 @@ const setup = Effect.gen(function* () {
 describe("Float project import", () => {
   it.effect("imports active Float projects once", () =>
     Effect.gen(function* () {
+      const httpClient = yield* HttpClient.HttpClient;
+      const requests: Array<string> = [];
+      const countedHttpClient = httpClient.pipe(
+        HttpClient.tapRequest((request) =>
+          Effect.sync(() => {
+            requests.push(request.url);
+          })
+        )
+      );
       const { ownerMember } = yield* setup;
 
       const integrationOperations = yield* IntegrationOperations.pipe(
-        asMember(ownerMember)
+        asMember(ownerMember),
+        Effect.provideService(HttpClient.HttpClient, countedHttpClient)
       );
 
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
+
+      const integrationQueries = yield* IntegrationQueries.pipe(
+        asMember(ownerMember),
+        Effect.provideService(HttpClient.HttpClient, countedHttpClient)
+      );
+
+      const preview = yield* integrationQueries.previewImport(
+        "float",
+        Redacted.make({ apiKey: "float-token" })
+      );
+
+      expect(preview.clients).toHaveLength(2);
+      expect(preview.projects).toHaveLength(3);
+      expect(requests.filter((url) => url.endsWith("/clients"))).toHaveLength(
+        2
+      );
+      expect(requests.filter((url) => url.endsWith("/projects"))).toHaveLength(
+        2
+      );
+      requests.length = 0;
 
       const command = yield* ApplyImportCommand.makeEffect({
         provider: "float",
@@ -127,6 +157,13 @@ describe("Float project import", () => {
       expect(yield* integrationOperations.applyImport(command)).toStrictEqual({
         imported: 3,
       });
+
+      expect(requests.filter((url) => url.endsWith("/clients"))).toHaveLength(
+        2
+      );
+      expect(requests.filter((url) => url.endsWith("/projects"))).toHaveLength(
+        2
+      );
 
       const projectsByName = new Map(
         (yield* projectQueries.list).map((project) => [project.name, project])

@@ -16,30 +16,36 @@ export class FloatProvider extends Context.Service<
 
       return FloatProvider.of((credentials) => {
         const float = floatApiClient(credentials);
+        // Float exposes no account ID. Its IDs span accounts, so every record uses the same scope.
+        const externalScopeId = ExternalScopeId.make("float");
 
         return {
           getExternalScopeId: Effect.gen(function* () {
             yield* float.listClients;
 
-            // Float's API exposes no account ID. Its IDs are unique across
-            // Float accounts, so all Float records share one scope.
-            return ExternalScopeId.make("float");
+            return externalScopeId;
           }).pipe(Effect.withSpan("FloatProvider.getExternalScopeId")),
-          listClients: Effect.gen(function* () {
-            const clients = yield* float.listClients;
+          readExternalRecords: Effect.gen(function* () {
+            const records = yield* Effect.all(
+              {
+                clients: float.listClients,
+                projects: float.listActiveProjects,
+              },
+              { concurrency: "unbounded" }
+            );
 
-            return yield* Schema.decodeEffect(Schema.Array(ExternalClient))(
-              clients.map((client) => ({
+            const clients = yield* Schema.decodeEffect(
+              Schema.Array(ExternalClient)
+            )(
+              records.clients.map((client) => ({
                 externalId: String(client.client_id),
                 name: client.name,
               }))
             ).pipe(Effect.orDie);
-          }).pipe(Effect.withSpan("FloatProvider.listClients")),
-          listProjects: Effect.gen(function* () {
-            const projects = yield* float.listActiveProjects;
-
-            return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
-              projects.map((project) => ({
+            const projects = yield* Schema.decodeEffect(
+              Schema.Array(ExternalProject)
+            )(
+              records.projects.map((project) => ({
                 externalId: String(project.project_id),
                 name: project.name,
                 // Float sends hex colors without the leading `#`.
@@ -52,7 +58,8 @@ export class FloatProvider extends Context.Service<
                   : String(project.client_id),
               }))
             ).pipe(Effect.orDie);
-          }).pipe(Effect.withSpan("FloatProvider.listProjects")),
+            return { externalScopeId, clients, projects };
+          }).pipe(Effect.withSpan("FloatProvider.readExternalRecords")),
         };
       });
     })
