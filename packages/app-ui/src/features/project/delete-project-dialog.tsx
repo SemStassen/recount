@@ -14,23 +14,23 @@ import {
 import { Exit } from "effect";
 
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { usePushCommand } from "#sync/use-push-command.ts";
+import { usePushCommands } from "#sync/use-push-commands.ts";
 
 export const deleteProjectDialogHandle = createDialogHandle<ProjectId>();
 
 export function DeleteProjectDialog() {
   const exitToast = useExitToast();
 
-  const pushCommand = usePushCommand();
+  const pushCommands = usePushCommands();
 
   const handleDeleteProject = async (id: ProjectId) => {
-    const exit = await pushCommand(
+    const exit = await pushCommands([
       DeleteProjectCommand.make({
         input: {
           id,
         },
-      })
-    );
+      }),
+    ]);
 
     exitToast(exit, {
       failure: "Couldn't delete project",

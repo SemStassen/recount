@@ -53,7 +53,7 @@ Clients write Workspace data only through `v1/sync/push` ([ADR-0012](adr/0012-on
 
 - A Sync Command is an envelope (`_tag`, `commandId`) around an `input`. Operations read the `input` only, and each Command declares the errors it `rejects`. A Command in the log is complete: the client sets the IDs and times. Do not read the clock or make an ID inside an Operation when the value belongs to the Command. A Command names the entities that it changes by ID, never by a query such as "the running timer".
 - A Sync Command outcome is `Applied`, `Duplicate` or `Rejected`. `Rejected` carries the domain error, so the UI maps domain error tags to messages.
-- The UI pushes the Commands of one action with `usePushCommand` or `usePushCommands`. `CommandOutbox` sends pushes to the server one at a time, in the order the UI made them. An applied push, or one whose outcome stays unknown after its retries, refreshes the mounted queries of the Workspace.
+- The UI pushes the Commands of one action with `usePushCommands`. `CommandOutbox` sends pushes to the server one at a time, in the order the UI made them. An applied push, or one whose outcome stays unknown after its retries, refreshes the mounted queries of the Workspace.
 
 ## Error channels
 

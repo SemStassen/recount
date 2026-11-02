@@ -16,7 +16,7 @@ import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommand } from "#sync/use-push-command.ts";
+import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {
@@ -41,7 +41,7 @@ function RouteComponent() {
   const router = useRouter();
   const exitToast = useExitToast();
 
-  const pushCommand = usePushCommand();
+  const pushCommands = usePushCommands();
 
   const defaultValues: typeof UpdateWorkspaceSchema.Encoded = {
     name: workspace.name,
@@ -61,13 +61,13 @@ function RouteComponent() {
         Schema.decodeEffect(UpdateWorkspaceSchema)(value)
       );
 
-      const exit = await pushCommand(
+      const exit = await pushCommands([
         UpdateWorkspaceCommand.make({
           input: {
             patch: changedValues(workspace, input),
           },
-        })
-      );
+        }),
+      ]);
 
       exitToast(exit, {
         success: "Workspace updated",

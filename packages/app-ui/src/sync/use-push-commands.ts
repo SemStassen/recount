@@ -28,10 +28,3 @@ export function usePushCommands() {
       })
     );
 }
-
-export function usePushCommand() {
-  const pushCommands = usePushCommands();
-
-  return async <Command extends SyncCommand>(command: Command) =>
-    await pushCommands([command]);
-}
