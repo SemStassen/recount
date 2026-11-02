@@ -40,9 +40,9 @@ The public operations of a capability own its writes. They load through narrow r
 Clients write Workspace data only through `v1/sync/push` ([ADR-0012](adr/0012-one-write-path-through-the-command-log.md)). `SyncCommandOperations` in domain maps each Sync Command to its Operation. `CommandDispatcher` in runtime-server runs that Operation and the Command Log row in one transaction. A Command that is already in the log returns `Duplicate` and does not run again. Server-only coordinators that write Workspace data, such as Imports, dispatch the owner Commands too, so the log is complete.
 
 - A Sync Command is an envelope (`_tag`, `commandId`) around an `input`. Operations read the `input` only, and each Command declares the errors it `rejects`. A Command in the log is complete: the client sets the IDs and times. Do not read the clock or make an ID inside an Operation when the value belongs to the Command. A Command names the entities that it changes by ID, never by a query such as "the running timer".
-- An edit page commits each field as its owner's Command, so a page can show the fields of two capabilities. Only one intent that must change two owners together or not at all is a composition ([ADR-0012](adr/0012-one-write-path-through-the-command-log.md)).
+- An edit page saves with a Save button. A save that changes two capabilities pushes both owners' Commands in one request, and each applies on its own ([ADR-0012](adr/0012-one-write-path-through-the-command-log.md)).
 - A Sync Command outcome is `Applied`, `Duplicate` or `Rejected`. `Rejected` carries the domain error, so the UI maps domain error tags to messages.
-- The UI pushes one Command for each action with `usePushCommand`. `CommandOutbox` sends Commands to the server one at a time, in the order the UI made them. An applied push, or one whose outcome stays unknown after its retries, refreshes the mounted queries of the Workspace.
+- The UI pushes the Commands of one action with `usePushCommand` or `usePushCommands`. `CommandOutbox` sends pushes to the server one at a time, in the order the UI made them. An applied push, or one whose outcome stays unknown after its retries, refreshes the mounted queries of the Workspace.
 
 ## Error channels
 

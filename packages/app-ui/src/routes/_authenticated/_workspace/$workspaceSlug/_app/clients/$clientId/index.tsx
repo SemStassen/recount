@@ -6,11 +6,13 @@ import {
 } from "@recount/domain/client";
 import { ClientId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
+import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { useToastManager } from "@recount/ui/toast";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect, Exit, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
@@ -18,6 +20,7 @@ import { AtomRegistry } from "effect/reactivity";
 import { getClientQuery } from "#atoms/clients.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageContent,
@@ -26,13 +29,13 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { deleteClientDialogHandle } from "#features/client/delete-client-dialog.tsx";
-import { useCommitForm } from "#hooks/use-commit-form.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
+import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommand } from "#sync/use-push-command.ts";
 
-const ClientFields = Schema.Struct({
+const UpdateClientForm = Schema.Struct({
   name: Client.fields.name,
 });
 
@@ -133,14 +136,49 @@ function RouteComponent() {
     });
   };
 
-  const form = useCommitForm({
+  const defaultValues: typeof UpdateClientForm.Encoded = {
+    name: client.name,
+  };
+
+  const form = useAppForm({
     formId: "update-client",
-    schema: ClientFields,
-    value: client,
-    toCommand: (patch) =>
-      UpdateClientCommand.make({ input: { id: client.id, patch } }),
-    failureTitle: "Couldn't update client",
-    failureMessages: clientFailureMessages,
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(UpdateClientForm),
+    },
+    onSubmit: async ({ value }) => {
+      const input = await appRuntime.runPromise(
+        Schema.decodeEffect(UpdateClientForm)(value)
+      );
+
+      const patch = changedValues(client, input);
+
+      const exit = await pushCommand(
+        UpdateClientCommand.make({
+          input: {
+            id: client.id,
+            patch,
+          },
+        })
+      );
+
+      Exit.match(exit, {
+        onSuccess: () => {
+          toastManager.add({
+            type: "success",
+            title: "Client updated",
+          });
+        },
+        onFailure: (cause) => {
+          toastManager.add({
+            type: "error",
+            title: "Couldn't update client",
+            description: failureMessage(cause, clientFailureMessages),
+          });
+        },
+      });
+    },
   });
 
   return (
@@ -184,7 +222,13 @@ function RouteComponent() {
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="wide">
-        <div {...stylex.props(styles.fields)}>
+        <Form
+          onSubmit={(e) => {
+            e.preventDefault();
+            void form.handleSubmit();
+          }}
+          {...stylex.props(styles.form)}
+        >
           <form.AppField
             name="name"
             children={(field) => (
@@ -194,14 +238,19 @@ function RouteComponent() {
               />
             )}
           />
-        </div>
+          <form.AppForm>
+            <form.SubmitButton variant="primary">
+              Update client
+            </form.SubmitButton>
+          </form.AppForm>
+        </Form>
       </AppPageContent>
     </AppPage>
   );
 }
 
 const styles = stylex.create({
-  fields: {
+  form: {
     gap: $spacing[3],
     display: "flex",
     flexDirection: "column",

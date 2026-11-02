@@ -3,6 +3,7 @@ import type { SyncCommandRejection } from "@recount/domain/sync";
 import type { WorkspaceId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc/v1";
 import type { SyncRpcs } from "@recount/protocol/rpc/v1";
+import type { Array } from "effect";
 import {
   Cause,
   Context,
@@ -40,14 +41,15 @@ const pushTimeout = Duration.seconds(10);
 
 interface CommandOutboxShape {
   /**
-   * Pushes one Command after the earlier Commands of its Workspace and fails with the error of a
-   * rejected Command. A push whose outcome is unknown goes again with the same Command before the
-   * next Command of the Workspace goes.
+   * Pushes Commands in one request, after the earlier Commands of their Workspace, and fails with
+   * the error of the first rejected Command. The server applies each Command on its own, so the
+   * others still apply. A push whose outcome is unknown goes again with the same Commands before
+   * the next Commands of the Workspace go.
    */
-  readonly push: <Command extends SyncCommand>(
+  readonly push: <Commands extends Array.NonEmptyReadonlyArray<SyncCommand>>(
     workspaceId: WorkspaceId,
-    command: Command
-  ) => Effect.Effect<void, PushCommandFailure<Command>>;
+    commands: Commands
+  ) => Effect.Effect<void, PushCommandFailure<Commands[number]>>;
 }
 
 export class CommandOutbox extends Context.Service<
@@ -67,37 +69,45 @@ export class CommandOutbox extends Context.Service<
 
       const send = Effect.fnUntraced(function* (
         workspaceId: WorkspaceId,
-        command: SyncCommand
+        commands: Array.NonEmptyReadonlyArray<SyncCommand>
       ) {
         const outcomes = yield* appRpcClient(
           "v1/sync/push",
-          { commands: [command] },
+          { commands },
           { headers: workspaceHeaders(workspaceId) }
         );
 
-        const rejected = outcomes.find(CommandOutcome.guards.Rejected);
-
-        if (rejected !== undefined) {
-          // Any rejection outside the ones this Command declares is a server bug.
-          if (
-            !Schema.is(Schema.Union(SyncCommand.cases[command._tag].rejects))(
-              rejected.error
-            )
-          ) {
-            return yield* Effect.die(rejected.error);
-          }
-
-          return yield* rejected.error;
+        // The other Commands of a push apply even when one is rejected.
+        if (!outcomes.every(CommandOutcome.guards.Rejected)) {
+          yield* reactivity.invalidate(allWorkspaceReactivityKeys(workspaceId));
         }
 
-        return yield* reactivity.invalidate(
-          allWorkspaceReactivityKeys(workspaceId)
+        const rejected = outcomes.find(CommandOutcome.guards.Rejected);
+
+        if (rejected === undefined) {
+          return yield* Effect.void;
+        }
+
+        const command = commands.find(
+          ({ commandId }) => commandId === rejected.commandId
         );
+
+        // Any rejection outside the ones this Command declares is a server bug.
+        if (
+          command === undefined ||
+          !Schema.is(Schema.Union(SyncCommand.cases[command._tag].rejects))(
+            rejected.error
+          )
+        ) {
+          return yield* Effect.die(rejected.error);
+        }
+
+        return yield* rejected.error;
       });
 
       return CommandOutbox.of({
-        push: (workspaceId, command) =>
-          send(workspaceId, command).pipe(
+        push: (workspaceId, commands) =>
+          send(workspaceId, commands).pipe(
             Effect.timeout(pushTimeout),
             Effect.retry({
               schedule: Schedule.exponential(Duration.seconds(1)),
@@ -116,8 +126,8 @@ export class CommandOutbox extends Context.Service<
             Effect.tapDefect((defect) =>
               Effect.logError("Command push failed unexpectedly", defect).pipe(
                 Effect.annotateLogs({
-                  commandTag: command._tag,
-                  commandId: command.commandId,
+                  commandTags: commands.map(({ _tag }) => _tag),
+                  commandIds: commands.map(({ commandId }) => commandId),
                 })
               )
             ),
