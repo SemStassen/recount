@@ -260,7 +260,7 @@ describe("work suggestion generation", () => {
           [...minutes(0, 30), ...minutes(30, 30, "Browser")],
           (candidate, scope) =>
             candidate.evidence[0]?.app === "Browser"
-              ? Effect.fail(new WorkSuggestionError({ reason: "failed" }))
+              ? Effect.fail(WorkSuggestionError.make({ reason: "failed" }))
               : assign(recount)(candidate, scope)
         );
 
@@ -274,7 +274,7 @@ describe("work suggestion generation", () => {
     Effect.gen(function* () {
       const exit = yield* Effect.exit(
         generate(minutes(0, 30), () =>
-          Effect.fail(new WorkSuggestionError({ reason: "failed" }))
+          Effect.fail(WorkSuggestionError.make({ reason: "failed" }))
         )
       );
 

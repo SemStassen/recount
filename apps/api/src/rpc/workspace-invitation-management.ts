@@ -37,11 +37,11 @@ export const workspaceInvitationManagementRpcHandlersLayer =
           return yield* workspaceInvitationManagementOperations.invite(command);
         },
         Effect.catchIf(SchemaIssue.isIssue, () =>
-          Effect.fail(new HttpApiError.BadRequest())
+          Effect.fail(HttpApiError.BadRequest.make())
         ),
         Effect.catchTags({
           "workspace-invitation/AlreadyMember": () =>
-            Effect.fail(new WorkspaceInvitationAlreadyMemberError()),
+            Effect.fail(WorkspaceInvitationAlreadyMemberError.make()),
         })
       )
     ),
@@ -57,14 +57,14 @@ export const workspaceInvitationManagementRpcHandlersLayer =
           return yield* workspaceInvitationManagementOperations.revoke(command);
         },
         Effect.catchIf(SchemaIssue.isIssue, () =>
-          Effect.fail(new HttpApiError.BadRequest())
+          Effect.fail(HttpApiError.BadRequest.make())
         ),
         Effect.catchTags({
           "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
-            Effect.fail(new WorkspaceInvitationNotFoundError()),
+            Effect.fail(WorkspaceInvitationNotFoundError.make()),
           "workspace-invitation/WorkspaceInvitationNotPendingError": (error) =>
             Effect.fail(
-              new WorkspaceInvitationNotPendingError({ status: error.status })
+              WorkspaceInvitationNotPendingError.make({ status: error.status })
             ),
         })
       )

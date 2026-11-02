@@ -64,7 +64,7 @@ export const desktopIpcLayer = (registration: IpcRegistration) =>
                 ).pipe(
                   Effect.catchDefect((cause) =>
                     Effect.logError("[desktop] IPC defect.", cause).pipe(
-                      Effect.andThen(Effect.fail(new DesktopIpcError()))
+                      Effect.andThen(Effect.fail(DesktopIpcError.make()))
                     )
                   )
                 )

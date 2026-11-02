@@ -67,8 +67,8 @@ export class WorkspaceInvitationRecipientRepository extends Context.Service<
           return yield* getById(id).pipe(
             Effect.orDie,
             Effect.flatMap(
-              Effect.fromOption(
-                () => new WorkspaceInvitationNotFoundError({ invitationId: id })
+              Effect.fromOption(() =>
+                WorkspaceInvitationNotFoundError.make({ invitationId: id })
               )
             )
           );

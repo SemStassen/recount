@@ -184,7 +184,7 @@ describe(CommandOutbox, () => {
   it("does not send a rejected Command again", async () => {
     const deleteActivity = command();
 
-    const rejection = new ActivityNotFoundError({
+    const rejection = ActivityNotFoundError.make({
       activityId: deleteActivity.input.id,
     });
 
@@ -223,7 +223,7 @@ describe(CommandOutbox, () => {
 
   it("refreshes the Workspace's data when a push's outcome stays unknown", async () => {
     const call = vi.fn<PushCall>(() =>
-      Effect.fail(new HttpApiError.InternalServerError())
+      Effect.fail(HttpApiError.InternalServerError.make())
     );
 
     const { exit, refreshes } = await Effect.runPromise(
@@ -250,7 +250,7 @@ describe(CommandOutbox, () => {
       Effect.succeed([
         CommandOutcome.cases.Rejected.make({
           commandId: deleteActivity.commandId,
-          error: new ProjectNotFoundError({
+          error: ProjectNotFoundError.make({
             projectId: ProjectId.make(generateUuid()),
           }),
         }),

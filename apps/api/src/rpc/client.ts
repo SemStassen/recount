@@ -15,7 +15,7 @@ export const clientRpcHandlersLayer = ClientRpcs.toLayer({
       },
       Effect.catchTags({
         "client/ClientNotFoundError": () =>
-          Effect.fail(new ClientNotFoundError()),
+          Effect.fail(ClientNotFoundError.make()),
       })
     )
   ),

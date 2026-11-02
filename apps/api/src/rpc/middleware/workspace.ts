@@ -21,12 +21,12 @@ export const workspaceRpcMiddlewareLayer = Layer.effect(
               header: workspaceIdHeader,
             });
 
-            return yield* new HttpApiError.BadRequest();
+            return yield* HttpApiError.BadRequest.make();
           }
 
           const workspaceId = yield* WorkspaceId.makeEffect(
             rawWorkspaceId
-          ).pipe(Effect.mapError(() => new HttpApiError.BadRequest()));
+          ).pipe(Effect.mapError(() => HttpApiError.BadRequest.make()));
 
           const resolvedWorkspaceActor = yield* workspaceActorResolver.resolve({
             userId: userActor.userId,
@@ -42,7 +42,7 @@ export const workspaceRpcMiddlewareLayer = Layer.effect(
         },
         Effect.catchTags({
           "runtime-server/WorkspaceAccessDeniedError": () =>
-            Effect.fail(new HttpApiError.Forbidden()),
+            Effect.fail(HttpApiError.Forbidden.make()),
         })
       )
     );

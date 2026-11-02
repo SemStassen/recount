@@ -72,7 +72,7 @@ const readOptionalConfig = (name: string) =>
     Effect.mapBoth({
       onSuccess: Option.getOrUndefined,
       onFailure: (cause) =>
-        new RecordingEngineFailure({ reason: "configuration", cause }),
+        RecordingEngineFailure.make({ reason: "configuration", cause }),
     })
   );
 
@@ -90,22 +90,21 @@ export const launchScreenpipe = Effect.fn("launchScreenpipe")(function* (
   const executableExists = yield* fileSystem
     .exists(executablePath)
     .pipe(
-      Effect.mapError(
-        (cause) =>
-          new RecordingEngineFailure({ reason: "configuration", cause })
+      Effect.mapError((cause) =>
+        RecordingEngineFailure.make({ reason: "configuration", cause })
       )
     );
 
   if (!executableExists) {
-    return yield* new RecordingEngineFailure({
+    return yield* RecordingEngineFailure.make({
       reason: "missingExecutable",
       cause: `Screenpipe executable is missing at ${executablePath}. Run \`vp run @recount/desktop#native:build:screenpipe\`.`,
     });
   }
 
   const port = yield* findAvailablePort(screenpipeLoopbackAddress).pipe(
-    Effect.mapError(
-      (cause) => new RecordingEngineFailure({ reason: "unavailable", cause })
+    Effect.mapError((cause) =>
+      RecordingEngineFailure.make({ reason: "unavailable", cause })
     )
   );
 
@@ -132,8 +131,8 @@ export const launchScreenpipe = Effect.fn("launchScreenpipe")(function* (
       forceKillAfter: "3 seconds",
     }
   ).pipe(
-    Effect.mapError(
-      (cause) => new RecordingEngineFailure({ reason: "spawnFailed", cause })
+    Effect.mapError((cause) =>
+      RecordingEngineFailure.make({ reason: "spawnFailed", cause })
     )
   );
 
@@ -153,11 +152,11 @@ export const launchScreenpipe = Effect.fn("launchScreenpipe")(function* (
         // Signal termination surfaces as a typed failure rather than an exit code.
         onFailure: (cause) =>
           Effect.fail(
-            new RecordingEngineFailure({ reason: "processExited", cause })
+            RecordingEngineFailure.make({ reason: "processExited", cause })
           ),
         onSuccess: (exitCode) =>
           Effect.fail(
-            new RecordingEngineFailure({
+            RecordingEngineFailure.make({
               reason: "processExited",
               exitCode,
               cause: "Recording engine exited unexpectedly",
@@ -182,9 +181,8 @@ export const awaitScreenpipeReadiness = <E>(
     Effect.retry(Schedule.spaced("250 millis")),
     Effect.timeout("30 seconds"),
     // Failed checks are retried, so only the startup window ends the poll.
-    Effect.mapError(
-      (cause) =>
-        new RecordingEngineFailure({ reason: "readinessTimeout", cause })
+    Effect.mapError((cause) =>
+      RecordingEngineFailure.make({ reason: "readinessTimeout", cause })
     ),
     Effect.raceFirst(engine.exited)
   );

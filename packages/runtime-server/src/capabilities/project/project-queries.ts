@@ -99,8 +99,8 @@ export class ProjectQueries extends Context.Service<
           return yield* getProject(id).pipe(
             Effect.orDie,
             Effect.flatMap(
-              Effect.fromOption(
-                () => new ProjectNotFoundError({ projectId: id })
+              Effect.fromOption(() =>
+                ProjectNotFoundError.make({ projectId: id })
               )
             )
           );

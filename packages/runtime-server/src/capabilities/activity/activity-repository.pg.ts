@@ -93,8 +93,8 @@ export const activityRepositoryPgLayer = Layer.effect(
         return yield* getActivityById(id).pipe(
           Effect.orDie,
           Effect.flatMap(
-            Effect.fromOption(
-              () => new ActivityNotFoundError({ activityId: id })
+            Effect.fromOption(() =>
+              ActivityNotFoundError.make({ activityId: id })
             )
           )
         );
@@ -113,7 +113,7 @@ export const activityRepositoryPgLayer = Layer.effect(
           Effect.catchIf(
             isConstraintError,
             () =>
-              Effect.fail(new ActivityInUseError({ activityId: activity.id })),
+              Effect.fail(ActivityInUseError.make({ activityId: activity.id })),
             Effect.die
           )
         );

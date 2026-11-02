@@ -59,7 +59,9 @@ export class ClientQueries extends Context.Service<
           return yield* getClient(id).pipe(
             Effect.orDie,
             Effect.flatMap(
-              Effect.fromOption(() => new ClientNotFoundError({ clientId: id }))
+              Effect.fromOption(() =>
+                ClientNotFoundError.make({ clientId: id })
+              )
             )
           );
         }),

@@ -28,21 +28,21 @@ export const workspaceInvitationRecipientRpcHandlersLayer =
           return yield* workspaceInvitationRecipientOperations.accept(command);
         },
         Effect.catchIf(SchemaIssue.isIssue, () =>
-          Effect.fail(new HttpApiError.BadRequest())
+          Effect.fail(HttpApiError.BadRequest.make())
         ),
         Effect.catchTags({
           "authorization/AuthorizationError": () =>
-            Effect.fail(new HttpApiError.Forbidden()),
+            Effect.fail(HttpApiError.Forbidden.make()),
           "workspace/WorkspaceNotFoundError": () =>
-            Effect.fail(new WorkspaceNotFoundError()),
+            Effect.fail(WorkspaceNotFoundError.make()),
           "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
-            Effect.fail(new WorkspaceInvitationNotFoundError()),
+            Effect.fail(WorkspaceInvitationNotFoundError.make()),
           "workspace-invitation/WorkspaceInvitationNotPendingError": (error) =>
             Effect.fail(
-              new WorkspaceInvitationNotPendingError({ status: error.status })
+              WorkspaceInvitationNotPendingError.make({ status: error.status })
             ),
           "workspace-invitation/WorkspaceInvitationExpiredError": () =>
-            Effect.fail(new WorkspaceInvitationExpiredError()),
+            Effect.fail(WorkspaceInvitationExpiredError.make()),
         })
       )
     ),

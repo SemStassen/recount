@@ -40,7 +40,7 @@ describe("desktop bridge", () => {
       vi.stubGlobal("window", { recount });
       fakeElectron.ipcMain.handle("workSuggestions:progress", () =>
         Schema.encodeSync(desktopIpc.workSuggestions.progress.reply)(
-          Result.fail(new WorkSuggestionError({ reason: "cancelled" }))
+          Result.fail(WorkSuggestionError.make({ reason: "cancelled" }))
         )
       );
 
@@ -49,7 +49,7 @@ describe("desktop bridge", () => {
         .pipe(Effect.flip);
 
       expect(error).toStrictEqual(
-        new WorkSuggestionError({ reason: "cancelled" })
+        WorkSuggestionError.make({ reason: "cancelled" })
       );
     })
   );

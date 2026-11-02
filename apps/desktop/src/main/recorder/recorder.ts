@@ -172,7 +172,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
 
         const ensureRecorderIsOpen = Effect.suspend(() =>
           captureIntent.isShuttingDown
-            ? Effect.fail(new RecorderError({ reason: "shuttingDown" }))
+            ? Effect.fail(RecorderError.make({ reason: "shuttingDown" }))
             : Effect.void
         );
 
@@ -638,20 +638,20 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
               Effect.suspend(() => {
                 if (captureIntent.isShuttingDown) {
                   return Effect.fail(
-                    new RecorderError({ reason: "shuttingDown" })
+                    RecorderError.make({ reason: "shuttingDown" })
                   );
                 }
 
                 if (recordingEngineLifetime.sessionState.phase !== "running") {
                   return Effect.fail(
-                    new RecorderError({ reason: "recordingEngineUnavailable" })
+                    RecorderError.make({ reason: "recordingEngineUnavailable" })
                   );
                 }
 
                 return query(recordingEngineLifetime.sessionState.session).pipe(
                   Effect.catchTag("desktop/RecordingEngineSessionError", () =>
                     Effect.fail(
-                      new RecorderError({
+                      RecorderError.make({
                         reason: "recordingEngineUnavailable",
                       })
                     )
@@ -665,7 +665,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
                 Effect.flatMap((exit) =>
                   Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause)
                     ? Effect.fail(
-                        new RecorderError({ reason: "queryCancelled" })
+                        RecorderError.make({ reason: "queryCancelled" })
                       )
                     : exit
                 )

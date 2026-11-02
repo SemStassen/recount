@@ -20,7 +20,7 @@ export const supportRpcHandlersLayer = SupportRpcs.toLayer({
         const supportOperations = yield* SupportOperations;
 
         if (!(yield* rateLimits.allows("supportMessage", userActor.userId))) {
-          return yield* new TooManyRequestsError();
+          return yield* TooManyRequestsError.make();
         }
 
         const command = yield* SendSupportMessageCommand.makeEffect(payload);
@@ -28,7 +28,7 @@ export const supportRpcHandlersLayer = SupportRpcs.toLayer({
         return yield* supportOperations.sendMessage(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
+        Effect.fail(HttpApiError.BadRequest.make())
       )
     )
   ),

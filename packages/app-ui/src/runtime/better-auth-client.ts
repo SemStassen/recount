@@ -22,11 +22,11 @@ export class BetterAuthClient extends Context.Service<BetterAuthClient>()(
           Effect.gen(function* () {
             const response = yield* Effect.tryPromise({
               try: async () => await fn(authClient),
-              catch: (cause) => new BetterAuthClientError({ cause }),
+              catch: (cause) => BetterAuthClientError.make({ cause }),
             });
 
             if (response.error !== null) {
-              return yield* new BetterAuthClientError({
+              return yield* BetterAuthClientError.make({
                 code: response.error.code,
                 cause: response.error,
               });

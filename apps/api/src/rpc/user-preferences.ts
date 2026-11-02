@@ -30,10 +30,10 @@ export const userPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
         return yield* userPreferencesOperations.update(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
+        Effect.fail(HttpApiError.BadRequest.make())
       ),
       Effect.catchTags({
-        SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
+        SchemaError: () => Effect.fail(HttpApiError.BadRequest.make()),
       })
     )
   ),

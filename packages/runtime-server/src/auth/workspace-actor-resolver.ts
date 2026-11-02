@@ -74,7 +74,7 @@ export class WorkspaceActorResolver extends Context.Service<
           }).pipe(Effect.orDie);
 
           if (Option.isNone(resolved)) {
-            return yield* new WorkspaceAccessDeniedError({ workspaceId });
+            return yield* WorkspaceAccessDeniedError.make({ workspaceId });
           }
 
           return {

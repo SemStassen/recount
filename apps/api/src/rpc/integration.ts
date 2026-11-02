@@ -24,11 +24,11 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         return yield* integrationOperations.createIntegration(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
+        Effect.fail(HttpApiError.BadRequest.make())
       ),
       Effect.catchTags({
         "integrations/ProviderCredentialsRejectedError": () =>
-          Effect.fail(new HttpApiError.BadRequest()),
+          Effect.fail(HttpApiError.BadRequest.make()),
       })
     )
   ),
@@ -42,12 +42,12 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         return yield* integrationOperations.deleteIntegration(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
+        Effect.fail(HttpApiError.BadRequest.make())
       ),
       Effect.catchTags({
         "integrations/IntegrationNotFoundError": (error) =>
           Effect.fail(
-            new IntegrationNotFoundError({
+            IntegrationNotFoundError.make({
               integrationId: error.integrationId,
             })
           ),
@@ -65,12 +65,14 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         return yield* integrationOperations.importProjects(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
+        Effect.fail(HttpApiError.BadRequest.make())
       ),
       Effect.catchTags({
         "integrations/IntegrationNotFoundError": (error) =>
           Effect.fail(
-            new IntegrationNotFoundError({ integrationId: error.integrationId })
+            IntegrationNotFoundError.make({
+              integrationId: error.integrationId,
+            })
           ),
       })
     )
@@ -87,7 +89,7 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
       },
       Effect.catchTags({
         "integrations/ProviderCredentialsRejectedError": () =>
-          Effect.fail(new HttpApiError.BadRequest()),
+          Effect.fail(HttpApiError.BadRequest.make()),
       })
     )
   ),
@@ -101,7 +103,7 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         return yield* integrationOperations.applyImport(command);
       },
       Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
+        Effect.fail(HttpApiError.BadRequest.make())
       )
     )
   ),
