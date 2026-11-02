@@ -1,5 +1,5 @@
+import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Alchemy from "alchemy";
-import * as Cloudflare from "alchemy/Cloudflare";
 import { Context, Effect, Layer } from "effect";
 
 type RateLimitName = "authEmail" | "supportMessage";

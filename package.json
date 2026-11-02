@@ -21,13 +21,16 @@
     "deploy:plan": "vpx alchemy plan --stage prod --profile prod",
     "deploy:preview": "vpx alchemy deploy --profile default --stage",
     "destroy:preview": "vpx alchemy destroy --profile default --stage",
-    "deploy:github": "vpx alchemy deploy --config stacks/github.ts --stage prod --profile admin",
+    "deploy:github": "vpx alchemy deploy --config stacks/github.ts --stage prod --profile default",
     "ready:all": "vp run ready && vp run @recount/desktop#ready:native"
   },
   "dependencies": {
+    "@alchemy.run/cloudflare": "catalog:",
+    "@alchemy.run/docker": "catalog:",
+    "@alchemy.run/github": "catalog:",
+    "@alchemy.run/planetscale": "catalog:",
     "@effect/platform-bun": "catalog:effect",
     "@effect/platform-node": "catalog:effect",
-    "@effect/sql-pg": "catalog:effect",
     "@recount/deployment": "workspace:*",
     "alchemy": "catalog:",
     "effect": "catalog:effect",
@@ -48,6 +51,7 @@
     "vite-plus": "catalog:"
   },
   "overrides": {
+    "@effect/platform-node-shared": "4.0.5",
     "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
     "vitest": "5.0.3"
   },
@@ -64,7 +68,12 @@
   "catalog": {
     "@types/node": "^26.6.5",
     "@types/pg": "^8.23.1",
-    "alchemy": "2.0.0-beta.83",
+    "@alchemy.run/cloudflare": "2.0.0-beta.84",
+    "@alchemy.run/docker": "2.0.0-beta.84",
+    "@alchemy.run/github": "2.0.0-beta.84",
+    "@alchemy.run/planetscale": "2.0.0-beta.84",
+    "@alchemy.run/sql": "2.0.0-beta.84",
+    "alchemy": "2.0.0-beta.84",
     "better-auth": "^1.7.7",
     "drizzle-orm": "1.0.0-rc.5-5935859",
     "drizzle-kit": "1.0.0-rc.5-5935859",
@@ -75,15 +84,15 @@
   },
   "catalogs": {
     "effect": {
-      "@effect/atom-react": "4.0.4",
-      "@effect/vitest": "4.0.4",
-      "@effect/platform-bun": "4.0.4",
-      "@effect/platform-node": "4.0.4",
-      "@effect/sql-pg": "4.0.4",
-      "@effect/sql-pglite": "4.0.4",
-      "@electric-sql/pglite": "0.5.9",
+      "@effect/atom-react": "4.0.5",
+      "@effect/vitest": "4.0.5",
+      "@effect/platform-bun": "4.0.5",
+      "@effect/platform-node": "4.0.5",
+      "@effect/sql-pg": "4.0.5",
+      "@effect/sql-pglite": "4.0.5",
+      "@electric-sql/pglite": "0.5.14",
       "@effect/tsgo": "0.63.0",
-      "effect": "4.0.4"
+      "effect": "4.0.5"
     },
     "react": {
       "@stylexjs/eslint-plugin": "^0.19.1",

@@ -1,6 +1,6 @@
+import * as Planetscale from "@alchemy.run/planetscale";
 import * as Alchemy from "alchemy";
 import * as Output from "alchemy/Output";
-import * as Planetscale from "alchemy/Planetscale";
 import { Resource } from "alchemy/Resource";
 import { Effect } from "effect";
 import type { Redacted } from "effect";

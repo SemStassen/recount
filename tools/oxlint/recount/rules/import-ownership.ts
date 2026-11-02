@@ -118,7 +118,7 @@ function importsServerImplementation(
     (source.file.startsWith("src/") || source.file.startsWith("tests/")) &&
     (target?.name === "runtime-server" ||
       target?.name === "db" ||
-      /^(?:node:|electron(?:\/|$)|alchemy(?:\/|$)|@linear\/sdk(?:\/|$)|pg$)/u.test(
+      /^(?:node:|electron(?:\/|$)|alchemy(?:\/|$)|@alchemy\.run\/|@linear\/sdk(?:\/|$)|pg$)/u.test(
         specifier
       ))
   );

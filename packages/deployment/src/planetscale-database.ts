@@ -1,6 +1,6 @@
+import * as Planetscale from "@alchemy.run/planetscale";
 import { migrationsTable } from "@recount/db";
 import * as Alchemy from "alchemy";
-import * as Planetscale from "alchemy/Planetscale";
 import { Effect } from "effect";
 
 export const databaseId = "database";
