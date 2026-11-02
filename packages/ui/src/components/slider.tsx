@@ -56,25 +56,15 @@ const styles = stylex.create({
 interface SliderProps
   extends
     BaseProps<Omit<SliderPrimitive.Root.Props<number>, "children">>,
-    StyleXProps {
-  "aria-label": string;
-}
+    StyleXProps {}
 
-/** A single-value slider; the label names its thumb's input. */
-export function Slider({
-  "aria-label": ariaLabel,
-  xstyle,
-  ...props
-}: SliderProps) {
+export function Slider({ xstyle, ...props }: SliderProps) {
   return (
     <SliderPrimitive.Root {...props} {...stylex.props(styles.root, xstyle)}>
       <SliderPrimitive.Control {...stylex.props(styles.control)}>
         <SliderPrimitive.Track {...stylex.props(styles.track)}>
           <SliderPrimitive.Indicator {...stylex.props(styles.indicator)} />
-          <SliderPrimitive.Thumb
-            aria-label={ariaLabel}
-            {...stylex.props(styles.thumb)}
-          />
+          <SliderPrimitive.Thumb {...stylex.props(styles.thumb)} />
         </SliderPrimitive.Track>
       </SliderPrimitive.Control>
     </SliderPrimitive.Root>

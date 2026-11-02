@@ -13,7 +13,7 @@ export function AppAvatar({ imageUrl, name, ...props }: AppAvatarProps) {
   const initials = `${first.charAt(0)}${last.charAt(0)}`.toUpperCase();
 
   return (
-    <Avatar aria-hidden {...props}>
+    <Avatar {...props}>
       {imageUrl != null && <AvatarImage src={imageUrl} alt="" />}
       <AvatarFallback>{initials}</AvatarFallback>
     </Avatar>
