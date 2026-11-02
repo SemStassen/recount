@@ -7,7 +7,6 @@ import { BigDecimal, DateTime } from "effect";
 
 import type { BillingView } from "#atoms/billing.ts";
 import type { ProjectView } from "#atoms/projects.ts";
-import { roundToCurrency } from "#lib/utils/money-format.ts";
 
 export interface Classification {
   readonly project: ProjectView | undefined;
@@ -16,7 +15,6 @@ export interface Classification {
   readonly isBillable: boolean;
   /** Null when the time is not billable or no rate applies. */
   readonly billableRate: HourlyRateAmount | null;
-  /** The entry's billable value, rounded to the currency. Reports add these up. */
   readonly amount: BigDecimal.BigDecimal;
 }
 
@@ -75,11 +73,9 @@ export function makeReportCatalog({
         amount:
           billableRate === null
             ? BigDecimal.fromBigInt(0n)
-            : roundToCurrency(
-                billableAmount(
-                  DateTime.distance(startedAt, stoppedAt),
-                  billableRate
-                ),
+            : billableAmount(
+                DateTime.distance(startedAt, stoppedAt),
+                billableRate,
                 billing.settings.currency
               ),
       };
