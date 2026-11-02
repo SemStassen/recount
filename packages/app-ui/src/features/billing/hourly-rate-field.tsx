@@ -15,7 +15,7 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@recount/ui/input-group";
-import { BigDecimal, Schema, SchemaTransformation } from "effect";
+import { Equal, Schema, SchemaTransformation } from "effect";
 
 import { FormField, useFieldContext } from "#components/app-form.tsx";
 import type { FormFieldProps } from "#components/app-form.tsx";
@@ -49,14 +49,7 @@ export function makeSetHourlyRateCommands(
   target: HourlyRateTarget,
   amount: HourlyRateAmount | null
 ): ReadonlyArray<SetHourlyRateCommand> {
-  const current = ownHourlyRate(hourlyRates, target);
-
-  const isUnchanged =
-    current === null || amount === null
-      ? current === amount
-      : BigDecimal.equals(current, amount);
-
-  return isUnchanged
+  return Equal.equals(ownHourlyRate(hourlyRates, target), amount)
     ? []
     : [SetHourlyRateCommand.make({ input: { target, amount } })];
 }

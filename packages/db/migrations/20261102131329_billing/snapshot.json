@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "9b36ebf0-6c38-4b1a-a166-9ecfe81b7770",
+  "id": "cc261e7e-1beb-4c94-8659-7625341a664d",
   "prevIds": [
     "9063764b-67b8-4ac4-892d-6b9f3564cc85",
     "985b4516-094e-48b4-b1a7-f764b67bfa5b"
@@ -2904,7 +2904,7 @@
       "nameExplicit": true,
       "columns": ["workspace_id", "project_id", "client_id"],
       "nullsNotDistinct": true,
-      "name": "hourly_rates_target_key",
+      "name": "hourly_rates_workspace_id_project_id_client_id_key",
       "entityType": "uniques",
       "schema": "public",
       "table": "hourly_rates"

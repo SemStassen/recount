@@ -98,19 +98,19 @@ function groupLevel(
     let amount = noAmount;
 
     for (const total of bucket.totals) {
-      const { isBillable, hourlyRate } = total.classification;
+      const { isBillable, billableRate } = total.classification;
 
       duration = Duration.sum(duration, total.duration);
 
       if (isBillable) {
         billableDuration = Duration.sum(billableDuration, total.duration);
+      }
 
-        if (hourlyRate !== null) {
-          amount = BigDecimal.sum(
-            amount,
-            billableAmount(total.duration, hourlyRate)
-          );
-        }
+      if (billableRate !== null) {
+        amount = BigDecimal.sum(
+          amount,
+          billableAmount(total.duration, billableRate)
+        );
       }
     }
 

@@ -13,7 +13,7 @@ CREATE TABLE "hourly_rates" (
 	"amount" numeric(12,2) NOT NULL,
 	"created_at" timestamp(0) with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp(0) with time zone DEFAULT now() NOT NULL,
-	CONSTRAINT "hourly_rates_target_key" UNIQUE NULLS NOT DISTINCT("workspace_id","project_id","client_id"),
+	CONSTRAINT "hourly_rates_workspace_id_project_id_client_id_key" UNIQUE NULLS NOT DISTINCT("workspace_id","project_id","client_id"),
 	CONSTRAINT "hourly_rates_one_target_check" CHECK (num_nonnulls("project_id", "client_id") <= 1)
 );
 --> statement-breakpoint

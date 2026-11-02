@@ -12,7 +12,8 @@ export interface Classification {
   readonly client: Client | undefined;
   readonly activity: Activity | undefined;
   readonly isBillable: boolean;
-  readonly hourlyRate: HourlyRateAmount | null;
+  /** Null when the time is not billable or no rate applies. */
+  readonly billableRate: HourlyRateAmount | null;
 }
 
 export interface ReportCatalog {
@@ -61,10 +62,13 @@ export function makeReportCatalog({
         activity:
           activityId === null ? undefined : activitiesById.get(activityId),
         isBillable: project?.isBillable ?? false,
-        hourlyRate: effectiveHourlyRate(billing.hourlyRates, {
-          projectId,
-          clientId: project?.clientId ?? null,
-        }),
+        billableRate:
+          project?.isBillable === true
+            ? effectiveHourlyRate(billing.hourlyRates, {
+                projectId,
+                clientId: project.clientId,
+              })
+            : null,
       };
     },
   };
