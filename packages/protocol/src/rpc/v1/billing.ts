@@ -1,4 +1,4 @@
-import { ProjectId, WorkspaceMemberId } from "@recount/kernel";
+import { ClientId, ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -9,9 +9,7 @@ const Currency = Schema.String.check(Schema.isPattern(/^[A-Z]{3}$/u));
 
 const HourlyRateTarget = Schema.Union([
   Schema.TaggedStruct("Workspace", {}),
-  Schema.TaggedStruct("WorkspaceMember", {
-    workspaceMemberId: WorkspaceMemberId,
-  }),
+  Schema.TaggedStruct("Client", { clientId: ClientId }),
   Schema.TaggedStruct("Project", { projectId: ProjectId }),
 ]);
 

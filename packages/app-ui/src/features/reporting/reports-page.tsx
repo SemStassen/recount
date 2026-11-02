@@ -26,7 +26,6 @@ import {
   listTimeEntryTotalsQuery,
 } from "#atoms/time-tracking.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
-import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import {
   AppPage,
@@ -100,11 +99,9 @@ export function ReportsPage() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
   const billing = useWorkspaceAtomSuspense(getBillingQuery);
-  const self = useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
 
   const catalog = makeReportCatalog({
     billing,
-    workspaceMemberId: self.id,
     projects,
     clients,
     activities,

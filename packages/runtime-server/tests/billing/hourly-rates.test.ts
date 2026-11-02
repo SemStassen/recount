@@ -7,6 +7,7 @@ import {
   SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
+import { DeleteClientCommand } from "@recount/domain/client";
 import { DeleteProjectCommand } from "@recount/domain/project";
 import { Workspace } from "@recount/domain/workspace";
 import { generateUuid, Slug, WorkspaceId } from "@recount/kernel";
@@ -15,6 +16,7 @@ import { BigDecimal, Effect, Schema } from "effect";
 import { BillingQueries } from "#capabilities/billing";
 import { WorkspaceCreationOperations } from "#capabilities/workspace";
 
+import { seedClient } from "../../seed/client.ts";
 import { seedProject } from "../../seed/project.ts";
 import { seedUser } from "../../seed/user.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
@@ -36,6 +38,7 @@ describe("hourly rates", () => {
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
       const project = yield* seedProject({ workspace });
+      const client = yield* seedClient({ workspace });
 
       const owner = yield* seedUserWithWorkspaceMembership({
         workspace,
@@ -46,8 +49,8 @@ describe("hourly rates", () => {
         projectId: project.id,
       });
 
-      const memberTarget = HourlyRateTarget.cases.WorkspaceMember.make({
-        workspaceMemberId: owner.member.id,
+      const clientTarget = HourlyRateTarget.cases.Client.make({
+        clientId: client.id,
       });
 
       const dispatch = dispatchAs(owner);
@@ -63,7 +66,7 @@ describe("hourly rates", () => {
       yield* dispatch(
         SetHourlyRateCommand.make({
           input: {
-            target: memberTarget,
+            target: clientTarget,
             amount: amount("80"),
           },
         })
@@ -87,7 +90,7 @@ describe("hourly rates", () => {
       yield* dispatch(
         SetHourlyRateCommand.make({
           input: {
-            target: memberTarget,
+            target: clientTarget,
             amount: null,
           },
         })
@@ -136,6 +139,63 @@ describe("hourly rates", () => {
       ).pipe(Effect.flip);
 
       expect(error._tag).toBe("project/ProjectNotFoundError");
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("cannot target a Client of another Workspace", () =>
+    Effect.gen(function* () {
+      const workspace = yield* seedWorkspace();
+
+      const otherClient = yield* seedClient({
+        workspace: yield* seedWorkspace(),
+      });
+
+      const owner = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "owner",
+      });
+
+      const error = yield* dispatchAs(owner)(
+        SetHourlyRateCommand.make({
+          input: {
+            target: HourlyRateTarget.cases.Client.make({
+              clientId: otherClient.id,
+            }),
+            amount: amount("50"),
+          },
+        })
+      ).pipe(Effect.flip);
+
+      expect(error._tag).toBe("client/ClientNotFoundError");
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("go away with their Client", () =>
+    Effect.gen(function* () {
+      const database = yield* Database;
+      const workspace = yield* seedWorkspace();
+      const client = yield* seedClient({ workspace });
+
+      const owner = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "owner",
+      });
+
+      const dispatch = dispatchAs(owner);
+
+      yield* dispatch(
+        SetHourlyRateCommand.make({
+          input: {
+            target: HourlyRateTarget.cases.Client.make({ clientId: client.id }),
+            amount: amount("50"),
+          },
+        })
+      );
+      yield* dispatch(DeleteClientCommand.make({ input: { id: client.id } }));
+
+      expect(
+        yield* database.drizzle.select().from(hourlyRatesTable).execute()
+      ).toStrictEqual([]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 

@@ -26,15 +26,9 @@ const members: ReadonlyArray<{
   readonly email: string;
   readonly fullName: string;
   readonly role: WorkspaceRole;
-  readonly hourlyRate?: string;
 }> = [
   ...previewViewers.map((viewer) => ({ ...viewer, role: "owner" as const })),
-  {
-    email: "ava@example.com",
-    fullName: "Ava Jansen",
-    role: "admin",
-    hourlyRate: "110",
-  },
+  { email: "ava@example.com", fullName: "Ava Jansen", role: "admin" },
   { email: "liam@example.com", fullName: "Liam de Vries", role: "member" },
   { email: "noor@example.com", fullName: "Noor Bakker", role: "member" },
 ];
@@ -141,6 +135,13 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
 
     const acme = yield* seedClient({ workspace, name: "Acme Corp" });
     const globex = yield* seedClient({ workspace, name: "Globex" });
+
+    yield* seedHourlyRate({
+      workspace,
+      target: HourlyRateTarget.cases.Client.make({ clientId: globex.id }),
+      amount: "110",
+    });
+
     const initech = yield* seedClient({ workspace, name: "Initech" });
     yield* seedClient({ workspace, name: "Hooli", archivedAt });
 
@@ -212,23 +213,13 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
 
     const firstDay = DateTime.subtract(today, { weeks: weeksOfHistory });
 
-    for (const { email, fullName, role, hourlyRate } of members) {
+    for (const { email, fullName, role } of members) {
       const member = yield* seedWorkspaceMember({
         user: yield* seedUser({ email, fullName }),
         workspace,
         role,
         username: email.slice(0, email.indexOf("@")),
       });
-
-      if (hourlyRate !== undefined) {
-        yield* seedHourlyRate({
-          workspace,
-          target: HourlyRateTarget.cases.WorkspaceMember.make({
-            workspaceMemberId: member.member.id,
-          }),
-          amount: hourlyRate,
-        });
-      }
 
       // Each person does a few kinds of client work. Each person also has
       // internal meetings and some entries with no Project.

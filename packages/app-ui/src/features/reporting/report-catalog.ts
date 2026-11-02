@@ -2,7 +2,7 @@ import type { Activity } from "@recount/domain/activity";
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
-import type { ActivityId, ProjectId, WorkspaceMemberId } from "@recount/kernel";
+import type { ActivityId, ProjectId } from "@recount/kernel";
 
 import type { Billing } from "#atoms/billing.ts";
 import type { ProjectView } from "#atoms/projects.ts";
@@ -23,16 +23,13 @@ export interface ReportCatalog {
   }) => Classification;
 }
 
-/** Reports show the time of one Workspace Member, so their rates apply. */
 export function makeReportCatalog({
   billing,
-  workspaceMemberId,
   projects,
   clients,
   activities,
 }: {
   readonly billing: Billing;
-  readonly workspaceMemberId: WorkspaceMemberId;
   readonly projects: ReadonlyArray<ProjectView>;
   readonly clients: ReadonlyArray<Client>;
   readonly activities: ReadonlyArray<Activity>;
@@ -66,7 +63,7 @@ export function makeReportCatalog({
         isBillable: project?.isBillable ?? false,
         hourlyRate: effectiveHourlyRate(billing.hourlyRates, {
           projectId,
-          workspaceMemberId,
+          clientId: project?.clientId ?? null,
         }),
       };
     },

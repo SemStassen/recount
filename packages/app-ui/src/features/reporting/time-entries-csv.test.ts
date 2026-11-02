@@ -57,7 +57,6 @@ const catalog = makeReportCatalog({
       }),
     ],
   },
-  workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
   projects: [project],
   clients: [client],
   activities: [activity],

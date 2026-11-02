@@ -1,4 +1,4 @@
-import { ProjectId, WorkspaceMemberId } from "@recount/kernel";
+import { ClientId, ProjectId } from "@recount/kernel";
 import { BigDecimal, Duration, Schema } from "effect";
 
 const hourlyRateAmountChecks = [
@@ -25,9 +25,7 @@ export const HourlyRateAmountFromString = Schema.BigDecimalFromString.pipe(
 /** What an Hourly Rate applies to. */
 export const HourlyRateTarget = Schema.Union([
   Schema.TaggedStruct("Workspace", {}),
-  Schema.TaggedStruct("WorkspaceMember", {
-    workspaceMemberId: WorkspaceMemberId,
-  }),
+  Schema.TaggedStruct("Client", { clientId: ClientId }),
   Schema.TaggedStruct("Project", { projectId: ProjectId }),
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
@@ -40,15 +38,15 @@ export const HourlyRate = Schema.Struct({
 
 export type HourlyRate = typeof HourlyRate.Type;
 
-/** The most specific rate applies: Project, then Workspace Member, then Workspace. */
+/** The most specific rate applies: Project, then Client, then Workspace. */
 export function effectiveHourlyRate(
   hourlyRates: ReadonlyArray<HourlyRate>,
   {
     projectId,
-    workspaceMemberId,
+    clientId,
   }: {
     readonly projectId: ProjectId | null;
-    readonly workspaceMemberId: WorkspaceMemberId;
+    readonly clientId: ClientId | null;
   }
 ): HourlyRateAmount | null {
   const amountFor = (applies: (target: HourlyRateTarget) => boolean) =>
@@ -62,8 +60,7 @@ export function effectiveHourlyRate(
     ) ??
     amountFor(
       (target) =>
-        HourlyRateTarget.guards.WorkspaceMember(target) &&
-        target.workspaceMemberId === workspaceMemberId
+        HourlyRateTarget.guards.Client(target) && target.clientId === clientId
     ) ??
     amountFor(HourlyRateTarget.guards.Workspace) ??
     null

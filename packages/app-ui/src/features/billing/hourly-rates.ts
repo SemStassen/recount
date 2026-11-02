@@ -11,9 +11,9 @@ export function ownHourlyRate(
     hourlyRates.find((hourlyRate) =>
       HourlyRateTarget.match(target, {
         Workspace: () => HourlyRateTarget.guards.Workspace(hourlyRate.target),
-        WorkspaceMember: ({ workspaceMemberId }) =>
-          HourlyRateTarget.guards.WorkspaceMember(hourlyRate.target) &&
-          hourlyRate.target.workspaceMemberId === workspaceMemberId,
+        Client: ({ clientId }) =>
+          HourlyRateTarget.guards.Client(hourlyRate.target) &&
+          hourlyRate.target.clientId === clientId,
         Project: ({ projectId }) =>
           HourlyRateTarget.guards.Project(hourlyRate.target) &&
           hourlyRate.target.projectId === projectId,
