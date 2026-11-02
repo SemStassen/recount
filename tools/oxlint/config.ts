@@ -165,6 +165,9 @@ export const lintConfig = {
         generators: "never",
       },
     ],
+    // `== null` is the one comparison for a value that can be missing, null or undefined.
+    "eslint/no-eq-null": "off",
+    "eslint/eqeqeq": ["error", "always", { null: "ignore" }],
     "eslint/func-style": "off",
     "eslint/max-classes-per-file": "off",
     "eslint/no-inline-comments": "off",
