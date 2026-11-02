@@ -56,7 +56,7 @@ export class ProjectOperations extends Context.Service<
         const client = yield* clientLookupRepository.getById(clientId);
 
         if (!canAssignClient(client)) {
-          return yield* ClientNotAssignableError.make({ clientId: client.id });
+          return yield* new ClientNotAssignableError({ clientId: client.id });
         }
 
         return yield* Effect.void;

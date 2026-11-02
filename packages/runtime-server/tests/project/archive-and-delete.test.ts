@@ -97,7 +97,7 @@ describe("project archive and delete", () => {
         (yield* projectQueries.getById(project.id)).archivedAt
       ).toStrictEqual(archiveTime);
       expect(yield* createEntry(project.id).pipe(Effect.flip)).toStrictEqual(
-        ProjectNotAssignableError.make({ projectId: project.id })
+        new ProjectNotAssignableError({ projectId: project.id })
       );
       expect(
         yield* commandDispatcher
@@ -112,9 +112,7 @@ describe("project archive and delete", () => {
             })
           )
           .pipe(Effect.flip)
-      ).toStrictEqual(
-        ProjectNotAssignableError.make({ projectId: project.id })
-      );
+      ).toStrictEqual(new ProjectNotAssignableError({ projectId: project.id }));
 
       yield* commandDispatcher.dispatch(
         ArchiveClientCommand.make({
@@ -203,7 +201,7 @@ describe("project archive and delete", () => {
         yield* commandDispatcher
           .dispatch(DeleteProjectCommand.make({ input: { id: project.id } }))
           .pipe(Effect.flip)
-      ).toStrictEqual(ProjectInUseError.make({ projectId: project.id }));
+      ).toStrictEqual(new ProjectInUseError({ projectId: project.id }));
 
       yield* commandDispatcher.dispatch(
         DeleteProjectCommand.make({ input: { id: clientProject.id } })

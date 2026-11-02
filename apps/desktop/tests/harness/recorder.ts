@@ -241,7 +241,7 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
       ),
     /** Fails the running engine, as if its process exited. */
     crashEngine: (
-      failure = RecordingEngineFailure.make({
+      failure = new RecordingEngineFailure({
         reason: "processExited",
         cause: "The test crashed the engine.",
       })
@@ -253,7 +253,7 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
       ),
     /** Fails the running capture, as if its health checks stalled. */
     failCapture: (
-      failure = RecordingEngineFailure.make({
+      failure = new RecordingEngineFailure({
         reason: "captureUnhealthy",
         cause: "The test failed capture.",
       })

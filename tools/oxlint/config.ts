@@ -77,7 +77,6 @@ export const lintConfig = {
     "effecttsgo/map-map-error-to-map-both": "error",
     "effecttsgo/missing-effect-service-dependency": "error",
     "effecttsgo/nested-effect-gen-yield": "error",
-    "effecttsgo/new-schema-class": "error",
     "effecttsgo/node-builtin-import": "error",
     "effecttsgo/prefer-barrel-import": "error",
     "effecttsgo/prefer-schema-tagged-error": "error",

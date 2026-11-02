@@ -56,14 +56,14 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
         accept: Effect.fn("WorkspaceInvitationRecipientOperations.accept")(
           function* ({ id }) {
             if (!userActor.emailVerified) {
-              return yield* AuthorizationError.make();
+              return yield* new AuthorizationError();
             }
 
             const invitation =
               yield* workspaceInvitationRecipientRepository.getById(id);
 
             if (userActor.email !== invitation.email) {
-              return yield* AuthorizationError.make();
+              return yield* new AuthorizationError();
             }
 
             const workspace = yield* workspaceLookupRepository.getById(
@@ -89,14 +89,14 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
             const now = yield* DateTime.now;
 
             if (invitation.status !== "pending") {
-              return yield* WorkspaceInvitationNotPendingError.make({
+              return yield* new WorkspaceInvitationNotPendingError({
                 invitationId: id,
                 status: invitation.status,
               });
             }
 
             if (DateTime.isLessThanOrEqualTo(invitation.expiresAt, now)) {
-              return yield* WorkspaceInvitationExpiredError.make({
+              return yield* new WorkspaceInvitationExpiredError({
                 invitationId: id,
               });
             }

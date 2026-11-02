@@ -28,7 +28,7 @@ export const makeCompletedTimeEntry = Effect.fnUntraced(function* (
   timeEntry: Parameters<typeof CompletedTimeEntry.make>[0]
 ): Effect.fn.Return<CompletedTimeEntry, InvalidTimeEntryIntervalError> {
   if (!hasValidInterval(timeEntry)) {
-    return yield* InvalidTimeEntryIntervalError.make();
+    return yield* new InvalidTimeEntryIntervalError();
   }
 
   return CompletedTimeEntry.make(timeEntry, { disableChecks: true });

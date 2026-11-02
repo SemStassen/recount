@@ -169,7 +169,7 @@ describe("activity lifecycle and workspace isolation", () => {
         ).toStrictEqual([workspaceActivity.id]);
         expect(
           yield* activityQueries.getById(createdId).pipe(Effect.flip)
-        ).toStrictEqual(ActivityNotFoundError.make({ activityId: createdId }));
+        ).toStrictEqual(new ActivityNotFoundError({ activityId: createdId }));
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -197,7 +197,7 @@ describe("activity lifecycle and workspace isolation", () => {
         ).toStrictEqual([workspaceActivity.id]);
 
         for (const id of [otherWorkspaceActivity.id, missingId]) {
-          const expected = ActivityNotFoundError.make({ activityId: id });
+          const expected = new ActivityNotFoundError({ activityId: id });
           expect(
             yield* activityQueries.getById(id).pipe(Effect.flip)
           ).toStrictEqual(expected);
@@ -282,7 +282,7 @@ describe("activity lifecycle and workspace isolation", () => {
           )
           .pipe(Effect.flip)
       ).toStrictEqual(
-        ActivityInUseError.make({ activityId: workspaceActivity.id })
+        new ActivityInUseError({ activityId: workspaceActivity.id })
       );
 
       yield* commandDispatcher.dispatch(

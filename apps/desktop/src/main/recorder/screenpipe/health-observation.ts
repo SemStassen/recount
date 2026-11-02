@@ -78,7 +78,7 @@ export const acquireScreenpipeHealthObservation = Effect.fn(
       previousProcess = reason;
 
       if (processFailures >= 3) {
-        return yield* RecordingEngineFailure.make({
+        return yield* new RecordingEngineFailure({
           reason,
           cause: "Recording engine failed three consecutive health checks",
         });
@@ -116,7 +116,7 @@ export const acquireScreenpipeHealthObservation = Effect.fn(
     if (observed.failures >= 3) {
       yield* Deferred.fail(
         observed.failed,
-        RecordingEngineFailure.make({
+        new RecordingEngineFailure({
           reason: "captureUnhealthy",
           cause: "Capture failed three consecutive health checks",
         })
