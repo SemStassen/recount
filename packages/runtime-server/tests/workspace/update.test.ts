@@ -1,9 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspacesTable } from "@recount/db";
-import {
-  WorkspacePatch,
-  UpdateWorkspaceCommand,
-} from "@recount/domain/workspace";
+import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Effect } from "effect";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
@@ -24,10 +21,7 @@ describe("renaming a Workspace", () => {
           role,
         });
 
-        for (const patch of [
-          WorkspacePatch.make({ name: "Renamed" }),
-          WorkspacePatch.make({}),
-        ]) {
+        for (const patch of [{ name: "Renamed" }, {}]) {
           yield* dispatchAs(actingMember)(
             UpdateWorkspaceCommand.make({ input: { patch } })
           );

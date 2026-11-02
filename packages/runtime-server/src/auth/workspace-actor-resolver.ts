@@ -10,7 +10,7 @@ import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-export class WorkspaceAccessDeniedError extends Schema.TaggedError<WorkspaceAccessDeniedError>()(
+class WorkspaceAccessDeniedError extends Schema.TaggedError<WorkspaceAccessDeniedError>()(
   "runtime-server/WorkspaceAccessDeniedError",
   { workspaceId: WorkspaceId }
 ) {}

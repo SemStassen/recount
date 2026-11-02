@@ -1,4 +1,4 @@
-export { Activity, ActivityName, ActivityPatch } from "./activity.ts";
+export { Activity, ActivityName } from "./activity.ts";
 
 export * from "./activity-errors.ts";
 
