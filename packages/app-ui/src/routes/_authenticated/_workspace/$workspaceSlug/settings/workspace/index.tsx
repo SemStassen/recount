@@ -98,7 +98,6 @@ function RouteComponent() {
             <SettingsGroup>
               <SettingsGroupRow label="Logo">
                 <AvatarUpload
-                  editTitle="Edit logo"
                   imageUrl={workspace.logoUrl}
                   name={workspace.name}
                   shape="square"

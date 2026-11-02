@@ -11,8 +11,8 @@ import { AppAvatar } from "#components/app-avatar.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 
-import { EditAvatarDialog } from "./edit-avatar-dialog.tsx";
-import type { AvatarCrop } from "./edit-avatar-dialog.tsx";
+import { CropImageDialog } from "./crop-image-dialog.tsx";
+import type { ImageCrop } from "./crop-image-dialog.tsx";
 
 interface PickedImage {
   readonly file: File;
@@ -20,8 +20,6 @@ interface PickedImage {
 }
 
 interface AvatarUploadProps {
-  /** The title of the dialog that crops a picked image. */
-  editTitle: string;
   imageUrl: string | null;
   name: string;
   shape: NonNullable<AvatarProps["shape"]>;
@@ -29,7 +27,6 @@ interface AvatarUploadProps {
 }
 
 export function AvatarUpload({
-  editTitle,
   imageUrl,
   name,
   shape,
@@ -51,7 +48,7 @@ export function AvatarUpload({
     setPicked(null);
   };
 
-  const handleSave = async (crop: AvatarCrop) => {
+  const handleSave = async (crop: ImageCrop) => {
     if (picked === null) {
       return;
     }
@@ -109,9 +106,8 @@ export function AvatarUpload({
           Remove
         </Button>
       )}
-      <EditAvatarDialog
+      <CropImageDialog
         imageUrl={picked?.url ?? null}
-        title={editTitle}
         shape={shape}
         isSaving={uploadResult.waiting}
         onCancel={closeEditor}

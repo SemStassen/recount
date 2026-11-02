@@ -139,7 +139,6 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
     <SettingsGroup>
       <SettingsGroupRow label="Avatar">
         <AvatarUpload
-          editTitle="Edit avatar"
           imageUrl={member.avatarUrl}
           name={member.username}
           shape="circle"

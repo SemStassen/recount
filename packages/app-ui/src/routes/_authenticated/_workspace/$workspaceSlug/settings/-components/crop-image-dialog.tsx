@@ -25,32 +25,30 @@ const zoomStep = 0.1;
 
 const centered: Point = { x: 0, y: 0 };
 
-/** The part of the picked image that becomes the avatar. */
-export interface AvatarCrop {
+/** The part of the picked image to keep. */
+export interface ImageCrop {
   readonly area: Area;
   /** Clockwise, in degrees. */
   readonly rotation: number;
 }
 
-interface EditAvatarDialogProps {
+interface CropImageDialogProps {
   /** The picked image; the dialog is open while it is set. */
   imageUrl: string | null;
-  title: string;
   shape: NonNullable<AvatarProps["shape"]>;
   isSaving: boolean;
   onCancel: () => void;
-  onSave: (crop: AvatarCrop) => void;
+  onSave: (crop: ImageCrop) => void;
 }
 
-/** Lets the user pan, zoom and rotate a picked image before it becomes the avatar. */
-export function EditAvatarDialog({
+/** Lets the user pan, zoom and rotate a picked image before saving it. */
+export function CropImageDialog({
   imageUrl,
-  title,
   shape,
   isSaving,
   onCancel,
   onSave,
-}: EditAvatarDialogProps) {
+}: CropImageDialogProps) {
   return (
     <Dialog
       open={imageUrl != null}
@@ -62,10 +60,10 @@ export function EditAvatarDialog({
     >
       <DialogContent>
         <DialogHeader>
-          <DialogTitle>{title}</DialogTitle>
+          <DialogTitle>Crop image</DialogTitle>
         </DialogHeader>
         {imageUrl != null && (
-          <AvatarCropper
+          <ImageCropper
             imageUrl={imageUrl}
             shape={shape}
             isSaving={isSaving}
@@ -77,19 +75,19 @@ export function EditAvatarDialog({
   );
 }
 
-interface AvatarCropperProps {
+interface ImageCropperProps {
   imageUrl: string;
   shape: NonNullable<AvatarProps["shape"]>;
   isSaving: boolean;
-  onSave: (crop: AvatarCrop) => void;
+  onSave: (crop: ImageCrop) => void;
 }
 
-function AvatarCropper({
+function ImageCropper({
   imageUrl,
   shape,
   isSaving,
   onSave,
-}: AvatarCropperProps) {
+}: ImageCropperProps) {
   const [crop, setCrop] = useState(centered);
   const [zoom, setZoom] = useState(minZoom);
   const [rotation, setRotation] = useState(0);
