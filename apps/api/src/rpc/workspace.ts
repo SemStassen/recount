@@ -12,34 +12,32 @@ import { HttpApiError } from "effect/http-api";
 import { withUserExecution } from "./with-user-execution.ts";
 
 export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
-  "v1/workspace/create": withUserExecution(
-    Effect.fn("Rpc.Workspace.create")(
-      (payload) =>
-        Effect.gen(function* () {
-          const workspaceCreationOperations =
-            yield* WorkspaceCreationOperations;
+  "v1/workspace/create": Effect.fn("Rpc.Workspace.create")(
+    (payload) =>
+      Effect.gen(function* () {
+        const workspaceCreationOperations = yield* WorkspaceCreationOperations;
 
-          const command = yield* CreateWorkspaceCommand.makeEffect(payload);
+        const command = yield* CreateWorkspaceCommand.makeEffect(payload);
 
-          return yield* workspaceCreationOperations.create(command);
-        }),
-      Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
-      ),
-      Effect.catchTags({
-        "workspace/WorkspaceSlugTakenError": () =>
-          Effect.fail(new WorkspaceSlugTakenError()),
-      })
-    )
+        return yield* workspaceCreationOperations.create(command);
+      }),
+    withUserExecution,
+    Effect.catchIf(SchemaIssue.isIssue, () =>
+      Effect.fail(new HttpApiError.BadRequest())
+    ),
+    Effect.catchTags({
+      "workspace/WorkspaceSlugTakenError": () =>
+        Effect.fail(new WorkspaceSlugTakenError()),
+    })
   ),
-  "v1/workspace/list": withUserExecution(
-    Effect.fn("Rpc.Workspace.list")(() =>
+  "v1/workspace/list": Effect.fn("Rpc.Workspace.list")(
+    () =>
       Effect.gen(function* () {
         const userActor = yield* UserActor;
         const workspaceQueries = yield* WorkspaceQueries;
 
         return yield* workspaceQueries.listForUser(userActor.userId);
-      })
-    )
+      }),
+    withUserExecution
   ),
 });
