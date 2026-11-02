@@ -1,4 +1,5 @@
 import {
+  effectiveHourlyRate,
   HourlyRateTarget,
   ownHourlyRate,
   SetHourlyRateCommand,
@@ -18,7 +19,7 @@ import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, notFound } from "@tanstack/react-router";
-import { Effect, Option, Schema } from "effect";
+import { Array, Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { getBillingQuery } from "#atoms/billing.ts";
@@ -146,8 +147,10 @@ function RouteComponent() {
         decoded
       );
 
-      const exit = await pushCommands([
-        UpdateClientCommand.make({ input: { id: client.id, patch } }),
+      const commands = [
+        ...(Object.keys(patch).length === 0
+          ? []
+          : [UpdateClientCommand.make({ input: { id: client.id, patch } })]),
         ...(hourlyRate === undefined
           ? []
           : [
@@ -155,7 +158,13 @@ function RouteComponent() {
                 input: { target: rateTarget, amount: hourlyRate },
               }),
             ]),
-      ]);
+      ];
+
+      if (!Array.isArrayNonEmpty(commands)) {
+        return;
+      }
+
+      const exit = await pushCommands(commands);
 
       exitToast(exit, {
         success: "Client updated",
@@ -234,10 +243,10 @@ function RouteComponent() {
                 suffix="per hour"
                 input={{
                   placeholder: Schema.encodeSync(HourlyRateInput)(
-                    ownHourlyRate(
-                      billing.hourlyRates,
-                      HourlyRateTarget.cases.Workspace.make({})
-                    )
+                    effectiveHourlyRate(billing.hourlyRates, {
+                      projectId: null,
+                      clientId: null,
+                    })
                   ),
                 }}
               />

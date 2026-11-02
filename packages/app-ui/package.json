@@ -42,6 +42,7 @@
     "react-easy-crop": "^6.2.4"
   },
   "devDependencies": {
+    "@effect/vitest": "catalog:effect",
     "@recount/config": "workspace:*",
     "@rolldown/plugin-babel": "^0.2.4",
     "@stylexjs/unplugin": "catalog:react",

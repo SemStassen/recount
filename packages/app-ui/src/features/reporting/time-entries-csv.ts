@@ -22,10 +22,15 @@ export function formatTimeEntriesCsv(
       (entry: CompletedTimeEntry) => entry.startedAt
     )
   ).map((entry) => {
-    const { project, client, activity, isBillable, billableRate, amount } =
-      catalog.classify(entry);
-
-    const duration = DateTime.distance(entry.startedAt, entry.stoppedAt);
+    const {
+      project,
+      client,
+      activity,
+      isBillable,
+      duration,
+      hourlyRate,
+      billableAmount,
+    } = catalog.classify(entry);
 
     return [
       localDateTime(entry.startedAt),
@@ -35,8 +40,10 @@ export function formatTimeEntriesCsv(
       client?.name ?? "",
       activity?.name ?? "",
       isBillable ? "Yes" : "No",
-      billableRate === null ? "" : BigDecimal.format(billableRate),
-      billableRate === null ? "" : formatMoneyDecimal(amount, catalog.currency),
+      hourlyRate === null ? "" : BigDecimal.format(hourlyRate),
+      hourlyRate === null
+        ? ""
+        : formatMoneyDecimal(billableAmount, catalog.currency),
     ];
   });
 

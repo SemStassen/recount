@@ -1,4 +1,4 @@
-export { Client, ClientName, ClientPatch } from "./client.ts";
+export { Client, ClientName } from "./client.ts";
 
 export * from "./client-errors.ts";
 

@@ -1,7 +1,8 @@
-import { DateTime } from "effect";
-import { describe, expect, it } from "vite-plus/test";
+import { describe, expect, it } from "@effect/vitest";
+import { DateTime, Schema } from "effect";
 
 import {
+  calendarTimeStepMinutes,
   getCalendarResizePieces,
   proposeCalendarInterval,
 } from "../../../src/features/time-tracking/calendar/interaction/calendar-interval-proposal.ts";
@@ -202,4 +203,82 @@ describe("real resize endpoints", () => {
       handles.start?.topPercent ?? 0
     );
   });
+});
+
+const stepMillis = calendarTimeStepMinutes * 60_000;
+
+const rangeStart = utc("2026-10-19T00:00:00Z").epochMilliseconds;
+
+const rangeEnd = utc("2026-10-26T00:00:00Z").epochMilliseconds;
+
+const millisBetween = (minimum: number, maximum: number) =>
+  Schema.Int.check(Schema.isBetween({ minimum, maximum }));
+
+const proposal = (
+  mode: CalendarProposalIntent["mode"],
+  start: number,
+  stop: number,
+  hitMillis: number
+) =>
+  proposeCalendarInterval(
+    {
+      mode,
+      original: { startedAt: utc(start), stoppedAt: utc(stop) },
+      anchor: utc(start),
+      rangeStart: utc(rangeStart),
+      rangeEnd: utc(rangeEnd),
+    },
+    {
+      instant: utc(hitMillis),
+      floor: utc(Math.floor(hitMillis / stepMillis) * stepMillis),
+      nearest: utc(Math.round(hitMillis / stepMillis) * stepMillis),
+    }
+  );
+
+const proposalInput = {
+  start: millisBetween(rangeStart, rangeEnd - 1),
+  length: millisBetween(1, rangeEnd - rangeStart),
+  // Hits reach two days past each edge of the visible range.
+  hit: millisBetween(rangeStart - 2 * 86_400_000, rangeEnd + 2 * 86_400_000),
+};
+
+describe("calendar interval proposal properties", () => {
+  it.prop(
+    "creates and resizes to a non-empty interval inside the range",
+    {
+      ...proposalInput,
+      mode: Schema.Literals(["create", "start", "stop"]),
+    },
+    ({ start, length, hit: hitMillis, mode }) => {
+      const stop = Math.min(rangeEnd, start + length);
+      const result = proposal(mode, start, stop, hitMillis);
+
+      const resultStart = result.startedAt.epochMilliseconds;
+      const resultStop = result.stoppedAt.epochMilliseconds;
+
+      expect(resultStart).toBeLessThan(resultStop);
+      expect(resultStart).toBeGreaterThanOrEqual(rangeStart);
+      expect(resultStop).toBeLessThanOrEqual(rangeEnd);
+
+      if (mode !== "create") {
+        const fixed = mode === "start" ? stop : start;
+
+        expect([resultStart, resultStop]).toContain(fixed);
+      }
+    }
+  );
+
+  it.prop(
+    "moves by whole steps and keeps the duration",
+    proposalInput,
+    ({ start, length, hit: hitMillis }) => {
+      const stop = start + length;
+      const result = proposal("move", start, stop, hitMillis);
+
+      const shift = result.startedAt.epochMilliseconds - start;
+
+      expect(Math.abs(shift % stepMillis)).toBe(0);
+      expect(result.stoppedAt.epochMilliseconds - stop).toBe(shift);
+    }
+  );
 });

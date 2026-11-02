@@ -31,6 +31,7 @@ import {
   InputGroupInput,
   InputGroupText,
 } from "@recount/ui/input-group";
+import type { InputGroupProps } from "@recount/ui/input-group";
 import type {
   SelectItemProps,
   SelectProps,
@@ -66,7 +67,7 @@ const { fieldContext, formContext, useFieldContext, useFormContext } =
 
 const ValidationError = Schema.Struct({ message: Schema.String });
 
-export interface FormFieldProps extends PropsWithChildren {
+interface FormFieldProps extends PropsWithChildren {
   layout?: FieldProps["layout"];
   field?: Omit<FieldProps, "dirty" | "invalid" | "layout" | "name" | "touched">;
   label: Omit<FieldLabelProps, "children"> & { children: React.ReactNode };
@@ -165,6 +166,7 @@ function FormInput({ input, ...props }: FormInputProps) {
 }
 
 interface FormInputGroupProps extends FormFieldProps {
+  inputGroup?: Omit<InputGroupProps, "children">;
   input?: Omit<
     ComponentProps<typeof InputGroupInput>,
     "name" | "value" | "onChange" | "onBlur"
@@ -174,6 +176,7 @@ interface FormInputGroupProps extends FormFieldProps {
 }
 
 function FormInputGroup({
+  inputGroup,
   input,
   prefix,
   suffix,
@@ -183,7 +186,7 @@ function FormInputGroup({
 
   return (
     <FormField {...props}>
-      <InputGroup>
+      <InputGroup {...inputGroup}>
         {prefix != null && (
           <InputGroupAddon>
             <InputGroupText>{prefix}</InputGroupText>

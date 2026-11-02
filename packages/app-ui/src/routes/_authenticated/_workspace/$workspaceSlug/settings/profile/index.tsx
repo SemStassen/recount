@@ -118,12 +118,14 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
         Schema.decodeEffect(UpdateWorkspaceMemberSchema)(value)
       );
 
+      const patch = changedValues(member, input);
+
+      if (Object.keys(patch).length === 0) {
+        return;
+      }
+
       const exit = await pushCommands([
-        UpdateSelfWorkspaceMemberCommand.make({
-          input: {
-            patch: changedValues(member, input),
-          },
-        }),
+        UpdateSelfWorkspaceMemberCommand.make({ input: { patch } }),
       ]);
 
       exitToast(exit, {

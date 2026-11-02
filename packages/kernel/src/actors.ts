@@ -8,7 +8,7 @@ import type {
 } from "./ids.ts";
 import type { EmailAddress, WorkspaceRole } from "./primitives.ts";
 
-export interface UserActorShape {
+interface UserActorShape {
   readonly sessionId: SessionId;
   readonly userId: UserId;
   readonly fullName: string;

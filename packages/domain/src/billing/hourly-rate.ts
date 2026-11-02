@@ -1,5 +1,5 @@
 import { ClientId, ProjectId } from "@recount/kernel";
-import { BigDecimal, Duration, Schema } from "effect";
+import { BigDecimal, Duration, Equal, Schema } from "effect";
 
 import { roundToCurrency } from "./currency.ts";
 import type { CurrencyCode } from "./currency.ts";
@@ -8,7 +8,9 @@ import type { CurrencyCode } from "./currency.ts";
 export const HourlyRateAmount = Schema.BigDecimal.check(
   Schema.isGreaterThanOrEqualToBigDecimal(BigDecimal.fromBigInt(0n)),
   // PostgreSQL stores amounts as numeric(12, 2).
-  Schema.isLessThanBigDecimal(BigDecimal.fromBigInt(10_000_000_000n)),
+  Schema.isLessThanBigDecimal(BigDecimal.fromBigInt(10_000_000_000n), {
+    message: "Use an amount below 10,000,000,000",
+  }),
   Schema.makeFilter(
     (amount: BigDecimal.BigDecimal) => BigDecimal.normalize(amount).scale <= 2,
     { message: "Use at most two decimals" }
@@ -42,9 +44,8 @@ export function ownHourlyRate(
   target: HourlyRateTarget
 ): HourlyRateAmount | null {
   return (
-    hourlyRates.find((hourlyRate) =>
-      Schema.toEquivalence(HourlyRateTarget)(hourlyRate.target, target)
-    )?.amount ?? null
+    hourlyRates.find((hourlyRate) => Equal.equals(hourlyRate.target, target))
+      ?.amount ?? null
   );
 }
 
@@ -87,13 +88,13 @@ export function effectiveHourlyRate(
 /** What billable time charges, rounded per time entry so the lines of a bill add up to its total. */
 export function billableAmount(
   duration: Duration.Duration,
-  amount: HourlyRateAmount,
+  hourlyRate: HourlyRateAmount,
   currency: CurrencyCode
 ): BigDecimal.BigDecimal {
   return roundToCurrency(
     BigDecimal.divideUnsafe(
       BigDecimal.multiply(
-        amount,
+        hourlyRate,
         BigDecimal.fromNumberUnsafe(Duration.toMillis(duration))
       ),
       BigDecimal.fromBigInt(3_600_000n)

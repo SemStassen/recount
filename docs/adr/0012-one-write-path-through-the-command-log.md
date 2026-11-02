@@ -25,7 +25,7 @@ The [dispatcher](../../packages/runtime-server/src/sync/command-dispatcher.ts) o
 
 ## Saves across owners
 
-An edit page saves with one push holding one Command for each owner whose fields changed. The Project page pushes `UpdateProject` and, when the rate changed, `SetHourlyRate`. Each Command applies on its own, so a save across owners is not atomic.
+An edit page saves with one push that holds one Command for each owner whose fields changed. A save that changes nothing pushes nothing. The Project page pushes `UpdateProject` and, when the rate changed, `SetHourlyRate`. Each Command applies on its own, so a save across owners is not atomic. This is correct while no rule spans the owners: a Project and its rate are valid in every combination, so a partial save leaves consistent data, and the UI reports the rejected Command.
 
 ## Delivery
 
@@ -43,6 +43,6 @@ Before the first desktop release, add compatibility tests against JSON Schemas f
 
 ## Deferred work
 
-No composition exists yet. The proposed design uses one Command and a pure planner returning owner Commands, without nested compositions. Execute that plan atomically and log the composition, not its expansion. Implement this with the first composition, not in advance.
+A composition is for an intent with a rule that spans owners. A form save has no such rule, so it is not a composition. No composition exists yet. The proposed design uses one Command and a pure planner returning owner Commands, without nested compositions. Execute that plan atomically and log the composition, not its expansion. Implement this with the first composition, not in advance.
 
 Future clients hold local rows rather than replaying the log. Row changes carrying a Command ID can confirm optimistic results. The server's `seq` orders the log, not client reads. The row feed, `v1/sync/pull`, persistent outbox, optimistic apply and log retention remain outside this decision.

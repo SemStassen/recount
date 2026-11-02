@@ -15,7 +15,7 @@ Preserve numbers and superseded records. When replacing a decision, name its rep
 | [0008: Authoritative capability operations](0008-authoritative-capability-operations.md) | Write interfaces, cross-capability calls, policy, nested transactions |
 | [0009: Credential-independent Project identity](0009-credential-independent-project-identity.md) | Imports, provider source scope, disconnection |
 | [0010: Package-owned test support](0010-package-owned-test-support-and-explicit-fidelity.md) | Test helper ownership, actor isolation, fidelity |
-| [0012: One write path through the Command Log](0012-one-write-path-through-the-command-log.md) | Client writes, Command tags and IDs, saves across owners, sync, module agnosticism |
+| [0012: One write path through the Command Log](0012-one-write-path-through-the-command-log.md) | Client writes, Command tags and IDs, saves across owners, compositions, sync, module agnosticism |
 
 ## Superseded
 

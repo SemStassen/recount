@@ -1,14 +1,6 @@
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import type { HexColor } from "@recount/kernel";
-import {
-  Array,
-  BigDecimal,
-  DateTime,
-  Duration,
-  Match,
-  Order,
-  Schema,
-} from "effect";
+import { Array, BigDecimal, Duration, Match, Order, Schema } from "effect";
 
 import type { Classification, ReportCatalog } from "./report-catalog.ts";
 
@@ -30,11 +22,6 @@ export interface ReportGroup {
   readonly billableAmount: BigDecimal.BigDecimal;
   readonly share: number | null;
   readonly subGroups: ReadonlyArray<ReportGroup>;
-}
-
-interface ClassifiedEntry {
-  readonly duration: Duration.Duration;
-  readonly classification: Classification;
 }
 
 const noAmount = BigDecimal.fromBigInt(0n);
@@ -70,7 +57,7 @@ function dimension(level: ReportGrouping, classification: Classification) {
 }
 
 function groupLevel(
-  entries: ReadonlyArray<ClassifiedEntry>,
+  entries: ReadonlyArray<Classification>,
   [level, ...nextLevels]: ReadonlyArray<ReportGrouping>,
   parentId: string
 ): ReadonlyArray<ReportGroup> {
@@ -83,12 +70,12 @@ function groupLevel(
     {
       readonly name: string;
       readonly color: HexColor | null;
-      readonly entries: Array<ClassifiedEntry>;
+      readonly entries: Array<Classification>;
     }
   >();
 
   for (const entry of entries) {
-    const { id, name, color } = dimension(level, entry.classification);
+    const { id, name, color } = dimension(level, entry);
     const key = `${parentId}/${level}:${id ?? "none"}`;
     const bucket = buckets.get(key);
 
@@ -107,11 +94,11 @@ function groupLevel(
     for (const entry of bucket.entries) {
       duration = Duration.sum(duration, entry.duration);
 
-      if (entry.classification.isBillable) {
+      if (entry.isBillable) {
         billableDuration = Duration.sum(billableDuration, entry.duration);
       }
 
-      amount = BigDecimal.sum(amount, entry.classification.amount);
+      amount = BigDecimal.sum(amount, entry.billableAmount);
     }
 
     const [nextLevel] = nextLevels;
@@ -119,9 +106,7 @@ function groupLevel(
     // A level where everything is unassigned would only repeat its parent.
     const splitsFurther =
       nextLevel !== undefined &&
-      bucket.entries.some(
-        (entry) => dimension(nextLevel, entry.classification).id !== null
-      );
+      bucket.entries.some((entry) => dimension(nextLevel, entry).id !== null);
 
     return {
       id,
@@ -152,10 +137,7 @@ export function groupTimeEntries(
   catalog: ReportCatalog
 ) {
   const groups = groupLevel(
-    timeEntries.map((timeEntry) => ({
-      duration: DateTime.distance(timeEntry.startedAt, timeEntry.stoppedAt),
-      classification: catalog.classify(timeEntry),
-    })),
+    timeEntries.map(catalog.classify),
     levelsByGrouping[grouping],
     "report"
   );

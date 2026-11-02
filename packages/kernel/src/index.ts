@@ -1,4 +1,4 @@
-export type { UserActorShape, WorkspaceActorShape } from "./actors.ts";
+export type { WorkspaceActorShape } from "./actors.ts";
 
 export { UserActor, WorkspaceActor } from "./actors.ts";
 

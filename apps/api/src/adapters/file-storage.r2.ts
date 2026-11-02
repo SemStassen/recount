@@ -1,6 +1,6 @@
+import type * as Cloudflare from "@alchemy.run/cloudflare";
 import { FileStorage } from "@recount/runtime-server/file-storage";
 import * as Alchemy from "alchemy";
-import type * as Cloudflare from "alchemy/Cloudflare";
 import { Effect, Layer, Option } from "effect";
 
 export const fileStorageR2Layer = Effect.fn(function* (
