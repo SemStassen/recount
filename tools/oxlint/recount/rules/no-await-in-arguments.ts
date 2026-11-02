@@ -10,7 +10,7 @@ export const noAwaitInArgumentsRule = defineRule({
     schema: [],
     messages: {
       awaitInArguments:
-        "Bind the awaited value first, for example `const exit = await pushCommand(...)`, then pass `exit`.",
+        "Bind the awaited value first, for example `const exit = await pushCommands([...])`, then pass `exit`.",
     },
   },
   createOnce(context) {

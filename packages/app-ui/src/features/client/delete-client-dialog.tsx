@@ -14,23 +14,23 @@ import {
 import { Exit } from "effect";
 
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { usePushCommand } from "#sync/use-push-command.ts";
+import { usePushCommands } from "#sync/use-push-commands.ts";
 
 export const deleteClientDialogHandle = createDialogHandle<ClientId>();
 
 export function DeleteClientDialog() {
   const exitToast = useExitToast();
 
-  const pushCommand = usePushCommand();
+  const pushCommands = usePushCommands();
 
   const handleDeleteClient = async (id: ClientId) => {
-    const exit = await pushCommand(
+    const exit = await pushCommands([
       DeleteClientCommand.make({
         input: {
           id,
         },
-      })
-    );
+      }),
+    ]);
 
     exitToast(exit, {
       failure: "Couldn't delete client",

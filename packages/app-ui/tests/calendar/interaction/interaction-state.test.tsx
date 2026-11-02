@@ -62,29 +62,35 @@ const mutations = vi.hoisted(() => ({
     >(),
 }));
 
-vi.mock("#sync/use-push-command.ts", () => ({
-  usePushCommand: () => async (command: SyncCommand) => {
-    if (SyncCommand.guards["time-tracking/CreateCompletedTimeEntry"](command)) {
-      const { startedAt, stoppedAt, projectId, activityId } = command.input;
+vi.mock("#sync/use-push-commands.ts", () => ({
+  usePushCommands:
+    () =>
+    async ([command]: readonly [SyncCommand]) => {
+      if (
+        SyncCommand.guards["time-tracking/CreateCompletedTimeEntry"](command)
+      ) {
+        const { startedAt, stoppedAt, projectId, activityId } = command.input;
 
-      return await mutations.create({
-        startedAt,
-        stoppedAt,
-        projectId,
-        activityId,
-      });
-    }
+        return await mutations.create({
+          startedAt,
+          stoppedAt,
+          projectId,
+          activityId,
+        });
+      }
 
-    if (SyncCommand.guards["time-tracking/UpdateCompletedTimeEntry"](command)) {
-      return await mutations.update(command.input);
-    }
+      if (
+        SyncCommand.guards["time-tracking/UpdateCompletedTimeEntry"](command)
+      ) {
+        return await mutations.update(command.input);
+      }
 
-    if (SyncCommand.guards["time-tracking/DeleteTimeEntry"](command)) {
-      return await mutations.delete(command.input);
-    }
+      if (SyncCommand.guards["time-tracking/DeleteTimeEntry"](command)) {
+        return await mutations.delete(command.input);
+      }
 
-    throw new Error(`The editor does not push ${command._tag}`);
-  },
+      throw new Error(`The editor does not push ${command._tag}`);
+    },
 }));
 
 vi.mock("@recount/ui/toast", () => ({

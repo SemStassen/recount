@@ -44,7 +44,7 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
-import { usePushCommand, usePushCommands } from "#sync/use-push-command.ts";
+import { usePushCommands } from "#sync/use-push-commands.ts";
 
 const UpdateProjectForm = Schema.Struct({
   clientId: Project.fields.clientId,
@@ -107,13 +107,12 @@ function RouteComponent() {
 
   const projectRate = ownHourlyRate(billing.hourlyRates, rateTarget);
 
-  const pushCommand = usePushCommand();
   const pushCommands = usePushCommands();
 
   const handleArchiveProject = async () => {
-    const exit = await pushCommand(
-      ArchiveProjectCommand.make({ input: { id: project.id } })
-    );
+    const exit = await pushCommands([
+      ArchiveProjectCommand.make({ input: { id: project.id } }),
+    ]);
 
     exitToast(exit, {
       success: "Project archived",
@@ -123,9 +122,9 @@ function RouteComponent() {
   };
 
   const handleUnarchiveProject = async () => {
-    const exit = await pushCommand(
-      UnarchiveProjectCommand.make({ input: { id: project.id } })
-    );
+    const exit = await pushCommands([
+      UnarchiveProjectCommand.make({ input: { id: project.id } }),
+    ]);
 
     exitToast(exit, {
       success: "Project unarchived",

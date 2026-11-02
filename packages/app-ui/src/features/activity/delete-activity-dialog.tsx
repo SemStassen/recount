@@ -15,7 +15,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Exit } from "effect";
 
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { usePushCommand } from "#sync/use-push-command.ts";
+import { usePushCommands } from "#sync/use-push-commands.ts";
 
 const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
@@ -28,16 +28,16 @@ export function DeleteActivityDialog() {
 
   const exitToast = useExitToast();
 
-  const pushCommand = usePushCommand();
+  const pushCommands = usePushCommands();
 
   const handleDeleteActivity = async (id: ActivityId) => {
-    const exit = await pushCommand(
+    const exit = await pushCommands([
       DeleteActivityCommand.make({
         input: {
           id,
         },
-      })
-    );
+      }),
+    ]);
 
     exitToast(exit, {
       failure: "Couldn't delete activity",
