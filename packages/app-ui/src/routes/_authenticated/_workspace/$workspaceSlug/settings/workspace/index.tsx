@@ -121,7 +121,7 @@ function RouteComponent() {
                             <InputGroupText>recount.dev/</InputGroupText>
                           </InputGroupAddon>
                           <InputGroupInput
-                            disabled={true}
+                            disabled
                             name={field.name}
                             value={field.state.value}
                             onChange={(e) => {
