@@ -1,6 +1,6 @@
 import type { TimeEntryId } from "@recount/kernel";
 import { HexColor } from "@recount/kernel";
-import { textStyles } from "@recount/ui/mixins.stylex";
+import { focusStyles, textStyles } from "@recount/ui/mixins.stylex";
 import {
   $color,
   $fontSize,
@@ -139,6 +139,7 @@ export function CalendarEntry({
       title={description}
       {...stylex.props(
         styles.root,
+        focusStyles.ring,
         entryId !== undefined && styles.draggable,
         styles.position(
           position.topPercent,
@@ -324,10 +325,6 @@ const styles = stylex.create({
     color: $color.foreground,
     cursor: "pointer",
     display: "flex",
-    outlineColor: $color.ring,
-    outlineOffset: 2,
-    outlineStyle: { default: "none", ":focus-visible": "solid" },
-    outlineWidth: 2,
     position: "absolute",
     textAlign: "start",
     marginRight: "var(--calendar-entry-gap)",
