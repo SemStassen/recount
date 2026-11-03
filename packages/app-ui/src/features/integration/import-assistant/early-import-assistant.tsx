@@ -22,11 +22,6 @@ import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
 
-const ConnectEarlySchema = Schema.Struct({
-  apiKey: Schema.NonEmptyString,
-  apiSecret: Schema.NonEmptyString,
-});
-
 interface EarlyConnection {
   readonly credentials: Extract<
     ImportSourceCredentials,
@@ -122,6 +117,11 @@ export function EarlyImportAssistant() {
     </AssistantCard>
   );
 }
+
+const ConnectEarlySchema = Schema.Struct({
+  apiKey: Schema.NonEmptyString,
+  apiSecret: Schema.NonEmptyString,
+});
 
 interface EarlyConnectStepProps {
   connection: EarlyConnection | null;
