@@ -113,7 +113,10 @@ export function ClientsStep({
         </AssistantStepText>
       ) : (
         <table.AppTable>
-          <table.Content label="Clients" columns="1fr auto">
+          <table.Content
+            label="Clients"
+            columns={`repeat(${columns.length - 1}, 1fr) auto`}
+          >
             <table.Header />
             <table.Body>
               {() =>
