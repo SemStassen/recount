@@ -10,10 +10,9 @@ import {
   Semaphore,
   Scope,
 } from "effect";
-import { app, BrowserWindow, nativeImage, shell } from "electron";
+import { app, BrowserWindow, shell } from "electron";
 
 import type { DesktopSignal } from "../ipc/contracts.ts";
-import appIconDataUrl from "./app-icon.png?inline";
 import { bundledRendererOrigin } from "./bundled-renderer-requests.ts";
 import { mountBundledRenderer } from "./bundled-renderer.ts";
 import { isOpenedAtLogin } from "./login-item.ts";
@@ -74,7 +73,9 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
 
       // Development runs inside Electron.app, so the Dock would show its icon.
       if (!app.isPackaged) {
-        app.dock?.setIcon(nativeImage.createFromDataURL(appIconDataUrl));
+        app.dock?.setIcon(
+          path.join(app.getAppPath(), "resources/app-icon.png")
+        );
       }
 
       // The Dock icon shows only while the dashboard is open.

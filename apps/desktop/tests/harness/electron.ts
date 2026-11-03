@@ -452,7 +452,6 @@ export const Tray = FakeTray;
 export const BrowserWindow = FakeBrowserWindow;
 
 export const nativeImage = {
-  createFromDataURL: () => ({}),
   createEmpty: () => ({
     addRepresentation: () => {
       // Tray icons are not rendered.
