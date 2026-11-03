@@ -7,7 +7,7 @@ import { EarlyApiClient } from "./early-api-client.ts";
 
 export class EarlyProvider extends Context.Service<
   EarlyProvider,
-  ProviderShape
+  ProviderShape<"early">
 >()("@recount/runtime-server/integrations/EarlyProvider") {
   static readonly layer = Layer.effect(
     EarlyProvider,

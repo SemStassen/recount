@@ -1,3 +1,4 @@
+import type { EarlyCredentialsValue } from "@recount/domain/integrations";
 import { Context, Effect, Layer, Redacted, Schedule, Schema } from "effect";
 import {
   HttpClient,
@@ -6,7 +7,6 @@ import {
   HttpClientResponse,
 } from "effect/http";
 
-import type { ApiKeyCredentials } from "../api-key-credentials.ts";
 import { ProviderCredentialsRejectedError } from "../provider.ts";
 
 const SignInResponse = Schema.Struct({ token: Schema.NonEmptyString });
@@ -33,7 +33,9 @@ export class EarlyApiClient extends Context.Service<EarlyApiClient>()(
     make: Effect.gen(function* () {
       const httpClient = yield* HttpClient.HttpClient;
 
-      return (credentials: ApiKeyCredentials) => {
+      return (
+        credentials: Redacted.Redacted<typeof EarlyCredentialsValue.Type>
+      ) => {
         const earlyClient = httpClient.pipe(
           HttpClient.mapRequest((request) =>
             request.pipe(

@@ -1,5 +1,5 @@
 import {
-  ApiKeyCredentialsValue,
+  EarlyCredentialsValue,
   planImport,
 } from "@recount/domain/integrations";
 import type { ExternalProjectId } from "@recount/kernel";
@@ -22,13 +22,6 @@ import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
 
-const EarlyCredentials = Schema.Struct({
-  apiKey: ApiKeyCredentialsValue.fields.apiKey,
-  apiSecret: Schema.NonEmptyString,
-});
-
-type EarlyCredentials = typeof EarlyCredentials.Type;
-
 /** Early has no clients, so its activities import as projects without one. */
 export function EarlyImportAssistant() {
   const { steps, step, stepIndex, goBack, goForward } = useAssistantSteps([
@@ -39,7 +32,9 @@ export function EarlyImportAssistant() {
   ]);
 
   // The credentials stay in memory for this import only.
-  const [credentials, setCredentials] = useState<EarlyCredentials | null>(null);
+  const [credentials, setCredentials] = useState<
+    typeof EarlyCredentialsValue.Type | null
+  >(null);
 
   const [preview, setPreview] = useState<ImportPreview>({
     clients: [],
@@ -92,8 +87,10 @@ export function EarlyImportAssistant() {
 
       {step === "confirm" && credentials != null && (
         <ConfirmStep
-          source="early"
-          credentials={credentials}
+          source={{
+            provider: "early",
+            credentials: Redacted.make(credentials),
+          }}
           externalProjectIds={planImport(
             preview,
             selectedProjectIds
@@ -107,9 +104,12 @@ export function EarlyImportAssistant() {
 }
 
 interface EarlyConnectStepProps {
-  credentials: EarlyCredentials | null;
+  credentials: typeof EarlyCredentialsValue.Type | null;
   onBack: () => void;
-  onConnected: (credentials: EarlyCredentials, preview: ImportPreview) => void;
+  onConnected: (
+    credentials: typeof EarlyCredentialsValue.Type,
+    preview: ImportPreview
+  ) => void;
 }
 
 function EarlyConnectStep({
@@ -125,7 +125,7 @@ function EarlyConnectStep({
 
   const formId = "import-early-connect";
 
-  const defaultValues: typeof EarlyCredentials.Encoded = {
+  const defaultValues: typeof EarlyCredentialsValue.Encoded = {
     apiKey: credentials?.apiKey ?? "",
     apiSecret: credentials?.apiSecret ?? "",
   };
@@ -135,16 +135,15 @@ function EarlyConnectStep({
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(EarlyCredentials),
+      onDynamic: Schema.toStandardSchemaV1(EarlyCredentialsValue),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(EarlyCredentials)(value)
+        Schema.decodeEffect(EarlyCredentialsValue)(value)
       );
 
       const exit = await previewImport({
-        provider: "early",
-        credentials: Redacted.make(input),
+        source: { provider: "early", credentials: Redacted.make(input) },
       });
 
       exitToast(exit, {

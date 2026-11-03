@@ -76,10 +76,7 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
     function* (payload) {
       const integrationQueries = yield* IntegrationQueries;
 
-      return yield* integrationQueries.previewImport(
-        payload.provider,
-        payload.credentials
-      );
+      return yield* integrationQueries.previewImport(payload.source);
     },
     withWorkspaceExecution,
     Effect.catchTags({

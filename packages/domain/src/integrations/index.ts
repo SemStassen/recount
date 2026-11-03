@@ -1,4 +1,7 @@
-export { ApiKeyCredentialsValue } from "./api-key-credentials.ts";
+export {
+  ApiKeyCredentialsValue,
+  EarlyCredentialsValue,
+} from "./credentials.ts";
 
 export { ImportSource, IntegrationProvider } from "./integration-provider.ts";
 
