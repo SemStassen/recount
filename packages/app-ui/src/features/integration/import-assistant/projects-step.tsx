@@ -9,10 +9,9 @@ import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 
 import { AssistantStep, AssistantStepText } from "./assistant-step.tsx";
 
-interface ProjectRow extends Pick<
-  ImportPreview["projects"][number],
-  "externalId" | "name"
-> {
+interface ProjectRow {
+  readonly externalId: ExternalProjectId;
+  readonly name: string;
   readonly clientName: string | null;
   readonly isImported: boolean;
 }
