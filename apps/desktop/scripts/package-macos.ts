@@ -215,10 +215,6 @@ const program = Effect.gen(function* () {
           appId: "dev.recount.desktop.local",
           productName: "Recount",
           electronVersion,
-          electronDist: path.join(
-            path.dirname(require.resolve("electron/package.json")),
-            "dist"
-          ),
           directories: { output },
           files: ["dist/electron/**", "dist/renderer/**", "package.json"],
           extraResources: [{ from: path.join(stage, "native"), to: "." }],
