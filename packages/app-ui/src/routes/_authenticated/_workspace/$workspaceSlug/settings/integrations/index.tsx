@@ -75,8 +75,7 @@ function CreateIntegrationForm({ provider }: CreateIntegrationFormProps) {
       );
 
       const exit = await createIntegration({
-        provider,
-        credentials: Redacted.make({ apiKey: input.apiKey }),
+        credentials: { provider, apiKey: Redacted.make(input.apiKey) },
       });
 
       Exit.match(exit, {

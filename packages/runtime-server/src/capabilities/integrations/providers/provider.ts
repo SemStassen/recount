@@ -36,10 +36,7 @@ export interface ProviderApi {
 
 /** Opens the provider's API with the credentials that this provider takes. */
 export type ProviderShape<Provider extends ProviderCredentials["provider"]> = (
-  credentials: Extract<
-    ProviderCredentials,
-    { readonly provider: Provider }
-  >["credentials"]
+  credentials: Extract<ProviderCredentials, { readonly provider: Provider }>
 ) => ProviderApi;
 
 export const ExternalClient = Schema.Struct({

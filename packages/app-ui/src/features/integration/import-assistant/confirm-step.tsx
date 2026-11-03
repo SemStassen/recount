@@ -18,14 +18,14 @@ const workspaceRoute = getRouteApi(
 );
 
 interface ConfirmStepProps {
-  source: ImportSourceCredentials;
+  credentials: ImportSourceCredentials;
   externalProjectIds: ReadonlyArray<ExternalProjectId>;
   clients: Readonly<Record<ExternalClientId, ClientImport>>;
   onBack: () => void;
 }
 
 export function ConfirmStep({
-  source,
+  credentials,
   externalProjectIds,
   clients,
   onBack,
@@ -40,7 +40,7 @@ export function ConfirmStep({
 
   const handleImport = async () => {
     const exit = await applyImport({
-      source,
+      credentials,
       externalProjectIds,
       clients,
     });

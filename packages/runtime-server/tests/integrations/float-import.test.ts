@@ -113,9 +113,9 @@ describe("Float project import", () => {
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
       const command = yield* ApplyImportCommand.makeEffect({
-        source: {
+        credentials: {
           provider: "float",
-          credentials: Redacted.make({ apiKey: "float-token" }),
+          apiKey: Redacted.make("float-token"),
         },
         externalProjectIds: ["101", "102", "103"].map((id) =>
           ExternalProjectId.make(id)
@@ -189,9 +189,9 @@ describe("Float project import", () => {
       const exit = yield* integrationOperations
         .applyImport(
           ApplyImportCommand.make({
-            source: {
+            credentials: {
               provider: "float",
-              credentials: Redacted.make({ apiKey: "float-token" }),
+              apiKey: Redacted.make("float-token"),
             },
             externalProjectIds: [
               ExternalProjectId.make("101"),
@@ -234,9 +234,9 @@ describe("Float project import", () => {
 
         const result = yield* integrationOperations.applyImport(
           ApplyImportCommand.make({
-            source: {
+            credentials: {
               provider: "float",
-              credentials: Redacted.make({ apiKey: "float-token" }),
+              apiKey: Redacted.make("float-token"),
             },
             externalProjectIds: [ExternalProjectId.make("106")],
             clients: {},
@@ -279,7 +279,7 @@ describe("Float project import", () => {
           Effect.flatMap((integrationQueries) =>
             integrationQueries.previewImport({
               provider: "float",
-              credentials: Redacted.make({ apiKey: "float-token" }),
+              apiKey: Redacted.make("float-token"),
             })
           ),
           Effect.provide(floatStatusHttpClientLayer(status))
@@ -315,9 +315,9 @@ describe("Float project import", () => {
       const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
 
       const command = yield* ApplyImportCommand.makeEffect({
-        source: {
+        credentials: {
           provider: "float",
-          credentials: Redacted.make({ apiKey: "float-token" }),
+          apiKey: Redacted.make("float-token"),
         },
         externalProjectIds: [
           ExternalProjectId.make("101"),
@@ -366,7 +366,9 @@ describe("Float project import", () => {
         { name: "Globex app", clientId: globex.id },
       ]);
 
-      const preview = yield* integrationQueries.previewImport(command.source);
+      const preview = yield* integrationQueries.previewImport(
+        command.credentials
+      );
 
       expect(
         preview.clients.map(({ externalId, clientId }) => ({
@@ -451,9 +453,9 @@ describe("Float project import", () => {
         );
 
         const command = yield* ApplyImportCommand.makeEffect({
-          source: {
+          credentials: {
             provider: "float",
-            credentials: Redacted.make({ apiKey: "float-token" }),
+            apiKey: Redacted.make("float-token"),
           },
           externalProjectIds: [
             ExternalProjectId.make("101"),
@@ -486,9 +488,9 @@ describe("Float project import", () => {
         );
 
         expect(
-          (yield* integrationQueries.previewImport(command.source)).clients.map(
-            (client) => client.clientId
-          )
+          (yield* integrationQueries.previewImport(
+            command.credentials
+          )).clients.map((client) => client.clientId)
         ).toStrictEqual([null, null]);
 
         const laterIntegrationOperations = yield* IntegrationOperations.pipe(

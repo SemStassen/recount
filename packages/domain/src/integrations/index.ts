@@ -1,6 +1,7 @@
 export {
   ApiKeyCredentialsValue,
   EarlyCredentialsValue,
+  HarvestCredentialsValue,
 } from "./credentials.ts";
 
 export { ImportSource, IntegrationProvider } from "./integration-provider.ts";

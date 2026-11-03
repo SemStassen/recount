@@ -87,9 +87,10 @@ export function EarlyImportAssistant() {
 
       {step === "confirm" && credentials != null && (
         <ConfirmStep
-          source={{
+          credentials={{
             provider: "early",
-            credentials: Redacted.make(credentials),
+            apiKey: Redacted.make(credentials.apiKey),
+            apiSecret: Redacted.make(credentials.apiSecret),
           }}
           externalProjectIds={planImport(
             preview,
@@ -143,7 +144,11 @@ function EarlyConnectStep({
       );
 
       const exit = await previewImport({
-        source: { provider: "early", credentials: Redacted.make(input) },
+        credentials: {
+          provider: "early",
+          apiKey: Redacted.make(input.apiKey),
+          apiSecret: Redacted.make(input.apiSecret),
+        },
       });
 
       exitToast(exit, {

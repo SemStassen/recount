@@ -9,7 +9,7 @@ import type { ProviderApi } from "./provider.ts";
 
 interface IntegrationProvidersShape {
   /** Opens the API of the provider that the credentials belong to. */
-  readonly open: (source: ProviderCredentials) => ProviderApi;
+  readonly open: (credentials: ProviderCredentials) => ProviderApi;
 }
 
 export class IntegrationProviders extends Context.Service<
@@ -26,10 +26,10 @@ export class IntegrationProviders extends Context.Service<
 
       return IntegrationProviders.of({
         open: ProviderCredentials.match({
-          linear: ({ credentials }) => linearProvider(credentials),
-          float: ({ credentials }) => floatProvider(credentials),
-          early: ({ credentials }) => earlyProvider(credentials),
-          harvest: ({ credentials }) => harvestProvider(credentials),
+          linear: linearProvider,
+          float: floatProvider,
+          early: earlyProvider,
+          harvest: harvestProvider,
         }),
       });
     })
