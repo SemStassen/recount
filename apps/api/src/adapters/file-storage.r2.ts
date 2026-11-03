@@ -1,43 +1,39 @@
-import * as Cloudflare from "@alchemy.run/cloudflare";
-import { uploadsBucket } from "@recount/deployment/storage";
+import type * as Cloudflare from "@alchemy.run/cloudflare";
 import { FileStorage } from "@recount/runtime-server/file-storage";
-import * as Alchemy from "alchemy";
 import { Effect, Layer, Option } from "effect";
 
-export const fileStorageR2Layer = Effect.gen(function* () {
-  const bucket = yield* Cloudflare.R2.ReadBucket(uploadsBucket);
-  const presignPut = yield* Cloudflare.R2.PresignPutObject(uploadsBucket);
-  const runtimeContext = yield* Alchemy.RuntimeContext;
+type R2BucketBinding = Effect.Success<Cloudflare.R2.ReadBucketClient["raw"]>;
 
-  return Layer.succeed(
+export const fileStorageR2Layer = (
+  bucket: R2BucketBinding,
+  presignPut: (
+    request: Cloudflare.R2.PresignPutObjectRequest
+  ) => Effect.Effect<string, Cloudflare.R2.PresignError>
+) =>
+  Layer.succeed(
     FileStorage,
     FileStorage.of({
       createSignedUploadUrl: (params) =>
-        presignPut({ ...params, expiresIn: 300 }).pipe(
-          Effect.orDie,
-          Effect.provideService(Alchemy.RuntimeContext, runtimeContext)
-        ),
-      get: Effect.fn("FileStorage.get")(
-        function* (key) {
-          const object = yield* bucket.get(key);
+        presignPut({ ...params, expiresIn: 300 }).pipe(Effect.orDie),
+      get: Effect.fn("FileStorage.get")(function* (key) {
+        const object = yield* Effect.promise(async () => await bucket.get(key));
 
-          if (object === null) {
-            return Option.none();
-          }
+        if (object === null) {
+          return Option.none();
+        }
 
-          const contentType = object.httpMetadata?.contentType;
+        const contentType = object.httpMetadata?.contentType;
 
-          if (contentType === undefined) {
-            return yield* Effect.die(
-              new Error(`Stored file ${key} has no content type.`)
-            );
-          }
+        if (contentType === undefined) {
+          return yield* Effect.die(
+            new Error(`Stored file ${key} has no content type.`)
+          );
+        }
 
-          return Option.some({ bytes: yield* object.bytes(), contentType });
-        },
-        Effect.orDie,
-        Effect.provideService(Alchemy.RuntimeContext, runtimeContext)
-      ),
+        return Option.some({
+          bytes: yield* Effect.promise(async () => await object.bytes()),
+          contentType,
+        });
+      }),
     })
   );
-});
