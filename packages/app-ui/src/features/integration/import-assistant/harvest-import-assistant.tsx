@@ -1,5 +1,5 @@
 import {
-  ApiKeyCredentialsValue,
+  HarvestCredentialsValue,
   planImport,
 } from "@recount/domain/integrations";
 import { canAssignClient } from "@recount/domain/project";
@@ -44,7 +44,7 @@ export function HarvestImportAssistant() {
 
   // The credentials stay in memory for this import only.
   const [credentials, setCredentials] = useState<
-    typeof ApiKeyCredentialsValue.Type | null
+    typeof HarvestCredentialsValue.Type | null
   >(null);
 
   const [preview, setPreview] = useState<ImportPreview>({
@@ -131,9 +131,9 @@ export function HarvestImportAssistant() {
 
       {step === "confirm" && credentials != null && (
         <ConfirmStep
-          source={{
+          credentials={{
             provider: "harvest",
-            credentials: Redacted.make(credentials),
+            accessToken: Redacted.make(credentials.accessToken),
           }}
           externalProjectIds={plan.projects.map(
             (project) => project.externalId
@@ -154,10 +154,10 @@ export function HarvestImportAssistant() {
 }
 
 interface HarvestConnectStepProps {
-  credentials: typeof ApiKeyCredentialsValue.Type | null;
+  credentials: typeof HarvestCredentialsValue.Type | null;
   onBack: () => void;
   onConnected: (
-    credentials: typeof ApiKeyCredentialsValue.Type,
+    credentials: typeof HarvestCredentialsValue.Type,
     preview: ImportPreview
   ) => void;
 }
@@ -175,8 +175,8 @@ function HarvestConnectStep({
 
   const formId = "import-harvest-connect";
 
-  const defaultValues: typeof ApiKeyCredentialsValue.Encoded = {
-    apiKey: credentials?.apiKey ?? "",
+  const defaultValues: typeof HarvestCredentialsValue.Encoded = {
+    accessToken: credentials?.accessToken ?? "",
   };
 
   const form = useAppForm({
@@ -184,15 +184,18 @@ function HarvestConnectStep({
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(ApiKeyCredentialsValue),
+      onDynamic: Schema.toStandardSchemaV1(HarvestCredentialsValue),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(ApiKeyCredentialsValue)(value)
+        Schema.decodeEffect(HarvestCredentialsValue)(value)
       );
 
       const exit = await previewImport({
-        source: { provider: "harvest", credentials: Redacted.make(input) },
+        credentials: {
+          provider: "harvest",
+          accessToken: Redacted.make(input.accessToken),
+        },
       });
 
       exitToast(exit, {
@@ -230,7 +233,7 @@ function HarvestConnectStep({
         }}
       >
         <form.AppField
-          name="apiKey"
+          name="accessToken"
           children={(field) => (
             <field.Input
               label={{ children: "Personal access token" }}

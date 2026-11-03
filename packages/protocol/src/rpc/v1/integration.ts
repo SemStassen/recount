@@ -28,28 +28,19 @@ export const IntegrationSummary = Schema.Struct({
 
 export type IntegrationSummary = typeof IntegrationSummary.Type;
 
-const ApiKeyCredentials = Schema.RedactedFromValue(
-  Schema.Struct({ apiKey: Schema.NonEmptyString })
-);
+const Secret = Schema.RedactedFromValue(Schema.NonEmptyString);
 
 /** What each Import Source needs to read an account, keyed by the source. */
 const ImportSourceCredentials = Schema.Union([
-  Schema.Struct({
-    provider: Schema.Literal("float"),
-    credentials: ApiKeyCredentials,
-  }),
+  Schema.Struct({ provider: Schema.Literal("float"), apiKey: Secret }),
   Schema.Struct({
     provider: Schema.Literal("early"),
-    credentials: Schema.RedactedFromValue(
-      Schema.Struct({
-        apiKey: Schema.NonEmptyString,
-        apiSecret: Schema.NonEmptyString,
-      })
-    ),
+    apiKey: Secret,
+    apiSecret: Secret,
   }),
   Schema.Struct({
     provider: Schema.Literal("harvest"),
-    credentials: ApiKeyCredentials,
+    accessToken: Secret,
   }),
 ]).annotate({ identifier: "RpcV1ImportSourceCredentials" });
 
@@ -98,8 +89,10 @@ export type ImportProjectsResult = typeof ImportProjectsResult.Type;
 export class IntegrationRpcs extends RpcGroup.make(
   Rpc.make("v1/integration/create", {
     payload: Schema.Struct({
-      provider: IntegrationSummary.fields.provider,
-      credentials: ApiKeyCredentials,
+      credentials: Schema.Struct({
+        provider: IntegrationSummary.fields.provider,
+        apiKey: Secret,
+      }),
     }),
     success: IntegrationSummary,
     error: Schema.Union([
@@ -127,7 +120,7 @@ export class IntegrationRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/integration/preview-import", {
     payload: Schema.Struct({
-      source: ImportSourceCredentials,
+      credentials: ImportSourceCredentials,
     }),
     success: ImportPreview,
     error: Schema.Union([
@@ -137,7 +130,7 @@ export class IntegrationRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/integration/apply-import", {
     payload: Schema.Struct({
-      source: ImportSourceCredentials,
+      credentials: ImportSourceCredentials,
       externalProjectIds: Schema.Array(ExternalProjectId),
       clients: Schema.Record(ExternalClientId, ClientImport),
     }),

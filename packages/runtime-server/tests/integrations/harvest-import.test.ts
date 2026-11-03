@@ -104,9 +104,9 @@ const testEncryptionLayer = Encryption.layer({
   key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
 });
 
-const source = {
+const credentials = {
   provider: "harvest",
-  credentials: Redacted.make({ apiKey: "harvest-token" }),
+  accessToken: Redacted.make("harvest-token"),
 } as const;
 
 const setup = Effect.gen(function* () {
@@ -130,7 +130,7 @@ describe("Harvest project import", () => {
 
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
-      const preview = yield* integrationQueries.previewImport(source);
+      const preview = yield* integrationQueries.previewImport(credentials);
 
       expect(preview.clients.map((client) => client.name)).toStrictEqual([
         "Acme",
@@ -148,7 +148,7 @@ describe("Harvest project import", () => {
 
       const result = yield* integrationOperations.applyImport(
         ApplyImportCommand.make({
-          source,
+          credentials,
           externalProjectIds: [
             ExternalProjectId.make("201"),
             ExternalProjectId.make("203"),
@@ -204,7 +204,7 @@ describe("Harvest project import", () => {
           IntegrationQueries.pipe(
             asMember(ownerMember),
             Effect.flatMap((integrationQueries) =>
-              integrationQueries.previewImport(source)
+              integrationQueries.previewImport(credentials)
             ),
             Effect.provide(httpClientLayer)
           );

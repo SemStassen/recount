@@ -13,12 +13,10 @@ import { ProjectQueries } from "../../src/capabilities/project/project-queries.t
 import { Encryption } from "../../src/encryption/encryption.ts";
 import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
-const source = {
+const credentials = {
   provider: "early",
-  credentials: Redacted.make({
-    apiKey: "early-key",
-    apiSecret: "early-secret",
-  }),
+  apiKey: Redacted.make("early-key"),
+  apiSecret: Redacted.make("early-secret"),
 } as const;
 
 const earlyHttpClientLayer = (activitiesStatus: number) =>
@@ -87,7 +85,7 @@ describe("Early project import", () => {
 
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
-      const preview = yield* integrationQueries.previewImport(source);
+      const preview = yield* integrationQueries.previewImport(credentials);
 
       expect(preview).toStrictEqual({
         clients: [],
@@ -109,7 +107,7 @@ describe("Early project import", () => {
 
       const result = yield* integrationOperations.applyImport(
         ApplyImportCommand.make({
-          source,
+          credentials,
           externalProjectIds: [ExternalProjectId.make("201")],
           clients: {},
         })
@@ -147,31 +145,23 @@ describe("Early project import", () => {
     Effect.gen(function* () {
       const ownerMember = yield* setup;
 
-      const preview = (
-        previewCredentials: typeof source.credentials,
-        activitiesStatus: number
-      ) =>
+      const preview = (apiSecret: string, activitiesStatus: number) =>
         IntegrationQueries.pipe(
           asMember(ownerMember),
           Effect.flatMap((integrationQueries) =>
             integrationQueries.previewImport({
-              provider: "early",
-              credentials: previewCredentials,
+              ...credentials,
+              apiSecret: Redacted.make(apiSecret),
             })
           ),
           Effect.provide(earlyHttpClientLayer(activitiesStatus))
         );
 
-      const rejected = yield* preview(
-        Redacted.make({ apiKey: "early-key", apiSecret: "wrong-secret" }),
-        200
-      ).pipe(Effect.flip);
+      const rejected = yield* preview("wrong-secret", 200).pipe(Effect.flip);
 
       expect(rejected).toBeInstanceOf(ProviderCredentialsRejectedError);
 
-      const notFound = yield* preview(source.credentials, 404).pipe(
-        Effect.exit
-      );
+      const notFound = yield* preview("early-secret", 404).pipe(Effect.exit);
 
       expect(Exit.isFailure(notFound) && Cause.hasDies(notFound.cause)).toBe(
         true

@@ -1,4 +1,3 @@
-import type { ApiKeyCredentialsValue } from "@recount/domain/integrations";
 import {
   Context,
   Effect,
@@ -16,6 +15,7 @@ import {
   HttpClientResponse,
 } from "effect/http";
 
+import type { ImportSourceCredentials } from "../provider-credentials.ts";
 import { ProviderCredentialsRejectedError } from "../provider.ts";
 
 /** @see https://help.getharvest.com/api-v2/authentication-api/authentication/authentication/ */
@@ -76,12 +76,14 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
       const httpClient = yield* HttpClient.HttpClient;
 
       return (
-        credentials: Redacted.Redacted<typeof ApiKeyCredentialsValue.Type>
+        credentials: typeof ImportSourceCredentials.cases.harvest.Type
       ) => {
         const harvestClient = httpClient.pipe(
           HttpClient.mapRequest((request) =>
             request.pipe(
-              HttpClientRequest.bearerToken(Redacted.value(credentials).apiKey),
+              HttpClientRequest.bearerToken(
+                Redacted.value(credentials.accessToken)
+              ),
               // Harvest rejects requests without an app name and a contact email.
               HttpClientRequest.setHeader(
                 "User-Agent",

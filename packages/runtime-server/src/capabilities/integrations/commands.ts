@@ -9,7 +9,7 @@ import { Effect, Schema } from "effect";
 
 import {
   ImportSourceCredentials,
-  ProviderCredentials,
+  LinearCredentials,
 } from "./providers/provider-credentials.ts";
 
 export const CreateIntegrationCommand = Schema.Struct({
@@ -18,7 +18,7 @@ export const CreateIntegrationCommand = Schema.Struct({
       Effect.sync(() => IntegrationId.make(generateUuid()))
     )
   ),
-  ...ProviderCredentials.cases.linear.fields,
+  credentials: LinearCredentials,
 });
 
 export type CreateIntegrationCommand = typeof CreateIntegrationCommand.Type;
@@ -49,7 +49,7 @@ export const ImportSelection = Schema.Struct({
 export type ImportSelection = typeof ImportSelection.Type;
 
 export const ApplyImportCommand = Schema.Struct({
-  source: ImportSourceCredentials,
+  credentials: ImportSourceCredentials,
   ...ImportSelection.fields,
 });
 
