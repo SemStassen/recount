@@ -5,68 +5,37 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { useState } from "react";
 
-interface AssistantStepDefinition<Id extends string> {
-  readonly id: Id;
-  /** Steps without a label, such as the intro, are left out of the progress row. */
-  readonly label: string | null;
-}
-
-/** Walks an assistant through its steps in order. */
-export function useAssistantSteps<Id extends string>(
-  steps: readonly [
-    AssistantStepDefinition<Id>,
-    ...ReadonlyArray<AssistantStepDefinition<Id>>,
-  ]
-) {
-  const [step, setStep] = useState(steps[0].id);
-
-  const stepIndex = steps.findIndex((candidate) => candidate.id === step);
-
-  return {
-    steps,
-    step,
-    stepIndex,
-    goBack: () => {
-      setStep(steps[stepIndex - 1]?.id ?? step);
-    },
-    goForward: () => {
-      setStep(steps[stepIndex + 1]?.id ?? step);
-    },
-  };
-}
-
-interface AssistantCardProps<Id extends string> {
-  steps: ReadonlyArray<AssistantStepDefinition<Id>>;
-  stepIndex: number;
+interface AssistantCardProps {
+  /** The steps in the progress row, in order. Steps before the first, such as the intro, are left out. */
+  steps: ReadonlyArray<{ readonly id: string; readonly label: string }>;
+  currentStepId: string;
   children: React.ReactNode;
 }
 
 /** The import assistant frame: a progress row above the current step. */
-export function AssistantCard<Id extends string>({
+export function AssistantCard({
   steps,
-  stepIndex,
+  currentStepId,
   children,
-}: AssistantCardProps<Id>) {
+}: AssistantCardProps) {
+  const stepIndex = steps.findIndex((step) => step.id === currentStepId);
+
   return (
     <div {...stylex.props(styles.card)}>
       <ol {...stylex.props(styles.steps)}>
-        {steps.map(
-          (candidate, index) =>
-            candidate.label != null && (
-              <li
-                key={candidate.id}
-                aria-current={index === stepIndex ? "step" : undefined}
-                {...stylex.props(
-                  styles.step,
-                  index <= stepIndex && styles.reachedStep
-                )}
-              >
-                {candidate.label}
-              </li>
-            )
-        )}
+        {steps.map((step, index) => (
+          <li
+            key={step.id}
+            aria-current={index === stepIndex ? "step" : undefined}
+            {...stylex.props(
+              styles.step,
+              index <= stepIndex && styles.reachedStep
+            )}
+          >
+            {step.label}
+          </li>
+        ))}
       </ol>
       {children}
     </div>
