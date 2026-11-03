@@ -52,10 +52,8 @@ export class BillingQueries extends Context.Service<
       return BillingQueries.of({
         get: Effect.gen(function* () {
           // A Workspace that never changed its Billing Settings has no stored row yet.
-          const storedSettings = yield* findSettings();
-
-          const settings = Option.getOrElse(storedSettings, () =>
-            BillingSettings.make({})
+          const settings = yield* findSettings().pipe(
+            Effect.map(Option.getOrElse(() => BillingSettings.make({})))
           );
 
           return { settings, hourlyRates: yield* listHourlyRates() };

@@ -156,14 +156,15 @@ const program = Effect.gen(function* () {
           }
         }
 
-        const binaryContents = yield* fileSystem.readFile(binary);
-
-        const sha256 = yield* digest.digest(Digest.sha256, binaryContents);
+        const buildInputSha256 = yield* fileSystem.readFile(binary).pipe(
+          Effect.flatMap((contents) => digest.digest(Digest.sha256, contents)),
+          Effect.map(Hex.encode)
+        );
 
         return {
           path: relativePath,
           architecture,
-          buildInputSha256: Hex.encode(sha256),
+          buildInputSha256,
         };
       }),
     { concurrency: 1 }
@@ -191,13 +192,14 @@ const program = Effect.gen(function* () {
     )
   );
 
-  const electronPackageJson = yield* fileSystem.readFileString(
-    require.resolve("electron/package.json")
-  );
-
-  const electronVersion = /"version":\s*"(?<version>[^"]+)"/u.exec(
-    electronPackageJson
-  )?.groups?.version;
+  const electronVersion = yield* fileSystem
+    .readFileString(require.resolve("electron/package.json"))
+    .pipe(
+      Effect.map(
+        (packageJson) =>
+          /"version":\s*"(?<version>[^"]+)"/u.exec(packageJson)?.groups?.version
+      )
+    );
 
   if (electronVersion === undefined) {
     return yield* Effect.die(

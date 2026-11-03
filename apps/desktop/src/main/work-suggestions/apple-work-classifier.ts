@@ -1,14 +1,6 @@
 import { WorkSuggestionError } from "@recount/app-ui/host";
 import type { WorkSuggestionRequest } from "@recount/app-ui/host";
-import {
-  Config,
-  Deferred,
-  Effect,
-  Option,
-  Queue,
-  Schema,
-  Stream,
-} from "effect";
+import { Config, Deferred, Effect, Queue, Schema, Stream } from "effect";
 import { ChildProcess } from "effect/process";
 
 import { Classification } from "./work-suggestion-generation.ts";
@@ -45,11 +37,11 @@ export const acquireAppleWorkClassifier = Effect.fn(
   const owner = yield* Effect.scope;
   const input = yield* Queue.unbounded<Uint8Array>();
 
-  const pathVariable = yield* Config.option(Config.String("PATH"));
-  const searchPath = Option.getOrUndefined(pathVariable);
+  const searchPath = yield* Config.String("PATH").pipe(
+    Config.withDefault(undefined)
+  );
 
-  const homeVariable = yield* Config.option(Config.String("HOME"));
-  const home = Option.getOrUndefined(homeVariable);
+  const home = yield* Config.String("HOME").pipe(Config.withDefault(undefined));
 
   const child = yield* ChildProcess.make(path, [], {
     stdin: Stream.fromQueue(input),
