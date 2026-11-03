@@ -31,10 +31,6 @@ import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
 
-const ConnectFloatSchema = Schema.Struct({
-  apiKey: Schema.NonEmptyString,
-});
-
 interface FloatConnection {
   readonly credentials: Extract<
     ImportSourceCredentials,
@@ -180,6 +176,10 @@ export function FloatImportAssistant() {
     </AssistantCard>
   );
 }
+
+const ConnectFloatSchema = Schema.Struct({
+  apiKey: Schema.NonEmptyString,
+});
 
 interface FloatConnectStepProps {
   connection: FloatConnection | null;
