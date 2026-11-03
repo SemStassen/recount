@@ -20,13 +20,22 @@ import { SupportDialog } from "#features/support/support-dialog.tsx";
 import { useRequestedReviewDay } from "#features/time-tracking/work-suggestions/use-requested-review-day.ts";
 import { useShareActiveWorkspaceWithHost } from "#features/time-tracking/work-suggestions/use-share-active-workspace-with-host.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import {
+  useWorkspace,
+  useWorkspaceAtomSuspense,
+} from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 export const Route = createFileRoute(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 )({
-  beforeLoad: ({ context: { workspaces }, params }) => {
+  beforeLoad: async ({ params }) => {
+    const workspaces = await appRuntime.runPromise(
+      AtomRegistry.getResult(appAtomRegistry, listWorkspacesQuery, {
+        suspendOnWaiting: true,
+      })
+    );
+
     const activeWorkspace = workspaces.find(
       (workspace) => workspace.slug === params.workspaceSlug
     );
@@ -37,26 +46,26 @@ export const Route = createFileRoute(
     }
 
     return {
-      workspace: activeWorkspace,
+      workspaceId: activeWorkspace.id,
     };
   },
-  loader: async ({ context: { workspace } }) => {
+  loader: async ({ context: { workspaceId } }) => {
     await appRuntime.runPromise(
       Effect.all(
         [
           AtomRegistry.getResult(
             appAtomRegistry,
-            listProjectsQuery(workspace.id),
+            listProjectsQuery(workspaceId),
             { suspendOnWaiting: true }
           ),
           AtomRegistry.getResult(
             appAtomRegistry,
-            listClientsQuery(workspace.id),
+            listClientsQuery(workspaceId),
             { suspendOnWaiting: true }
           ),
           AtomRegistry.getResult(
             appAtomRegistry,
-            listActivitiesQuery(workspace.id),
+            listActivitiesQuery(workspaceId),
             { suspendOnWaiting: true }
           ),
           // The calendar's week start reads it, so the first render is already right.
@@ -72,7 +81,7 @@ export const Route = createFileRoute(
 });
 
 function RouteComponent() {
-  const { workspace } = Route.useRouteContext();
+  const workspace = useWorkspace();
 
   // Keep preloaded queries subscribed while this Workspace is open, so route preloads read the
   // cache instead of fetching again; surface query errors.

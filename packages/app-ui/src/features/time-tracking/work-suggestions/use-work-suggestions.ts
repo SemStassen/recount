@@ -46,7 +46,7 @@ export function useWorkSuggestionDay() {
   const host = useWorkSuggestionsHost();
 
   const workspaceId = workspaceRoute.useRouteContext({
-    select: ({ workspace }) => workspace.id,
+    select: (context) => context.workspaceId,
   });
 
   const dayRange = workSuggestionDayRange(workspaceId, focusedDay);
