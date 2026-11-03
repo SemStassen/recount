@@ -1,14 +1,12 @@
-import type * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import { uploadsBucket } from "@recount/deployment/storage";
 import { FileStorage } from "@recount/runtime-server/file-storage";
 import * as Alchemy from "alchemy";
 import { Effect, Layer, Option } from "effect";
 
-export const fileStorageR2Layer = Effect.fn(function* (
-  bucket: Cloudflare.R2.ReadBucketClient,
-  presignPut: (
-    request: Cloudflare.R2.PresignPutObjectRequest
-  ) => Effect.Effect<string, Cloudflare.R2.PresignError, Alchemy.RuntimeContext>
-) {
+export const fileStorageR2Layer = Effect.gen(function* () {
+  const bucket = yield* Cloudflare.R2.ReadBucket(uploadsBucket);
+  const presignPut = yield* Cloudflare.R2.PresignPutObject(uploadsBucket);
   const runtimeContext = yield* Alchemy.RuntimeContext;
 
   return Layer.succeed(

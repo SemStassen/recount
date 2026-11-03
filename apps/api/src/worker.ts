@@ -4,7 +4,6 @@ import {
   apiDomainForStage,
   uploadsDomainForStage,
 } from "@recount/deployment/domains";
-import { uploadsBucket } from "@recount/deployment/storage";
 import * as Alchemy from "alchemy";
 import * as Http from "alchemy/Http";
 import { Config, Effect, Layer } from "effect";
@@ -67,10 +66,7 @@ export default ApiWorker.make(
 
     const rateLimitsLayer = yield* RateLimits.layer;
 
-    const fileStorageLayer = yield* fileStorageR2Layer(
-      yield* Cloudflare.R2.ReadBucket(uploadsBucket),
-      yield* Cloudflare.R2.PresignPutObject(uploadsBucket)
-    );
+    const fileStorageLayer = yield* fileStorageR2Layer;
 
     return {
       // Build inside each invocation so pools share the request's lifetime.
