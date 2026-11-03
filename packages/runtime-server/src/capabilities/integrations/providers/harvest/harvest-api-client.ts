@@ -15,7 +15,7 @@ import {
   HttpClientResponse,
 } from "effect/http";
 
-import type { ImportSourceCredentials } from "../provider-credentials.ts";
+import type { HarvestCredentials } from "../provider-credentials.ts";
 import { ProviderCredentialsRejectedError } from "../provider.ts";
 
 /** @see https://help.getharvest.com/api-v2/authentication-api/authentication/authentication/ */
@@ -75,9 +75,7 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
     make: Effect.gen(function* () {
       const httpClient = yield* HttpClient.HttpClient;
 
-      return (
-        credentials: typeof ImportSourceCredentials.cases.harvest.Type
-      ) => {
+      return (credentials: HarvestCredentials) => {
         const harvestClient = httpClient.pipe(
           HttpClient.mapRequest((request) =>
             request.pipe(

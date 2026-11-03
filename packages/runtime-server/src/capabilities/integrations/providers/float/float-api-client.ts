@@ -15,7 +15,7 @@ import {
   HttpClientResponse,
 } from "effect/http";
 
-import type { ImportSourceCredentials } from "../provider-credentials.ts";
+import type { FloatCredentials } from "../provider-credentials.ts";
 import { ProviderCredentialsRejectedError } from "../provider.ts";
 
 /**
@@ -51,7 +51,7 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
     make: Effect.gen(function* () {
       const httpClient = yield* HttpClient.HttpClient;
 
-      return (credentials: typeof ImportSourceCredentials.cases.float.Type) => {
+      return (credentials: FloatCredentials) => {
         const floatClient = httpClient.pipe(
           HttpClient.mapRequest((request) =>
             request.pipe(
