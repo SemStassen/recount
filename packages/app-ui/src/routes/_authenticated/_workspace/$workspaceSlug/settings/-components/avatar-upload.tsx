@@ -1,8 +1,9 @@
 import type { FileId } from "@recount/kernel";
+import { avatarShapeStyles } from "@recount/ui/avatar";
 import type { AvatarProps } from "@recount/ui/avatar";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuPrimitive } from "@recount/ui/menu";
-import { $color, $duration, $radius } from "@recount/ui/tokens.stylex";
+import { $color, $duration } from "@recount/ui/tokens.stylex";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { Exit } from "effect";
@@ -73,7 +74,7 @@ export function AvatarUpload({
 
   const triggerProps = stylex.props(
     styles.trigger,
-    shapeStyles[shape],
+    avatarShapeStyles[shape],
     stylex.defaultMarker()
   );
 
@@ -188,15 +189,5 @@ const styles = stylex.create({
     position: "absolute",
     transitionDuration: $duration.fast,
     transitionProperty: "opacity",
-  },
-});
-
-// Match the avatar's shape so the overlay and focus ring follow its outline.
-const shapeStyles = stylex.create({
-  circle: {
-    borderRadius: $radius.full,
-  },
-  square: {
-    borderRadius: "25%",
   },
 });
