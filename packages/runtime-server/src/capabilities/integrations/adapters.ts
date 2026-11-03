@@ -18,4 +18,8 @@ export { EarlyApiClient } from "./providers/early/early-api-client.ts";
 
 export { EarlyProvider } from "./providers/early/early-provider.ts";
 
+export { TogglApiClient } from "./providers/toggl/toggl-api-client.ts";
+
+export { TogglProvider } from "./providers/toggl/toggl-provider.ts";
+
 export { IntegrationProviders } from "./providers/integration-providers.ts";

@@ -9,6 +9,7 @@ import type {
   ProviderApi,
   ProviderCredentialsRejectedError,
 } from "./provider.ts";
+import { TogglProvider } from "./toggl/toggl-provider.ts";
 
 interface IntegrationProvidersShape {
   /** Opens the API of the provider that the credentials belong to, for the lifetime of the scope. */
@@ -31,12 +32,14 @@ export class IntegrationProviders extends Context.Service<
       const linearProvider = yield* LinearProvider;
       const floatProvider = yield* FloatProvider;
       const earlyProvider = yield* EarlyProvider;
+      const togglProvider = yield* TogglProvider;
 
       return IntegrationProviders.of({
         open: ProviderCredentials.match({
           linear: linearProvider,
           float: floatProvider,
           early: earlyProvider,
+          toggl: togglProvider,
         }),
       });
     })
