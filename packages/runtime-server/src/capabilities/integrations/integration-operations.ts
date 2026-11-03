@@ -218,7 +218,14 @@ export class IntegrationOperations extends Context.Service<
       return IntegrationOperations.of({
         createIntegration: Effect.fn("IntegrationOperations.createIntegration")(
           function* ({ id, credentials }) {
-            yield* integrationProviders.open(credentials).getExternalScopeId;
+            yield* Effect.scoped(
+              Effect.gen(function* () {
+                const providerApi =
+                  yield* integrationProviders.open(credentials);
+
+                yield* providerApi.getExternalScopeId;
+              })
+            );
 
             return yield* transaction.run(
               Effect.gen(function* () {

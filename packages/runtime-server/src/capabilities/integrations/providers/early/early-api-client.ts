@@ -22,6 +22,21 @@ const ActivitiesResponse = Schema.Struct({
   activities: Schema.Array(EarlyActivity),
 });
 
+/** Early answers 401 or 403 to a rejected key pair or token. Every other failure is a defect. */
+const rejectCredentials = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+  effect.pipe(
+    Effect.catchIf(
+      (error) =>
+        HttpClientError.isHttpClientError(error) &&
+        (error.response?.status === 401 || error.response?.status === 403),
+      () =>
+        Effect.fail(
+          new ProviderCredentialsRejectedError({ provider: "early" })
+        ),
+      Effect.die
+    )
+  );
+
 /**
  * Early signs in with an API key and secret and answers with a token for the
  * other requests. Lists are not paged.
@@ -33,24 +48,27 @@ export class EarlyApiClient extends Context.Service<EarlyApiClient>()(
     make: Effect.gen(function* () {
       const httpClient = yield* HttpClient.HttpClient;
 
-      return (credentials: EarlyCredentials) => {
-        const earlyClient = httpClient.pipe(
-          HttpClient.mapRequest((request) =>
-            request.pipe(
-              HttpClientRequest.prependUrl("https://api.early.app/api/v4"),
-              HttpClientRequest.acceptJson
-            )
-          ),
-          HttpClient.filterStatusOk,
-          HttpClient.retryTransient({
-            schedule: Schedule.exponential("500 millis"),
-            times: 3,
-          })
-        );
+      const earlyClient = httpClient.pipe(
+        HttpClient.mapRequest((request) =>
+          request.pipe(
+            HttpClientRequest.prependUrl("https://api.early.app/api/v4"),
+            HttpClientRequest.acceptJson
+          )
+        ),
+        HttpClient.filterStatusOk,
+        HttpClient.retryTransient({
+          schedule: Schedule.exponential("500 millis"),
+          times: 3,
+        })
+      );
 
-        return {
-          listActiveActivities: Effect.gen(function* () {
-            const signIn = yield* earlyClient.execute(
+      /** Signs in once for the scope, and signs the token out when the scope closes. */
+      return Effect.fn("EarlyApi.signIn")(function* (
+        credentials: EarlyCredentials
+      ) {
+        const token = yield* Effect.acquireRelease(
+          Effect.gen(function* () {
+            const response = yield* earlyClient.execute(
               HttpClientRequest.post("/developer/sign-in").pipe(
                 HttpClientRequest.bodyJsonUnsafe({
                   apiKey: Redacted.value(credentials.apiKey),
@@ -59,9 +77,25 @@ export class EarlyApiClient extends Context.Service<EarlyApiClient>()(
               )
             );
 
-            const { token } =
-              yield* HttpClientResponse.schemaBodyJson(SignInResponse)(signIn);
+            const signIn =
+              yield* HttpClientResponse.schemaBodyJson(SignInResponse)(
+                response
+              );
 
+            return signIn.token;
+          }).pipe(rejectCredentials),
+          (signedInToken) =>
+            earlyClient
+              .execute(
+                HttpClientRequest.post("/developer/logout").pipe(
+                  HttpClientRequest.bearerToken(signedInToken)
+                )
+              )
+              .pipe(Effect.ignore({ log: true }))
+        );
+
+        return {
+          listActiveActivities: Effect.gen(function* () {
             const response = yield* earlyClient.execute(
               HttpClientRequest.get("/activities").pipe(
                 HttpClientRequest.bearerToken(token)
@@ -75,21 +109,11 @@ export class EarlyApiClient extends Context.Service<EarlyApiClient>()(
 
             return activities;
           }).pipe(
-            Effect.catchIf(
-              (error) =>
-                HttpClientError.isHttpClientError(error) &&
-                (error.response?.status === 401 ||
-                  error.response?.status === 403),
-              () =>
-                Effect.fail(
-                  new ProviderCredentialsRejectedError({ provider: "early" })
-                ),
-              Effect.die
-            ),
+            rejectCredentials,
             Effect.withSpan("EarlyApi.listActiveActivities")
           ),
         };
-      };
+      });
     }),
   }
 ) {

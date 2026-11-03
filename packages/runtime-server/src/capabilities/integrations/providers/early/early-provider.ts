@@ -14,34 +14,33 @@ export class EarlyProvider extends Context.Service<
     Effect.gen(function* () {
       const earlyApiClient = yield* EarlyApiClient;
 
-      return EarlyProvider.of((credentials) => {
-        const early = earlyApiClient(credentials);
+      return EarlyProvider.of(
+        Effect.fn(function* (credentials) {
+          // Opening signs in, which checks the credentials.
+          const early = yield* earlyApiClient(credentials);
 
-        return {
-          getExternalScopeId: Effect.gen(function* () {
-            yield* early.listActiveActivities;
+          return {
+            // Early IDs are unique across Early accounts, so all Early records
+            // share one scope.
+            getExternalScopeId: Effect.succeed(ExternalScopeId.make("early")),
+            // Early has no clients.
+            listClients: Effect.succeed([]),
+            listProjects: Effect.gen(function* () {
+              const activities = yield* early.listActiveActivities;
 
-            // Early IDs are unique across Early accounts, so all Early
-            // records share one scope.
-            return ExternalScopeId.make("early");
-          }).pipe(Effect.withSpan("EarlyProvider.getExternalScopeId")),
-          // Early has no clients.
-          listClients: Effect.succeed([]),
-          listProjects: Effect.gen(function* () {
-            const activities = yield* early.listActiveActivities;
-
-            return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
-              activities.map((activity) => ({
-                externalId: activity.id,
-                name: activity.name,
-                color: activity.color,
-                summary: null,
-                externalClientId: null,
-              }))
-            ).pipe(Effect.orDie);
-          }).pipe(Effect.withSpan("EarlyProvider.listProjects")),
-        };
-      });
+              return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
+                activities.map((activity) => ({
+                  externalId: activity.id,
+                  name: activity.name,
+                  color: activity.color,
+                  summary: null,
+                  externalClientId: null,
+                }))
+              ).pipe(Effect.orDie);
+            }).pipe(Effect.withSpan("EarlyProvider.listProjects")),
+          };
+        })
+      );
     })
   );
 }
