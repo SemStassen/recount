@@ -23,7 +23,7 @@ import {
 import { equalsIgnoreCase } from "#lib/utils/equals-ignore-case.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-import { AssistantCard, useAssistantSteps } from "./assistant-card.tsx";
+import { AssistantCard } from "./assistant-card.tsx";
 import { AssistantStep } from "./assistant-step.tsx";
 import type { ClientChoice } from "./clients-step.tsx";
 import { ClientsStep } from "./clients-step.tsx";
@@ -31,26 +31,25 @@ import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
 
+interface FloatConnection {
+  readonly credentials: ApiKeyCredentialsValue;
+  readonly preview: ImportPreview;
+}
+
+/** Every step after Connect carries the connection, so it cannot run without one. */
+type FloatStep =
+  | { readonly id: "intro" }
+  | { readonly id: "connect"; readonly connection: FloatConnection | null }
+  | {
+      readonly id: "projects" | "clients" | "confirm";
+      readonly connection: FloatConnection;
+    };
+
 export function FloatImportAssistant() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
-  const { steps, step, stepIndex, goBack, goForward } = useAssistantSteps([
-    { id: "intro", label: null },
-    { id: "connect", label: "Connect" },
-    { id: "projects", label: "Projects" },
-    { id: "clients", label: "Clients" },
-    { id: "confirm", label: "Confirm" },
-  ]);
-
   // The credentials stay in memory for this import only.
-  const [credentials, setCredentials] = useState<ApiKeyCredentialsValue | null>(
-    null
-  );
-
-  const [preview, setPreview] = useState<ImportPreview>({
-    clients: [],
-    projects: [],
-  });
+  const [step, setStep] = useState<FloatStep>({ id: "intro" });
 
   const [selectedProjectIds, setSelectedProjectIds] = useState<
     ReadonlySet<ExternalProjectId>
@@ -62,91 +61,116 @@ export function FloatImportAssistant() {
 
   const assignableClients = clients.filter(canAssignClient);
 
-  const plan = planImport(preview, selectedProjectIds);
+  const importPlan = (preview: ImportPreview) => {
+    const plan = planImport(preview, selectedProjectIds);
 
-  const clientsToMap = plan.clients.map((client) => ({
-    externalId: client.externalId,
-    name: client.name,
-    choice:
-      clientChoices.get(client.externalId) ??
-      assignableClients.find((existing) =>
-        equalsIgnoreCase(existing.name, client.name)
-      )?.id ??
-      "new",
-  }));
+    return {
+      projects: plan.projects,
+      clients: plan.clients.map((client) => ({
+        externalId: client.externalId,
+        name: client.name,
+        choice:
+          clientChoices.get(client.externalId) ??
+          assignableClients.find((existing) =>
+            equalsIgnoreCase(existing.name, client.name)
+          )?.id ??
+          "new",
+      })),
+    };
+  };
 
   return (
-    <AssistantCard steps={steps} stepIndex={stepIndex}>
-      {step === "intro" && (
+    <AssistantCard
+      steps={[
+        { id: "connect", label: "Connect" },
+        { id: "projects", label: "Projects" },
+        { id: "clients", label: "Clients" },
+        { id: "confirm", label: "Confirm" },
+      ]}
+      currentStepId={step.id}
+    >
+      {step.id === "intro" && (
         <IntroStep
           sourceLabel="Float"
           description="Connect Float, pick the projects you want, and match their clients to yours. Nothing changes in Float."
-          onContinue={goForward}
+          onContinue={() => {
+            setStep({ id: "connect", connection: null });
+          }}
         />
       )}
 
-      {step === "connect" && (
+      {step.id === "connect" && (
         <FloatConnectStep
-          credentials={credentials}
-          onBack={goBack}
-          onConnected={(connectedCredentials, loaded) => {
-            setCredentials(connectedCredentials);
-            setPreview(loaded);
+          credentials={step.connection?.credentials ?? null}
+          onBack={() => {
+            setStep({ id: "intro" });
+          }}
+          onConnected={(connection) => {
             setSelectedProjectIds(
               new Set(
-                loaded.projects
+                connection.preview.projects
                   .filter((project) => project.projectId === null)
                   .map((project) => project.externalId)
               )
             );
             setClientChoices(new Map());
-            goForward();
+            setStep({ id: "projects", connection });
           }}
         />
       )}
 
-      {step === "projects" && (
+      {step.id === "projects" && (
         <ProjectsStep
           sourceLabel="Float"
-          preview={preview}
+          preview={step.connection.preview}
           selectedProjectIds={selectedProjectIds}
           onSelectedProjectIdsChange={setSelectedProjectIds}
-          onBack={goBack}
-          onContinue={goForward}
+          onBack={() => {
+            setStep({ id: "connect", connection: step.connection });
+          }}
+          onContinue={() => {
+            setStep({ id: "clients", connection: step.connection });
+          }}
         />
       )}
 
-      {step === "clients" && (
+      {step.id === "clients" && (
         <ClientsStep
           sourceLabel="Float"
-          externalClients={clientsToMap}
+          externalClients={importPlan(step.connection.preview).clients}
           clients={assignableClients}
           onChoiceChange={(externalId, choice) => {
             setClientChoices(new Map(clientChoices).set(externalId, choice));
           }}
-          onBack={goBack}
-          onContinue={goForward}
+          onBack={() => {
+            setStep({ id: "projects", connection: step.connection });
+          }}
+          onContinue={() => {
+            setStep({ id: "confirm", connection: step.connection });
+          }}
         />
       )}
 
-      {step === "confirm" && credentials != null && (
+      {step.id === "confirm" && (
         <ConfirmStep
           credentials={{
             provider: "float",
-            apiKey: Redacted.make(credentials.apiKey),
+            apiKey: Redacted.make(step.connection.credentials.apiKey),
           }}
-          externalProjectIds={plan.projects.map(
+          externalProjectIds={importPlan(step.connection.preview).projects.map(
             (project) => project.externalId
           )}
           clients={Object.fromEntries(
-            clientsToMap.map((client) => [
+            importPlan(step.connection.preview).clients.map((client) => [
               client.externalId,
               client.choice === "new"
                 ? ClientImport.cases.Create.make({})
                 : ClientImport.cases.Link.make({ clientId: client.choice }),
             ])
           )}
-          onBack={goBack}
+          onBack={() => {
+            setStep({ id: "clients", connection: step.connection });
+          }}
         />
       )}
     </AssistantCard>
@@ -156,10 +180,7 @@ export function FloatImportAssistant() {
 interface FloatConnectStepProps {
   credentials: ApiKeyCredentialsValue | null;
   onBack: () => void;
-  onConnected: (
-    credentials: ApiKeyCredentialsValue,
-    preview: ImportPreview
-  ) => void;
+  onConnected: (connection: FloatConnection) => void;
 }
 
 function FloatConnectStep({
@@ -201,7 +222,7 @@ function FloatConnectStep({
       });
 
       if (Exit.isSuccess(exit)) {
-        onConnected(input, exit.value);
+        onConnected({ credentials: input, preview: exit.value });
       }
     },
   });

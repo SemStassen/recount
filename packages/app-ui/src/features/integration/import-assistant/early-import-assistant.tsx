@@ -16,88 +16,103 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-import { AssistantCard, useAssistantSteps } from "./assistant-card.tsx";
+import { AssistantCard } from "./assistant-card.tsx";
 import { AssistantStep } from "./assistant-step.tsx";
 import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
 
+interface EarlyConnection {
+  readonly credentials: EarlyCredentialsValue;
+  readonly preview: ImportPreview;
+}
+
+/** Every step after Connect carries the connection, so it cannot run without one. */
+type EarlyStep =
+  | { readonly id: "intro" }
+  | { readonly id: "connect"; readonly connection: EarlyConnection | null }
+  | {
+      readonly id: "projects" | "confirm";
+      readonly connection: EarlyConnection;
+    };
+
 /** Early has no clients, so its activities import as projects without one. */
 export function EarlyImportAssistant() {
-  const { steps, step, stepIndex, goBack, goForward } = useAssistantSteps([
-    { id: "intro", label: null },
-    { id: "connect", label: "Connect" },
-    { id: "projects", label: "Projects" },
-    { id: "confirm", label: "Confirm" },
-  ]);
-
   // The credentials stay in memory for this import only.
-  const [credentials, setCredentials] = useState<EarlyCredentialsValue | null>(
-    null
-  );
-
-  const [preview, setPreview] = useState<ImportPreview>({
-    clients: [],
-    projects: [],
-  });
+  const [step, setStep] = useState<EarlyStep>({ id: "intro" });
 
   const [selectedProjectIds, setSelectedProjectIds] = useState<
     ReadonlySet<ExternalProjectId>
   >(new Set());
 
   return (
-    <AssistantCard steps={steps} stepIndex={stepIndex}>
-      {step === "intro" && (
+    <AssistantCard
+      steps={[
+        { id: "connect", label: "Connect" },
+        { id: "projects", label: "Projects" },
+        { id: "confirm", label: "Confirm" },
+      ]}
+      currentStepId={step.id}
+    >
+      {step.id === "intro" && (
         <IntroStep
           sourceLabel="Early"
           description="Connect Early and pick the activities you want as projects. Nothing changes in Early."
-          onContinue={goForward}
+          onContinue={() => {
+            setStep({ id: "connect", connection: null });
+          }}
         />
       )}
 
-      {step === "connect" && (
+      {step.id === "connect" && (
         <EarlyConnectStep
-          credentials={credentials}
-          onBack={goBack}
-          onConnected={(connectedCredentials, loaded) => {
-            setCredentials(connectedCredentials);
-            setPreview(loaded);
+          credentials={step.connection?.credentials ?? null}
+          onBack={() => {
+            setStep({ id: "intro" });
+          }}
+          onConnected={(connection) => {
             setSelectedProjectIds(
               new Set(
-                loaded.projects
+                connection.preview.projects
                   .filter((project) => project.projectId === null)
                   .map((project) => project.externalId)
               )
             );
-            goForward();
+            setStep({ id: "projects", connection });
           }}
         />
       )}
 
-      {step === "projects" && (
+      {step.id === "projects" && (
         <ProjectsStep
           sourceLabel="Early"
-          preview={preview}
+          preview={step.connection.preview}
           selectedProjectIds={selectedProjectIds}
           onSelectedProjectIdsChange={setSelectedProjectIds}
-          onBack={goBack}
-          onContinue={goForward}
+          onBack={() => {
+            setStep({ id: "connect", connection: step.connection });
+          }}
+          onContinue={() => {
+            setStep({ id: "confirm", connection: step.connection });
+          }}
         />
       )}
 
-      {step === "confirm" && credentials != null && (
+      {step.id === "confirm" && (
         <ConfirmStep
           credentials={{
             provider: "early",
-            apiKey: Redacted.make(credentials.apiKey),
-            apiSecret: Redacted.make(credentials.apiSecret),
+            apiKey: Redacted.make(step.connection.credentials.apiKey),
+            apiSecret: Redacted.make(step.connection.credentials.apiSecret),
           }}
           externalProjectIds={planImport(
-            preview,
+            step.connection.preview,
             selectedProjectIds
           ).projects.map((project) => project.externalId)}
           clients={{}}
-          onBack={goBack}
+          onBack={() => {
+            setStep({ id: "projects", connection: step.connection });
+          }}
         />
       )}
     </AssistantCard>
@@ -107,10 +122,7 @@ export function EarlyImportAssistant() {
 interface EarlyConnectStepProps {
   credentials: EarlyCredentialsValue | null;
   onBack: () => void;
-  onConnected: (
-    credentials: EarlyCredentialsValue,
-    preview: ImportPreview
-  ) => void;
+  onConnected: (connection: EarlyConnection) => void;
 }
 
 function EarlyConnectStep({
@@ -159,7 +171,7 @@ function EarlyConnectStep({
       });
 
       if (Exit.isSuccess(exit)) {
-        onConnected(input, exit.value);
+        onConnected({ credentials: input, preview: exit.value });
       }
     },
   });
