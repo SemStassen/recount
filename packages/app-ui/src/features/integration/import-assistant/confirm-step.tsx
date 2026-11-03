@@ -19,15 +19,17 @@ const workspaceRoute = getRouteApi(
 
 interface ConfirmStepProps {
   credentials: ImportSourceCredentials;
-  externalProjectIds: ReadonlyArray<ExternalProjectId>;
-  clients: Readonly<Record<ExternalClientId, ClientImport>>;
+  /** The external projects to copy, and how each of their external clients becomes a Client. */
+  selection: {
+    externalProjectIds: ReadonlyArray<ExternalProjectId>;
+    clients: Readonly<Record<ExternalClientId, ClientImport>>;
+  };
   onBack: () => void;
 }
 
 export function ConfirmStep({
   credentials,
-  externalProjectIds,
-  clients,
+  selection,
   onBack,
 }: ConfirmStepProps) {
   const navigate = workspaceRoute.useNavigate();
@@ -39,11 +41,7 @@ export function ConfirmStep({
   );
 
   const handleImport = async () => {
-    const exit = await applyImport({
-      credentials,
-      externalProjectIds,
-      clients,
-    });
+    const exit = await applyImport({ credentials, ...selection });
 
     Exit.match(exit, {
       onSuccess: (result) => {
@@ -66,14 +64,14 @@ export function ConfirmStep({
     });
   };
 
-  const projectCount = externalProjectIds.length;
+  const projectCount = selection.externalProjectIds.length;
 
   const projects = plural(projectCount, {
     one: "1 project",
     other: `${projectCount} projects`,
   });
 
-  const newClientCount = Object.values(clients).filter(
+  const newClientCount = Object.values(selection.clients).filter(
     ClientImport.guards.Create
   ).length;
 

@@ -80,7 +80,7 @@ export class EarlyApiClient extends Context.Service<EarlyApiClient>()(
                   HttpClientRequest.bearerToken(signedInToken)
                 )
               )
-              .pipe(Effect.ignore({ log: true }))
+              .pipe(Effect.ignoreCause({ log: true }))
         );
 
         return {

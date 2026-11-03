@@ -22,11 +22,6 @@ import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
 
-const ConnectEarlySchema = Schema.Struct({
-  apiKey: Schema.NonEmptyString,
-  apiSecret: Schema.NonEmptyString,
-});
-
 interface EarlyConnection {
   readonly credentials: Extract<
     ImportSourceCredentials,
@@ -109,11 +104,13 @@ export function EarlyImportAssistant() {
       {step.id === "confirm" && (
         <ConfirmStep
           credentials={step.connection.credentials}
-          externalProjectIds={planImport(
-            step.connection.preview,
-            selectedProjectIds
-          ).projects.map((project) => project.externalId)}
-          clients={{}}
+          selection={{
+            externalProjectIds: planImport(
+              step.connection.preview,
+              selectedProjectIds
+            ).projects.map((project) => project.externalId),
+            clients: {},
+          }}
           onBack={() => {
             setStep({ id: "projects", connection: step.connection });
           }}
@@ -122,6 +119,11 @@ export function EarlyImportAssistant() {
     </AssistantCard>
   );
 }
+
+const ConnectEarlySchema = Schema.Struct({
+  apiKey: Schema.NonEmptyString,
+  apiSecret: Schema.NonEmptyString,
+});
 
 interface EarlyConnectStepProps {
   connection: EarlyConnection | null;
