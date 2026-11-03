@@ -1,3 +1,4 @@
+import type { ApiKeyCredentialsValue } from "@recount/domain/integrations";
 import {
   Context,
   Effect,
@@ -15,7 +16,6 @@ import {
   HttpClientResponse,
 } from "effect/http";
 
-import type { ApiKeyCredentials } from "../api-key-credentials.ts";
 import { ProviderCredentialsRejectedError } from "../provider.ts";
 
 /**
@@ -51,7 +51,9 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
     make: Effect.gen(function* () {
       const httpClient = yield* HttpClient.HttpClient;
 
-      return (credentials: ApiKeyCredentials) => {
+      return (
+        credentials: Redacted.Redacted<typeof ApiKeyCredentialsValue.Type>
+      ) => {
         const floatClient = httpClient.pipe(
           HttpClient.mapRequest((request) =>
             request.pipe(

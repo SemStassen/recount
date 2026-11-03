@@ -218,7 +218,7 @@ export class IntegrationOperations extends Context.Service<
       return IntegrationOperations.of({
         createIntegration: Effect.fn("IntegrationOperations.createIntegration")(
           function* ({ id, provider, credentials }) {
-            yield* integrationProviders.get(provider)(credentials)
+            yield* integrationProviders.open({ provider, credentials })
               .getExternalScopeId;
 
             return yield* transaction.run(
@@ -256,7 +256,10 @@ export class IntegrationOperations extends Context.Service<
             const credentials = yield* integrationRepository.getCredentials(id);
 
             const externalRecords = yield* importReader
-              .readExternalRecords(integration.provider, credentials)
+              .readExternalRecords({
+                provider: integration.provider,
+                credentials,
+              })
               .pipe(Effect.orDie);
 
             const imported = yield* importExternalRecords(externalRecords, {
@@ -275,7 +278,7 @@ export class IntegrationOperations extends Context.Service<
         applyImport: Effect.fn("IntegrationOperations.applyImport")(
           function* (command) {
             const externalRecords = yield* importReader
-              .readExternalRecords(command.provider, command.credentials)
+              .readExternalRecords(command.source)
               .pipe(Effect.orDie);
 
             const imported = yield* importExternalRecords(

@@ -31,12 +31,6 @@ import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
 
-const FloatCredentials = Schema.Struct({
-  apiKey: ApiKeyCredentialsValue.fields.apiKey,
-});
-
-type FloatCredentials = typeof FloatCredentials.Type;
-
 export function FloatImportAssistant() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
@@ -49,7 +43,9 @@ export function FloatImportAssistant() {
   ]);
 
   // The credentials stay in memory for this import only.
-  const [credentials, setCredentials] = useState<FloatCredentials | null>(null);
+  const [credentials, setCredentials] = useState<
+    typeof ApiKeyCredentialsValue.Type | null
+  >(null);
 
   const [preview, setPreview] = useState<ImportPreview>({
     clients: [],
@@ -135,8 +131,10 @@ export function FloatImportAssistant() {
 
       {step === "confirm" && credentials != null && (
         <ConfirmStep
-          source="float"
-          credentials={credentials}
+          source={{
+            provider: "float",
+            credentials: Redacted.make(credentials),
+          }}
           externalProjectIds={plan.projects.map(
             (project) => project.externalId
           )}
@@ -156,9 +154,12 @@ export function FloatImportAssistant() {
 }
 
 interface FloatConnectStepProps {
-  credentials: FloatCredentials | null;
+  credentials: typeof ApiKeyCredentialsValue.Type | null;
   onBack: () => void;
-  onConnected: (credentials: FloatCredentials, preview: ImportPreview) => void;
+  onConnected: (
+    credentials: typeof ApiKeyCredentialsValue.Type,
+    preview: ImportPreview
+  ) => void;
 }
 
 function FloatConnectStep({
@@ -174,7 +175,7 @@ function FloatConnectStep({
 
   const formId = "import-float-connect";
 
-  const defaultValues: typeof FloatCredentials.Encoded = {
+  const defaultValues: typeof ApiKeyCredentialsValue.Encoded = {
     apiKey: credentials?.apiKey ?? "",
   };
 
@@ -183,16 +184,15 @@ function FloatConnectStep({
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(FloatCredentials),
+      onDynamic: Schema.toStandardSchemaV1(ApiKeyCredentialsValue),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(FloatCredentials)(value)
+        Schema.decodeEffect(ApiKeyCredentialsValue)(value)
       );
 
       const exit = await previewImport({
-        provider: "float",
-        credentials: Redacted.make(input),
+        source: { provider: "float", credentials: Redacted.make(input) },
       });
 
       exitToast(exit, {

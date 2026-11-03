@@ -21,8 +21,6 @@ export const IntegrationProvider = Schema.Literals([
 
 export type IntegrationProvider = typeof IntegrationProvider.Type;
 
-const ImportSource = IntegrationProvider.pick(["float", "early", "harvest"]);
-
 export const IntegrationSummary = Schema.Struct({
   id: IntegrationId,
   provider: IntegrationProvider.pick(["linear"]),
@@ -31,11 +29,31 @@ export const IntegrationSummary = Schema.Struct({
 export type IntegrationSummary = typeof IntegrationSummary.Type;
 
 const ApiKeyCredentials = Schema.RedactedFromValue(
-  Schema.Struct({
-    apiKey: Schema.NonEmptyString,
-    apiSecret: Schema.optionalKey(Schema.NonEmptyString),
-  })
+  Schema.Struct({ apiKey: Schema.NonEmptyString })
 );
+
+/** What each Import Source needs to read an account, keyed by the source. */
+const ImportSourceCredentials = Schema.Union([
+  Schema.Struct({
+    provider: Schema.Literal("float"),
+    credentials: ApiKeyCredentials,
+  }),
+  Schema.Struct({
+    provider: Schema.Literal("early"),
+    credentials: Schema.RedactedFromValue(
+      Schema.Struct({
+        apiKey: Schema.NonEmptyString,
+        apiSecret: Schema.NonEmptyString,
+      })
+    ),
+  }),
+  Schema.Struct({
+    provider: Schema.Literal("harvest"),
+    credentials: ApiKeyCredentials,
+  }),
+]).annotate({ identifier: "RpcV1ImportSourceCredentials" });
+
+export type ImportSourceCredentials = typeof ImportSourceCredentials.Type;
 
 export const ImportPreview = Schema.Struct({
   clients: Schema.Array(
@@ -109,8 +127,7 @@ export class IntegrationRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/integration/preview-import", {
     payload: Schema.Struct({
-      provider: ImportSource,
-      credentials: ApiKeyCredentials,
+      source: ImportSourceCredentials,
     }),
     success: ImportPreview,
     error: Schema.Union([
@@ -120,8 +137,7 @@ export class IntegrationRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/integration/apply-import", {
     payload: Schema.Struct({
-      provider: ImportSource,
-      credentials: ApiKeyCredentials,
+      source: ImportSourceCredentials,
       externalProjectIds: Schema.Array(ExternalProjectId),
       clients: Schema.Record(ExternalClientId, ClientImport),
     }),

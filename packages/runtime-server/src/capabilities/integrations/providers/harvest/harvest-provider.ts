@@ -7,7 +7,7 @@ import { HarvestApiClient } from "./harvest-api-client.ts";
 
 export class HarvestProvider extends Context.Service<
   HarvestProvider,
-  ProviderShape
+  ProviderShape<"harvest">
 >()("@recount/runtime-server/integrations/HarvestProvider") {
   static readonly layer = Layer.effect(
     HarvestProvider,
