@@ -3,7 +3,8 @@ import { avatarShapeStyles } from "@recount/ui/avatar";
 import type { AvatarProps } from "@recount/ui/avatar";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuPrimitive } from "@recount/ui/menu";
-import { $color, $duration } from "@recount/ui/tokens.stylex";
+import { focusStyles } from "@recount/ui/mixins.stylex";
+import { $duration } from "@recount/ui/tokens.stylex";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { Exit } from "effect";
@@ -74,6 +75,7 @@ export function AvatarUpload({
 
   const triggerProps = stylex.props(
     styles.trigger,
+    focusStyles.ring,
     avatarShapeStyles[shape],
     stylex.defaultMarker()
   );
@@ -167,10 +169,6 @@ const styles = stylex.create({
     backgroundColor: "transparent",
     cursor: "pointer",
     display: "inline-flex",
-    outlineColor: $color.ring,
-    outlineOffset: 2,
-    outlineStyle: { default: "none", ":focus-visible": "solid" },
-    outlineWidth: 2,
     position: "relative",
   },
   overlay: {
