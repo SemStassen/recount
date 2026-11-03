@@ -10,6 +10,17 @@ fi
 
 cd "$CLAUDE_PROJECT_DIR"
 
+# The image's Bun can be newer than the pinned one and then installs a second drizzle-orm.
+bun_version=$(node -p 'require("./package.json").devEngines.packageManager.version')
+if [ "$(bun --version)" != "$bun_version" ]; then
+  npm install --global --force "bun@$bun_version" >/dev/null
+fi
+
+# The runtime-server tests start PostgreSQL in Docker.
+if ! docker info >/dev/null 2>&1; then
+  nohup dockerd >/tmp/dockerd.log 2>&1 &
+fi
+
 # Also runs `prepare`: lefthook hooks and the effect-tsgo compiler patch.
 bun install --frozen-lockfile
 
