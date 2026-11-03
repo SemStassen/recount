@@ -46,6 +46,7 @@ export function TimeTrackingPage() {
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           <Button
+            size="sm"
             disabled={Option.isNone(timeEntries)}
             onClick={() => {
               if (Option.isSome(timeEntries)) {
