@@ -15,7 +15,7 @@ export class EarlyProvider extends Context.Service<
       const earlyApiClient = yield* EarlyApiClient;
 
       return EarlyProvider.of(
-        Effect.fn(function* (credentials) {
+        Effect.fn("EarlyProvider.open")(function* (credentials) {
           // Opening signs in, which checks the credentials.
           const early = yield* earlyApiClient(credentials);
 

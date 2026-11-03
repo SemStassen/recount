@@ -1,12 +1,13 @@
 import type { IntegrationId } from "@recount/kernel";
 import type { IntegrationSummary } from "@recount/protocol/rpc/v1";
+import { IntegrationCredentials } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
-import { Exit, Redacted, Schema } from "effect";
+import { Exit, Schema, Struct } from "effect";
 
 import {
   createIntegrationMutation,
@@ -42,9 +43,9 @@ const providerLabels = {
   linear: "Linear",
 } satisfies Record<IntegrationSummary["provider"], string>;
 
-const CreateIntegrationSchema = Schema.Struct({
-  apiKey: Schema.NonEmptyString,
-});
+const CreateIntegrationSchema = Schema.Struct(
+  Struct.omit(IntegrationCredentials.fields, ["provider"])
+);
 
 interface CreateIntegrationFormProps {
   provider: IntegrationSummary["provider"];
@@ -74,7 +75,7 @@ function CreateIntegrationForm({ provider }: CreateIntegrationFormProps) {
       );
 
       const exit = await createIntegration({
-        credentials: { provider, apiKey: Redacted.make(input.apiKey) },
+        credentials: { provider, ...input },
       });
 
       Exit.match(exit, {

@@ -10,7 +10,7 @@ import {
   WorkspaceActor,
 } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
-import { Context, Effect, Layer, Redacted, Schema } from "effect";
+import { Context, Effect, Layer, Redacted, Schema, Struct } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { EncryptedValue, Encryption } from "../../encryption/encryption.ts";
@@ -28,7 +28,7 @@ type IntegrationCredentialsRow = typeof IntegrationCredentialsRow.Type;
 
 /** The row's Integration holds the provider, so only the secret fields are stored. */
 const LinearSecretsJson = Schema.fromJsonString(
-  Schema.Struct({ apiKey: LinearCredentials.fields.apiKey })
+  Schema.Struct(Struct.omit(LinearCredentials.fields, ["provider"]))
 );
 
 interface IntegrationRepositoryShape {
@@ -151,7 +151,7 @@ export class IntegrationRepository extends Context.Service<
           function* ({ integrationId, credentials }) {
             const serializedCredentials = yield* Schema.encodeEffect(
               LinearSecretsJson
-            )({ apiKey: credentials.apiKey }).pipe(Effect.orDie);
+            )(Struct.omit(credentials, ["provider"])).pipe(Effect.orDie);
 
             const encrypted = yield* encryption.encrypt(serializedCredentials);
             const encryptedCredentials = Redacted.make(encrypted);

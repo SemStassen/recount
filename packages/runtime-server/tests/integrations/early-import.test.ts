@@ -196,9 +196,17 @@ describe("Early project import", () => {
           Effect.provide(earlyHttpClientLayer(activitiesStatus))
         );
 
-      const rejected = yield* preview("wrong-secret", 200).pipe(Effect.flip);
+      const rejectedSignIn = yield* preview("wrong-secret", 200).pipe(
+        Effect.flip
+      );
 
-      expect(rejected).toBeInstanceOf(ProviderCredentialsRejectedError);
+      expect(rejectedSignIn).toBeInstanceOf(ProviderCredentialsRejectedError);
+
+      const rejectedToken = yield* preview("early-secret", 401).pipe(
+        Effect.flip
+      );
+
+      expect(rejectedToken).toBeInstanceOf(ProviderCredentialsRejectedError);
 
       const notFound = yield* preview("early-secret", 404).pipe(Effect.exit);
 
@@ -208,8 +216,10 @@ describe("Early project import", () => {
     }).pipe(Effect.provide([pgliteRuntimeTestLayer, testEncryptionLayer]))
   );
 
-  it.effect("keeps a preview when signing out fails", () =>
-    Effect.gen(function* () {
+  it.effect("keeps a preview when signing out fails", () => {
+    const requests: Array<string> = [];
+
+    return Effect.gen(function* () {
       const ownerMember = yield* setup;
 
       const integrationQueries = yield* IntegrationQueries.pipe(
@@ -219,12 +229,14 @@ describe("Early project import", () => {
       const preview = yield* integrationQueries.previewImport(credentials);
 
       expect(preview.projects).toHaveLength(2);
+
+      expect(requests).toContain("POST /api/v4/developer/logout");
     }).pipe(
       Effect.provide([
         pgliteRuntimeTestLayer,
-        earlyHttpClientLayer(200, [], 404),
+        earlyHttpClientLayer(200, requests, 404),
         testEncryptionLayer,
       ])
-    )
-  );
+    );
+  });
 });
