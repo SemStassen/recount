@@ -6,7 +6,8 @@ class CropImageError extends Schema.TaggedError<CropImageError>()(
   {}
 ) {}
 
-interface CropImageOptions {
+/** The part of an image to keep. */
+export interface ImageCrop {
   /** The region to keep, in pixels of the rotated image. */
   readonly area: {
     readonly x: number;
@@ -16,6 +17,9 @@ interface CropImageOptions {
   };
   /** Clockwise, in degrees. */
   readonly rotation: number;
+}
+
+interface CropImageOptions extends ImageCrop {
   /** The output size, in pixels. */
   readonly width: number;
   readonly height: number;

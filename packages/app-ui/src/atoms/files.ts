@@ -2,17 +2,15 @@ import type { WorkspaceId } from "@recount/kernel";
 import { Effect } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { Atom } from "effect/reactivity";
-import type { Area } from "react-easy-crop";
 
 import { cropImage } from "#lib/crop-image.ts";
+import type { ImageCrop } from "#lib/crop-image.ts";
 import { AppRpcClient } from "#runtime/rpc-client.ts";
 
 import { workspaceHeaders } from "./workspace-rpc.ts";
 
-interface UploadAvatarInput {
+interface UploadAvatarInput extends ImageCrop {
   readonly image: Blob;
-  readonly area: Area;
-  readonly rotation: number;
 }
 
 /** Crops the picked image, records it as a File, uploads it straight to storage, and returns its id. */

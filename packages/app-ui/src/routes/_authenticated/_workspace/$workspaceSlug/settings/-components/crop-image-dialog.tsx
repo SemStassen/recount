@@ -17,18 +17,13 @@ import { useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import type { Area, Point } from "react-easy-crop";
 
+import type { ImageCrop } from "#lib/crop-image.ts";
+
 const minZoom = 1;
 
 const maxZoom = 3;
 
 const zoomStep = 0.1;
-
-/** The part of the picked image to keep. */
-export interface ImageCrop {
-  readonly area: Area;
-  /** Clockwise, in degrees. */
-  readonly rotation: number;
-}
 
 interface CropImageDialogProps {
   /** The picked image; the dialog is open while it is set. */
