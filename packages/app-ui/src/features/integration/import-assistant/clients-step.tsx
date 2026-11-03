@@ -1,5 +1,6 @@
 import type { Client } from "@recount/domain/client";
 import type { ClientId, ExternalClientId } from "@recount/kernel";
+import type { ImportPreview } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import {
   Select,
@@ -21,9 +22,10 @@ import { AssistantStep, AssistantStepText } from "./assistant-step.tsx";
  */
 export type ClientChoice = ClientId | "new";
 
-interface ClientRow {
-  readonly externalId: ExternalClientId;
-  readonly name: string;
+interface ClientRow extends Pick<
+  ImportPreview["clients"][number],
+  "externalId" | "name"
+> {
   readonly choice: ClientChoice;
 }
 
