@@ -56,7 +56,7 @@ export function ClientsTable({ clients }: ClientsTableProps) {
 
   return (
     <table.AppTable>
-      <table.Content label="Clients" columns="1fr 1fr auto">
+      <table.Content label="Clients">
         <table.Header />
         <table.Body>
           {() =>

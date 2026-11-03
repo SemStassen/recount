@@ -50,7 +50,7 @@ type TableContentProps = React.ComponentProps<typeof List> & {
   label: string;
 };
 
-/** Layout container for explicitly composed table parts. */
+/** Layout container for explicitly composed table parts. By default the columns share the width and the last one, usually actions, fits its content. */
 function TableContent({
   label,
   columns,
@@ -63,8 +63,7 @@ function TableContent({
     <List
       aria-label={label}
       columns={
-        columns ??
-        `repeat(${table.getAllLeafColumns().length}, minmax(max-content, 1fr))`
+        columns ?? `repeat(${table.getAllLeafColumns().length - 1}, 1fr) auto`
       }
       {...props}
     >
