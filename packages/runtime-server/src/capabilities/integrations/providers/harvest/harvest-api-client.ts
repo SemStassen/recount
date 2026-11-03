@@ -8,12 +8,8 @@ import {
   Schema,
   Stream,
 } from "effect";
-import {
-  HttpClient,
-  HttpClientError,
-  HttpClientRequest,
-  HttpClientResponse,
-} from "effect/http";
+import type { HttpClientError } from "effect/http";
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import type { HarvestCredentials } from "../provider-credentials.ts";
 import { ProviderCredentialsRejectedError } from "../provider.ts";
@@ -50,21 +46,6 @@ const HarvestProjectsPage = Schema.Struct({
   links: HarvestLinks,
 });
 
-/** Maps 401 and 403 to rejected credentials. Every other failure is a defect. */
-const rejectCredentials = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-  effect.pipe(
-    Effect.catchIf(
-      (error) =>
-        HttpClientError.isHttpClientError(error) &&
-        (error.response?.status === 401 || error.response?.status === 403),
-      () =>
-        Effect.fail(
-          new ProviderCredentialsRejectedError({ provider: "harvest" })
-        ),
-      Effect.die
-    )
-  );
-
 /**
  * Authentication, User-Agent, rate limits and paging:
  * @see https://help.getharvest.com/api-v2/introduction/overview/general/
@@ -98,17 +79,27 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
           HttpClient.retryTransient({
             schedule: Schedule.exponential("500 millis"),
             times: 3,
-          })
+          }),
+          // Harvest answers 401 or 403 to a rejected token. Every other
+          // failure is a defect.
+          HttpClient.catch((error: HttpClientError.HttpClientError) =>
+            error.response?.status === 401 || error.response?.status === 403
+              ? Effect.fail(
+                  new ProviderCredentialsRejectedError({ provider: "harvest" })
+                )
+              : Effect.die(error)
+          )
         );
 
         // A personal access token belongs to a Harvest user, who can be in
         // several accounts. Every API request names the account in a header.
-        const { accounts } = yield* harvestClient
-          .get("https://id.getharvest.com/api/v2/accounts")
-          .pipe(
-            Effect.flatMap(HttpClientResponse.schemaBodyJson(HarvestAccounts)),
-            rejectCredentials
-          );
+        const accountsResponse = yield* harvestClient.get(
+          "https://id.getharvest.com/api/v2/accounts"
+        );
+
+        const { accounts } = yield* HttpClientResponse.schemaBodyJson(
+          HarvestAccounts
+        )(accountsResponse).pipe(Effect.orDie);
 
         const account = accounts.find(({ product }) => product === "harvest");
 
@@ -147,8 +138,9 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
               Effect.gen(function* () {
                 const response = yield* accountClient.execute(pageRequest);
 
-                const body =
-                  yield* HttpClientResponse.schemaBodyJson(page)(response);
+                const body = yield* HttpClientResponse.schemaBodyJson(page)(
+                  response
+                ).pipe(Effect.orDie);
 
                 return [
                   items(body),
@@ -157,7 +149,7 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
                   ),
                 ] as const;
               })
-          ).pipe(Stream.runCollect, rejectCredentials);
+          ).pipe(Stream.runCollect);
         });
 
         return {
