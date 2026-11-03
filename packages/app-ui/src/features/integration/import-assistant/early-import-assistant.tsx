@@ -1,13 +1,11 @@
 import { planImport } from "@recount/domain/integrations";
 import type { ExternalProjectId } from "@recount/kernel";
-import type {
-  ImportPreview,
-  ImportSourceCredentials,
-} from "@recount/protocol/rpc/v1";
+import type { ImportPreview } from "@recount/protocol/rpc/v1";
+import { ImportSourceCredentials } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
-import { Exit, Redacted, Schema } from "effect";
+import { Exit, Redacted, Schema, Struct } from "effect";
 import { useState } from "react";
 
 import { previewImportMutation } from "#atoms/integrations.ts";
@@ -20,7 +18,7 @@ import { AssistantCard } from "./assistant-card.tsx";
 import { AssistantStep } from "./assistant-step.tsx";
 import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
-import { ProjectsStep } from "./projects-step.tsx";
+import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
 
 interface EarlyConnection {
   readonly credentials: Extract<
@@ -74,13 +72,7 @@ export function EarlyImportAssistant() {
             setStep({ id: "intro" });
           }}
           onConnected={(connection) => {
-            setSelectedProjectIds(
-              new Set(
-                connection.preview.projects
-                  .filter((project) => project.projectId === null)
-                  .map((project) => project.externalId)
-              )
-            );
+            setSelectedProjectIds(unimportedProjectIds(connection.preview));
             setStep({ id: "projects", connection });
           }}
         />
@@ -120,10 +112,9 @@ export function EarlyImportAssistant() {
   );
 }
 
-const ConnectEarlySchema = Schema.Struct({
-  apiKey: Schema.NonEmptyString,
-  apiSecret: Schema.NonEmptyString,
-});
+const ConnectEarlySchema = Schema.Struct(
+  Struct.omit(ImportSourceCredentials.cases.early.fields, ["provider"])
+);
 
 interface EarlyConnectStepProps {
   connection: EarlyConnection | null;
@@ -165,11 +156,7 @@ function EarlyConnectStep({
         Schema.decodeEffect(ConnectEarlySchema)(value)
       );
 
-      const credentials = {
-        provider: "early",
-        apiKey: Redacted.make(input.apiKey),
-        apiSecret: Redacted.make(input.apiSecret),
-      } as const;
+      const credentials = { provider: "early", ...input } as const;
 
       const exit = await previewImport({ credentials });
 

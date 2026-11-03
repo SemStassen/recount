@@ -1,15 +1,15 @@
 import { planImport } from "@recount/domain/integrations";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
-import type {
-  ImportPreview,
+import type { ImportPreview } from "@recount/protocol/rpc/v1";
+import {
+  ClientImport,
   ImportSourceCredentials,
 } from "@recount/protocol/rpc/v1";
-import { ClientImport } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
-import { Exit, Redacted, Schema } from "effect";
+import { Exit, Redacted, Schema, Struct } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/clients.ts";
@@ -29,7 +29,7 @@ import type { ClientChoice } from "./clients-step.tsx";
 import { ClientsStep } from "./clients-step.tsx";
 import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
-import { ProjectsStep } from "./projects-step.tsx";
+import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
 
 interface HarvestConnection {
   readonly credentials: Extract<
@@ -121,13 +121,7 @@ export function HarvestImportAssistant() {
             setStep({ id: "intro" });
           }}
           onConnected={(connection) => {
-            setSelectedProjectIds(
-              new Set(
-                connection.preview.projects
-                  .filter((project) => project.projectId === null)
-                  .map((project) => project.externalId)
-              )
-            );
+            setSelectedProjectIds(unimportedProjectIds(connection.preview));
             setClientChoices(new Map());
             setStep({ id: "projects", connection });
           }}
@@ -179,9 +173,9 @@ export function HarvestImportAssistant() {
   );
 }
 
-const ConnectHarvestSchema = Schema.Struct({
-  accessToken: Schema.NonEmptyString,
-});
+const ConnectHarvestSchema = Schema.Struct(
+  Struct.omit(ImportSourceCredentials.cases.harvest.fields, ["provider"])
+);
 
 interface HarvestConnectStepProps {
   connection: HarvestConnection | null;
@@ -221,10 +215,7 @@ function HarvestConnectStep({
         Schema.decodeEffect(ConnectHarvestSchema)(value)
       );
 
-      const credentials = {
-        provider: "harvest",
-        accessToken: Redacted.make(input.accessToken),
-      } as const;
+      const credentials = { provider: "harvest", ...input } as const;
 
       const exit = await previewImport({ credentials });
 

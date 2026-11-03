@@ -1,6 +1,8 @@
-import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { plural } from "@recount/kernel";
-import type { ImportSourceCredentials } from "@recount/protocol/rpc/v1";
+import type {
+  ImportSelection,
+  ImportSourceCredentials,
+} from "@recount/protocol/rpc/v1";
 import { ClientImport } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
@@ -19,11 +21,7 @@ const workspaceRoute = getRouteApi(
 
 interface ConfirmStepProps {
   credentials: ImportSourceCredentials;
-  /** The external projects to copy, and how each of their external clients becomes a Client. */
-  selection: {
-    externalProjectIds: ReadonlyArray<ExternalProjectId>;
-    clients: Readonly<Record<ExternalClientId, ClientImport>>;
-  };
+  selection: ImportSelection;
   onBack: () => void;
 }
 
