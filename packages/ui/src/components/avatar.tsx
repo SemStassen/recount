@@ -15,6 +15,8 @@ const styles = stylex.create({
     flexShrink: 0,
     fontWeight: $fontWeight.medium,
     justifyContent: "center",
+    // The inherited body line height puts the initials below the center.
+    lineHeight: 1,
     userSelect: "none",
   },
   image: {

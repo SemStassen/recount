@@ -23,8 +23,6 @@ const maxZoom = 3;
 
 const zoomStep = 0.1;
 
-const centered: Point = { x: 0, y: 0 };
-
 /** The part of the picked image to keep. */
 export interface ImageCrop {
   readonly area: Area;
@@ -88,7 +86,7 @@ function ImageCropper({
   isSaving,
   onSave,
 }: ImageCropperProps) {
-  const [crop, setCrop] = useState(centered);
+  const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(minZoom);
   const [rotation, setRotation] = useState(0);
   // Read only on save, so updates while dragging do not re-render.
@@ -120,7 +118,7 @@ function ImageCropper({
           />
           <Button
             type="button"
-            variant="outline"
+            variant="secondary"
             size="icon-sm"
             xstyle={styles.rotate}
             onClick={() => {
@@ -161,18 +159,6 @@ function ImageCropper({
         </div>
       </DialogBody>
       <DialogFooter>
-        <Button
-          type="button"
-          variant="ghost"
-          xstyle={styles.reset}
-          onClick={() => {
-            setCrop(centered);
-            setZoom(minZoom);
-            setRotation(0);
-          }}
-        >
-          Reset
-        </Button>
         <DialogClose
           render={
             <Button type="button" variant="ghost">
@@ -212,13 +198,9 @@ const styles = stylex.create({
     display: "flex",
   },
   rotate: {
-    borderRadius: $radius.full,
     insetBlockStart: $spacing[2],
     insetInlineEnd: $spacing[2],
     position: "absolute",
     zIndex: 1,
-  },
-  reset: {
-    marginInlineEnd: "auto",
   },
 });
