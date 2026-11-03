@@ -1,3 +1,7 @@
+import {
+  canAssignActivity,
+  canAssignProject,
+} from "@recount/domain/time-tracking";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
@@ -154,7 +158,7 @@ export const TimeEntryFormFields = withForm({
                   ...projects
                     .filter(
                       (project) =>
-                        project.archivedAt === null ||
+                        canAssignProject(project) ||
                         project.id === field.state.value
                     )
                     .map((project) => ({
@@ -180,7 +184,7 @@ export const TimeEntryFormFields = withForm({
                   ...activities
                     .filter(
                       (activity) =>
-                        activity.archivedAt === null ||
+                        canAssignActivity(activity) ||
                         activity.id === field.state.value
                     )
                     .map((activity) => ({

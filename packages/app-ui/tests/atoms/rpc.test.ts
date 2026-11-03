@@ -41,6 +41,7 @@ const workspace = {
   id: WorkspaceId.make(generateUuid()),
   name: "Design",
   slug: Slug.make("design"),
+  logoFileId: null,
 };
 
 const decode = <A, E>(result: AsyncResult.AsyncResult<A, E>) => {

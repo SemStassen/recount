@@ -48,6 +48,7 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
       userId: member.userId,
       role: member.role,
       username: member.username,
+      avatarFileId: member.avatarFileId,
     } satisfies WorkspaceMember & { readonly workspaceId: WorkspaceId })
     .execute();
 

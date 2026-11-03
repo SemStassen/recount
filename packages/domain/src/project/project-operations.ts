@@ -50,9 +50,9 @@ export class ProjectOperations extends Context.Service<
       const clientLookupRepository = yield* ClientLookupRepository;
       const transaction = yield* Transaction;
 
-      const checkClientAssignment = Effect.fn(
-        "ProjectOperations.checkClientAssignment"
-      )(function* (clientId: ClientId) {
+      const checkClientAssignment = Effect.fnUntraced(function* (
+        clientId: ClientId
+      ) {
         const client = yield* clientLookupRepository.getById(clientId);
 
         if (!canAssignClient(client)) {
@@ -66,16 +66,12 @@ export class ProjectOperations extends Context.Service<
         create: Effect.fn("ProjectOperations.create")(function* ({ input }) {
           const project = Project.make(input);
 
-          return yield* transaction.run(
-            Effect.gen(function* () {
-              if (project.clientId !== null) {
-                yield* checkClientAssignment(project.clientId);
-              }
+          if (project.clientId !== null) {
+            yield* checkClientAssignment(project.clientId);
+          }
 
-              return yield* projectRepository.insert(project);
-            })
-          );
-        }),
+          return yield* projectRepository.insert(project);
+        }, transaction.run),
         update: Effect.fn("ProjectOperations.update")(function* ({
           input: { id: projectId, patch },
         }) {
@@ -116,9 +112,7 @@ export class ProjectOperations extends Context.Service<
         }) {
           const project = yield* projectRepository.getById(projectId);
 
-          yield* projectRepository.delete(project);
-
-          return yield* Effect.void;
+          return yield* projectRepository.delete(project);
         }, transaction.run),
       });
     })

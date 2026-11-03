@@ -21,7 +21,7 @@ export function CalendarViewMenu() {
     <Menu>
       <MenuTrigger
         render={
-          <Button variant="ghost" aria-label="Calendar view">
+          <Button size="icon-sm" variant="ghost" aria-label="Calendar view">
             <Icons.DotsVertical />
           </Button>
         }

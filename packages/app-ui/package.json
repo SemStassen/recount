@@ -38,7 +38,8 @@
     "motion": "catalog:react",
     "posthog-js": "^1.444.4",
     "react": "catalog:react",
-    "react-dom": "catalog:react"
+    "react-dom": "catalog:react",
+    "react-easy-crop": "^6.2.4"
   },
   "devDependencies": {
     "@effect/vitest": "catalog:effect",
