@@ -4,7 +4,7 @@ import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { Atom } from "effect/reactivity";
 import type { Area } from "react-easy-crop";
 
-import { makeAvatarImage } from "#lib/avatar-image.ts";
+import { cropImage } from "#lib/crop-image.ts";
 import { AppRpcClient } from "#runtime/rpc-client.ts";
 
 import { workspaceHeaders } from "./workspace-rpc.ts";
@@ -22,7 +22,12 @@ export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
       const appRpcClient = yield* AppRpcClient;
       const httpClient = yield* HttpClient.HttpClient;
 
-      const avatar = yield* makeAvatarImage(image, area, rotation);
+      const avatar = yield* cropImage(image, {
+        area,
+        rotation,
+        width: 256,
+        height: 256,
+      });
 
       const { id, signedUploadUrl } = yield* appRpcClient(
         "v1/file/create",

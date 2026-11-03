@@ -1,24 +1,34 @@
 import { Effect, Schema } from "effect";
-import type { Area } from "react-easy-crop";
 
-const avatarSidePx = 256;
-
-/** The browser could not read or encode the picked image. */
-class AvatarImageError extends Schema.TaggedError<AvatarImageError>()(
-  "avatar/AvatarImageError",
+/** The browser could not read or encode the image. */
+class CropImageError extends Schema.TaggedError<CropImageError>()(
+  "image/CropImageError",
   {}
 ) {}
 
-/** Rotates the image, cuts the area out of it, and scales it to the stored size. */
-export const makeAvatarImage = Effect.fn("makeAvatarImage")(function* (
+interface CropImageOptions {
+  /** The region to keep, in pixels of the rotated image. */
+  readonly area: {
+    readonly x: number;
+    readonly y: number;
+    readonly width: number;
+    readonly height: number;
+  };
+  /** Clockwise, in degrees. */
+  readonly rotation: number;
+  /** The output size, in pixels. */
+  readonly width: number;
+  readonly height: number;
+}
+
+/** Rotates the image, cuts the area out of it, and scales it to the output size. */
+export const cropImage = Effect.fn("cropImage")(function* (
   file: Blob,
-  area: Area,
-  /** Clockwise, in degrees. The area is relative to the rotated image. */
-  rotation: number
+  { area, rotation, width, height }: CropImageOptions
 ) {
   const bitmap = yield* Effect.tryPromise({
     try: async () => await createImageBitmap(file),
-    catch: () => new AvatarImageError(),
+    catch: () => new CropImageError(),
   });
 
   const radians = (rotation * Math.PI) / 180;
@@ -32,11 +42,11 @@ export const makeAvatarImage = Effect.fn("makeAvatarImage")(function* (
 
   const rotatedContext = rotated.getContext("2d");
 
-  const canvas = new OffscreenCanvas(avatarSidePx, avatarSidePx);
+  const canvas = new OffscreenCanvas(width, height);
   const context = canvas.getContext("2d");
 
   if (rotatedContext === null || context === null) {
-    return yield* new AvatarImageError();
+    return yield* new CropImageError();
   }
 
   rotatedContext.translate(rotated.width / 2, rotated.height / 2);
@@ -52,15 +62,15 @@ export const makeAvatarImage = Effect.fn("makeAvatarImage")(function* (
     area.height,
     0,
     0,
-    avatarSidePx,
-    avatarSidePx
+    width,
+    height
   );
 
   // Browsers without a WebP encoder return a PNG.
   const blob = yield* Effect.tryPromise({
     try: async () =>
       await canvas.convertToBlob({ type: "image/webp", quality: 0.9 }),
-    catch: () => new AvatarImageError(),
+    catch: () => new CropImageError(),
   });
 
   return {

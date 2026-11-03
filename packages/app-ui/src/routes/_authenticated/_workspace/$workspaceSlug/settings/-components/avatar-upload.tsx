@@ -59,7 +59,7 @@ export function AvatarUpload({
     exitToast(exit, {
       failure: "Couldn't upload this image",
       errorMessages: {
-        "avatar/AvatarImageError":
+        "image/CropImageError":
           "Choose a PNG, JPEG or WebP file and try again.",
       },
     });
