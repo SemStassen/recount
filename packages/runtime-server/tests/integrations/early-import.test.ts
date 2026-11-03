@@ -21,7 +21,8 @@ const credentials = {
 
 const earlyHttpClientLayer = (
   activitiesStatus: number,
-  requests: Array<string> = []
+  requests: Array<string> = [],
+  logoutStatus = 200
 ) =>
   Layer.succeed(
     HttpClient.HttpClient,
@@ -30,7 +31,10 @@ const earlyHttpClientLayer = (
 
       if (url.pathname === "/api/v4/developer/logout") {
         return Effect.succeed(
-          HttpClientResponse.fromWeb(request, new Response(null))
+          HttpClientResponse.fromWeb(
+            request,
+            new Response(null, { status: logoutStatus })
+          )
         );
       }
 
@@ -186,5 +190,25 @@ describe("Early project import", () => {
         true
       );
     }).pipe(Effect.provide([pgliteRuntimeTestLayer, testEncryptionLayer]))
+  );
+
+  it.effect("keeps a preview when signing out fails", () =>
+    Effect.gen(function* () {
+      const ownerMember = yield* setup;
+
+      const integrationQueries = yield* IntegrationQueries.pipe(
+        asMember(ownerMember)
+      );
+
+      const preview = yield* integrationQueries.previewImport(credentials);
+
+      expect(preview.projects).toHaveLength(2);
+    }).pipe(
+      Effect.provide([
+        pgliteRuntimeTestLayer,
+        earlyHttpClientLayer(200, [], 404),
+        testEncryptionLayer,
+      ])
+    )
   );
 });
