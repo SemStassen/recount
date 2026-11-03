@@ -1,6 +1,10 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import type { Activity } from "@recount/domain/activity";
 import type { Project } from "@recount/domain/project";
+import {
+  canAssignActivity,
+  canAssignProject,
+} from "@recount/domain/time-tracking";
 import { getRouteApi } from "@tanstack/react-router";
 import { use } from "react";
 
@@ -103,11 +107,13 @@ export function catalogOf(
   activities: ReadonlyArray<Activity>
 ): WorkSuggestionCatalog {
   return {
-    projects: projects.flatMap(({ id, name, archivedAt }) =>
-      archivedAt === null ? [{ id, name }] : []
+    projects: projects.flatMap((project) =>
+      canAssignProject(project) ? [{ id: project.id, name: project.name }] : []
     ),
-    activities: activities.flatMap(({ id, name, archivedAt }) =>
-      archivedAt === null ? [{ id, name }] : []
+    activities: activities.flatMap((activity) =>
+      canAssignActivity(activity)
+        ? [{ id: activity.id, name: activity.name }]
+        : []
     ),
   };
 }

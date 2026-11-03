@@ -6,12 +6,11 @@
     ".": "./config.ts"
   },
   "scripts": {
-    "test": "vp test run recount/tests"
+    "test": "vp test run --no-isolate recount/tests"
   },
   "devDependencies": {
     "@effect/tsgo": "catalog:effect",
     "@effect/vitest": "catalog:effect",
-    "@oxlint/plugins": "1.90.0",
     "@recount/config": "workspace:*",
     "@types/node": "catalog:",
     "effect": "catalog:effect",

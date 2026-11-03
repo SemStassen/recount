@@ -115,6 +115,7 @@ export const lintConfig = {
     "recount/prefer-nullish-jsx-guard": "error",
     "recount/repository-verbs": "error",
     "recount/service-binding-name": "error",
+    "recount/rpc-tag-case": "error",
     "recount/service-key": "error",
     "recount/service-layer-of": "error",
     "recount/service-shape-interface": "error",
