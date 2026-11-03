@@ -217,9 +217,8 @@ export class IntegrationOperations extends Context.Service<
 
       return IntegrationOperations.of({
         createIntegration: Effect.fn("IntegrationOperations.createIntegration")(
-          function* ({ id, provider, credentials }) {
-            yield* integrationProviders.open({ provider, credentials })
-              .getExternalScopeId;
+          function* ({ id, credentials }) {
+            yield* integrationProviders.open(credentials).getExternalScopeId;
 
             return yield* transaction.run(
               Effect.gen(function* () {
@@ -227,7 +226,7 @@ export class IntegrationOperations extends Context.Service<
                   yield* integrationRepository.insertIntegration(
                     Integration.make({
                       id,
-                      provider,
+                      provider: credentials.provider,
                     })
                   );
 
@@ -251,15 +250,10 @@ export class IntegrationOperations extends Context.Service<
         ),
         importProjects: Effect.fn("IntegrationOperations.importProjects")(
           function* ({ id }) {
-            const integration = yield* integrationRepository.getById(id);
-
             const credentials = yield* integrationRepository.getCredentials(id);
 
             const externalRecords = yield* importReader
-              .readExternalRecords({
-                provider: integration.provider,
-                credentials,
-              })
+              .readExternalRecords(credentials)
               .pipe(Effect.orDie);
 
             const imported = yield* importExternalRecords(externalRecords, {
@@ -278,7 +272,7 @@ export class IntegrationOperations extends Context.Service<
         applyImport: Effect.fn("IntegrationOperations.applyImport")(
           function* (command) {
             const externalRecords = yield* importReader
-              .readExternalRecords(command.source)
+              .readExternalRecords(command.credentials)
               .pipe(Effect.orDie);
 
             const imported = yield* importExternalRecords(
