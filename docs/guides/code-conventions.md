@@ -15,6 +15,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Write acronyms as words: `HttpUrl`, `generateUuid`, `DesktopIpcError`.
 - Name values for their contents: `timer`, not `maybeTimer` or `optionTimer`. Name boolean properties as predicates unless an external shape sets the name.
 - Put the unit in plain numeric names, such as `edgePixels` or `topPercent`. Use `Duration` for time spans where possible.
+- Write RPC tags as `v<n>/<capability>/<operation>` in kebab-case, such as `v1/time-tracking/list-time-entries`. (lint: `recount/rpc-tag-case`)
 - Name files in kebab-case. These binding and schema rules use `recount/identifier-case` where supported.
 - `TimeTracking` and `time-tracking` name the capability. `TimeEntry` and `time-entry` name the entity. `timeEntries` names collections and persistence bindings.
 - Type from schemas, library runtime exports, or a `Record` over a literal union. Narrow with schemas or guards, not casts.

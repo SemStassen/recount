@@ -28,7 +28,12 @@ import {
   makeCompletedTimeEntry,
   updateCompletedTimeEntry,
 } from "./time-entry/completed-time-entry.ts";
-import { isCompletedTimeEntry, isTimer } from "./time-entry/time-entry.ts";
+import {
+  canAssignActivity,
+  canAssignProject,
+  isCompletedTimeEntry,
+  isTimer,
+} from "./time-entry/time-entry.ts";
 import { stopTimer, Timer } from "./time-entry/timer.ts";
 import {
   ActivityNotAssignableError,
@@ -84,7 +89,7 @@ export class TimeTrackingOperations extends Context.Service<
       ) {
         const project = yield* projectLookupRepository.getById(projectId);
 
-        if (project.archivedAt !== null) {
+        if (!canAssignProject(project)) {
           return yield* new ProjectNotAssignableError({
             projectId: project.id,
           });
@@ -98,7 +103,7 @@ export class TimeTrackingOperations extends Context.Service<
       ) {
         const activity = yield* activityLookupRepository.getById(activityId);
 
-        if (activity.archivedAt !== null) {
+        if (!canAssignActivity(activity)) {
           return yield* new ActivityNotAssignableError({
             activityId: activity.id,
           });

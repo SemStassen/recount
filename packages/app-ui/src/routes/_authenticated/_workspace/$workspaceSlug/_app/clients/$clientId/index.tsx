@@ -231,27 +231,26 @@ function RouteComponent() {
               />
             )}
           />
-          <form.AppField
-            name="hourlyRate"
-            children={(field) => (
-              <field.InputGroup
-                label={{ children: "Rate" }}
-                description={{
-                  children: "Leave empty to use the default rate.",
-                }}
-                prefix={currencySymbol(billing.settings.currency)}
-                suffix="per hour"
-                input={{
-                  placeholder: Schema.encodeSync(HourlyRateInput)(
-                    effectiveHourlyRate(billing.hourlyRates, {
-                      projectId: null,
-                      clientId: null,
-                    })
-                  ),
-                }}
-              />
-            )}
-          />
+          <div {...stylex.props(styles.properties)}>
+            <form.AppField
+              name="hourlyRate"
+              children={(field) => (
+                <field.InputGroup
+                  label={{ children: "Rate" }}
+                  prefix={currencySymbol(billing.settings.currency)}
+                  suffix="per hour"
+                  input={{
+                    placeholder: Schema.encodeSync(HourlyRateInput)(
+                      effectiveHourlyRate(billing.hourlyRates, {
+                        projectId: null,
+                        clientId: null,
+                      })
+                    ),
+                  }}
+                />
+              )}
+            />
+          </div>
           <form.AppForm>
             <form.SubmitButton variant="primary">
               Update client
@@ -268,5 +267,10 @@ const styles = stylex.create({
     gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
+  },
+  properties: {
+    gap: $spacing[6],
+    display: "flex",
+    flexWrap: "wrap",
   },
 });

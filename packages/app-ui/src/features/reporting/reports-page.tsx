@@ -258,7 +258,6 @@ export function ReportsPage() {
             onClick={handleExport}
           >
             <Icons.Download />
-            Export CSV
           </Button>
         </AppPageHeaderEnd>
       </AppPageHeader>
