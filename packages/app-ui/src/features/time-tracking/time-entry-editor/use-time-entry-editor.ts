@@ -219,7 +219,6 @@ export function useTimeEntryEditor() {
     form,
     draftState,
     selection,
-    writes,
     isWriting: writes.isWriting,
     handleCreate,
     handleCreateFrom,

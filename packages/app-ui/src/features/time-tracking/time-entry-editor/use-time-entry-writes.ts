@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react";
 import {
   CreateCompletedTimeEntryCommand,
   DeleteTimeEntryCommand,
@@ -6,7 +7,6 @@ import {
 import type { TimeEntryId } from "@recount/kernel";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
-import { useState } from "react";
 
 import { failureMessage } from "#lib/failure-message.ts";
 import type {
@@ -14,6 +14,7 @@ import type {
   PartialFailureMessages,
 } from "#lib/failure-message.ts";
 import { track } from "#runtime/runtime.ts";
+import { pendingPushCountAtom } from "#sync/pending-push-count.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import type { TimeEntryFields } from "./time-entry-form-schema.ts";
@@ -37,9 +38,8 @@ const notFoundMessage = "This time entry no longer exists.";
  * toast reports a failure. Thus callers decide only what success means for the draft.
  */
 export function useTimeEntryWrites() {
-  // Writes of the editor and the Work Suggestion review can overlap, so a count says whether one is
-  // in flight.
-  const [writeCount, setWriteCount] = useState(0);
+  // Every push counts, so the editor and the review see each other's writes.
+  const isWriting = useAtomValue(pendingPushCountAtom) > 0;
 
   const toast = useToastManager();
 
@@ -50,11 +50,7 @@ export function useTimeEntryWrites() {
     failureTitle: string,
     failureMessages: FailureMessages<E, M>
   ) {
-    setWriteCount((count) => count + 1);
-
-    const exit = await run().finally(() => {
-      setWriteCount((count) => count - 1);
-    });
+    const exit = await run();
 
     if (Exit.isFailure(exit)) {
       toast.add({
@@ -107,5 +103,5 @@ export function useTimeEntryWrites() {
     );
   }
 
-  return { isWriting: writeCount > 0, create, update, remove };
+  return { isWriting, create, update, remove };
 }
