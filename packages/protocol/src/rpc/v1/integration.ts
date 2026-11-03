@@ -53,7 +53,9 @@ export const ImportSourceCredentials = Schema.Union([
   }),
   Schema.Struct({
     provider: Schema.Literal("harvest"),
-    accessToken: Schema.RedactedFromValue(Schema.NonEmptyString),
+    secrets: Schema.Struct({
+      accessToken: Schema.RedactedFromValue(Schema.NonEmptyString),
+    }),
   }),
 ]).pipe(
   Schema.annotate({ identifier: "RpcV1ImportSourceCredentials" }),
