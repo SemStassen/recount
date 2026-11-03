@@ -6,7 +6,7 @@ import { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { ProjectId, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import { DateTime, Deferred, Effect, Exit } from "effect";
 import { AtomRegistry } from "effect/reactivity";
-import { act, use, useLayoutEffect } from "react";
+import { act, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   afterEach,
@@ -27,7 +27,6 @@ import { useCalendarInteraction } from "../../../src/features/time-tracking/cale
 import { useTimeEntryEditor } from "../../../src/features/time-tracking/time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryEditor } from "../../../src/features/time-tracking/time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryPreview } from "../../../src/features/time-tracking/time-entry-interval.ts";
-import { pendingPushCountAtom } from "../../../src/sync/pending-push-count.ts";
 
 // Use TanStack's real form store without the styled field-control extensions.
 vi.mock("#components/app-form.tsx", async () => {
@@ -63,45 +62,35 @@ const mutations = vi.hoisted(() => ({
     >(),
 }));
 
-// Sends a Command to the fake mutation that matches it.
-async function send([command]: readonly [SyncCommand]) {
-  if (SyncCommand.guards["time-tracking/CreateCompletedTimeEntry"](command)) {
-    const { startedAt, stoppedAt, projectId, activityId } = command.input;
-
-    return await mutations.create({
-      startedAt,
-      stoppedAt,
-      projectId,
-      activityId,
-    });
-  }
-
-  if (SyncCommand.guards["time-tracking/UpdateCompletedTimeEntry"](command)) {
-    return await mutations.update(command.input);
-  }
-
-  if (SyncCommand.guards["time-tracking/DeleteTimeEntry"](command)) {
-    return await mutations.delete(command.input);
-  }
-
-  throw new Error(`The editor does not push ${command._tag}`);
-}
-
-// Counts pending pushes the way the Command outbox does.
 vi.mock("#sync/use-push-commands.ts", () => ({
-  usePushCommands: () => {
-    const registry = use(RegistryContext);
+  usePushCommands:
+    () =>
+    async ([command]: readonly [SyncCommand]) => {
+      if (
+        SyncCommand.guards["time-tracking/CreateCompletedTimeEntry"](command)
+      ) {
+        const { startedAt, stoppedAt, projectId, activityId } = command.input;
 
-    return async (commands: readonly [SyncCommand]) => {
-      registry.update(pendingPushCountAtom, (count) => count + 1);
-
-      try {
-        return await send(commands);
-      } finally {
-        registry.update(pendingPushCountAtom, (count) => count - 1);
+        return await mutations.create({
+          startedAt,
+          stoppedAt,
+          projectId,
+          activityId,
+        });
       }
-    };
-  },
+
+      if (
+        SyncCommand.guards["time-tracking/UpdateCompletedTimeEntry"](command)
+      ) {
+        return await mutations.update(command.input);
+      }
+
+      if (SyncCommand.guards["time-tracking/DeleteTimeEntry"](command)) {
+        return await mutations.delete(command.input);
+      }
+
+      throw new Error(`The editor does not push ${command._tag}`);
+    },
 }));
 
 vi.mock("@recount/ui/toast", () => ({

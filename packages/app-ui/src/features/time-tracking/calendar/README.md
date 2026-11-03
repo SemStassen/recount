@@ -23,7 +23,7 @@ The timeline owns the grid tracks. Header and content rows inherit them through 
 
 ## Pointer interactions
 
-[The page-local editor](../time-entry-editor/use-time-entry-editor.ts) owns one TanStack form for all editable values and an immutable opening baseline. Callers open, move and close drafts with intervals and new-draft values. Only the fields of the panel edit the form. [useTimeEntryWrites](../time-entry-editor/use-time-entry-writes.ts) owns the create, update and delete calls. The calendar subscribes to the draft through [useTimeEntryPreview](../time-entry-editor/use-time-entry-preview.ts), so a drag re-renders the calendar and not the page.
+[The page-local editor](../time-entry-editor/use-time-entry-editor.ts) owns one TanStack form for all editable values and an immutable opening baseline. Callers open, move and close drafts with intervals and new-draft values. Only the fields of the panel edit the form. [useTimeEntryWrites](../time-entry-editor/use-time-entry-writes.ts) owns the create, update and delete calls. The editor makes the one writer of the page, and the Work Suggestion review writes through it. The calendar subscribes to the draft through [useTimeEntryPreview](../time-entry-editor/use-time-entry-preview.ts), so a drag re-renders the calendar and not the page.
 
 - New time entry, empty-space selection and Work Suggestion review start the same creation draft and preview.
 - A click on a Time Entry, or a drag released on a different entry or empty space, replaces an unsaved draft without confirmation.
@@ -45,7 +45,7 @@ Drag empty space to select an interval. Drag the middle of a card to move it. Dr
 - Escape, pointer cancel, focus loss, an invalid horizontal drop and calendar navigation cancel the gesture. Past the top or bottom edge of the scroller, hits clamp to the visible edge, so autoscroll continues.
 - A move or resize of the open draft captures its times from before the drag. A cancel restores them, so earlier unsaved edits stay.
 - Calendar day navigation and a change of the day count keep the draft open with its captured zone. When the user leaves Time Tracking or changes the Workspace, the editor unmounts and discards the draft.
-- Previews never write query atoms. There is no gesture mutation path and no acknowledgment overlay. The `isWriting` flag of the editor is the only write gate. It is on while any Command push is in flight, so it also covers the writes of the Work Suggestion review.
+- Previews never write query atoms. There is no gesture mutation path and no acknowledgment overlay. The `isWriting` flag of the editor is the only write gate. It is on while a write of the editor or of the review is in flight.
 
 [Interval proposals](./interaction/calendar-interval-proposal.ts) keep the elapsed duration and the timestamp precision during a move, also when the user grabs a continuation. A resize keeps the opposite original endpoint fixed. When the dragged endpoint crosses it, the endpoints are sorted, so the interval can flip in either direction across dates. Only pieces with real endpoints get resize handles. Day clipping and visual minimums do not make timestamps. Create and resize can span visible recorded days. The inverse projection of the scale resolves repeated-hour occurrences and rejects skipped wall times.
 
