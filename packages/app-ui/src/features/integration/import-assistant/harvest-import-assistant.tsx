@@ -31,10 +31,6 @@ import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
 
-const ConnectHarvestSchema = Schema.Struct({
-  accessToken: Schema.NonEmptyString,
-});
-
 interface HarvestConnection {
   readonly credentials: Extract<
     ImportSourceCredentials,
@@ -71,18 +67,30 @@ export function HarvestImportAssistant() {
   const importPlan = (preview: ImportPreview) => {
     const plan = planImport(preview, selectedProjectIds);
 
+    const externalClients = plan.clients.map((client) => ({
+      externalId: client.externalId,
+      name: client.name,
+      choice:
+        clientChoices.get(client.externalId) ??
+        assignableClients.find((existing) =>
+          equalsIgnoreCase(existing.name, client.name)
+        )?.id ??
+        "new",
+    }));
+
     return {
-      projects: plan.projects,
-      clients: plan.clients.map((client) => ({
-        externalId: client.externalId,
-        name: client.name,
-        choice:
-          clientChoices.get(client.externalId) ??
-          assignableClients.find((existing) =>
-            equalsIgnoreCase(existing.name, client.name)
-          )?.id ??
-          "new",
-      })),
+      externalClients,
+      selection: {
+        externalProjectIds: plan.projects.map((project) => project.externalId),
+        clients: Object.fromEntries(
+          externalClients.map((client) => [
+            client.externalId,
+            client.choice === "new"
+              ? ClientImport.cases.Create.make({})
+              : ClientImport.cases.Link.make({ clientId: client.choice }),
+          ])
+        ),
+      },
     };
   };
 
@@ -144,7 +152,7 @@ export function HarvestImportAssistant() {
       {step.id === "clients" && (
         <ClientsStep
           sourceLabel="Harvest"
-          externalClients={importPlan(step.connection.preview).clients}
+          externalClients={importPlan(step.connection.preview).externalClients}
           clients={assignableClients}
           onChoiceChange={(externalId, choice) => {
             setClientChoices(new Map(clientChoices).set(externalId, choice));
@@ -161,17 +169,7 @@ export function HarvestImportAssistant() {
       {step.id === "confirm" && (
         <ConfirmStep
           credentials={step.connection.credentials}
-          externalProjectIds={importPlan(step.connection.preview).projects.map(
-            (project) => project.externalId
-          )}
-          clients={Object.fromEntries(
-            importPlan(step.connection.preview).clients.map((client) => [
-              client.externalId,
-              client.choice === "new"
-                ? ClientImport.cases.Create.make({})
-                : ClientImport.cases.Link.make({ clientId: client.choice }),
-            ])
-          )}
+          selection={importPlan(step.connection.preview).selection}
           onBack={() => {
             setStep({ id: "clients", connection: step.connection });
           }}
@@ -180,6 +178,10 @@ export function HarvestImportAssistant() {
     </AssistantCard>
   );
 }
+
+const ConnectHarvestSchema = Schema.Struct({
+  accessToken: Schema.NonEmptyString,
+});
 
 interface HarvestConnectStepProps {
   connection: HarvestConnection | null;
