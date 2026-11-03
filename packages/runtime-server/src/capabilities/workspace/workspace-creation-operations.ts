@@ -2,10 +2,6 @@ import { Workspace, WorkspaceSlugTakenError } from "@recount/domain/workspace";
 import { UserActor, Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import {
-  BillingSettingsCreationOperations,
-  CreateBillingSettingsCommand,
-} from "#capabilities/billing";
 import { SessionOperations } from "#capabilities/identity";
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
 
@@ -29,12 +25,12 @@ interface WorkspaceCreationOperationsShape {
 export class WorkspaceCreationOperations extends Context.Service<
   WorkspaceCreationOperations,
   WorkspaceCreationOperationsShape
->()("@recount/runtime-server/WorkspaceCreationOperations") {
+>()("@recount/runtime-server/workspace/WorkspaceCreationOperations") {
   static readonly layer = Layer.effect(
     WorkspaceCreationOperations,
     Effect.gen(function* () {
       const transaction = yield* Transaction;
-      const user = yield* UserActor;
+      const userActor = yield* UserActor;
 
       const workspaceCreationRepository = yield* WorkspaceCreationRepository;
 
@@ -42,9 +38,6 @@ export class WorkspaceCreationOperations extends Context.Service<
         yield* WorkspaceMemberCreationOperations;
 
       const sessionOperations = yield* SessionOperations;
-
-      const billingSettingsCreationOperations =
-        yield* BillingSettingsCreationOperations;
 
       return WorkspaceCreationOperations.of({
         create: Effect.fn("WorkspaceCreationOperations.create")(
@@ -64,16 +57,10 @@ export class WorkspaceCreationOperations extends Context.Service<
 
                 yield* workspaceMemberCreationOperations.create({
                   workspaceId: createdWorkspace.id,
-                  userId: user.userId,
-                  fullName: user.fullName,
+                  userId: userActor.userId,
+                  fullName: userActor.fullName,
                   role: "owner",
                 });
-
-                yield* billingSettingsCreationOperations.create(
-                  CreateBillingSettingsCommand.make({
-                    workspaceId: createdWorkspace.id,
-                  })
-                );
 
                 yield* sessionOperations.setLastActiveWorkspace({
                   workspaceId: createdWorkspace.id,

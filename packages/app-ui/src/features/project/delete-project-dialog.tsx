@@ -11,44 +11,46 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { useToastManager } from "@recount/ui/toast";
+import { getRouteApi } from "@tanstack/react-router";
 import { Exit } from "effect";
 
-import { failureMessage } from "#lib/failure-message.ts";
-import { usePushCommand } from "#sync/use-push-command.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { usePushCommands } from "#sync/use-push-commands.ts";
+
+const projectRoute = getRouteApi(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/"
+);
 
 export const deleteProjectDialogHandle = createDialogHandle<ProjectId>();
 
 export function DeleteProjectDialog() {
-  const toastManager = useToastManager();
+  const navigate = projectRoute.useNavigate();
+  const exitToast = useExitToast();
 
-  const pushCommand = usePushCommand();
+  const pushCommands = usePushCommands();
 
   const handleDeleteProject = async (id: ProjectId) => {
-    const exit = await pushCommand(
+    const exit = await pushCommands([
       DeleteProjectCommand.make({
         input: {
           id,
         },
-      })
-    );
+      }),
+    ]);
 
-    Exit.match(exit, {
-      onSuccess: () => {
-        deleteProjectDialogHandle.close();
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't delete project",
-          description: failureMessage(cause, {
-            "project/ProjectInUseError":
-              "This project has time entries. Archive it instead.",
-            "project/ProjectNotFoundError": "This project no longer exists.",
-          }),
-        });
+    exitToast(exit, {
+      failure: "Couldn't delete project",
+      errorMessages: {
+        "project/ProjectInUseError":
+          "This project has time entries. Archive it instead.",
+        "project/ProjectNotFoundError": "This project no longer exists.",
       },
     });
+
+    if (Exit.isSuccess(exit)) {
+      deleteProjectDialogHandle.close();
+      void navigate({ to: "/$workspaceSlug/projects" });
+    }
   };
 
   return (

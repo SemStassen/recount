@@ -23,7 +23,7 @@ export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
         Effect.orDie
       );
 
-      const delivery = yield* EmailDelivery;
+      const emailDelivery = yield* EmailDelivery;
 
       const sendEmail = Effect.fn("Mailer.sendEmail")(
         function* (
@@ -33,7 +33,11 @@ export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
         ) {
           const html = yield* Effect.promise(async () => await render(content));
 
-          yield* delivery.send({ ...envelope, html, text: toPlainText(html) });
+          yield* emailDelivery.send({
+            ...envelope,
+            html,
+            text: toPlainText(html),
+          });
         },
         (effect, notificationKind) =>
           Effect.annotateLogs(effect, { notificationKind })

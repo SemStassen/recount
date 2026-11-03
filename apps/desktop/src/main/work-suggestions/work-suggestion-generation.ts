@@ -119,107 +119,107 @@ function canMerge(
 }
 
 /** Local-only orchestration. No server mutation, authority, or persistence. */
-export const generateWorkSuggestions = Effect.fn(
-  "desktop/generateWorkSuggestions"
-)(function* (
-  request: WorkSuggestionRequest,
-  dependencies: WorkSuggestionGenerationDependencies
-): Effect.fn.Return<WorkSuggestionResult, WorkSuggestionError, Scope.Scope> {
-  dependencies.reportProgress({
-    runId: request.runId,
-    phase: "reading",
-    completed: 0,
-    total: 0,
-  });
-  const snapshot = yield* dependencies.readEvidence(request);
-
-  if (!validSnapshot(request, snapshot)) {
-    return yield* new WorkSuggestionError({ reason: "invalidResult" });
-  }
-
-  const { candidates } = prepareCandidates(snapshot);
-
-  const classifier = yield* Effect.cached(dependencies.acquireClassifier);
-  const proposals: Array<GeneratedSuggestion> = [];
-  let unclassifiedBlocks = 0;
-  let lastBlockFailure: WorkSuggestionError | null = null;
-
-  for (const [index, candidate] of candidates.entries()) {
+export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
+  function* (
+    request: WorkSuggestionRequest,
+    dependencies: WorkSuggestionGenerationDependencies
+  ): Effect.fn.Return<WorkSuggestionResult, WorkSuggestionError, Scope.Scope> {
     dependencies.reportProgress({
       runId: request.runId,
-      phase: "classifying",
-      completed: index,
-      total: candidates.length,
+      phase: "reading",
+      completed: 0,
+      total: 0,
     });
+    const snapshot = yield* dependencies.readEvidence(request);
 
-    const { classify } = yield* classifier;
+    if (!validSnapshot(request, snapshot)) {
+      return yield* new WorkSuggestionError({ reason: "invalidResult" });
+    }
 
-    const classified = yield* Effect.result(
-      classify(candidate, request).pipe(
-        Effect.flatMap((reply) =>
-          Schema.decodeUnknownEffect(offeredClassification(candidate, request))(
-            reply
-          ).pipe(
-            Effect.mapError(
-              () => new WorkSuggestionError({ reason: "invalidResult" })
+    const { candidates } = prepareCandidates(snapshot);
+
+    const classifier = yield* Effect.cached(dependencies.acquireClassifier);
+    const proposals: Array<GeneratedSuggestion> = [];
+    let unclassifiedBlocks = 0;
+    let lastBlockFailure: WorkSuggestionError | null = null;
+
+    for (const [index, candidate] of candidates.entries()) {
+      dependencies.reportProgress({
+        runId: request.runId,
+        phase: "classifying",
+        completed: index,
+        total: candidates.length,
+      });
+
+      const { classify } = yield* classifier;
+
+      const classified = yield* Effect.result(
+        classify(candidate, request).pipe(
+          Effect.flatMap((reply) =>
+            Schema.decodeUnknownEffect(
+              offeredClassification(candidate, request)
+            )(reply).pipe(
+              Effect.mapError(
+                () => new WorkSuggestionError({ reason: "invalidResult" })
+              )
             )
           )
         )
-      )
-    );
+      );
 
-    if (Result.isFailure(classified)) {
-      if (!blockFailures.has(classified.failure.reason)) {
-        return yield* classified.failure;
+      if (Result.isFailure(classified)) {
+        if (!blockFailures.has(classified.failure.reason)) {
+          return yield* classified.failure;
+        }
+
+        unclassifiedBlocks += 1;
+        lastBlockFailure = classified.failure;
       }
 
-      unclassifiedBlocks += 1;
-      lastBlockFailure = classified.failure;
-    }
+      const classification = Result.isSuccess(classified)
+        ? classified.success
+        : { projectId: null, activityId: null };
 
-    const classification = Result.isSuccess(classified)
-      ? classified.success
-      : { projectId: null, activityId: null };
-
-    const suggestion: GeneratedSuggestion = {
-      id: `${request.runId}:${candidate.id}`,
-      start: candidate.start,
-      end: candidate.end,
-      evidence: candidate.evidence,
-      projectId: classification.projectId,
-      activityId: classification.activityId,
-    };
-
-    const previous = proposals.at(-1);
-
-    if (previous && canMerge(previous, suggestion, snapshot)) {
-      proposals[proposals.length - 1] = {
-        ...previous,
-        end: suggestion.end,
-        evidence: [...previous.evidence, ...suggestion.evidence],
+      const suggestion: GeneratedSuggestion = {
+        id: `${request.runId}:${candidate.id}`,
+        start: candidate.start,
+        end: candidate.end,
+        evidence: candidate.evidence,
+        projectId: classification.projectId,
+        activityId: classification.activityId,
       };
-    } else {
-      proposals.push(suggestion);
+
+      const previous = proposals.at(-1);
+
+      if (previous && canMerge(previous, suggestion, snapshot)) {
+        proposals[proposals.length - 1] = {
+          ...previous,
+          end: suggestion.end,
+          evidence: [...previous.evidence, ...suggestion.evidence],
+        };
+      } else {
+        proposals.push(suggestion);
+      }
     }
+
+    // If a run classifies nothing, it fails. Thus it stores nothing, and the next run tries again. If
+    // all blocks fail without a reason that the interface can explain, it is a defect.
+    if (unclassifiedBlocks === candidates.length && lastBlockFailure !== null) {
+      return yield* lastBlockFailure.reason === "failed"
+        ? Effect.die(lastBlockFailure)
+        : lastBlockFailure;
+    }
+
+    dependencies.reportProgress({
+      runId: request.runId,
+      phase: "complete",
+      completed: candidates.length,
+      total: candidates.length,
+    });
+
+    return {
+      end: snapshot.end,
+      suggestions: proposals,
+    };
   }
-
-  // If a run classifies nothing, it fails. Thus it stores nothing, and the next run tries again. If
-  // all blocks fail without a reason that the interface can explain, it is a defect.
-  if (unclassifiedBlocks === candidates.length && lastBlockFailure !== null) {
-    return yield* lastBlockFailure.reason === "failed"
-      ? Effect.die(lastBlockFailure)
-      : lastBlockFailure;
-  }
-
-  dependencies.reportProgress({
-    runId: request.runId,
-    phase: "complete",
-    completed: candidates.length,
-    total: candidates.length,
-  });
-
-  return {
-    end: snapshot.end,
-    suggestions: proposals,
-  };
-});
+);

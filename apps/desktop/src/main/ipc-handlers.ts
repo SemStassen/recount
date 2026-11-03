@@ -48,49 +48,51 @@ export const recordedActivityIpcHandlers = Effect.gen(function* () {
 });
 
 export const workSuggestionIpcHandlers = Effect.gen(function* () {
-  const host = yield* WorkSuggestionHost;
-  const dailyReview = yield* DailyReviewStore;
+  const workSuggestionHost = yield* WorkSuggestionHost;
+  const dailyReviewStore = yield* DailyReviewStore;
 
   return {
     [workSuggestions.generate.channel]: {
       lifetime: "document",
       handle: workSuggestions.generate.handle((request) =>
-        host.generate(request)
+        workSuggestionHost.generate(request)
       ),
     },
     [workSuggestions.progress.channel]: {
       lifetime: "document",
       handle: workSuggestions.progress.handle(({ runId }) =>
-        host.progress(runId)
+        workSuggestionHost.progress(runId)
       ),
     },
     [workSuggestions.cancel.channel]: {
       lifetime: "document",
-      handle: workSuggestions.cancel.handle(({ runId }) => host.cancel(runId)),
+      handle: workSuggestions.cancel.handle(({ runId }) =>
+        workSuggestionHost.cancel(runId)
+      ),
     },
     [workSuggestions.listForDay.channel]: {
       lifetime: "document",
       handle: workSuggestions.listForDay.handle((dayRange) =>
-        host.listForDay(dayRange)
+        workSuggestionHost.listForDay(dayRange)
       ),
     },
     // The interface acted on this decision, so the host must store it, also if the window closes.
     [workSuggestions.recordDecision.channel]: {
       lifetime: "process",
       handle: workSuggestions.recordDecision.handle(({ dayRange, decision }) =>
-        host.recordDecision(dayRange, decision)
+        workSuggestionHost.recordDecision(dayRange, decision)
       ),
     },
     [workSuggestions.getSettings.channel]: {
       lifetime: "document",
       handle: workSuggestions.getSettings.handle(() =>
-        dailyReview.get.pipe(Effect.map(({ settings }) => settings))
+        dailyReviewStore.get.pipe(Effect.map(({ settings }) => settings))
       ),
     },
     [workSuggestions.setSettings.channel]: {
       lifetime: "process",
       handle: workSuggestions.setSettings.handle((settings) =>
-        dailyReview
+        dailyReviewStore
           .update((current) => ({ ...current, settings }))
           .pipe(Effect.asVoid)
       ),
@@ -98,7 +100,7 @@ export const workSuggestionIpcHandlers = Effect.gen(function* () {
     [workSuggestions.setActiveWorkspace.channel]: {
       lifetime: "process",
       handle: workSuggestions.setActiveWorkspace.handle((activeWorkspace) =>
-        dailyReview
+        dailyReviewStore
           .update((current) => ({ ...current, activeWorkspace }))
           .pipe(Effect.asVoid)
       ),
@@ -106,7 +108,7 @@ export const workSuggestionIpcHandlers = Effect.gen(function* () {
     [workSuggestions.takeDayToOpen.channel]: {
       lifetime: "document",
       handle: workSuggestions.takeDayToOpen.handle(
-        () => dailyReview.takeDayToOpen
+        () => dailyReviewStore.takeDayToOpen
       ),
     },
   } satisfies Record<string, DesktopIpcHandler>;

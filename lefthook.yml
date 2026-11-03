@@ -1,6 +1,8 @@
+glob_matcher: doublestar
+
 pre-commit:
   jobs:
-    - run: bun x vp check
+    - run: bun x vp check --fix {staged_files}
       glob:
         - "**/*.js"
         - "**/*.jsx"
@@ -10,7 +12,11 @@ pre-commit:
         - "**/*.jsonc"
         - "**/*.css"
       stage_fixed: true
+    # Checking staged files alone misses type errors in the files that use them.
+    - run: bun x vp check --no-fmt --no-lint
+      glob:
+        - "**/*.ts"
+        - "**/*.tsx"
     - run: bun x vp run docs:check
       glob:
-        - "*.md"
         - "**/*.md"

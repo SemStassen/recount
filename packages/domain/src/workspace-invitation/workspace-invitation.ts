@@ -3,14 +3,15 @@ import {
   WorkspaceId,
   WorkspaceInvitationId,
 } from "@recount/kernel";
-import type { DateTime } from "effect";
-import { Schema } from "effect";
+import { DateTime, Schema } from "effect";
 
 export const WorkspaceInvitationStatus = Schema.Literals([
   "pending",
   "accepted",
   "revoked",
 ]);
+
+export type WorkspaceInvitationStatus = typeof WorkspaceInvitationStatus.Type;
 
 export const WorkspaceInvitation = Schema.Struct({
   id: WorkspaceInvitationId,
@@ -22,7 +23,13 @@ export const WorkspaceInvitation = Schema.Struct({
 
 export type WorkspaceInvitation = typeof WorkspaceInvitation.Type;
 
-export const isWorkspaceInvitationExpired = (
-  invitation: WorkspaceInvitation,
+/** The stored status does not change at expiry, so a pending invitation reads as expired from `expiresAt` on. */
+export function workspaceInvitationStatusAt(
+  invitation: Pick<WorkspaceInvitation, "status" | "expiresAt">,
   now: DateTime.Utc
-) => invitation.expiresAt.epochMilliseconds <= now.epochMilliseconds;
+): WorkspaceInvitationStatus | "expired" {
+  return invitation.status === "pending" &&
+    DateTime.isLessThanOrEqualTo(invitation.expiresAt, now)
+    ? "expired"
+    : invitation.status;
+}

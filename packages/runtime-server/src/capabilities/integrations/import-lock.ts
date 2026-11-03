@@ -18,7 +18,7 @@ interface ImportLockShape {
  * reads its links, so both do not create the same Client.
  */
 export class ImportLock extends Context.Service<ImportLock, ImportLockShape>()(
-  "@recount/integrations/ImportLock"
+  "@recount/runtime-server/integrations/ImportLock"
 ) {
   static readonly layer = Layer.effect(
     ImportLock,

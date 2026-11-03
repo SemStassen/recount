@@ -1,4 +1,4 @@
-/* oxlint-disable jsx-a11y/prefer-tag-over-role */
+/* oxlint-disable jsx-a11y/prefer-tag-over-role -- A group of an input and its addons has no native element; fieldset is for form sections. */
 import * as stylex from "@stylexjs/stylex";
 
 import type { BaseProps } from "#base-props.ts";
@@ -80,7 +80,7 @@ export function InputGroupAddon({
   ...props
 }: InputGroupAddonProps) {
   return (
-    /* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions jsx-a11y/click-events-have-key-events */
+    /* oxlint-disable-next-line jsx-a11y/no-noninteractive-element-interactions jsx-a11y/click-events-have-key-events -- A click on the addon only focuses the input, which keyboard users reach directly. */
     <div
       role="group"
       onClick={(e) => {

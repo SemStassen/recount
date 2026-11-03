@@ -11,8 +11,8 @@
     "build": "tsc",
     "start": "node dist/cli.js",
     "start:http": "node dist/cli.js --http",
-    "dev": "ts-node src/cli.ts",
-    "dev:http": "ts-node src/cli.ts --http",
+    "dev": "bun src/cli.ts",
+    "dev:http": "bun src/cli.ts --http",
     "test": "vitest run",
     "test:watch": "vitest",
     "prepublishOnly": "npm run build"
@@ -30,15 +30,14 @@
   "author": "Screenpipe",
   "license": "MIT",
   "dependencies": {
-    "@modelcontextprotocol/sdk": "^1.27.1"
+    "@modelcontextprotocol/sdk": "^1.32.2"
   },
   "devDependencies": {
-    "@types/node": "^25.3.5",
-    "typescript": "^5.9.3",
-    "ts-node": "^10.9.2",
-    "vitest": "^4.0.18"
+    "@types/node": "^26.6.6",
+    "typescript": "7.0.2",
+    "vitest": "^5.1.0"
   },
   "engines": {
-    "node": ">=18.0.0"
+    "node": ">=22.12.0"
   }
 }

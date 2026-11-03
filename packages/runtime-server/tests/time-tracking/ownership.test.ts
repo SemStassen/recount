@@ -28,7 +28,7 @@ import {
 } from "../harness/runtime.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
-  "tests/time-tracking/RequestLabel"
+  "@recount/runtime-server/RequestLabel"
 ) {}
 
 const startedAt = DateTime.makeUnsafe("2026-10-09T09:00:00Z");
@@ -159,7 +159,7 @@ describe("time-tracking ownership in one Workspace", () => {
           yield* Effect.gen(function* () {
             const commandDispatcher = yield* CommandDispatcher;
             const timeTrackingQueries = yield* TimeTrackingQueries;
-            expect(yield* timeTrackingQueries.getActiveTimer).toStrictEqual(
+            expect(yield* timeTrackingQueries.findActiveTimer).toStrictEqual(
               Option.none()
             );
             expect(
@@ -226,7 +226,7 @@ describe("time-tracking ownership in one Workspace", () => {
           expect(yield* timeTrackingQueries.listTimeEntries).toStrictEqual([
             completed,
           ]);
-          expect(yield* timeTrackingQueries.getActiveTimer).toStrictEqual(
+          expect(yield* timeTrackingQueries.findActiveTimer).toStrictEqual(
             Option.none()
           );
 

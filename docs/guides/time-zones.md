@@ -50,7 +50,7 @@ When you need the next date's start, use [addCalendarDays(dayStartZoned, 1)](../
 
 ## Formatting
 
-Call [formatTimeWithMinutes](../../packages/app-ui/src/lib/utils/date-time-format.ts) with a `DateTime.Zoned`. It formats in the value's attached zone. Zone the UTC instant at the view boundary, using the calendar's chosen zone. Day headings already receive a zoned date and use that same zone. Whole-hour labels on the time axis use `formatHour(hour)` instead: it formats a clock hour as `1 pm` without a date or zone.
+Call [formatTimeWithMinutes](../../packages/app-ui/src/lib/utils/date-time-format.ts) with a `DateTime.Zoned`. It formats in the value's attached zone. Zone the UTC instant at the view boundary, using the calendar's chosen zone. Day headings already receive a zoned date and use that same zone. Whole-hour labels on the [time axis](../../packages/app-ui/src/features/time-tracking/calendar/calendar-time-grid.tsx) use `formatHour(hour)` instead: it formats a clock hour as `1 pm` without a date or zone.
 
 Do not use an implicit browser-local formatter for calendar content. It may look correct while the calendar preference is “Browser,” then disagree with the selected day when a named zone is chosen. `DateTime.formatLocal` is appropriate only for UI that explicitly promises the device's current zone, independent of the calendar preference.
 
@@ -70,6 +70,8 @@ The [time picker](../../packages/app-ui/src/components/time-combobox.tsx) offers
 A clock time without a date, such as the review reminder time, is not an instant. Its picker uses a day in a fixed UTC offset, so each clock time occurs exactly once.
 
 ## A zone preference (not built yet)
+
+This section is a deferred design, not current setup guidance. Retain it here until a durable tracker owns the proposal.
 
 Persist `browser` or an IANA zone ID, not a numeric offset. Resolve `browser` with `DateTime.zoneMakeLocal()` at the UI edge. The selected day already has the zone. Keep it the only source. Do not add a display-zone value that can become different. On a zone change, keep the selected year-month-day and read it again in the new zone, because `DateTime.setZone` alone keeps the instant and can change the date. Test normal, spring-forward and fall-back days in a named zone, independent of the machine's zone.
 

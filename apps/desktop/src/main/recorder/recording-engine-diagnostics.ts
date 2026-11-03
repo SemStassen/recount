@@ -49,7 +49,7 @@ export class RecordingEngineDiagnostics extends Context.Service<
     Layer.effect(
       RecordingEngineDiagnostics,
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
+        const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
         const lock = yield* Semaphore.make(1);
 
@@ -79,25 +79,25 @@ export class RecordingEngineDiagnostics extends Context.Service<
                   consecutiveFailures: event.consecutiveFailures,
                 })}\n`;
 
-                yield* fs.makeDirectory(directory, {
+                yield* fileSystem.makeDirectory(directory, {
                   recursive: true,
                   mode: 0o700,
                 });
 
-                if (yield* fs.exists(filename)) {
-                  yield* fs.chmod(filename, 0o600);
+                if (yield* fileSystem.exists(filename)) {
+                  yield* fileSystem.chmod(filename, 0o600);
 
                   if (
-                    (yield* fs.stat(filename)).size +
+                    (yield* fileSystem.stat(filename)).size +
                       BigInt(Buffer.byteLength(line)) >
                     128n * 1024n
                   ) {
-                    yield* fs.remove(previous, { force: true });
-                    yield* fs.rename(filename, previous);
+                    yield* fileSystem.remove(previous, { force: true });
+                    yield* fileSystem.rename(filename, previous);
                   }
                 }
 
-                yield* fs.writeFileString(filename, line, {
+                yield* fileSystem.writeFileString(filename, line, {
                   flag: "a",
                   mode: 0o600,
                 });

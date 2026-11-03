@@ -4,19 +4,17 @@ Forms, query state, route loading and UI composition in [app-ui](../../packages/
 
 ## Forms and sparse updates
 
+Report operation outcomes with `useExitToast`. Do not write an `Exit.match` that only adds toasts.
+
 Build form schemas from canonical entity fields. Form state is the schema's `Encoded` side (`const defaultValues: typeof schema.Encoded = …`), and decoding is the only way to domain values: decode on submit, and decode a live draft through the same schema when reading it as domain values, never re-brand fields by hand. The installed TanStack Form integration validates without replacing state with decoded output. Start from [create-project-dialog.tsx](../../packages/app-ui/src/features/project/create-project-dialog.tsx) and [app-form.tsx](../../packages/app-ui/src/components/app-form.tsx).
 
-A create dialog is a form with a submit button: the entity does not exist until the user submits it.
+For updates, validate all editable values. Then [changedValues](../../packages/app-ui/src/lib/utils/changed-values.ts) makes a sparse Patch:
 
-An edit page has no save button. [useCommitForm](../../packages/app-ui/src/hooks/use-commit-form.ts) gives each field its own commit:
+- An omitted field is unchanged.
+- An explicit `null` or `false` is intent.
+- A field that changed and then changed back is not in the Patch.
 
-- A text field commits when it loses focus or when the user presses Enter. Escape puts back the committed value. A choice control, such as a select, switch or combobox, commits when the user chooses. The color picker commits when its popover closes, because a drag changes the value many times.
-- A commit pushes the owner's Command with a Patch of that field only. [changedValues](../../packages/app-ui/src/lib/utils/changed-values.ts) makes the Patch, so a value that did not change pushes nothing. An explicit `null` or `false` is intent.
-- An invalid value stays in the field with its error, and pushes nothing. A failed push keeps the edit and shows a toast, so the user can correct it or press Escape.
-- A field without an edit follows the committed value, also when a refresh brings a change from another device. A field with an edit keeps it.
-- A form that unmounts commits its fields, because leaving the page does not blur the focused field.
-
-A field of another capability is its own control that carries its Command, for example [HourlyRateField](../../packages/app-ui/src/features/billing/hourly-rate-field.tsx) on the Project page. Thus one page can show the fields of two owners without a composition.
+It compares own fields with Effect equality. It is not a deep diff or a conflict detector. If you add autosave or live refresh, decide the editing baseline. Move it forward after success, keep edits after failure, and handle edits made during a save.
 
 Controls convert between widget values and form input. Option values are stable primitives, such as ids. An option value can also be an Effect value when the control needs more than an identity, and then the control compares options with its `Equivalence` (`isItemEqualToValue`). For example, the time picker uses `DateTime.Zoned`, because its labels need the zone, and the form field stores epoch milliseconds. Clearing a nullable selection is not the same as selecting a distinct item.
 
@@ -26,11 +24,13 @@ Controls convert between widget values and form input. Option values are stable 
 
 - Query atoms yield `AsyncResult`. Render them with [QueryResult](../../packages/app-ui/src/components/query-result.tsx), or with `useWorkspaceAtomSuspense` where a loader already loaded the data. Both keep the last value when a refresh fails, and show Reload only when there is no value. Do not fall back to an empty array. It hides failures.
 - Every user-visible failure goes through [failureMessage](../../packages/app-ui/src/lib/failure-message.ts). Its map is partial and keyed by the errors the RPC declares, so a stale or misspelled key fails to compile.
-- Queries revalidate on mount or window focus when they are older than ten seconds ([revalidation.ts](../../packages/app-ui/src/atoms/revalidation.ts)). Writes to Workspace data push a Command with [usePushCommand](../../packages/app-ui/src/sync/use-push-command.ts). An accepted push refreshes all mounted queries of the Workspace, because the server decides which tables a Command changes. Server-only mutations (imports, invitations, support) invalidate [reactivity keys](../../packages/app-ui/src/atoms/reactivity-keys.ts), scoped by Workspace and data kind. Writes do not patch cached queries.
+- Queries revalidate on mount or window focus when they are older than ten seconds ([revalidation.ts](../../packages/app-ui/src/atoms/revalidation.ts)). Writes to Workspace data push their Commands with [usePushCommands](../../packages/app-ui/src/sync/use-push-commands.ts). An accepted push refreshes all mounted queries of the Workspace, because the server decides which tables a Command changes. Server-only mutations (imports, invitations, support) invalidate [reactivity keys](../../packages/app-ui/src/atoms/reactivity-keys.ts), scoped by Workspace and data kind. Writes do not patch cached queries.
 - Components subscribe to query atoms for changing data. Loaders prewarm, check existence, or compute route-owned metadata. Refresh the router only when that metadata must be computed again. Example: [project detail](../../packages/app-ui/src/routes/_authenticated/_workspace/$workspaceSlug/_app/projects/$projectId/index.tsx).
 - The Workspace root preloads Projects, Clients and Activities, and keeps them subscribed while the Workspace is open. Their 30-second idle TTL only covers the handoff from loader to layout. Other data loads on demand.
 
 ## Composition
+
+Declare `interface <Component>Props` above each component. Do not use inline props shapes or share one interface between components. A component can use a library props type or generic derivation such as `BaseProps<ComponentProps<"div">>` directly. `recount/component-props-interface` enforces this rule.
 
 Routes own routing and persistent shells. `features/` owns capability screens and their supporting UI. For example, Time Tracking keeps the page, calendar, editor and suggestions together. Extract shared UI only for a real second caller.
 

@@ -36,7 +36,7 @@ export function CaptureControls() {
           </output>
         ),
         onSuccess: ({ value: captureStatus }) => {
-          const isEnabled = captureStatus.captureEnabled;
+          const isEnabled = captureStatus.isCaptureEnabled;
 
           return (
             <SettingsGroup>

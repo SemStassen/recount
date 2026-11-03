@@ -13,35 +13,34 @@ import { Context, Effect } from "effect";
 import { withWorkspaceExecution } from "../../src/rpc/with-workspace-execution.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
-  "test/RequestLabel"
+  "@recount/api/RequestLabel"
 ) {}
 
-const createClient = withWorkspaceExecution(
-  Effect.fn("test.createClient")(function* (name: string) {
-    const commandDispatcher = yield* CommandDispatcher;
-    const clientQueries = yield* ClientQueries;
+const createClient = Effect.fn("test.createClient")(function* (name: string) {
+  const commandDispatcher = yield* CommandDispatcher;
+  const clientQueries = yield* ClientQueries;
 
-    const command = yield* CreateClientCommand.makeEffect({
-      input: {
-        name: ClientName.make(name),
-      },
-    });
+  const command = yield* CreateClientCommand.makeEffect({
+    input: {
+      name: ClientName.make(name),
+    },
+  });
 
-    yield* commandDispatcher.dispatch(command);
+  yield* commandDispatcher.dispatch(command);
 
-    return yield* clientQueries.getById(command.input.id);
-  })
-);
+  return yield* clientQueries.getById(command.input.id);
+}, withWorkspaceExecution);
 
-const listClients = withWorkspaceExecution(
-  Effect.fn("test.listClients")(function* (prefix: string) {
-    const clientQueries = yield* ClientQueries;
+const listClients = Effect.fn("test.listClients")(function* (prefix: string) {
+  const clientQueries = yield* ClientQueries;
 
-    const label = yield* RequestLabel;
+  const requestLabel = yield* RequestLabel;
 
-    return { label: `${prefix}${label}`, clients: yield* clientQueries.list };
-  })
-);
+  return {
+    label: `${prefix}${requestLabel}`,
+    clients: yield* clientQueries.list,
+  };
+}, withWorkspaceExecution);
 
 describe(withWorkspaceExecution, () => {
   it.effect(

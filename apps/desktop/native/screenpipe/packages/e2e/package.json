@@ -17,6 +17,6 @@
     "vm:status": "bun run local/cli.ts status"
   },
   "devDependencies": {
-    "@types/bun": "latest"
+    "@types/bun": "^1.4.4"
   }
 }

@@ -3,6 +3,7 @@ import type { SyncCommandRejection } from "@recount/domain/sync";
 import type { WorkspaceId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc/v1";
 import type { SyncRpcs } from "@recount/protocol/rpc/v1";
+import type { Array } from "effect";
 import {
   Cause,
   Context,
@@ -31,8 +32,8 @@ export type PushCommandFailure<Command extends SyncCommand> =
 
 // After these failures the Command may or may not have applied on the server.
 const isUnknownOutcome = (error: PushCommandFailure<SyncCommand>) =>
-  error instanceof RpcClientError.RpcClientError ||
-  error instanceof HttpApiError.InternalServerError ||
+  Schema.is(RpcClientError.RpcClientError)(error) ||
+  Schema.is(HttpApiError.InternalServerError)(error) ||
   Cause.isTimeoutError(error);
 
 // A push that hangs would hold up the later Commands.
@@ -40,20 +41,21 @@ const pushTimeout = Duration.seconds(10);
 
 interface CommandOutboxShape {
   /**
-   * Pushes one Command after the earlier Commands of its Workspace and fails with the error of a
-   * rejected Command. A push whose outcome is unknown goes again with the same Command before the
-   * next Command of the Workspace goes.
+   * Pushes Commands in one request, after the earlier Commands of their Workspace, and fails with
+   * the error of the first rejected Command. The server applies each Command on its own, so the
+   * others still apply. A push whose outcome is unknown goes again with the same Commands before
+   * the next Commands of the Workspace go.
    */
-  readonly push: <Command extends SyncCommand>(
+  readonly push: <Commands extends Array.NonEmptyReadonlyArray<SyncCommand>>(
     workspaceId: WorkspaceId,
-    command: Command
-  ) => Effect.Effect<void, PushCommandFailure<Command>>;
+    commands: Commands
+  ) => Effect.Effect<void, PushCommandFailure<Commands[number]>>;
 }
 
 export class CommandOutbox extends Context.Service<
   CommandOutbox,
   CommandOutboxShape
->()("@recount/CommandOutbox") {
+>()("@recount/app-ui/CommandOutbox") {
   static readonly layer = Layer.effect(
     CommandOutbox,
     Effect.gen(function* () {
@@ -67,62 +69,73 @@ export class CommandOutbox extends Context.Service<
 
       const send = Effect.fnUntraced(function* (
         workspaceId: WorkspaceId,
-        command: SyncCommand
+        commands: Array.NonEmptyReadonlyArray<SyncCommand>
       ) {
         const outcomes = yield* appRpcClient(
           "v1/sync/push",
-          { commands: [command] },
+          { commands },
           { headers: workspaceHeaders(workspaceId) }
         );
 
-        const rejected = outcomes.find(CommandOutcome.guards.Rejected);
-
-        if (rejected !== undefined) {
-          // Any rejection outside the ones this Command declares is a server bug.
-          if (
-            !Schema.is(Schema.Union(SyncCommand.cases[command._tag].rejects))(
-              rejected.error
-            )
-          ) {
-            return yield* Effect.die(rejected.error);
-          }
-
-          return yield* rejected.error;
+        if (!outcomes.every(CommandOutcome.guards.Rejected)) {
+          yield* reactivity.invalidate(allWorkspaceReactivityKeys(workspaceId));
         }
 
-        return yield* reactivity.invalidate(
-          allWorkspaceReactivityKeys(workspaceId)
+        const rejected = outcomes.find(CommandOutcome.guards.Rejected);
+
+        if (rejected === undefined) {
+          return yield* Effect.void;
+        }
+
+        const command = commands.find(
+          ({ commandId }) => commandId === rejected.commandId
         );
+
+        // Any rejection outside the ones this Command declares is a server bug.
+        if (
+          command === undefined ||
+          !Schema.is(Schema.Union(SyncCommand.cases[command._tag].rejects))(
+            rejected.error
+          )
+        ) {
+          return yield* Effect.die(rejected.error);
+        }
+
+        return yield* rejected.error;
       });
 
       return CommandOutbox.of({
-        push: (workspaceId, command) =>
-          send(workspaceId, command).pipe(
-            Effect.timeout(pushTimeout),
-            Effect.retry({
-              schedule: Schedule.exponential(Duration.seconds(1)),
-              times: 3,
-              // Only the same Command tells whether it applied: the server applies a Command id once.
-              while: (error) =>
-                isUnknownOutcome(error) &&
-                !atomRegistry.get(isDesktopOutdatedAtom),
-            }),
-            // The Command may have applied after all, so the screens read the server again.
-            Effect.tapError((error) =>
+        push: Effect.fn("CommandOutbox.push")(
+          function* (workspaceId, commands) {
+            return yield* send(workspaceId, commands);
+          },
+          Effect.timeout(pushTimeout),
+          Effect.retry({
+            schedule: Schedule.exponential(Duration.seconds(1)),
+            times: 3,
+            // Only the same Command tells whether it applied: the server applies a Command id once.
+            while: (error) =>
+              isUnknownOutcome(error) &&
+              !atomRegistry.get(isDesktopOutdatedAtom),
+          }),
+          // The Command may have applied after all, so the screens read the server again.
+          (effect, workspaceId) =>
+            Effect.tapError(effect, (error) =>
               isUnknownOutcome(error)
                 ? reactivity.invalidate(allWorkspaceReactivityKeys(workspaceId))
                 : Effect.void
             ),
-            Effect.tapDefect((defect) =>
+          (effect, _workspaceId, commands) =>
+            Effect.tapDefect(effect, (defect) =>
               Effect.logError("Command push failed unexpectedly", defect).pipe(
                 Effect.annotateLogs({
-                  commandTag: command._tag,
-                  commandId: command.commandId,
+                  commandTags: commands.map(({ _tag }) => _tag),
+                  commandIds: commands.map(({ commandId }) => commandId),
                 })
               )
             ),
-            (attempts) => pushLock.withPermit(attempts)
-          ),
+          (effect) => pushLock.withPermit(effect)
+        ),
       });
     })
   );

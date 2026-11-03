@@ -1,32 +1,43 @@
-import { Schema } from "effect";
+import { Schema, SchemaTransformation, Struct } from "effect";
 
 import { CompletedTimeEntry } from "./completed-time-entry.ts";
 import { TimeEntryFields } from "./shared.ts";
-import type { TimeEntry } from "./time-entry.ts";
-import { isTimer } from "./time-entry.ts";
 import { Timer } from "./timer.ts";
 
-export const TimeEntryRow = Schema.Struct({
+const TimeEntryColumns = Schema.Struct({
   ...TimeEntryFields.fields,
   startedAt: Schema.DateTimeUtcFromDate,
-  stoppedAt: Schema.NullOr(Schema.DateTimeUtcFromDate),
 });
 
-export type TimeEntryRow = typeof TimeEntryRow.Type;
+/** A stored Timer: a row without `stoppedAt`. */
+export const TimerRow = Schema.Struct({
+  ...TimeEntryColumns.fields,
+  stoppedAt: Schema.Null,
+}).pipe(
+  Schema.decodeTo(
+    Schema.toType(Timer),
+    SchemaTransformation.transform({
+      decode: (row) => ({
+        _tag: "Timer" as const,
+        ...Struct.omit(row, ["stoppedAt"]),
+      }),
+      encode: (timer) => ({ ...Struct.omit(timer, ["_tag"]), stoppedAt: null }),
+    })
+  )
+);
 
-export function timeEntryFromRow(row: TimeEntryRow): TimeEntry {
-  if (row.stoppedAt === null) {
-    return Timer.make(row);
-  }
+/** A stored completed Time Entry: a row with `stoppedAt`. */
+export const CompletedTimeEntryRow = Schema.Struct({
+  ...TimeEntryColumns.fields,
+  stoppedAt: Schema.DateTimeUtcFromDate,
+}).pipe(
+  Schema.decodeTo(
+    Schema.toType(CompletedTimeEntry),
+    SchemaTransformation.transform({
+      decode: (row) => ({ _tag: "CompletedTimeEntry" as const, ...row }),
+      encode: (timeEntry) => Struct.omit(timeEntry, ["_tag"]),
+    })
+  )
+);
 
-  const { stoppedAt } = row;
-
-  return CompletedTimeEntry.make({ ...row, stoppedAt });
-}
-
-export function timeEntryToRow(timeEntry: TimeEntry): TimeEntryRow {
-  return TimeEntryRow.make({
-    ...timeEntry,
-    stoppedAt: isTimer(timeEntry) ? null : timeEntry.stoppedAt,
-  });
-}
+export const TimeEntryRow = Schema.Union([TimerRow, CompletedTimeEntryRow]);

@@ -1,8 +1,9 @@
 // Runs the production Recorder over the fake Screenpipe in its own process, so a
 // test can kill it without finalizers, as a crash does. It prints "ready" when
 // capture runs. The Electron singleton and OS integration are not used.
+import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Config, Deferred, Effect, Layer, Stream } from "effect";
+import { Config, Effect, Layer, Stream } from "effect";
 import { FetchHttpClient } from "effect/http";
 
 import { Recorder } from "../../../src/main/recorder/recorder.ts";
@@ -10,24 +11,6 @@ import { fakeScreenpipeSpawner } from "./fake-screenpipe.ts";
 import { screenpipeRecorderLayer } from "./screenpipe-recorder.ts";
 
 const program = Effect.gen(function* () {
-  const stopping = yield* Deferred.make<boolean>();
-
-  const stop = () => {
-    Deferred.doneUnsafe(stopping, Effect.succeed(true));
-  };
-
-  yield* Effect.acquireRelease(
-    Effect.sync(() => {
-      process.on("SIGTERM", stop);
-      process.on("SIGINT", stop);
-    }),
-    () =>
-      Effect.sync(() => {
-        process.removeListener("SIGTERM", stop);
-        process.removeListener("SIGINT", stop);
-      })
-  );
-
   const recorder = yield* Recorder;
 
   yield* recorder.captureStatusChanges.pipe(
@@ -41,7 +24,7 @@ const program = Effect.gen(function* () {
     Effect.forkScoped
   );
 
-  yield* recorder.run.pipe(Effect.raceFirst(Deferred.await(stopping)));
+  yield* recorder.run;
 });
 
 const fakeScreenpipeSpawnerLayer = Layer.unwrap(
@@ -52,7 +35,7 @@ const fakeScreenpipeSpawnerLayer = Layer.unwrap(
   })
 );
 
-await Effect.runPromise(
+NodeRuntime.runMain(
   program.pipe(
     Effect.scoped,
     Effect.provide(

@@ -114,6 +114,7 @@ const styles = stylex.create({
   colorSwatch: (color: string) => ({
     borderRadius: $radius.full,
     backgroundColor: color,
+    flexShrink: 0,
     height: 24,
     width: 24,
   }),

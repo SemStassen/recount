@@ -18,7 +18,7 @@ export const CaptureStatus = Schema.Union([
 export type CaptureStatus = typeof CaptureStatus.Type;
 
 export const RecordedActivityStatus = Schema.Struct({
-  captureEnabled: Schema.Boolean,
+  isCaptureEnabled: Schema.Boolean,
   capture: CaptureStatus,
   historyAvailability: Schema.Literals([
     "available",

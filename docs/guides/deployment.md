@@ -10,17 +10,15 @@ There is no deployment lock, so coordinate releases.
 
 ## Credentials
 
-Local development needs no credentials. Remote deployment uses three Alchemy profiles. Set them up with `vpx alchemy profile create <name>` and `vpx alchemy profile edit --profile <name>`:
+Local development needs no credentials. Remote deployment uses two Alchemy profiles. Set them up with `vpx alchemy profile create <name>` and `vpx alchemy profile edit --profile <name>`:
 
 | Profile | Used by | Providers |
 | --- | --- | --- |
 | `prod` | `deploy:prod`, `deploy:plan` | Cloudflare (OAuth), PlanetScale (OAuth) |
-| `default` | `deploy:preview`, `destroy:preview` | Cloudflare (OAuth), PlanetScale (OAuth), GitHub (GitHub CLI) |
-| `admin` | `deploy:github` | Cloudflare (API token), GitHub (GitHub CLI) |
+| `default` | `deploy:preview`, `destroy:preview`, `deploy:github` | Cloudflare (OAuth), PlanetScale (OAuth), GitHub (GitHub CLI) |
 
-- Cloudflare OAuth needs **All Scopes**. The basic scopes do not include Email Sending and Access. The account needs an active `recount.dev` zone and a Workers subdomain.
-- `default` needs GitHub, because a local run on a preview that the workflow created deletes its pull request comment.
-- `admin` creates the CI token. OAuth cannot do this. Use an account API token with all permissions on the Recount account and zones, or the Global API Key. Treat it as a root credential.
+- Cloudflare OAuth needs **All Scopes**. The basic scopes do not include Email Sending, Access and Account API Token Provisioning. The account needs an active `recount.dev` zone and a Workers subdomain.
+- `default` needs GitHub for two reasons. A local run on a preview that the workflow created deletes its pull request comment. `deploy:github` writes the repository secrets.
 - Exported provider credentials override profiles. Do not set them.
 
 Copy `.env.production.example` to `.env.production` for the analytics settings and the `CI_PLANETSCALE_*` values. Previews read the committed `.env.preview`, which keeps analytics off. Domains come from the [domain declarations](../../packages/deployment/src/domains.ts).
@@ -60,6 +58,8 @@ The [preview workflow](../../.github/workflows/preview.yml) does these steps:
 - It deploys `pr-<n>` when the pull request opens or changes.
 - It destroys `pr-<n>` when the pull request closes.
 - It comments `pr-<n>-landing.recount.dev`, `pr-<n>-app.recount.dev` and `pr-<n>-api.recount.dev`. The app and API are same-site, so auth cookies work.
+
+Alchemy cannot roll back a deploy. If one resource fails, the other resources stay deployed and the job fails. The comment waits for all resources, so a failed deploy does not post or edit it. Fix the cause and push again.
 
 Each preview gets a logical database `pr_<n>` on the production node ([declaration](../../packages/deployment/src/preview-database.ts)). The deploy that creates the database [seeds](../../packages/deployment/src/preview-seed.ts) it with a demo Workspace that the preview viewers own. Thus reviewers sign in to weeks of Time Entries. The database role inherits `postgres`, so a preview can access production data. We accept this for now. Cloudflare Access permits only the emails in [preview access](../../packages/deployment/src/preview-access.ts) to open preview web apps. Preview APIs stay public behind the Recount login.
 

@@ -12,9 +12,9 @@ const port = inject("postgresPort");
 
 const maintenanceSql = Effect.fnUntraced(
   function* (statement: string) {
-    const sql = yield* SqlClient.SqlClient;
+    const sqlClient = yield* SqlClient.SqlClient;
 
-    yield* sql.unsafe(statement);
+    yield* sqlClient.unsafe(statement);
   },
   Effect.provide(PgClient.layer({ url: postgresUrl(port, "postgres") })),
   Effect.orDie
@@ -29,14 +29,6 @@ export const postgresDatabaseLayer = transactionPgLayer.pipe(
   Layer.provideMerge(
     Layer.unwrap(
       Effect.gen(function* () {
-        if (port === undefined) {
-          return yield* Effect.die(
-            new Error(
-              "List @recount/db/tests/harness/postgres-setup as globalSetup in this package's vite.config.ts."
-            )
-          );
-        }
-
         const database = `test_${generateUuid().replaceAll("-", "")}`;
 
         yield* Effect.acquireRelease(

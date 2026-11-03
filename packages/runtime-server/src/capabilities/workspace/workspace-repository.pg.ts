@@ -10,7 +10,7 @@ export const workspaceRepositoryPgLayer = Layer.effect(
   WorkspaceRepository,
   Effect.gen(function* () {
     const database = yield* Database;
-    const actor = yield* WorkspaceActor;
+    const workspaceActor = yield* WorkspaceActor;
 
     const getWorkspace = SqlSchema.findOne({
       Request: Schema.Void,
@@ -19,7 +19,7 @@ export const workspaceRepositoryPgLayer = Layer.effect(
         database.drizzle
           .select()
           .from(workspacesTable)
-          .where(eq(workspacesTable.id, actor.workspaceId))
+          .where(eq(workspacesTable.id, workspaceActor.workspaceId))
           .limit(1)
           .for("no key update")
           .execute(),
@@ -36,7 +36,7 @@ export const workspaceRepositoryPgLayer = Layer.effect(
         database.drizzle
           .update(workspacesTable)
           .set(values)
-          .where(eq(workspacesTable.id, actor.workspaceId))
+          .where(eq(workspacesTable.id, workspaceActor.workspaceId))
           .returning()
           .execute(),
     });

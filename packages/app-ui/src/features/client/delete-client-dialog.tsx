@@ -11,44 +11,47 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { useToastManager } from "@recount/ui/toast";
+import { getRouteApi } from "@tanstack/react-router";
 import { Exit } from "effect";
 
-import { failureMessage } from "#lib/failure-message.ts";
-import { usePushCommand } from "#sync/use-push-command.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { usePushCommands } from "#sync/use-push-commands.ts";
+
+const clientRoute = getRouteApi(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/$clientId/"
+);
 
 export const deleteClientDialogHandle = createDialogHandle<ClientId>();
 
 export function DeleteClientDialog() {
-  const toastManager = useToastManager();
+  const navigate = clientRoute.useNavigate();
 
-  const pushCommand = usePushCommand();
+  const exitToast = useExitToast();
+
+  const pushCommands = usePushCommands();
 
   const handleDeleteClient = async (id: ClientId) => {
-    const exit = await pushCommand(
+    const exit = await pushCommands([
       DeleteClientCommand.make({
         input: {
           id,
         },
-      })
-    );
+      }),
+    ]);
 
-    Exit.match(exit, {
-      onSuccess: () => {
-        deleteClientDialogHandle.close();
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't delete client",
-          description: failureMessage(cause, {
-            "client/ClientInUseError":
-              "This client has projects. Archive it instead.",
-            "client/ClientNotFoundError": "This client no longer exists.",
-          }),
-        });
+    exitToast(exit, {
+      failure: "Couldn't delete client",
+      errorMessages: {
+        "client/ClientInUseError":
+          "This client has projects. Archive it instead.",
+        "client/ClientNotFoundError": "This client no longer exists.",
       },
     });
+
+    if (Exit.isSuccess(exit)) {
+      deleteClientDialogHandle.close();
+      void navigate({ to: "/$workspaceSlug/clients" });
+    }
   };
 
   return (

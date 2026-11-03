@@ -1,11 +1,8 @@
-/* oxlint-disable oxc/no-barrel-file */
-
 export {
   canAssignClient,
   Project,
   projectDefaults,
   ProjectName,
-  ProjectPatch,
 } from "./project.ts";
 
 export * from "./project-errors.ts";

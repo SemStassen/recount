@@ -84,6 +84,7 @@ export function startDragAutoscroll(
 
     options.onFrame(point);
 
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- onFrame can call stop(), which TypeScript does not see.
     if (isRunning) {
       frame = frames.request(tick);
     }

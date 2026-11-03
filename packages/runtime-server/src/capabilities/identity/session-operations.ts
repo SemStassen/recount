@@ -13,11 +13,11 @@ interface SessionOperationsShape {
 export class SessionOperations extends Context.Service<
   SessionOperations,
   SessionOperationsShape
->()("@recount/runtime-server/SessionOperations") {
+>()("@recount/runtime-server/identity/SessionOperations") {
   static readonly layer = Layer.effect(
     SessionOperations,
     Effect.gen(function* () {
-      const user = yield* UserActor;
+      const userActor = yield* UserActor;
 
       const sessionRepository = yield* SessionRepository;
 
@@ -26,8 +26,8 @@ export class SessionOperations extends Context.Service<
           "SessionOperations.setLastActiveWorkspace"
         )(function* (command) {
           yield* sessionRepository.updateLastActiveWorkspace({
-            id: user.sessionId,
-            userId: user.userId,
+            id: userActor.sessionId,
+            userId: userActor.userId,
             workspaceId: command.workspaceId,
           });
         }),

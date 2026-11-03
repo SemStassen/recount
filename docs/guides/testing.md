@@ -1,12 +1,20 @@
 # Test support
 
 - When to add tests: [testing scope](../../AGENTS.md#testing-scope).
-- Where tests go: [conventions](../../AGENTS.md#conventions).
 - Why helpers have this shape: [ADR-0010](../adr/0010-package-owned-test-support-and-explicit-fidelity.md).
+
+## Placement and public surfaces
+
+A test sits in `src` only when it exercises one file. Mirror that file's name and import only it and libraries. Put every other test in the package's `tests/` directory, grouped by capability. Use `fixtures` for values and `harness` for resources with a lifetime. Put seeds in the package's `seed/` directory because tests and preview deployments both use them. Name process-spawning tests `*.process.test.ts`.
+
+Test the public surface. Do not export a value only for a test. If logic needs its own test, move it into a module that production code imports. A type that names part of a public signature can be exported for tests. `knip --production --exclude types` enforces production exports. `ready` also fails on unused exports of entry points (barrels and package `exports`). `packages/ui` is excluded, because it exports the full API of each component.
+
+## Test structure
 
 The name of test-support directories and subpaths is `tests`. Helpers are ordinary `.ts` files. Do not export helpers from a `*.test.ts` file.
 
-- Tests import from `@effect/vitest`, which adds `it.effect`. Frontend packages (`app-ui`, `ui`) use plain Vitest from `vite-plus/test`.
+- Tests import from `@effect/vitest`, which adds `it.effect` and `it.prop`. Frontend packages (`app-ui`, `ui`) use plain Vitest from `vite-plus/test`, because `vi.mock` hoists only from that import. A frontend property test imports from `@effect/vitest`.
+- Run backend Effects through `it.effect` or `it.layer`, not `Effect.runPromise`. (lint: `recount/no-manual-effect-runtime-in-tests`)
 - Each file has a top-level `describe`.
 - Table cases use `it.each` or `it.effect.each`. Do not name tuple elements that only the title uses (`([, reason]) =>`).
 
@@ -115,7 +123,11 @@ it.effect("capture starts only when the user enables it", () =>
 
 ## Lifetime and runner rules
 
+- Limit PGlite suites to two workers. Concurrent WASM database startup can exceed the five-second test budget, even when packages run sequentially.
+- Server suites and lint rule tests run with `isolate: false`, so test files in one worker share imported modules. This is safe because lint forbids module-level mutable state. Frontend and desktop suites keep isolation, because their `vi.mock` calls and the fake Electron would leak between files.
+- Test a lint rule with [`ruleTester`](../../tools/oxlint/recount/tests/rule-tester.ts). It runs the rule in process. It does not apply `oxlint-disable` comments, so do not test them there.
 - Use `it.effect` for controlled Effect time and test services. Use `it.live` only when real scheduling is the subject. Native `Date`, Vitest timers and the Effect clock are not interchangeable.
 - In Effect 4, `it.effect` scopes each test. **`layer(...)` and `it.layer(...)` share acquired services across their block**, although each inner test has its own scope. Do not move stateful tests to those blocks without an explicit reset or isolation strategy.
 - Pair acquisition with cleanup before assertions. Close runtimes, fibers, servers or child processes before you remove their files. Do not use arbitrary sleeps as readiness signals.
 - Pure schemas, entity functions, synchronous atoms and value utilities need no test Layers. Test a domain rule next to its file (for example [`completed-time-entry.test.ts`](../../packages/domain/src/time-tracking/time-entry/completed-time-entry.test.ts)).
+- Use `it.prop` when a rule holds for every input, such as date and interval arithmetic. Generate inputs from Schemas. Before you trust a new property, put a bug in the code and make sure that the property fails (for example [`date-time.test.ts`](../../packages/app-ui/src/lib/utils/date-time.test.ts)).

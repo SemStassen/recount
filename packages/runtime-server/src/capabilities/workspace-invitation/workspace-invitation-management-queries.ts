@@ -20,12 +20,14 @@ interface WorkspaceInvitationManagementQueriesShape {
 export class WorkspaceInvitationManagementQueries extends Context.Service<
   WorkspaceInvitationManagementQueries,
   WorkspaceInvitationManagementQueriesShape
->()("@recount/runtime-server/WorkspaceInvitationManagementQueries") {
+>()(
+  "@recount/runtime-server/workspace-invitation/WorkspaceInvitationManagementQueries"
+) {
   static readonly layer = Layer.effect(
     WorkspaceInvitationManagementQueries,
     Effect.gen(function* () {
       const database = yield* Database;
-      const actor = yield* WorkspaceActor;
+      const workspaceActor = yield* WorkspaceActor;
 
       const listPending = SqlSchema.findAll({
         Request: Schema.Void,
@@ -36,7 +38,10 @@ export class WorkspaceInvitationManagementQueries extends Context.Service<
             .from(workspaceInvitationsTable)
             .where(
               and(
-                eq(workspaceInvitationsTable.workspaceId, actor.workspaceId),
+                eq(
+                  workspaceInvitationsTable.workspaceId,
+                  workspaceActor.workspaceId
+                ),
                 eq(workspaceInvitationsTable.status, "pending")
               )
             )
