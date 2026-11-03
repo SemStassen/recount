@@ -12,11 +12,15 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { IntegrationNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-export const IntegrationProvider = Schema.Literals(["linear", "float"]);
+export const IntegrationProvider = Schema.Literals([
+  "linear",
+  "float",
+  "harvest",
+]);
 
 export type IntegrationProvider = typeof IntegrationProvider.Type;
 
-const ImportSource = IntegrationProvider.pick(["float"]);
+const ImportSource = IntegrationProvider.pick(["float", "harvest"]);
 
 export const IntegrationSummary = Schema.Struct({
   id: IntegrationId,
