@@ -62,8 +62,10 @@ describe("Concurrent Float imports", () => {
             Effect.flatMap((integrationOperations) =>
               integrationOperations.applyImport(
                 ApplyImportCommand.make({
-                  provider: "float",
-                  credentials: Redacted.make({ apiKey: "float-token" }),
+                  credentials: {
+                    provider: "float",
+                    secrets: { apiKey: Redacted.make("float-token") },
+                  },
                   externalProjectIds: [
                     ExternalProjectId.make(externalProjectId),
                   ],

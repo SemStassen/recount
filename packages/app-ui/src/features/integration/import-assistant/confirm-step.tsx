@@ -1,11 +1,13 @@
-import type { ImportSource } from "@recount/domain/integrations";
-import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { plural } from "@recount/kernel";
+import type {
+  ImportSelection,
+  ImportSourceCredentials,
+} from "@recount/protocol/rpc/v1";
 import { ClientImport } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
 import { getRouteApi } from "@tanstack/react-router";
-import { Exit, Redacted } from "effect";
+import { Exit } from "effect";
 
 import { applyImportMutation } from "#atoms/integrations.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
@@ -18,18 +20,14 @@ const workspaceRoute = getRouteApi(
 );
 
 interface ConfirmStepProps {
-  source: ImportSource;
-  apiKey: string;
-  externalProjectIds: ReadonlyArray<ExternalProjectId>;
-  clients: Readonly<Record<ExternalClientId, ClientImport>>;
+  credentials: ImportSourceCredentials;
+  selection: ImportSelection;
   onBack: () => void;
 }
 
 export function ConfirmStep({
-  source,
-  apiKey,
-  externalProjectIds,
-  clients,
+  credentials,
+  selection,
   onBack,
 }: ConfirmStepProps) {
   const navigate = workspaceRoute.useNavigate();
@@ -41,12 +39,7 @@ export function ConfirmStep({
   );
 
   const handleImport = async () => {
-    const exit = await applyImport({
-      provider: source,
-      credentials: Redacted.make({ apiKey }),
-      externalProjectIds,
-      clients,
-    });
+    const exit = await applyImport({ credentials, ...selection });
 
     Exit.match(exit, {
       onSuccess: (result) => {
@@ -69,14 +62,14 @@ export function ConfirmStep({
     });
   };
 
-  const projectCount = externalProjectIds.length;
+  const projectCount = selection.externalProjectIds.length;
 
   const projects = plural(projectCount, {
     one: "1 project",
     other: `${projectCount} projects`,
   });
 
-  const newClientCount = Object.values(clients).filter(
+  const newClientCount = Object.values(selection.clients).filter(
     ClientImport.guards.Create
   ).length;
 

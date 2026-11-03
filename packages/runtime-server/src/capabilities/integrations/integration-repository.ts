@@ -16,7 +16,7 @@ import { SqlSchema } from "effect/sql";
 import { EncryptedValue, Encryption } from "../../encryption/encryption.ts";
 import { IntegrationNotFoundError } from "./integration-errors.ts";
 import { Integration } from "./integration.ts";
-import { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
+import { LinearCredentials } from "./providers/provider-credentials.ts";
 
 const IntegrationCredentialsRow = Schema.Struct({
   id: IntegrationCredentialsId,
@@ -26,7 +26,10 @@ const IntegrationCredentialsRow = Schema.Struct({
 
 type IntegrationCredentialsRow = typeof IntegrationCredentialsRow.Type;
 
-const ApiKeyCredentialsJson = Schema.fromJsonString(ApiKeyCredentials);
+/** The row's Integration holds the provider, so only the secrets are stored. */
+const LinearSecretsJson = Schema.fromJsonString(
+  LinearCredentials.fields.secrets
+);
 
 interface IntegrationRepositoryShape {
   readonly insertIntegration: (
@@ -34,12 +37,12 @@ interface IntegrationRepositoryShape {
   ) => Effect.Effect<Integration>;
   readonly insertCredentials: (params: {
     integrationId: IntegrationId;
-    credentials: ApiKeyCredentials;
+    credentials: LinearCredentials;
   }) => Effect.Effect<void>;
   /** Reads a serialized credential payload only for server-side provider execution. */
   readonly getCredentials: (
     integrationId: IntegrationId
-  ) => Effect.Effect<ApiKeyCredentials, IntegrationNotFoundError>;
+  ) => Effect.Effect<LinearCredentials, IntegrationNotFoundError>;
   readonly delete: (integration: Integration) => Effect.Effect<void>;
   readonly getById: (
     integrationId: IntegrationId
@@ -147,8 +150,8 @@ export class IntegrationRepository extends Context.Service<
         insertCredentials: Effect.fn("IntegrationRepository.insertCredentials")(
           function* ({ integrationId, credentials }) {
             const serializedCredentials = yield* Schema.encodeEffect(
-              ApiKeyCredentialsJson
-            )(credentials).pipe(Effect.orDie);
+              LinearSecretsJson
+            )(credentials.secrets).pipe(Effect.orDie);
 
             const encrypted = yield* encryption.encrypt(serializedCredentials);
             const encryptedCredentials = Redacted.make(encrypted);
@@ -179,9 +182,11 @@ export class IntegrationRepository extends Context.Service<
               .decrypt(Redacted.value(storedCredentials.credentials))
               .pipe(Effect.orDie);
 
-            return yield* Schema.decodeEffect(ApiKeyCredentialsJson)(
+            const secrets = yield* Schema.decodeEffect(LinearSecretsJson)(
               plaintext
             ).pipe(Effect.orDie);
+
+            return { provider: "linear", secrets } as const;
           }
         ),
         delete: Effect.fn("IntegrationRepository.delete")(

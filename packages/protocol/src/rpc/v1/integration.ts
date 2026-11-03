@@ -12,11 +12,13 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { IntegrationNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-export const IntegrationProvider = Schema.Literals(["linear", "float"]);
+export const IntegrationProvider = Schema.Literals([
+  "linear",
+  "float",
+  "early",
+]);
 
 export type IntegrationProvider = typeof IntegrationProvider.Type;
-
-const ImportSource = IntegrationProvider.pick(["float"]);
 
 export const IntegrationSummary = Schema.Struct({
   id: IntegrationId,
@@ -25,9 +27,35 @@ export const IntegrationSummary = Schema.Struct({
 
 export type IntegrationSummary = typeof IntegrationSummary.Type;
 
-const ApiKeyCredentials = Schema.RedactedFromValue(
-  Schema.Struct({ apiKey: Schema.NonEmptyString })
+/** What a Connected Integration needs to read an account. */
+export const IntegrationCredentials = Schema.Struct({
+  provider: IntegrationSummary.fields.provider,
+  secrets: Schema.Struct({
+    apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+  }),
+});
+
+/** What each Import Source needs to read an account, keyed by the source. */
+export const ImportSourceCredentials = Schema.Union([
+  Schema.Struct({
+    provider: Schema.Literal("float"),
+    secrets: Schema.Struct({
+      apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+    }),
+  }),
+  Schema.Struct({
+    provider: Schema.Literal("early"),
+    secrets: Schema.Struct({
+      apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+      apiSecret: Schema.RedactedFromValue(Schema.NonEmptyString),
+    }),
+  }),
+]).pipe(
+  Schema.annotate({ identifier: "RpcV1ImportSourceCredentials" }),
+  Schema.toTaggedUnion("provider")
 );
+
+export type ImportSourceCredentials = typeof ImportSourceCredentials.Type;
 
 export const ImportPreview = Schema.Struct({
   clients: Schema.Array(
@@ -56,6 +84,14 @@ export const ClientImport = Schema.Union([
 
 export type ClientImport = typeof ClientImport.Type;
 
+/** The external projects an Import copies, and how each of their external clients becomes a Client. */
+export const ImportSelection = Schema.Struct({
+  externalProjectIds: Schema.Array(ExternalProjectId),
+  clients: Schema.Record(ExternalClientId, ClientImport),
+});
+
+export type ImportSelection = typeof ImportSelection.Type;
+
 export const ImportResult = Schema.Struct({
   imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
@@ -72,8 +108,7 @@ export type ImportProjectsResult = typeof ImportProjectsResult.Type;
 export class IntegrationRpcs extends RpcGroup.make(
   Rpc.make("v1/integration/create", {
     payload: Schema.Struct({
-      provider: IntegrationSummary.fields.provider,
-      credentials: ApiKeyCredentials,
+      credentials: IntegrationCredentials,
     }),
     success: IntegrationSummary,
     error: Schema.Union([
@@ -101,8 +136,7 @@ export class IntegrationRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/integration/preview-import", {
     payload: Schema.Struct({
-      provider: ImportSource,
-      credentials: ApiKeyCredentials,
+      credentials: ImportSourceCredentials,
     }),
     success: ImportPreview,
     error: Schema.Union([
@@ -112,10 +146,8 @@ export class IntegrationRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/integration/apply-import", {
     payload: Schema.Struct({
-      provider: ImportSource,
-      credentials: ApiKeyCredentials,
-      externalProjectIds: Schema.Array(ExternalProjectId),
-      clients: Schema.Record(ExternalClientId, ClientImport),
+      credentials: ImportSourceCredentials,
+      ...ImportSelection.fields,
     }),
     success: ImportResult,
     error: Schema.Union([
