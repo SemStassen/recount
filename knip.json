@@ -17,7 +17,8 @@
     ],
     "packages/db/drizzle-dev.config.ts": ["exports"],
     "packages/db/src/schema/**": ["exports"],
-    "tools/oxlint/anti-slop/**": ["exports", "types"]
+    "tools/oxlint/anti-slop/**": ["exports", "types"],
+    "tools/oxlint/recount/index.ts": ["exports"]
   },
   "workspaces": {
     ".": {
@@ -63,7 +64,7 @@
       "includeEntryExports": false
     },
     "tools/oxlint": {
-      "entry": ["anti-slop/effect/index.ts"],
+      "entry": ["anti-slop/effect/index.ts", "recount/index.ts"],
       "project": ["**/*.ts"]
     },
     "tools/scripts": {
