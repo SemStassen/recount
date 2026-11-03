@@ -29,6 +29,7 @@ import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
 import { preferNullishJsxGuardRule } from "./rules/prefer-nullish-jsx-guard.ts";
 import { preferRunMainRule } from "./rules/prefer-run-main.ts";
 import { repositoryVerbsRule } from "./rules/repository-verbs.ts";
+import { rpcTagCaseRule } from "./rules/rpc-tag-case.ts";
 import { serviceBindingNameRule } from "./rules/service-binding-name.ts";
 import { serviceKeyRule } from "./rules/service-key.ts";
 import { serviceLayerOfRule } from "./rules/service-layer-of.ts";
@@ -67,6 +68,7 @@ export default eslintCompatPlugin({
     "prefer-effect-gen": preferEffectGenRule,
     "prefer-nullish-jsx-guard": preferNullishJsxGuardRule,
     "repository-verbs": repositoryVerbsRule,
+    "rpc-tag-case": rpcTagCaseRule,
     "service-binding-name": serviceBindingNameRule,
     "service-key": serviceKeyRule,
     "service-layer-of": serviceLayerOfRule,

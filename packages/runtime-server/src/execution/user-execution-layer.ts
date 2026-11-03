@@ -14,6 +14,7 @@ import {
   WorkspaceQueries,
 } from "#capabilities/workspace";
 import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-invitation";
+import { WorkspaceInvitationRecipientRepository } from "#capabilities/workspace-invitation/adapters";
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
 import {
   workspaceMemberLookupRepositoryPgLayer,
@@ -23,8 +24,6 @@ import {
   WorkspaceCreationRepository,
   workspaceLookupRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
-
-import { WorkspaceInvitationRecipientRepository } from "../capabilities/workspace-invitation/adapters.ts";
 
 const operationsLayer = Layer.mergeAll(
   UserPreferencesOperations.layer.pipe(

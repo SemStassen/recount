@@ -108,6 +108,38 @@ function crossesPrivateCapability(
   );
 }
 
+// One spelling per entry point: another capability is reached through its alias, never a relative path.
+function reachesCapabilityRelatively(
+  source: Owner,
+  target: Owner | undefined,
+  specifier: string
+): boolean {
+  return (
+    specifier.startsWith(".") &&
+    source.file.startsWith("src/") &&
+    target?.name === source.name &&
+    (source.name === "domain" || source.name === "runtime-server") &&
+    capability(target) !== undefined &&
+    capability(target) !== capability(source)
+  );
+}
+
+function capabilityImportViolation(
+  source: Owner,
+  target: Owner | undefined,
+  specifier: string,
+  isTestSource: boolean
+): string | undefined {
+  if (crossesPrivateCapability(source, target, specifier)) {
+    return "Cross-capability imports use the owning capability's public entry point, ports, or adapters.";
+  }
+
+  // Tests reach capability internals on purpose.
+  return !isTestSource && reachesCapabilityRelatively(source, target, specifier)
+    ? "Import another capability through its alias, such as `#client` or `#capabilities/client/adapters`, not a relative path."
+    : undefined;
+}
+
 function importsServerImplementation(
   source: Owner,
   target: Owner | undefined,
@@ -218,11 +250,7 @@ export function importOwnershipViolation(
     return "Browser UI depends on browser-safe contracts, not server or host implementations.";
   }
 
-  if (crossesPrivateCapability(source, target, specifier)) {
-    return "Cross-capability imports use the owning capability's public entry point, ports, or adapters.";
-  }
-
-  return undefined;
+  return capabilityImportViolation(source, target, specifier, isTestSource);
 }
 
 export const importOwnershipRule = defineRule({
