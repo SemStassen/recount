@@ -221,6 +221,8 @@ const program = Effect.gen(function* () {
           asar: true,
           npmRebuild: false,
           mac: {
+            // Staging has no build/ directory, so Builder needs the icon path or uses Electron's.
+            icon: path.join(desktop, "src/main/app-icon.png"),
             identity: "-",
             hardenedRuntime: false,
             gatekeeperAssess: false,

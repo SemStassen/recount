@@ -13,10 +13,12 @@ const darkColors = { tile: "#f54900", mark: "#171717" };
 const makeSvg = ({
   pixels,
   tileRadius,
+  padding = 0,
   style,
 }: {
   pixels?: number;
   tileRadius?: number;
+  padding?: number;
   style: string;
 }) => {
   const size =
@@ -29,7 +31,7 @@ const makeSvg = ({
 
   const blocks = logoMark.blockPaths.map((path) => `<path d="${path}"/>`);
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${logoMark.size} ${logoMark.size}"${size}><style>${style}</style>${tile}<g class="mark">${blocks.join("")}</g></svg>\n`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-padding} ${-padding} ${logoMark.size + 2 * padding} ${logoMark.size + 2 * padding}"${size}><style>${style}</style>${tile}<g class="mark">${blocks.join("")}</g></svg>\n`;
 };
 
 const colorStyle = ({ tile, mark }: { tile: string; mark: string }) =>
@@ -96,6 +98,16 @@ const generateIcons = Effect.gen(function* () {
     makeSvg({ pixels: 32, style: ".mark{fill:#000}" })
   );
 
+  // macOS app icons draw an 824 px tile centered on a 1024 px canvas.
+  const appIcon = yield* renderPng(
+    makeSvg({
+      pixels: 1024,
+      tileRadius: logoMark.tileRadius,
+      padding: (logoMark.size * 100) / 824,
+      style: colorStyle(lightColors),
+    })
+  );
+
   for (const directory of ["packages/app-ui/public", "apps/landing/public"]) {
     const publicDirectory = path.join(rootDirectory, directory);
 
@@ -113,6 +125,11 @@ const generateIcons = Effect.gen(function* () {
   yield* fileSystem.writeFile(
     path.join(rootDirectory, "apps/desktop/src/main/tray-icon.png"),
     trayIcon
+  );
+
+  yield* fileSystem.writeFile(
+    path.join(rootDirectory, "apps/desktop/src/main/app-icon.png"),
+    appIcon
   );
 });
 
