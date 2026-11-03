@@ -150,9 +150,8 @@ export class IntegrationRepository extends Context.Service<
               ApiKeyCredentialsJson
             )(credentials).pipe(Effect.orDie);
 
-            const encryptedCredentials = Redacted.make(
-              yield* encryption.encrypt(serializedCredentials)
-            );
+            const encrypted = yield* encryption.encrypt(serializedCredentials);
+            const encryptedCredentials = Redacted.make(encrypted);
 
             yield* insertIntegrationCredentials(
               IntegrationCredentialsRow.make({

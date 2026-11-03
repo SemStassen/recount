@@ -30,9 +30,13 @@ describe("completed Time Entry intervals", () => {
     ["a zero-length interval", nine, nine],
   ] as const)("creating accepts %s", ([, startedAt, stoppedAt]) =>
     Effect.gen(function* () {
-      expect(
-        yield* makeCompletedTimeEntry({ ...fields, startedAt, stoppedAt })
-      ).toStrictEqual(
+      const completedTimeEntry = yield* makeCompletedTimeEntry({
+        ...fields,
+        startedAt,
+        stoppedAt,
+      });
+
+      expect(completedTimeEntry).toStrictEqual(
         CompletedTimeEntry.make({ ...fields, startedAt, stoppedAt })
       );
     })
@@ -60,9 +64,11 @@ describe("completed Time Entry intervals", () => {
 
       const projectId = ProjectId.make(generateUuid());
 
-      expect(
-        yield* updateCompletedTimeEntry(entry, { projectId })
-      ).toStrictEqual({ ...entry, projectId });
+      const updated = yield* updateCompletedTimeEntry(entry, {
+        projectId,
+      });
+
+      expect(updated).toStrictEqual({ ...entry, projectId });
     })
   );
 

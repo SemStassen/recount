@@ -26,36 +26,35 @@ describe("work suggestion cancellation", () => {
         const finishCleanup = yield* Latch.make();
         let runs = 0;
 
-        const host = Context.get(
-          yield* Layer.build(
-            WorkSuggestionHost.layer.pipe(
-              Layer.provide(
-                Layer.succeed(WorkSuggestionGeneration, {
-                  generate: ({ end }) =>
-                    Effect.suspend(() => {
-                      runs += 1;
+        const context = yield* Layer.build(
+          WorkSuggestionHost.layer.pipe(
+            Layer.provide(
+              Layer.succeed(WorkSuggestionGeneration, {
+                generate: ({ end }) =>
+                  Effect.suspend(() => {
+                    runs += 1;
 
-                      return runs === 1
-                        ? generating.open.pipe(
-                            Effect.andThen(Effect.never),
-                            Effect.ensuring(
-                              cleaningUp.open.pipe(
-                                Effect.andThen(finishCleanup.await)
-                              )
+                    return runs === 1
+                      ? generating.open.pipe(
+                          Effect.andThen(Effect.never),
+                          Effect.ensuring(
+                            cleaningUp.open.pipe(
+                              Effect.andThen(finishCleanup.await)
                             )
                           )
-                        : Effect.succeed({
-                            end,
-                            suggestions: [],
-                          });
-                    }),
-                })
-              ),
-              Layer.provide(dailyReviewStorageTempLayer)
-            )
-          ),
-          WorkSuggestionHost
+                        )
+                      : Effect.succeed({
+                          end,
+                          suggestions: [],
+                        });
+                  }),
+              })
+            ),
+            Layer.provide(dailyReviewStorageTempLayer)
+          )
         );
+
+        const host = Context.get(context, WorkSuggestionHost);
 
         const first = yield* host.generate(request).pipe(Effect.forkChild);
         yield* generating.await;
@@ -66,14 +65,17 @@ describe("work suggestion cancellation", () => {
 
         yield* cleaningUp.await;
 
-        expect(
-          yield* host.generate({ ...request, runId: "early" }).pipe(Effect.flip)
-        ).toMatchObject({ reason: "busy" });
+        const earlyError = yield* host
+          .generate({ ...request, runId: "early" })
+          .pipe(Effect.flip);
+
+        expect(earlyError).toMatchObject({ reason: "busy" });
         expect(cancelling.pollUnsafe()).toBeUndefined();
 
         yield* finishCleanup.open;
         yield* Fiber.join(cancelling);
-        expect(yield* Fiber.join(first).pipe(Effect.flip)).toMatchObject({
+        const firstError = yield* Fiber.join(first).pipe(Effect.flip);
+        expect(firstError).toMatchObject({
           reason: "cancelled",
         });
         expect(

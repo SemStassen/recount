@@ -120,17 +120,21 @@ describe("background pass", () => {
     "asks for today in the calendar's zone only while history is readable: $when",
     ({ status, requests }) =>
       Effect.gen(function* () {
-        expect(
-          yield* backgroundPasses([fridayEveningUtc], status)
-        ).toStrictEqual(requests);
+        const passes = yield* backgroundPasses([fridayEveningUtc], status);
+
+        expect(passes).toStrictEqual(requests);
       })
   );
 
   it.effect("a crashed classifier is logged and the pass still completes", () =>
     Effect.gen(function* () {
-      expect(
-        yield* backgroundPasses([fridayEveningUtc], recording, true)
-      ).toStrictEqual([aucklandSaturday]);
+      const passes = yield* backgroundPasses(
+        [fridayEveningUtc],
+        recording,
+        true
+      );
+
+      expect(passes).toStrictEqual([aucklandSaturday]);
     })
   );
 
@@ -151,12 +155,12 @@ describe("background pass", () => {
         // 17:45 on Friday and 09:00 on Monday in Auckland.
         const fridayLastPass = "2026-10-09T04:45:00Z";
 
-        expect(
-          yield* backgroundPasses(
-            [fridayLastPass, "2026-10-11T20:00:00Z"],
-            recording
-          )
-        ).toStrictEqual([
+        const passes = yield* backgroundPasses(
+          [fridayLastPass, "2026-10-11T20:00:00Z"],
+          recording
+        );
+
+        expect(passes).toStrictEqual([
           fridayDay,
           {
             // The pass reads its last minute again.
