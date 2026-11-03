@@ -34,12 +34,12 @@ interface IntegrationRepositoryShape {
   ) => Effect.Effect<Integration>;
   readonly insertCredentials: (params: {
     integrationId: IntegrationId;
-    credentials: typeof LinearCredentials.Type;
+    credentials: LinearCredentials;
   }) => Effect.Effect<void>;
   /** Reads a serialized credential payload only for server-side provider execution. */
   readonly getCredentials: (
     integrationId: IntegrationId
-  ) => Effect.Effect<typeof LinearCredentials.Type, IntegrationNotFoundError>;
+  ) => Effect.Effect<LinearCredentials, IntegrationNotFoundError>;
   readonly delete: (integration: Integration) => Effect.Effect<void>;
   readonly getById: (
     integrationId: IntegrationId

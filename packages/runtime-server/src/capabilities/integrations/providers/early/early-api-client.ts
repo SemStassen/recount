@@ -6,7 +6,7 @@ import {
   HttpClientResponse,
 } from "effect/http";
 
-import type { ImportSourceCredentials } from "../provider-credentials.ts";
+import type { EarlyCredentials } from "../provider-credentials.ts";
 import { ProviderCredentialsRejectedError } from "../provider.ts";
 
 const SignInResponse = Schema.Struct({ token: Schema.NonEmptyString });
@@ -33,7 +33,7 @@ export class EarlyApiClient extends Context.Service<EarlyApiClient>()(
     make: Effect.gen(function* () {
       const httpClient = yield* HttpClient.HttpClient;
 
-      return (credentials: typeof ImportSourceCredentials.cases.early.Type) => {
+      return (credentials: EarlyCredentials) => {
         const earlyClient = httpClient.pipe(
           HttpClient.mapRequest((request) =>
             request.pipe(

@@ -9,14 +9,27 @@ export const LinearCredentials = Schema.Struct({
   apiKey: Secret,
 });
 
+export type LinearCredentials = typeof LinearCredentials.Type;
+
+export const FloatCredentials = Schema.Struct({
+  provider: Schema.Literal("float"),
+  apiKey: Secret,
+});
+
+export type FloatCredentials = typeof FloatCredentials.Type;
+
+export const EarlyCredentials = Schema.Struct({
+  provider: Schema.Literal("early"),
+  apiKey: Secret,
+  apiSecret: Secret,
+});
+
+export type EarlyCredentials = typeof EarlyCredentials.Type;
+
 /** What each Import Source needs to read an account, keyed by the source. */
 export const ImportSourceCredentials = Schema.Union([
-  Schema.Struct({ provider: Schema.Literal("float"), apiKey: Secret }),
-  Schema.Struct({
-    provider: Schema.Literal("early"),
-    apiKey: Secret,
-    apiSecret: Secret,
-  }),
+  FloatCredentials,
+  EarlyCredentials,
 ]).pipe(Schema.toTaggedUnion("provider"));
 
 export type ImportSourceCredentials = typeof ImportSourceCredentials.Type;
