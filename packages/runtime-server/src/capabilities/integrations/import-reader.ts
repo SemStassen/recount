@@ -2,8 +2,8 @@ import type { IntegrationProvider } from "@recount/domain/integrations";
 import type { ExternalScopeId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import type { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
 import { IntegrationProviders } from "./providers/integration-providers.ts";
+import type { ProviderCredentials } from "./providers/provider-credentials.ts";
 import type {
   ExternalClient,
   ExternalProject,
@@ -19,8 +19,7 @@ export interface ExternalRecords {
 
 interface ImportReaderShape {
   readonly readExternalRecords: (
-    provider: IntegrationProvider,
-    credentials: ApiKeyCredentials
+    source: ProviderCredentials
   ) => Effect.Effect<ExternalRecords, ProviderCredentialsRejectedError>;
 }
 
@@ -35,20 +34,19 @@ export class ImportReader extends Context.Service<
 
       return ImportReader.of({
         readExternalRecords: Effect.fn("ImportReader.readExternalRecords")(
-          function* (provider, credentials) {
-            const integrationProvider =
-              integrationProviders.get(provider)(credentials);
+          function* (source) {
+            const providerApi = integrationProviders.open(source);
 
             const records = yield* Effect.all(
               {
-                externalScopeId: integrationProvider.getExternalScopeId,
-                clients: integrationProvider.listClients,
-                projects: integrationProvider.listProjects,
+                externalScopeId: providerApi.getExternalScopeId,
+                clients: providerApi.listClients,
+                projects: providerApi.listProjects,
               },
               { concurrency: "unbounded" }
             );
 
-            return { provider, ...records };
+            return { provider: source.provider, ...records };
           }
         ),
       });

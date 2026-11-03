@@ -1,4 +1,3 @@
-import { ImportSource } from "@recount/domain/integrations";
 import {
   ClientId,
   ExternalClientId,
@@ -8,8 +7,10 @@ import {
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
-import { Integration } from "./integration.ts";
-import { ApiKeyCredentials } from "./providers/api-key-credentials.ts";
+import {
+  ImportSourceCredentials,
+  ProviderCredentials,
+} from "./providers/provider-credentials.ts";
 
 export const CreateIntegrationCommand = Schema.Struct({
   id: IntegrationId.pipe(
@@ -17,8 +18,7 @@ export const CreateIntegrationCommand = Schema.Struct({
       Effect.sync(() => IntegrationId.make(generateUuid()))
     )
   ),
-  provider: Integration.fields.provider,
-  credentials: ApiKeyCredentials,
+  ...ProviderCredentials.cases.linear.fields,
 });
 
 export type CreateIntegrationCommand = typeof CreateIntegrationCommand.Type;
@@ -49,8 +49,7 @@ export const ImportSelection = Schema.Struct({
 export type ImportSelection = typeof ImportSelection.Type;
 
 export const ApplyImportCommand = Schema.Struct({
-  provider: ImportSource,
-  credentials: ApiKeyCredentials,
+  source: ImportSourceCredentials,
   ...ImportSelection.fields,
 });
 

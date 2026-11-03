@@ -31,12 +31,6 @@ import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
 
-const HarvestCredentials = Schema.Struct({
-  apiKey: ApiKeyCredentialsValue.fields.apiKey,
-});
-
-type HarvestCredentials = typeof HarvestCredentials.Type;
-
 export function HarvestImportAssistant() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
@@ -49,9 +43,9 @@ export function HarvestImportAssistant() {
   ]);
 
   // The credentials stay in memory for this import only.
-  const [credentials, setCredentials] = useState<HarvestCredentials | null>(
-    null
-  );
+  const [credentials, setCredentials] = useState<
+    typeof ApiKeyCredentialsValue.Type | null
+  >(null);
 
   const [preview, setPreview] = useState<ImportPreview>({
     clients: [],
@@ -137,8 +131,10 @@ export function HarvestImportAssistant() {
 
       {step === "confirm" && credentials != null && (
         <ConfirmStep
-          source="harvest"
-          credentials={credentials}
+          source={{
+            provider: "harvest",
+            credentials: Redacted.make(credentials),
+          }}
           externalProjectIds={plan.projects.map(
             (project) => project.externalId
           )}
@@ -158,10 +154,10 @@ export function HarvestImportAssistant() {
 }
 
 interface HarvestConnectStepProps {
-  credentials: HarvestCredentials | null;
+  credentials: typeof ApiKeyCredentialsValue.Type | null;
   onBack: () => void;
   onConnected: (
-    credentials: HarvestCredentials,
+    credentials: typeof ApiKeyCredentialsValue.Type,
     preview: ImportPreview
   ) => void;
 }
@@ -179,7 +175,7 @@ function HarvestConnectStep({
 
   const formId = "import-harvest-connect";
 
-  const defaultValues: typeof HarvestCredentials.Encoded = {
+  const defaultValues: typeof ApiKeyCredentialsValue.Encoded = {
     apiKey: credentials?.apiKey ?? "",
   };
 
@@ -188,16 +184,15 @@ function HarvestConnectStep({
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(HarvestCredentials),
+      onDynamic: Schema.toStandardSchemaV1(ApiKeyCredentialsValue),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(HarvestCredentials)(value)
+        Schema.decodeEffect(ApiKeyCredentialsValue)(value)
       );
 
       const exit = await previewImport({
-        provider: "harvest",
-        credentials: Redacted.make(input),
+        source: { provider: "harvest", credentials: Redacted.make(input) },
       });
 
       exitToast(exit, {
