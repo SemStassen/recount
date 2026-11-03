@@ -8,6 +8,7 @@ import { listClientsQuery } from "#atoms/clients.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
+import { listWorkspacesQuery } from "#atoms/workspaces.ts";
 import { CreateActivityDialog } from "#features/activity/create-activity-dialog.tsx";
 import { DeleteActivityDialog } from "#features/activity/delete-activity-dialog.tsx";
 import { CreateClientDialog } from "#features/client/create-client-dialog.tsx";
@@ -18,6 +19,7 @@ import { DeleteProjectDialog } from "#features/project/delete-project-dialog.tsx
 import { SupportDialog } from "#features/support/support-dialog.tsx";
 import { useRequestedReviewDay } from "#features/time-tracking/work-suggestions/use-requested-review-day.ts";
 import { useShareActiveWorkspaceWithHost } from "#features/time-tracking/work-suggestions/use-share-active-workspace-with-host.ts";
+import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -70,9 +72,11 @@ export const Route = createFileRoute(
 });
 
 function RouteComponent() {
-  const { workspace, workspaces } = Route.useRouteContext();
+  const { workspace } = Route.useRouteContext();
 
-  // Keep preloaded catalogs subscribed while this Workspace is open; surface query errors.
+  // Keep preloaded queries subscribed while this Workspace is open, so route preloads read the
+  // cache instead of fetching again; surface query errors.
+  const workspaces = useQuerySuspense(listWorkspacesQuery);
   useWorkspaceAtomSuspense(listProjectsQuery);
   useWorkspaceAtomSuspense(listClientsQuery);
   useWorkspaceAtomSuspense(listActivitiesQuery);
