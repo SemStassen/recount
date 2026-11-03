@@ -1,3 +1,4 @@
+import type { ImportSource } from "@recount/domain/integrations";
 import { Schema } from "effect";
 
 /** Linear is the one Connected Integration, so its credentials are the ones that are stored. */
@@ -27,7 +28,9 @@ export type EarlyCredentials = typeof EarlyCredentials.Type;
 export const ImportSourceCredentials = Schema.Union([
   FloatCredentials,
   EarlyCredentials,
-]).pipe(Schema.toTaggedUnion("provider"));
+]).pipe(Schema.toTaggedUnion("provider")) satisfies {
+  cases: Record<ImportSource, Schema.Top>;
+};
 
 export type ImportSourceCredentials = typeof ImportSourceCredentials.Type;
 
