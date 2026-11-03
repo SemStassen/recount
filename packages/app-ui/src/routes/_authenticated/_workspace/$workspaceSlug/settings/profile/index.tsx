@@ -2,6 +2,7 @@ import {
   WorkspaceMember,
   UpdateSelfWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
+import type { FileId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
@@ -10,6 +11,7 @@ import { Cause, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
+import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
@@ -19,6 +21,7 @@ import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
+import { AvatarUpload } from "../-components/avatar-upload.tsx";
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {
   SettingsGroup,
@@ -81,13 +84,23 @@ function SignOutButton() {
 }
 
 interface UpdateWorkspaceMemberFormProps {
-  member: WorkspaceMember;
+  member: WorkspaceMemberView;
 }
 
 function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
   const exitToast = useExitToast();
 
   const pushCommands = usePushCommands();
+
+  const handleAvatarChange = async (avatarFileId: FileId | null) => {
+    const exit = await pushCommands([
+      UpdateSelfWorkspaceMemberCommand.make({
+        input: { patch: { avatarFileId } },
+      }),
+    ]);
+
+    exitToast(exit, { failure: "Couldn't update avatar" });
+  };
 
   const defaultValues: typeof UpdateWorkspaceMemberSchema.Encoded = {
     username: member.username,
@@ -124,6 +137,16 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
 
   return (
     <SettingsGroup>
+      <SettingsGroupRow label="Avatar">
+        <AvatarUpload
+          imageUrl={member.avatarUrl}
+          name={member.username}
+          shape="circle"
+          onChange={(fileId) => {
+            void handleAvatarChange(fileId);
+          }}
+        />
+      </SettingsGroupRow>
       <Form
         onSubmit={(event) => {
           event.preventDefault();

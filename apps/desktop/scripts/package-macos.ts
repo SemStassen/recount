@@ -3,7 +3,10 @@ import { createRequire } from "node:module";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { productionApiDomain } from "@recount/deployment/domains";
+import {
+  productionApiDomain,
+  productionUploadsDomain,
+} from "@recount/deployment/domains";
 import { Effect, FileSystem, Layer, Path, Stream } from "effect";
 import { Digest } from "effect/crypto";
 import { Hex } from "effect/encoding";
@@ -36,6 +39,7 @@ const program = Effect.gen(function* () {
   const require = createRequire(import.meta.url);
 
   const backendUrl = new URL(`https://${productionApiDomain}`);
+  const uploadsUrl = new URL(`https://${productionUploadsDomain}`);
 
   const run = (command: string, args: Array<string>, shouldCapture = false) =>
     Effect.scoped(
@@ -47,6 +51,7 @@ const program = Effect.gen(function* () {
           extendEnv: true,
           env: {
             VITE_BACKEND_URL: backendUrl.origin,
+            VITE_UPLOADS_URL: uploadsUrl.origin,
           },
         });
 

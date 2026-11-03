@@ -12,9 +12,7 @@ interface CalendarHeaderRowProps {
 export function CalendarHeaderRow({ children }: CalendarHeaderRowProps) {
   return (
     <div {...stylex.props(styles.root)}>
-      <CalendarHeaderCell>
-        <div {...stylex.props(styles.spacer)} />
-      </CalendarHeaderCell>
+      <CalendarHeaderCell />
       {children}
     </div>
   );
@@ -28,9 +26,5 @@ const styles = stylex.create({
     display: "grid",
     gridTemplateColumns: "subgrid",
     minWidth: 0,
-  },
-  spacer: {
-    flex: 1,
-    minHeight: 36,
   },
 });
