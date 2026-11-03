@@ -1,7 +1,4 @@
-import {
-  EarlyCredentialsValue,
-  planImport,
-} from "@recount/domain/integrations";
+import { planImport } from "@recount/domain/integrations";
 import type { ExternalProjectId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
@@ -21,6 +18,13 @@ import { AssistantStep } from "./assistant-step.tsx";
 import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
+
+const EarlyCredentialsValue = Schema.Struct({
+  apiKey: Schema.NonEmptyString,
+  apiSecret: Schema.NonEmptyString,
+});
+
+type EarlyCredentialsValue = typeof EarlyCredentialsValue.Type;
 
 interface EarlyConnection {
   readonly credentials: EarlyCredentialsValue;
