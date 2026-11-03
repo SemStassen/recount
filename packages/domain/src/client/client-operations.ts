@@ -40,10 +40,8 @@ export class ClientOperations extends Context.Service<
 
       return ClientOperations.of({
         create: Effect.fn("ClientOperations.create")(function* ({ input }) {
-          return yield* transaction.run(
-            clientRepository.insert(Client.make(input))
-          );
-        }),
+          return yield* clientRepository.insert(Client.make(input));
+        }, transaction.run),
         update: Effect.fn("ClientOperations.update")(function* ({
           input: { id: clientId, patch },
         }) {
@@ -76,9 +74,7 @@ export class ClientOperations extends Context.Service<
         }) {
           const client = yield* clientRepository.getById(clientId);
 
-          yield* clientRepository.delete(client);
-
-          return yield* Effect.void;
+          return yield* clientRepository.delete(client);
         }, transaction.run),
       });
     })

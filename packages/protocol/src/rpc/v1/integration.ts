@@ -90,7 +90,7 @@ export class IntegrationRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/integration/importProjects", {
+  Rpc.make("v1/integration/import-projects", {
     payload: Schema.Struct({ id: IntegrationId }),
     success: ImportProjectsResult,
     error: Schema.Union([
@@ -99,7 +99,7 @@ export class IntegrationRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/integration/previewImport", {
+  Rpc.make("v1/integration/preview-import", {
     payload: Schema.Struct({
       provider: ImportSource,
       credentials: ApiKeyCredentials,
@@ -110,7 +110,7 @@ export class IntegrationRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/integration/applyImport", {
+  Rpc.make("v1/integration/apply-import", {
     payload: Schema.Struct({
       provider: ImportSource,
       credentials: ApiKeyCredentials,
