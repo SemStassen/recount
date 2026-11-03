@@ -36,26 +36,26 @@ export function AvatarUpload({
 }: AvatarUploadProps) {
   const exitToast = useExitToast();
   const inputRef = useRef<HTMLInputElement>(null);
-  const [picked, setPicked] = useState<PickedImage | null>(null);
+  const [pickedImage, setPickedImage] = useState<PickedImage | null>(null);
 
   const [uploadResult, uploadAvatar] = useWorkspaceAtom(uploadAvatarMutation, {
     mode: "promiseExit",
   });
 
   const closeCropDialog = () => {
-    if (picked !== null) {
-      URL.revokeObjectURL(picked.url);
+    if (pickedImage !== null) {
+      URL.revokeObjectURL(pickedImage.url);
     }
 
-    setPicked(null);
+    setPickedImage(null);
   };
 
   const handleSave = async (crop: ImageCrop) => {
-    if (picked === null) {
+    if (pickedImage === null) {
       return;
     }
 
-    const exit = await uploadAvatar({ image: picked.file, ...crop });
+    const exit = await uploadAvatar({ image: pickedImage.file, ...crop });
 
     exitToast(exit, {
       failure: "Couldn't upload this image",
@@ -73,14 +73,14 @@ export function AvatarUpload({
 
   const triggerProps = stylex.props(
     styles.trigger,
-    styles[shape],
+    shapeStyles[shape],
     stylex.defaultMarker()
   );
 
   const triggerContent = (
     <>
       <AppAvatar imageUrl={imageUrl} name={name} shape={shape} size="lg" />
-      <span {...stylex.props(styles.editOverlay)}>
+      <span {...stylex.props(styles.overlay)}>
         {imageUrl == null ? <Icons.Plus size={18} /> : <Icons.Edit size={18} />}
       </span>
     </>
@@ -142,12 +142,12 @@ export function AvatarUpload({
           event.target.value = "";
 
           if (file !== undefined) {
-            setPicked({ file, url: URL.createObjectURL(file) });
+            setPickedImage({ file, url: URL.createObjectURL(file) });
           }
         }}
       />
       <CropImageDialog
-        imageUrl={picked?.url ?? null}
+        imageUrl={pickedImage?.url ?? null}
         shape={shape}
         isSaving={uploadResult.waiting}
         onCancel={closeCropDialog}
@@ -172,14 +172,7 @@ const styles = stylex.create({
     outlineWidth: 2,
     position: "relative",
   },
-  // Match the avatar's shape so the overlay and focus ring follow its outline.
-  circle: {
-    borderRadius: $radius.full,
-  },
-  square: {
-    borderRadius: "25%",
-  },
-  editOverlay: {
+  overlay: {
     inset: 0,
     borderRadius: "inherit",
     alignItems: "center",
@@ -195,5 +188,15 @@ const styles = stylex.create({
     position: "absolute",
     transitionDuration: $duration.fast,
     transitionProperty: "opacity",
+  },
+});
+
+// Match the avatar's shape so the overlay and focus ring follow its outline.
+const shapeStyles = stylex.create({
+  circle: {
+    borderRadius: $radius.full,
+  },
+  square: {
+    borderRadius: "25%",
   },
 });
