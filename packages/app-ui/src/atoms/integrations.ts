@@ -35,7 +35,7 @@ export const listIntegrationsQuery = workspaceQuery("v1/integration/list", {
 });
 
 export const importIntegrationProjectsMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/integration/importProjects"),
+  AppRpcClient.mutation("v1/integration/import-projects"),
   {
     schema: ImportProjectsResult,
     reactivityKeys: integrationWriteReactivityKeys,
@@ -43,12 +43,12 @@ export const importIntegrationProjectsMutation = workspaceMutation(
 );
 
 export const previewImportMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/integration/previewImport"),
+  AppRpcClient.mutation("v1/integration/preview-import"),
   { schema: ImportPreview, reactivityKeys: workspaceReactivityKeys() }
 );
 
 export const applyImportMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/integration/applyImport"),
+  AppRpcClient.mutation("v1/integration/apply-import"),
   {
     schema: ImportResult,
     reactivityKeys: workspaceReactivityKeys("clients", "projects"),

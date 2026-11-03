@@ -52,7 +52,7 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         ),
     })
   ),
-  "v1/integration/importProjects": Effect.fn("Rpc.Integration.importProjects")(
+  "v1/integration/import-projects": Effect.fn("Rpc.Integration.importProjects")(
     function* (payload) {
       const integrationOperations = yield* IntegrationOperations;
 
@@ -72,7 +72,7 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         ),
     })
   ),
-  "v1/integration/previewImport": Effect.fn("Rpc.Integration.previewImport")(
+  "v1/integration/preview-import": Effect.fn("Rpc.Integration.previewImport")(
     function* (payload) {
       const integrationQueries = yield* IntegrationQueries;
 
@@ -87,7 +87,7 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         Effect.fail(new HttpApiError.BadRequest()),
     })
   ),
-  "v1/integration/applyImport": Effect.fn("Rpc.Integration.applyImport")(
+  "v1/integration/apply-import": Effect.fn("Rpc.Integration.applyImport")(
     function* (payload) {
       const integrationOperations = yield* IntegrationOperations;
 

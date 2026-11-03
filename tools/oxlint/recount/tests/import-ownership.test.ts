@@ -41,7 +41,6 @@ describe("import ownership", () => {
     ["packages/domain/src/project/project.ts", "@recount/kernel"],
     ["packages/domain/src/project/project.ts", "effect/sql"],
     ["packages/domain/src/project/project-operations.ts", "#client"],
-    ["packages/domain/src/project/project-operations.ts", "../client/index.ts"],
     [
       "packages/runtime-server/src/capabilities/project/project-queries.ts",
       "#shared/sql-errors.ts",
@@ -52,7 +51,15 @@ describe("import ownership", () => {
     ],
     [
       "packages/runtime-server/src/execution/workspace-execution-layer.ts",
-      "../capabilities/project/adapters.ts",
+      "#capabilities/project/adapters",
+    ],
+    [
+      "packages/runtime-server/src/capabilities/integrations/integration-operations.ts",
+      "./providers/provider.ts",
+    ],
+    [
+      "packages/runtime-server/tests/project.test.ts",
+      "../../src/capabilities/project/project-queries.ts",
     ],
     ["packages/app-ui/src/runtime/auth-client.ts", "better-auth/react"],
     ["packages/app-ui/src/host/app-host.tsx", "./recorded-activity.ts"],
@@ -116,6 +123,11 @@ describe("import ownership", () => {
       "../../deployment/src/stage.ts",
     ],
     ["packages/domain/src/project/project-operations.ts", "#sync"],
+    ["packages/domain/src/project/project-operations.ts", "../client/index.ts"],
+    [
+      "packages/runtime-server/src/execution/workspace-execution-layer.ts",
+      "../capabilities/project/adapters.ts",
+    ],
     ["packages/domain/src/billing/billing-operations.ts", "../sync/index.ts"],
     ["packages/protocol/src/rpc/v1/project.ts", "@recount/domain/project"],
   ])("rejects %s importing %s", (filename, specifier) => {
