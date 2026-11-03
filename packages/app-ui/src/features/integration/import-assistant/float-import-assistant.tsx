@@ -1,0 +1,244 @@
+import {
+  ApiKeyCredentialsValue,
+  planImport,
+} from "@recount/domain/integrations";
+import { canAssignClient } from "@recount/domain/project";
+import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
+import type { ImportPreview } from "@recount/protocol/rpc/v1";
+import { ClientImport } from "@recount/protocol/rpc/v1";
+import { Button } from "@recount/ui/button";
+import { Form } from "@recount/ui/form";
+import { revalidateLogic } from "@tanstack/react-form";
+import { Exit, Redacted, Schema } from "effect";
+import { useState } from "react";
+
+import { listClientsQuery } from "#atoms/clients.ts";
+import { previewImportMutation } from "#atoms/integrations.ts";
+import { useAppForm } from "#components/app-form.tsx";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
+import {
+  useWorkspaceAtomSet,
+  useWorkspaceAtomSuspense,
+} from "#hooks/workspace-atoms.ts";
+import { equalsIgnoreCase } from "#lib/utils/equals-ignore-case.ts";
+import { appRuntime } from "#runtime/runtime.ts";
+
+import { AssistantCard, useAssistantSteps } from "./assistant-card.tsx";
+import { AssistantStep } from "./assistant-step.tsx";
+import type { ClientChoice } from "./clients-step.tsx";
+import { ClientsStep } from "./clients-step.tsx";
+import { ConfirmStep } from "./confirm-step.tsx";
+import { IntroStep } from "./intro-step.tsx";
+import { ProjectsStep } from "./projects-step.tsx";
+
+const FloatCredentials = Schema.Struct({
+  apiKey: ApiKeyCredentialsValue.fields.apiKey,
+});
+
+type FloatCredentials = typeof FloatCredentials.Type;
+
+export function FloatImportAssistant() {
+  const clients = useWorkspaceAtomSuspense(listClientsQuery);
+
+  const { steps, step, stepIndex, goBack, goForward } = useAssistantSteps([
+    { id: "intro", label: null },
+    { id: "connect", label: "Connect" },
+    { id: "projects", label: "Projects" },
+    { id: "clients", label: "Clients" },
+    { id: "confirm", label: "Confirm" },
+  ]);
+
+  // The credentials stay in memory for this import only.
+  const [credentials, setCredentials] = useState<FloatCredentials | null>(null);
+
+  const [preview, setPreview] = useState<ImportPreview>({
+    clients: [],
+    projects: [],
+  });
+
+  const [selectedProjectIds, setSelectedProjectIds] = useState<
+    ReadonlySet<ExternalProjectId>
+  >(new Set());
+
+  const [clientChoices, setClientChoices] = useState<
+    ReadonlyMap<ExternalClientId, ClientChoice>
+  >(new Map());
+
+  const assignableClients = clients.filter(canAssignClient);
+
+  const plan = planImport(preview, selectedProjectIds);
+
+  const clientsToMap = plan.clients.map((client) => ({
+    externalId: client.externalId,
+    name: client.name,
+    choice:
+      clientChoices.get(client.externalId) ??
+      assignableClients.find((existing) =>
+        equalsIgnoreCase(existing.name, client.name)
+      )?.id ??
+      "new",
+  }));
+
+  return (
+    <AssistantCard steps={steps} stepIndex={stepIndex}>
+      {step === "intro" && (
+        <IntroStep
+          sourceLabel="Float"
+          description="Connect Float, pick the projects you want, and match their clients to yours. Nothing changes in Float."
+          onContinue={goForward}
+        />
+      )}
+
+      {step === "connect" && (
+        <FloatConnectStep
+          credentials={credentials}
+          onBack={goBack}
+          onConnected={(connectedCredentials, loaded) => {
+            setCredentials(connectedCredentials);
+            setPreview(loaded);
+            setSelectedProjectIds(
+              new Set(
+                loaded.projects
+                  .filter((project) => project.projectId === null)
+                  .map((project) => project.externalId)
+              )
+            );
+            setClientChoices(new Map());
+            goForward();
+          }}
+        />
+      )}
+
+      {step === "projects" && (
+        <ProjectsStep
+          sourceLabel="Float"
+          preview={preview}
+          selectedProjectIds={selectedProjectIds}
+          onSelectedProjectIdsChange={setSelectedProjectIds}
+          onBack={goBack}
+          onContinue={goForward}
+        />
+      )}
+
+      {step === "clients" && (
+        <ClientsStep
+          sourceLabel="Float"
+          externalClients={clientsToMap}
+          clients={assignableClients}
+          onChoiceChange={(externalId, choice) => {
+            setClientChoices(new Map(clientChoices).set(externalId, choice));
+          }}
+          onBack={goBack}
+          onContinue={goForward}
+        />
+      )}
+
+      {step === "confirm" && credentials != null && (
+        <ConfirmStep
+          source="float"
+          credentials={credentials}
+          externalProjectIds={plan.projects.map(
+            (project) => project.externalId
+          )}
+          clients={Object.fromEntries(
+            clientsToMap.map((client) => [
+              client.externalId,
+              client.choice === "new"
+                ? ClientImport.cases.Create.make({})
+                : ClientImport.cases.Link.make({ clientId: client.choice }),
+            ])
+          )}
+          onBack={goBack}
+        />
+      )}
+    </AssistantCard>
+  );
+}
+
+interface FloatConnectStepProps {
+  credentials: FloatCredentials | null;
+  onBack: () => void;
+  onConnected: (credentials: FloatCredentials, preview: ImportPreview) => void;
+}
+
+function FloatConnectStep({
+  credentials,
+  onBack,
+  onConnected,
+}: FloatConnectStepProps) {
+  const exitToast = useExitToast();
+
+  const previewImport = useWorkspaceAtomSet(previewImportMutation, {
+    mode: "promiseExit",
+  });
+
+  const formId = "import-float-connect";
+
+  const defaultValues: typeof FloatCredentials.Encoded = {
+    apiKey: credentials?.apiKey ?? "",
+  };
+
+  const form = useAppForm({
+    formId,
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(FloatCredentials),
+    },
+    onSubmit: async ({ value }) => {
+      const input = await appRuntime.runPromise(
+        Schema.decodeEffect(FloatCredentials)(value)
+      );
+
+      const exit = await previewImport({
+        provider: "float",
+        credentials: Redacted.make(input),
+      });
+
+      exitToast(exit, {
+        failure: "Couldn't connect to Float",
+        errorMessages: { BadRequest: "Check the API key and try again." },
+      });
+
+      if (Exit.isSuccess(exit)) {
+        onConnected(input, exit.value);
+      }
+    },
+  });
+
+  return (
+    <AssistantStep
+      title="Connect Float"
+      description="Your Float API key is only used for this import and isn't saved."
+      actions={
+        <>
+          <Button variant="ghost" onClick={onBack}>
+            Back
+          </Button>
+          <form.AppForm>
+            {/* The actions sit outside the form to stay pinned below the scrolling body, so the button submits the form by id. */}
+            <form.SubmitButton form={formId}>Continue</form.SubmitButton>
+          </form.AppForm>
+        </>
+      }
+    >
+      <Form
+        id={formId}
+        onSubmit={(e) => {
+          e.preventDefault();
+          void form.handleSubmit();
+        }}
+      >
+        <form.AppField
+          name="apiKey"
+          children={(field) => (
+            <field.Input
+              label={{ children: "API key" }}
+              input={{ type: "password", autoComplete: "off" }}
+            />
+          )}
+        />
+      </Form>
+    </AssistantStep>
+  );
+}
