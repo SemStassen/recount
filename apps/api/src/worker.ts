@@ -1,6 +1,10 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import { applicationHyperdrive } from "@recount/deployment/database";
-import { apiDomainForStage } from "@recount/deployment/domains";
+import {
+  apiDomainForStage,
+  uploadsDomainForStage,
+} from "@recount/deployment/domains";
+import { uploadsBucket } from "@recount/deployment/storage";
 import * as Alchemy from "alchemy";
 import * as Http from "alchemy/Http";
 import { Config, Effect, Layer } from "effect";
@@ -8,9 +12,10 @@ import { HttpRouter } from "effect/http";
 
 import { WebWorker } from "../../web/deployment.ts";
 import { ApiWorker } from "../deployment.ts";
+import { fileStorageR2Layer } from "./adapters/file-storage.r2.ts";
 import { mailerViaWorkerLayer } from "./adapters/mailer.via-worker.ts";
 import { applicationSecrets } from "./application-secrets.ts";
-import { apiHttpLayer } from "./composition.ts";
+import { apiHttpLayer, UploadsHosting } from "./composition.ts";
 import { RateLimits } from "./rate-limits.ts";
 
 export default ApiWorker.make(
@@ -24,6 +29,7 @@ export default ApiWorker.make(
     const stack = yield* Alchemy.Stack;
     const isLocalDev = yield* Alchemy.ALCHEMY_DEV;
     const domain = apiDomainForStage(stack.stage);
+    const uploadsDomain = uploadsDomainForStage(stack.stage);
 
     return {
       main: import.meta.url,
@@ -40,6 +46,9 @@ export default ApiWorker.make(
 
           // Return the Output to keep the reverse URL dependency late-bound.
           return webWorker.url.as<string>();
+        }),
+        ...(uploadsDomain !== undefined && {
+          UPLOADS_URL: `https://${uploadsDomain}`,
         }),
       },
     };
@@ -58,12 +67,18 @@ export default ApiWorker.make(
 
     const rateLimitsLayer = yield* RateLimits.layer;
 
+    const uploads = yield* Cloudflare.R2.ReadBucket(uploadsBucket);
+
+    const presignPutObject =
+      yield* Cloudflare.R2.PresignPutObject(uploadsBucket);
+
     return {
       // Build inside each invocation so pools share the request's lifetime.
       fetch: HttpRouter.toHttpEffect(
         Layer.unwrap(
           Effect.gen(function* () {
             const { authSecret, encryptionKey } = yield* readApplicationSecrets;
+            const runtimeContext = yield* Alchemy.RuntimeContext;
 
             const connectionString = yield* hyperdrive.connectionString;
             const url = yield* workerUrl;
@@ -84,14 +99,37 @@ export default ApiWorker.make(
               encryption: {
                 key: encryptionKey,
               },
+              uploads: isLocalDev
+                ? UploadsHosting.cases.Local.make({ apiUrl: url })
+                : UploadsHosting.cases.Domain.make({
+                    url: yield* Config.String("UPLOADS_URL").pipe(Effect.orDie),
+                  }),
             }).pipe(
               Layer.provide(mailerLayer),
               Layer.provide(rateLimitsLayer),
+              Layer.provide(
+                fileStorageR2Layer(yield* uploads.raw, (request) =>
+                  presignPutObject(request).pipe(
+                    Effect.provideService(
+                      Alchemy.RuntimeContext,
+                      runtimeContext
+                    )
+                  )
+                )
+              ),
               Layer.provide(Http.Platform)
             );
           })
         )
       ).pipe(Effect.flatten),
     };
-  }).pipe(Effect.provide(Cloudflare.Hyperdrive.ConnectBinding))
+  }).pipe(
+    Effect.provide(
+      Layer.mergeAll(
+        Cloudflare.Hyperdrive.ConnectBinding,
+        Cloudflare.R2.ReadBucketBinding,
+        Cloudflare.R2.PresignPutObjectToken
+      )
+    )
+  )
 );

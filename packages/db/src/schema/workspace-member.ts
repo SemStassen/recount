@@ -1,9 +1,16 @@
 import { WorkspaceRole } from "@recount/kernel";
-import { pgEnum, pgTable, text, uniqueIndex, uuid } from "drizzle-orm/pg-core";
+import {
+  foreignKey,
+  pgEnum,
+  pgTable,
+  text,
+  uniqueIndex,
+  uuid,
+} from "drizzle-orm/pg-core";
 
 import { primaryIdColumn, metadataColumns } from "../snippets.ts";
 import { usersTable } from "./identity.ts";
-import { workspacesTable } from "./workspace.ts";
+import { filesTable, workspacesTable } from "./workspace.ts";
 
 export const workspaceMemberRoleEnum = pgEnum(
   "workspace_member_role",
@@ -28,9 +35,15 @@ export const workspaceMembersTable = pgTable(
       .notNull(),
     role: workspaceMemberRoleEnum("role").default("member").notNull(),
     username: text("username").notNull(),
+    avatarFileId: uuid("avatar_file_id"),
     ...metadataColumns(),
   },
   (table) => [
+    foreignKey({
+      name: "workspace_members_avatar_file_id_workspace_id_fkey",
+      columns: [table.avatarFileId, table.workspaceId],
+      foreignColumns: [filesTable.id, filesTable.workspaceId],
+    }),
     uniqueIndex("workspace_members_id_workspace_id_key").on(
       table.id,
       table.workspaceId

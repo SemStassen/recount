@@ -1,9 +1,12 @@
+import { $spacing } from "@recount/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
 import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
 import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
+import { AppAvatar } from "#components/app-avatar.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 
@@ -26,6 +29,17 @@ const columns = columnHelper.columns([
       id: "name",
       header: "Name",
       sortFn: "text",
+      cell: ({ getValue, row }) => (
+        <div {...stylex.props(styles.nameCell)}>
+          <AppAvatar
+            imageUrl={
+              "avatarUrl" in row.original ? row.original.avatarUrl : null
+            }
+            name={getValue()}
+          />
+          {getValue()}
+        </div>
+      ),
     }
   ),
   columnHelper.accessor((row) => ("role" in row ? row.role : undefined), {
@@ -130,3 +144,11 @@ export function WorkspaceMembersTable({
     </table.AppTable>
   );
 }
+
+const styles = stylex.create({
+  nameCell: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+  },
+});

@@ -1,16 +1,18 @@
 import { useAtomSet } from "@effect/atom-react";
-import type { Workspace } from "@recount/domain/workspace";
 import { useNavigate } from "@tanstack/react-router";
 import { DateTime, Effect, Exit } from "effect";
 import { useEffect, useEffectEvent } from "react";
 
+import type { WorkspaceView } from "#atoms/workspaces.ts";
 import { useAppHost } from "#host/app-host.tsx";
 import { startOfDayInZone } from "#lib/utils/date-time.ts";
 
 import { calendarSelectionAtom } from "../calendar/calendar-state.ts";
 
 /** Opens the day that a review notification asked for, at startup or while the window is open. */
-export function useRequestedReviewDay(workspaces: ReadonlyArray<Workspace>) {
+export function useRequestedReviewDay(
+  workspaces: ReadonlyArray<WorkspaceView>
+) {
   const { workSuggestions } = useAppHost();
   const setSelection = useAtomSet(calendarSelectionAtom);
   const navigate = useNavigate();

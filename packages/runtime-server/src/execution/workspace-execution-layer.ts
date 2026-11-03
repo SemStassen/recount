@@ -23,6 +23,8 @@ import {
   clientLookupRepositoryPgLayer,
   clientRepositoryPgLayer,
 } from "#capabilities/client/adapters";
+import { FileOperations } from "#capabilities/file";
+import { FileRepository } from "#capabilities/file/adapters";
 import {
   ImportReader,
   IntegrationOperations,
@@ -72,6 +74,7 @@ const repositoriesLayer = Layer.mergeAll(
   hourlyRateRepositoryPgLayer,
   clientRepositoryPgLayer,
   clientLookupRepositoryPgLayer,
+  FileRepository.layer,
   projectRepositoryPgLayer,
   projectLookupRepositoryPgLayer,
   timeEntryRepositoryPgLayer,
@@ -105,7 +108,8 @@ const syncLayer = CommandDispatcher.layer.pipe(
 
 const serverOnlyOperationsLayer = Layer.mergeAll(
   WorkspaceInvitationManagementOperations.layer,
-  SupportOperations.layer
+  SupportOperations.layer,
+  FileOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
 const integrationSourcesLayer = Layer.mergeAll(

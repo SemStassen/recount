@@ -53,6 +53,10 @@ export default Alchemy.Stack(
               "Account Settings Read",
               "Workers Scripts Write",
               "Hyperdrive Write",
+              // The uploads bucket, its CORS rule and its custom domain.
+              "Workers R2 Storage Write",
+              // Presigned uploads mint their own R2 token.
+              "Account API Tokens Write",
               // Alchemy's state store reads its own token from Secrets Store.
               "Secrets Store Write",
               // The account group "Access: Apps and Policies Write". A zone

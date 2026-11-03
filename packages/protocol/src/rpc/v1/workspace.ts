@@ -1,4 +1,4 @@
-import { Slug, WorkspaceId } from "@recount/kernel";
+import { HttpUrlString, Slug, WorkspaceId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -10,6 +10,7 @@ const Workspace = Schema.Struct({
   id: WorkspaceId,
   name: Schema.String,
   slug: Slug,
+  logoUrl: Schema.NullOr(HttpUrlString),
 }).annotate({ identifier: "RpcV1Workspace" });
 
 export class WorkspaceRpcs extends RpcGroup.make(

@@ -1,5 +1,6 @@
 import { Workspace, UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
+import type { FileId } from "@recount/kernel";
 import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute, useRouter } from "@tanstack/react-router";
@@ -12,6 +13,7 @@ import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
+import { AvatarUpload } from "../-components/avatar-upload.tsx";
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {
   SettingsGroup,
@@ -36,6 +38,18 @@ function RouteComponent() {
   const exitToast = useExitToast();
 
   const pushCommands = usePushCommands();
+
+  const handleLogoChange = async (logoFileId: FileId | null) => {
+    const exit = await pushCommands([
+      UpdateWorkspaceCommand.make({ input: { patch: { logoFileId } } }),
+    ]);
+
+    exitToast(exit, { failure: "Couldn't update logo" });
+
+    if (Exit.isSuccess(exit)) {
+      void router.invalidate();
+    }
+  };
 
   const defaultValues: typeof UpdateWorkspaceSchema.Encoded = {
     name: workspace.name,
@@ -82,6 +96,16 @@ function RouteComponent() {
         <SettingsContent title="Workspace">
           <SettingsSection title="Details">
             <SettingsGroup>
+              <SettingsGroupRow label="Logo">
+                <AvatarUpload
+                  imageUrl={workspace.logoUrl}
+                  name={workspace.name}
+                  shape="square"
+                  onChange={(fileId) => {
+                    void handleLogoChange(fileId);
+                  }}
+                />
+              </SettingsGroupRow>
               <Form
                 onSubmit={(e) => {
                   e.preventDefault();

@@ -22,6 +22,8 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Workspace Invitation**: A Workspace Member's offer to the person who owns an email address to join a Workspace as a Member. It gives no access until a User with that verified email address accepts it. An invitation can be accepted or revoked. It expires after seven days. A new invitation to the same email replaces its link.
 
+**File**: Something a Workspace Member uploaded, such as a Workspace logo or a Workspace Member avatar. It belongs to one Workspace. _Avoid_: Upload, Attachment
+
 **Project**: A permanent classification for related work that belongs to exactly one Workspace. Once created, a Project remains available and its metadata may be corrected. A Time Entry may be assigned to one Project in the same Workspace, and a Project may define defaults such as billability.
 
 **Project Assignment**: The relationship assigning a Time Entry to one Project in the same Workspace.
