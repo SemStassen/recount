@@ -11,6 +11,7 @@ import { EarlyImportAssistant } from "#features/integration/import-assistant/ear
 import { FloatImportAssistant } from "#features/integration/import-assistant/float-import-assistant.tsx";
 import { HarvestImportAssistant } from "#features/integration/import-assistant/harvest-import-assistant.tsx";
 import { importSourceDisplay } from "#features/integration/import-assistant/import-source-display.ts";
+import { TogglImportAssistant } from "#features/integration/import-assistant/toggl-import-assistant.tsx";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 
@@ -39,6 +40,7 @@ function RouteComponent() {
           {Match.value(source).pipe(
             Match.when("float", () => <FloatImportAssistant />),
             Match.when("early", () => <EarlyImportAssistant />),
+            Match.when("toggl", () => <TogglImportAssistant />),
             Match.when("harvest", () => <HarvestImportAssistant />),
             Match.exhaustive
           )}

@@ -1,5 +1,5 @@
 import { planImport } from "@recount/domain/integrations";
-import type { ExternalProjectId } from "@recount/kernel";
+import type { ExternalProjectId, ExternalScopeId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc/v1";
 import { ImportSourceCredentials } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
@@ -8,7 +8,10 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
-import { previewImportMutation } from "#atoms/integrations.ts";
+import {
+  listImportWorkspacesMutation,
+  previewImportMutation,
+} from "#atoms/integrations.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
@@ -25,6 +28,7 @@ interface EarlyConnection {
     ImportSourceCredentials,
     { readonly provider: "early" }
   >;
+  readonly externalScopeId: ExternalScopeId;
   readonly preview: ImportPreview;
 }
 
@@ -101,6 +105,7 @@ export function EarlyImportAssistant() {
       {step.id === "confirm" && (
         <ConfirmStep
           credentials={step.connection.credentials}
+          externalScopeId={step.connection.externalScopeId}
           selection={{
             externalProjectIds: planImport(
               step.connection.preview,
@@ -131,6 +136,11 @@ function EarlyConnectStep({
   onConnected,
 }: EarlyConnectStepProps) {
   const exitToast = useExitToast();
+
+  const listImportWorkspaces = useWorkspaceAtomSet(
+    listImportWorkspacesMutation,
+    { mode: "promiseExit" }
+  );
 
   const previewImport = useWorkspaceAtomSet(previewImportMutation, {
     mode: "promiseExit",
@@ -163,17 +173,39 @@ function EarlyConnectStep({
 
       const credentials = { provider: "early", secrets } as const;
 
-      const exit = await previewImport({ credentials });
+      const workspacesExit = await listImportWorkspaces({ credentials });
 
-      exitToast(exit, {
-        failure: "Couldn't connect to Early",
-        errorMessages: {
-          BadRequest: "Check the API key and secret and try again.",
-        },
+      if (Exit.isFailure(workspacesExit)) {
+        exitToast(workspacesExit, {
+          failure: "Couldn't connect to Early",
+          errorMessages: {
+            BadRequest: "Check the API key and secret and try again.",
+          },
+        });
+
+        return;
+      }
+
+      // Early credentials reach one Early account, so there is no workspace to choose.
+      const [workspace] = workspacesExit.value;
+
+      if (workspace === undefined) {
+        throw new Error("Early credentials reach no Early account.");
+      }
+
+      const exit = await previewImport({
+        credentials,
+        externalScopeId: workspace.externalScopeId,
       });
 
+      exitToast(exit, { failure: "Couldn't read Early" });
+
       if (Exit.isSuccess(exit)) {
-        onConnected({ credentials, preview: exit.value });
+        onConnected({
+          credentials,
+          externalScopeId: workspace.externalScopeId,
+          preview: exit.value,
+        });
       }
     },
   });
