@@ -1,3 +1,4 @@
+import type { Scope } from "effect";
 import { Context, Effect, Layer } from "effect";
 
 import { EarlyProvider } from "./early/early-provider.ts";
@@ -5,11 +6,20 @@ import { FloatProvider } from "./float/float-provider.ts";
 import { HarvestProvider } from "./harvest/harvest-provider.ts";
 import { LinearProvider } from "./linear/linear-provider.ts";
 import { ProviderCredentials } from "./provider-credentials.ts";
-import type { ProviderApi } from "./provider.ts";
+import type {
+  ProviderApi,
+  ProviderCredentialsRejectedError,
+} from "./provider.ts";
 
 interface IntegrationProvidersShape {
-  /** Opens the API of the provider that the credentials belong to. */
-  readonly open: (credentials: ProviderCredentials) => ProviderApi;
+  /** Opens the API of the provider that the credentials belong to, for the lifetime of the scope. */
+  readonly open: (
+    credentials: ProviderCredentials
+  ) => Effect.Effect<
+    ProviderApi,
+    ProviderCredentialsRejectedError,
+    Scope.Scope
+  >;
 }
 
 export class IntegrationProviders extends Context.Service<

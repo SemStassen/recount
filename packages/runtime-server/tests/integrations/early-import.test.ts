@@ -19,10 +19,21 @@ const credentials = {
   apiSecret: Redacted.make("early-secret"),
 } as const;
 
-const earlyHttpClientLayer = (activitiesStatus: number) =>
+const earlyHttpClientLayer = (
+  activitiesStatus: number,
+  requests: Array<string> = []
+) =>
   Layer.succeed(
     HttpClient.HttpClient,
     HttpClient.make((request, url) => {
+      requests.push(`${request.method} ${url.pathname}`);
+
+      if (url.pathname === "/api/v4/developer/logout") {
+        return Effect.succeed(
+          HttpClientResponse.fromWeb(request, new Response(null))
+        );
+      }
+
       if (url.pathname === "/api/v4/developer/sign-in") {
         const signedIn =
           Predicate.isTagged(request.body, "Uint8Array") &&
@@ -71,6 +82,8 @@ const setup = Effect.gen(function* () {
 });
 
 describe("Early project import", () => {
+  const requests: Array<string> = [];
+
   it.effect("imports active Early activities as projects", () =>
     Effect.gen(function* () {
       const ownerMember = yield* setup;
@@ -105,6 +118,12 @@ describe("Early project import", () => {
         ],
       });
 
+      expect(requests).toStrictEqual([
+        "POST /api/v4/developer/sign-in",
+        "GET /api/v4/activities",
+        "POST /api/v4/developer/logout",
+      ]);
+
       const result = yield* integrationOperations.applyImport(
         ApplyImportCommand.make({
           credentials,
@@ -135,7 +154,7 @@ describe("Early project import", () => {
     }).pipe(
       Effect.provide([
         pgliteRuntimeTestLayer,
-        earlyHttpClientLayer(200),
+        earlyHttpClientLayer(200, requests),
         testEncryptionLayer,
       ])
     )

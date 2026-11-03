@@ -17,7 +17,7 @@ export class FloatProvider extends Context.Service<
       return FloatProvider.of((credentials) => {
         const float = floatApiClient(credentials);
 
-        return {
+        return Effect.succeed({
           getExternalScopeId: Effect.gen(function* () {
             yield* float.listClients;
 
@@ -53,7 +53,7 @@ export class FloatProvider extends Context.Service<
               }))
             ).pipe(Effect.orDie);
           }).pipe(Effect.withSpan("FloatProvider.listProjects")),
-        };
+        });
       });
     })
   );

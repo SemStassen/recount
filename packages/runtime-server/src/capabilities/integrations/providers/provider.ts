@@ -6,7 +6,7 @@ import {
 } from "@recount/domain/integrations";
 import { Project } from "@recount/domain/project";
 import type { ExternalScopeId } from "@recount/kernel";
-import type { Effect } from "effect";
+import type { Effect, Scope } from "effect";
 import { Schema } from "effect";
 
 import type { ProviderCredentials } from "./provider-credentials.ts";
@@ -34,10 +34,10 @@ export interface ProviderApi {
   >;
 }
 
-/** Opens the provider's API with the credentials that this provider takes. */
+/** Opens the provider's API with the credentials that this provider takes, for the lifetime of the scope. */
 export type ProviderShape<Provider extends ProviderCredentials["provider"]> = (
   credentials: Extract<ProviderCredentials, { readonly provider: Provider }>
-) => ProviderApi;
+) => Effect.Effect<ProviderApi, ProviderCredentialsRejectedError, Scope.Scope>;
 
 export const ExternalClient = Schema.Struct({
   externalId: ClientIntegration.fields.externalClientId,

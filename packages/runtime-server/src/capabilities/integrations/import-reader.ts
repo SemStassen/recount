@@ -35,7 +35,7 @@ export class ImportReader extends Context.Service<
       return ImportReader.of({
         readExternalRecords: Effect.fn("ImportReader.readExternalRecords")(
           function* (credentials) {
-            const providerApi = integrationProviders.open(credentials);
+            const providerApi = yield* integrationProviders.open(credentials);
 
             const records = yield* Effect.all(
               {
@@ -47,7 +47,8 @@ export class ImportReader extends Context.Service<
             );
 
             return { provider: credentials.provider, ...records };
-          }
+          },
+          Effect.scoped
         ),
       });
     })

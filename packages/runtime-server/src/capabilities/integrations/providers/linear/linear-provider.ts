@@ -17,7 +17,7 @@ export class LinearProvider extends Context.Service<
       return LinearProvider.of((credentials) => {
         const linear = linearApiClient(credentials);
 
-        return {
+        return Effect.succeed({
           getExternalScopeId: Effect.gen(function* () {
             const organization = yield* linear.use(
               async (client) => await client.organization
@@ -52,7 +52,7 @@ export class LinearProvider extends Context.Service<
               projects
             ).pipe(Effect.orDie);
           }).pipe(Effect.withSpan("LinearProvider.listProjects")),
-        };
+        });
       });
     })
   );
