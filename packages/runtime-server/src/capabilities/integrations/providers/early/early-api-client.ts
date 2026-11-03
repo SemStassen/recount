@@ -1,4 +1,3 @@
-import type { EarlyCredentialsValue } from "@recount/domain/integrations";
 import { Context, Effect, Layer, Redacted, Schedule, Schema } from "effect";
 import {
   HttpClient,
@@ -7,6 +6,7 @@ import {
   HttpClientResponse,
 } from "effect/http";
 
+import type { ImportSourceCredentials } from "../provider-credentials.ts";
 import { ProviderCredentialsRejectedError } from "../provider.ts";
 
 const SignInResponse = Schema.Struct({ token: Schema.NonEmptyString });
@@ -33,9 +33,7 @@ export class EarlyApiClient extends Context.Service<EarlyApiClient>()(
     make: Effect.gen(function* () {
       const httpClient = yield* HttpClient.HttpClient;
 
-      return (
-        credentials: Redacted.Redacted<typeof EarlyCredentialsValue.Type>
-      ) => {
+      return (credentials: typeof ImportSourceCredentials.cases.early.Type) => {
         const earlyClient = httpClient.pipe(
           HttpClient.mapRequest((request) =>
             request.pipe(
@@ -52,11 +50,12 @@ export class EarlyApiClient extends Context.Service<EarlyApiClient>()(
 
         return {
           listActiveActivities: Effect.gen(function* () {
-            const { apiKey, apiSecret } = Redacted.value(credentials);
-
             const signIn = yield* earlyClient.execute(
               HttpClientRequest.post("/developer/sign-in").pipe(
-                HttpClientRequest.bodyJsonUnsafe({ apiKey, apiSecret })
+                HttpClientRequest.bodyJsonUnsafe({
+                  apiKey: Redacted.value(credentials.apiKey),
+                  apiSecret: Redacted.value(credentials.apiSecret),
+                })
               )
             );
 

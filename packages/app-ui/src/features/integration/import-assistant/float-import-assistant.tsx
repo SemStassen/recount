@@ -131,9 +131,9 @@ export function FloatImportAssistant() {
 
       {step === "confirm" && credentials != null && (
         <ConfirmStep
-          source={{
+          credentials={{
             provider: "float",
-            credentials: Redacted.make(credentials),
+            apiKey: Redacted.make(credentials.apiKey),
           }}
           externalProjectIds={plan.projects.map(
             (project) => project.externalId
@@ -192,7 +192,7 @@ function FloatConnectStep({
       );
 
       const exit = await previewImport({
-        source: { provider: "float", credentials: Redacted.make(input) },
+        credentials: { provider: "float", apiKey: Redacted.make(input.apiKey) },
       });
 
       exitToast(exit, {

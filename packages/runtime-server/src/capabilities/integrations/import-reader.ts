@@ -19,7 +19,7 @@ export interface ExternalRecords {
 
 interface ImportReaderShape {
   readonly readExternalRecords: (
-    source: ProviderCredentials
+    credentials: ProviderCredentials
   ) => Effect.Effect<ExternalRecords, ProviderCredentialsRejectedError>;
 }
 
@@ -34,8 +34,8 @@ export class ImportReader extends Context.Service<
 
       return ImportReader.of({
         readExternalRecords: Effect.fn("ImportReader.readExternalRecords")(
-          function* (source) {
-            const providerApi = integrationProviders.open(source);
+          function* (credentials) {
+            const providerApi = integrationProviders.open(credentials);
 
             const records = yield* Effect.all(
               {
@@ -46,7 +46,7 @@ export class ImportReader extends Context.Service<
               { concurrency: "unbounded" }
             );
 
-            return { provider: source.provider, ...records };
+            return { provider: credentials.provider, ...records };
           }
         ),
       });

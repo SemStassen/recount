@@ -41,7 +41,7 @@ interface ImportPreview {
 interface IntegrationQueriesShape {
   readonly list: Effect.Effect<Array<Integration>>;
   readonly previewImport: (
-    source: ImportSourceCredentials
+    credentials: ImportSourceCredentials
   ) => Effect.Effect<ImportPreview, ProviderCredentialsRejectedError>;
 }
 
@@ -141,9 +141,9 @@ export class IntegrationQueries extends Context.Service<
           Effect.withSpan("IntegrationQueries.list")
         ),
         previewImport: Effect.fn("IntegrationQueries.previewImport")(
-          function* (source) {
+          function* (credentials) {
             const externalRecords =
-              yield* importReader.readExternalRecords(source);
+              yield* importReader.readExternalRecords(credentials);
 
             const scope = {
               provider: externalRecords.provider,

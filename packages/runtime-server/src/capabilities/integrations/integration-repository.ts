@@ -16,7 +16,7 @@ import { SqlSchema } from "effect/sql";
 import { EncryptedValue, Encryption } from "../../encryption/encryption.ts";
 import { IntegrationNotFoundError } from "./integration-errors.ts";
 import { Integration } from "./integration.ts";
-import { ProviderCredentials } from "./providers/provider-credentials.ts";
+import { LinearCredentials } from "./providers/provider-credentials.ts";
 
 const IntegrationCredentialsRow = Schema.Struct({
   id: IntegrationCredentialsId,
@@ -25,9 +25,6 @@ const IntegrationCredentialsRow = Schema.Struct({
 });
 
 type IntegrationCredentialsRow = typeof IntegrationCredentialsRow.Type;
-
-/** Only Linear is a Connected Integration, so stored credentials are Linear's. */
-const LinearCredentials = ProviderCredentials.cases.linear.fields.credentials;
 
 const LinearCredentialsJson = Schema.fromJsonString(LinearCredentials);
 

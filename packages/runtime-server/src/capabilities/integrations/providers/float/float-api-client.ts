@@ -1,4 +1,3 @@
-import type { ApiKeyCredentialsValue } from "@recount/domain/integrations";
 import {
   Context,
   Effect,
@@ -16,6 +15,7 @@ import {
   HttpClientResponse,
 } from "effect/http";
 
+import type { ImportSourceCredentials } from "../provider-credentials.ts";
 import { ProviderCredentialsRejectedError } from "../provider.ts";
 
 /**
@@ -51,14 +51,12 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
     make: Effect.gen(function* () {
       const httpClient = yield* HttpClient.HttpClient;
 
-      return (
-        credentials: Redacted.Redacted<typeof ApiKeyCredentialsValue.Type>
-      ) => {
+      return (credentials: typeof ImportSourceCredentials.cases.float.Type) => {
         const floatClient = httpClient.pipe(
           HttpClient.mapRequest((request) =>
             request.pipe(
               HttpClientRequest.prependUrl("https://api.float.com/v3"),
-              HttpClientRequest.bearerToken(Redacted.value(credentials).apiKey),
+              HttpClientRequest.bearerToken(Redacted.value(credentials.apiKey)),
               // Float rejects requests without an app name and a contact email.
               HttpClientRequest.setHeader(
                 "User-Agent",
