@@ -1,34 +1,31 @@
-import { ApiKeyCredentialsValue } from "@recount/domain/integrations";
 import { Schema } from "effect";
-
-const Secret = Schema.RedactedFromValue(ApiKeyCredentialsValue.fields.apiKey);
 
 /** Linear is the one Connected Integration, so its credentials are the ones that are stored. */
 export const LinearCredentials = Schema.Struct({
   provider: Schema.Literal("linear"),
-  apiKey: Secret,
+  apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
 });
 
 export type LinearCredentials = typeof LinearCredentials.Type;
 
 export const FloatCredentials = Schema.Struct({
   provider: Schema.Literal("float"),
-  apiKey: Secret,
+  apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
 });
 
 export type FloatCredentials = typeof FloatCredentials.Type;
 
 export const EarlyCredentials = Schema.Struct({
   provider: Schema.Literal("early"),
-  apiKey: Secret,
-  apiSecret: Secret,
+  apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+  apiSecret: Schema.RedactedFromValue(Schema.NonEmptyString),
 });
 
 export type EarlyCredentials = typeof EarlyCredentials.Type;
 
 export const HarvestCredentials = Schema.Struct({
   provider: Schema.Literal("harvest"),
-  accessToken: Secret,
+  accessToken: Schema.RedactedFromValue(Schema.NonEmptyString),
 });
 
 export type HarvestCredentials = typeof HarvestCredentials.Type;

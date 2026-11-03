@@ -48,7 +48,6 @@ const { tableContext, cellContext, useTableContext, useCellContext } =
 
 type TableContentProps = React.ComponentProps<typeof List> & {
   label: string;
-  /** The grid template. Each table sets it, because its columns decide which ones grow. */
   columns: string;
 };
 

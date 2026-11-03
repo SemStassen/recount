@@ -1,7 +1,4 @@
-import {
-  HarvestCredentialsValue,
-  planImport,
-} from "@recount/domain/integrations";
+import { planImport } from "@recount/domain/integrations";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc/v1";
@@ -30,6 +27,12 @@ import { ClientsStep } from "./clients-step.tsx";
 import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
+
+const HarvestCredentialsValue = Schema.Struct({
+  accessToken: Schema.NonEmptyString,
+});
+
+type HarvestCredentialsValue = typeof HarvestCredentialsValue.Type;
 
 interface HarvestConnection {
   readonly credentials: HarvestCredentialsValue;
