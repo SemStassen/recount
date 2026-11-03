@@ -40,7 +40,7 @@ function anyZone(): DateTime.TimeZone {
 export const TimeEntryFormFields = withForm({
   defaultValues: emptyTimeEntryFormValues,
   props: { zone: anyZone() },
-  // eslint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
+  // oxlint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
   render: function Render({ form, zone }) {
     const projects = useWorkspaceAtomSuspense(listProjectsQuery);
 

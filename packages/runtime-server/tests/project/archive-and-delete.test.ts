@@ -96,23 +96,27 @@ describe("project archive and delete", () => {
       expect(
         (yield* projectQueries.getById(project.id)).archivedAt
       ).toStrictEqual(archiveTime);
-      expect(yield* createEntry(project.id).pipe(Effect.flip)).toStrictEqual(
+      const entryError = yield* createEntry(project.id).pipe(Effect.flip);
+      expect(entryError).toStrictEqual(
         new ProjectNotAssignableError({ projectId: project.id })
       );
-      expect(
-        yield* commandDispatcher
-          .dispatch(
-            StartTimerCommand.make({
-              input: {
-                id: TimeEntryId.make(generateUuid()),
-                projectId: project.id,
-                activityId: null,
-                startedAt,
-              },
-            })
-          )
-          .pipe(Effect.flip)
-      ).toStrictEqual(new ProjectNotAssignableError({ projectId: project.id }));
+
+      const startError = yield* commandDispatcher
+        .dispatch(
+          StartTimerCommand.make({
+            input: {
+              id: TimeEntryId.make(generateUuid()),
+              projectId: project.id,
+              activityId: null,
+              startedAt,
+            },
+          })
+        )
+        .pipe(Effect.flip);
+
+      expect(startError).toStrictEqual(
+        new ProjectNotAssignableError({ projectId: project.id })
+      );
 
       yield* commandDispatcher.dispatch(
         ArchiveClientCommand.make({
@@ -176,9 +180,11 @@ describe("project archive and delete", () => {
           })
         );
 
-        expect(yield* timeTrackingQueries.getTimeEntry(entry.id)).toMatchObject(
-          { projectId: project.id, stoppedAt: updatedStoppedAt }
-        );
+        const timeEntry = yield* timeTrackingQueries.getTimeEntry(entry.id);
+        expect(timeEntry).toMatchObject({
+          projectId: project.id,
+          stoppedAt: updatedStoppedAt,
+        });
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -197,11 +203,13 @@ describe("project archive and delete", () => {
         stoppedAt,
       });
 
-      expect(
-        yield* commandDispatcher
-          .dispatch(DeleteProjectCommand.make({ input: { id: project.id } }))
-          .pipe(Effect.flip)
-      ).toStrictEqual(new ProjectInUseError({ projectId: project.id }));
+      const deleteError = yield* commandDispatcher
+        .dispatch(DeleteProjectCommand.make({ input: { id: project.id } }))
+        .pipe(Effect.flip);
+
+      expect(deleteError).toStrictEqual(
+        new ProjectInUseError({ projectId: project.id })
+      );
 
       yield* commandDispatcher.dispatch(
         DeleteProjectCommand.make({ input: { id: clientProject.id } })

@@ -33,9 +33,11 @@ export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
         { headers: workspaceHeaders(workspaceId) }
       );
 
-      const body = new Uint8Array(
-        yield* Effect.promise(async () => await avatar.blob.arrayBuffer())
+      const arrayBuffer = yield* Effect.promise(
+        async () => await avatar.blob.arrayBuffer()
       );
+
+      const body = new Uint8Array(arrayBuffer);
 
       yield* HttpClient.filterStatusOk(httpClient)
         .execute(

@@ -12,11 +12,7 @@ const repository = { owner: "SemStassen", repository: "recount" };
 export default Alchemy.Stack(
   "RecountGitHub",
   {
-    providers: Layer.mergeAll(
-      Cloudflare.providers(),
-      // oxlint-disable-next-line effecttsgo/layer-merge-all-with-dependencies -- Alchemy Stack supplies the shared HttpClient to provider layers.
-      GitHub.providers()
-    ),
+    providers: Layer.mergeAll(Cloudflare.providers(), GitHub.providers()),
     secrets: Secrets.DotEnv({ path: ".env.production" }),
     state: Cloudflare.state(),
   },

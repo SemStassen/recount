@@ -45,9 +45,8 @@ describe("creating a File", () => {
       expect(file.signedUploadUrl).toBe(
         `https://uploads.test/${workspace.id}/${file.id}`
       );
-      expect(
-        yield* database.drizzle.select().from(filesTable).execute()
-      ).toMatchObject([
+      const rows = yield* database.drizzle.select().from(filesTable).execute();
+      expect(rows).toMatchObject([
         { id: file.id, workspaceId: workspace.id, contentType: "image/webp" },
       ]);
     }).pipe(

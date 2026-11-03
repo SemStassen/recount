@@ -93,6 +93,8 @@ export default ApiWorker.make(
               trustedOrigins.push("http://localhost:3001");
             }
 
+            const uploadsBinding = yield* uploads.raw;
+
             return apiHttpLayer({
               db: { connectionString },
               auth: { secret: authSecret, baseUrl: url, trustedOrigins },
@@ -108,7 +110,7 @@ export default ApiWorker.make(
               Layer.provide(mailerLayer),
               Layer.provide(rateLimitsLayer),
               Layer.provide(
-                fileStorageR2Layer(yield* uploads.raw, (request) =>
+                fileStorageR2Layer(uploadsBinding, (request) =>
                   presignPutObject(request).pipe(
                     Effect.provideService(
                       Alchemy.RuntimeContext,
@@ -124,12 +126,10 @@ export default ApiWorker.make(
       ).pipe(Effect.flatten),
     };
   }).pipe(
-    Effect.provide(
-      Layer.mergeAll(
-        Cloudflare.Hyperdrive.ConnectBinding,
-        Cloudflare.R2.ReadBucketBinding,
-        Cloudflare.R2.PresignPutObjectToken
-      )
-    )
+    Effect.provide([
+      Cloudflare.Hyperdrive.ConnectBinding,
+      Cloudflare.R2.ReadBucketBinding,
+      Cloudflare.R2.PresignPutObjectToken,
+    ])
   )
 );

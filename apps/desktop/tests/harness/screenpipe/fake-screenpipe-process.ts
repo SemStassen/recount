@@ -84,12 +84,16 @@ const program = Effect.gen(function* () {
 
     const body =
       httpServerRequest.method === "POST"
-        ? yield* Schema.decodeUnknownEffect(
-            Schema.Struct({
-              enabled: Schema.Boolean,
-              request_permissions: Schema.Boolean,
-            })
-          )(yield* httpServerRequest.json)
+        ? yield* httpServerRequest.json.pipe(
+            Effect.flatMap(
+              Schema.decodeUnknownEffect(
+                Schema.Struct({
+                  enabled: Schema.Boolean,
+                  request_permissions: Schema.Boolean,
+                })
+              )
+            )
+          )
         : undefined;
 
     yield* log({

@@ -45,7 +45,12 @@ export const lintConfig = {
     "tools/oxlint/anti-slop/**",
     "apps/desktop/native/screenpipe/**",
   ],
-  options: { typeAware: true, typeCheck: true },
+  options: {
+    typeAware: true,
+    typeCheck: true,
+    denyWarnings: true,
+    reportUnusedDisableDirectives: "error",
+  },
   jsPlugins: [
     { name: "recount", specifier: "./tools/oxlint/recount/index.ts" },
     { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
@@ -82,10 +87,12 @@ export const lintConfig = {
     "effecttsgo/prefer-barrel-import": "error",
     "effecttsgo/prefer-schema-tagged-error": "error",
     "effecttsgo/prefer-schema-type-property": "error",
+    "effecttsgo/provide-merge-all-to-array": "error",
     "effecttsgo/schema-union-of-literals": "error",
     "effecttsgo/service-not-as-class": "error",
     "effecttsgo/unnecessary-arrow-block": "error",
     "effecttsgo/unsafe-effect-type-assertion": "error",
+    "effecttsgo/yield-in-call-argument": "error",
     // Callback-name heuristics misclassify Effect combinators such as tapError.
     "promise/prefer-await-to-callbacks": "off",
     "recount/boolean-naming": "error",
