@@ -61,8 +61,8 @@ export class EarlyApiClient extends Context.Service<EarlyApiClient>()(
             const response = yield* earlyClient.execute(
               HttpClientRequest.post("/developer/sign-in").pipe(
                 HttpClientRequest.bodyJsonUnsafe({
-                  apiKey: Redacted.value(credentials.apiKey),
-                  apiSecret: Redacted.value(credentials.apiSecret),
+                  apiKey: Redacted.value(credentials.secrets.apiKey),
+                  apiSecret: Redacted.value(credentials.secrets.apiSecret),
                 })
               )
             );
