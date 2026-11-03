@@ -19,7 +19,7 @@ const makeSvg = ({
   pixels?: number;
   tileRadius?: number;
   padding?: number;
-  style: string;
+  style?: string;
 }) => {
   const size =
     pixels === undefined ? "" : ` width="${pixels}" height="${pixels}"`;
@@ -31,7 +31,9 @@ const makeSvg = ({
 
   const blocks = logoMark.blockPaths.map((path) => `<path d="${path}"/>`);
 
-  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-padding} ${-padding} ${logoMark.size + 2 * padding} ${logoMark.size + 2 * padding}"${size}><style>${style}</style>${tile}<g class="mark">${blocks.join("")}</g></svg>\n`;
+  const styleSheet = style === undefined ? "" : `<style>${style}</style>`;
+
+  return `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${-padding} ${-padding} ${logoMark.size + 2 * padding} ${logoMark.size + 2 * padding}"${size}>${styleSheet}${tile}<g class="mark">${blocks.join("")}</g></svg>\n`;
 };
 
 const colorStyle = ({ tile, mark }: { tile: string; mark: string }) =>
@@ -142,7 +144,7 @@ const generateIcons = Effect.gen(function* () {
         translucency: { enabled: true, value: 0.5 },
       },
     ],
-    "supported-platforms": { squares: "shared" },
+    "supported-platforms": { squares: ["macOS"] },
   };
 
   for (const directory of ["packages/app-ui/public", "apps/landing/public"]) {
@@ -165,7 +167,7 @@ const generateIcons = Effect.gen(function* () {
   );
 
   yield* fileSystem.writeFile(
-    path.join(rootDirectory, "apps/desktop/src/main/app-icon.png"),
+    path.join(rootDirectory, "apps/desktop/resources/app-icon.png"),
     appIcon
   );
 
@@ -184,7 +186,7 @@ const generateIcons = Effect.gen(function* () {
   yield* fileSystem.writeFileString(
     path.join(iconComposerDirectory, "Assets/mark.svg"),
     // The layer fill colors the mark, so the SVG only gives its shape.
-    makeSvg({ pixels: 1024, style: "" })
+    makeSvg({ pixels: 1024 })
   );
 });
 
