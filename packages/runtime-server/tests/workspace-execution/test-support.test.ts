@@ -20,9 +20,12 @@ describe("runtime test harness", () => {
       const probe = Effect.gen(function* () {
         const database = yield* Database;
 
-        expect(
-          yield* database.drizzle.select().from(clientsTable).execute()
-        ).toStrictEqual([]);
+        const rows = yield* database.drizzle
+          .select()
+          .from(clientsTable)
+          .execute();
+
+        expect(rows).toStrictEqual([]);
 
         const firstWorkspace = yield* seedWorkspace();
         const secondWorkspace = yield* seedWorkspace();
@@ -40,19 +43,22 @@ describe("runtime test harness", () => {
           role: "admin",
         });
 
-        expect(
-          yield* WorkspaceActor.pipe(asMember(secondWorkspaceMembership))
-        ).toStrictEqual(secondWorkspaceMembership.actor);
-        expect(
-          yield* database.drizzle
-            .select({
-              id: usersTable.id,
-              fullName: usersTable.fullName,
-              email: usersTable.email,
-            })
-            .from(usersTable)
-            .execute()
-        ).toStrictEqual([
+        const actor = yield* WorkspaceActor.pipe(
+          asMember(secondWorkspaceMembership)
+        );
+
+        expect(actor).toStrictEqual(secondWorkspaceMembership.actor);
+
+        const users = yield* database.drizzle
+          .select({
+            id: usersTable.id,
+            fullName: usersTable.fullName,
+            email: usersTable.email,
+          })
+          .from(usersTable)
+          .execute();
+
+        expect(users).toStrictEqual([
           {
             id: sharedUser.id,
             fullName: sharedUser.fullName,

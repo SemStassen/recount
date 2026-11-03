@@ -64,7 +64,8 @@ describe("Screenpipe session", () => {
         ]);
         // Stopping capture leaves history to the same engine.
         yield* engine.getRecordedActivitySummary(recordedActivityQuery);
-        expect(yield* session.fake.pids).toHaveLength(1);
+        const pids = yield* session.fake.pids;
+        expect(pids).toHaveLength(1);
       }).pipe(Effect.scoped, Effect.provide(dependenciesLayer))
   );
 
@@ -82,7 +83,8 @@ describe("Screenpipe session", () => {
         })
       );
 
-      expect(yield* session.isChildRunning).toBe(false);
+      const isChildRunning = yield* session.isChildRunning;
+      expect(isChildRunning).toBe(false);
     }).pipe(Effect.scoped, Effect.provide(dependenciesLayer))
   );
 
@@ -101,10 +103,12 @@ describe("Screenpipe session", () => {
         Effect.repeat({ until: () => starting.pollUnsafe() !== undefined })
       );
 
-      expect(yield* Fiber.join(starting).pipe(Effect.flip)).toMatchObject({
+      const startingError = yield* Fiber.join(starting).pipe(Effect.flip);
+      expect(startingError).toMatchObject({
         reason: "readinessTimeout",
       });
-      expect(yield* session.isChildRunning).toBe(false);
+      const isChildRunning = yield* session.isChildRunning;
+      expect(isChildRunning).toBe(false);
     }).pipe(Effect.scoped, Effect.provide(dependenciesLayer))
   );
 
@@ -122,9 +126,11 @@ describe("Screenpipe session", () => {
     Effect.gen(function* () {
       const session = yield* startSession("exits");
 
-      expect(
-        yield* Effect.scoped(session.acquire).pipe(Effect.flip)
-      ).toMatchObject({ reason: "processExited" });
+      const acquireError = yield* Effect.scoped(session.acquire).pipe(
+        Effect.flip
+      );
+
+      expect(acquireError).toMatchObject({ reason: "processExited" });
     }).pipe(Effect.scoped, Effect.provide(dependenciesLayer))
   );
 });

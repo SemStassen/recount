@@ -31,22 +31,31 @@ describe("user preferences", () => {
       const defaults = { weekStartsOn: "monday", clockFormat: "24h" };
       const changed = { weekStartsOn: "sunday", clockFormat: "12h" };
 
-      expect(yield* get(actingUser)).toStrictEqual(defaults);
+      const initial = yield* get(actingUser);
+      expect(initial).toStrictEqual(defaults);
 
-      expect(
-        yield* update(UserPreferencesPatch.make({ weekStartsOn: "sunday" }))
-      ).toStrictEqual({ ...defaults, weekStartsOn: "sunday" });
-
-      expect(
-        yield* update(UserPreferencesPatch.make({ clockFormat: "12h" }))
-      ).toStrictEqual(changed);
-
-      expect(yield* update(UserPreferencesPatch.make({}))).toStrictEqual(
-        changed
+      const afterWeekStart = yield* update(
+        UserPreferencesPatch.make({ weekStartsOn: "sunday" })
       );
 
-      expect(yield* get(actingUser)).toStrictEqual(changed);
-      expect(yield* get(otherUser)).toStrictEqual(defaults);
+      expect(afterWeekStart).toStrictEqual({
+        ...defaults,
+        weekStartsOn: "sunday",
+      });
+
+      const afterClockFormat = yield* update(
+        UserPreferencesPatch.make({ clockFormat: "12h" })
+      );
+
+      expect(afterClockFormat).toStrictEqual(changed);
+
+      const afterEmptyPatch = yield* update(UserPreferencesPatch.make({}));
+      expect(afterEmptyPatch).toStrictEqual(changed);
+
+      const stored = yield* get(actingUser);
+      expect(stored).toStrictEqual(changed);
+      const otherUserPreferences = yield* get(otherUser);
+      expect(otherUserPreferences).toStrictEqual(defaults);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

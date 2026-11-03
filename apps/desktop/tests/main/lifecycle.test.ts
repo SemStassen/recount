@@ -33,7 +33,8 @@ describe("desktop lifecycle", () => {
 
       yield* fakeElectron.waitFor(() => fakeElectron.window === undefined);
       expect(fakeElectron.state.quitRequests).toBe(0);
-      expect(yield* harness.log).not.toContain("capture stopped");
+      const log = yield* harness.log;
+      expect(log).not.toContain("capture stopped");
     })
   );
 

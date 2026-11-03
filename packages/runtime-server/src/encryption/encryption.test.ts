@@ -42,7 +42,8 @@ describe(Encryption, () => {
         const second = yield* encryption.encrypt("secret ✅");
 
         expect(first.iv).not.toBe(second.iv);
-        expect(yield* encryption.decrypt(first)).toBe("secret ✅");
+        const decrypted = yield* encryption.decrypt(first);
+        expect(decrypted).toBe("secret ✅");
       }).pipe(Effect.provide(encryptionLayer))
   );
 
