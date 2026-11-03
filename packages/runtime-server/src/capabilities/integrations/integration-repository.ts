@@ -26,7 +26,10 @@ const IntegrationCredentialsRow = Schema.Struct({
 
 type IntegrationCredentialsRow = typeof IntegrationCredentialsRow.Type;
 
-const LinearCredentialsJson = Schema.fromJsonString(LinearCredentials);
+/** The row's Integration holds the provider, so only the secret fields are stored. */
+const LinearSecretsJson = Schema.fromJsonString(
+  Schema.Struct({ apiKey: LinearCredentials.fields.apiKey })
+);
 
 interface IntegrationRepositoryShape {
   readonly insertIntegration: (
@@ -147,8 +150,8 @@ export class IntegrationRepository extends Context.Service<
         insertCredentials: Effect.fn("IntegrationRepository.insertCredentials")(
           function* ({ integrationId, credentials }) {
             const serializedCredentials = yield* Schema.encodeEffect(
-              LinearCredentialsJson
-            )(credentials).pipe(Effect.orDie);
+              LinearSecretsJson
+            )({ apiKey: credentials.apiKey }).pipe(Effect.orDie);
 
             const encrypted = yield* encryption.encrypt(serializedCredentials);
             const encryptedCredentials = Redacted.make(encrypted);
@@ -179,9 +182,11 @@ export class IntegrationRepository extends Context.Service<
               .decrypt(Redacted.value(storedCredentials.credentials))
               .pipe(Effect.orDie);
 
-            return yield* Schema.decodeEffect(LinearCredentialsJson)(
+            const secrets = yield* Schema.decodeEffect(LinearSecretsJson)(
               plaintext
             ).pipe(Effect.orDie);
+
+            return { provider: "linear", ...secrets } as const;
           }
         ),
         delete: Effect.fn("IntegrationRepository.delete")(
