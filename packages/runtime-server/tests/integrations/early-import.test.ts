@@ -24,8 +24,10 @@ import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const credentials = {
   provider: "early",
-  apiKey: Redacted.make("early-key"),
-  apiSecret: Redacted.make("early-secret"),
+  secrets: {
+    apiKey: Redacted.make("early-key"),
+    apiSecret: Redacted.make("early-secret"),
+  },
 } as const;
 
 const earlyHttpClientLayer = (
@@ -194,7 +196,10 @@ describe("Early project import", () => {
           Effect.flatMap((integrationQueries) =>
             integrationQueries.previewImport({
               ...credentials,
-              apiSecret: Redacted.make(apiSecret),
+              secrets: {
+                ...credentials.secrets,
+                apiSecret: Redacted.make(apiSecret),
+              },
             })
           ),
           Effect.provide(earlyHttpClientLayer(activitiesStatus, requests))

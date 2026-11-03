@@ -64,7 +64,7 @@ describe("Concurrent Float imports", () => {
                 ApplyImportCommand.make({
                   credentials: {
                     provider: "float",
-                    apiKey: Redacted.make("float-token"),
+                    secrets: { apiKey: Redacted.make("float-token") },
                   },
                   externalProjectIds: [
                     ExternalProjectId.make(externalProjectId),

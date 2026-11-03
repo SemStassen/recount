@@ -115,7 +115,7 @@ describe("Float project import", () => {
       const command = yield* ApplyImportCommand.makeEffect({
         credentials: {
           provider: "float",
-          apiKey: Redacted.make("float-token"),
+          secrets: { apiKey: Redacted.make("float-token") },
         },
         externalProjectIds: ["101", "102", "103"].map((id) =>
           ExternalProjectId.make(id)
@@ -191,7 +191,7 @@ describe("Float project import", () => {
           ApplyImportCommand.make({
             credentials: {
               provider: "float",
-              apiKey: Redacted.make("float-token"),
+              secrets: { apiKey: Redacted.make("float-token") },
             },
             externalProjectIds: [
               ExternalProjectId.make("101"),
@@ -236,7 +236,7 @@ describe("Float project import", () => {
           ApplyImportCommand.make({
             credentials: {
               provider: "float",
-              apiKey: Redacted.make("float-token"),
+              secrets: { apiKey: Redacted.make("float-token") },
             },
             externalProjectIds: [ExternalProjectId.make("106")],
             clients: {},
@@ -279,7 +279,7 @@ describe("Float project import", () => {
           Effect.flatMap((integrationQueries) =>
             integrationQueries.previewImport({
               provider: "float",
-              apiKey: Redacted.make("float-token"),
+              secrets: { apiKey: Redacted.make("float-token") },
             })
           ),
           Effect.provide(floatStatusHttpClientLayer(status))
@@ -317,7 +317,7 @@ describe("Float project import", () => {
       const command = yield* ApplyImportCommand.makeEffect({
         credentials: {
           provider: "float",
-          apiKey: Redacted.make("float-token"),
+          secrets: { apiKey: Redacted.make("float-token") },
         },
         externalProjectIds: [
           ExternalProjectId.make("101"),
@@ -455,7 +455,7 @@ describe("Float project import", () => {
         const command = yield* ApplyImportCommand.makeEffect({
           credentials: {
             provider: "float",
-            apiKey: Redacted.make("float-token"),
+            secrets: { apiKey: Redacted.make("float-token") },
           },
           externalProjectIds: [
             ExternalProjectId.make("101"),

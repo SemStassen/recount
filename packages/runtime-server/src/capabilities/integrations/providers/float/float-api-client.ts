@@ -52,7 +52,9 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
           HttpClient.mapRequest((request) =>
             request.pipe(
               HttpClientRequest.prependUrl("https://api.float.com/v3"),
-              HttpClientRequest.bearerToken(Redacted.value(credentials.apiKey)),
+              HttpClientRequest.bearerToken(
+                Redacted.value(credentials.secrets.apiKey)
+              ),
               // Float rejects requests without an app name and a contact email.
               HttpClientRequest.setHeader(
                 "User-Agent",
