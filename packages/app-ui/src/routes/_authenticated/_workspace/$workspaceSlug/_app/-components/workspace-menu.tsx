@@ -13,8 +13,10 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { getRouteApi, Link } from "@tanstack/react-router";
 
+import { listWorkspacesQuery } from "#atoms/workspaces.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { supportDialogHandle } from "#features/support/support-dialog.tsx";
+import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
 
 const routeApi = getRouteApi(
@@ -22,7 +24,8 @@ const routeApi = getRouteApi(
 );
 
 export function WorkspaceMenu() {
-  const { workspace, workspaces } = routeApi.useRouteContext();
+  const { workspace } = routeApi.useRouteContext();
+  const workspaces = useQuerySuspense(listWorkspacesQuery);
   const signOut = useSignOut();
 
   return (
