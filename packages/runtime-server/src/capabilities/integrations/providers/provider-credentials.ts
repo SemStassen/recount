@@ -30,10 +30,20 @@ export const EarlyCredentials = Schema.Struct({
 
 export type EarlyCredentials = typeof EarlyCredentials.Type;
 
+export const TogglCredentials = Schema.Struct({
+  provider: Schema.Literal("toggl"),
+  secrets: Schema.Struct({
+    apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+  }),
+});
+
+export type TogglCredentials = typeof TogglCredentials.Type;
+
 /** What each Import Source needs to read an account, keyed by the source. */
 export const ImportSourceCredentials = Schema.Union([
   FloatCredentials,
   EarlyCredentials,
+  TogglCredentials,
 ]).pipe(Schema.toTaggedUnion("provider")) satisfies {
   cases: Record<ImportSource, Schema.Top>;
 };

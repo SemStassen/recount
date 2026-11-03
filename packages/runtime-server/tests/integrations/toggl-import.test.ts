@@ -1,0 +1,184 @@
+import { describe, expect, it } from "@effect/vitest";
+import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
+import { Effect, Layer, Redacted } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
+
+import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedWorkspace } from "../../seed/workspace.ts";
+import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
+import {
+  ApplyImportCommand,
+  ClientImport,
+} from "../../src/capabilities/integrations/commands.ts";
+import { IntegrationOperations } from "../../src/capabilities/integrations/integration-operations.ts";
+import { IntegrationQueries } from "../../src/capabilities/integrations/integration-queries.ts";
+import { ProviderCredentialsRejectedError } from "../../src/capabilities/integrations/providers/provider.ts";
+import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
+import { Encryption } from "../../src/encryption/encryption.ts";
+import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+
+const togglHttpClientLayer = (bodies: {
+  readonly clients: unknown;
+  readonly projects: unknown;
+}) =>
+  Layer.succeed(
+    HttpClient.HttpClient,
+    HttpClient.make((request, url) =>
+      Effect.succeed(
+        HttpClientResponse.fromWeb(
+          request,
+          request.headers.authorization ===
+            `Basic ${btoa("toggl-token:api_token")}`
+            ? Response.json(
+                url.pathname === "/api/v9/me/projects"
+                  ? bodies.projects
+                  : bodies.clients
+              )
+            : new Response(null, { status: 403 })
+        )
+      )
+    )
+  );
+
+const testEncryptionLayer = Encryption.layer({
+  key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
+});
+
+const setup = Effect.gen(function* () {
+  const workspace = yield* seedWorkspace();
+
+  return yield* seedUserWithWorkspaceMembership({ workspace, role: "owner" });
+});
+
+describe("Toggl project import", () => {
+  it.effect("imports the chosen Toggl projects with their clients", () =>
+    Effect.gen(function* () {
+      const ownerMember = yield* setup;
+
+      const integrationOperations = yield* IntegrationOperations.pipe(
+        asMember(ownerMember)
+      );
+
+      const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
+
+      const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
+
+      const result = yield* integrationOperations.applyImport(
+        ApplyImportCommand.make({
+          credentials: {
+            provider: "toggl",
+            secrets: { apiKey: Redacted.make("toggl-token") },
+          },
+          externalProjectIds: [
+            ExternalProjectId.make("201"),
+            ExternalProjectId.make("202"),
+          ],
+          clients: {
+            [ExternalClientId.make("11")]: ClientImport.cases.Create.make({}),
+          },
+        })
+      );
+
+      expect(result).toStrictEqual({ imported: 2 });
+
+      const acme = (yield* clientQueries.list).find(
+        (client) => client.name === "Acme"
+      );
+
+      expect(
+        (yield* projectQueries.list)
+          .map(({ name, color, clientId, externalProject }) => ({
+            name,
+            color,
+            clientId,
+            externalProject,
+          }))
+          .toSorted((a, b) => a.name.localeCompare(b.name))
+      ).toStrictEqual([
+        {
+          name: "Acme website",
+          color: "#06aaf5",
+          clientId: acme?.id,
+          externalProject: { provider: "toggl" },
+        },
+        {
+          name: "Internal",
+          color: "#ffffff",
+          clientId: null,
+          externalProject: { provider: "toggl" },
+        },
+      ]);
+    }).pipe(
+      Effect.provide([
+        pgliteRuntimeTestLayer,
+        togglHttpClientLayer({
+          clients: [{ id: 11, name: "Acme" }],
+          projects: [
+            {
+              id: 201,
+              name: "Acme website",
+              client_id: 11,
+              color: "#06aaf5",
+            },
+            { id: 202, name: "Internal", client_id: null, color: null },
+          ],
+        }),
+        testEncryptionLayer,
+      ])
+    )
+  );
+
+  it.effect("previews an account without clients or projects", () =>
+    Effect.gen(function* () {
+      const ownerMember = yield* setup;
+
+      const integrationQueries = yield* IntegrationQueries.pipe(
+        asMember(ownerMember)
+      );
+
+      const preview = yield* integrationQueries.previewImport({
+        provider: "toggl",
+        secrets: { apiKey: Redacted.make("toggl-token") },
+      });
+
+      expect(preview).toStrictEqual({ clients: [], projects: [] });
+    }).pipe(
+      Effect.provide([
+        pgliteRuntimeTestLayer,
+        togglHttpClientLayer({
+          clients: null,
+          projects: null,
+        }),
+        testEncryptionLayer,
+      ])
+    )
+  );
+
+  it.effect("reports a rejected API token", () =>
+    Effect.gen(function* () {
+      const ownerMember = yield* setup;
+
+      const integrationQueries = yield* IntegrationQueries.pipe(
+        asMember(ownerMember)
+      );
+
+      const failure = yield* integrationQueries
+        .previewImport({
+          provider: "toggl",
+          secrets: { apiKey: Redacted.make("wrong-token") },
+        })
+        .pipe(Effect.flip);
+
+      expect(failure).toBeInstanceOf(ProviderCredentialsRejectedError);
+    }).pipe(
+      Effect.provide([
+        pgliteRuntimeTestLayer,
+        togglHttpClientLayer({
+          clients: [],
+          projects: [],
+        }),
+        testEncryptionLayer,
+      ])
+    )
+  );
+});

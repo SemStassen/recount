@@ -16,6 +16,7 @@ export const IntegrationProvider = Schema.Literals([
   "linear",
   "float",
   "early",
+  "toggl",
 ]);
 
 export type IntegrationProvider = typeof IntegrationProvider.Type;
@@ -39,6 +40,12 @@ export const IntegrationCredentials = Schema.Struct({
 export const ImportSourceCredentials = Schema.Union([
   Schema.Struct({
     provider: Schema.Literal("float"),
+    secrets: Schema.Struct({
+      apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+    }),
+  }),
+  Schema.Struct({
+    provider: Schema.Literal("toggl"),
     secrets: Schema.Struct({
       apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
     }),
