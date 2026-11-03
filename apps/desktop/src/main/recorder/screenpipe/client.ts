@@ -87,9 +87,9 @@ export class ScreenpipeClient extends Context.Service<
             });
           }
 
-          const body = yield* response.json;
-
-          return yield* Schema.decodeUnknownEffect(ScreenpipeHealth)(body);
+          return yield* response.json.pipe(
+            Effect.flatMap(Schema.decodeUnknownEffect(ScreenpipeHealth))
+          );
         }).pipe(
           Effect.catchTag(["HttpClientError", "SchemaError"], (cause) =>
             Effect.fail(new ScreenpipeError({ cause }))
@@ -108,11 +108,11 @@ export class ScreenpipeClient extends Context.Service<
                 })
                 .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
 
-              const body = yield* response.json;
-
-              const status = yield* Schema.decodeUnknownEffect(
-                ScreenpipeCaptureStatus
-              )(body);
+              const status = yield* response.json.pipe(
+                Effect.flatMap(
+                  Schema.decodeUnknownEffect(ScreenpipeCaptureStatus)
+                )
+              );
 
               if (status.enabled !== isEnabled) {
                 return yield* new ScreenpipeError({
@@ -140,8 +140,11 @@ export class ScreenpipeClient extends Context.Service<
               .get("/capture")
               .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
 
-            const body = yield* response.json;
-            yield* Schema.decodeUnknownEffect(ScreenpipeCaptureStatus)(body);
+            yield* response.json.pipe(
+              Effect.flatMap(
+                Schema.decodeUnknownEffect(ScreenpipeCaptureStatus)
+              )
+            );
           }).pipe(Effect.mapError((cause) => new ScreenpipeError({ cause }))),
           checkCaptureReady: getHealth.pipe(
             Effect.flatMap((health) =>
@@ -205,13 +208,12 @@ export class ScreenpipeClient extends Context.Service<
                 })
                 .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
 
-              const body = yield* response.json;
-
-              const summary = yield* Schema.decodeUnknownEffect(
-                ScreenpipeActivitySummary
-              )(body);
-
-              return toRecordedActivitySummary(summary);
+              return yield* response.json.pipe(
+                Effect.flatMap(
+                  Schema.decodeUnknownEffect(ScreenpipeActivitySummary)
+                ),
+                Effect.map(toRecordedActivitySummary)
+              );
             },
             Effect.mapError((cause) => new ScreenpipeError({ cause }))
           ),

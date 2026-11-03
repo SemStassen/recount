@@ -77,8 +77,9 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
                 userId: userActor.userId,
               });
 
-            const now = yield* DateTime.now;
-            const status = workspaceInvitationStatusAt(invitation, now);
+            const status = yield* DateTime.now.pipe(
+              Effect.map((now) => workspaceInvitationStatusAt(invitation, now))
+            );
 
             if (status === "accepted" && Option.isSome(existingMember)) {
               return {

@@ -116,8 +116,9 @@ const checkDocs = Effect.gen(function* () {
   });
 
   const checkDocument = Effect.fn("checkDocument")(function* (file: string) {
-    const contents = yield* fileSystem.readFileString(file);
-    const markdown = withoutFencedCode(contents);
+    const markdown = yield* fileSystem
+      .readFileString(file)
+      .pipe(Effect.map(withoutFencedCode));
 
     const links = [
       ...markdown.matchAll(

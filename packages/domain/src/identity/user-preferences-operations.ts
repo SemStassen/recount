@@ -26,10 +26,8 @@ export class UserPreferencesOperations extends Context.Service<
           patch,
         }) {
           // A user who never chose anything has no stored preferences yet.
-          const storedPreferences = yield* userPreferencesRepository.find;
-
-          const preferences = Option.getOrElse(storedPreferences, () =>
-            UserPreferences.make({})
+          const preferences = yield* userPreferencesRepository.find.pipe(
+            Effect.map(Option.getOrElse(() => UserPreferences.make({})))
           );
 
           return yield* userPreferencesRepository.upsert(
