@@ -106,7 +106,7 @@ const testEncryptionLayer = Encryption.layer({
 
 const credentials = {
   provider: "harvest",
-  accessToken: Redacted.make("harvest-token"),
+  secrets: { accessToken: Redacted.make("harvest-token") },
 } as const;
 
 const setup = Effect.gen(function* () {

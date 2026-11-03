@@ -64,7 +64,7 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
           HttpClient.mapRequest((request) =>
             request.pipe(
               HttpClientRequest.bearerToken(
-                Redacted.value(credentials.accessToken)
+                Redacted.value(credentials.secrets.accessToken)
               ),
               // Harvest rejects requests without an app name and a contact email.
               HttpClientRequest.setHeader(

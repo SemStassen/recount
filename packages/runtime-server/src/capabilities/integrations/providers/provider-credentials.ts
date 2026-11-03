@@ -32,7 +32,9 @@ export type EarlyCredentials = typeof EarlyCredentials.Type;
 
 export const HarvestCredentials = Schema.Struct({
   provider: Schema.Literal("harvest"),
-  accessToken: Schema.RedactedFromValue(Schema.NonEmptyString),
+  secrets: Schema.Struct({
+    accessToken: Schema.RedactedFromValue(Schema.NonEmptyString),
+  }),
 });
 
 export type HarvestCredentials = typeof HarvestCredentials.Type;

@@ -9,7 +9,7 @@ import {
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
-import { Exit, Redacted, Schema, Struct } from "effect";
+import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/clients.ts";
@@ -41,8 +41,10 @@ interface HarvestConnection {
 
 /** Every step after Connect carries the connection, so it cannot run without one. */
 type HarvestStep =
-  | { readonly id: "intro" }
-  | { readonly id: "connect"; readonly connection: HarvestConnection | null }
+  | {
+      readonly id: "intro" | "connect";
+      readonly connection: HarvestConnection | null;
+    }
   | {
       readonly id: "projects" | "clients" | "confirm";
       readonly connection: HarvestConnection;
@@ -52,7 +54,10 @@ export function HarvestImportAssistant() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
   // The credentials stay in memory for this import only.
-  const [step, setStep] = useState<HarvestStep>({ id: "intro" });
+  const [step, setStep] = useState<HarvestStep>({
+    id: "intro",
+    connection: null,
+  });
 
   const [selectedProjectIds, setSelectedProjectIds] = useState<
     ReadonlySet<ExternalProjectId>
@@ -109,7 +114,7 @@ export function HarvestImportAssistant() {
           sourceLabel="Harvest"
           description="Connect Harvest, pick the projects you want, and match their clients to yours. Nothing changes in Harvest."
           onContinue={() => {
-            setStep({ id: "connect", connection: null });
+            setStep({ id: "connect", connection: step.connection });
           }}
         />
       )}
@@ -118,7 +123,7 @@ export function HarvestImportAssistant() {
         <HarvestConnectStep
           connection={step.connection}
           onBack={() => {
-            setStep({ id: "intro" });
+            setStep({ id: "intro", connection: step.connection });
           }}
           onConnected={(connection) => {
             setSelectedProjectIds(unimportedProjectIds(connection.preview));
@@ -173,9 +178,8 @@ export function HarvestImportAssistant() {
   );
 }
 
-const ConnectHarvestSchema = Schema.Struct(
-  Struct.omit(ImportSourceCredentials.cases.harvest.fields, ["provider"])
-);
+const ConnectHarvestSchema =
+  ImportSourceCredentials.cases.harvest.fields.secrets;
 
 interface HarvestConnectStepProps {
   connection: HarvestConnection | null;
@@ -200,7 +204,7 @@ function HarvestConnectStep({
     accessToken:
       connection === null
         ? ""
-        : Redacted.value(connection.credentials.accessToken),
+        : Redacted.value(connection.credentials.secrets.accessToken),
   };
 
   const form = useAppForm({
@@ -211,11 +215,11 @@ function HarvestConnectStep({
       onDynamic: Schema.toStandardSchemaV1(ConnectHarvestSchema),
     },
     onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
+      const secrets = await appRuntime.runPromise(
         Schema.decodeEffect(ConnectHarvestSchema)(value)
       );
 
-      const credentials = { provider: "harvest", ...input } as const;
+      const credentials = { provider: "harvest", secrets } as const;
 
       const exit = await previewImport({ credentials });
 
