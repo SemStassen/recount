@@ -120,7 +120,10 @@ export function ProjectsStep({
         </AssistantStepText>
       ) : (
         <table.AppTable>
-          <table.Content label="Projects">
+          <table.Content
+            label="Projects"
+            columns={hasClients ? "1fr 1fr auto" : "1fr auto"}
+          >
             <table.Header />
             <table.Body>
               {() =>

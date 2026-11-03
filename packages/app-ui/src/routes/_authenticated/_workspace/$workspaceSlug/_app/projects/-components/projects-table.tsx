@@ -79,7 +79,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
 
   return (
     <table.AppTable>
-      <table.Content label="Projects">
+      <table.Content label="Projects" columns="1fr 1fr 1fr 1fr auto">
         <table.Header />
         <table.Body>
           {() =>
