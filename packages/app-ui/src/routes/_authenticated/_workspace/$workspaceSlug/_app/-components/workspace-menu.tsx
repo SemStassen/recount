@@ -13,6 +13,7 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { getRouteApi, Link } from "@tanstack/react-router";
 
+import { AppAvatar } from "#components/app-avatar.tsx";
 import { supportDialogHandle } from "#features/support/support-dialog.tsx";
 import { useSignOut } from "#hooks/use-sign-out.ts";
 
@@ -29,6 +30,11 @@ export function WorkspaceMenu() {
       <MenuTrigger
         render={({ children, ...props }) => (
           <Button variant="ghost" xstyle={styles.trigger} {...props}>
+            <AppAvatar
+              imageUrl={workspace.logoUrl}
+              name={workspace.name}
+              shape="square"
+            />
             {workspace.name}
             {children}
           </Button>
@@ -48,6 +54,11 @@ export function WorkspaceMenu() {
                       workspaceSlug: w.slug,
                     }}
                   >
+                    <AppAvatar
+                      imageUrl={w.logoUrl}
+                      name={w.name}
+                      shape="square"
+                    />
                     {w.name}
                   </Link>
                 }

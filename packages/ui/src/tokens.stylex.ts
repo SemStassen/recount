@@ -37,6 +37,7 @@ export const $color = stylex.defineVars({
   borderStrong: "light-dark(oklch(0.82 0 0), oklch(1 0 0 / 0.24))",
   input: "light-dark(oklch(0.88 0 0), oklch(1 0 0 / 0.2))",
   ring: "light-dark(oklch(0.555 0.163 48.998), oklch(0.646 0.222 41.116))",
+  backdrop: "rgb(7 11 18 / 0.4)",
 });
 
 export const $radius = stylex.defineConsts({

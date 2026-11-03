@@ -108,59 +108,8 @@ function crossesPrivateCapability(
   );
 }
 
-function importsServerImplementation(
-  source: Owner,
-  target: Owner | undefined,
-  specifier: string
-): boolean {
-  return (
-    (source.name === "app-ui" || source.name === "ui") &&
-    (source.file.startsWith("src/") || source.file.startsWith("tests/")) &&
-    (target?.name === "runtime-server" ||
-      target?.name === "db" ||
-      /^(?:node:|electron(?:\/|$)|alchemy(?:\/|$)|@alchemy\.run\/|@linear\/sdk(?:\/|$)|pg$)/u.test(
-        specifier
-      ))
-  );
-}
-
-// The Sync Command union sits above the capabilities that it combines.
-function importsSyncCommandUnion(
-  source: Owner,
-  target: Owner | undefined
-): boolean {
-  return (
-    source.name === "domain" &&
-    target?.name === "domain" &&
-    capability(target) === "sync" &&
-    capability(source) !== "sync"
-  );
-}
-
-function importsDomainOutsideSync(
-  source: Owner,
-  target: Owner | undefined
-): boolean {
-  return (
-    source.name === "protocol" &&
-    target?.name === "domain" &&
-    source.file !== "src/rpc/v1/sync.ts"
-  );
-}
-
-function dependsOnDeployment(
-  source: Owner,
-  target: Owner | undefined
-): boolean {
-  return (
-    source.kind === "packages" &&
-    source.name !== "deployment" &&
-    target?.kind === "packages" &&
-    target.name === "deployment"
-  );
-}
-
 /** Checks ownership for literal imports, including relative and package-alias imports. */
+// oxlint-disable-next-line eslint/complexity -- A flat list of independent checks; each branch only returns its reason.
 export function importOwnershipViolation(
   filename: string,
   specifier: string
@@ -178,7 +127,12 @@ export function importOwnershipViolation(
     return "Packages depend on shared contracts, not application implementations.";
   }
 
-  if (dependsOnDeployment(source, target)) {
+  if (
+    source.kind === "packages" &&
+    source.name !== "deployment" &&
+    target?.kind === "packages" &&
+    target.name === "deployment"
+  ) {
     return "Deployment composes packages, so packages never depend on deployment.";
   }
 
@@ -206,20 +160,52 @@ export function importOwnershipViolation(
     }
   }
 
-  if (importsSyncCommandUnion(source, target)) {
+  // The Sync Command union sits above the capabilities that it combines.
+  if (
+    source.name === "domain" &&
+    target?.name === "domain" &&
+    capability(target) === "sync" &&
+    capability(source) !== "sync"
+  ) {
     return "Capabilities do not import the Sync Command union.";
   }
 
-  if (importsDomainOutsideSync(source, target)) {
+  if (
+    source.name === "protocol" &&
+    target?.name === "domain" &&
+    source.file !== "src/rpc/v1/sync.ts"
+  ) {
     return "Protocol imports domain only for the sync contract. Other contracts declare their own schemas.";
   }
 
-  if (importsServerImplementation(source, target, specifier)) {
+  if (
+    (source.name === "app-ui" || source.name === "ui") &&
+    (source.file.startsWith("src/") || source.file.startsWith("tests/")) &&
+    (target?.name === "runtime-server" ||
+      target?.name === "db" ||
+      /^(?:node:|electron(?:\/|$)|alchemy(?:\/|$)|@alchemy\.run\/|@linear\/sdk(?:\/|$)|pg$)/u.test(
+        specifier
+      ))
+  ) {
     return "Browser UI depends on browser-safe contracts, not server or host implementations.";
   }
 
   if (crossesPrivateCapability(source, target, specifier)) {
     return "Cross-capability imports use the owning capability's public entry point, ports, or adapters.";
+  }
+
+  // One spelling per entry point: another capability is reached through its alias. Tests reach
+  // capability internals on purpose.
+  if (
+    !isTestSource &&
+    specifier.startsWith(".") &&
+    source.file.startsWith("src/") &&
+    target?.name === source.name &&
+    (source.name === "domain" || source.name === "runtime-server") &&
+    capability(target) !== undefined &&
+    capability(target) !== capability(source)
+  ) {
+    return "Import another capability through its alias, such as `#client` or `#capabilities/client/adapters`, not a relative path.";
   }
 
   return undefined;
