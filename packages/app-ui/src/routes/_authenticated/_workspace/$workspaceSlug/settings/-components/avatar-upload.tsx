@@ -71,7 +71,6 @@ export function AvatarUpload({
     }
   };
 
-  // Without an image there is nothing to remove, so the avatar opens the file picker directly.
   const triggerProps = stylex.props(
     styles.trigger,
     styles[shape],
@@ -106,7 +105,6 @@ export function AvatarUpload({
           </TooltipTrigger>
         ) : (
           <Menu>
-            {/* The shared trigger adds a chevron; the avatar alone is the trigger here. */}
             <TooltipTrigger
               render={<MenuPrimitive.Trigger {...triggerProps} />}
             >
