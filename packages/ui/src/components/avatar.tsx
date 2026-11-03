@@ -26,7 +26,7 @@ const styles = stylex.create({
   },
 });
 
-const shapeStyles = stylex.create({
+export const avatarShapeStyles = stylex.create({
   circle: { borderRadius: $radius.full },
   square: { borderRadius: "25%" },
 });
@@ -37,7 +37,7 @@ const sizeStyles = stylex.create({
 });
 
 export interface AvatarProps extends BaseProps<AvatarPrimitive.Root.Props> {
-  shape?: keyof typeof shapeStyles;
+  shape?: keyof typeof avatarShapeStyles;
   size?: keyof typeof sizeStyles;
 }
 
@@ -49,7 +49,7 @@ export function Avatar({
   return (
     <AvatarPrimitive.Root
       {...props}
-      {...stylex.props(styles.root, shapeStyles[shape], sizeStyles[size])}
+      {...stylex.props(styles.root, avatarShapeStyles[shape], sizeStyles[size])}
     />
   );
 }
