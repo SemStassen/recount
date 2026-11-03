@@ -352,6 +352,9 @@ export const app = Object.assign(new EventEmitter(), {
     hide: () => {
       // Only shows are observed.
     },
+    setIcon: () => {
+      // Dock icons are not rendered.
+    },
   },
   getPath: (name: string) => {
     const path = state.paths.get(name);
@@ -449,6 +452,7 @@ export const Tray = FakeTray;
 export const BrowserWindow = FakeBrowserWindow;
 
 export const nativeImage = {
+  createFromDataURL: () => ({}),
   createEmpty: () => ({
     addRepresentation: () => {
       // Tray icons are not rendered.
