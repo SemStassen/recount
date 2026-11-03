@@ -10,7 +10,11 @@ import {
   UnarchiveActivityCommand,
   UpdateActivityCommand,
 } from "@recount/domain/activity";
-import { ActivityId, generateUuid } from "@recount/kernel";
+import {
+  ActivityNotAssignableError,
+  StartTimerCommand,
+} from "@recount/domain/time-tracking";
+import { ActivityId, generateUuid, TimeEntryId } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 
 import { CommandDispatcher } from "#sync";
@@ -292,6 +296,42 @@ describe("activity lifecycle and workspace isolation", () => {
       expect(
         (yield* activityQueries.list).map((activity) => activity.id)
       ).toStrictEqual([workspaceActivity.id]);
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("rejects new time entries for an archived activity", () =>
+    Effect.gen(function* () {
+      const { ownerMember, workspaceActivity } = yield* setup;
+
+      const commandDispatcher = yield* CommandDispatcher.pipe(
+        asMember(ownerMember)
+      );
+
+      yield* commandDispatcher.dispatch(
+        ArchiveActivityCommand.make({
+          input: {
+            id: workspaceActivity.id,
+            archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
+          },
+        })
+      );
+
+      expect(
+        yield* commandDispatcher
+          .dispatch(
+            StartTimerCommand.make({
+              input: {
+                id: TimeEntryId.make(generateUuid()),
+                projectId: null,
+                activityId: workspaceActivity.id,
+                startedAt: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
+              },
+            })
+          )
+          .pipe(Effect.flip)
+      ).toStrictEqual(
+        new ActivityNotAssignableError({ activityId: workspaceActivity.id })
+      );
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });
