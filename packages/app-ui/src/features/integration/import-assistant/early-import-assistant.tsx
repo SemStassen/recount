@@ -1,6 +1,9 @@
 import { planImport } from "@recount/domain/integrations";
 import type { ExternalProjectId } from "@recount/kernel";
-import type { ImportPreview } from "@recount/protocol/rpc/v1";
+import type {
+  ImportPreview,
+  ImportSourceCredentials,
+} from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
@@ -19,15 +22,16 @@ import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
 
-const EarlyCredentialsValue = Schema.Struct({
+const ConnectEarlySchema = Schema.Struct({
   apiKey: Schema.NonEmptyString,
   apiSecret: Schema.NonEmptyString,
 });
 
-type EarlyCredentialsValue = typeof EarlyCredentialsValue.Type;
-
 interface EarlyConnection {
-  readonly credentials: EarlyCredentialsValue;
+  readonly credentials: Extract<
+    ImportSourceCredentials,
+    { readonly provider: "early" }
+  >;
   readonly preview: ImportPreview;
 }
 
@@ -70,7 +74,7 @@ export function EarlyImportAssistant() {
 
       {step.id === "connect" && (
         <EarlyConnectStep
-          credentials={step.connection?.credentials ?? null}
+          connection={step.connection}
           onBack={() => {
             setStep({ id: "intro" });
           }}
@@ -104,11 +108,7 @@ export function EarlyImportAssistant() {
 
       {step.id === "confirm" && (
         <ConfirmStep
-          credentials={{
-            provider: "early",
-            apiKey: Redacted.make(step.connection.credentials.apiKey),
-            apiSecret: Redacted.make(step.connection.credentials.apiSecret),
-          }}
+          credentials={step.connection.credentials}
           externalProjectIds={planImport(
             step.connection.preview,
             selectedProjectIds
@@ -124,13 +124,13 @@ export function EarlyImportAssistant() {
 }
 
 interface EarlyConnectStepProps {
-  credentials: EarlyCredentialsValue | null;
+  connection: EarlyConnection | null;
   onBack: () => void;
   onConnected: (connection: EarlyConnection) => void;
 }
 
 function EarlyConnectStep({
-  credentials,
+  connection,
   onBack,
   onConnected,
 }: EarlyConnectStepProps) {
@@ -142,9 +142,13 @@ function EarlyConnectStep({
 
   const formId = "import-early-connect";
 
-  const defaultValues: typeof EarlyCredentialsValue.Encoded = {
-    apiKey: credentials?.apiKey ?? "",
-    apiSecret: credentials?.apiSecret ?? "",
+  const defaultValues: typeof ConnectEarlySchema.Encoded = {
+    apiKey:
+      connection === null ? "" : Redacted.value(connection.credentials.apiKey),
+    apiSecret:
+      connection === null
+        ? ""
+        : Redacted.value(connection.credentials.apiSecret),
   };
 
   const form = useAppForm({
@@ -152,20 +156,20 @@ function EarlyConnectStep({
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(EarlyCredentialsValue),
+      onDynamic: Schema.toStandardSchemaV1(ConnectEarlySchema),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(EarlyCredentialsValue)(value)
+        Schema.decodeEffect(ConnectEarlySchema)(value)
       );
 
-      const exit = await previewImport({
-        credentials: {
-          provider: "early",
-          apiKey: Redacted.make(input.apiKey),
-          apiSecret: Redacted.make(input.apiSecret),
-        },
-      });
+      const credentials = {
+        provider: "early",
+        apiKey: Redacted.make(input.apiKey),
+        apiSecret: Redacted.make(input.apiSecret),
+      } as const;
+
+      const exit = await previewImport({ credentials });
 
       exitToast(exit, {
         failure: "Couldn't connect to Early",
@@ -175,7 +179,7 @@ function EarlyConnectStep({
       });
 
       if (Exit.isSuccess(exit)) {
-        onConnected({ credentials: input, preview: exit.value });
+        onConnected({ credentials, preview: exit.value });
       }
     },
   });
