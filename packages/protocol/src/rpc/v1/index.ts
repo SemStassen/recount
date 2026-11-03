@@ -34,6 +34,7 @@ export {
   ClientImport,
   ImportPreview,
   type ImportSourceCredentials,
+  type ImportSelection,
   ImportProjectsResult,
   IntegrationRpcs,
   IntegrationSummary,

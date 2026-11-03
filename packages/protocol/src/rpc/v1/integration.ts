@@ -69,6 +69,14 @@ export const ClientImport = Schema.Union([
 
 export type ClientImport = typeof ClientImport.Type;
 
+/** The external projects an Import copies, and how each of their external clients becomes a Client. */
+export const ImportSelection = Schema.Struct({
+  externalProjectIds: Schema.Array(ExternalProjectId),
+  clients: Schema.Record(ExternalClientId, ClientImport),
+});
+
+export type ImportSelection = typeof ImportSelection.Type;
+
 export const ImportResult = Schema.Struct({
   imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
@@ -127,8 +135,7 @@ export class IntegrationRpcs extends RpcGroup.make(
   Rpc.make("v1/integration/apply-import", {
     payload: Schema.Struct({
       credentials: ImportSourceCredentials,
-      externalProjectIds: Schema.Array(ExternalProjectId),
-      clients: Schema.Record(ExternalClientId, ClientImport),
+      ...ImportSelection.fields,
     }),
     success: ImportResult,
     error: Schema.Union([
