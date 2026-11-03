@@ -20,7 +20,6 @@ import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/desktop-version.ts";
 import { AppRpcClient } from "../../src/runtime/rpc-client.ts";
 import { CommandOutbox } from "../../src/sync/command-outbox.ts";
-import { pendingPushCountAtom } from "../../src/sync/pending-push-count.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
   env: {
@@ -133,40 +132,6 @@ describe(CommandOutbox, () => {
           yield* Fiber.join(secondPush);
 
           expect(sent).toStrictEqual(["first", "second"]);
-        }).pipe(Effect.provide(outboxLayer(call)));
-      })
-    );
-  });
-
-  it("counts the pushes that have no outcome yet, also the waiting ones", async () => {
-    await Effect.runPromise(
-      Effect.gen(function* () {
-        const releaseFirst = yield* Latch.make();
-
-        const call = vi
-          .fn<PushCall>()
-          .mockImplementationOnce((_tag, { commands }) =>
-            releaseFirst.await.pipe(Effect.as(commands.flatMap(applied)))
-          )
-          .mockImplementationOnce((_tag, { commands }) =>
-            Effect.succeed(commands.flatMap(applied))
-          );
-
-        yield* Effect.gen(function* () {
-          const atomRegistry = yield* AtomRegistry.AtomRegistry;
-
-          const firstPush = yield* Effect.forkChild(push(command()));
-
-          const secondPush = yield* Effect.forkChild(push(command()));
-
-          yield* Effect.yieldNow;
-          expect(atomRegistry.get(pendingPushCountAtom)).toBe(2);
-
-          yield* releaseFirst.open;
-          yield* Fiber.join(firstPush);
-          yield* Fiber.join(secondPush);
-
-          expect(atomRegistry.get(pendingPushCountAtom)).toBe(0);
         }).pipe(Effect.provide(outboxLayer(call)));
       })
     );

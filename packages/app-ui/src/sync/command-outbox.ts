@@ -23,7 +23,6 @@ import { allWorkspaceReactivityKeys } from "#atoms/reactivity-keys.ts";
 import { workspaceHeaders } from "#atoms/workspace-rpc.ts";
 import { isDesktopOutdatedAtom } from "#runtime/desktop-version.ts";
 import { AppRpcClient } from "#runtime/rpc-client.ts";
-import { pendingPushCountAtom } from "#sync/pending-push-count.ts";
 
 export type PushCommandFailure<Command extends SyncCommand> =
   | SyncCommandRejection<Command>
@@ -135,21 +134,7 @@ export class CommandOutbox extends Context.Service<
                 })
               )
             ),
-          (effect) => pushLock.withPermit(effect),
-          (effect) =>
-            Effect.acquireUseRelease(
-              Effect.sync(() => {
-                atomRegistry.update(pendingPushCountAtom, (count) => count + 1);
-              }),
-              () => effect,
-              () =>
-                Effect.sync(() => {
-                  atomRegistry.update(
-                    pendingPushCountAtom,
-                    (count) => count - 1
-                  );
-                })
-            )
+          (effect) => pushLock.withPermit(effect)
         ),
       });
     })
