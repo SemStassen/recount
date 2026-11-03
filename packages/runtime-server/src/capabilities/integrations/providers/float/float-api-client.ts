@@ -8,12 +8,8 @@ import {
   Schema,
   Stream,
 } from "effect";
-import {
-  HttpClient,
-  HttpClientError,
-  HttpClientRequest,
-  HttpClientResponse,
-} from "effect/http";
+import type { HttpClientError } from "effect/http";
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import type { FloatCredentials } from "../provider-credentials.ts";
 import { ProviderCredentialsRejectedError } from "../provider.ts";
@@ -70,7 +66,16 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
           HttpClient.retryTransient({
             schedule: Schedule.exponential("500 millis"),
             times: 3,
-          })
+          }),
+          // Float answers 401 or 403 to a rejected key. Every other failure
+          // is a defect.
+          HttpClient.catch((error: HttpClientError.HttpClientError) =>
+            error.response?.status === 401 || error.response?.status === 403
+              ? Effect.fail(
+                  new ProviderCredentialsRejectedError({ provider: "float" })
+                )
+              : Effect.die(error)
+          )
         );
 
         const listAll = <A, I>(
@@ -88,11 +93,11 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
 
               const items = yield* HttpClientResponse.schemaBodyJson(
                 Schema.Array(item)
-              )(response);
+              )(response).pipe(Effect.orDie);
 
               const pageCount = yield* Schema.decodeUnknownEffect(PageCount)(
                 response.headers["x-pagination-page-count"]
-              );
+              ).pipe(Effect.orDie);
 
               return [
                 items,
@@ -101,17 +106,6 @@ export class FloatApiClient extends Context.Service<FloatApiClient>()(
             })
           ).pipe(
             Stream.runCollect,
-            Effect.catchIf(
-              (error) =>
-                HttpClientError.isHttpClientError(error) &&
-                (error.response?.status === 401 ||
-                  error.response?.status === 403),
-              () =>
-                Effect.fail(
-                  new ProviderCredentialsRejectedError({ provider: "float" })
-                ),
-              Effect.die
-            ),
             Effect.withSpan("FloatApi.listAll", {
               attributes: { url: request.url },
             })
