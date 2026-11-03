@@ -11,4 +11,4 @@ interface WorkspaceRepositoryShape {
 export class WorkspaceRepository extends Context.Service<
   WorkspaceRepository,
   WorkspaceRepositoryShape
->()("@recount/workspace/WorkspaceRepository") {}
+>()("@recount/domain/workspace/WorkspaceRepository") {}

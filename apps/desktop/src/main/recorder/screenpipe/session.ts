@@ -38,11 +38,11 @@ const acquireScreenpipeSession = Effect.fn("acquireScreenpipeSession")(
     options: ScreenpipeSessionOptions,
     requireAccess: RequireCaptureAccess
   ) {
-    const diagnostics = yield* RecordingEngineDiagnostics;
+    const recordingEngineDiagnostics = yield* RecordingEngineDiagnostics;
     const sessionId = generateUuid();
 
     const record = (event: RecordingEngineDiagnostic) =>
-      diagnostics.record({ ...event, sessionId });
+      recordingEngineDiagnostics.record({ ...event, sessionId });
 
     yield* record({ event: "starting" });
 

@@ -1,17 +1,16 @@
 import { Context } from "effect";
-import type { Effect } from "effect";
+import type { Effect, Option } from "effect";
 
 import type { BillingSettings } from "./billing-settings.ts";
 
 interface BillingSettingsRepositoryShape {
-  readonly get: Effect.Effect<BillingSettings>;
-  readonly update: (
+  readonly find: Effect.Effect<Option.Option<BillingSettings>>;
+  readonly upsert: (
     billingSettings: BillingSettings
   ) => Effect.Effect<BillingSettings>;
 }
 
-/** Every Workspace has Billing Settings from its creation. */
 export class BillingSettingsRepository extends Context.Service<
   BillingSettingsRepository,
   BillingSettingsRepositoryShape
->()("@recount/billing/BillingSettingsRepository") {}
+>()("@recount/domain/billing/BillingSettingsRepository") {}

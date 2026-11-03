@@ -1,4 +1,4 @@
-import { useStore } from "@tanstack/react-form";
+import { useSelector } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
 
 import type { TimeEntryPreview } from "../time-entry-interval.ts";
@@ -14,10 +14,14 @@ export function useTimeEntryPreview({
   selection,
 }: Pick<TimeEntryEditor, "draftState" | "selection">): TimeEntryPreview | null {
   // Subscribe to primitives only, so unrelated form state does not re-render the calendar.
-  const startedAt = useStore(draftState, (state) => state.values.startedAt);
-  const stoppedAt = useStore(draftState, (state) => state.values.stoppedAt);
-  const projectId = useStore(draftState, (state) => state.values.projectId);
-  const activityId = useStore(draftState, (state) => state.values.activityId);
+  const startedAt = useSelector(draftState, (state) => state.values.startedAt);
+  const stoppedAt = useSelector(draftState, (state) => state.values.stoppedAt);
+  const projectId = useSelector(draftState, (state) => state.values.projectId);
+
+  const activityId = useSelector(
+    draftState,
+    (state) => state.values.activityId
+  );
 
   if (!selection) {
     return null;

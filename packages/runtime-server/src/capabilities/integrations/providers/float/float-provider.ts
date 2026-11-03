@@ -8,7 +8,7 @@ import { FloatApiClient } from "./float-api-client.ts";
 export class FloatProvider extends Context.Service<
   FloatProvider,
   ProviderShape
->()("@recount/integrations/FloatProvider") {
+>()("@recount/runtime-server/integrations/FloatProvider") {
   static readonly layer = Layer.effect(
     FloatProvider,
     Effect.gen(function* () {
@@ -30,7 +30,7 @@ export class FloatProvider extends Context.Service<
 
             return yield* Schema.decodeEffect(Schema.Array(ExternalClient))(
               clients.map((client) => ({
-                id: String(client.client_id),
+                externalId: String(client.client_id),
                 name: client.name,
               }))
             ).pipe(Effect.orDie);
@@ -40,7 +40,7 @@ export class FloatProvider extends Context.Service<
 
             return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
               projects.map((project) => ({
-                id: String(project.project_id),
+                externalId: String(project.project_id),
                 name: project.name,
                 // Float sends hex colors without the leading `#`.
                 color: Predicate.isNullish(project.color)

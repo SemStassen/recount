@@ -1,3 +1,4 @@
+import { generateUuid } from "@recount/kernel";
 import { Cause, Effect, Exit, Fiber, Option, Schedule } from "effect";
 import { Atom } from "effect/reactivity";
 import type { AtomRegistry } from "effect/reactivity";
@@ -59,7 +60,7 @@ export async function generateWorkSuggestions(
     return;
   }
 
-  const runId = crypto.randomUUID();
+  const runId = generateUuid();
 
   const dayRange = {
     workspaceId: request.workspaceId,

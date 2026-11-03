@@ -64,10 +64,10 @@ const startPostgres = Effect.acquireRelease(
 
 const migrateTemplate = Effect.gen(function* () {
   const path = yield* Path.Path;
-  const sql = yield* SqlClient.SqlClient;
+  const sqlClient = yield* SqlClient.SqlClient;
 
   // The server restarts once while the image initializes, so the first connections can fail.
-  yield* sql`select 1`.pipe(
+  yield* sqlClient`select 1`.pipe(
     Effect.retry({ schedule: Schedule.spaced("200 millis"), times: 150 })
   );
 

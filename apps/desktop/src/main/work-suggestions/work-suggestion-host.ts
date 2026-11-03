@@ -34,8 +34,8 @@ export class WorkSuggestionHost extends Context.Service<
   static readonly layer = Layer.effect(
     WorkSuggestionHost,
     Effect.gen(function* () {
-      const generation = yield* WorkSuggestionGeneration;
-      const store = yield* WorkSuggestionStore;
+      const workSuggestionGeneration = yield* WorkSuggestionGeneration;
+      const workSuggestionStore = yield* WorkSuggestionStore;
       const owner = yield* Effect.scope;
 
       let active:
@@ -64,7 +64,10 @@ export class WorkSuggestionHost extends Context.Service<
               };
 
               const operation = Effect.gen(function* () {
-                const stored = yield* store.get(request.workspaceId);
+                const stored = yield* workSuggestionStore.get(
+                  request.workspaceId
+                );
+
                 const from = generationStart(stored, request, request.scope);
                 const range = { start: from, end: request.end };
 
@@ -72,14 +75,14 @@ export class WorkSuggestionHost extends Context.Service<
                   return dayView(stored, request);
                 }
 
-                const result = yield* generation.generate(
+                const result = yield* workSuggestionGeneration.generate(
                   { ...request, start: from },
                   (value) => {
                     progress = value;
                   }
                 );
 
-                const timeline = yield* store.update(
+                const timeline = yield* workSuggestionStore.update(
                   request.workspaceId,
                   (current) => withGeneratedSuggestions(current, result, range)
                 );
@@ -132,11 +135,11 @@ export class WorkSuggestionHost extends Context.Service<
               : Effect.fail(new WorkSuggestionError({ reason: "cancelled" }))
           ),
         listForDay: (dayRange) =>
-          store
+          workSuggestionStore
             .get(dayRange.workspaceId)
             .pipe(Effect.map((timeline) => dayView(timeline, dayRange))),
         recordDecision: (dayRange, decision) =>
-          store
+          workSuggestionStore
             .update(dayRange.workspaceId, (current) =>
               applyDecision(current, decision)
             )

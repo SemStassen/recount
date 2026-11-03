@@ -9,21 +9,21 @@ describe("recording engine diagnostics", () => {
     "rotates bounded owner-only lifecycle metadata and excludes extra payloads",
     () =>
       Effect.gen(function* () {
-        const fs = yield* FileSystem.FileSystem;
+        const fileSystem = yield* FileSystem.FileSystem;
         const path = yield* Path.Path;
-        const directory = yield* fs.makeTempDirectoryScoped();
+        const directory = yield* fileSystem.makeTempDirectoryScoped();
 
         const filename = path.join(
           directory,
           "recording-engine-diagnostics.jsonl"
         );
 
-        yield* fs.writeFileString(filename, "x".repeat(128 * 1024), {
+        yield* fileSystem.writeFileString(filename, "x".repeat(128 * 1024), {
           mode: 0o644,
         });
 
         yield* Effect.gen(function* () {
-          const diagnostics = yield* RecordingEngineDiagnostics;
+          const recordingEngineDiagnostics = yield* RecordingEngineDiagnostics;
 
           const event = {
             event: "failed" as const,
@@ -33,28 +33,32 @@ describe("recording engine diagnostics", () => {
             cause: "secret OCR text and token",
           };
 
-          yield* diagnostics.record(event);
-          const content = yield* fs.readFileString(filename);
+          yield* recordingEngineDiagnostics.record(event);
+          const content = yield* fileSystem.readFileString(filename);
           expect(content).toContain('"exitCode":7');
           expect(content).not.toContain("secret");
-          expect((yield* fs.stat(`${filename}.previous`)).size).toBe(
+          expect((yield* fileSystem.stat(`${filename}.previous`)).size).toBe(
             128n * 1024n
           );
 
           if (process.platform !== "win32") {
-            expect((yield* fs.stat(filename)).mode % 0o1000).toBe(0o600);
-            expect((yield* fs.stat(`${filename}.previous`)).mode % 0o1000).toBe(
+            expect((yield* fileSystem.stat(filename)).mode % 0o1000).toBe(
               0o600
             );
+            expect(
+              (yield* fileSystem.stat(`${filename}.previous`)).mode % 0o1000
+            ).toBe(0o600);
           }
 
           // A new recorder session preserves the existing bounded log.
-          yield* diagnostics.record({
+          yield* recordingEngineDiagnostics.record({
             event: "starting",
             sessionId: "session-2",
           });
           expect(
-            (yield* fs.readFileString(filename)).split("\n").filter(Boolean)
+            (yield* fileSystem.readFileString(filename))
+              .split("\n")
+              .filter(Boolean)
           ).toHaveLength(2);
         }).pipe(Effect.provide(RecordingEngineDiagnostics.layer(directory)));
       }).pipe(Effect.provide(NodeServices.layer))
@@ -62,15 +66,18 @@ describe("recording engine diagnostics", () => {
 
   it.live("diagnostic storage failures do not fail capture operations", () =>
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
+      const fileSystem = yield* FileSystem.FileSystem;
       const path = yield* Path.Path;
-      const directory = yield* fs.makeTempDirectoryScoped();
+      const directory = yield* fileSystem.makeTempDirectoryScoped();
       const blocked = path.join(directory, "not-a-directory");
-      yield* fs.writeFileString(blocked, "blocked");
+      yield* fileSystem.writeFileString(blocked, "blocked");
       yield* Effect.gen(function* () {
-        const diagnostics = yield* RecordingEngineDiagnostics;
-        yield* diagnostics.record({ event: "starting", sessionId: "session" });
-        yield* diagnostics.record({
+        const recordingEngineDiagnostics = yield* RecordingEngineDiagnostics;
+        yield* recordingEngineDiagnostics.record({
+          event: "starting",
+          sessionId: "session",
+        });
+        yield* recordingEngineDiagnostics.record({
           event: "failed",
           sessionId: "session",
           reason: "spawnFailed",

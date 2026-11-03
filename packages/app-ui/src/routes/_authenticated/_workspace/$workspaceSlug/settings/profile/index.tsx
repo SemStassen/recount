@@ -3,15 +3,21 @@ import {
   UpdateSelfWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
 import { Button } from "@recount/ui/button";
+import { Form } from "@recount/ui/form";
+import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
 import { Cause, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
+import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { useCommitForm } from "#hooks/use-commit-form.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import { changedValues } from "#lib/utils/changed-values.ts";
+import { appRuntime } from "#runtime/runtime.ts";
+import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {
@@ -24,7 +30,7 @@ export const Route = createFileRoute(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/profile/"
 )({ component: RouteComponent });
 
-const WorkspaceMemberFields = Schema.Struct({
+const UpdateWorkspaceMemberSchema = Schema.Struct({
   username: WorkspaceMember.fields.username,
 });
 
@@ -79,30 +85,69 @@ interface UpdateWorkspaceMemberFormProps {
 }
 
 function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
-  const form = useCommitForm({
+  const exitToast = useExitToast();
+
+  const pushCommands = usePushCommands();
+
+  const defaultValues: typeof UpdateWorkspaceMemberSchema.Encoded = {
+    username: member.username,
+  };
+
+  const form = useAppForm({
     formId: "update-workspace-member",
-    schema: WorkspaceMemberFields,
-    value: member,
-    toCommand: (patch) =>
-      UpdateSelfWorkspaceMemberCommand.make({ input: { patch } }),
-    failureTitle: "Couldn't update username",
-    failureMessages: {},
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceMemberSchema),
+    },
+    onSubmit: async ({ value }) => {
+      const input = await appRuntime.runPromise(
+        Schema.decodeEffect(UpdateWorkspaceMemberSchema)(value)
+      );
+
+      const patch = changedValues(member, input);
+
+      if (Object.keys(patch).length === 0) {
+        return;
+      }
+
+      const exit = await pushCommands([
+        UpdateSelfWorkspaceMemberCommand.make({ input: { patch } }),
+      ]);
+
+      exitToast(exit, {
+        success: "Username updated",
+        failure: "Couldn't update username",
+      });
+    },
   });
 
   return (
     <SettingsGroup>
-      <SettingsGroupRow>
-        <form.AppField
-          name="username"
-          children={(field) => (
-            <field.Input
-              layout="horizontal"
-              label={{ children: "Username" }}
-              input={{ type: "text", autoComplete: "nickname" }}
-            />
-          )}
-        />
-      </SettingsGroupRow>
+      <Form
+        onSubmit={(event) => {
+          event.preventDefault();
+          void form.handleSubmit();
+        }}
+      >
+        <SettingsGroupRow>
+          <form.AppField
+            name="username"
+            children={(field) => (
+              <field.Input
+                layout="horizontal"
+                label={{ children: "Username" }}
+                input={{ type: "text", autoComplete: "nickname" }}
+              />
+            )}
+          />
+        </SettingsGroupRow>
+        <SettingsGroupRow>
+          <form.AppForm>
+            <form.SubmitButton>Save</form.SubmitButton>
+          </form.AppForm>
+        </SettingsGroupRow>
+      </Form>
     </SettingsGroup>
   );
 }

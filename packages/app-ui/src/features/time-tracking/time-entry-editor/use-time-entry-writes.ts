@@ -14,7 +14,7 @@ import type {
   PartialFailureMessages,
 } from "#lib/failure-message.ts";
 import { track } from "#runtime/runtime.ts";
-import { usePushCommand } from "#sync/use-push-command.ts";
+import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import type { TimeEntryFields } from "./time-entry-form-schema.ts";
 
@@ -43,7 +43,7 @@ export function useTimeEntryWrites() {
 
   const toast = useToastManager();
 
-  const pushCommand = usePushCommand();
+  const pushCommands = usePushCommands();
 
   async function write<A, E, const M extends PartialFailureMessages<E>>(
     run: () => Promise<Exit.Exit<A, E>>,
@@ -70,7 +70,7 @@ export function useTimeEntryWrites() {
   async function create(input: TimeEntryFields) {
     const isCreated = await write(
       async () =>
-        await pushCommand(CreateCompletedTimeEntryCommand.make({ input })),
+        await pushCommands([CreateCompletedTimeEntryCommand.make({ input })]),
       "Couldn't save time entry",
       fieldFailureMessages
     );
@@ -85,9 +85,9 @@ export function useTimeEntryWrites() {
   async function update(id: TimeEntryId, patch: Partial<TimeEntryFields>) {
     return await write(
       async () =>
-        await pushCommand(
-          UpdateCompletedTimeEntryCommand.make({ input: { id, patch } })
-        ),
+        await pushCommands([
+          UpdateCompletedTimeEntryCommand.make({ input: { id, patch } }),
+        ]),
       "Couldn't save time entry",
       {
         ...fieldFailureMessages,
@@ -101,7 +101,7 @@ export function useTimeEntryWrites() {
   async function remove(id: TimeEntryId) {
     return await write(
       async () =>
-        await pushCommand(DeleteTimeEntryCommand.make({ input: { id } })),
+        await pushCommands([DeleteTimeEntryCommand.make({ input: { id } })]),
       "Couldn't delete time entry",
       { "time-tracking/TimeEntryNotFoundError": notFoundMessage }
     );

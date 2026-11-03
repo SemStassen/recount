@@ -4,13 +4,8 @@ status: accepted
 
 # Authoritative capability operations, independent of caller intent
 
-Each capability has one public operation interface for its writes. It does not have separate paths for command handlers and derived work. Commands stay data that describe caller intent.
+Each capability has one public write interface: its Operations. User actions and derived work materialize the same owner Commands. This prevents internal callers from bypassing authorization, invariants or reference checks through a second write path. Synced writes use the dispatcher, including writes from server-only coordinators ([ADR-0012](0012-one-write-path-through-the-command-log.md)).
 
-- Each operation takes one Command. Entry points decode transport values and materialize the Command.
-- Derived internal actions (for example, integration imports that create Projects) materialize the same Command. When it is a Sync Command, they dispatch it through `CommandDispatcher`, so the Command Log records it ([ADR-0012](0012-one-write-path-through-the-command-log.md)).
+Inputs describe a domain action, not generic CRUD or whole entities. Authority and ownership come from the trusted runtime actor, not the input. Operations use narrow repository ports and own atomic writes. Cross-capability writes call the owner's Operation. Lookup ports permit read-only collaboration when the consuming capability owns the decision.
 
-Operation inputs follow the domain action, not generic CRUD or whole entities. For example, Time Tracking gets ownership from the trusted actor. It does not accept ownership as input.
-
-Operations own the authorization, invariants, reference checks and atomic writes of their capability. They use narrow repository ports. The runtime sets the trusted actor and Workspace scope, and supplies the adapters. A write to another capability calls the owning operation. Internal calls do not bypass policy and do not get more authority. Read-only collaboration through an exposed lookup port is permitted if the consuming capability owns the decision.
-
-Capability dependencies stay acyclic. Coordination that is necessary in both directions lives above the capabilities. Nested operations join the outer `Transaction`. Provider IO and server-specific coordination stay in the runtime.
+Keep dependencies acyclic. Put bidirectional coordination above the capabilities and join nested writes through `Transaction`. Provider IO and server-specific coordination stay in the runtime. [Architecture](../architecture.md#operations) owns the current rules.

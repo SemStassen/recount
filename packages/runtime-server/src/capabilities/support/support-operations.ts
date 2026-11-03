@@ -13,12 +13,12 @@ interface SupportOperationsShape {
 export class SupportOperations extends Context.Service<
   SupportOperations,
   SupportOperationsShape
->()("@recount/runtime-server/SupportOperations") {
+>()("@recount/runtime-server/support/SupportOperations") {
   static readonly layer = Layer.effect(
     SupportOperations,
     Effect.gen(function* () {
-      const actor = yield* WorkspaceActor;
-      const user = yield* UserActor;
+      const workspaceActor = yield* WorkspaceActor;
+      const userActor = yield* UserActor;
 
       const mailer = yield* Mailer;
 
@@ -29,11 +29,11 @@ export class SupportOperations extends Context.Service<
           yield* mailer.sendSupportMessage({
             message,
             sender: {
-              id: user.userId,
-              fullName: user.fullName,
-              email: user.email,
+              id: userActor.userId,
+              fullName: userActor.fullName,
+              email: userActor.email,
             },
-            workspaceId: actor.workspaceId,
+            workspaceId: workspaceActor.workspaceId,
           });
         }),
       });

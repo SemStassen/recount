@@ -1,5 +1,3 @@
-export { Integration } from "./integration.ts";
-
 export {
   ApplyImportCommand,
   CreateIntegrationCommand,

@@ -13,33 +13,27 @@ import { transactionPgLayer } from "../../src/transaction.pg.ts";
 
 // Read once for each test file. Each database copies these bytes into its own filesystem.
 const migratedData = await Effect.gen(function* () {
-  const fs = yield* FileSystem.FileSystem;
+  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const source = inject("pgliteDataDirectory");
-
-  if (source === undefined) {
-    return yield* Effect.die(
-      new Error(
-        "List @recount/db/tests/harness/pglite-setup as globalSetup in this package's vite.config.ts."
-      )
-    );
-  }
 
   const directories = ["/pglite/data"];
 
   const files: Array<{ readonly path: string; readonly bytes: Uint8Array }> =
     [];
 
-  for (const entry of yield* fs.readDirectory(source, { recursive: true })) {
+  for (const entry of yield* fileSystem.readDirectory(source, {
+    recursive: true,
+  })) {
     const target = `/pglite/data/${entry}`;
-    const info = yield* fs.stat(path.join(source, entry));
+    const info = yield* fileSystem.stat(path.join(source, entry));
 
     if (info.type === "Directory") {
       directories.push(target);
     } else {
       files.push({
         path: target,
-        bytes: yield* fs.readFile(path.join(source, entry)),
+        bytes: yield* fileSystem.readFile(path.join(source, entry)),
       });
     }
   }

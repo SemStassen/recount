@@ -5,11 +5,9 @@ import { Effect } from "effect";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const billingRpcHandlersLayer = BillingRpcs.toLayer({
-  "v1/billing/get": withWorkspaceExecution(
-    Effect.fn("Rpc.Billing.get")(function* () {
-      const billingQueries = yield* BillingQueries;
+  "v1/billing/get": Effect.fn("Rpc.Billing.get")(function* () {
+    const billingQueries = yield* BillingQueries;
 
-      return yield* billingQueries.get;
-    })
-  ),
+    return yield* billingQueries.get;
+  }, withWorkspaceExecution),
 });

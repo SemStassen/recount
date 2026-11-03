@@ -18,7 +18,7 @@ declare module "@effect/vitest" {
 }
 
 const writeMigratedDataFiles = Effect.fnUntraced(function* (directory: string) {
-  const fs = yield* FileSystem.FileSystem;
+  const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
 
   const pglite = yield* Effect.acquireRelease(
@@ -56,10 +56,10 @@ const writeMigratedDataFiles = Effect.fnUntraced(function* (directory: string) {
         const stat = memory.stat(source);
 
         if (memory.isDir(stat.mode)) {
-          yield* fs.makeDirectory(target);
+          yield* fileSystem.makeDirectory(target);
           yield* copy(entry);
         } else {
-          yield* fs.writeFile(target, memory.readFile(source));
+          yield* fileSystem.writeFile(target, memory.readFile(source));
         }
       }),
       { concurrency: 1, discard: true }
@@ -78,9 +78,9 @@ export default async function setup(project: TestProject) {
 
   const dataDirectory = await Effect.runPromise(
     Effect.gen(function* () {
-      const fs = yield* FileSystem.FileSystem;
+      const fileSystem = yield* FileSystem.FileSystem;
 
-      const directory = yield* fs.makeTempDirectoryScoped({
+      const directory = yield* fileSystem.makeTempDirectoryScoped({
         prefix: "recount-pglite-",
       });
 

@@ -7,7 +7,7 @@ import { MainWindow } from "./main-window.ts";
 import { Recorder } from "./recorder/recorder.ts";
 import trayIconDataUrl from "./tray-icon.png?inline";
 
-const createTrayIcon = () => {
+const makeTrayIcon = () => {
   // The Logo mark without its tile, drawn at 32 px for 16 pt Retina menu bars.
   const icon = nativeImage.createEmpty();
 
@@ -18,10 +18,10 @@ const createTrayIcon = () => {
 };
 
 const captureStatusLabel = ({
-  captureEnabled,
+  isCaptureEnabled,
   capture,
 }: RecordedActivityStatus) => {
-  if (!captureEnabled) {
+  if (!isCaptureEnabled) {
     return "Screen capture disabled";
   }
 
@@ -38,7 +38,7 @@ const captureStatusLabel = ({
 export const trayLayer = Layer.effectDiscard(
   Effect.gen(function* () {
     const recorder = yield* Recorder;
-    const window = yield* MainWindow;
+    const mainWindow = yield* MainWindow;
     const dispatch = yield* FiberSet.makeRuntime();
 
     const run = <A, E>(effect: Effect.Effect<A, E>) => {
@@ -51,7 +51,7 @@ export const trayLayer = Layer.effectDiscard(
       );
     };
 
-    const createTrayMenu = (status: RecordedActivityStatus) => {
+    const makeTrayMenu = (status: RecordedActivityStatus) => {
       const label = captureStatusLabel(status);
 
       const menu = Menu.buildFromTemplate([
@@ -59,15 +59,15 @@ export const trayLayer = Layer.effectDiscard(
         {
           label: "Open Dashboard",
           click: () => {
-            run(window.openOrFocus);
+            run(mainWindow.openOrFocus);
           },
         },
         {
-          label: status.captureEnabled
+          label: status.isCaptureEnabled
             ? "Disable Screen Capture"
             : "Enable Screen Capture",
           click: () => {
-            run(recorder.setCaptureEnabled(!status.captureEnabled));
+            run(recorder.setCaptureEnabled(!status.isCaptureEnabled));
           },
         },
         {
@@ -114,7 +114,7 @@ export const trayLayer = Layer.effectDiscard(
       return menu;
     };
 
-    const tray = new Tray(createTrayIcon());
+    const tray = new Tray(makeTrayIcon());
     yield* Effect.addFinalizer(() =>
       Effect.sync(() => {
         tray.destroy();
@@ -125,7 +125,7 @@ export const trayLayer = Layer.effectDiscard(
       Stream.runForEach((status) =>
         Effect.sync(() => {
           tray.setToolTip(`Recount — ${captureStatusLabel(status)}`);
-          tray.setContextMenu(createTrayMenu(status));
+          tray.setContextMenu(makeTrayMenu(status));
         })
       ),
       Effect.tapCause((cause) =>

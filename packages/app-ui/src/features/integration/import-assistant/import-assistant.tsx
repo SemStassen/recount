@@ -1,3 +1,4 @@
+import { planImport } from "@recount/domain/integrations";
 import type { ImportSource } from "@recount/domain/integrations";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
@@ -62,29 +63,18 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
 
   const assignableClients = clients.filter(canAssignClient);
 
-  const projectsToImport = preview.projects.filter(
-    (project) =>
-      project.projectId === null && selectedProjectIds.has(project.externalId)
-  );
+  const plan = planImport(preview, selectedProjectIds);
 
-  const clientsToMap = preview.clients
-    .filter(
-      (client) =>
-        client.clientId === null &&
-        projectsToImport.some(
-          (project) => project.externalClientId === client.externalId
-        )
-    )
-    .map((client) => ({
-      externalId: client.externalId,
-      name: client.name,
-      choice:
-        clientChoices.get(client.externalId) ??
-        assignableClients.find((existing) =>
-          equalsIgnoreCase(existing.name, client.name)
-        )?.id ??
-        "new",
-    }));
+  const clientsToMap = plan.clients.map((client) => ({
+    externalId: client.externalId,
+    name: client.name,
+    choice:
+      clientChoices.get(client.externalId) ??
+      assignableClients.find((existing) =>
+        equalsIgnoreCase(existing.name, client.name)
+      )?.id ??
+      "new",
+  }));
 
   const stepIndex = steps.findIndex((candidate) => candidate.id === step);
 
@@ -170,7 +160,7 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
         <ConfirmStep
           source={source}
           apiKey={apiKey}
-          externalProjectIds={projectsToImport.map(
+          externalProjectIds={plan.projects.map(
             (project) => project.externalId
           )}
           clients={Object.fromEntries(

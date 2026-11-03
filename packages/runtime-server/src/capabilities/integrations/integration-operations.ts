@@ -4,6 +4,7 @@ import {
 } from "@recount/domain/client";
 import {
   ClientIntegration,
+  planImport,
   ProjectIntegration,
 } from "@recount/domain/integrations";
 import { CreateProjectCommand, projectDefaults } from "@recount/domain/project";
@@ -53,7 +54,7 @@ interface IntegrationOperationsShape {
 export class IntegrationOperations extends Context.Service<
   IntegrationOperations,
   IntegrationOperationsShape
->()("@recount/integrations/IntegrationOperations") {
+>()("@recount/runtime-server/integrations/IntegrationOperations") {
   static readonly layer = Layer.effect(
     IntegrationOperations,
     Effect.gen(function* () {
@@ -63,7 +64,7 @@ export class IntegrationOperations extends Context.Service<
       const commandDispatcher = yield* CommandDispatcher;
       const projectIntegrationRepository = yield* ProjectIntegrationRepository;
       const clientIntegrationRepository = yield* ClientIntegrationRepository;
-      const clientLookup = yield* ClientLookupRepository;
+      const clientLookupRepository = yield* ClientLookupRepository;
       const importReader = yield* ImportReader;
       const importLock = yield* ImportLock;
 
@@ -94,7 +95,7 @@ export class IntegrationOperations extends Context.Service<
             const clientLinks = yield* Effect.forEach(
               clientIntegrations,
               Effect.fnUntraced(function* (clientIntegration) {
-                const client = yield* clientLookup.getById(
+                const client = yield* clientLookupRepository.getById(
                   clientIntegration.clientId
                 );
 
@@ -111,42 +112,27 @@ export class IntegrationOperations extends Context.Service<
               projects: projectIntegrations,
             });
 
-            const selectedProjectIds = new Set(externalProjectIds);
-
-            const projectsToImport = linkedRecords.projects.filter(
-              (externalProject) =>
-                selectedProjectIds.has(externalProject.id) &&
-                externalProject.projectId === null
-            );
-
-            const neededClientIds = new Set(
-              projectsToImport.flatMap((externalProject) =>
-                externalProject.externalClientId === null
-                  ? []
-                  : [externalProject.externalClientId]
-              )
-            );
+            const plan = planImport(linkedRecords, externalProjectIds);
 
             const clientIds = new Map(
               linkedRecords.clients.flatMap((externalClient) =>
                 externalClient.clientId === null
                   ? []
-                  : [[externalClient.id, externalClient.clientId] as const]
+                  : [
+                      [
+                        externalClient.externalId,
+                        externalClient.clientId,
+                      ] as const,
+                    ]
               )
             );
 
-            const clientsToLink = linkedRecords.clients.filter(
-              (externalClient) =>
-                neededClientIds.has(externalClient.id) &&
-                externalClient.clientId === null
-            );
-
             yield* Effect.forEach(
-              clientsToLink,
+              plan.clients,
               Effect.fnUntraced(function* (externalClient) {
                 // The import assistant asks for a choice for each needed client. A missing one means the Import Source changed after the preview.
                 const clientImport = yield* Effect.fromNullishOr(
-                  clients[externalClient.id]
+                  clients[externalClient.externalId]
                 );
 
                 const client = yield* ClientImport.match(clientImport, {
@@ -161,7 +147,8 @@ export class IntegrationOperations extends Context.Service<
 
                     return { id: command.input.id };
                   }),
-                  Link: ({ clientId }) => clientLookup.getById(clientId),
+                  Link: ({ clientId }) =>
+                    clientLookupRepository.getById(clientId),
                 });
 
                 yield* clientIntegrationRepository.upsert(
@@ -169,17 +156,17 @@ export class IntegrationOperations extends Context.Service<
                     provider,
                     externalScopeId,
                     clientId: client.id,
-                    externalClientId: externalClient.id,
+                    externalClientId: externalClient.externalId,
                   })
                 );
 
-                clientIds.set(externalClient.id, client.id);
+                clientIds.set(externalClient.externalId, client.id);
               }),
               { concurrency: 1, discard: true }
             );
 
             yield* Effect.forEach(
-              projectsToImport,
+              plan.projects,
               Effect.fnUntraced(function* (externalProject) {
                 const { externalClientId } = externalProject;
 
@@ -194,7 +181,7 @@ export class IntegrationOperations extends Context.Service<
                     "The Import Source did not list the client of an imported Project",
                     {
                       provider,
-                      externalProjectId: externalProject.id,
+                      externalProjectId: externalProject.externalId,
                       externalClientId,
                     }
                   );
@@ -216,14 +203,14 @@ export class IntegrationOperations extends Context.Service<
                     provider,
                     externalScopeId,
                     projectId: command.input.id,
-                    externalProjectId: externalProject.id,
+                    externalProjectId: externalProject.externalId,
                   })
                 );
               }),
               { concurrency: 1, discard: true }
             );
 
-            return projectsToImport.length;
+            return plan.projects.length;
           })
         );
       }, Effect.orDie);
@@ -256,14 +243,11 @@ export class IntegrationOperations extends Context.Service<
         ),
         deleteIntegration: Effect.fn("IntegrationOperations.deleteIntegration")(
           function* ({ id }) {
-            return yield* transaction.run(
-              Effect.gen(function* () {
-                const integration = yield* integrationRepository.getById(id);
+            const integration = yield* integrationRepository.getById(id);
 
-                yield* integrationRepository.delete(integration);
-              })
-            );
-          }
+            yield* integrationRepository.delete(integration);
+          },
+          transaction.run
         ),
         importProjects: Effect.fn("IntegrationOperations.importProjects")(
           function* ({ id }) {
@@ -277,7 +261,7 @@ export class IntegrationOperations extends Context.Service<
 
             const imported = yield* importExternalRecords(externalRecords, {
               externalProjectIds: externalRecords.projects.map(
-                (project) => project.id
+                (project) => project.externalId
               ),
               clients: {},
             });

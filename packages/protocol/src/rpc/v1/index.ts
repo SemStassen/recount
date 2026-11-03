@@ -31,7 +31,6 @@ export {
   ClientImport,
   ImportPreview,
   ImportProjectsResult,
-  IntegrationProvider,
   IntegrationRpcs,
   IntegrationSummary,
 } from "./integration.ts";

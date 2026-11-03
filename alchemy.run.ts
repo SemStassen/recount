@@ -1,13 +1,13 @@
+import * as Cloudflare from "@alchemy.run/cloudflare";
+import * as Docker from "@alchemy.run/docker";
+import * as GitHub from "@alchemy.run/github";
+import * as Planetscale from "@alchemy.run/planetscale";
 import { previewComment } from "@recount/deployment/preview-comment";
 import { previewDatabaseProviderLayer } from "@recount/deployment/preview-database-provider";
 import { isPreviewStage, productionStage } from "@recount/deployment/stage";
 import * as Alchemy from "alchemy";
-import { PLACEHOLDER_STAGE } from "alchemy/Alchemist/Session";
-import * as Cloudflare from "alchemy/Cloudflare";
+import { PLACEHOLDER_STAGE } from "alchemy/Alchemist/Operations";
 import * as Command from "alchemy/Command";
-import * as Docker from "alchemy/Docker";
-import * as GitHub from "alchemy/GitHub";
-import * as Planetscale from "alchemy/Planetscale";
 import * as Secrets from "alchemy/Secrets";
 import { Config, Effect, Layer } from "effect";
 
@@ -55,16 +55,16 @@ export default Alchemy.Stack(
     })),
     state: Layer.unwrap(
       Effect.gen(function* () {
-        const alchemyStage = yield* Alchemy.Stage;
+        const stage = yield* Alchemy.Stage;
         const isLocalDevelopment = yield* Alchemy.ALCHEMY_DEV;
 
         // Native profile/provider inspection builds layers without deploying a stage.
-        if (alchemyStage === PLACEHOLDER_STAGE) {
+        if (stage === PLACEHOLDER_STAGE) {
           return Alchemy.localState();
         }
 
         const isRemoteStage =
-          alchemyStage === productionStage || isPreviewStage(alchemyStage);
+          stage === productionStage || isPreviewStage(stage);
 
         if (isLocalDevelopment === isRemoteStage) {
           throw new Error(

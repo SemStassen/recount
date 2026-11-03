@@ -1,11 +1,11 @@
+import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Alchemy from "alchemy";
-import * as Cloudflare from "alchemy/Cloudflare";
 import * as Output from "alchemy/Output";
 import { Effect } from "effect";
 
 import { productionEmailDomain } from "./domains.ts";
 
-export const defaultNotificationSenderAddress = `notifications@${productionEmailDomain}`;
+const defaultNotificationSenderAddress = `notifications@${productionEmailDomain}`;
 
 export const notificationEmail = Cloudflare.Email.SendEmail(
   "NotificationEmail",

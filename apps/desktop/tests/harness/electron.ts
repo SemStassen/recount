@@ -86,8 +86,10 @@ const initialState = (): FakeElectronState => ({
   mainWorld: new Map(),
 });
 
+// oxlint-disable-next-line recount/no-module-level-mutable-state -- Electron's own state is module-level; the setup file resets it after each test.
 let state = initialState();
 
+// oxlint-disable-next-line recount/no-module-level-mutable-state -- Like Electron, ids stay unique for the life of the process.
 let nextWebContentsId = 1;
 
 const findItem = (
@@ -230,6 +232,7 @@ class FakeWebContents extends EventEmitter {
       url
     );
 
+    // oxlint-disable-next-line typescript/no-unnecessary-condition -- The will-navigate handler sets it, which TypeScript does not see.
     if (!isPrevented) {
       this.loadDocument();
     }
@@ -417,9 +420,12 @@ const invoke = async (
     throw new Error(`No handler registered for '${channel}'`);
   }
 
-  return structuredClone(
-    await handler({ sender: { id: senderId } }, ...structuredClone(args))
+  const result = await handler(
+    { sender: { id: senderId } },
+    ...structuredClone(args)
   );
+
+  return structuredClone(result);
 };
 
 export const ipcRenderer = {

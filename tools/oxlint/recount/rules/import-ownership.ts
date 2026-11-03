@@ -1,4 +1,3 @@
-// oxlint-disable eslint/no-restricted-imports -- Oxlint runs plugin rules synchronously, outside an Effect runtime.
 import { readdirSync } from "node:fs";
 import path from "node:path";
 
@@ -119,7 +118,7 @@ function importsServerImplementation(
     (source.file.startsWith("src/") || source.file.startsWith("tests/")) &&
     (target?.name === "runtime-server" ||
       target?.name === "db" ||
-      /^(?:node:|electron(?:\/|$)|alchemy(?:\/|$)|@linear\/sdk(?:\/|$)|pg$)/u.test(
+      /^(?:node:|electron(?:\/|$)|alchemy(?:\/|$)|@alchemy\.run\/|@linear\/sdk(?:\/|$)|pg$)/u.test(
         specifier
       ))
   );

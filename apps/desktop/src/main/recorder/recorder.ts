@@ -39,7 +39,7 @@ interface RecorderOptions {
 }
 
 interface CaptureIntentAndEligibilityState {
-  captureEnabled: boolean;
+  isCaptureEnabled: boolean;
   isShuttingDown: boolean;
   isSuspended: boolean;
   isScreenLocked: boolean;
@@ -77,7 +77,7 @@ interface RecordingEngineLifetimeState {
 }
 
 interface AcceptedCaptureIntent {
-  readonly captureEnabled: boolean;
+  readonly isCaptureEnabled: boolean;
   readonly revision: number;
   readonly waitForRetiredCapture: Effect.Effect<void>;
 }
@@ -124,7 +124,7 @@ const interruptAndJoinWorker = Effect.fnUntraced(function* <A, E>(
   yield* Fiber.interrupt(worker);
   const exit = yield* Fiber.await(worker);
 
-  if (Exit.hasDies(exit)) {
+  if (Exit.isFailure(exit) && Exit.hasDies(exit)) {
     return yield* failWithFatalCause(exit.cause);
   }
 
@@ -139,7 +139,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
     Layer.effect(
       Recorder,
       Effect.gen(function* () {
-        const capturePreferenceStore = yield* RecorderPreferenceStore;
+        const recorderPreferenceStore = yield* RecorderPreferenceStore;
         const recordingEngine = yield* RecordingEngine;
         const recorderScope = yield* Effect.scope;
         const stateTransitionLock = yield* Semaphore.make(1);
@@ -148,7 +148,8 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
 
         // Capture belongs to this OS user and is independent of UI authentication.
         const captureIntent: CaptureIntentAndEligibilityState = {
-          captureEnabled: (yield* capturePreferenceStore.load).captureEnabled,
+          isCaptureEnabled: (yield* recorderPreferenceStore.load)
+            .isCaptureEnabled,
           isShuttingDown: false,
           isSuspended: false,
           isScreenLocked: false,
@@ -199,7 +200,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
         };
 
         const getStatusSnapshot = (): RecordedActivityStatus => ({
-          captureEnabled: captureIntent.captureEnabled,
+          isCaptureEnabled: captureIntent.isCaptureEnabled,
           capture: getCaptureSnapshot(),
           historyAvailability: getHistoryAvailability(),
         });
@@ -229,7 +230,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
           !captureIntent.isShuttingDown &&
           !captureIntent.isSuspended &&
           !captureIntent.isScreenLocked &&
-          captureIntent.captureEnabled;
+          captureIntent.isCaptureEnabled;
 
         // State transitions run in withStateTransition. Retired work is joined
         // outside the lock so status, intent, and power events remain responsive.
@@ -498,7 +499,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
                     const result = yield* retireCapture;
 
                     if (
-                      captureIntent.captureEnabled &&
+                      captureIntent.isCaptureEnabled &&
                       !captureIntent.isShuttingDown
                     ) {
                       captureLifetime.state = {
@@ -579,7 +580,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
               const { revision } = captureIntent;
 
               if (!isEnabled) {
-                captureIntent.captureEnabled = false;
+                captureIntent.isCaptureEnabled = false;
               }
 
               const waitForRetiredCapture = isEnabled
@@ -587,7 +588,7 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
                 : (yield* retireCapture).waitForCleanup;
 
               return {
-                captureEnabled: isEnabled,
+                isCaptureEnabled: isEnabled,
                 revision,
                 waitForRetiredCapture,
               } satisfies AcceptedCaptureIntent;
@@ -603,8 +604,8 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
                 return;
               }
 
-              yield* capturePreferenceStore.save({
-                captureEnabled: acceptedIntent.captureEnabled,
+              yield* recorderPreferenceStore.save({
+                isCaptureEnabled: acceptedIntent.isCaptureEnabled,
               });
               yield* withStateTransition(
                 Effect.gen(function* () {
@@ -615,7 +616,8 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
                     return;
                   }
 
-                  captureIntent.captureEnabled = acceptedIntent.captureEnabled;
+                  captureIntent.isCaptureEnabled =
+                    acceptedIntent.isCaptureEnabled;
                   captureLifetime.recoveryAttempts = 0;
                   yield* clearCaptureFailure;
                   yield* requestEligibleCapture("request");

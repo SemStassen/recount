@@ -1,8 +1,6 @@
 import { UserPreferencesOperations } from "@recount/domain/identity";
 import { Layer } from "effect";
 
-import { BillingSettingsCreationOperations } from "#capabilities/billing";
-import { BillingSettingsCreationRepository } from "#capabilities/billing/adapters";
 import {
   SessionOperations,
   UserPreferencesQueries,
@@ -36,12 +34,7 @@ const operationsLayer = Layer.mergeAll(
     Layer.provide(
       SessionOperations.layer.pipe(Layer.provide(SessionRepository.layer))
     ),
-    Layer.provide(WorkspaceCreationRepository.layer),
-    Layer.provide(
-      BillingSettingsCreationOperations.layer.pipe(
-        Layer.provide(BillingSettingsCreationRepository.layer)
-      )
-    )
+    Layer.provide(WorkspaceCreationRepository.layer)
   ),
   WorkspaceInvitationRecipientOperations.layer.pipe(
     Layer.provide(WorkspaceInvitationRecipientRepository.layer),

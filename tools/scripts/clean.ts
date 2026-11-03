@@ -1,3 +1,4 @@
+import * as BunRuntime from "@effect/platform-bun/BunRuntime";
 import * as BunServices from "@effect/platform-bun/BunServices";
 import type { PlatformError } from "effect";
 import { Effect, FileSystem, Path } from "effect";
@@ -85,4 +86,4 @@ const clean = Effect.gen(function* () {
   yield* cleanDirectory(rootDirectory);
 });
 
-await Effect.runPromise(clean.pipe(Effect.provide(BunServices.layer)));
+BunRuntime.runMain(clean.pipe(Effect.provide(BunServices.layer)));

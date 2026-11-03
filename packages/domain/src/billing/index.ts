@@ -1,17 +1,20 @@
-/* oxlint-disable oxc/no-barrel-file */
-
-export { CurrencyCode } from "./currency.ts";
+export {
+  CurrencyCode,
+  currencyMinorUnits,
+  roundToCurrency,
+} from "./currency.ts";
 
 export {
   billableAmount,
   effectiveHourlyRate,
+  ownHourlyRate,
   HourlyRate,
   HourlyRateAmount,
   HourlyRateAmountFromString,
   HourlyRateTarget,
 } from "./hourly-rate.ts";
 
-export { BillingSettings, BillingSettingsPatch } from "./billing-settings.ts";
+export { BillingSettings } from "./billing-settings.ts";
 
 export {
   SetHourlyRateCommand,

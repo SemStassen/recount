@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspaceMembersTable } from "@recount/db";
 import {
-  WorkspaceMemberPatch,
   WorkspaceMemberNotFoundError,
   WorkspaceMemberUsername,
   UpdateSelfWorkspaceMemberCommand,
@@ -62,12 +61,16 @@ describe("updating one's own Workspace membership", () => {
 
       const database = yield* Database;
 
-      const patch = yield* Schema.decodeEffect(WorkspaceMemberPatch)({
-        username: "  Renamed  ",
-      });
-
       yield* commandDispatcher.dispatch(
-        UpdateSelfWorkspaceMemberCommand.make({ input: { patch } })
+        UpdateSelfWorkspaceMemberCommand.make({
+          input: {
+            patch: {
+              username: yield* Schema.decodeEffect(WorkspaceMemberUsername)(
+                "  Renamed  "
+              ),
+            },
+          },
+        })
       );
 
       const updated = yield* workspaceMemberRepository.getActingMember;
@@ -89,7 +92,7 @@ describe("updating one's own Workspace membership", () => {
       yield* commandDispatcher.dispatch(
         UpdateSelfWorkspaceMemberCommand.make({
           input: {
-            patch: WorkspaceMemberPatch.make({}),
+            patch: {},
           },
         })
       );

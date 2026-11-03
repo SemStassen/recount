@@ -34,18 +34,18 @@ export type ProviderShape = (credentials: ApiKeyCredentials) => {
 };
 
 export const ExternalClient = Schema.Struct({
-  id: ClientIntegration.fields.externalClientId,
+  externalId: ClientIntegration.fields.externalClientId,
   name: Client.fields.name,
 });
 
 export type ExternalClient = typeof ExternalClient.Type;
 
 export const ExternalProject = Schema.Struct({
-  id: ProjectIntegration.fields.externalProjectId,
+  externalId: ProjectIntegration.fields.externalProjectId,
   name: Project.fields.name,
   color: Schema.NullOr(Project.fields.color),
   summary: Schema.NullOr(Project.fields.summary),
-  externalClientId: Schema.NullOr(ExternalClient.fields.id),
+  externalClientId: Schema.NullOr(ExternalClient.fields.externalId),
 });
 
 export type ExternalProject = typeof ExternalProject.Type;
