@@ -148,7 +148,8 @@ describe("workspace invitation lifecycle", () => {
         });
         expect(existingPreview).not.toHaveProperty("userExists");
         expect(newPreview).not.toHaveProperty("userExists");
-        expect(yield* membershipsFor(seeded.invitedUser.id)).toStrictEqual([]);
+        const memberships = yield* membershipsFor(seeded.invitedUser.id);
+        expect(memberships).toStrictEqual([]);
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
         Effect.provide(pgliteRuntimeTestLayer)
@@ -221,7 +222,8 @@ describe("workspace invitation lifecycle", () => {
           )
         );
 
-        expect(yield* Ref.get(deliveryAttempts)).toBe(1);
+        const attempts = yield* Ref.get(deliveryAttempts);
+        expect(attempts).toBe(1);
 
         const stored = yield* database.drizzle
           .select()
@@ -292,7 +294,8 @@ describe("workspace invitation lifecycle", () => {
           .set({ expiresAt: new Date(0) })
           .where(eq(workspaceInvitationsTable.id, replacement.id))
           .execute();
-        expect(yield* acceptInvitation(replacement.id)).toStrictEqual(accepted);
+        const replacementAccepted = yield* acceptInvitation(replacement.id);
+        expect(replacementAccepted).toStrictEqual(accepted);
 
         const memberships = yield* membershipsFor(seeded.invitedUser.id);
 
@@ -321,9 +324,12 @@ describe("workspace invitation lifecycle", () => {
           .delete(workspaceMembersTable)
           .where(eq(workspaceMembersTable.userId, seeded.invitedUser.id))
           .execute();
-        expect(
-          yield* acceptInvitation(replacement.id).pipe(Effect.flip)
-        ).toMatchObject(
+
+        const acceptError = yield* acceptInvitation(replacement.id).pipe(
+          Effect.flip
+        );
+
+        expect(acceptError).toMatchObject(
           new WorkspaceInvitationNotPendingError({
             invitationId: replacement.id,
             status: "accepted",
@@ -363,12 +369,17 @@ describe("workspace invitation lifecycle", () => {
         )
       );
 
-      expect(
-        yield* listPendingInvitations.pipe(asMember(seeded.existingMember))
-      ).toHaveLength(1);
-      expect(
-        yield* listPendingInvitations.pipe(asMember(seeded.otherWorkspaceOwner))
-      ).toStrictEqual([]);
+      const pendingInvitations = yield* listPendingInvitations.pipe(
+        asMember(seeded.existingMember)
+      );
+
+      expect(pendingInvitations).toHaveLength(1);
+
+      const otherWorkspacePending = yield* listPendingInvitations.pipe(
+        asMember(seeded.otherWorkspaceOwner)
+      );
+
+      expect(otherWorkspacePending).toStrictEqual([]);
 
       const members = yield* WorkspaceMemberQueries.pipe(
         Effect.flatMap((workspaceMemberQueries) => workspaceMemberQueries.list),
@@ -475,7 +486,8 @@ describe("workspace invitation lifecycle", () => {
           "workspace-invitation/WorkspaceInvitationExpiredError"
         );
         yield* revoke(invitation.id).pipe(asMember(seeded.inviter));
-        expect(yield* acceptanceRequest.pipe(Effect.flip)).toMatchObject(
+        const acceptanceError = yield* acceptanceRequest.pipe(Effect.flip);
+        expect(acceptanceError).toMatchObject(
           new WorkspaceInvitationNotPendingError({
             invitationId: invitation.id,
             status: "revoked",
@@ -510,7 +522,8 @@ describe("workspace invitation lifecycle", () => {
           acceptanceRequest,
           revocationRequest,
         ]) {
-          expect(yield* request.pipe(Effect.flip)).toMatchObject(
+          const requestError = yield* request.pipe(Effect.flip);
+          expect(requestError).toMatchObject(
             new WorkspaceInvitationNotFoundError({ invitationId: id })
           );
         }

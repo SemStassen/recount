@@ -99,9 +99,12 @@ describe(withWorkspaceExecution, () => {
             clients: [secondClient],
           };
 
-          expect(yield* firstRead).toStrictEqual(firstResult);
-          expect(yield* secondRead).toStrictEqual(secondResult);
-          expect(yield* firstRead).toStrictEqual(firstResult);
+          const firstReadResult = yield* firstRead;
+          expect(firstReadResult).toStrictEqual(firstResult);
+          const secondReadResult = yield* secondRead;
+          expect(secondReadResult).toStrictEqual(secondResult);
+          const firstRepeatResult = yield* firstRead;
+          expect(firstRepeatResult).toStrictEqual(firstResult);
 
           const concurrentReads = yield* Effect.all([firstRead, secondRead], {
             concurrency: "unbounded",

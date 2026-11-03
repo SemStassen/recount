@@ -36,25 +36,23 @@ describe("v1/sync/push", () => {
         });
 
         const client = yield* RpcTest.makeClient(SyncRpcs).pipe(
-          Effect.provide(
-            Layer.mergeAll(
-              syncRpcHandlersLayer,
-              Layer.succeed(
-                SessionRpcMiddleware,
-                SessionRpcMiddleware.of((effect) =>
-                  effect.pipe(
-                    Effect.provideService(UserActor, makeUserActor(user))
-                  )
-                )
-              ),
-              Layer.succeed(
-                WorkspaceRpcMiddleware,
-                WorkspaceRpcMiddleware.of((effect) =>
-                  effect.pipe(Effect.provideService(WorkspaceActor, actor))
+          Effect.provide([
+            syncRpcHandlersLayer,
+            Layer.succeed(
+              SessionRpcMiddleware,
+              SessionRpcMiddleware.of((effect) =>
+                effect.pipe(
+                  Effect.provideService(UserActor, makeUserActor(user))
                 )
               )
-            )
-          )
+            ),
+            Layer.succeed(
+              WorkspaceRpcMiddleware,
+              WorkspaceRpcMiddleware.of((effect) =>
+                effect.pipe(Effect.provideService(WorkspaceActor, actor))
+              )
+            ),
+          ])
         );
 
         const rejectedCommand = DeleteClientCommand.make({

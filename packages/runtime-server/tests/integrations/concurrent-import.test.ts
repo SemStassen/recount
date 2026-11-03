@@ -144,9 +144,7 @@ describe("Concurrent Float imports", () => {
         ).toStrictEqual(["Acme"]);
       }).pipe(
         Effect.scoped,
-        Effect.provide(
-          Layer.mergeAll(postgresRuntimeTestLayer, floatHttpClientLayer)
-        )
+        Effect.provide([postgresRuntimeTestLayer, floatHttpClientLayer])
       ),
     { timeout: 15_000 }
   );

@@ -66,9 +66,10 @@ export class BillingOperations extends Context.Service<
         updateSettings: Effect.fn("BillingOperations.updateSettings")(
           function* ({ input: { patch } }) {
             // A Workspace that never changed its Billing Settings has no stored row yet.
-            const billingSettings = Option.getOrElse(
-              yield* billingSettingsRepository.find,
-              () => BillingSettings.make({})
+            const storedSettings = yield* billingSettingsRepository.find;
+
+            const billingSettings = Option.getOrElse(storedSettings, () =>
+              BillingSettings.make({})
             );
 
             return yield* billingSettingsRepository.upsert(

@@ -71,9 +71,9 @@ export const readRecordedActivityEvidence = Effect.fn(
     const encoder = new TextEncoder();
 
     while (true) {
-      const page = yield* Schema.decodeUnknownEffect(SearchPage)(
-        yield* fetchPage(offset)
-      ).pipe(
+      const response = yield* fetchPage(offset);
+
+      const page = yield* Schema.decodeUnknownEffect(SearchPage)(response).pipe(
         Effect.mapError(
           () => new RecordedActivityEvidenceError({ reason: "invalidResult" })
         )

@@ -74,17 +74,17 @@ const generateIcons = Effect.gen(function* () {
     new URL("../..", import.meta.url)
   );
 
-  const ico = makeIco(
-    yield* Effect.forEach([16, 32], (pixels) =>
-      renderPng(
-        makeSvg({
-          pixels,
-          tileRadius: logoMark.tileRadius,
-          style: colorStyle(lightColors),
-        })
-      ).pipe(Effect.map((png) => ({ pixels, png })))
-    )
+  const pngs = yield* Effect.forEach([16, 32], (pixels) =>
+    renderPng(
+      makeSvg({
+        pixels,
+        tileRadius: logoMark.tileRadius,
+        style: colorStyle(lightColors),
+      })
+    ).pipe(Effect.map((png) => ({ pixels, png })))
   );
+
+  const ico = makeIco(pngs);
 
   // iOS rounds the corners itself, so the touch icon has a square tile.
   const appleTouchIcon = yield* renderPng(

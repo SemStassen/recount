@@ -45,13 +45,11 @@ export const acquireAppleWorkClassifier = Effect.fn(
   const owner = yield* Effect.scope;
   const input = yield* Queue.unbounded<Uint8Array>();
 
-  const searchPath = Option.getOrUndefined(
-    yield* Config.option(Config.String("PATH"))
-  );
+  const pathVariable = yield* Config.option(Config.String("PATH"));
+  const searchPath = Option.getOrUndefined(pathVariable);
 
-  const home = Option.getOrUndefined(
-    yield* Config.option(Config.String("HOME"))
-  );
+  const homeVariable = yield* Config.option(Config.String("HOME"));
+  const home = Option.getOrUndefined(homeVariable);
 
   const child = yield* ChildProcess.make(path, [], {
     stdin: Stream.fromQueue(input),

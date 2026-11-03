@@ -33,7 +33,7 @@ export class LinearProvider extends Context.Service<
               });
 
               while (projectConnection.pageInfo.hasNextPage) {
-                // eslint-disable-next-line no-await-in-loop -- Cursor pagination depends on the preceding response.
+                // oxlint-disable-next-line eslint/no-await-in-loop -- Cursor pagination depends on the preceding response.
                 await projectConnection.fetchNext();
               }
 

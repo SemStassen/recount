@@ -25,7 +25,8 @@ describe("desktop startup and quit", () => {
         fakeElectron.state.paths.set("userData", fake.directory);
 
         // The app's whole lifetime, as the process scope in the main entry point.
-        const app = yield* Scope.fork(yield* Effect.scope);
+        const scope = yield* Effect.scope;
+        const app = yield* Scope.fork(scope);
 
         const desktop = yield* Layer.buildWithScope(
           desktopLayer.pipe(
@@ -60,7 +61,8 @@ describe("desktop startup and quit", () => {
           trays: 0,
           windows: 0,
         });
-        expect(yield* (yield* fake.child).isRunning).toBe(false);
+        const isChildRunning = yield* (yield* fake.child).isRunning;
+        expect(isChildRunning).toBe(false);
       }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
   );
 });

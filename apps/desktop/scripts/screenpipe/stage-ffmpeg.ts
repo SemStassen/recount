@@ -1,7 +1,7 @@
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { Effect, FileSystem, Layer, Path, Stream } from "effect";
+import { Effect, FileSystem, Path, Stream } from "effect";
 import { Digest } from "effect/crypto";
 import { Hex } from "effect/encoding";
 import { FetchHttpClient, HttpClient, HttpClientResponse } from "effect/http";
@@ -40,7 +40,9 @@ const licenses = [
 const hash = Effect.fnUntraced(function* (bytes: Uint8Array) {
   const digest = yield* Digest.Digest;
 
-  return Hex.encode(yield* digest.digest(Digest.sha256, bytes));
+  const sha256 = yield* digest.digest(Digest.sha256, bytes);
+
+  return Hex.encode(sha256);
 });
 
 const download = Effect.fn("download")(function* (
@@ -53,7 +55,8 @@ const download = Effect.fn("download")(function* (
     Effect.orDie
   );
 
-  const bytes = new Uint8Array(yield* response.arrayBuffer.pipe(Effect.orDie));
+  const arrayBuffer = yield* response.arrayBuffer.pipe(Effect.orDie);
+  const bytes = new Uint8Array(arrayBuffer);
 
   if ((yield* hash(bytes)) !== expectedHash) {
     return yield* Effect.die(new Error(`Checksum mismatch: ${url}`));
@@ -108,7 +111,9 @@ const program = Effect.gen(function* () {
       return false;
     }
 
-    return (yield* hash(yield* fileSystem.readFile(filename))) === expectedHash;
+    const contents = yield* fileSystem.readFile(filename);
+
+    return (yield* hash(contents)) === expectedHash;
   });
 
   yield* fileSystem.makeDirectory(binaries, { recursive: true });
@@ -128,10 +133,8 @@ const program = Effect.gen(function* () {
 
       if (!(yield* matches(executable, tool.binaryHash))) {
         const archive = path.join(staging, `${tool.name}.zip`);
-        yield* fileSystem.writeFile(
-          archive,
-          yield* download(url, tool.archiveHash)
-        );
+        const archiveBytes = yield* download(url, tool.archiveHash);
+        yield* fileSystem.writeFile(archive, archiveBytes);
         yield* run("/usr/bin/unzip", ["-q", archive, tool.name, "-d", staging]);
         const extracted = path.join(staging, tool.name);
 
@@ -195,13 +198,12 @@ const program = Effect.gen(function* () {
       const destination = path.join(notices, license.name);
 
       if (!(yield* matches(destination, license.hash))) {
-        yield* fileSystem.writeFile(
-          destination,
-          yield* download(
-            `https://raw.githubusercontent.com/FFmpeg/FFmpeg/n8.0/${license.name}`,
-            license.hash
-          )
+        const licenseBytes = yield* download(
+          `https://raw.githubusercontent.com/FFmpeg/FFmpeg/n8.0/${license.name}`,
+          license.hash
         );
+
+        yield* fileSystem.writeFile(destination, licenseBytes);
       }
     }),
     { concurrency: "unbounded", discard: true }
@@ -234,12 +236,10 @@ const program = Effect.gen(function* () {
 NodeRuntime.runMain(
   program.pipe(
     Effect.scoped,
-    Effect.provide(
-      Layer.mergeAll(
-        NodeServices.layer,
-        NodeCrypto.layerDigest,
-        FetchHttpClient.layer
-      )
-    )
+    Effect.provide([
+      NodeServices.layer,
+      NodeCrypto.layerDigest,
+      FetchHttpClient.layer,
+    ])
   )
 );

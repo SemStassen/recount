@@ -207,18 +207,18 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
       ),
   });
 
-  const recorderScope = yield* Scope.fork(yield* Effect.scope);
+  const scope = yield* Effect.scope;
+  const recorderScope = yield* Scope.fork(scope);
 
-  const recorder = Context.get(
-    yield* Layer.buildWithScope(
-      Recorder.layer(options).pipe(
-        Layer.provide(Layer.succeed(RecordingEngine, engine)),
-        Layer.provide(Layer.succeed(RecorderPreferenceStore, preferences))
-      ),
-      recorderScope
+  const context = yield* Layer.buildWithScope(
+    Recorder.layer(options).pipe(
+      Layer.provide(Layer.succeed(RecordingEngine, engine)),
+      Layer.provide(Layer.succeed(RecorderPreferenceStore, preferences))
     ),
-    Recorder
+    recorderScope
   );
+
+  const recorder = Context.get(context, Recorder);
 
   const run: Fiber.Fiber<void> = yield* recorder.run.pipe(
     Effect.forkScoped({ startImmediately: true })
