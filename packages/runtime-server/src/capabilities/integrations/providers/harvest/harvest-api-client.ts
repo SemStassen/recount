@@ -75,7 +75,10 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
     make: Effect.gen(function* () {
       const httpClient = yield* HttpClient.HttpClient;
 
-      return (credentials: HarvestCredentials) => {
+      // Opening reads the token's Harvest account, which checks the credentials.
+      return Effect.fn("HarvestApi.open")(function* (
+        credentials: HarvestCredentials
+      ) {
         const harvestClient = httpClient.pipe(
           HttpClient.mapRequest((request) =>
             request.pipe(
@@ -100,27 +103,30 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
 
         // A personal access token belongs to a Harvest user, who can be in
         // several accounts. Every API request names the account in a header.
-        const getAccountId = Effect.gen(function* () {
-          const { accounts } = yield* harvestClient
-            .get("https://id.getharvest.com/api/v2/accounts")
-            .pipe(
-              Effect.flatMap(
-                HttpClientResponse.schemaBodyJson(HarvestAccounts)
-              ),
-              rejectCredentials
-            );
+        const { accounts } = yield* harvestClient
+          .get("https://id.getharvest.com/api/v2/accounts")
+          .pipe(
+            Effect.flatMap(HttpClientResponse.schemaBodyJson(HarvestAccounts)),
+            rejectCredentials
+          );
 
-          const account = accounts.find(({ product }) => product === "harvest");
+        const account = accounts.find(({ product }) => product === "harvest");
 
-          // A token without a Harvest account (for example a Forecast-only user) can't import anything.
-          if (account === undefined) {
-            return yield* new ProviderCredentialsRejectedError({
-              provider: "harvest",
-            });
-          }
+        // A token without a Harvest account (for example a Forecast-only user) can't import anything.
+        if (account === undefined) {
+          return yield* new ProviderCredentialsRejectedError({
+            provider: "harvest",
+          });
+        }
 
-          return account.id;
-        }).pipe(Effect.withSpan("HarvestApi.getAccountId"));
+        const accountClient = harvestClient.pipe(
+          HttpClient.mapRequest(
+            HttpClientRequest.setHeader(
+              "Harvest-Account-Id",
+              String(account.id)
+            )
+          )
+        );
 
         // Harvest pages clients and projects by cursor, so each page links the next one.
         const listAll = Effect.fn("HarvestApi.listAll")(function* <
@@ -134,20 +140,12 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
         ) {
           yield* Effect.annotateCurrentSpan("url", request.url);
 
-          const accountId = yield* getAccountId;
-
           return yield* Stream.paginate(
             // 2000 is Harvest's largest page.
             HttpClientRequest.appendUrlParams(request, { per_page: 2000 }),
             (pageRequest) =>
               Effect.gen(function* () {
-                const response = yield* harvestClient.execute(
-                  HttpClientRequest.setHeader(
-                    pageRequest,
-                    "Harvest-Account-Id",
-                    String(accountId)
-                  )
-                );
+                const response = yield* accountClient.execute(pageRequest);
 
                 const body =
                   yield* HttpClientResponse.schemaBodyJson(page)(response);
@@ -163,7 +161,7 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
         });
 
         return {
-          getAccountId,
+          accountId: account.id,
           listClients: listAll(
             HttpClientRequest.get("https://api.harvestapp.com/v2/clients"),
             HarvestClientsPage,
@@ -177,7 +175,7 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
             (page) => page.projects
           ),
         };
-      };
+      });
     }),
   }
 ) {
