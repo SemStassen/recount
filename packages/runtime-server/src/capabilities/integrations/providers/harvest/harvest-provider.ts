@@ -14,41 +14,48 @@ export class HarvestProvider extends Context.Service<
     Effect.gen(function* () {
       const harvestApiClient = yield* HarvestApiClient;
 
-      return HarvestProvider.of(
-        Effect.fn(function* (credentials) {
-          const harvest = yield* harvestApiClient(credentials);
+      return HarvestProvider.of((credentials) => {
+        const harvest = harvestApiClient(credentials);
 
-          return {
-            getExternalScopeId: Effect.succeed(
-              ExternalScopeId.make(String(harvest.accountId))
-            ),
-            listClients: Effect.gen(function* () {
-              const clients = yield* harvest.listClients;
+        return Effect.succeed({
+          listWorkspaces: Effect.gen(function* () {
+            const accounts = yield* harvest.listAccounts;
 
-              return yield* Schema.decodeEffect(Schema.Array(ExternalClient))(
-                clients.map((client) => ({
-                  externalId: String(client.id),
-                  name: client.name,
-                }))
-              ).pipe(Effect.orDie);
-            }).pipe(Effect.withSpan("HarvestProvider.listClients")),
-            listProjects: Effect.gen(function* () {
-              const projects = yield* harvest.listActiveProjects;
+            return accounts.map((account) => ({
+              externalScopeId: ExternalScopeId.make(String(account.id)),
+              name: account.name,
+            }));
+          }).pipe(Effect.withSpan("HarvestProvider.listWorkspaces")),
+          listClients: Effect.fn("HarvestProvider.listClients")(function* (
+            externalScopeId: ExternalScopeId
+          ) {
+            const clients = yield* harvest.listClients(externalScopeId);
 
-              return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
-                projects.map((project) => ({
-                  externalId: String(project.id),
-                  name: project.name,
-                  // Harvest projects have no color.
-                  color: null,
-                  summary: project.notes ?? null,
-                  externalClientId: String(project.client.id),
-                }))
-              ).pipe(Effect.orDie);
-            }).pipe(Effect.withSpan("HarvestProvider.listProjects")),
-          };
-        })
-      );
+            return yield* Schema.decodeEffect(Schema.Array(ExternalClient))(
+              clients.map((client) => ({
+                externalId: String(client.id),
+                name: client.name,
+              }))
+            ).pipe(Effect.orDie);
+          }),
+          listProjects: Effect.fn("HarvestProvider.listProjects")(function* (
+            externalScopeId: ExternalScopeId
+          ) {
+            const projects = yield* harvest.listActiveProjects(externalScopeId);
+
+            return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
+              projects.map((project) => ({
+                externalId: String(project.id),
+                name: project.name,
+                // Harvest projects have no color.
+                color: null,
+                summary: project.notes ?? null,
+                externalClientId: String(project.client.id),
+              }))
+            ).pipe(Effect.orDie);
+          }),
+        });
+      });
     })
   );
 }

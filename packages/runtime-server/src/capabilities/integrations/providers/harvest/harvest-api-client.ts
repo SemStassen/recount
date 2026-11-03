@@ -19,6 +19,7 @@ const HarvestAccounts = Schema.Struct({
   accounts: Schema.Array(
     Schema.Struct({
       id: Schema.Int,
+      name: Schema.String,
       product: Schema.String,
     })
   ),
@@ -57,9 +58,7 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
       const httpClient = yield* HttpClient.HttpClient;
 
       // Opening reads the token's Harvest account, which checks the credentials.
-      return Effect.fn("HarvestApi.open")(function* (
-        credentials: HarvestCredentials
-      ) {
+      return (credentials: HarvestCredentials) => {
         const harvestClient = httpClient.pipe(
           HttpClient.mapRequest((request) =>
             request.pipe(
@@ -91,40 +90,13 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
           )
         );
 
-        // A personal access token belongs to a Harvest user, who can be in
-        // several accounts. Every API request names the account in a header.
-        const accountsResponse = yield* harvestClient.get(
-          "https://id.getharvest.com/api/v2/accounts"
-        );
-
-        const { accounts } = yield* HttpClientResponse.schemaBodyJson(
-          HarvestAccounts
-        )(accountsResponse).pipe(Effect.orDie);
-
-        const account = accounts.find(({ product }) => product === "harvest");
-
-        // A token without a Harvest account (for example a Forecast-only user) can't import anything.
-        if (account === undefined) {
-          return yield* new ProviderCredentialsRejectedError({
-            provider: "harvest",
-          });
-        }
-
-        const accountClient = harvestClient.pipe(
-          HttpClient.mapRequest(
-            HttpClientRequest.setHeader(
-              "Harvest-Account-Id",
-              String(account.id)
-            )
-          )
-        );
-
         // Harvest pages clients and projects by cursor, so each page links the next one.
         const listAll = Effect.fn("HarvestApi.listAll")(function* <
           P extends { readonly links: { readonly next: string | null } },
           I,
           A,
         >(
+          accountId: string,
           request: HttpClientRequest.HttpClientRequest,
           page: Schema.Codec<P, I>,
           items: (page: P) => ReadonlyArray<A>
@@ -136,7 +108,14 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
             HttpClientRequest.appendUrlParams(request, { per_page: 2000 }),
             (pageRequest) =>
               Effect.gen(function* () {
-                const response = yield* accountClient.execute(pageRequest);
+                // Every API request names the account in a header.
+                const response = yield* harvestClient.execute(
+                  HttpClientRequest.setHeader(
+                    pageRequest,
+                    "Harvest-Account-Id",
+                    accountId
+                  )
+                );
 
                 const body = yield* HttpClientResponse.schemaBodyJson(page)(
                   response
@@ -153,21 +132,48 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
         });
 
         return {
-          accountId: account.id,
-          listClients: listAll(
-            HttpClientRequest.get("https://api.harvestapp.com/v2/clients"),
-            HarvestClientsPage,
-            (page) => page.clients
-          ),
-          listActiveProjects: listAll(
-            HttpClientRequest.get("https://api.harvestapp.com/v2/projects", {
-              urlParams: { is_active: true },
-            }),
-            HarvestProjectsPage,
-            (page) => page.projects
-          ),
+          // A personal access token belongs to a Harvest user, who can be in
+          // several Harvest and Forecast accounts.
+          listAccounts: Effect.gen(function* () {
+            const response = yield* harvestClient.get(
+              "https://id.getharvest.com/api/v2/accounts"
+            );
+
+            const { accounts } = yield* HttpClientResponse.schemaBodyJson(
+              HarvestAccounts
+            )(response).pipe(Effect.orDie);
+
+            const harvestAccounts = accounts.filter(
+              ({ product }) => product === "harvest"
+            );
+
+            // A token without a Harvest account (for example a Forecast-only user) can't import anything.
+            if (harvestAccounts.length === 0) {
+              return yield* new ProviderCredentialsRejectedError({
+                provider: "harvest",
+              });
+            }
+
+            return harvestAccounts;
+          }).pipe(Effect.withSpan("HarvestApi.listAccounts")),
+          listClients: (accountId: string) =>
+            listAll(
+              accountId,
+              HttpClientRequest.get("https://api.harvestapp.com/v2/clients"),
+              HarvestClientsPage,
+              (page) => page.clients
+            ),
+          listActiveProjects: (accountId: string) =>
+            listAll(
+              accountId,
+              HttpClientRequest.get("https://api.harvestapp.com/v2/projects", {
+                urlParams: { is_active: true },
+              }),
+              HarvestProjectsPage,
+              (page) => page.projects
+            ),
         };
-      });
+      };
     }),
   }
 ) {

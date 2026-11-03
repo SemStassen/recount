@@ -1,5 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
+import {
+  ExternalClientId,
+  ExternalProjectId,
+  ExternalScopeId,
+} from "@recount/kernel";
 import { Cause, Effect, Exit, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
@@ -40,7 +44,7 @@ const harvestClients = [
 ];
 
 const harvestHttpClientLayer = (
-  accounts: ReadonlyArray<{ id: number; product: string }>
+  accounts: ReadonlyArray<{ id: number; name: string; product: string }>
 ) =>
   Layer.succeed(
     HttpClient.HttpClient,
@@ -109,6 +113,8 @@ const credentials = {
   secrets: { accessToken: Redacted.make("harvest-token") },
 } as const;
 
+const externalScopeId = ExternalScopeId.make("42");
+
 const setup = Effect.gen(function* () {
   const workspace = yield* seedWorkspace();
 
@@ -130,7 +136,15 @@ describe("Harvest project import", () => {
 
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
-      const preview = yield* integrationQueries.previewImport(credentials);
+      const workspaces =
+        yield* integrationQueries.listImportWorkspaces(credentials);
+
+      expect(workspaces).toStrictEqual([{ externalScopeId, name: "Studio" }]);
+
+      const preview = yield* integrationQueries.previewImport(
+        credentials,
+        externalScopeId
+      );
 
       expect(preview.clients.map((client) => client.name)).toStrictEqual([
         "Acme",
@@ -149,6 +163,7 @@ describe("Harvest project import", () => {
       const result = yield* integrationOperations.applyImport(
         ApplyImportCommand.make({
           credentials,
+          externalScopeId,
           externalProjectIds: [
             ExternalProjectId.make("201"),
             ExternalProjectId.make("203"),
@@ -186,8 +201,8 @@ describe("Harvest project import", () => {
       Effect.provide([
         pgliteRuntimeTestLayer,
         harvestHttpClientLayer([
-          { id: 7, product: "forecast" },
-          { id: 42, product: "harvest" },
+          { id: 7, name: "Studio planning", product: "forecast" },
+          { id: 42, name: "Studio", product: "harvest" },
         ]),
         testEncryptionLayer,
       ])
@@ -204,7 +219,7 @@ describe("Harvest project import", () => {
           IntegrationQueries.pipe(
             asMember(ownerMember),
             Effect.flatMap((integrationQueries) =>
-              integrationQueries.previewImport(credentials)
+              integrationQueries.previewImport(credentials, externalScopeId)
             ),
             Effect.provide(httpClientLayer)
           );
@@ -216,7 +231,9 @@ describe("Harvest project import", () => {
         expect(rejected).toBeInstanceOf(ProviderCredentialsRejectedError);
 
         const forecastOnly = yield* preview(
-          harvestHttpClientLayer([{ id: 7, product: "forecast" }])
+          harvestHttpClientLayer([
+            { id: 7, name: "Studio planning", product: "forecast" },
+          ])
         ).pipe(Effect.flip);
 
         expect(forecastOnly).toBeInstanceOf(ProviderCredentialsRejectedError);
