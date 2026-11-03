@@ -10,7 +10,8 @@
     "./preview-access": "./src/preview-access.ts",
     "./preview-comment": "./src/preview-comment.ts",
     "./preview-database-provider": "./src/preview-database-provider.ts",
-    "./stage": "./src/stage.ts"
+    "./stage": "./src/stage.ts",
+    "./storage": "./src/storage.ts"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:alchemy",
