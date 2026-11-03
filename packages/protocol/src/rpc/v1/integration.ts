@@ -28,19 +28,20 @@ export const IntegrationSummary = Schema.Struct({
 
 export type IntegrationSummary = typeof IntegrationSummary.Type;
 
-const Secret = Schema.RedactedFromValue(Schema.NonEmptyString);
-
 /** What each Import Source needs to read an account, keyed by the source. */
 const ImportSourceCredentials = Schema.Union([
-  Schema.Struct({ provider: Schema.Literal("float"), apiKey: Secret }),
+  Schema.Struct({
+    provider: Schema.Literal("float"),
+    apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+  }),
   Schema.Struct({
     provider: Schema.Literal("early"),
-    apiKey: Secret,
-    apiSecret: Secret,
+    apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+    apiSecret: Schema.RedactedFromValue(Schema.NonEmptyString),
   }),
   Schema.Struct({
     provider: Schema.Literal("harvest"),
-    accessToken: Secret,
+    accessToken: Schema.RedactedFromValue(Schema.NonEmptyString),
   }),
 ]).annotate({ identifier: "RpcV1ImportSourceCredentials" });
 
@@ -91,7 +92,7 @@ export class IntegrationRpcs extends RpcGroup.make(
     payload: Schema.Struct({
       credentials: Schema.Struct({
         provider: IntegrationSummary.fields.provider,
-        apiKey: Secret,
+        apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
       }),
     }),
     success: IntegrationSummary,

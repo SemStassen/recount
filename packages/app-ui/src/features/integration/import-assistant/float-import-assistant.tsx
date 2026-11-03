@@ -1,7 +1,4 @@
-import {
-  ApiKeyCredentialsValue,
-  planImport,
-} from "@recount/domain/integrations";
+import { planImport } from "@recount/domain/integrations";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc/v1";
@@ -31,8 +28,14 @@ import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
 
+const FloatCredentialsValue = Schema.Struct({
+  apiKey: Schema.NonEmptyString,
+});
+
+type FloatCredentialsValue = typeof FloatCredentialsValue.Type;
+
 interface FloatConnection {
-  readonly credentials: ApiKeyCredentialsValue;
+  readonly credentials: FloatCredentialsValue;
   readonly preview: ImportPreview;
 }
 
@@ -178,7 +181,7 @@ export function FloatImportAssistant() {
 }
 
 interface FloatConnectStepProps {
-  credentials: ApiKeyCredentialsValue | null;
+  credentials: FloatCredentialsValue | null;
   onBack: () => void;
   onConnected: (connection: FloatConnection) => void;
 }
@@ -196,7 +199,7 @@ function FloatConnectStep({
 
   const formId = "import-float-connect";
 
-  const defaultValues: typeof ApiKeyCredentialsValue.Encoded = {
+  const defaultValues: typeof FloatCredentialsValue.Encoded = {
     apiKey: credentials?.apiKey ?? "",
   };
 
@@ -205,11 +208,11 @@ function FloatConnectStep({
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(ApiKeyCredentialsValue),
+      onDynamic: Schema.toStandardSchemaV1(FloatCredentialsValue),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(ApiKeyCredentialsValue)(value)
+        Schema.decodeEffect(FloatCredentialsValue)(value)
       );
 
       const exit = await previewImport({
