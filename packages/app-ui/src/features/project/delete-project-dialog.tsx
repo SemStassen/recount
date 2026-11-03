@@ -11,14 +11,20 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
+import { getRouteApi } from "@tanstack/react-router";
 import { Exit } from "effect";
 
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
+const projectRoute = getRouteApi(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/"
+);
+
 export const deleteProjectDialogHandle = createDialogHandle<ProjectId>();
 
 export function DeleteProjectDialog() {
+  const navigate = projectRoute.useNavigate();
   const exitToast = useExitToast();
 
   const pushCommands = usePushCommands();
@@ -43,6 +49,7 @@ export function DeleteProjectDialog() {
 
     if (Exit.isSuccess(exit)) {
       deleteProjectDialogHandle.close();
+      void navigate({ to: "/$workspaceSlug/projects" });
     }
   };
 

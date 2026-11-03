@@ -11,14 +11,21 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
+import { getRouteApi } from "@tanstack/react-router";
 import { Exit } from "effect";
 
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
+const clientRoute = getRouteApi(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/$clientId/"
+);
+
 export const deleteClientDialogHandle = createDialogHandle<ClientId>();
 
 export function DeleteClientDialog() {
+  const navigate = clientRoute.useNavigate();
+
   const exitToast = useExitToast();
 
   const pushCommands = usePushCommands();
@@ -43,6 +50,7 @@ export function DeleteClientDialog() {
 
     if (Exit.isSuccess(exit)) {
       deleteClientDialogHandle.close();
+      void navigate({ to: "/$workspaceSlug/clients" });
     }
   };
 

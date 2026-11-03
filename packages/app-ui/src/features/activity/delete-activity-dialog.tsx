@@ -17,14 +17,14 @@ import { Exit } from "effect";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
-const workspaceRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
+const activityRoute = getRouteApi(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/$activityId/"
 );
 
 export const deleteActivityDialogHandle = createDialogHandle<ActivityId>();
 
 export function DeleteActivityDialog() {
-  const navigate = workspaceRoute.useNavigate();
+  const navigate = activityRoute.useNavigate();
 
   const exitToast = useExitToast();
 
