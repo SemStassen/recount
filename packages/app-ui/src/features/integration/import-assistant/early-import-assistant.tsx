@@ -30,8 +30,10 @@ interface EarlyConnection {
 
 /** Every step after Connect carries the connection, so it cannot run without one. */
 type EarlyStep =
-  | { readonly id: "intro" }
-  | { readonly id: "connect"; readonly connection: EarlyConnection | null }
+  | {
+      readonly id: "intro" | "connect";
+      readonly connection: EarlyConnection | null;
+    }
   | {
       readonly id: "projects" | "confirm";
       readonly connection: EarlyConnection;
@@ -40,7 +42,10 @@ type EarlyStep =
 /** Early has no clients, so its activities import as projects without one. */
 export function EarlyImportAssistant() {
   // The credentials stay in memory for this import only.
-  const [step, setStep] = useState<EarlyStep>({ id: "intro" });
+  const [step, setStep] = useState<EarlyStep>({
+    id: "intro",
+    connection: null,
+  });
 
   const [selectedProjectIds, setSelectedProjectIds] = useState<
     ReadonlySet<ExternalProjectId>
@@ -60,7 +65,7 @@ export function EarlyImportAssistant() {
           sourceLabel="Early"
           description="Connect Early and pick the activities you want as projects. Nothing changes in Early."
           onContinue={() => {
-            setStep({ id: "connect", connection: null });
+            setStep({ id: "connect", connection: step.connection });
           }}
         />
       )}
@@ -69,7 +74,7 @@ export function EarlyImportAssistant() {
         <EarlyConnectStep
           connection={step.connection}
           onBack={() => {
-            setStep({ id: "intro" });
+            setStep({ id: "intro", connection: step.connection });
           }}
           onConnected={(connection) => {
             setSelectedProjectIds(unimportedProjectIds(connection.preview));
