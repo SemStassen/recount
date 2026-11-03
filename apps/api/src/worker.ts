@@ -4,6 +4,7 @@ import {
   apiDomainForStage,
   uploadsDomainForStage,
 } from "@recount/deployment/domains";
+import { uploadsBucket } from "@recount/deployment/storage";
 import * as Alchemy from "alchemy";
 import * as Http from "alchemy/Http";
 import { Config, Effect, Layer } from "effect";
@@ -66,7 +67,10 @@ export default ApiWorker.make(
 
     const rateLimitsLayer = yield* RateLimits.layer;
 
-    const fileStorageLayer = yield* fileStorageR2Layer;
+    const uploads = yield* Cloudflare.R2.ReadBucket(uploadsBucket);
+
+    const presignPutObject =
+      yield* Cloudflare.R2.PresignPutObject(uploadsBucket);
 
     return {
       // Build inside each invocation so pools share the request's lifetime.
@@ -74,6 +78,7 @@ export default ApiWorker.make(
         Layer.unwrap(
           Effect.gen(function* () {
             const { authSecret, encryptionKey } = yield* readApplicationSecrets;
+            const runtimeContext = yield* Alchemy.RuntimeContext;
 
             const connectionString = yield* hyperdrive.connectionString;
             const url = yield* workerUrl;
@@ -102,7 +107,16 @@ export default ApiWorker.make(
             }).pipe(
               Layer.provide(mailerLayer),
               Layer.provide(rateLimitsLayer),
-              Layer.provide(fileStorageLayer),
+              Layer.provide(
+                fileStorageR2Layer(yield* uploads.raw, (request) =>
+                  presignPutObject(request).pipe(
+                    Effect.provideService(
+                      Alchemy.RuntimeContext,
+                      runtimeContext
+                    )
+                  )
+                )
+              ),
               Layer.provide(Http.Platform)
             );
           })
