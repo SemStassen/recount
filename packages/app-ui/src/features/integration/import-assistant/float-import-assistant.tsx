@@ -9,7 +9,7 @@ import {
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
-import { Exit, Redacted, Schema, Struct } from "effect";
+import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/clients.ts";
@@ -41,8 +41,10 @@ interface FloatConnection {
 
 /** Every step after Connect carries the connection, so it cannot run without one. */
 type FloatStep =
-  | { readonly id: "intro" }
-  | { readonly id: "connect"; readonly connection: FloatConnection | null }
+  | {
+      readonly id: "intro" | "connect";
+      readonly connection: FloatConnection | null;
+    }
   | {
       readonly id: "projects" | "clients" | "confirm";
       readonly connection: FloatConnection;
@@ -52,7 +54,10 @@ export function FloatImportAssistant() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
   // The credentials stay in memory for this import only.
-  const [step, setStep] = useState<FloatStep>({ id: "intro" });
+  const [step, setStep] = useState<FloatStep>({
+    id: "intro",
+    connection: null,
+  });
 
   const [selectedProjectIds, setSelectedProjectIds] = useState<
     ReadonlySet<ExternalProjectId>
@@ -109,7 +114,7 @@ export function FloatImportAssistant() {
           sourceLabel="Float"
           description="Connect Float, pick the projects you want, and match their clients to yours. Nothing changes in Float."
           onContinue={() => {
-            setStep({ id: "connect", connection: null });
+            setStep({ id: "connect", connection: step.connection });
           }}
         />
       )}
@@ -118,7 +123,7 @@ export function FloatImportAssistant() {
         <FloatConnectStep
           connection={step.connection}
           onBack={() => {
-            setStep({ id: "intro" });
+            setStep({ id: "intro", connection: step.connection });
           }}
           onConnected={(connection) => {
             setSelectedProjectIds(unimportedProjectIds(connection.preview));
@@ -173,9 +178,7 @@ export function FloatImportAssistant() {
   );
 }
 
-const ConnectFloatSchema = Schema.Struct(
-  Struct.omit(ImportSourceCredentials.cases.float.fields, ["provider"])
-);
+const ConnectFloatSchema = ImportSourceCredentials.cases.float.fields.secrets;
 
 interface FloatConnectStepProps {
   connection: FloatConnection | null;
@@ -198,7 +201,9 @@ function FloatConnectStep({
 
   const defaultValues: typeof ConnectFloatSchema.Encoded = {
     apiKey:
-      connection === null ? "" : Redacted.value(connection.credentials.apiKey),
+      connection === null
+        ? ""
+        : Redacted.value(connection.credentials.secrets.apiKey),
   };
 
   const form = useAppForm({
@@ -209,11 +214,11 @@ function FloatConnectStep({
       onDynamic: Schema.toStandardSchemaV1(ConnectFloatSchema),
     },
     onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
+      const secrets = await appRuntime.runPromise(
         Schema.decodeEffect(ConnectFloatSchema)(value)
       );
 
-      const credentials = { provider: "float", ...input } as const;
+      const credentials = { provider: "float", secrets } as const;
 
       const exit = await previewImport({ credentials });
 

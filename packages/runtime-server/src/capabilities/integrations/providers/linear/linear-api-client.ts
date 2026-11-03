@@ -10,7 +10,7 @@ export class LinearApiClient extends Context.Service<LinearApiClient>()(
   {
     make: Effect.succeed((credentials: LinearCredentials) => {
       const linearClient = new LinearClient({
-        apiKey: Redacted.value(credentials.apiKey),
+        apiKey: Redacted.value(credentials.secrets.apiKey),
       });
 
       return {

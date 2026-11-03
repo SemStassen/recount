@@ -58,7 +58,6 @@ export function ProjectsStep({
     onSelectedProjectIdsChange(next);
   };
 
-  // Sources without clients, such as Early, leave out the client column.
   const hasClients = preview.projects.some(
     (project) => project.externalClientId !== null
   );

@@ -7,7 +7,7 @@ import { Icons } from "@recount/ui/icons";
 import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
-import { Exit, Schema, Struct } from "effect";
+import { Exit, Schema } from "effect";
 
 import {
   createIntegrationMutation,
@@ -43,9 +43,7 @@ const providerLabels = {
   linear: "Linear",
 } satisfies Record<IntegrationSummary["provider"], string>;
 
-const CreateIntegrationSchema = Schema.Struct(
-  Struct.omit(IntegrationCredentials.fields, ["provider"])
-);
+const CreateIntegrationSchema = IntegrationCredentials.fields.secrets;
 
 interface CreateIntegrationFormProps {
   provider: IntegrationSummary["provider"];
@@ -70,12 +68,12 @@ function CreateIntegrationForm({ provider }: CreateIntegrationFormProps) {
       onDynamic: Schema.toStandardSchemaV1(CreateIntegrationSchema),
     },
     onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
+      const secrets = await appRuntime.runPromise(
         Schema.decodeEffect(CreateIntegrationSchema)(value)
       );
 
       const exit = await createIntegration({
-        credentials: { provider, ...input },
+        credentials: { provider, secrets },
       });
 
       Exit.match(exit, {
@@ -108,9 +106,7 @@ function CreateIntegrationForm({ provider }: CreateIntegrationFormProps) {
         children={(field) => (
           <field.Input
             label={{ children: "API key" }}
-            input={{
-              type: "text",
-            }}
+            input={{ type: "password", autoComplete: "off" }}
           />
         )}
       />

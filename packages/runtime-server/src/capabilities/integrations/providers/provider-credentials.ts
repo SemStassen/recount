@@ -4,22 +4,28 @@ import { Schema } from "effect";
 /** Linear is the one Connected Integration, so its credentials are the ones that are stored. */
 export const LinearCredentials = Schema.Struct({
   provider: Schema.Literal("linear"),
-  apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+  secrets: Schema.Struct({
+    apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+  }),
 });
 
 export type LinearCredentials = typeof LinearCredentials.Type;
 
 export const FloatCredentials = Schema.Struct({
   provider: Schema.Literal("float"),
-  apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+  secrets: Schema.Struct({
+    apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+  }),
 });
 
 export type FloatCredentials = typeof FloatCredentials.Type;
 
 export const EarlyCredentials = Schema.Struct({
   provider: Schema.Literal("early"),
-  apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
-  apiSecret: Schema.RedactedFromValue(Schema.NonEmptyString),
+  secrets: Schema.Struct({
+    apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+    apiSecret: Schema.RedactedFromValue(Schema.NonEmptyString),
+  }),
 });
 
 export type EarlyCredentials = typeof EarlyCredentials.Type;
