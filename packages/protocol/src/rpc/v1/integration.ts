@@ -2,6 +2,7 @@ import {
   ClientId,
   ExternalClientId,
   ExternalProjectId,
+  ExternalScopeId,
   IntegrationId,
   ProjectId,
 } from "@recount/kernel";
@@ -63,6 +64,14 @@ export const ImportSourceCredentials = Schema.Union([
 );
 
 export type ImportSourceCredentials = typeof ImportSourceCredentials.Type;
+
+/** A workspace of an Import Source that the credentials reach. An Import reads one workspace. */
+export const ImportWorkspace = Schema.Struct({
+  externalScopeId: ExternalScopeId,
+  name: Schema.String,
+}).annotate({ identifier: "RpcV1ImportWorkspace" });
+
+export type ImportWorkspace = typeof ImportWorkspace.Type;
 
 export const ImportPreview = Schema.Struct({
   clients: Schema.Array(
@@ -141,9 +150,20 @@ export class IntegrationRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
+  Rpc.make("v1/integration/list-import-workspaces", {
+    payload: Schema.Struct({
+      credentials: ImportSourceCredentials,
+    }),
+    success: Schema.Array(ImportWorkspace),
+    error: Schema.Union([
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
   Rpc.make("v1/integration/preview-import", {
     payload: Schema.Struct({
       credentials: ImportSourceCredentials,
+      externalScopeId: ImportWorkspace.fields.externalScopeId,
     }),
     success: ImportPreview,
     error: Schema.Union([
@@ -154,6 +174,7 @@ export class IntegrationRpcs extends RpcGroup.make(
   Rpc.make("v1/integration/apply-import", {
     payload: Schema.Struct({
       credentials: ImportSourceCredentials,
+      externalScopeId: ImportWorkspace.fields.externalScopeId,
       ...ImportSelection.fields,
     }),
     success: ImportResult,

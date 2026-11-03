@@ -1,6 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
-import { Effect, Layer, Redacted } from "effect";
+import {
+  ExternalClientId,
+  ExternalProjectId,
+  ExternalScopeId,
+} from "@recount/kernel";
+import { Cause, Effect, Exit, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
@@ -28,7 +32,7 @@ const togglHttpClientLayer = (bodies: {
       const perPage = Number(url.searchParams.get("per_page"));
 
       const body = {
-        "/api/v9/me": { default_workspace_id: 42 },
+        "/api/v9/me/workspaces": [{ id: 42, name: "Studio" }],
         "/api/v9/workspaces/42/clients": bodies.clients,
         "/api/v9/workspaces/42/projects":
           bodies.projects?.slice((page - 1) * perPage, page * perPage) ?? null,
@@ -75,6 +79,7 @@ describe("Toggl project import", () => {
             provider: "toggl",
             secrets: { apiKey: Redacted.make("toggl-token") },
           },
+          externalScopeId: ExternalScopeId.make("42"),
           externalProjectIds: [
             ExternalProjectId.make("201"),
             ExternalProjectId.make("202"),
@@ -142,10 +147,13 @@ describe("Toggl project import", () => {
         asMember(ownerMember)
       );
 
-      const preview = yield* integrationQueries.previewImport({
-        provider: "toggl",
-        secrets: { apiKey: Redacted.make("toggl-token") },
-      });
+      const preview = yield* integrationQueries.previewImport(
+        {
+          provider: "toggl",
+          secrets: { apiKey: Redacted.make("toggl-token") },
+        },
+        ExternalScopeId.make("42")
+      );
 
       expect(preview).toStrictEqual({ clients: [], projects: [] });
     }).pipe(
@@ -169,10 +177,13 @@ describe("Toggl project import", () => {
       );
 
       const failure = yield* integrationQueries
-        .previewImport({
-          provider: "toggl",
-          secrets: { apiKey: Redacted.make("wrong-token") },
-        })
+        .previewImport(
+          {
+            provider: "toggl",
+            secrets: { apiKey: Redacted.make("wrong-token") },
+          },
+          ExternalScopeId.make("42")
+        )
         .pipe(Effect.flip);
 
       expect(failure).toBeInstanceOf(ProviderCredentialsRejectedError);
@@ -196,10 +207,13 @@ describe("Toggl project import", () => {
         asMember(ownerMember)
       );
 
-      const preview = yield* integrationQueries.previewImport({
-        provider: "toggl",
-        secrets: { apiKey: Redacted.make("toggl-token") },
-      });
+      const preview = yield* integrationQueries.previewImport(
+        {
+          provider: "toggl",
+          secrets: { apiKey: Redacted.make("toggl-token") },
+        },
+        ExternalScopeId.make("42")
+      );
 
       expect(preview.projects).toHaveLength(201);
     }).pipe(
@@ -212,6 +226,58 @@ describe("Toggl project import", () => {
             name: `Project ${index + 1}`,
           })),
         }),
+        testEncryptionLayer,
+      ])
+    )
+  );
+  it.effect("lists the Toggl workspaces that the API token reaches", () =>
+    Effect.gen(function* () {
+      const ownerMember = yield* setup;
+
+      const integrationQueries = yield* IntegrationQueries.pipe(
+        asMember(ownerMember)
+      );
+
+      const workspaces = yield* integrationQueries.listImportWorkspaces({
+        provider: "toggl",
+        secrets: { apiKey: Redacted.make("toggl-token") },
+      });
+
+      expect(workspaces).toStrictEqual([
+        { externalScopeId: ExternalScopeId.make("42"), name: "Studio" },
+      ]);
+    }).pipe(
+      Effect.provide([
+        pgliteRuntimeTestLayer,
+        togglHttpClientLayer({ clients: [], projects: [] }),
+        testEncryptionLayer,
+      ])
+    )
+  );
+
+  it.effect("refuses a Toggl workspace that the API token doesn't reach", () =>
+    Effect.gen(function* () {
+      const ownerMember = yield* setup;
+
+      const integrationQueries = yield* IntegrationQueries.pipe(
+        asMember(ownerMember)
+      );
+
+      const exit = yield* integrationQueries
+        .previewImport(
+          {
+            provider: "toggl",
+            secrets: { apiKey: Redacted.make("toggl-token") },
+          },
+          ExternalScopeId.make("7")
+        )
+        .pipe(Effect.exit);
+
+      expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
+    }).pipe(
+      Effect.provide([
+        pgliteRuntimeTestLayer,
+        togglHttpClientLayer({ clients: [], projects: [] }),
         testEncryptionLayer,
       ])
     )

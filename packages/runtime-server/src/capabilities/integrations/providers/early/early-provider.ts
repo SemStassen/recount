@@ -20,12 +20,15 @@ export class EarlyProvider extends Context.Service<
           const early = yield* earlyApiClient(credentials);
 
           return {
-            // Early IDs are unique across Early accounts, so all Early records
-            // share one scope.
-            getExternalScopeId: Effect.succeed(ExternalScopeId.make("early")),
+            // An Early key pair reaches one Early account, and the API exposes
+            // no account ID or name. Early IDs are unique across accounts, so
+            // all Early records share one scope.
+            listWorkspaces: Effect.succeed([
+              { externalScopeId: ExternalScopeId.make("early"), name: "Early" },
+            ]),
             // Early has no clients.
-            listClients: Effect.succeed([]),
-            listProjects: Effect.gen(function* () {
+            listClients: () => Effect.succeed([]),
+            listProjects: Effect.fn("EarlyProvider.listProjects")(function* () {
               const activities = yield* early.listActiveActivities;
 
               return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
@@ -37,7 +40,7 @@ export class EarlyProvider extends Context.Service<
                   externalClientId: null,
                 }))
               ).pipe(Effect.orDie);
-            }).pipe(Effect.withSpan("EarlyProvider.listProjects")),
+            }),
           };
         })
       );
