@@ -1,7 +1,11 @@
 import { useAtom, useAtomSet, useAtomValue } from "@effect/atom-react";
 import type { WorkspaceId } from "@recount/kernel";
 import { getRouteApi } from "@tanstack/react-router";
+import { Array, Option } from "effect";
 import type { AsyncResult, Atom } from "effect/reactivity";
+
+import { listWorkspacesQuery } from "#atoms/workspaces.ts";
+import type { WorkspaceView } from "#atoms/workspaces.ts";
 
 import { useQuerySuspense } from "./use-query-suspense.ts";
 
@@ -14,11 +18,24 @@ const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
+/** The open Workspace, read from the live Workspace list so edits show up without navigation. */
+export function useWorkspace(): WorkspaceView {
+  const workspaceId = workspaceRoute.useRouteContext({
+    select: (context) => context.workspaceId,
+  });
+
+  const workspaces = useQuerySuspense(listWorkspacesQuery);
+
+  return Array.findFirst(workspaces, ({ id }) => id === workspaceId).pipe(
+    Option.getOrThrow
+  );
+}
+
 function useScopedAtom<A extends Atom.Atom<unknown>>(
   atom: WorkspaceAtom<A>
 ): A {
   const workspaceId = workspaceRoute.useRouteContext({
-    select: ({ workspace }) => workspace.id,
+    select: (context) => context.workspaceId,
   });
 
   return atom(workspaceId);

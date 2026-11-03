@@ -57,11 +57,11 @@ export const Route = createFileRoute(
         Option.getOrThrowWith(() => notFound())
       ),
   },
-  loader: async ({ context: { workspace }, params }) => {
+  loader: async ({ context: { workspaceId }, params }) => {
     const client = await appRuntime.runPromise(
       AtomRegistry.getResult(
         appAtomRegistry,
-        getClientQuery(workspace.id, { id: params.clientId })
+        getClientQuery(workspaceId, { id: params.clientId })
       ).pipe(
         Effect.catchTag("rpc/v1/ClientNotFoundError", () =>
           Effect.succeed(null)

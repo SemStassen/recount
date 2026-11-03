@@ -62,11 +62,11 @@ export const Route = createFileRoute(
         Option.getOrThrowWith(() => notFound())
       ),
   },
-  loader: async ({ context: { workspace }, params }) => {
+  loader: async ({ context: { workspaceId }, params }) => {
     const project = await appRuntime.runPromise(
       AtomRegistry.getResult(
         appAtomRegistry,
-        getProjectQuery(workspace.id, { id: params.projectId })
+        getProjectQuery(workspaceId, { id: params.projectId })
       ).pipe(
         Effect.catchTag("rpc/v1/ProjectNotFoundError", () =>
           Effect.succeed(null)
