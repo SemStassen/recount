@@ -1,10 +1,6 @@
 import { Context, Effect, Layer, Redacted, Schedule, Schema } from "effect";
-import {
-  HttpClient,
-  HttpClientError,
-  HttpClientRequest,
-  HttpClientResponse,
-} from "effect/http";
+import type { HttpClientError } from "effect/http";
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import type { EarlyCredentials } from "../provider-credentials.ts";
 import { ProviderCredentialsRejectedError } from "../provider.ts";
@@ -21,21 +17,6 @@ const EarlyActivity = Schema.Struct({
 const ActivitiesResponse = Schema.Struct({
   activities: Schema.Array(EarlyActivity),
 });
-
-/** Early answers 401 or 403 to a rejected key pair or token. Every other failure is a defect. */
-const rejectCredentials = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-  effect.pipe(
-    Effect.catchIf(
-      (error) =>
-        HttpClientError.isHttpClientError(error) &&
-        (error.response?.status === 401 || error.response?.status === 403),
-      () =>
-        Effect.fail(
-          new ProviderCredentialsRejectedError({ provider: "early" })
-        ),
-      Effect.die
-    )
-  );
 
 /**
  * Early signs in with an API key and secret and answers with a token for the
@@ -59,7 +40,16 @@ export class EarlyApiClient extends Context.Service<EarlyApiClient>()(
         HttpClient.retryTransient({
           schedule: Schedule.exponential("500 millis"),
           times: 3,
-        })
+        }),
+        // Early answers 401 or 403 to a rejected key pair or token. Every
+        // other failure is a defect.
+        HttpClient.catch((error: HttpClientError.HttpClientError) =>
+          error.response?.status === 401 || error.response?.status === 403
+            ? Effect.fail(
+                new ProviderCredentialsRejectedError({ provider: "early" })
+              )
+            : Effect.die(error)
+        )
       );
 
       /** Signs in once for the scope, and signs the token out when the scope closes. */
@@ -77,13 +67,12 @@ export class EarlyApiClient extends Context.Service<EarlyApiClient>()(
               )
             );
 
-            const signIn =
-              yield* HttpClientResponse.schemaBodyJson(SignInResponse)(
-                response
-              );
+            const signIn = yield* HttpClientResponse.schemaBodyJson(
+              SignInResponse
+            )(response).pipe(Effect.orDie);
 
             return signIn.token;
-          }).pipe(rejectCredentials),
+          }),
           (signedInToken) =>
             earlyClient
               .execute(
@@ -102,16 +91,12 @@ export class EarlyApiClient extends Context.Service<EarlyApiClient>()(
               )
             );
 
-            const { activities } =
-              yield* HttpClientResponse.schemaBodyJson(ActivitiesResponse)(
-                response
-              );
+            const { activities } = yield* HttpClientResponse.schemaBodyJson(
+              ActivitiesResponse
+            )(response).pipe(Effect.orDie);
 
             return activities;
-          }).pipe(
-            rejectCredentials,
-            Effect.withSpan("EarlyApi.listActiveActivities")
-          ),
+          }).pipe(Effect.withSpan("EarlyApi.listActiveActivities")),
         };
       });
     }),
