@@ -58,7 +58,7 @@ export class TogglApiClient extends Context.Service<TogglApiClient>()(
     make: Effect.gen(function* () {
       const httpClient = yield* HttpClient.HttpClient;
 
-      return (credentials: TogglCredentials) => {
+      return (secrets: TogglCredentials["secrets"]) => {
         const togglClient = httpClient.pipe(
           HttpClient.mapRequest((request) =>
             request.pipe(
@@ -67,7 +67,7 @@ export class TogglApiClient extends Context.Service<TogglApiClient>()(
               ),
               // Toggl takes the API token as user name and the literal `api_token` as password.
               HttpClientRequest.basicAuth(
-                Redacted.value(credentials.secrets.apiKey),
+                Redacted.value(secrets.apiKey),
                 "api_token"
               ),
               HttpClientRequest.acceptJson

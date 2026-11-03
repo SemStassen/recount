@@ -24,30 +24,32 @@ import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 
 import { AssistantStep } from "./assistant-step.tsx";
 
-/** The workspace of the source that the import reads, with what it holds. */
-export interface WorkspacePreview {
-  readonly externalScopeId: ExternalScopeId;
+/** The credentials that name the chosen workspace, with what the workspace holds. */
+export interface WorkspacePreview<Credentials extends ImportSourceCredentials> {
+  readonly credentials: Credentials;
   readonly preview: ImportPreview;
 }
 
-interface WorkspaceStepProps {
+interface WorkspaceStepProps<Credentials extends ImportSourceCredentials> {
   sourceLabel: string;
-  credentials: ImportSourceCredentials;
   workspaces: ReadonlyArray<ImportWorkspace>;
   /** The workspace chosen before going back to this step. */
-  externalScopeId: ExternalScopeId | null;
+  workspaceId: ExternalScopeId | null;
+  /** Names the chosen workspace in the source's credentials. */
+  credentialsFor: (workspaceId: ExternalScopeId) => Credentials;
   onBack: () => void;
-  onContinue: (workspace: WorkspacePreview) => void;
+  onContinue: (workspace: WorkspacePreview<Credentials>) => void;
 }
 
-export function WorkspaceStep({
+/** Chooses the workspace to import, for sources whose credentials reach several. */
+export function WorkspaceStep<Credentials extends ImportSourceCredentials>({
   sourceLabel,
-  credentials,
   workspaces,
-  externalScopeId: chosenExternalScopeId,
+  workspaceId: chosenWorkspaceId,
+  credentialsFor,
   onBack,
   onContinue,
-}: WorkspaceStepProps) {
+}: WorkspaceStepProps<Credentials>) {
   const exitToast = useExitToast();
 
   const [previewImportResult, previewImport] = useWorkspaceAtom(
@@ -56,27 +58,22 @@ export function WorkspaceStep({
   );
 
   // With one workspace there is nothing to choose, so it starts selected.
-  const [externalScopeId, setExternalScopeId] =
-    useState<ExternalScopeId | null>(
-      chosenExternalScopeId ??
-        (workspaces.length === 1
-          ? (workspaces[0]?.externalScopeId ?? null)
-          : null)
-    );
+  const [workspaceId, setWorkspaceId] = useState<ExternalScopeId | null>(
+    chosenWorkspaceId ??
+      (workspaces.length === 1
+        ? (workspaces[0]?.externalScopeId ?? null)
+        : null)
+  );
 
-  const handleContinue = async (selectedExternalScopeId: ExternalScopeId) => {
-    const exit = await previewImport({
-      credentials,
-      externalScopeId: selectedExternalScopeId,
-    });
+  const handleContinue = async (selectedWorkspaceId: ExternalScopeId) => {
+    const credentials = credentialsFor(selectedWorkspaceId);
+
+    const exit = await previewImport({ credentials });
 
     exitToast(exit, { failure: `Couldn't read ${sourceLabel}` });
 
     if (Exit.isSuccess(exit)) {
-      onContinue({
-        externalScopeId: selectedExternalScopeId,
-        preview: exit.value,
-      });
+      onContinue({ credentials, preview: exit.value });
     }
   };
 
@@ -99,11 +96,11 @@ export function WorkspaceStep({
             Back
           </Button>
           <Button
-            disabled={externalScopeId === null || previewImportResult.waiting}
+            disabled={workspaceId === null || previewImportResult.waiting}
             aria-busy={previewImportResult.waiting}
             onClick={() => {
-              if (externalScopeId !== null) {
-                void handleContinue(externalScopeId);
+              if (workspaceId !== null) {
+                void handleContinue(workspaceId);
               }
             }}
           >
@@ -116,8 +113,8 @@ export function WorkspaceStep({
         <FieldLabel>Workspace</FieldLabel>
         <Select
           items={items}
-          value={externalScopeId}
-          onValueChange={setExternalScopeId}
+          value={workspaceId}
+          onValueChange={setWorkspaceId}
         >
           <SelectTrigger>
             <SelectValue placeholder="Choose a workspace" />

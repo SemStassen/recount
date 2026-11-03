@@ -30,6 +30,7 @@ import type { IntegrationNotFoundError } from "./integration-errors.ts";
 import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
 import { ProjectIntegrationRepository } from "./project/project-integration-repository.ts";
+import { IntegrationProviders } from "./providers/integration-providers.ts";
 import type { ProviderCredentialsRejectedError } from "./providers/provider.ts";
 
 interface IntegrationOperationsShape {
@@ -59,6 +60,7 @@ export class IntegrationOperations extends Context.Service<
     Effect.gen(function* () {
       const transaction = yield* Transaction;
       const integrationRepository = yield* IntegrationRepository;
+      const integrationProviders = yield* IntegrationProviders;
       const commandDispatcher = yield* CommandDispatcher;
       const projectIntegrationRepository = yield* ProjectIntegrationRepository;
       const clientIntegrationRepository = yield* ClientIntegrationRepository;
@@ -216,8 +218,14 @@ export class IntegrationOperations extends Context.Service<
       return IntegrationOperations.of({
         createIntegration: Effect.fn("IntegrationOperations.createIntegration")(
           function* ({ id, credentials }) {
-            // Listing the workspaces checks the credentials.
-            yield* importReader.listWorkspaces(credentials);
+            yield* Effect.scoped(
+              Effect.gen(function* () {
+                const providerApi =
+                  yield* integrationProviders.open(credentials);
+
+                yield* providerApi.getExternalScopeId;
+              })
+            );
 
             return yield* transaction.run(
               Effect.gen(function* () {
@@ -251,19 +259,8 @@ export class IntegrationOperations extends Context.Service<
           function* ({ id }) {
             const credentials = yield* integrationRepository.getCredentials(id);
 
-            // A Linear API key reaches exactly one Linear organization.
-            const [workspace] = yield* importReader
-              .listWorkspaces(credentials)
-              .pipe(Effect.orDie);
-
-            if (workspace === undefined) {
-              return yield* Effect.die(
-                new Error("The Linear API key reaches no organization.")
-              );
-            }
-
             const externalRecords = yield* importReader
-              .readExternalRecords(credentials, workspace.externalScopeId)
+              .readExternalRecords(credentials)
               .pipe(Effect.orDie);
 
             const imported = yield* importExternalRecords(externalRecords, {
@@ -282,7 +279,7 @@ export class IntegrationOperations extends Context.Service<
         applyImport: Effect.fn("IntegrationOperations.applyImport")(
           function* (command) {
             const externalRecords = yield* importReader
-              .readExternalRecords(command.credentials, command.externalScopeId)
+              .readExternalRecords(command.credentials)
               .pipe(Effect.orDie);
 
             const imported = yield* importExternalRecords(

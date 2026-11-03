@@ -66,7 +66,6 @@ describe("Concurrent Float imports", () => {
                     provider: "float",
                     secrets: { apiKey: Redacted.make("float-token") },
                   },
-                  externalScopeId: ExternalScopeId.make("float"),
                   externalProjectIds: [
                     ExternalProjectId.make(externalProjectId),
                   ],

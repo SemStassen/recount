@@ -17,22 +17,18 @@ export class ProviderCredentialsRejectedError extends Schema.TaggedError<Provide
   { provider: IntegrationProvider }
 ) {}
 
-/** Reads the workspaces that the credentials of an Integration Provider reach. */
+/** Reads one account of an Integration Provider. */
 export interface ProviderApi {
-  /** Lists the workspaces that the credentials reach. Opening or this read checks the credentials. */
-  readonly listWorkspaces: Effect.Effect<
-    ReadonlyArray<ExternalWorkspace>,
+  /** Reads the source scope of the records. Opening or reading the records checks the credentials. */
+  readonly getExternalScopeId: Effect.Effect<
+    ExternalScopeId,
     ProviderCredentialsRejectedError
   >;
-  readonly listClients: (
-    externalScopeId: ExternalScopeId
-  ) => Effect.Effect<
+  readonly listClients: Effect.Effect<
     ReadonlyArray<ExternalClient>,
     ProviderCredentialsRejectedError
   >;
-  readonly listProjects: (
-    externalScopeId: ExternalScopeId
-  ) => Effect.Effect<
+  readonly listProjects: Effect.Effect<
     ReadonlyArray<ExternalProject>,
     ProviderCredentialsRejectedError
   >;
@@ -43,7 +39,7 @@ export type ProviderShape<Provider extends ProviderCredentials["provider"]> = (
   credentials: Extract<ProviderCredentials, { readonly provider: Provider }>
 ) => Effect.Effect<ProviderApi, ProviderCredentialsRejectedError, Scope.Scope>;
 
-/** A workspace of the provider. Its ID is the source scope of the records in it. */
+/** A workspace that credentials reach, for sources whose credentials reach several. Its ID is the source scope of the records in it. */
 export const ExternalWorkspace = Schema.Struct({
   externalScopeId: ClientIntegration.fields.externalScopeId,
   name: Schema.String,
