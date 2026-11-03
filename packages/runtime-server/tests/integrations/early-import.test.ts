@@ -184,7 +184,11 @@ describe("Early project import", () => {
     Effect.gen(function* () {
       const ownerMember = yield* setup;
 
-      const preview = (apiSecret: string, activitiesStatus: number) =>
+      const preview = (
+        apiSecret: string,
+        activitiesStatus: number,
+        requests: Array<string> = []
+      ) =>
         IntegrationQueries.pipe(
           asMember(ownerMember),
           Effect.flatMap((integrationQueries) =>
@@ -193,7 +197,7 @@ describe("Early project import", () => {
               apiSecret: Redacted.make(apiSecret),
             })
           ),
-          Effect.provide(earlyHttpClientLayer(activitiesStatus))
+          Effect.provide(earlyHttpClientLayer(activitiesStatus, requests))
         );
 
       const rejectedSignIn = yield* preview("wrong-secret", 200).pipe(
@@ -202,11 +206,21 @@ describe("Early project import", () => {
 
       expect(rejectedSignIn).toBeInstanceOf(ProviderCredentialsRejectedError);
 
-      const rejectedToken = yield* preview("early-secret", 401).pipe(
-        Effect.flip
-      );
+      const rejectedTokenRequests: Array<string> = [];
+
+      const rejectedToken = yield* preview(
+        "early-secret",
+        401,
+        rejectedTokenRequests
+      ).pipe(Effect.flip);
 
       expect(rejectedToken).toBeInstanceOf(ProviderCredentialsRejectedError);
+
+      expect(rejectedTokenRequests).toStrictEqual([
+        "POST /api/v4/developer/sign-in",
+        "GET /api/v4/activities",
+        "POST /api/v4/developer/logout",
+      ]);
 
       const notFound = yield* preview("early-secret", 404).pipe(Effect.exit);
 
