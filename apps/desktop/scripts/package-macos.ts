@@ -221,6 +221,9 @@ const program = Effect.gen(function* () {
           asar: true,
           npmRebuild: false,
           mac: {
+            // Staging has no build/ directory, so Builder needs the icon path or uses Electron's.
+            // Builder compiles the Icon Composer icon with Xcode's actool.
+            icon: path.join(desktop, "resources/app-icon.icon"),
             identity: "-",
             hardenedRuntime: false,
             gatekeeperAssess: false,
