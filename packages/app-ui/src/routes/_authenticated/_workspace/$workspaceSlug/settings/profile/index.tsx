@@ -136,23 +136,23 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
   });
 
   return (
-    <SettingsGroup>
-      <SettingsGroupRow label="Avatar">
-        <AvatarUpload
-          imageUrl={member.avatarUrl}
-          name={member.username}
-          shape="circle"
-          onChange={(fileId) => {
-            void handleAvatarChange(fileId);
-          }}
-        />
-      </SettingsGroupRow>
-      <Form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void form.handleSubmit();
-        }}
-      >
+    <Form
+      onSubmit={(event) => {
+        event.preventDefault();
+        void form.handleSubmit();
+      }}
+    >
+      <SettingsGroup>
+        <SettingsGroupRow label="Avatar">
+          <AvatarUpload
+            imageUrl={member.avatarUrl}
+            name={member.username}
+            shape="circle"
+            onChange={(fileId) => {
+              void handleAvatarChange(fileId);
+            }}
+          />
+        </SettingsGroupRow>
         <SettingsGroupRow>
           <form.AppField
             name="username"
@@ -170,7 +170,7 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
             <form.SubmitButton>Save</form.SubmitButton>
           </form.AppForm>
         </SettingsGroupRow>
-      </Form>
-    </SettingsGroup>
+      </SettingsGroup>
+    </Form>
   );
 }

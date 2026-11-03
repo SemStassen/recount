@@ -87,23 +87,23 @@ function RouteComponent() {
       <AppPageContent width="narrow">
         <SettingsContent title="Workspace">
           <SettingsSection title="Details">
-            <SettingsGroup>
-              <SettingsGroupRow label="Logo">
-                <AvatarUpload
-                  imageUrl={workspace.logoUrl}
-                  name={workspace.name}
-                  shape="square"
-                  onChange={(fileId) => {
-                    void handleLogoChange(fileId);
-                  }}
-                />
-              </SettingsGroupRow>
-              <Form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void form.handleSubmit();
-                }}
-              >
+            <Form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void form.handleSubmit();
+              }}
+            >
+              <SettingsGroup>
+                <SettingsGroupRow label="Logo">
+                  <AvatarUpload
+                    imageUrl={workspace.logoUrl}
+                    name={workspace.name}
+                    shape="square"
+                    onChange={(fileId) => {
+                      void handleLogoChange(fileId);
+                    }}
+                  />
+                </SettingsGroupRow>
                 <SettingsGroupRow>
                   <form.AppField
                     name="name"
@@ -136,8 +136,8 @@ function RouteComponent() {
                     <form.SubmitButton>Save</form.SubmitButton>
                   </form.AppForm>
                 </SettingsGroupRow>
-              </Form>
-            </SettingsGroup>
+              </SettingsGroup>
+            </Form>
           </SettingsSection>
         </SettingsContent>
       </AppPageContent>
