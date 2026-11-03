@@ -42,6 +42,10 @@ const faviconSvg = makeSvg({
   style: `${colorStyle(lightColors)}@media (prefers-color-scheme:dark){${colorStyle(darkColors)}}`,
 });
 
+// Icon Composer stores colors as sRGB components between 0 and 1.
+const iconComposerColor = (hex: string) =>
+  `srgb:${[1, 3, 5].map((index) => (Number.parseInt(hex.slice(index, index + 2), 16) / 255).toFixed(5)).join(",")},1.00000`;
+
 const renderPng = (svg: string) =>
   Effect.promise(async () => await sharp(Buffer.from(svg)).png().toBuffer());
 
@@ -98,7 +102,7 @@ const generateIcons = Effect.gen(function* () {
     makeSvg({ pixels: 32, style: ".mark{fill:#000}" })
   );
 
-  // macOS app icons draw an 824 px tile centered on a 1024 px canvas.
+  // The development Dock icon, in the classic macOS grid: an 824 px tile on a 1024 px canvas.
   const appIcon = yield* renderPng(
     makeSvg({
       pixels: 1024,
@@ -107,6 +111,39 @@ const generateIcons = Effect.gen(function* () {
       style: colorStyle(lightColors),
     })
   );
+
+  // An Icon Composer icon, which macOS 26 needs to draw the app icon without a gray frame.
+  // The canvas is the 1024 pt tile, so the mark layer is drawn at full size without one.
+  const iconComposerIcon = {
+    "fill-specializations": [
+      { value: { solid: iconComposerColor(lightColors.tile) } },
+      {
+        appearance: "dark",
+        value: { solid: iconComposerColor(darkColors.tile) },
+      },
+    ],
+    groups: [
+      {
+        layers: [
+          {
+            name: "mark",
+            "image-name": "mark.svg",
+            glass: false,
+            "fill-specializations": [
+              { value: { solid: iconComposerColor(lightColors.mark) } },
+              {
+                appearance: "dark",
+                value: { solid: iconComposerColor(darkColors.mark) },
+              },
+            ],
+          },
+        ],
+        shadow: { kind: "neutral", opacity: 0.5 },
+        translucency: { enabled: true, value: 0.5 },
+      },
+    ],
+    "supported-platforms": { squares: "shared" },
+  };
 
   for (const directory of ["packages/app-ui/public", "apps/landing/public"]) {
     const publicDirectory = path.join(rootDirectory, directory);
@@ -130,6 +167,24 @@ const generateIcons = Effect.gen(function* () {
   yield* fileSystem.writeFile(
     path.join(rootDirectory, "apps/desktop/src/main/app-icon.png"),
     appIcon
+  );
+
+  const iconComposerDirectory = path.join(
+    rootDirectory,
+    "apps/desktop/resources/app-icon.icon"
+  );
+
+  yield* fileSystem.makeDirectory(path.join(iconComposerDirectory, "Assets"), {
+    recursive: true,
+  });
+  yield* fileSystem.writeFileString(
+    path.join(iconComposerDirectory, "icon.json"),
+    `${JSON.stringify(iconComposerIcon, null, 2)}\n`
+  );
+  yield* fileSystem.writeFileString(
+    path.join(iconComposerDirectory, "Assets/mark.svg"),
+    // The layer fill colors the mark, so the SVG only gives its shape.
+    makeSvg({ pixels: 1024, style: "" })
   );
 });
 
