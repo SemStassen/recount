@@ -55,10 +55,12 @@ const randomQuarterHourDuration = (
 
 const randomQuarterHourBetween = Effect.fn("randomQuarterHourBetween")(
   function* (earliest: DateTime.Zoned, latest: DateTime.Zoned) {
-    return yield* randomQuarterHourDuration(
+    const offset = yield* randomQuarterHourDuration(
       Duration.zero,
       DateTime.distance(earliest, latest)
-    ).pipe(Effect.map((offset) => DateTime.addDuration(earliest, offset)));
+    );
+
+    return DateTime.addDuration(earliest, offset);
   }
 );
 
