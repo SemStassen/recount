@@ -19,25 +19,31 @@ import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const togglHttpClientLayer = (bodies: {
   readonly clients: unknown;
-  readonly projects: unknown;
+  readonly projects: ReadonlyArray<unknown> | null;
 }) =>
   Layer.succeed(
     HttpClient.HttpClient,
-    HttpClient.make((request, url) =>
-      Effect.succeed(
+    HttpClient.make((request, url) => {
+      const page = Number(url.searchParams.get("page"));
+      const perPage = Number(url.searchParams.get("per_page"));
+
+      const body = {
+        "/api/v9/me": { default_workspace_id: 42 },
+        "/api/v9/workspaces/42/clients": bodies.clients,
+        "/api/v9/workspaces/42/projects":
+          bodies.projects?.slice((page - 1) * perPage, page * perPage) ?? null,
+      }[url.pathname];
+
+      return Effect.succeed(
         HttpClientResponse.fromWeb(
           request,
           request.headers.authorization ===
             `Basic ${btoa("toggl-token:api_token")}`
-            ? Response.json(
-                url.pathname === "/api/v9/me/projects"
-                  ? bodies.projects
-                  : bodies.clients
-              )
+            ? Response.json(body)
             : new Response(null, { status: 403 })
         )
-      )
-    )
+      );
+    })
   );
 
 const testEncryptionLayer = Encryption.layer({
@@ -176,6 +182,35 @@ describe("Toggl project import", () => {
         togglHttpClientLayer({
           clients: [],
           projects: [],
+        }),
+        testEncryptionLayer,
+      ])
+    )
+  );
+
+  it.effect("reads every page of projects", () =>
+    Effect.gen(function* () {
+      const ownerMember = yield* setup;
+
+      const integrationQueries = yield* IntegrationQueries.pipe(
+        asMember(ownerMember)
+      );
+
+      const preview = yield* integrationQueries.previewImport({
+        provider: "toggl",
+        secrets: { apiKey: Redacted.make("toggl-token") },
+      });
+
+      expect(preview.projects).toHaveLength(201);
+    }).pipe(
+      Effect.provide([
+        pgliteRuntimeTestLayer,
+        togglHttpClientLayer({
+          clients: [],
+          projects: Array.from({ length: 201 }, (_, index) => ({
+            id: index + 1,
+            name: `Project ${index + 1}`,
+          })),
         }),
         testEncryptionLayer,
       ])

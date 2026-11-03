@@ -1,9 +1,24 @@
-import { Context, Effect, Layer, Redacted, Schedule, Schema } from "effect";
+import {
+  Context,
+  Effect,
+  Layer,
+  Option,
+  Redacted,
+  Schedule,
+  Schema,
+  Stream,
+} from "effect";
 import type { HttpClientError } from "effect/http";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import type { TogglCredentials } from "../provider-credentials.ts";
 import { ProviderCredentialsRejectedError } from "../provider.ts";
+
+/** Toggl caps a page of projects at 200. */
+const pageSize = 200;
+
+/** @see https://engineering.toggl.com/docs/track/api/me */
+const TogglMe = Schema.Struct({ default_workspace_id: Schema.Int });
 
 /** @see https://engineering.toggl.com/docs/track/api/clients */
 const TogglClient = Schema.Struct({
@@ -19,6 +34,17 @@ const TogglProject = Schema.Struct({
   color: Schema.optional(Schema.NullOr(Schema.String)),
 });
 
+/** Toggl answers `null` instead of an empty list. */
+const decodeList =
+  <A, I>(item: Schema.Codec<A, I>) =>
+  (response: HttpClientResponse.HttpClientResponse) =>
+    HttpClientResponse.schemaBodyJson(Schema.NullOr(Schema.Array(item)))(
+      response
+    ).pipe(
+      Effect.orDie,
+      Effect.map((items) => items ?? [])
+    );
+
 /**
  * Authentication and rate limits:
  * @see https://engineering.toggl.com/docs/track/
@@ -29,7 +55,10 @@ export class TogglApiClient extends Context.Service<TogglApiClient>()(
     make: Effect.gen(function* () {
       const httpClient = yield* HttpClient.HttpClient;
 
-      return (credentials: TogglCredentials) => {
+      /** Opens the user's default Toggl workspace, which also checks the token. */
+      return Effect.fn("TogglApi.open")(function* (
+        credentials: TogglCredentials
+      ) {
         const togglClient = httpClient.pipe(
           HttpClient.mapRequest((request) =>
             request.pipe(
@@ -61,27 +90,47 @@ export class TogglApiClient extends Context.Service<TogglApiClient>()(
           )
         );
 
-        // The /me lists cover every Toggl workspace of the user and are not paged.
-        const list = Effect.fn("TogglApi.list")(function* <A, I>(
-          path: string,
-          item: Schema.Codec<A, I>
-        ) {
-          const response = yield* togglClient.get(path);
+        const meResponse = yield* togglClient.get("/me");
 
-          // Toggl answers `null` instead of an empty list.
-          const items = yield* HttpClientResponse.schemaBodyJson(
-            Schema.NullOr(Schema.Array(item))
-          )(response).pipe(Effect.orDie);
+        const me = yield* HttpClientResponse.schemaBodyJson(TogglMe)(
+          meResponse
+        ).pipe(Effect.orDie);
 
-          return items ?? [];
-        });
+        const workspaceId = me.default_workspace_id;
 
         return {
-          listClients: list("/me/clients", TogglClient),
-          // Without `include_archived`, Toggl lists only active projects.
-          listActiveProjects: list("/me/projects", TogglProject),
+          workspaceId,
+          // Without `status`, Toggl lists only active clients. Clients are not paged.
+          listActiveClients: togglClient
+            .get(`/workspaces/${workspaceId}/clients`)
+            .pipe(
+              Effect.flatMap(decodeList(TogglClient)),
+              Effect.withSpan("TogglApi.listActiveClients")
+            ),
+          listActiveProjects: Stream.paginate(1, (page) =>
+            togglClient
+              .get(`/workspaces/${workspaceId}/projects`, {
+                urlParams: { active: true, page, per_page: pageSize },
+              })
+              .pipe(
+                Effect.flatMap(decodeList(TogglProject)),
+                // Toggl sends no page count, so a short page is the last one.
+                Effect.map(
+                  (projects) =>
+                    [
+                      projects,
+                      projects.length < pageSize
+                        ? Option.none()
+                        : Option.some(page + 1),
+                    ] as const
+                )
+              )
+          ).pipe(
+            Stream.runCollect,
+            Effect.withSpan("TogglApi.listActiveProjects")
+          ),
         };
-      };
+      });
     }),
   }
 ) {

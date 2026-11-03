@@ -236,7 +236,7 @@ function TogglConnectStep({
   return (
     <AssistantStep
       title="Connect Toggl"
-      description="Your Toggl API token is only used for this import and isn't saved."
+      description="The import reads your default Toggl workspace. Your API token is only used for this import and isn't saved."
       actions={
         <>
           <Button variant="ghost" onClick={onBack}>
