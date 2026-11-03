@@ -21,7 +21,7 @@ Local development needs no credentials. Remote deployment uses two Alchemy profi
 - `default` needs GitHub for two reasons. A local run on a preview that the workflow created deletes its pull request comment. `deploy:github` writes the repository secrets.
 - Exported provider credentials override profiles. Do not set them.
 
-Copy `.env.production.example` to `.env.production` for the analytics settings and the `CI_PLANETSCALE_*` values. Previews read the committed `.env.preview`, which keeps analytics off. Domains come from the [domain declarations](../../packages/deployment/src/domains.ts).
+Copy `.env.production.example` to `.env.production` for the analytics settings and the `CI_*` tokens. Previews read the committed `.env.preview`, which keeps analytics off. Domains come from the [domain declarations](../../packages/deployment/src/domains.ts).
 
 ## Production secrets
 
@@ -69,8 +69,11 @@ Before the first preview, deploy production and run `vp run deploy:github` once.
 
 1. Zero Trust enabled in the Cloudflare dashboard, with the team name `recount` (Free plan). Until then, its API refuses Access calls.
 2. A PlanetScale service token `recount-github-previews` with `read_database`, `read_branch`, `connect_production_branch` and `delete_production_branch_password` on the `recount` database. Alchemy cannot create this token.
+3. A Cloudflare account API token `recount-github-actions`, created in the dashboard, in `CI_CLOUDFLARE_API_TOKEN`. Presigned uploads mint their own R2 token, and Cloudflare refuses token management on a token that Alchemy mints. Give it these permissions:
+   - Account: Account Settings Read, Workers Scripts Write, Hyperdrive Write, Workers R2 Storage Write, Account API Tokens Write, Secrets Store Write, Access: Apps and Policies Write.
+   - Zone `recount.dev`: Zone Read, DNS Write, Workers Routes Write.
 
-The [CI declarations](../../stacks/github.ts) then create a scoped Cloudflare token. They write the five repository secrets that the workflow uses.
+The [CI declarations](../../stacks/github.ts) then write the five repository secrets that the workflow uses. To rotate the Cloudflare token, roll it in the dashboard, update `.env.production` and deploy again.
 
 ## Email
 
