@@ -104,11 +104,13 @@ export function EarlyImportAssistant() {
       {step.id === "confirm" && (
         <ConfirmStep
           credentials={step.connection.credentials}
-          externalProjectIds={planImport(
-            step.connection.preview,
-            selectedProjectIds
-          ).projects.map((project) => project.externalId)}
-          clients={{}}
+          selection={{
+            externalProjectIds: planImport(
+              step.connection.preview,
+              selectedProjectIds
+            ).projects.map((project) => project.externalId),
+            clients: {},
+          }}
           onBack={() => {
             setStep({ id: "projects", connection: step.connection });
           }}
