@@ -18,21 +18,15 @@ export class LinearProvider extends Context.Service<
         const linear = linearApiClient(credentials);
 
         return Effect.succeed({
-          // A Linear API key belongs to one Linear organization.
-          listWorkspaces: Effect.gen(function* () {
+          getExternalScopeId: Effect.gen(function* () {
             const organization = yield* linear.use(
               async (client) => await client.organization
             );
 
-            return [
-              {
-                externalScopeId: ExternalScopeId.make(organization.id),
-                name: organization.name,
-              },
-            ];
-          }).pipe(Effect.withSpan("LinearProvider.listWorkspaces")),
-          listClients: () => Effect.succeed([]),
-          listProjects: Effect.fn("LinearProvider.listProjects")(function* () {
+            return ExternalScopeId.make(organization.id);
+          }).pipe(Effect.withSpan("LinearProvider.getExternalScopeId")),
+          listClients: Effect.succeed([]),
+          listProjects: Effect.gen(function* () {
             const projects = yield* linear.use(async (client) => {
               const projectConnection = await client.projects({
                 includeArchived: false,
@@ -57,7 +51,7 @@ export class LinearProvider extends Context.Service<
             return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
               projects
             ).pipe(Effect.orDie);
-          }),
+          }).pipe(Effect.withSpan("LinearProvider.listProjects")),
         });
       });
     })
