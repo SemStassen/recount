@@ -122,7 +122,7 @@ export function ProjectsStep({
         <table.AppTable>
           <table.Content
             label="Projects"
-            columns={hasClients ? "1fr 1fr auto" : "1fr auto"}
+            columns={`repeat(${columns.length - 1}, 1fr) auto`}
           >
             <table.Header />
             <table.Body>
