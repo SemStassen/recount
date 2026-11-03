@@ -8,7 +8,7 @@ import { ProviderCredentialsRejectedError } from "../provider.ts";
 export class LinearApiClient extends Context.Service<LinearApiClient>()(
   "@recount/runtime-server/integrations/LinearApiClient",
   {
-    make: Effect.succeed((credentials: typeof LinearCredentials.Type) => {
+    make: Effect.succeed((credentials: LinearCredentials) => {
       const linearClient = new LinearClient({
         apiKey: Redacted.value(credentials.apiKey),
       });

@@ -32,9 +32,9 @@ export function EarlyImportAssistant() {
   ]);
 
   // The credentials stay in memory for this import only.
-  const [credentials, setCredentials] = useState<
-    typeof EarlyCredentialsValue.Type | null
-  >(null);
+  const [credentials, setCredentials] = useState<EarlyCredentialsValue | null>(
+    null
+  );
 
   const [preview, setPreview] = useState<ImportPreview>({
     clients: [],
@@ -105,10 +105,10 @@ export function EarlyImportAssistant() {
 }
 
 interface EarlyConnectStepProps {
-  credentials: typeof EarlyCredentialsValue.Type | null;
+  credentials: EarlyCredentialsValue | null;
   onBack: () => void;
   onConnected: (
-    credentials: typeof EarlyCredentialsValue.Type,
+    credentials: EarlyCredentialsValue,
     preview: ImportPreview
   ) => void;
 }

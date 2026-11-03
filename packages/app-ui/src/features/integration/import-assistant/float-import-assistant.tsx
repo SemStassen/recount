@@ -43,9 +43,9 @@ export function FloatImportAssistant() {
   ]);
 
   // The credentials stay in memory for this import only.
-  const [credentials, setCredentials] = useState<
-    typeof ApiKeyCredentialsValue.Type | null
-  >(null);
+  const [credentials, setCredentials] = useState<ApiKeyCredentialsValue | null>(
+    null
+  );
 
   const [preview, setPreview] = useState<ImportPreview>({
     clients: [],
@@ -154,10 +154,10 @@ export function FloatImportAssistant() {
 }
 
 interface FloatConnectStepProps {
-  credentials: typeof ApiKeyCredentialsValue.Type | null;
+  credentials: ApiKeyCredentialsValue | null;
   onBack: () => void;
   onConnected: (
-    credentials: typeof ApiKeyCredentialsValue.Type,
+    credentials: ApiKeyCredentialsValue,
     preview: ImportPreview
   ) => void;
 }
