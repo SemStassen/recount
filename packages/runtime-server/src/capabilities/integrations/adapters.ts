@@ -14,4 +14,8 @@ export { FloatApiClient } from "./providers/float/float-api-client.ts";
 
 export { FloatProvider } from "./providers/float/float-provider.ts";
 
+export { HarvestApiClient } from "./providers/harvest/harvest-api-client.ts";
+
+export { HarvestProvider } from "./providers/harvest/harvest-provider.ts";
+
 export { IntegrationProviders } from "./providers/integration-providers.ts";

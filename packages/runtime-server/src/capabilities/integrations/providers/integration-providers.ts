@@ -2,6 +2,7 @@ import type { IntegrationProvider } from "@recount/domain/integrations";
 import { Context, Effect, Layer } from "effect";
 
 import { FloatProvider } from "./float/float-provider.ts";
+import { HarvestProvider } from "./harvest/harvest-provider.ts";
 import { LinearProvider } from "./linear/linear-provider.ts";
 import type { ProviderShape } from "./provider.ts";
 
@@ -18,10 +19,12 @@ export class IntegrationProviders extends Context.Service<
     Effect.gen(function* () {
       const linearProvider = yield* LinearProvider;
       const floatProvider = yield* FloatProvider;
+      const harvestProvider = yield* HarvestProvider;
 
       const providers = {
         linear: linearProvider,
         float: floatProvider,
+        harvest: harvestProvider,
       } satisfies Record<IntegrationProvider, ProviderShape>;
 
       return IntegrationProviders.of({
