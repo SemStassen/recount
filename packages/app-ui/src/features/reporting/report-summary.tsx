@@ -152,6 +152,7 @@ export function ReportSummary({
       <table.AppTable>
         <table.Content
           label={`Time by ${groupingLabels[grouping].toLowerCase()}`}
+          columns="repeat(5, minmax(max-content, 1fr))"
         >
           <table.Header />
           <table.Body>
