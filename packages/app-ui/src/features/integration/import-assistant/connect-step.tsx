@@ -15,22 +15,21 @@ import { appRuntime } from "#runtime/runtime.ts";
 
 import { AssistantStep } from "./assistant-step.tsx";
 
-const ConnectSchema = Schema.Struct({
-  apiKey: ApiKeyCredentialsValue.fields.apiKey,
-});
-
 interface ConnectStepProps {
   source: ImportSource;
   sourceLabel: string;
-  apiKey: string;
+  credentials: typeof ApiKeyCredentialsValue.Type | null;
   onBack: () => void;
-  onConnected: (apiKey: string, preview: ImportPreview) => void;
+  onConnected: (
+    credentials: typeof ApiKeyCredentialsValue.Type,
+    preview: ImportPreview
+  ) => void;
 }
 
 export function ConnectStep({
   source,
   sourceLabel,
-  apiKey,
+  credentials,
   onBack,
   onConnected,
 }: ConnectStepProps) {
@@ -42,35 +41,44 @@ export function ConnectStep({
 
   const formId = `import-${source}-connect`;
 
-  const defaultValues: typeof ConnectSchema.Encoded = { apiKey };
+  // Early signs in with a key pair, the other sources with a key alone.
+  const hasApiSecret = source === "early";
+  const credentialsLabel = hasApiSecret ? "API key and secret" : "API key";
+
+  const defaultValues: typeof ApiKeyCredentialsValue.Encoded = hasApiSecret
+    ? {
+        apiKey: credentials?.apiKey ?? "",
+        apiSecret: credentials?.apiSecret ?? "",
+      }
+    : { apiKey: credentials?.apiKey ?? "" };
 
   const form = useAppForm({
     formId,
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(ConnectSchema),
+      onDynamic: Schema.toStandardSchemaV1(ApiKeyCredentialsValue),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(ConnectSchema)(value)
+        Schema.decodeEffect(ApiKeyCredentialsValue)(value)
       );
 
       const exit = await previewImport({
         provider: source,
-        credentials: Redacted.make({ apiKey: input.apiKey }),
+        credentials: Redacted.make(input),
       });
 
       Exit.match(exit, {
         onSuccess: (preview) => {
-          onConnected(input.apiKey, preview);
+          onConnected(input, preview);
         },
         onFailure: (cause) => {
           toastManager.add({
             type: "error",
             title: `Couldn't connect to ${sourceLabel}`,
             description: failureMessage(cause, {
-              BadRequest: "Check the API key and try again.",
+              BadRequest: `Check the ${credentialsLabel} and try again.`,
             }),
           });
         },
@@ -81,7 +89,7 @@ export function ConnectStep({
   return (
     <AssistantStep
       title={`Connect ${sourceLabel}`}
-      description={`Your ${sourceLabel} API key is only used for this import and isn't saved.`}
+      description={`Your ${sourceLabel} ${credentialsLabel} ${hasApiSecret ? "are" : "is"} only used for this import and not saved.`}
       actions={
         <>
           <Button variant="ghost" onClick={onBack}>
@@ -110,6 +118,17 @@ export function ConnectStep({
             />
           )}
         />
+        {hasApiSecret && (
+          <form.AppField
+            name="apiSecret"
+            children={(field) => (
+              <field.Input
+                label={{ children: "API secret" }}
+                input={{ type: "password", autoComplete: "off" }}
+              />
+            )}
+          />
+        )}
       </Form>
     </AssistantStep>
   );

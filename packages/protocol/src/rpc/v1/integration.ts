@@ -12,11 +12,15 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { IntegrationNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-export const IntegrationProvider = Schema.Literals(["linear", "float"]);
+export const IntegrationProvider = Schema.Literals([
+  "linear",
+  "float",
+  "early",
+]);
 
 export type IntegrationProvider = typeof IntegrationProvider.Type;
 
-const ImportSource = IntegrationProvider.pick(["float"]);
+const ImportSource = IntegrationProvider.pick(["float", "early"]);
 
 export const IntegrationSummary = Schema.Struct({
   id: IntegrationId,
@@ -26,7 +30,10 @@ export const IntegrationSummary = Schema.Struct({
 export type IntegrationSummary = typeof IntegrationSummary.Type;
 
 const ApiKeyCredentials = Schema.RedactedFromValue(
-  Schema.Struct({ apiKey: Schema.NonEmptyString })
+  Schema.Struct({
+    apiKey: Schema.NonEmptyString,
+    apiSecret: Schema.optionalKey(Schema.NonEmptyString),
+  })
 );
 
 export const ImportPreview = Schema.Struct({

@@ -1,5 +1,8 @@
 import { planImport } from "@recount/domain/integrations";
-import type { ImportSource } from "@recount/domain/integrations";
+import type {
+  ApiKeyCredentialsValue,
+  ImportSource,
+} from "@recount/domain/integrations";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc/v1";
@@ -45,8 +48,11 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
   const [step, setStep] = useState<Step>("intro");
-  // The API key stays in memory for this import only.
-  const [apiKey, setApiKey] = useState("");
+
+  // The credentials stay in memory for this import only.
+  const [credentials, setCredentials] = useState<
+    typeof ApiKeyCredentialsValue.Type | null
+  >(null);
 
   const [preview, setPreview] = useState<ImportPreview>({
     clients: [],
@@ -114,10 +120,10 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
         <ConnectStep
           source={source}
           sourceLabel={sourceLabel}
-          apiKey={apiKey}
+          credentials={credentials}
           onBack={goBack}
-          onConnected={(connectedApiKey, loaded) => {
-            setApiKey(connectedApiKey);
+          onConnected={(connectedCredentials, loaded) => {
+            setCredentials(connectedCredentials);
             setPreview(loaded);
             setSelectedProjectIds(
               new Set(
@@ -156,10 +162,10 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
         />
       )}
 
-      {step === "confirm" && (
+      {step === "confirm" && credentials != null && (
         <ConfirmStep
           source={source}
-          apiKey={apiKey}
+          credentials={credentials}
           externalProjectIds={plan.projects.map(
             (project) => project.externalId
           )}
