@@ -14,8 +14,8 @@ import { Array, BigDecimal, Duration } from "effect";
 
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
+import { useMoneyFormat } from "#hooks/use-money-format.ts";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
-import { formatMoney } from "#lib/utils/money-format.ts";
 
 import type { ReportCatalog } from "./report-catalog.ts";
 import { groupTimeEntries } from "./report-groups.ts";
@@ -40,6 +40,8 @@ export function ReportSummary({
   grouping,
   catalog,
 }: ReportSummaryProps) {
+  const moneyFormat = useMoneyFormat();
+
   const { groups, duration, billableDuration, billableAmount, timeEntryCount } =
     groupTimeEntries(timeEntries, grouping, catalog);
 
@@ -86,7 +88,7 @@ export function ReportSummary({
         cell: ({ row }) =>
           BigDecimal.isZero(row.original.billableAmount)
             ? "—"
-            : formatMoney(row.original.billableAmount, catalog.currency),
+            : moneyFormat.format(row.original.billableAmount),
       }
     ),
     columnHelper.accessor((group) => Duration.toMillis(group.duration), {
@@ -141,7 +143,7 @@ export function ReportSummary({
         <div>
           <dt {...stylex.props(styles.figureLabel)}>Amount</dt>
           <dd {...stylex.props(styles.figureValue)}>
-            {formatMoney(billableAmount, catalog.currency)}
+            {moneyFormat.format(billableAmount)}
           </dd>
         </div>
         <div>

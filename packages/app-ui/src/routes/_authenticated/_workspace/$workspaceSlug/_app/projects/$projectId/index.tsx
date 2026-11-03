@@ -38,9 +38,9 @@ import {
 import { HourlyRateInput } from "#features/billing/hourly-rate-input.ts";
 import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { useMoneyFormat } from "#hooks/use-money-format.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
-import { currencySymbol } from "#lib/utils/money-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
@@ -98,6 +98,7 @@ function RouteComponent() {
 
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
   const billing = useWorkspaceAtomSuspense(getBillingQuery);
+  const moneyFormat = useMoneyFormat();
 
   const rateTarget = HourlyRateTarget.cases.Project.make({
     projectId: project.id,
@@ -313,7 +314,7 @@ function RouteComponent() {
                   children={(field) => (
                     <field.InputGroup
                       label={{ children: "Rate" }}
-                      prefix={currencySymbol(billing.settings.currency)}
+                      prefix={moneyFormat.symbol}
                       suffix="per hour"
                       input={{
                         placeholder: Schema.encodeSync(HourlyRateInput)(
