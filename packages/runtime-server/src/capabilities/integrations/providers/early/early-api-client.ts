@@ -96,7 +96,7 @@ export class EarlyApiClient extends Context.Service<EarlyApiClient>()(
             )(response).pipe(Effect.orDie);
 
             return activities;
-          }).pipe(Effect.withSpan("EarlyApi.listActiveActivities")),
+          }),
         };
       });
     }),
