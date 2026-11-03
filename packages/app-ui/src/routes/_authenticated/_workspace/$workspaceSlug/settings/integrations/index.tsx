@@ -1,4 +1,3 @@
-import { ApiKeyCredentialsValue } from "@recount/domain/integrations";
 import type { IntegrationId } from "@recount/kernel";
 import type { IntegrationSummary } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
@@ -44,7 +43,7 @@ const providerLabels = {
 } satisfies Record<IntegrationSummary["provider"], string>;
 
 const CreateIntegrationSchema = Schema.Struct({
-  apiKey: ApiKeyCredentialsValue.fields.apiKey,
+  apiKey: Schema.NonEmptyString,
 });
 
 interface CreateIntegrationFormProps {
