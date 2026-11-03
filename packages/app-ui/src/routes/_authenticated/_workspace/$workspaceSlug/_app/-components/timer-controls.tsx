@@ -57,7 +57,7 @@ export function TimerControls() {
     AsyncResult.value
   );
 
-  const pushCommands = usePushCommands();
+  const { pushCommands, isPending } = usePushCommands();
 
   const handleClick = async (activeTimer: Timer | null) => {
     if (activeTimer) {
@@ -109,7 +109,7 @@ export function TimerControls() {
         <TimerDuration timer={Option.getOrNull(timer)} />
         <Button
           size="xl"
-          disabled={Option.isNone(timer)}
+          disabled={Option.isNone(timer) || isPending}
           onClick={() => {
             if (Option.isSome(timer)) {
               void handleClick(timer.value);

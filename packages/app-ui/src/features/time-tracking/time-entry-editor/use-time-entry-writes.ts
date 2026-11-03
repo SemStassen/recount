@@ -4,15 +4,9 @@ import {
   UpdateCompletedTimeEntryCommand,
 } from "@recount/domain/time-tracking";
 import type { TimeEntryId } from "@recount/kernel";
-import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
-import { useState } from "react";
 
-import { failureMessage } from "#lib/failure-message.ts";
-import type {
-  FailureMessages,
-  PartialFailureMessages,
-} from "#lib/failure-message.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { track } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
@@ -37,75 +31,59 @@ const notFoundMessage = "This time entry no longer exists.";
  * toast reports a failure. Thus callers decide only what success means for the draft.
  */
 export function useTimeEntryWrites() {
-  // Writes of the editor and the Work Suggestion review can overlap, so a count says whether one is
-  // in flight.
-  const [writeCount, setWriteCount] = useState(0);
+  const exitToast = useExitToast();
 
-  const toast = useToastManager();
+  const { pushCommands, isPending } = usePushCommands();
 
-  const pushCommands = usePushCommands();
+  async function create(input: TimeEntryFields) {
+    const exit = await pushCommands([
+      CreateCompletedTimeEntryCommand.make({ input }),
+    ]);
 
-  async function write<A, E, const M extends PartialFailureMessages<E>>(
-    run: () => Promise<Exit.Exit<A, E>>,
-    failureTitle: string,
-    failureMessages: FailureMessages<E, M>
-  ) {
-    setWriteCount((count) => count + 1);
-
-    const exit = await run().finally(() => {
-      setWriteCount((count) => count - 1);
+    exitToast(exit, {
+      failure: "Couldn't save time entry",
+      errorMessages: fieldFailureMessages,
     });
 
-    if (Exit.isFailure(exit)) {
-      toast.add({
-        type: "error",
-        title: failureTitle,
-        description: failureMessage<E, M>(exit.cause, failureMessages),
-      });
+    if (Exit.isSuccess(exit)) {
+      track({ name: "time_entry_created" });
     }
 
     return Exit.isSuccess(exit);
   }
 
-  async function create(input: TimeEntryFields) {
-    const isCreated = await write(
-      async () =>
-        await pushCommands([CreateCompletedTimeEntryCommand.make({ input })]),
-      "Couldn't save time entry",
-      fieldFailureMessages
-    );
-
-    if (isCreated) {
-      track({ name: "time_entry_created" });
-    }
-
-    return isCreated;
-  }
-
   async function update(id: TimeEntryId, patch: Partial<TimeEntryFields>) {
-    return await write(
-      async () =>
-        await pushCommands([
-          UpdateCompletedTimeEntryCommand.make({ input: { id, patch } }),
-        ]),
-      "Couldn't save time entry",
-      {
+    const exit = await pushCommands([
+      UpdateCompletedTimeEntryCommand.make({ input: { id, patch } }),
+    ]);
+
+    exitToast(exit, {
+      failure: "Couldn't save time entry",
+      errorMessages: {
         ...fieldFailureMessages,
         "time-tracking/TimeEntryNotFoundError": notFoundMessage,
         "time-tracking/CompletedTimeEntryExpectedError":
           "This time entry is a running timer. Stop the timer to edit it.",
-      }
-    );
+      },
+    });
+
+    return Exit.isSuccess(exit);
   }
 
   async function remove(id: TimeEntryId) {
-    return await write(
-      async () =>
-        await pushCommands([DeleteTimeEntryCommand.make({ input: { id } })]),
-      "Couldn't delete time entry",
-      { "time-tracking/TimeEntryNotFoundError": notFoundMessage }
-    );
+    const exit = await pushCommands([
+      DeleteTimeEntryCommand.make({ input: { id } }),
+    ]);
+
+    exitToast(exit, {
+      failure: "Couldn't delete time entry",
+      errorMessages: {
+        "time-tracking/TimeEntryNotFoundError": notFoundMessage,
+      },
+    });
+
+    return Exit.isSuccess(exit);
   }
 
-  return { isWriting: writeCount > 0, create, update, remove };
+  return { isWriting: isPending, create, update, remove };
 }

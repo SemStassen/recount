@@ -99,10 +99,12 @@ function RouteComponent() {
 
   const clientRate = ownHourlyRate(billing.hourlyRates, rateTarget);
 
-  const pushCommands = usePushCommands();
+  const { pushCommands } = usePushCommands();
+
+  const archiving = usePushCommands();
 
   const handleArchiveClient = async () => {
-    const exit = await pushCommands([
+    const exit = await archiving.pushCommands([
       ArchiveClientCommand.make({ input: { id: client.id } }),
     ]);
 
@@ -114,7 +116,7 @@ function RouteComponent() {
   };
 
   const handleUnarchiveClient = async () => {
-    const exit = await pushCommands([
+    const exit = await archiving.pushCommands([
       UnarchiveClientCommand.make({ input: { id: client.id } }),
     ]);
 
@@ -193,12 +195,20 @@ function RouteComponent() {
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           {client.archivedAt == null ? (
-            <Button variant="ghost" onClick={handleArchiveClient}>
+            <Button
+              variant="ghost"
+              disabled={archiving.isPending}
+              onClick={handleArchiveClient}
+            >
               <Icons.Archive />
               Archive
             </Button>
           ) : (
-            <Button variant="ghost" onClick={handleUnarchiveClient}>
+            <Button
+              variant="ghost"
+              disabled={archiving.isPending}
+              onClick={handleUnarchiveClient}
+            >
               <Icons.Unarchive />
               Unarchive
             </Button>

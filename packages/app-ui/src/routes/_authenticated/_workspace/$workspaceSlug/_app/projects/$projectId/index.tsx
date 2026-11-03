@@ -105,10 +105,12 @@ function RouteComponent() {
 
   const projectRate = ownHourlyRate(billing.hourlyRates, rateTarget);
 
-  const pushCommands = usePushCommands();
+  const { pushCommands } = usePushCommands();
+
+  const archiving = usePushCommands();
 
   const handleArchiveProject = async () => {
-    const exit = await pushCommands([
+    const exit = await archiving.pushCommands([
       ArchiveProjectCommand.make({ input: { id: project.id } }),
     ]);
 
@@ -120,7 +122,7 @@ function RouteComponent() {
   };
 
   const handleUnarchiveProject = async () => {
-    const exit = await pushCommands([
+    const exit = await archiving.pushCommands([
       UnarchiveProjectCommand.make({ input: { id: project.id } }),
     ]);
 
@@ -208,12 +210,20 @@ function RouteComponent() {
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           {project.archivedAt == null ? (
-            <Button variant="ghost" onClick={handleArchiveProject}>
+            <Button
+              variant="ghost"
+              disabled={archiving.isPending}
+              onClick={handleArchiveProject}
+            >
               <Icons.Archive />
               Archive
             </Button>
           ) : (
-            <Button variant="ghost" onClick={handleUnarchiveProject}>
+            <Button
+              variant="ghost"
+              disabled={archiving.isPending}
+              onClick={handleUnarchiveProject}
+            >
               <Icons.Unarchive />
               Unarchive
             </Button>

@@ -37,7 +37,7 @@ function RouteComponent() {
   const router = useRouter();
   const exitToast = useExitToast();
 
-  const pushCommands = usePushCommands();
+  const { pushCommands } = usePushCommands();
 
   const handleLogoChange = async (logoFileId: FileId | null) => {
     const exit = await pushCommands([
