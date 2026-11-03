@@ -115,7 +115,7 @@ function ImageCropper({
             type="button"
             variant="secondary"
             size="icon-sm"
-            xstyle={styles.rotate}
+            xstyle={styles.rotateButton}
             onClick={() => {
               setRotation((current) => (current + 90) % 360);
             }}
@@ -123,7 +123,7 @@ function ImageCropper({
             <Icons.Rotate />
           </Button>
         </div>
-        <div {...stylex.props(styles.zoom)}>
+        <div {...stylex.props(styles.zoomControls)}>
           <Button
             type="button"
             variant="ghost"
@@ -186,13 +186,13 @@ const styles = stylex.create({
     position: "relative",
     height: 320,
   },
-  zoom: {
+  zoomControls: {
     gap: $spacing[2],
     paddingBlock: $spacing[2],
     alignItems: "center",
     display: "flex",
   },
-  rotate: {
+  rotateButton: {
     insetBlockStart: $spacing[2],
     insetInlineEnd: $spacing[2],
     position: "absolute",
