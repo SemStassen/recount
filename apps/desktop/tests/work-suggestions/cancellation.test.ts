@@ -26,7 +26,7 @@ describe("work suggestion cancellation", () => {
         const finishCleanup = yield* Latch.make();
         let runs = 0;
 
-        const host = yield* Layer.build(
+        const context = yield* Layer.build(
           WorkSuggestionHost.layer.pipe(
             Layer.provide(
               Layer.succeed(WorkSuggestionGeneration, {
@@ -52,7 +52,9 @@ describe("work suggestion cancellation", () => {
             ),
             Layer.provide(dailyReviewStorageTempLayer)
           )
-        ).pipe(Effect.map(Context.get(WorkSuggestionHost)));
+        );
+
+        const host = Context.get(context, WorkSuggestionHost);
 
         const first = yield* host.generate(request).pipe(Effect.forkChild);
         yield* generating.await;

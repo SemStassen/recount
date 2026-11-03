@@ -74,7 +74,7 @@ const generateIcons = Effect.gen(function* () {
     new URL("../..", import.meta.url)
   );
 
-  const ico = yield* Effect.forEach([16, 32], (pixels) =>
+  const pngs = yield* Effect.forEach([16, 32], (pixels) =>
     renderPng(
       makeSvg({
         pixels,
@@ -82,7 +82,9 @@ const generateIcons = Effect.gen(function* () {
         style: colorStyle(lightColors),
       })
     ).pipe(Effect.map((png) => ({ pixels, png })))
-  ).pipe(Effect.map(makeIco));
+  );
+
+  const ico = makeIco(pngs);
 
   // iOS rounds the corners itself, so the touch icon has a square tile.
   const appleTouchIcon = yield* renderPng(

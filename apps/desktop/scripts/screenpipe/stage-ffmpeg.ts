@@ -40,9 +40,9 @@ const licenses = [
 const hash = Effect.fnUntraced(function* (bytes: Uint8Array) {
   const digest = yield* Digest.Digest;
 
-  return yield* digest
-    .digest(Digest.sha256, bytes)
-    .pipe(Effect.map(Hex.encode));
+  const sha256 = yield* digest.digest(Digest.sha256, bytes);
+
+  return Hex.encode(sha256);
 });
 
 const download = Effect.fn("download")(function* (
@@ -55,10 +55,8 @@ const download = Effect.fn("download")(function* (
     Effect.orDie
   );
 
-  const bytes = yield* response.arrayBuffer.pipe(
-    Effect.orDie,
-    Effect.map((buffer) => new Uint8Array(buffer))
-  );
+  const arrayBuffer = yield* response.arrayBuffer.pipe(Effect.orDie);
+  const bytes = new Uint8Array(arrayBuffer);
 
   if ((yield* hash(bytes)) !== expectedHash) {
     return yield* Effect.die(new Error(`Checksum mismatch: ${url}`));
