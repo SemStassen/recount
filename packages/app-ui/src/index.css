@@ -150,8 +150,8 @@
 
 @layer base {
   :root {
-    --font-sans: "Geist Variable";
-    --font-monospace: "Geist Mono Variable";
+    --font-sans: "Geist Variable", system-ui, sans-serif;
+    --font-monospace: "Geist Mono Variable", ui-monospace, monospace;
 
     /* Painted before the app mounts and inherited by portalled UI. */
     color-scheme: light dark;
