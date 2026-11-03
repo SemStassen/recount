@@ -1,7 +1,10 @@
 import { planImport } from "@recount/domain/integrations";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
-import type { ImportPreview } from "@recount/protocol/rpc/v1";
+import type {
+  ImportPreview,
+  ImportSourceCredentials,
+} from "@recount/protocol/rpc/v1";
 import { ClientImport } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
@@ -28,14 +31,15 @@ import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
 
-const HarvestCredentialsValue = Schema.Struct({
+const ConnectHarvestSchema = Schema.Struct({
   accessToken: Schema.NonEmptyString,
 });
 
-type HarvestCredentialsValue = typeof HarvestCredentialsValue.Type;
-
 interface HarvestConnection {
-  readonly credentials: HarvestCredentialsValue;
+  readonly credentials: Extract<
+    ImportSourceCredentials,
+    { readonly provider: "harvest" }
+  >;
   readonly preview: ImportPreview;
 }
 
@@ -104,7 +108,7 @@ export function HarvestImportAssistant() {
 
       {step.id === "connect" && (
         <HarvestConnectStep
-          credentials={step.connection?.credentials ?? null}
+          connection={step.connection}
           onBack={() => {
             setStep({ id: "intro" });
           }}
@@ -156,10 +160,7 @@ export function HarvestImportAssistant() {
 
       {step.id === "confirm" && (
         <ConfirmStep
-          credentials={{
-            provider: "harvest",
-            accessToken: Redacted.make(step.connection.credentials.accessToken),
-          }}
+          credentials={step.connection.credentials}
           externalProjectIds={importPlan(step.connection.preview).projects.map(
             (project) => project.externalId
           )}
@@ -181,13 +182,13 @@ export function HarvestImportAssistant() {
 }
 
 interface HarvestConnectStepProps {
-  credentials: HarvestCredentialsValue | null;
+  connection: HarvestConnection | null;
   onBack: () => void;
   onConnected: (connection: HarvestConnection) => void;
 }
 
 function HarvestConnectStep({
-  credentials,
+  connection,
   onBack,
   onConnected,
 }: HarvestConnectStepProps) {
@@ -199,8 +200,11 @@ function HarvestConnectStep({
 
   const formId = "import-harvest-connect";
 
-  const defaultValues: typeof HarvestCredentialsValue.Encoded = {
-    accessToken: credentials?.accessToken ?? "",
+  const defaultValues: typeof ConnectHarvestSchema.Encoded = {
+    accessToken:
+      connection === null
+        ? ""
+        : Redacted.value(connection.credentials.accessToken),
   };
 
   const form = useAppForm({
@@ -208,19 +212,19 @@ function HarvestConnectStep({
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(HarvestCredentialsValue),
+      onDynamic: Schema.toStandardSchemaV1(ConnectHarvestSchema),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(HarvestCredentialsValue)(value)
+        Schema.decodeEffect(ConnectHarvestSchema)(value)
       );
 
-      const exit = await previewImport({
-        credentials: {
-          provider: "harvest",
-          accessToken: Redacted.make(input.accessToken),
-        },
-      });
+      const credentials = {
+        provider: "harvest",
+        accessToken: Redacted.make(input.accessToken),
+      } as const;
+
+      const exit = await previewImport({ credentials });
 
       exitToast(exit, {
         failure: "Couldn't connect to Harvest",
@@ -228,7 +232,7 @@ function HarvestConnectStep({
       });
 
       if (Exit.isSuccess(exit)) {
-        onConnected({ credentials: input, preview: exit.value });
+        onConnected({ credentials, preview: exit.value });
       }
     },
   });

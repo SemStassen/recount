@@ -1,7 +1,10 @@
 import { planImport } from "@recount/domain/integrations";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
-import type { ImportPreview } from "@recount/protocol/rpc/v1";
+import type {
+  ImportPreview,
+  ImportSourceCredentials,
+} from "@recount/protocol/rpc/v1";
 import { ClientImport } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
@@ -28,14 +31,15 @@ import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
 
-const FloatCredentialsValue = Schema.Struct({
+const ConnectFloatSchema = Schema.Struct({
   apiKey: Schema.NonEmptyString,
 });
 
-type FloatCredentialsValue = typeof FloatCredentialsValue.Type;
-
 interface FloatConnection {
-  readonly credentials: FloatCredentialsValue;
+  readonly credentials: Extract<
+    ImportSourceCredentials,
+    { readonly provider: "float" }
+  >;
   readonly preview: ImportPreview;
 }
 
@@ -104,7 +108,7 @@ export function FloatImportAssistant() {
 
       {step.id === "connect" && (
         <FloatConnectStep
-          credentials={step.connection?.credentials ?? null}
+          connection={step.connection}
           onBack={() => {
             setStep({ id: "intro" });
           }}
@@ -156,10 +160,7 @@ export function FloatImportAssistant() {
 
       {step.id === "confirm" && (
         <ConfirmStep
-          credentials={{
-            provider: "float",
-            apiKey: Redacted.make(step.connection.credentials.apiKey),
-          }}
+          credentials={step.connection.credentials}
           externalProjectIds={importPlan(step.connection.preview).projects.map(
             (project) => project.externalId
           )}
@@ -181,13 +182,13 @@ export function FloatImportAssistant() {
 }
 
 interface FloatConnectStepProps {
-  credentials: FloatCredentialsValue | null;
+  connection: FloatConnection | null;
   onBack: () => void;
   onConnected: (connection: FloatConnection) => void;
 }
 
 function FloatConnectStep({
-  credentials,
+  connection,
   onBack,
   onConnected,
 }: FloatConnectStepProps) {
@@ -199,8 +200,9 @@ function FloatConnectStep({
 
   const formId = "import-float-connect";
 
-  const defaultValues: typeof FloatCredentialsValue.Encoded = {
-    apiKey: credentials?.apiKey ?? "",
+  const defaultValues: typeof ConnectFloatSchema.Encoded = {
+    apiKey:
+      connection === null ? "" : Redacted.value(connection.credentials.apiKey),
   };
 
   const form = useAppForm({
@@ -208,16 +210,19 @@ function FloatConnectStep({
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(FloatCredentialsValue),
+      onDynamic: Schema.toStandardSchemaV1(ConnectFloatSchema),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(FloatCredentialsValue)(value)
+        Schema.decodeEffect(ConnectFloatSchema)(value)
       );
 
-      const exit = await previewImport({
-        credentials: { provider: "float", apiKey: Redacted.make(input.apiKey) },
-      });
+      const credentials = {
+        provider: "float",
+        apiKey: Redacted.make(input.apiKey),
+      } as const;
+
+      const exit = await previewImport({ credentials });
 
       exitToast(exit, {
         failure: "Couldn't connect to Float",
@@ -225,7 +230,7 @@ function FloatConnectStep({
       });
 
       if (Exit.isSuccess(exit)) {
-        onConnected({ credentials: input, preview: exit.value });
+        onConnected({ credentials, preview: exit.value });
       }
     },
   });

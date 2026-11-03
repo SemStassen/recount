@@ -16,15 +16,11 @@ export const Route = createFileRoute(
       })
     );
 
-    if (Array.isReadonlyArrayNonEmpty(workspaces)) {
-      return {
-        workspaces,
-      };
+    if (Array.isReadonlyArrayEmpty(workspaces)) {
+      /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router redirects are intentionally thrown. */
+      throw redirect({
+        to: "/create-workspace",
+      });
     }
-
-    /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router redirects are intentionally thrown. */
-    throw redirect({
-      to: "/create-workspace",
-    });
   },
 });

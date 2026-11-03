@@ -14,7 +14,7 @@ const workspaceRoute = getRouteApi(
 /** Pushes the Commands of one save in one request. */
 export function usePushCommands() {
   const workspaceId = workspaceRoute.useRouteContext({
-    select: ({ workspace }) => workspace.id,
+    select: (context) => context.workspaceId,
   });
 
   return async <Commands extends Array.NonEmptyReadonlyArray<SyncCommand>>(
