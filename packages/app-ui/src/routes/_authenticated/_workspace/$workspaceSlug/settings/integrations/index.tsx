@@ -108,9 +108,7 @@ function CreateIntegrationForm({ provider }: CreateIntegrationFormProps) {
         children={(field) => (
           <field.Input
             label={{ children: "API key" }}
-            input={{
-              type: "text",
-            }}
+            input={{ type: "password", autoComplete: "off" }}
           />
         )}
       />
