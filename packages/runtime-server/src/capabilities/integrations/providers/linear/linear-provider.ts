@@ -7,7 +7,7 @@ import { LinearApiClient } from "./linear-api-client.ts";
 
 export class LinearProvider extends Context.Service<
   LinearProvider,
-  ProviderShape
+  ProviderShape<"linear">
 >()("@recount/runtime-server/integrations/LinearProvider") {
   static readonly layer = Layer.effect(
     LinearProvider,

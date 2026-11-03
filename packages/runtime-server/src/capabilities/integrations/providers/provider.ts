@@ -9,7 +9,7 @@ import type { ExternalScopeId } from "@recount/kernel";
 import type { Effect } from "effect";
 import { Schema } from "effect";
 
-import type { ApiKeyCredentials } from "./api-key-credentials.ts";
+import type { ProviderCredentials } from "./provider-credentials.ts";
 
 /** The Integration Provider rejected the credentials. Every other provider failure is a defect. */
 export class ProviderCredentialsRejectedError extends Schema.TaggedError<ProviderCredentialsRejectedError>()(
@@ -17,7 +17,8 @@ export class ProviderCredentialsRejectedError extends Schema.TaggedError<Provide
   { provider: IntegrationProvider }
 ) {}
 
-export type ProviderShape = (credentials: ApiKeyCredentials) => {
+/** Reads one account of an Integration Provider. */
+export interface ProviderApi {
   /** Reads the source scope of the credentials' account, which also checks the credentials. */
   readonly getExternalScopeId: Effect.Effect<
     ExternalScopeId,
@@ -31,7 +32,15 @@ export type ProviderShape = (credentials: ApiKeyCredentials) => {
     ReadonlyArray<ExternalProject>,
     ProviderCredentialsRejectedError
   >;
-};
+}
+
+/** Opens the provider's API with the credentials that this provider takes. */
+export type ProviderShape<Provider extends ProviderCredentials["provider"]> = (
+  credentials: Extract<
+    ProviderCredentials,
+    { readonly provider: Provider }
+  >["credentials"]
+) => ProviderApi;
 
 export const ExternalClient = Schema.Struct({
   externalId: ClientIntegration.fields.externalClientId,

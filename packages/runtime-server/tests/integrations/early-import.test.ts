@@ -13,10 +13,13 @@ import { ProjectQueries } from "../../src/capabilities/project/project-queries.t
 import { Encryption } from "../../src/encryption/encryption.ts";
 import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
-const credentials = Redacted.make({
-  apiKey: "early-key",
-  apiSecret: "early-secret",
-});
+const source = {
+  provider: "early",
+  credentials: Redacted.make({
+    apiKey: "early-key",
+    apiSecret: "early-secret",
+  }),
+} as const;
 
 const earlyHttpClientLayer = (activitiesStatus: number) =>
   Layer.succeed(
@@ -84,10 +87,7 @@ describe("Early project import", () => {
 
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
-      const preview = yield* integrationQueries.previewImport(
-        "early",
-        credentials
-      );
+      const preview = yield* integrationQueries.previewImport(source);
 
       expect(preview).toStrictEqual({
         clients: [],
@@ -109,8 +109,7 @@ describe("Early project import", () => {
 
       const result = yield* integrationOperations.applyImport(
         ApplyImportCommand.make({
-          provider: "early",
-          credentials,
+          source,
           externalProjectIds: [ExternalProjectId.make("201")],
           clients: {},
         })
@@ -149,13 +148,16 @@ describe("Early project import", () => {
       const ownerMember = yield* setup;
 
       const preview = (
-        previewCredentials: typeof credentials,
+        previewCredentials: typeof source.credentials,
         activitiesStatus: number
       ) =>
         IntegrationQueries.pipe(
           asMember(ownerMember),
           Effect.flatMap((integrationQueries) =>
-            integrationQueries.previewImport("early", previewCredentials)
+            integrationQueries.previewImport({
+              provider: "early",
+              credentials: previewCredentials,
+            })
           ),
           Effect.provide(earlyHttpClientLayer(activitiesStatus))
         );
@@ -167,7 +169,10 @@ describe("Early project import", () => {
 
       expect(rejected).toBeInstanceOf(ProviderCredentialsRejectedError);
 
-      const notFound = yield* preview(credentials, 404).pipe(Effect.exit);
+      const notFound = yield* preview(source.credentials, 404).pipe(
+        Effect.exit
+      );
+
       expect(Exit.isFailure(notFound) && Cause.hasDies(notFound.cause)).toBe(
         true
       );

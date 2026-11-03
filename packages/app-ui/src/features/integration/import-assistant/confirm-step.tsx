@@ -1,14 +1,11 @@
-import type {
-  ApiKeyCredentialsValue,
-  ImportSource,
-} from "@recount/domain/integrations";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { plural } from "@recount/kernel";
+import type { ImportSourceCredentials } from "@recount/protocol/rpc/v1";
 import { ClientImport } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
 import { getRouteApi } from "@tanstack/react-router";
-import { Exit, Redacted } from "effect";
+import { Exit } from "effect";
 
 import { applyImportMutation } from "#atoms/integrations.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
@@ -21,8 +18,7 @@ const workspaceRoute = getRouteApi(
 );
 
 interface ConfirmStepProps {
-  source: ImportSource;
-  credentials: typeof ApiKeyCredentialsValue.Type;
+  source: ImportSourceCredentials;
   externalProjectIds: ReadonlyArray<ExternalProjectId>;
   clients: Readonly<Record<ExternalClientId, ClientImport>>;
   onBack: () => void;
@@ -30,7 +26,6 @@ interface ConfirmStepProps {
 
 export function ConfirmStep({
   source,
-  credentials,
   externalProjectIds,
   clients,
   onBack,
@@ -45,8 +40,7 @@ export function ConfirmStep({
 
   const handleImport = async () => {
     const exit = await applyImport({
-      provider: source,
-      credentials: Redacted.make(credentials),
+      source,
       externalProjectIds,
       clients,
     });

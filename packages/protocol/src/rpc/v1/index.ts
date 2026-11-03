@@ -33,6 +33,7 @@ export {
   ImportResult,
   ClientImport,
   ImportPreview,
+  type ImportSourceCredentials,
   ImportProjectsResult,
   IntegrationRpcs,
   IntegrationSummary,
