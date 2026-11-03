@@ -12,9 +12,9 @@ import { uploadAvatarMutation } from "#atoms/files.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
+import type { ImageCrop } from "#lib/crop-image.ts";
 
 import { CropImageDialog } from "./crop-image-dialog.tsx";
-import type { ImageCrop } from "./crop-image-dialog.tsx";
 
 interface PickedImage {
   readonly file: File;
@@ -42,7 +42,7 @@ export function AvatarUpload({
     mode: "promiseExit",
   });
 
-  const closeEditor = () => {
+  const closeCropDialog = () => {
     if (picked !== null) {
       URL.revokeObjectURL(picked.url);
     }
@@ -66,7 +66,7 @@ export function AvatarUpload({
     });
 
     if (Exit.isSuccess(exit)) {
-      closeEditor();
+      closeCropDialog();
       onChange(exit.value);
     }
   };
@@ -150,7 +150,7 @@ export function AvatarUpload({
         imageUrl={picked?.url ?? null}
         shape={shape}
         isSaving={uploadResult.waiting}
-        onCancel={closeEditor}
+        onCancel={closeCropDialog}
         onSave={(crop) => {
           void handleSave(crop);
         }}
