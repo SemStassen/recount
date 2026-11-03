@@ -15,12 +15,13 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 export const IntegrationProvider = Schema.Literals([
   "linear",
   "float",
+  "early",
   "harvest",
 ]);
 
 export type IntegrationProvider = typeof IntegrationProvider.Type;
 
-const ImportSource = IntegrationProvider.pick(["float", "harvest"]);
+const ImportSource = IntegrationProvider.pick(["float", "early", "harvest"]);
 
 export const IntegrationSummary = Schema.Struct({
   id: IntegrationId,
@@ -30,7 +31,10 @@ export const IntegrationSummary = Schema.Struct({
 export type IntegrationSummary = typeof IntegrationSummary.Type;
 
 const ApiKeyCredentials = Schema.RedactedFromValue(
-  Schema.Struct({ apiKey: Schema.NonEmptyString })
+  Schema.Struct({
+    apiKey: Schema.NonEmptyString,
+    apiSecret: Schema.optionalKey(Schema.NonEmptyString),
+  })
 );
 
 export const ImportPreview = Schema.Struct({

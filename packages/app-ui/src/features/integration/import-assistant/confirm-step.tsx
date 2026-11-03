@@ -1,4 +1,7 @@
-import type { ImportSource } from "@recount/domain/integrations";
+import type {
+  ApiKeyCredentialsValue,
+  ImportSource,
+} from "@recount/domain/integrations";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { plural } from "@recount/kernel";
 import { ClientImport } from "@recount/protocol/rpc/v1";
@@ -19,7 +22,7 @@ const workspaceRoute = getRouteApi(
 
 interface ConfirmStepProps {
   source: ImportSource;
-  apiKey: string;
+  credentials: typeof ApiKeyCredentialsValue.Type;
   externalProjectIds: ReadonlyArray<ExternalProjectId>;
   clients: Readonly<Record<ExternalClientId, ClientImport>>;
   onBack: () => void;
@@ -27,7 +30,7 @@ interface ConfirmStepProps {
 
 export function ConfirmStep({
   source,
-  apiKey,
+  credentials,
   externalProjectIds,
   clients,
   onBack,
@@ -43,7 +46,7 @@ export function ConfirmStep({
   const handleImport = async () => {
     const exit = await applyImport({
       provider: source,
-      credentials: Redacted.make({ apiKey }),
+      credentials: Redacted.make(credentials),
       externalProjectIds,
       clients,
     });

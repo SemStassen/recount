@@ -3,11 +3,16 @@ import { Schema } from "effect";
 export const IntegrationProvider = Schema.Literals([
   "linear",
   "float",
+  "early",
   "harvest",
 ]);
 
 export type IntegrationProvider = typeof IntegrationProvider.Type;
 
-export const ImportSource = IntegrationProvider.pick(["float", "harvest"]);
+export const ImportSource = IntegrationProvider.pick([
+  "float",
+  "early",
+  "harvest",
+]);
 
 export type ImportSource = typeof ImportSource.Type;

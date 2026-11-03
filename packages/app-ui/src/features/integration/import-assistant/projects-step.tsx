@@ -47,12 +47,21 @@ export function ProjectsStep({
     onSelectedProjectIdsChange(next);
   };
 
+  // Sources without clients, such as Early, leave out the client column.
+  const hasClients = preview.projects.some(
+    (project) => project.externalClientId !== null
+  );
+
   const columns = columnHelper.columns([
     columnHelper.accessor("name", { header: "Project" }),
-    columnHelper.accessor("clientName", {
-      header: "Client",
-      cell: ({ getValue }) => getValue() ?? "—",
-    }),
+    ...(hasClients
+      ? [
+          columnHelper.accessor("clientName", {
+            header: "Client",
+            cell: ({ getValue }) => getValue() ?? "—",
+          }),
+        ]
+      : []),
     columnHelper.display({
       id: "import",
       header: "Import",
@@ -111,7 +120,10 @@ export function ProjectsStep({
         </AssistantStepText>
       ) : (
         <table.AppTable>
-          <table.Content label="Projects" columns="1fr 1fr auto">
+          <table.Content
+            label="Projects"
+            columns={hasClients ? "1fr 1fr auto" : "1fr auto"}
+          >
             <table.Header />
             <table.Body>
               {() =>

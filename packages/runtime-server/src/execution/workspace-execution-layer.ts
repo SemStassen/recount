@@ -32,6 +32,8 @@ import {
 } from "#capabilities/integrations";
 import {
   ClientIntegrationRepository,
+  EarlyApiClient,
+  EarlyProvider,
   FloatApiClient,
   ImportLock,
   FloatProvider,
@@ -123,6 +125,9 @@ const integrationSourcesLayer = Layer.mergeAll(
     ),
     Layer.provide(
       FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer))
+    ),
+    Layer.provide(
+      EarlyProvider.layer.pipe(Layer.provide(EarlyApiClient.layer))
     ),
     Layer.provide(
       HarvestProvider.layer.pipe(Layer.provide(HarvestApiClient.layer))
