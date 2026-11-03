@@ -71,6 +71,13 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
       let mainWindow: BrowserWindow | undefined;
       let hasMountedRenderer = false;
 
+      // Development runs inside Electron.app, so the Dock would show its icon.
+      if (!app.isPackaged) {
+        app.dock?.setIcon(
+          path.join(app.getAppPath(), "resources/app-icon.png")
+        );
+      }
+
       // The Dock icon shows only while the dashboard is open.
       if (isOpenedAtLogin()) {
         app.dock?.hide();
