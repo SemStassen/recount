@@ -1,6 +1,7 @@
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
 import { MenuItem } from "@recount/ui/menu";
+import { textStyles } from "@recount/ui/mixins.stylex";
 import { $radius, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
@@ -37,7 +38,9 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
       cell: ({ row }) => (
         <div {...stylex.props(styles.nameColumnCell)}>
           <div {...stylex.props(styles.colorSwatch(row.original.color))} />
-          <div>{row.original.name}</div>
+          <div {...stylex.props(textStyles.lineClamp(1))}>
+            {row.original.name}
+          </div>
         </div>
       ),
     }),

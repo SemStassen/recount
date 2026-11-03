@@ -52,6 +52,12 @@ export const focusStyles = stylex.create({
 });
 
 export const textStyles = stylex.create({
+  lineClamp: (lines: number) => ({
+    overflow: "hidden",
+    WebkitBoxOrient: "vertical",
+    WebkitLineClamp: lines,
+    display: "-webkit-box",
+  }),
   truncate: {
     overflow: "hidden",
     textOverflow: "ellipsis",
