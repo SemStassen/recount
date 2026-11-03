@@ -1,12 +1,24 @@
-import type { IntegrationProvider } from "@recount/domain/integrations";
+import type { Scope } from "effect";
 import { Context, Effect, Layer } from "effect";
 
+import { EarlyProvider } from "./early/early-provider.ts";
 import { FloatProvider } from "./float/float-provider.ts";
 import { LinearProvider } from "./linear/linear-provider.ts";
-import type { ProviderShape } from "./provider.ts";
+import { ProviderCredentials } from "./provider-credentials.ts";
+import type {
+  ProviderApi,
+  ProviderCredentialsRejectedError,
+} from "./provider.ts";
 
 interface IntegrationProvidersShape {
-  readonly get: (provider: IntegrationProvider) => ProviderShape;
+  /** Opens the API of the provider that the credentials belong to, for the lifetime of the scope. */
+  readonly open: (
+    credentials: ProviderCredentials
+  ) => Effect.Effect<
+    ProviderApi,
+    ProviderCredentialsRejectedError,
+    Scope.Scope
+  >;
 }
 
 export class IntegrationProviders extends Context.Service<
@@ -18,14 +30,14 @@ export class IntegrationProviders extends Context.Service<
     Effect.gen(function* () {
       const linearProvider = yield* LinearProvider;
       const floatProvider = yield* FloatProvider;
-
-      const providers = {
-        linear: linearProvider,
-        float: floatProvider,
-      } satisfies Record<IntegrationProvider, ProviderShape>;
+      const earlyProvider = yield* EarlyProvider;
 
       return IntegrationProviders.of({
-        get: (provider) => providers[provider],
+        open: ProviderCredentials.match({
+          linear: linearProvider,
+          float: floatProvider,
+          early: earlyProvider,
+        }),
       });
     })
   );

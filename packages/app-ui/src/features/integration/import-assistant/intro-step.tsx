@@ -4,14 +4,19 @@ import { AssistantStep, AssistantStepText } from "./assistant-step.tsx";
 
 interface IntroStepProps {
   sourceLabel: string;
+  description: string;
   onContinue: () => void;
 }
 
-export function IntroStep({ sourceLabel, onContinue }: IntroStepProps) {
+export function IntroStep({
+  sourceLabel,
+  description,
+  onContinue,
+}: IntroStepProps) {
   return (
     <AssistantStep
       title={`Bring your ${sourceLabel} work into Recount`}
-      description={`Connect ${sourceLabel}, pick the projects you want, and match their clients to yours. Nothing changes in ${sourceLabel}.`}
+      description={description}
       actions={<Button onClick={onContinue}>Continue</Button>}
     >
       <AssistantStepText>
