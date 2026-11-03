@@ -18,7 +18,10 @@ import { ProviderCredentialsRejectedError } from "../provider.ts";
 const pageSize = 200;
 
 /** @see https://engineering.toggl.com/docs/track/api/me */
-const TogglMe = Schema.Struct({ default_workspace_id: Schema.Int });
+const TogglWorkspace = Schema.Struct({
+  id: Schema.Int,
+  name: Schema.String,
+});
 
 /** @see https://engineering.toggl.com/docs/track/api/clients */
 const TogglClient = Schema.Struct({
@@ -55,10 +58,7 @@ export class TogglApiClient extends Context.Service<TogglApiClient>()(
     make: Effect.gen(function* () {
       const httpClient = yield* HttpClient.HttpClient;
 
-      /** Opens the user's default Toggl workspace, which also checks the token. */
-      return Effect.fn("TogglApi.open")(function* (
-        credentials: TogglCredentials
-      ) {
+      return (credentials: TogglCredentials) => {
         const togglClient = httpClient.pipe(
           HttpClient.mapRequest((request) =>
             request.pipe(
@@ -90,47 +90,46 @@ export class TogglApiClient extends Context.Service<TogglApiClient>()(
           )
         );
 
-        const meResponse = yield* togglClient.get("/me");
-
-        const me = yield* HttpClientResponse.schemaBodyJson(TogglMe)(
-          meResponse
-        ).pipe(Effect.orDie);
-
-        const workspaceId = me.default_workspace_id;
-
         return {
-          workspaceId,
-          // Without `status`, Toggl lists only active clients. Clients are not paged.
-          listActiveClients: togglClient
-            .get(`/workspaces/${workspaceId}/clients`)
+          listWorkspaces: togglClient
+            .get("/me/workspaces")
             .pipe(
-              Effect.flatMap(decodeList(TogglClient)),
-              Effect.withSpan("TogglApi.listActiveClients")
+              Effect.flatMap(decodeList(TogglWorkspace)),
+              Effect.withSpan("TogglApi.listWorkspaces")
             ),
-          listActiveProjects: Stream.paginate(1, (page) =>
+          // Without `status`, Toggl lists only active clients. Clients are not paged.
+          listActiveClients: (workspaceId: string) =>
             togglClient
-              .get(`/workspaces/${workspaceId}/projects`, {
-                urlParams: { active: true, page, per_page: pageSize },
-              })
+              .get(`/workspaces/${workspaceId}/clients`)
               .pipe(
-                Effect.flatMap(decodeList(TogglProject)),
-                // Toggl sends no page count, so a short page is the last one.
-                Effect.map(
-                  (projects) =>
-                    [
-                      projects,
-                      projects.length < pageSize
-                        ? Option.none()
-                        : Option.some(page + 1),
-                    ] as const
+                Effect.flatMap(decodeList(TogglClient)),
+                Effect.withSpan("TogglApi.listActiveClients")
+              ),
+          listActiveProjects: (workspaceId: string) =>
+            Stream.paginate(1, (page) =>
+              togglClient
+                .get(`/workspaces/${workspaceId}/projects`, {
+                  urlParams: { active: true, page, per_page: pageSize },
+                })
+                .pipe(
+                  Effect.flatMap(decodeList(TogglProject)),
+                  // Toggl sends no page count, so a short page is the last one.
+                  Effect.map(
+                    (projects) =>
+                      [
+                        projects,
+                        projects.length < pageSize
+                          ? Option.none()
+                          : Option.some(page + 1),
+                      ] as const
+                  )
                 )
-              )
-          ).pipe(
-            Stream.runCollect,
-            Effect.withSpan("TogglApi.listActiveProjects")
-          ),
+            ).pipe(
+              Stream.runCollect,
+              Effect.withSpan("TogglApi.listActiveProjects")
+            ),
         };
-      });
+      };
     }),
   }
 ) {

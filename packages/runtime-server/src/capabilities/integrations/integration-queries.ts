@@ -10,6 +10,7 @@ import {
   ClientIntegration,
   ProjectIntegration,
 } from "@recount/domain/integrations";
+import type { ExternalScopeId } from "@recount/kernel";
 import { WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
@@ -23,7 +24,10 @@ import type {
 import { ImportReader } from "./import-reader.ts";
 import { Integration } from "./integration.ts";
 import type { ImportSourceCredentials } from "./providers/provider-credentials.ts";
-import type { ProviderCredentialsRejectedError } from "./providers/provider.ts";
+import type {
+  ExternalWorkspace,
+  ProviderCredentialsRejectedError,
+} from "./providers/provider.ts";
 
 /** The Integration Provider's records, each with the local record an Import links it to. */
 interface ImportPreview {
@@ -40,8 +44,15 @@ interface ImportPreview {
 
 interface IntegrationQueriesShape {
   readonly list: Effect.Effect<Array<Integration>>;
-  readonly previewImport: (
+  readonly listImportWorkspaces: (
     credentials: ImportSourceCredentials
+  ) => Effect.Effect<
+    ReadonlyArray<ExternalWorkspace>,
+    ProviderCredentialsRejectedError
+  >;
+  readonly previewImport: (
+    credentials: ImportSourceCredentials,
+    externalScopeId: ExternalScopeId
   ) => Effect.Effect<ImportPreview, ProviderCredentialsRejectedError>;
 }
 
@@ -140,10 +151,13 @@ export class IntegrationQueries extends Context.Service<
           Effect.orDie,
           Effect.withSpan("IntegrationQueries.list")
         ),
+        listImportWorkspaces: importReader.listWorkspaces,
         previewImport: Effect.fn("IntegrationQueries.previewImport")(
-          function* (credentials) {
-            const externalRecords =
-              yield* importReader.readExternalRecords(credentials);
+          function* (credentials, externalScopeId) {
+            const externalRecords = yield* importReader.readExternalRecords(
+              credentials,
+              externalScopeId
+            );
 
             const scope = {
               provider: externalRecords.provider,

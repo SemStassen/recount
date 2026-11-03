@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { ExternalProjectId } from "@recount/kernel";
+import { ExternalProjectId, ExternalScopeId } from "@recount/kernel";
 import {
   Cause,
   Effect,
@@ -120,7 +120,10 @@ describe("Early project import", () => {
 
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
-      const preview = yield* integrationQueries.previewImport(credentials);
+      const preview = yield* integrationQueries.previewImport(
+        credentials,
+        ExternalScopeId.make("early")
+      );
 
       expect(preview).toStrictEqual({
         clients: [],
@@ -149,6 +152,7 @@ describe("Early project import", () => {
       const result = yield* integrationOperations.applyImport(
         ApplyImportCommand.make({
           credentials,
+          externalScopeId: ExternalScopeId.make("early"),
           externalProjectIds: [ExternalProjectId.make("201")],
           clients: {},
         })
@@ -194,13 +198,16 @@ describe("Early project import", () => {
         IntegrationQueries.pipe(
           asMember(ownerMember),
           Effect.flatMap((integrationQueries) =>
-            integrationQueries.previewImport({
-              ...credentials,
-              secrets: {
-                ...credentials.secrets,
-                apiSecret: Redacted.make(apiSecret),
+            integrationQueries.previewImport(
+              {
+                ...credentials,
+                secrets: {
+                  ...credentials.secrets,
+                  apiSecret: Redacted.make(apiSecret),
+                },
               },
-            })
+              ExternalScopeId.make("early")
+            )
           ),
           Effect.provide(earlyHttpClientLayer(activitiesStatus, requests))
         );
@@ -245,7 +252,10 @@ describe("Early project import", () => {
         asMember(ownerMember)
       );
 
-      const preview = yield* integrationQueries.previewImport(credentials);
+      const preview = yield* integrationQueries.previewImport(
+        credentials,
+        ExternalScopeId.make("early")
+      );
 
       expect(preview.projects).toHaveLength(2);
 
