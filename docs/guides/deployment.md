@@ -69,7 +69,7 @@ Before the first preview, deploy production and run `vp run deploy:github` once.
 
 1. Zero Trust enabled in the Cloudflare dashboard, with the team name `recount` (Free plan). Until then, its API refuses Access calls.
 2. A PlanetScale service token `recount-github-previews` with `read_database`, `read_branch`, `connect_production_branch` and `delete_production_branch_password` on the `recount` database. Alchemy cannot create this token.
-3. A Cloudflare account API token `recount-github-previews`, created in the dashboard, in `CI_CLOUDFLARE_API_TOKEN`. Presigned uploads mint their own R2 token, and Cloudflare refuses token management on a token that Alchemy mints. Give it these permissions:
+3. A Cloudflare account API token `recount-github-actions`, created in the dashboard, in `CI_CLOUDFLARE_API_TOKEN`. Presigned uploads mint their own R2 token, and Cloudflare refuses token management on a token that Alchemy mints. Give it these permissions:
    - Account: Account Settings Read, Workers Scripts Write, Hyperdrive Write, Workers R2 Storage Write, Account API Tokens Write, Secrets Store Write, Access: Apps and Policies Write.
    - Zone `recount.dev`: Zone Read, DNS Write, Workers Routes Write.
 
