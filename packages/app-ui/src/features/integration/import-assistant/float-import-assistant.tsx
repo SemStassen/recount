@@ -9,7 +9,7 @@ import {
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
-import { Exit, Redacted, Schema, Struct } from "effect";
+import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/clients.ts";
@@ -178,9 +178,7 @@ export function FloatImportAssistant() {
   );
 }
 
-const ConnectFloatSchema = Schema.Struct(
-  Struct.omit(ImportSourceCredentials.cases.float.fields, ["provider"])
-);
+const ConnectFloatSchema = ImportSourceCredentials.cases.float.fields.secrets;
 
 interface FloatConnectStepProps {
   connection: FloatConnection | null;
@@ -203,7 +201,9 @@ function FloatConnectStep({
 
   const defaultValues: typeof ConnectFloatSchema.Encoded = {
     apiKey:
-      connection === null ? "" : Redacted.value(connection.credentials.apiKey),
+      connection === null
+        ? ""
+        : Redacted.value(connection.credentials.secrets.apiKey),
   };
 
   const form = useAppForm({
@@ -214,11 +214,11 @@ function FloatConnectStep({
       onDynamic: Schema.toStandardSchemaV1(ConnectFloatSchema),
     },
     onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
+      const secrets = await appRuntime.runPromise(
         Schema.decodeEffect(ConnectFloatSchema)(value)
       );
 
-      const credentials = { provider: "float", ...input } as const;
+      const credentials = { provider: "float", secrets } as const;
 
       const exit = await previewImport({ credentials });
 

@@ -10,7 +10,7 @@ import {
   WorkspaceActor,
 } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
-import { Context, Effect, Layer, Redacted, Schema, Struct } from "effect";
+import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { EncryptedValue, Encryption } from "../../encryption/encryption.ts";
@@ -26,9 +26,9 @@ const IntegrationCredentialsRow = Schema.Struct({
 
 type IntegrationCredentialsRow = typeof IntegrationCredentialsRow.Type;
 
-/** The row's Integration holds the provider, so only the secret fields are stored. */
+/** The row's Integration holds the provider, so only the secrets are stored. */
 const LinearSecretsJson = Schema.fromJsonString(
-  Schema.Struct(Struct.omit(LinearCredentials.fields, ["provider"]))
+  LinearCredentials.fields.secrets
 );
 
 interface IntegrationRepositoryShape {
@@ -151,7 +151,7 @@ export class IntegrationRepository extends Context.Service<
           function* ({ integrationId, credentials }) {
             const serializedCredentials = yield* Schema.encodeEffect(
               LinearSecretsJson
-            )(Struct.omit(credentials, ["provider"])).pipe(Effect.orDie);
+            )(credentials.secrets).pipe(Effect.orDie);
 
             const encrypted = yield* encryption.encrypt(serializedCredentials);
             const encryptedCredentials = Redacted.make(encrypted);
@@ -186,7 +186,7 @@ export class IntegrationRepository extends Context.Service<
               plaintext
             ).pipe(Effect.orDie);
 
-            return { provider: "linear", ...secrets } as const;
+            return { provider: "linear", secrets } as const;
           }
         ),
         delete: Effect.fn("IntegrationRepository.delete")(
