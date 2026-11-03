@@ -40,7 +40,7 @@ export function CreateProjectDialog() {
 
   const exitToast = useExitToast();
 
-  const pushCommands = usePushCommands();
+  const { pushCommands } = usePushCommands();
 
   const defaultValues: typeof CreateProjectForm.Encoded = {
     name: "",

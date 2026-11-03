@@ -54,7 +54,7 @@ function RouteComponent() {
   const exitToast = useExitToast();
   const billing = useWorkspaceAtomSuspense(getBillingQuery);
 
-  const pushCommands = usePushCommands();
+  const { pushCommands } = usePushCommands();
 
   const defaultValues: typeof BillingForm.Encoded = {
     currency: billing.settings.currency,

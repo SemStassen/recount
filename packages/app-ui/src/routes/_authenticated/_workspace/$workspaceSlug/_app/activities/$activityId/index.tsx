@@ -81,10 +81,12 @@ function RouteComponent() {
     getActivityQuery(workspaceId, { id: activityId })
   );
 
-  const pushCommands = usePushCommands();
+  const { pushCommands } = usePushCommands();
+
+  const archiving = usePushCommands();
 
   const handleArchiveActivity = async () => {
-    const exit = await pushCommands([
+    const exit = await archiving.pushCommands([
       ArchiveActivityCommand.make({ input: { id: activity.id } }),
     ]);
 
@@ -96,7 +98,7 @@ function RouteComponent() {
   };
 
   const handleUnarchiveActivity = async () => {
-    const exit = await pushCommands([
+    const exit = await archiving.pushCommands([
       UnarchiveActivityCommand.make({ input: { id: activity.id } }),
     ]);
 
@@ -160,12 +162,20 @@ function RouteComponent() {
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           {activity.archivedAt == null ? (
-            <Button variant="ghost" onClick={handleArchiveActivity}>
+            <Button
+              variant="ghost"
+              disabled={archiving.isPending}
+              onClick={handleArchiveActivity}
+            >
               <Icons.Archive />
               Archive
             </Button>
           ) : (
-            <Button variant="ghost" onClick={handleUnarchiveActivity}>
+            <Button
+              variant="ghost"
+              disabled={archiving.isPending}
+              onClick={handleUnarchiveActivity}
+            >
               <Icons.Unarchive />
               Unarchive
             </Button>

@@ -90,7 +90,7 @@ interface UpdateWorkspaceMemberFormProps {
 function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
   const exitToast = useExitToast();
 
-  const pushCommands = usePushCommands();
+  const { pushCommands } = usePushCommands();
 
   const handleAvatarChange = async (avatarFileId: FileId | null) => {
     const exit = await pushCommands([
