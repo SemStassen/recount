@@ -37,6 +37,34 @@ function anyZone(): DateTime.TimeZone {
   return DateTime.zoneMakeLocal();
 }
 
+const styles = stylex.create({
+  root: {
+    gap: $spacing[2],
+    display: "flex",
+    flexDirection: "column",
+  },
+  timeProperties: {
+    gap: $spacing[2],
+    display: "flex",
+  },
+  timePropertiesField: {
+    flex: 1,
+  },
+  timePropertiesTrigger: {
+    justifyContent: "start",
+  },
+  stoppedAtLabel: {
+    gap: $spacing[1],
+    display: "flex",
+  },
+  stoppedAtLabelTime: {
+    color: $color.foreground,
+  },
+  stoppedAtLabelDuration: {
+    color: $color.mutedForeground,
+  },
+});
+
 export const TimeEntryFormFields = withForm({
   defaultValues: emptyTimeEntryFormValues,
   props: { zone: anyZone() },
@@ -198,33 +226,5 @@ export const TimeEntryFormFields = withForm({
         />
       </div>
     );
-  },
-});
-
-const styles = stylex.create({
-  root: {
-    gap: $spacing[2],
-    display: "flex",
-    flexDirection: "column",
-  },
-  timeProperties: {
-    gap: $spacing[2],
-    display: "flex",
-  },
-  timePropertiesField: {
-    flex: 1,
-  },
-  timePropertiesTrigger: {
-    justifyContent: "start",
-  },
-  stoppedAtLabel: {
-    gap: $spacing[1],
-    display: "flex",
-  },
-  stoppedAtLabelTime: {
-    color: $color.foreground,
-  },
-  stoppedAtLabelDuration: {
-    color: $color.mutedForeground,
   },
 });

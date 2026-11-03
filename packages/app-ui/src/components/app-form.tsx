@@ -75,6 +75,33 @@ interface FormFieldProps extends PropsWithChildren {
   error?: Omit<FieldErrorProps, "children">;
 }
 
+const styles = stylex.create({
+  submitLabel: {
+    gap: "inherit",
+    alignItems: "center",
+    display: "inline-flex",
+    justifyContent: "center",
+  },
+  hiddenSubmitLabel: {
+    opacity: 0,
+  },
+  submitSpinner: {
+    inset: 0,
+    alignItems: "center",
+    display: "flex",
+    justifyContent: "center",
+    pointerEvents: "none",
+    position: "absolute",
+  },
+  horizontalField: {
+    width: "100%",
+  },
+  horizontalContent: {
+    display: "flex",
+    flexDirection: "column",
+  },
+});
+
 export function FormField({
   layout = "vertical",
   field: fieldProps,
@@ -475,31 +502,4 @@ export const { useAppForm, withForm } = createFormHook({
   formComponents: { SubmitButton: FormSubmitButton },
   fieldContext,
   formContext,
-});
-
-const styles = stylex.create({
-  submitLabel: {
-    gap: "inherit",
-    alignItems: "center",
-    display: "inline-flex",
-    justifyContent: "center",
-  },
-  hiddenSubmitLabel: {
-    opacity: 0,
-  },
-  submitSpinner: {
-    inset: 0,
-    alignItems: "center",
-    display: "flex",
-    justifyContent: "center",
-    pointerEvents: "none",
-    position: "absolute",
-  },
-  horizontalField: {
-    width: "100%",
-  },
-  horizontalContent: {
-    display: "flex",
-    flexDirection: "column",
-  },
 });

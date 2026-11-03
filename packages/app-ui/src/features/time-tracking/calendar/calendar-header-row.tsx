@@ -8,16 +8,6 @@ interface CalendarHeaderRowProps {
   readonly children: ReactNode;
 }
 
-/** One non-scrolling header row sharing the timeline's column tracks. */
-export function CalendarHeaderRow({ children }: CalendarHeaderRowProps) {
-  return (
-    <div {...stylex.props(styles.root)}>
-      <CalendarHeaderCell />
-      {children}
-    </div>
-  );
-}
-
 const styles = stylex.create({
   root: {
     gridColumn: "1 / -1",
@@ -28,3 +18,13 @@ const styles = stylex.create({
     minWidth: 0,
   },
 });
+
+/** One non-scrolling header row sharing the timeline's column tracks. */
+export function CalendarHeaderRow({ children }: CalendarHeaderRowProps) {
+  return (
+    <div {...stylex.props(styles.root)}>
+      <CalendarHeaderCell />
+      {children}
+    </div>
+  );
+}

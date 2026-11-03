@@ -80,6 +80,10 @@ export function proposeCalendarInterval(
   };
 }
 
+const contains = (piece: CalendarIntervalLayoutPiece, millis: number) =>
+  piece.startUtc.epochMilliseconds <= millis &&
+  piece.endUtc.epochMilliseconds > millis;
+
 /** Padded layout pieces are geometry, never the source of persisted timestamps. */
 export function getCalendarResizePieces(
   interval: TimeEntryInterval,
@@ -97,7 +101,3 @@ export function getCalendarResizePieces(
     stop: pieces.find((piece) => contains(piece, lastMillis)) ?? null,
   };
 }
-
-const contains = (piece: CalendarIntervalLayoutPiece, millis: number) =>
-  piece.startUtc.epochMilliseconds <= millis &&
-  piece.endUtc.epochMilliseconds > millis;

@@ -39,6 +39,44 @@ interface ImportAssistantProps {
   source: ImportSource;
 }
 
+const styles = stylex.create({
+  card: {
+    borderColor: $color.border,
+    borderRadius: $radius.xl,
+    borderStyle: "solid",
+    borderWidth: 1,
+    backgroundColor: $color.card,
+    color: $color.cardForeground,
+    display: "flex",
+    flexDirection: "column",
+    height: "32rem",
+  },
+  steps: {
+    margin: 0,
+    padding: $spacing[4],
+    gap: $spacing[4],
+    listStyle: "none",
+    display: "flex",
+    borderBottomColor: $color.border,
+    borderBottomStyle: "solid",
+    borderBottomWidth: 1,
+  },
+  step: {
+    color: $color.mutedForeground,
+    flexBasis: 0,
+    flexGrow: 1,
+    fontSize: $fontSize.sm,
+    paddingBlockStart: $spacing[2],
+    borderTopColor: $color.border,
+    borderTopStyle: "solid",
+    borderTopWidth: 2,
+  },
+  reachedStep: {
+    color: $color.foreground,
+    borderTopColor: $color.foreground,
+  },
+});
+
 export function ImportAssistant({ source }: ImportAssistantProps) {
   const sourceLabel = importSourceDisplay[source].label;
 
@@ -177,41 +215,3 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
     </div>
   );
 }
-
-const styles = stylex.create({
-  card: {
-    borderColor: $color.border,
-    borderRadius: $radius.xl,
-    borderStyle: "solid",
-    borderWidth: 1,
-    backgroundColor: $color.card,
-    color: $color.cardForeground,
-    display: "flex",
-    flexDirection: "column",
-    height: "32rem",
-  },
-  steps: {
-    margin: 0,
-    padding: $spacing[4],
-    gap: $spacing[4],
-    listStyle: "none",
-    display: "flex",
-    borderBottomColor: $color.border,
-    borderBottomStyle: "solid",
-    borderBottomWidth: 1,
-  },
-  step: {
-    color: $color.mutedForeground,
-    flexBasis: 0,
-    flexGrow: 1,
-    fontSize: $fontSize.sm,
-    paddingBlockStart: $spacing[2],
-    borderTopColor: $color.border,
-    borderTopStyle: "solid",
-    borderTopWidth: 2,
-  },
-  reachedStep: {
-    color: $color.foreground,
-    borderTopColor: $color.foreground,
-  },
-});

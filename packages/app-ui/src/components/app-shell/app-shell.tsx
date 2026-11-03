@@ -25,6 +25,55 @@ interface AppShellProps {
   readonly children: React.ReactNode;
 }
 
+const styles = stylex.create({
+  root: {
+    flex: 1,
+    display: "flex",
+    position: "relative",
+    minHeight: 0,
+  },
+  toggleOverHeader: {
+    [$appPage.headerInsetStart]: `calc(${$controlHeight.sm} + ${$spacing[3]})`,
+  },
+  // The page is one layer, so nothing it positions can cover the sidebar toggle.
+  main: {
+    margin: { default: $appShell.margin, [$breakpoint.mobile]: "0px" },
+    borderColor: $color.border,
+    borderRadius: { default: $radius.lg, [$breakpoint.mobile]: "0px" },
+    borderStyle: "solid",
+    borderWidth: { default: "0.5px", [$breakpoint.mobile]: "0px" },
+    flex: 1,
+    display: "flex",
+    flexDirection: "column",
+    isolation: "isolate",
+  },
+  // A box the size of the page header's start, so the toggle lines up with header content.
+  // Positioned against the AppShell, not the page.
+  toggle: {
+    paddingInline: $appPageHeader.paddingInline,
+    alignItems: "center",
+    display: "flex",
+    insetBlockStart: { default: $appShell.margin, [$breakpoint.mobile]: "0px" },
+    insetInlineStart: {
+      default: $appShell.margin,
+      [$breakpoint.mobile]: "0px",
+    },
+    position: "absolute",
+    zIndex: 1,
+    height: $appPageHeader.height,
+  },
+  // The sidebar keeps no gap on its right, where the page's margin provides one.
+  sheet: {
+    display: "flex",
+    paddingInlineEnd: $appShell.margin,
+  },
+  collapsible: {
+    overflow: "hidden",
+    display: "flex",
+    flexShrink: 0,
+  },
+});
+
 export function AppShell({ isSidebarOpen, children }: AppShellProps) {
   const isMobile = useIsMobile();
 
@@ -163,52 +212,3 @@ function SidebarToggle({ isOpen, onClick, render }: SidebarToggleProps) {
     </div>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    flex: 1,
-    display: "flex",
-    position: "relative",
-    minHeight: 0,
-  },
-  toggleOverHeader: {
-    [$appPage.headerInsetStart]: `calc(${$controlHeight.sm} + ${$spacing[3]})`,
-  },
-  // The page is one layer, so nothing it positions can cover the sidebar toggle.
-  main: {
-    margin: { default: $appShell.margin, [$breakpoint.mobile]: "0px" },
-    borderColor: $color.border,
-    borderRadius: { default: $radius.lg, [$breakpoint.mobile]: "0px" },
-    borderStyle: "solid",
-    borderWidth: { default: "0.5px", [$breakpoint.mobile]: "0px" },
-    flex: 1,
-    display: "flex",
-    flexDirection: "column",
-    isolation: "isolate",
-  },
-  // A box the size of the page header's start, so the toggle lines up with header content.
-  // Positioned against the AppShell, not the page.
-  toggle: {
-    paddingInline: $appPageHeader.paddingInline,
-    alignItems: "center",
-    display: "flex",
-    insetBlockStart: { default: $appShell.margin, [$breakpoint.mobile]: "0px" },
-    insetInlineStart: {
-      default: $appShell.margin,
-      [$breakpoint.mobile]: "0px",
-    },
-    position: "absolute",
-    zIndex: 1,
-    height: $appPageHeader.height,
-  },
-  // The sidebar keeps no gap on its right, where the page's margin provides one.
-  sheet: {
-    display: "flex",
-    paddingInlineEnd: $appShell.margin,
-  },
-  collapsible: {
-    overflow: "hidden",
-    display: "flex",
-    flexShrink: 0,
-  },
-});

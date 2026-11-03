@@ -135,6 +135,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
     }
 
     isEnded = true;
+    // oxlint-disable-next-line eslint/no-use-before-define -- The drag's own callbacks end it, so the drag and end() reference each other.
     pointer.stop();
     autoscroll?.stop();
 
