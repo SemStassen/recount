@@ -3,6 +3,7 @@ import type { AvatarProps } from "@recount/ui/avatar";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuPrimitive } from "@recount/ui/menu";
 import { $color, $duration, $radius } from "@recount/ui/tokens.stylex";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { Exit } from "effect";
 import { useRef, useState } from "react";
@@ -88,40 +89,51 @@ export function AvatarUpload({
 
   return (
     <>
-      {imageUrl == null ? (
-        <button
-          type="button"
-          {...triggerProps}
-          onClick={() => {
-            inputRef.current?.click();
-          }}
-        >
-          {triggerContent}
-        </button>
-      ) : (
-        <Menu>
-          {/* The shared trigger adds a chevron; the avatar alone is the trigger here. */}
-          <MenuPrimitive.Trigger {...triggerProps}>
+      <Tooltip>
+        {imageUrl == null ? (
+          <TooltipTrigger
+            render={
+              <button
+                type="button"
+                {...triggerProps}
+                onClick={() => {
+                  inputRef.current?.click();
+                }}
+              />
+            }
+          >
             {triggerContent}
-          </MenuPrimitive.Trigger>
-          <MenuContent align="end">
-            <MenuItem
-              onClick={() => {
-                inputRef.current?.click();
-              }}
+          </TooltipTrigger>
+        ) : (
+          <Menu>
+            {/* The shared trigger adds a chevron; the avatar alone is the trigger here. */}
+            <TooltipTrigger
+              render={<MenuPrimitive.Trigger {...triggerProps} />}
             >
-              Upload image
-            </MenuItem>
-            <MenuItem
-              onClick={() => {
-                onChange(null);
-              }}
-            >
-              Remove image
-            </MenuItem>
-          </MenuContent>
-        </Menu>
-      )}
+              {triggerContent}
+            </TooltipTrigger>
+            <MenuContent align="end">
+              <MenuItem
+                onClick={() => {
+                  inputRef.current?.click();
+                }}
+              >
+                Upload image
+              </MenuItem>
+              <MenuItem
+                onClick={() => {
+                  onChange(null);
+                }}
+              >
+                Remove image
+              </MenuItem>
+            </MenuContent>
+          </Menu>
+        )}
+        <TooltipContent>
+          {imageUrl == null ? "Upload image" : "Change image"}
+        </TooltipContent>
+      </Tooltip>
       <input
         ref={inputRef}
         type="file"
