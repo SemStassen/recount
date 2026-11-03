@@ -34,12 +34,15 @@ export class Analytics extends Context.Service<Analytics, AnalyticsShape>()(
   }) =>
     Layer.sync(Analytics, () => {
       // Memory persistence stores nothing on the device, so no consent banner is necessary.
+      // It also mints a new anonymous ID on every page load. `reuseAnonymousId` keeps
+      // `identify()` from merging each of those IDs onto the person.
       // Everything that records more than the events below stays off.
       posthog.init(options.key, {
         api_host: options.host,
         defaults: "2025-11-30",
         persistence: "memory",
         person_profiles: "identified_only",
+        reuseAnonymousId: true,
         autocapture: false,
         capture_pageview: false,
         capture_pageleave: false,
