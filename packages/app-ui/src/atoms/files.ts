@@ -44,10 +44,11 @@ export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
           )
         )
         .pipe(
-          // The app runtime sends credentials to the API. Storage allows any origin, which browsers reject for credentialed requests.
+          // Storage CORS allows only the `content-type` header and no credentials. The app runtime sends credentials to the API, and the client adds tracing headers by default.
           Effect.provideService(FetchHttpClient.RequestInit, {
             credentials: "omit",
-          })
+          }),
+          Effect.provideService(HttpClient.TracerPropagationEnabled, false)
         );
 
       return id;
