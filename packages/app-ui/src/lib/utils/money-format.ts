@@ -13,7 +13,7 @@ export function makeMoneyFormat(currency: CurrencyCode) {
   };
 }
 
-export function formatMoney(
+function formatMoney(
   amount: BigDecimal.BigDecimal,
   currency: CurrencyCode
 ): string {
