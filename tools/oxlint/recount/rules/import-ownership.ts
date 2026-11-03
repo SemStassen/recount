@@ -176,85 +176,8 @@ function dependsOnDeployment(
   );
 }
 
-interface ImportContext {
-  readonly source: Owner;
-  readonly target: Owner | undefined;
-  readonly targetPath: string;
-  readonly specifier: string;
-  readonly isTestSource: boolean;
-}
-
-function domainImportAllowed({
-  target,
-  specifier,
-  isTestSource,
-}: ImportContext): boolean {
-  return target
-    ? target.kind === "packages" &&
-        (target.name === "domain" || target.name === "kernel")
-    : specifier === "effect" ||
-        specifier.startsWith("effect/") ||
-        (isTestSource && specifier === "@effect/vitest");
-}
-
-// Checked in order; the first that applies reports. A new ownership rule is one more entry.
-const ownershipRules: ReadonlyArray<{
-  readonly violates: (context: ImportContext) => boolean;
-  readonly reason: string;
-}> = [
-  {
-    violates: ({ source, target }) =>
-      source.kind === "packages" && target?.kind === "apps",
-    reason:
-      "Packages depend on shared contracts, not application implementations.",
-  },
-  {
-    violates: ({ source, target }) => dependsOnDeployment(source, target),
-    reason:
-      "Deployment composes packages, so packages never depend on deployment.",
-  },
-  {
-    violates: ({ isTestSource, targetPath }) =>
-      !isTestSource &&
-      /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(targetPath),
-    reason: "Production modules cannot import test support.",
-  },
-  {
-    violates: (context) =>
-      context.source.name === "domain" && !domainImportAllowed(context),
-    reason: "Domain modules depend only on domain, kernel, and Effect.",
-  },
-  {
-    violates: ({ source, target }) => importsSyncCommandUnion(source, target),
-    reason: "Capabilities do not import the Sync Command union.",
-  },
-  {
-    violates: ({ source, target }) => importsDomainOutsideSync(source, target),
-    reason:
-      "Protocol imports domain only for the sync contract. Other contracts declare their own schemas.",
-  },
-  {
-    violates: ({ source, target, specifier }) =>
-      importsServerImplementation(source, target, specifier),
-    reason:
-      "Browser UI depends on browser-safe contracts, not server or host implementations.",
-  },
-  {
-    violates: ({ source, target, specifier }) =>
-      crossesPrivateCapability(source, target, specifier),
-    reason:
-      "Cross-capability imports use the owning capability's public entry point, ports, or adapters.",
-  },
-  {
-    // Tests reach capability internals on purpose.
-    violates: ({ source, target, specifier, isTestSource }) =>
-      !isTestSource && reachesCapabilityRelatively(source, target, specifier),
-    reason:
-      "Import another capability through its alias, such as `#client` or `#capabilities/client/adapters`, not a relative path.",
-  },
-];
-
 /** Checks ownership for literal imports, including relative and package-alias imports. */
+// oxlint-disable-next-line eslint/complexity -- A flat list of independent checks; each branch only returns its reason.
 export function importOwnershipViolation(
   filename: string,
   specifier: string
@@ -266,16 +189,62 @@ export function importOwnershipViolation(
   }
 
   const targetPath = importedFile(filename, specifier);
+  const target = owner(targetPath);
 
-  const context: ImportContext = {
-    source,
-    target: owner(targetPath),
-    targetPath,
-    specifier,
-    isTestSource: /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(source.file),
-  };
+  if (source.kind === "packages" && target?.kind === "apps") {
+    return "Packages depend on shared contracts, not application implementations.";
+  }
 
-  return ownershipRules.find((rule) => rule.violates(context))?.reason;
+  if (dependsOnDeployment(source, target)) {
+    return "Deployment composes packages, so packages never depend on deployment.";
+  }
+
+  const isTestSource = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(
+    source.file
+  );
+
+  if (
+    !isTestSource &&
+    /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(targetPath)
+  ) {
+    return "Production modules cannot import test support.";
+  }
+
+  if (source.name === "domain") {
+    const allowed = target
+      ? target.kind === "packages" &&
+        (target.name === "domain" || target.name === "kernel")
+      : specifier === "effect" ||
+        specifier.startsWith("effect/") ||
+        (isTestSource && specifier === "@effect/vitest");
+
+    if (!allowed) {
+      return "Domain modules depend only on domain, kernel, and Effect.";
+    }
+  }
+
+  if (importsSyncCommandUnion(source, target)) {
+    return "Capabilities do not import the Sync Command union.";
+  }
+
+  if (importsDomainOutsideSync(source, target)) {
+    return "Protocol imports domain only for the sync contract. Other contracts declare their own schemas.";
+  }
+
+  if (importsServerImplementation(source, target, specifier)) {
+    return "Browser UI depends on browser-safe contracts, not server or host implementations.";
+  }
+
+  if (crossesPrivateCapability(source, target, specifier)) {
+    return "Cross-capability imports use the owning capability's public entry point, ports, or adapters.";
+  }
+
+  // Tests reach capability internals on purpose.
+  if (!isTestSource && reachesCapabilityRelatively(source, target, specifier)) {
+    return "Import another capability through its alias, such as `#client` or `#capabilities/client/adapters`, not a relative path.";
+  }
+
+  return undefined;
 }
 
 export const importOwnershipRule = defineRule({
