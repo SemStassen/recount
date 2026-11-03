@@ -152,6 +152,8 @@ export function ReportSummary({
       <table.AppTable>
         <table.Content
           label={`Time by ${groupingLabels[grouping].toLowerCase()}`}
+          // Every column, the share meter included, grows with the width.
+          columns={`repeat(${columns.length}, minmax(max-content, 1fr))`}
         >
           <table.Header />
           <table.Body>
