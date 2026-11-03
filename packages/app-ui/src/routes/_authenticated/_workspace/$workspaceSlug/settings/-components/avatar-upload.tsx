@@ -70,31 +70,48 @@ export function AvatarUpload({
     }
   };
 
+  // Without an image there is nothing to remove, so the avatar opens the file picker directly.
+  const triggerProps = stylex.props(
+    styles.trigger,
+    styles[shape],
+    stylex.defaultMarker()
+  );
+
+  const triggerContent = (
+    <>
+      <AppAvatar imageUrl={imageUrl} name={name} shape={shape} size="lg" />
+      <span {...stylex.props(styles.editOverlay)}>
+        <Icons.Edit size={18} />
+      </span>
+    </>
+  );
+
   return (
     <>
-      <Menu>
-        {/* The shared trigger adds a chevron; the avatar alone is the trigger here. */}
-        <MenuPrimitive.Trigger
-          {...stylex.props(
-            styles.trigger,
-            styles[shape],
-            stylex.defaultMarker()
-          )}
+      {imageUrl == null ? (
+        <button
+          type="button"
+          {...triggerProps}
+          onClick={() => {
+            inputRef.current?.click();
+          }}
         >
-          <AppAvatar imageUrl={imageUrl} name={name} shape={shape} size="lg" />
-          <span {...stylex.props(styles.editOverlay)}>
-            <Icons.Edit size={18} />
-          </span>
-        </MenuPrimitive.Trigger>
-        <MenuContent align="end">
-          <MenuItem
-            onClick={() => {
-              inputRef.current?.click();
-            }}
-          >
-            Upload image
-          </MenuItem>
-          {imageUrl != null && (
+          {triggerContent}
+        </button>
+      ) : (
+        <Menu>
+          {/* The shared trigger adds a chevron; the avatar alone is the trigger here. */}
+          <MenuPrimitive.Trigger {...triggerProps}>
+            {triggerContent}
+          </MenuPrimitive.Trigger>
+          <MenuContent align="end">
+            <MenuItem
+              onClick={() => {
+                inputRef.current?.click();
+              }}
+            >
+              Upload image
+            </MenuItem>
             <MenuItem
               onClick={() => {
                 onChange(null);
@@ -102,9 +119,9 @@ export function AvatarUpload({
             >
               Remove image
             </MenuItem>
-          )}
-        </MenuContent>
-      </Menu>
+          </MenuContent>
+        </Menu>
+      )}
       <input
         ref={inputRef}
         type="file"
