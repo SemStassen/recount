@@ -1,6 +1,15 @@
 import { describe, expect, it } from "@effect/vitest";
 import { ExternalProjectId } from "@recount/kernel";
-import { Cause, Effect, Exit, Layer, Predicate, Redacted } from "effect";
+import {
+  Cause,
+  Effect,
+  Exit,
+  Layer,
+  Option,
+  Predicate,
+  Redacted,
+  Schema,
+} from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
@@ -41,9 +50,16 @@ const earlyHttpClientLayer = (
       if (url.pathname === "/api/v4/developer/sign-in") {
         const signedIn =
           Predicate.isTagged(request.body, "Uint8Array") &&
-          new TextDecoder()
-            .decode(request.body.body)
-            .includes('"apiSecret":"early-secret"');
+          Option.isSome(
+            Schema.decodeOption(
+              Schema.fromJsonString(
+                Schema.Struct({
+                  apiKey: Schema.Literal("early-key"),
+                  apiSecret: Schema.Literal("early-secret"),
+                })
+              )
+            )(new TextDecoder().decode(request.body.body))
+          );
 
         return Effect.succeed(
           HttpClientResponse.fromWeb(
@@ -86,10 +102,10 @@ const setup = Effect.gen(function* () {
 });
 
 describe("Early project import", () => {
-  const requests: Array<string> = [];
+  it.effect("imports active Early activities as projects", () => {
+    const requests: Array<string> = [];
 
-  it.effect("imports active Early activities as projects", () =>
-    Effect.gen(function* () {
+    return Effect.gen(function* () {
       const ownerMember = yield* setup;
 
       const integrationQueries = yield* IntegrationQueries.pipe(
@@ -161,8 +177,8 @@ describe("Early project import", () => {
         earlyHttpClientLayer(200, requests),
         testEncryptionLayer,
       ])
-    )
-  );
+    );
+  });
 
   it.effect("reports a rejected key pair and fails on other errors", () =>
     Effect.gen(function* () {
