@@ -56,7 +56,7 @@ export function ActivitiesTable({ activities }: ActivitiesTableProps) {
 
   return (
     <table.AppTable>
-      <table.Content label="Activities">
+      <table.Content label="Activities" columns="1fr 1fr auto">
         <table.Header />
         <table.Body>
           {() =>

@@ -313,10 +313,6 @@ function RouteComponent() {
                   children={(field) => (
                     <field.InputGroup
                       label={{ children: "Rate" }}
-                      description={{
-                        children:
-                          "Leave empty to use the client or default rate.",
-                      }}
                       prefix={currencySymbol(billing.settings.currency)}
                       suffix="per hour"
                       input={{
