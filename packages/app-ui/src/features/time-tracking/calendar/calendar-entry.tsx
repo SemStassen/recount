@@ -50,6 +50,156 @@ interface CalendarEntryProps {
   readonly onClick?: (() => void) | undefined;
 }
 
+const styles = stylex.create({
+  root: {
+    "--calendar-entry-gap": $spacing[1.5],
+    borderColor: "transparent",
+    borderRadius: $radius.md,
+    borderStyle: "solid",
+    borderWidth: 2,
+    overflow: "hidden",
+    color: $color.foreground,
+    cursor: "pointer",
+    display: "flex",
+    position: "absolute",
+    textAlign: "start",
+    marginRight: "var(--calendar-entry-gap)",
+  },
+  fill: (color: HexColor) => ({
+    backgroundColor: {
+      default: tint(color, 0),
+      ":hover": tint(color, 0.05),
+    },
+  }),
+  position: (
+    topPercent: number,
+    heightPercent: number,
+    leftPercent: number,
+    widthPercent: number
+  ) => ({
+    height: `${heightPercent}%`,
+    left: `${leftPercent}%`,
+    right: `calc(100% - ${leftPercent}% - ${widthPercent}%)`,
+    top: `${topPercent}%`,
+  }),
+  draggable: {
+    cursor: "grab",
+    touchAction: "pan-y",
+  },
+  preview: {
+    opacity: 0.85,
+    zIndex: $calendarLayer.preview,
+  },
+  suggested: {
+    borderColor: $color.mutedForeground,
+    borderStyle: "dashed",
+    backgroundColor: { default: $color.muted, ":hover": $color.accent },
+  },
+  surfaceRoot: {
+    borderWidth: 0,
+    overflow: "visible",
+    backgroundColor: { default: "transparent", ":hover": "transparent" },
+    outlineStyle: "none",
+    pointerEvents: "none",
+    zIndex: {
+      default: null,
+      ":focus-visible": $calendarLayer.raisedEntry,
+      ":hover": $calendarLayer.raisedEntry,
+    },
+    marginRight: 0,
+  },
+  surface: {
+    inset: 0,
+    overflow: "visible",
+    position: "absolute",
+    height: "100%",
+    width: "100%",
+  },
+  surfacePath: {
+    stroke: {
+      default: "transparent",
+      [stylex.when.ancestor(":focus-visible")]: $color.ring,
+    },
+    strokeLinejoin: "round",
+    strokeWidth: { default: 2, [stylex.when.ancestor(":focus-visible")]: 4 },
+    pointerEvents: "visiblePainted",
+  },
+  surfacePathSuggested: {
+    fill: {
+      default: $color.muted,
+      [stylex.when.ancestor(":hover")]: $color.accent,
+    },
+    stroke: {
+      default: $color.mutedForeground,
+      [stylex.when.ancestor(":focus-visible")]: $color.ring,
+    },
+    strokeDasharray: "4 3",
+  },
+  contentPosition: (
+    topPercent: number,
+    heightPercent: number,
+    leftPercent: number,
+    widthPercent: number
+  ) => ({
+    pointerEvents: "none",
+    position: "absolute",
+    height: `${heightPercent}%`,
+    left: `${leftPercent}%`,
+    paddingLeft: $spacing[2],
+    top: `${topPercent}%`,
+    width: `${widthPercent}%`,
+  }),
+  surfaceFill: (color: HexColor) => ({
+    fill: {
+      default: tint(color, 0),
+      [stylex.when.ancestor(":hover")]: tint(color, 0.05),
+    },
+  }),
+  surfaceAccent: (color: HexColor) => ({
+    fill: "none",
+    stroke: color,
+    strokeWidth: 8,
+    pointerEvents: "none",
+  }),
+  accent: (color: HexColor) => ({
+    backgroundColor: color,
+    flexShrink: 0,
+    width: 4,
+  }),
+  content: {
+    overflow: "hidden",
+    paddingBlock: 1,
+    paddingInline: $spacing[1.5],
+    boxSizing: "border-box",
+    color: $color.mutedForeground,
+    display: "flex",
+    flexDirection: "column",
+    fontSize: $fontSize.xs,
+    fontVariantNumeric: "tabular-nums",
+    lineHeight: "16px",
+    minWidth: 0,
+  },
+  suggestedContent: {
+    padding: $spacing[2],
+  },
+  contentCompact: {
+    paddingBlock: 0,
+  },
+  title: {
+    color: $color.foreground,
+    flexShrink: 0,
+    fontWeight: $fontWeight.medium,
+    maxWidth: "100%",
+  },
+  time: {
+    whiteSpace: "nowrap",
+  },
+  recordedTime: {
+    gap: $spacing[0.5],
+    display: "flex",
+  },
+});
+
 /** One entry identity and action, even when its visual interval has several pieces. */
 export function CalendarEntry({
   variant,
@@ -313,153 +463,3 @@ function EntryContent({
     </span>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    "--calendar-entry-gap": $spacing[1.5],
-    borderColor: "transparent",
-    borderRadius: $radius.md,
-    borderStyle: "solid",
-    borderWidth: 2,
-    overflow: "hidden",
-    color: $color.foreground,
-    cursor: "pointer",
-    display: "flex",
-    position: "absolute",
-    textAlign: "start",
-    marginRight: "var(--calendar-entry-gap)",
-  },
-  fill: (color: HexColor) => ({
-    backgroundColor: {
-      default: tint(color, 0),
-      ":hover": tint(color, 0.05),
-    },
-  }),
-  position: (
-    topPercent: number,
-    heightPercent: number,
-    leftPercent: number,
-    widthPercent: number
-  ) => ({
-    height: `${heightPercent}%`,
-    left: `${leftPercent}%`,
-    right: `calc(100% - ${leftPercent}% - ${widthPercent}%)`,
-    top: `${topPercent}%`,
-  }),
-  draggable: {
-    cursor: "grab",
-    touchAction: "pan-y",
-  },
-  preview: {
-    opacity: 0.85,
-    zIndex: $calendarLayer.preview,
-  },
-  suggested: {
-    borderColor: $color.mutedForeground,
-    borderStyle: "dashed",
-    backgroundColor: { default: $color.muted, ":hover": $color.accent },
-  },
-  surfaceRoot: {
-    borderWidth: 0,
-    overflow: "visible",
-    backgroundColor: { default: "transparent", ":hover": "transparent" },
-    outlineStyle: "none",
-    pointerEvents: "none",
-    zIndex: {
-      default: null,
-      ":focus-visible": $calendarLayer.raisedEntry,
-      ":hover": $calendarLayer.raisedEntry,
-    },
-    marginRight: 0,
-  },
-  surface: {
-    inset: 0,
-    overflow: "visible",
-    position: "absolute",
-    height: "100%",
-    width: "100%",
-  },
-  surfacePath: {
-    stroke: {
-      default: "transparent",
-      [stylex.when.ancestor(":focus-visible")]: $color.ring,
-    },
-    strokeLinejoin: "round",
-    strokeWidth: { default: 2, [stylex.when.ancestor(":focus-visible")]: 4 },
-    pointerEvents: "visiblePainted",
-  },
-  surfacePathSuggested: {
-    fill: {
-      default: $color.muted,
-      [stylex.when.ancestor(":hover")]: $color.accent,
-    },
-    stroke: {
-      default: $color.mutedForeground,
-      [stylex.when.ancestor(":focus-visible")]: $color.ring,
-    },
-    strokeDasharray: "4 3",
-  },
-  contentPosition: (
-    topPercent: number,
-    heightPercent: number,
-    leftPercent: number,
-    widthPercent: number
-  ) => ({
-    pointerEvents: "none",
-    position: "absolute",
-    height: `${heightPercent}%`,
-    left: `${leftPercent}%`,
-    paddingLeft: $spacing[2],
-    top: `${topPercent}%`,
-    width: `${widthPercent}%`,
-  }),
-  surfaceFill: (color: HexColor) => ({
-    fill: {
-      default: tint(color, 0),
-      [stylex.when.ancestor(":hover")]: tint(color, 0.05),
-    },
-  }),
-  surfaceAccent: (color: HexColor) => ({
-    fill: "none",
-    stroke: color,
-    strokeWidth: 8,
-    pointerEvents: "none",
-  }),
-  accent: (color: HexColor) => ({
-    backgroundColor: color,
-    flexShrink: 0,
-    width: 4,
-  }),
-  content: {
-    overflow: "hidden",
-    paddingBlock: 1,
-    paddingInline: $spacing[1.5],
-    boxSizing: "border-box",
-    color: $color.mutedForeground,
-    display: "flex",
-    flexDirection: "column",
-    fontSize: $fontSize.xs,
-    fontVariantNumeric: "tabular-nums",
-    lineHeight: "16px",
-    minWidth: 0,
-  },
-  suggestedContent: {
-    padding: $spacing[2],
-  },
-  contentCompact: {
-    paddingBlock: 0,
-  },
-  title: {
-    color: $color.foreground,
-    flexShrink: 0,
-    fontWeight: $fontWeight.medium,
-    maxWidth: "100%",
-  },
-  time: {
-    whiteSpace: "nowrap",
-  },
-  recordedTime: {
-    gap: $spacing[0.5],
-    display: "flex",
-  },
-});

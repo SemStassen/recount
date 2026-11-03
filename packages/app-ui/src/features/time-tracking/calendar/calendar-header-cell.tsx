@@ -6,10 +6,6 @@ interface CalendarHeaderCellProps {
   readonly children?: ReactNode;
 }
 
-export function CalendarHeaderCell({ children }: CalendarHeaderCellProps) {
-  return <div {...stylex.props(styles.root)}>{children}</div>;
-}
-
 const styles = stylex.create({
   root: {
     overflow: "hidden",
@@ -30,3 +26,7 @@ const styles = stylex.create({
     minWidth: 0,
   },
 });
+
+export function CalendarHeaderCell({ children }: CalendarHeaderCellProps) {
+  return <div {...stylex.props(styles.root)}>{children}</div>;
+}

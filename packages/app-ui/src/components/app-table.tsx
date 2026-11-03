@@ -206,6 +206,23 @@ type TableRowProps<TData extends RowData> = Omit<
   row: Row<typeof appTableFeatures, TData>;
 };
 
+// Headers assemble from column definitions; rows render their cells.
+// Table state stays in TanStack Store; remote data remains owned by query atoms.
+const appTableHook = createTableHook({
+  features: appTableFeatures,
+  tableContext,
+  cellContext,
+  enableMultiSort: false,
+  tableComponents: {
+    Content: TableContent,
+    Header: TableHeader,
+    Body: TableBody,
+    Group: TableGroup,
+    Row: TableRow,
+  },
+  cellComponents: { MenuCell, ExpandableCell },
+});
+
 function TableRow<TData extends RowData>({
   row,
   ...props
@@ -230,6 +247,24 @@ function TableRow<TData extends RowData>({
 interface ExpandableCellProps {
   children: React.ReactNode;
 }
+
+const styles = stylex.create({
+  expandable: (depth: number) => ({
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+    paddingInlineStart: `calc(${depth} * ${$spacing[6]})`,
+  }),
+  expandableContent: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+  },
+  expanderSpace: {
+    flexShrink: 0,
+    width: $controlHeight.sm,
+  },
+});
 
 /** Indents a cell by its row's depth and toggles the row's sub-rows; the content names the toggle. */
 function ExpandableCell({ children }: ExpandableCellProps) {
@@ -301,39 +336,4 @@ function MenuCell({ label, children }: MenuCellProps) {
   );
 }
 
-// Headers assemble from column definitions; rows render their cells.
-// Table state stays in TanStack Store; remote data remains owned by query atoms.
-const appTableHook = createTableHook({
-  features: appTableFeatures,
-  tableContext,
-  cellContext,
-  enableMultiSort: false,
-  tableComponents: {
-    Content: TableContent,
-    Header: TableHeader,
-    Body: TableBody,
-    Group: TableGroup,
-    Row: TableRow,
-  },
-  cellComponents: { MenuCell, ExpandableCell },
-});
-
 export const { useAppTable, createAppColumnHelper } = appTableHook;
-
-const styles = stylex.create({
-  expandable: (depth: number) => ({
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-    paddingInlineStart: `calc(${depth} * ${$spacing[6]})`,
-  }),
-  expandableContent: {
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-  },
-  expanderSpace: {
-    flexShrink: 0,
-    width: $controlHeight.sm,
-  },
-});

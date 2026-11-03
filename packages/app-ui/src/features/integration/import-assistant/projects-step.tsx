@@ -27,6 +27,12 @@ interface ProjectsStepProps {
   onContinue: () => void;
 }
 
+const styles = stylex.create({
+  muted: {
+    color: $color.mutedForeground,
+  },
+});
+
 export function ProjectsStep({
   sourceLabel,
   preview,
@@ -126,9 +132,3 @@ export function ProjectsStep({
     </AssistantStep>
   );
 }
-
-const styles = stylex.create({
-  muted: {
-    color: $color.mutedForeground,
-  },
-});

@@ -56,6 +56,14 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Store settings that have defaults, such as User Preferences or Billing Settings, in an optional row. The entity schema declares the defaults with `withConstructorDefault`. Reads use `X.make({})` when no row exists, and saves upsert. Do not create the row together with its owner, and do not backfill it.
 - Keep RPC group internals private unless a caller needs them. Wire errors expose only recovery-relevant data.
 
+## File order
+
+- Put a file in this order: imports and re-exports, then the main exported component or function, then private helpers and sub-components in the order of first use.
+- Define a value, such as StyleX `styles`, a schema or a lookup table, directly above its first use. Do not collect values at the top of the file. Function declarations hoist, so they can come after their callers. (lint: `eslint/no-use-before-define`)
+- Export at the declaration: `export function X`, `export const x`. Re-export library parts at the top, such as `export { Dialog as DialogPrimitive } from "@base-ui/react/dialog"`. Do not add `export { ... }` lists at the end of a file.
+- Use named exports. Use a default export only where a tool loads it, such as `vite.config.ts`, a Worker or an Alchemy stack. (lint: `import/no-default-export`)
+- Declare named functions with `function` or an arrow function. Do not assign a `function` expression to a constant. (lint: `eslint/func-style`)
+
 ## Implementation discipline
 
 - Comment only non-obvious behavior or choices. Do not restate a name, type or the next line.
