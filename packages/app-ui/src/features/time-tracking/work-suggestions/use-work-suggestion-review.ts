@@ -16,6 +16,7 @@ import type {
 import { track } from "#runtime/runtime.ts";
 
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
+import { useTimeEntryWrites } from "../time-entry-editor/use-time-entry-writes.ts";
 import { useWorkSuggestionsHost } from "./use-work-suggestions.ts";
 import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 
@@ -30,7 +31,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   const host = useWorkSuggestionsHost();
   const registry = use(RegistryContext);
   const toast = useToastManager();
-  const { writes } = editor;
+  const writes = useTimeEntryWrites();
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
   const timeEntries = useWorkspaceAtomSuspense(listTimeEntriesQuery);
@@ -169,6 +170,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   }
 
   return {
+    isWriting: writes.isWriting,
     edit,
     knownSuggestions: (day: WorkSuggestionDay) =>
       day.suggestions.filter(
