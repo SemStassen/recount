@@ -5,6 +5,11 @@ import type { Cause } from "effect";
 import type { LinearCredentials } from "../provider-credentials.ts";
 import { ProviderCredentialsRejectedError } from "../provider.ts";
 
+/**
+ * Authentication with a personal API key, and the SDK:
+ * @see https://linear.app/developers/graphql#personal-api-keys
+ * @see https://linear.app/developers/sdk
+ */
 export class LinearApiClient extends Context.Service<LinearApiClient>()(
   "@recount/runtime-server/integrations/LinearApiClient",
   {
