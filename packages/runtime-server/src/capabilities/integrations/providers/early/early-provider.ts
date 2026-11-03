@@ -18,13 +18,9 @@ export class EarlyProvider extends Context.Service<
         const early = earlyApiClient(credentials);
 
         return {
-          getExternalScopeId: Effect.gen(function* () {
-            yield* early.listActiveActivities;
-
-            // Early IDs are unique across Early accounts, so all Early
-            // records share one scope.
-            return ExternalScopeId.make("early");
-          }).pipe(Effect.withSpan("EarlyProvider.getExternalScopeId")),
+          // Early IDs are unique across Early accounts, so all Early records
+          // share one scope. `listProjects` signs in, so it checks the credentials.
+          getExternalScopeId: Effect.succeed(ExternalScopeId.make("early")),
           // Early has no clients.
           listClients: Effect.succeed([]),
           listProjects: Effect.gen(function* () {
