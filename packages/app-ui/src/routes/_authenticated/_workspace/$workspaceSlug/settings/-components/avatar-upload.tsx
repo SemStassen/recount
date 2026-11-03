@@ -82,7 +82,7 @@ export function AvatarUpload({
     <>
       <AppAvatar imageUrl={imageUrl} name={name} shape={shape} size="lg" />
       <span {...stylex.props(styles.editOverlay)}>
-        <Icons.Edit size={18} />
+        {imageUrl == null ? <Icons.Plus size={18} /> : <Icons.Edit size={18} />}
       </span>
     </>
   );
