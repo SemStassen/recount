@@ -26,6 +26,7 @@ export const seedWorkspace = Effect.fnUntraced(function* ({
       id: workspace.id,
       name: workspace.name,
       slug: workspace.slug,
+      logoFileId: workspace.logoFileId,
     } satisfies Workspace)
     .execute();
 

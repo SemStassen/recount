@@ -10,7 +10,7 @@ import { errorBoundaryRpcMiddlewareLayer } from "./error-boundary.ts";
 const options = {
   client: new Rpc.ServerClient(1),
   requestId: RpcMessage.RequestId(1),
-  rpc: Rpc.make("test", { success: Schema.Void }),
+  rpc: Rpc.make("v1/test/echo", { success: Schema.Void }),
   payload: undefined,
   headers: Headers.empty,
 };

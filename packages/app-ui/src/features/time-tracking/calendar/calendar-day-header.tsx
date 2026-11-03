@@ -44,7 +44,6 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
     justifyContent: "center",
-    minHeight: 36,
   },
   heading: {
     gap: $spacing[1],

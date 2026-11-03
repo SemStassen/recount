@@ -3,7 +3,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
 interface CalendarHeaderCellProps {
-  readonly children: ReactNode;
+  readonly children?: ReactNode;
 }
 
 export function CalendarHeaderCell({ children }: CalendarHeaderCellProps) {
@@ -26,6 +26,7 @@ const styles = stylex.create({
       default: 1,
       ":last-child": 0,
     },
+    minHeight: 36,
     minWidth: 0,
   },
 });

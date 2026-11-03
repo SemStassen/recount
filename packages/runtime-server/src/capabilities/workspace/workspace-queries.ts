@@ -29,6 +29,7 @@ export class WorkspaceQueries extends Context.Service<
               id: workspacesTable.id,
               name: workspacesTable.name,
               slug: workspacesTable.slug,
+              logoFileId: workspacesTable.logoFileId,
             })
             .from(workspacesTable)
             .innerJoin(

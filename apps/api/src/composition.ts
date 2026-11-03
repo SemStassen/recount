@@ -8,19 +8,23 @@ import {
 import type { BetterAuthOptions } from "@recount/runtime-server/auth";
 import { Encryption } from "@recount/runtime-server/encryption";
 import type { EncryptionOptions } from "@recount/runtime-server/encryption";
+import { FileUrls } from "@recount/runtime-server/file";
 import { WorkspaceInvitationRecipientQueries } from "@recount/runtime-server/workspace-invitation";
-import { Layer } from "effect";
+import { Layer, Schema } from "effect";
 import { FetchHttpClient, HttpMiddleware, HttpRouter } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import type { RpcGroup } from "effect/rpc";
 
 import { healthRouterLayer } from "#routes/health.ts";
 
+import { localUploadsPath } from "../deployment.ts";
 import { apiErrorReporterLayer } from "./error-reporter.ts";
 import { betterAuthRouterLayer } from "./routes/better-auth.ts";
+import { localUploadsRouterLayer } from "./routes/local-uploads.ts";
 import { activityRpcHandlersLayer } from "./rpc/activity.ts";
 import { billingRpcHandlersLayer } from "./rpc/billing.ts";
 import { clientRpcHandlersLayer } from "./rpc/client.ts";
+import { fileRpcHandlersLayer } from "./rpc/file.ts";
 import { integrationRpcHandlersLayer } from "./rpc/integration.ts";
 import { desktopVersionMiddleware } from "./rpc/middleware/desktop-version.ts";
 import { errorBoundaryRpcMiddlewareLayer } from "./rpc/middleware/error-boundary.ts";
@@ -47,6 +51,7 @@ const rpcImplementationsLayer = Layer.mergeAll(
   activityRpcHandlersLayer,
   billingRpcHandlersLayer,
   clientRpcHandlersLayer,
+  fileRpcHandlersLayer,
   integrationRpcHandlersLayer,
   projectRpcHandlersLayer,
   supportRpcHandlersLayer,
@@ -91,11 +96,25 @@ const applicationServicesLayer = Layer.mergeAll(
   WorkspaceActorResolver.layer
 );
 
+/** Local dev serves uploads from the API, as local R2 has no public domain. */
+export const UploadsHosting = Schema.Union([
+  Schema.TaggedStruct("Local", { apiUrl: Schema.String }),
+  Schema.TaggedStruct("Domain", { url: Schema.String }),
+]).pipe(Schema.toTaggedUnion("_tag"));
+
+export type UploadsHosting = typeof UploadsHosting.Type;
+
 export const apiHttpLayer = (config: {
   readonly db: DatabaseOptions;
   readonly auth: BetterAuthOptions;
   readonly encryption: EncryptionOptions;
+  readonly uploads: UploadsHosting;
 }) => {
+  const uploadsUrl = UploadsHosting.match(config.uploads, {
+    Local: ({ apiUrl }) => `${apiUrl}${localUploadsPath}`,
+    Domain: ({ url }) => url,
+  });
+
   const databaseLayer = Layer.merge(
     Database.layer(config.db),
     PgPool.layer(config.db)
@@ -108,10 +127,15 @@ export const apiHttpLayer = (config: {
   const configuredServicesLayer = Layer.mergeAll(
     BetterAuth.layer(config.auth),
     Encryption.layer(config.encryption),
+    FileUrls.layer({ baseUrl: uploadsUrl }),
     FetchHttpClient.layer
   );
 
-  return httpRoutesLayer.pipe(
+  const routesLayer = UploadsHosting.guards.Local(config.uploads)
+    ? Layer.merge(httpRoutesLayer, localUploadsRouterLayer)
+    : httpRoutesLayer;
+
+  return routesLayer.pipe(
     Layer.provide(applicationServicesLayer),
     Layer.provide(
       HttpRouter.cors({

@@ -13,6 +13,7 @@ import type { WorkspaceMemberSeed } from "../../seed/workspace-member.ts";
 import { Encryption } from "../../src/encryption/encryption.ts";
 import { userExecutionLayer } from "../../src/execution/user-execution-layer.ts";
 import { workspaceExecutionLayer } from "../../src/execution/workspace-execution-layer.ts";
+import { FileStorage } from "../../src/file-storage/file-storage.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
 
 /** A Mailer for tests that do not expect mail. A test that expects mail spreads it and replaces that method. */
@@ -28,11 +29,19 @@ export const unexpectedMailer = Mailer.of({
 });
 
 /**
- * Mail, encryption and outgoing HTTP, which die when a test calls them. A test
- * that expects one provides its own `Mailer`, `Encryption` or `HttpClient`
- * before the runtime layer.
+ * Mail, file storage, encryption and outgoing HTTP, which die when a test calls
+ * them. A test that expects one provides its own `Mailer`, `FileStorage`,
+ * `Encryption` or `HttpClient` before the runtime layer.
  */
 const unexpectedExternalServicesLayer = Layer.mergeAll(
+  Layer.succeed(
+    FileStorage,
+    FileStorage.of({
+      createSignedUploadUrl: () =>
+        Effect.die(new Error("Unexpected file upload")),
+      get: () => Effect.die(new Error("Unexpected file read")),
+    })
+  ),
   Layer.succeed(Mailer, unexpectedMailer),
   Layer.succeed(
     Encryption,
