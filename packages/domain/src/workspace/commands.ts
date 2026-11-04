@@ -1,4 +1,4 @@
-import { TaggedCommand } from "@recount/kernel";
+import { AuthorizationError, TaggedCommand } from "@recount/kernel";
 
 import { WorkspacePatch } from "./workspace.ts";
 
@@ -7,7 +7,7 @@ export const UpdateWorkspaceCommand = TaggedCommand(
   {
     patch: WorkspacePatch,
   },
-  { rejects: [] }
+  { permission: "manageWorkspace", rejects: [AuthorizationError] }
 );
 
 export type UpdateWorkspaceCommand = typeof UpdateWorkspaceCommand.Type;

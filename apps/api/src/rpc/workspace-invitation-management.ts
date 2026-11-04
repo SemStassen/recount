@@ -41,6 +41,8 @@ export const workspaceInvitationManagementRpcHandlersLayer =
         Effect.fail(new HttpApiError.BadRequest())
       ),
       Effect.catchTags({
+        "authorization/AuthorizationError": () =>
+          Effect.fail(new HttpApiError.Forbidden()),
         "workspace-invitation/AlreadyMember": () =>
           Effect.fail(new WorkspaceInvitationAlreadyMemberError()),
       })
@@ -62,6 +64,8 @@ export const workspaceInvitationManagementRpcHandlersLayer =
         Effect.fail(new HttpApiError.BadRequest())
       ),
       Effect.catchTags({
+        "authorization/AuthorizationError": () =>
+          Effect.fail(new HttpApiError.Forbidden()),
         "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
           Effect.fail(new WorkspaceInvitationNotFoundError()),
         "workspace-invitation/WorkspaceInvitationNotPendingError": (error) =>

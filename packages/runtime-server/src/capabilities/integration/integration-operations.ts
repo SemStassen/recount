@@ -1,4 +1,9 @@
-import { Transaction } from "@recount/kernel";
+import {
+  requirePermission,
+  Transaction,
+  WorkspaceActor,
+} from "@recount/kernel";
+import type { AuthorizationError } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { Connectors } from "#capabilities/connector";
@@ -15,10 +20,13 @@ import { Integration } from "./integration.ts";
 interface IntegrationOperationsShape {
   createIntegration: (
     command: CreateIntegrationCommand
-  ) => Effect.Effect<Integration, ProviderCredentialsRejectedError>;
+  ) => Effect.Effect<
+    Integration,
+    AuthorizationError | ProviderCredentialsRejectedError
+  >;
   deleteIntegration: (
     command: DeleteIntegrationCommand
-  ) => Effect.Effect<void, IntegrationNotFoundError>;
+  ) => Effect.Effect<void, AuthorizationError | IntegrationNotFoundError>;
 }
 
 export class IntegrationOperations extends Context.Service<
@@ -28,6 +36,7 @@ export class IntegrationOperations extends Context.Service<
   static readonly layer = Layer.effect(
     IntegrationOperations,
     Effect.gen(function* () {
+      const workspaceActor = yield* WorkspaceActor;
       const transaction = yield* Transaction;
       const integrationRepository = yield* IntegrationRepository;
       const connectors = yield* Connectors;
@@ -35,6 +44,8 @@ export class IntegrationOperations extends Context.Service<
       return IntegrationOperations.of({
         createIntegration: Effect.fn("IntegrationOperations.createIntegration")(
           function* ({ id, credentials }) {
+            yield* requirePermission(workspaceActor, "manageIntegrations");
+
             yield* Effect.scoped(
               Effect.gen(function* () {
                 const connectorApi = yield* connectors.open(credentials);
@@ -65,6 +76,8 @@ export class IntegrationOperations extends Context.Service<
         ),
         deleteIntegration: Effect.fn("IntegrationOperations.deleteIntegration")(
           function* ({ id }) {
+            yield* requirePermission(workspaceActor, "manageIntegrations");
+
             const integration = yield* integrationRepository.getById(id);
 
             yield* integrationRepository.delete(integration);

@@ -45,6 +45,7 @@ export const StartTimerCommand = TaggedCommand(
     ),
   },
   {
+    permission: null,
     rejects: [
       TimerAlreadyRunningError,
       ProjectNotFoundError,
@@ -66,6 +67,7 @@ export const StopTimerCommand = TaggedCommand(
     ),
   },
   {
+    permission: null,
     rejects: [
       AuthorizationError,
       TimeEntryNotFoundError,
@@ -91,6 +93,7 @@ export const CreateCompletedTimeEntryCommand = TaggedCommand(
     stoppedAt: CompletedTimeEntry.fields.stoppedAt,
   },
   {
+    permission: null,
     rejects: [
       InvalidTimeEntryIntervalError,
       ActivityNotFoundError,
@@ -111,6 +114,7 @@ export const UpdateCompletedTimeEntryCommand = TaggedCommand(
     patch: CompletedTimeEntryPatch,
   },
   {
+    permission: null,
     rejects: [
       AuthorizationError,
       TimeEntryNotFoundError,
@@ -132,7 +136,7 @@ export const DeleteTimeEntryCommand = TaggedCommand(
   {
     id: TimeEntryId,
   },
-  { rejects: [AuthorizationError, TimeEntryNotFoundError] }
+  { permission: null, rejects: [AuthorizationError, TimeEntryNotFoundError] }
 );
 
 export type DeleteTimeEntryCommand = typeof DeleteTimeEntryCommand.Type;

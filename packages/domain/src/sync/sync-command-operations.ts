@@ -1,3 +1,8 @@
+import {
+  AuthorizationError,
+  hasPermission,
+  WorkspaceActor,
+} from "@recount/kernel";
 import type { CommandRejection } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -40,6 +45,7 @@ export class SyncCommandOperations extends Context.Service<
   static readonly layer = Layer.effect(
     SyncCommandOperations,
     Effect.gen(function* () {
+      const workspaceActor = yield* WorkspaceActor;
       const activityOperations = yield* ActivityOperations;
       const billingOperations = yield* BillingOperations;
       const clientOperations = yield* ClientOperations;
@@ -79,7 +85,20 @@ export class SyncCommandOperations extends Context.Service<
       };
 
       return SyncCommandOperations.of({
-        apply: (command) => SyncCommand.match(command, handlers),
+        apply: <Command extends SyncCommand>(
+          command: Command
+        ): Effect.Effect<unknown, SyncCommandRejection<Command>> => {
+          const { permission } = SyncCommand.cases[command._tag];
+
+          if (
+            permission === null ||
+            hasPermission(workspaceActor.role, permission)
+          ) {
+            return SyncCommand.match(command, handlers);
+          }
+
+          return Effect.fail(new AuthorizationError());
+        },
       });
     })
   );

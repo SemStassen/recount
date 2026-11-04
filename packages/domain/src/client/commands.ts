@@ -1,4 +1,9 @@
-import { generateUuid, ClientId, TaggedCommand } from "@recount/kernel";
+import {
+  AuthorizationError,
+  generateUuid,
+  ClientId,
+  TaggedCommand,
+} from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
 import { ClientInUseError, ClientNotFoundError } from "./client-errors.ts";
@@ -14,7 +19,7 @@ export const CreateClientCommand = TaggedCommand(
     ),
     name: Client.fields.name,
   },
-  { rejects: [] }
+  { permission: "manageCatalog", rejects: [AuthorizationError] }
 );
 
 export type CreateClientCommand = typeof CreateClientCommand.Type;
@@ -25,7 +30,10 @@ export const UpdateClientCommand = TaggedCommand(
     id: ClientId,
     patch: ClientPatch,
   },
-  { rejects: [ClientNotFoundError] }
+  {
+    permission: "manageCatalog",
+    rejects: [AuthorizationError, ClientNotFoundError],
+  }
 );
 
 export type UpdateClientCommand = typeof UpdateClientCommand.Type;
@@ -35,7 +43,10 @@ export const DeleteClientCommand = TaggedCommand(
   {
     id: ClientId,
   },
-  { rejects: [ClientInUseError, ClientNotFoundError] }
+  {
+    permission: "manageCatalog",
+    rejects: [AuthorizationError, ClientInUseError, ClientNotFoundError],
+  }
 );
 
 export type DeleteClientCommand = typeof DeleteClientCommand.Type;
@@ -48,7 +59,10 @@ export const ArchiveClientCommand = TaggedCommand(
       Schema.withConstructorDefault(DateTime.now)
     ),
   },
-  { rejects: [ClientNotFoundError] }
+  {
+    permission: "manageCatalog",
+    rejects: [AuthorizationError, ClientNotFoundError],
+  }
 );
 
 export type ArchiveClientCommand = typeof ArchiveClientCommand.Type;
@@ -58,7 +72,10 @@ export const UnarchiveClientCommand = TaggedCommand(
   {
     id: ClientId,
   },
-  { rejects: [ClientNotFoundError] }
+  {
+    permission: "manageCatalog",
+    rejects: [AuthorizationError, ClientNotFoundError],
+  }
 );
 
 export type UnarchiveClientCommand = typeof UnarchiveClientCommand.Type;

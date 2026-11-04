@@ -9,8 +9,14 @@ import {
   SidebarHeader,
   SidebarLink,
 } from "#components/app-shell/sidebar.tsx";
+import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 
 export function SettingsSidebar() {
+  const canManageWorkspace = useWorkspacePermission("manageWorkspace");
+  const canManageBilling = useWorkspacePermission("manageBilling");
+  const canManageIntegrations = useWorkspacePermission("manageIntegrations");
+  const canManageImports = useWorkspacePermission("manageImports");
+
   return (
     <Sidebar>
       <SidebarHeader>
@@ -47,36 +53,44 @@ export function SettingsSidebar() {
           </SidebarLink>
         </SidebarGroup>
         <SidebarGroup label="Workspace">
-          <SidebarLink
-            from="/$workspaceSlug"
-            to="/$workspaceSlug/settings/workspace"
-          >
-            General
-          </SidebarLink>
+          {canManageWorkspace && (
+            <SidebarLink
+              from="/$workspaceSlug"
+              to="/$workspaceSlug/settings/workspace"
+            >
+              General
+            </SidebarLink>
+          )}
           <SidebarLink
             from="/$workspaceSlug"
             to="/$workspaceSlug/settings/members"
           >
             Members
           </SidebarLink>
-          <SidebarLink
-            from="/$workspaceSlug"
-            to="/$workspaceSlug/settings/billing"
-          >
-            Billing
-          </SidebarLink>
-          <SidebarLink
-            from="/$workspaceSlug"
-            to="/$workspaceSlug/settings/integrations"
-          >
-            Integrations
-          </SidebarLink>
-          <SidebarLink
-            from="/$workspaceSlug"
-            to="/$workspaceSlug/settings/imports"
-          >
-            Imports
-          </SidebarLink>
+          {canManageBilling && (
+            <SidebarLink
+              from="/$workspaceSlug"
+              to="/$workspaceSlug/settings/billing"
+            >
+              Billing
+            </SidebarLink>
+          )}
+          {canManageIntegrations && (
+            <SidebarLink
+              from="/$workspaceSlug"
+              to="/$workspaceSlug/settings/integrations"
+            >
+              Integrations
+            </SidebarLink>
+          )}
+          {canManageImports && (
+            <SidebarLink
+              from="/$workspaceSlug"
+              to="/$workspaceSlug/settings/imports"
+            >
+              Imports
+            </SidebarLink>
+          )}
         </SidebarGroup>
       </SidebarContent>
     </Sidebar>
