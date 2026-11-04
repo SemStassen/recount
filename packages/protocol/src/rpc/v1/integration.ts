@@ -47,18 +47,18 @@ export const ImportSourceCredentials = Schema.Union([
     }),
   }),
   Schema.Struct({
-    provider: Schema.Literal("toggl"),
-    secrets: Schema.Struct({
-      apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
-    }),
-    externalScopeId: ExternalScopeId,
-  }),
-  Schema.Struct({
     provider: Schema.Literal("early"),
     secrets: Schema.Struct({
       apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
       apiSecret: Schema.RedactedFromValue(Schema.NonEmptyString),
     }),
+  }),
+  Schema.Struct({
+    provider: Schema.Literal("toggl"),
+    secrets: Schema.Struct({
+      apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+    }),
+    externalScopeId: ExternalScopeId,
   }),
   Schema.Struct({
     provider: Schema.Literal("harvest"),
