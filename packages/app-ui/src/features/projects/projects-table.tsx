@@ -94,12 +94,6 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
       },
     }),
     columnHelper.display({
-      id: "status",
-      header: "Status",
-      cell: ({ row }) =>
-        row.original.archivedAt === null ? "Active" : "Archived",
-    }),
-    columnHelper.display({
       id: "actions",
       header: "Actions",
       cell: ({ cell, row }) => (
@@ -157,24 +151,26 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
         columns={`repeat(${columns.length - 1}, 1fr) auto`}
       >
         <table.Header />
-        <table.Body>
-          {() =>
-            table.getRowModel().rows.map((row) => (
-              <table.Row
-                key={row.id}
-                row={row}
-                render={
-                  <Link
-                    from="/$workspaceSlug"
-                    to="/$workspaceSlug/projects/$projectId"
-                    params={{
-                      projectId: row.original.id,
-                    }}
-                  />
-                }
-              />
-            ))
+        <table.Body
+          rows={() => table.getRowModel().rows}
+          groups={["Active", "Archived"]}
+          groupBy={(project) =>
+            project.archivedAt == null ? "Active" : "Archived"
           }
+        >
+          {(row) => (
+            <table.Row
+              key={row.id}
+              row={row}
+              render={
+                <Link
+                  from="/$workspaceSlug"
+                  to="/$workspaceSlug/projects/$projectId"
+                  params={{ projectId: row.original.id }}
+                />
+              }
+            />
+          )}
         </table.Body>
       </table.Content>
     </table.AppTable>

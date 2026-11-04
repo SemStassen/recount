@@ -53,12 +53,6 @@ export function ClientsTable({ clients }: ClientsTableProps) {
       }
     ),
     columnHelper.display({
-      id: "status",
-      header: "Status",
-      cell: ({ row }) =>
-        row.original.archivedAt === null ? "Active" : "Archived",
-    }),
-    columnHelper.display({
       id: "actions",
       header: "Actions",
       cell: ({ cell, row }) => (
@@ -116,24 +110,26 @@ export function ClientsTable({ clients }: ClientsTableProps) {
         columns={`repeat(${columns.length - 1}, 1fr) auto`}
       >
         <table.Header />
-        <table.Body>
-          {() =>
-            table.getRowModel().rows.map((row) => (
-              <table.Row
-                key={row.id}
-                row={row}
-                render={
-                  <Link
-                    from="/$workspaceSlug"
-                    to="/$workspaceSlug/clients/$clientId"
-                    params={{
-                      clientId: row.original.id,
-                    }}
-                  />
-                }
-              />
-            ))
+        <table.Body
+          rows={() => table.getRowModel().rows}
+          groups={["Active", "Archived"]}
+          groupBy={(client) =>
+            client.archivedAt == null ? "Active" : "Archived"
           }
+        >
+          {(row) => (
+            <table.Row
+              key={row.id}
+              row={row}
+              render={
+                <Link
+                  from="/$workspaceSlug"
+                  to="/$workspaceSlug/clients/$clientId"
+                  params={{ clientId: row.original.id }}
+                />
+              }
+            />
+          )}
         </table.Body>
       </table.Content>
     </table.AppTable>
