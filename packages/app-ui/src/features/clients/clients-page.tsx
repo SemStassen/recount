@@ -12,7 +12,6 @@ import {
   AppPageHeader,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
-import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
 import { ClientsTable } from "./clients-table.tsx";
@@ -24,7 +23,6 @@ const handleOpenCreateClientDialog = () => {
 
 export function ClientsPage() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
-  const canManageCatalog = useWorkspacePermission("manageCatalog");
 
   return (
     <AppPage>
@@ -32,14 +30,12 @@ export function ClientsPage() {
         <AppPageHeaderStart>
           <AppBreadcrumbs page="Clients" />
         </AppPageHeaderStart>
-        {canManageCatalog && (
-          <AppPageHeaderEnd>
-            <Button onClick={handleOpenCreateClientDialog}>
-              <Icons.Plus />
-              New client
-            </Button>
-          </AppPageHeaderEnd>
-        )}
+        <AppPageHeaderEnd>
+          <Button onClick={handleOpenCreateClientDialog}>
+            <Icons.Plus />
+            New client
+          </Button>
+        </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">
         <div>

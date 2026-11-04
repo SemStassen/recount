@@ -12,7 +12,6 @@ import {
   AppPageHeader,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
-import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
 import { ActivitiesTable } from "./activities-table.tsx";
@@ -24,7 +23,6 @@ const handleOpenCreateActivityDialog = () => {
 
 export function ActivitiesPage() {
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
-  const canManageCatalog = useWorkspacePermission("manageCatalog");
 
   return (
     <AppPage>
@@ -32,14 +30,12 @@ export function ActivitiesPage() {
         <AppPageHeaderStart>
           <AppBreadcrumbs page="Activities" />
         </AppPageHeaderStart>
-        {canManageCatalog && (
-          <AppPageHeaderEnd>
-            <Button onClick={handleOpenCreateActivityDialog}>
-              <Icons.Plus />
-              New activity
-            </Button>
-          </AppPageHeaderEnd>
-        )}
+        <AppPageHeaderEnd>
+          <Button onClick={handleOpenCreateActivityDialog}>
+            <Icons.Plus />
+            New activity
+          </Button>
+        </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">
         <div>
