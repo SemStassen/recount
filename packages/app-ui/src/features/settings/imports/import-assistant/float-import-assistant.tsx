@@ -3,7 +3,6 @@ import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc/v1";
 import { ImportSourceCredentials } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
-import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
@@ -207,38 +206,32 @@ function FloatConnectStep({
   });
 
   return (
-    <AssistantStep
-      title="Connect Float"
-      description="Your Float API key is only used for this import and isn't saved."
-      actions={
-        <>
-          <Button variant="ghost" onClick={onBack}>
-            Back
-          </Button>
-          <form.AppForm>
+    <form.AppForm>
+      <AssistantStep
+        title="Connect Float"
+        description="Your Float API key is only used for this import and isn't saved."
+        actions={
+          <>
+            <Button variant="ghost" onClick={onBack}>
+              Back
+            </Button>
             {/* The actions sit outside the form to stay pinned below the scrolling body, so the button submits the form by id. */}
             <form.SubmitButton form={formId}>Continue</form.SubmitButton>
-          </form.AppForm>
-        </>
-      }
-    >
-      <Form
-        id={formId}
-        onSubmit={(e) => {
-          e.preventDefault();
-          void form.handleSubmit();
-        }}
+          </>
+        }
       >
-        <form.AppField
-          name="apiKey"
-          children={(field) => (
-            <field.Input
-              label={{ children: "API key" }}
-              input={{ type: "password", autoComplete: "off" }}
-            />
-          )}
-        />
-      </Form>
-    </AssistantStep>
+        <form.Form id={formId}>
+          <form.AppField
+            name="apiKey"
+            children={(field) => (
+              <field.Input
+                label={{ children: "API key" }}
+                input={{ type: "password", autoComplete: "off" }}
+              />
+            )}
+          />
+        </form.Form>
+      </AssistantStep>
+    </form.AppForm>
   );
 }

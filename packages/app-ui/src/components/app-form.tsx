@@ -23,6 +23,7 @@ import {
   FieldError,
   FieldLabel,
 } from "@recount/ui/field";
+import { Form } from "@recount/ui/form";
 import { Input } from "@recount/ui/input";
 import type { InputProps } from "@recount/ui/input";
 import {
@@ -451,6 +452,24 @@ function FormColorPicker(props: FormColorPickerProps) {
   );
 }
 
+type FormRootProps = Omit<ComponentProps<typeof Form>, "onSubmit">;
+
+function FormRoot(props: FormRootProps) {
+  const form = useFormContext();
+
+  return (
+    <Form
+      {...props}
+      onSubmit={(event) => {
+        event.preventDefault();
+        // React bubbles submit through portals, so a dialog form would also submit a form it renders inside.
+        event.stopPropagation();
+        void form.handleSubmit();
+      }}
+    />
+  );
+}
+
 type FormSubmitButtonProps = Omit<ComponentProps<typeof Button>, "type">;
 
 function FormSubmitButton({
@@ -499,7 +518,7 @@ export const { useAppForm, withForm } = createFormHook({
     Switch: FormSwitch,
     ColorPicker: FormColorPicker,
   },
-  formComponents: { SubmitButton: FormSubmitButton },
+  formComponents: { Form: FormRoot, SubmitButton: FormSubmitButton },
   fieldContext,
   formContext,
 });
