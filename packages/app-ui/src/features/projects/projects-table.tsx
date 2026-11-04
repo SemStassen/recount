@@ -94,12 +94,6 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
       },
     }),
     columnHelper.display({
-      id: "status",
-      header: "Status",
-      cell: ({ row }) =>
-        row.original.archivedAt === null ? "Active" : "Archived",
-    }),
-    columnHelper.display({
       id: "actions",
       header: "Actions",
       cell: ({ cell, row }) => (
@@ -150,6 +144,22 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
     () => null
   );
 
+  const renderRow = (
+    row: ReturnType<typeof table.getRowModel>["rows"][number]
+  ) => (
+    <table.Row
+      key={row.id}
+      row={row}
+      render={
+        <Link
+          from="/$workspaceSlug"
+          to="/$workspaceSlug/projects/$projectId"
+          params={{ projectId: row.original.id }}
+        />
+      }
+    />
+  );
+
   return (
     <table.AppTable>
       <table.Content
@@ -157,25 +167,30 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
         columns={`repeat(${columns.length - 1}, 1fr) auto`}
       >
         <table.Header />
-        <table.Body>
-          {() =>
-            table.getRowModel().rows.map((row) => (
-              <table.Row
-                key={row.id}
-                row={row}
-                render={
-                  <Link
-                    from="/$workspaceSlug"
-                    to="/$workspaceSlug/projects/$projectId"
-                    params={{
-                      projectId: row.original.id,
-                    }}
-                  />
-                }
-              />
-            ))
-          }
-        </table.Body>
+        {projects.some((project) => project.archivedAt != null) ? (
+          <>
+            <table.Group label="Active">
+              {() =>
+                table
+                  .getRowModel()
+                  .rows.filter((row) => row.original.archivedAt == null)
+                  .map(renderRow)
+              }
+            </table.Group>
+            <table.Group label="Archived">
+              {() =>
+                table
+                  .getRowModel()
+                  .rows.filter((row) => row.original.archivedAt != null)
+                  .map(renderRow)
+              }
+            </table.Group>
+          </>
+        ) : (
+          <table.Body>
+            {() => table.getRowModel().rows.map(renderRow)}
+          </table.Body>
+        )}
       </table.Content>
     </table.AppTable>
   );
