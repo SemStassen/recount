@@ -16,7 +16,9 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
     function* (payload) {
       const integrationOperations = yield* IntegrationOperations;
 
-      const command = yield* CreateIntegrationCommand.makeEffect(payload);
+      const command = yield* CreateIntegrationCommand.makeEffect({
+        input: payload,
+      });
 
       return yield* integrationOperations.createIntegration(command);
     },
@@ -35,7 +37,9 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
     function* (payload) {
       const integrationOperations = yield* IntegrationOperations;
 
-      const command = yield* DeleteIntegrationCommand.makeEffect(payload);
+      const command = yield* DeleteIntegrationCommand.makeEffect({
+        input: payload,
+      });
 
       return yield* integrationOperations.deleteIntegration(command);
     },

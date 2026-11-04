@@ -24,6 +24,8 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceInvitationRecipientRepository } from "../../src/capabilities/workspace-invitation/adapters.ts";
 import {
+  InviteWorkspaceMemberCommand,
+  RevokeWorkspaceInvitationCommand,
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationRecipientOperations,
   WorkspaceInvitationManagementQueries,
@@ -81,14 +83,18 @@ const newId = () => WorkspaceInvitationId.make(generateUuid());
 const invite = (email: EmailAddress) =>
   WorkspaceInvitationManagementOperations.pipe(
     Effect.flatMap((workspaceInvitationManagementOperations) =>
-      workspaceInvitationManagementOperations.invite({ id: newId(), email })
+      workspaceInvitationManagementOperations.invite(
+        InviteWorkspaceMemberCommand.make({ input: { id: newId(), email } })
+      )
     )
   );
 
 const revoke = (id: WorkspaceInvitationId) =>
   WorkspaceInvitationManagementOperations.pipe(
     Effect.flatMap((workspaceInvitationManagementOperations) =>
-      workspaceInvitationManagementOperations.revoke({ id })
+      workspaceInvitationManagementOperations.revoke(
+        RevokeWorkspaceInvitationCommand.make({ input: { id } })
+      )
     )
   );
 
@@ -250,12 +256,13 @@ describe("workspace invitation lifecycle", () => {
           const workspaceInvitationManagementOperations =
             yield* WorkspaceInvitationManagementOperations;
 
-          return yield* workspaceInvitationManagementOperations.invite({
-            id: newId(),
-            email: yield* Schema.decodeEffect(EmailAddress)(
-              `  ${seeded.invitedUser.email}  `
-            ),
-          });
+          const email = yield* Schema.decodeEffect(EmailAddress)(
+            `  ${seeded.invitedUser.email}  `
+          );
+
+          return yield* workspaceInvitationManagementOperations.invite(
+            InviteWorkspaceMemberCommand.make({ input: { id: newId(), email } })
+          );
         }).pipe(asMember(seeded.inviter));
 
         const oldInvitation = yield* invitationRequest;

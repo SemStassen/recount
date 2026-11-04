@@ -4,8 +4,8 @@ import {
 } from "@recount/domain/client";
 import { planImport } from "@recount/domain/import";
 import { CreateProjectCommand, projectDefaults } from "@recount/domain/project";
-import { requirePermission, WorkspaceActor } from "@recount/kernel";
-import type { AuthorizationError } from "@recount/kernel";
+import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
+import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import {
@@ -15,30 +15,28 @@ import {
   LinkProjectCommand,
 } from "#capabilities/connector";
 import { IntegrationLookupRepository } from "#capabilities/integration";
-import type { IntegrationNotFoundError } from "#capabilities/integration";
 import { CommandDispatcher } from "#sync";
 
-import { ClientImport } from "./commands.ts";
-import type {
+import {
   ApplyImportCommand,
-  ImportSelection,
+  ClientImport,
   ImportAllProjectsCommand,
 } from "./commands.ts";
+import type { ImportSelection } from "./commands.ts";
 import { linkExternalRecords } from "./import-links.ts";
 import { ImportLock } from "./import-lock.ts";
 import { ImportReader } from "./import-reader.ts";
 import type { ExternalRecords } from "./import-reader.ts";
 
 interface ImportOperationsShape {
-  importAllProjects: (
-    command: ImportAllProjectsCommand
-  ) => Effect.Effect<
-    { imported: number; skipped: number },
-    AuthorizationError | IntegrationNotFoundError
+  readonly importAllProjects: CommandOperation<
+    typeof ImportAllProjectsCommand,
+    { imported: number; skipped: number }
   >;
-  applyImport: (
-    command: ApplyImportCommand
-  ) => Effect.Effect<{ imported: number }, AuthorizationError>;
+  readonly applyImport: CommandOperation<
+    typeof ApplyImportCommand,
+    { imported: number }
+  >;
 }
 
 export class ImportOperations extends Context.Service<
@@ -205,10 +203,12 @@ export class ImportOperations extends Context.Service<
       }, Effect.orDie);
 
       return ImportOperations.of({
-        importAllProjects: Effect.fn("ImportOperations.importAllProjects")(
-          function* ({ id }) {
-            yield* requirePermission(workspaceActor, "manageImports");
-
+        importAllProjects: makeCommandOperation(
+          ImportAllProjectsCommand,
+          workspaceActor,
+          Effect.fn("ImportOperations.importAllProjects")(function* ({
+            input: { id },
+          }) {
             const credentials =
               yield* integrationLookupRepository.getCredentials(id);
 
@@ -227,23 +227,23 @@ export class ImportOperations extends Context.Service<
               imported,
               skipped: externalRecords.projects.length - imported,
             };
-          }
+          })
         ),
-        applyImport: Effect.fn("ImportOperations.applyImport")(
-          function* (command) {
-            yield* requirePermission(workspaceActor, "manageImports");
-
+        applyImport: makeCommandOperation(
+          ApplyImportCommand,
+          workspaceActor,
+          Effect.fn("ImportOperations.applyImport")(function* ({ input }) {
             const externalRecords = yield* importReader
-              .readExternalRecords(command.credentials)
+              .readExternalRecords(input.credentials)
               .pipe(Effect.orDie);
 
             const imported = yield* importExternalRecords(
               externalRecords,
-              command
+              input
             );
 
             return { imported };
-          }
+          })
         ),
       });
     })

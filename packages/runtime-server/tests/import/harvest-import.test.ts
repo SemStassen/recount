@@ -162,14 +162,16 @@ describe("Harvest project import", () => {
 
       const result = yield* importOperations.applyImport(
         ApplyImportCommand.make({
-          credentials,
-          externalProjectIds: [
-            ExternalProjectId.make("201"),
-            ExternalProjectId.make("203"),
-          ],
-          clients: {
-            [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
-            [ExternalClientId.make("2")]: ClientImport.cases.Create.make({}),
+          input: {
+            credentials,
+            externalProjectIds: [
+              ExternalProjectId.make("201"),
+              ExternalProjectId.make("203"),
+            ],
+            clients: {
+              [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
+              [ExternalClientId.make("2")]: ClientImport.cases.Create.make({}),
+            },
           },
         })
       );

@@ -16,7 +16,9 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
     function* (payload) {
       const importOperations = yield* ImportOperations;
 
-      const command = yield* ImportAllProjectsCommand.makeEffect(payload);
+      const command = yield* ImportAllProjectsCommand.makeEffect({
+        input: payload,
+      });
 
       return yield* importOperations.importAllProjects(command);
     },
@@ -61,7 +63,7 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
     function* (payload) {
       const importOperations = yield* ImportOperations;
 
-      const command = yield* ApplyImportCommand.makeEffect(payload);
+      const command = yield* ApplyImportCommand.makeEffect({ input: payload });
 
       return yield* importOperations.applyImport(command);
     },

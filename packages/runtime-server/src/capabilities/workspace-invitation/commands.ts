@@ -1,25 +1,48 @@
 import {
+  WorkspaceInvitationAlreadyMemberError,
+  WorkspaceInvitationNotFoundError,
+  WorkspaceInvitationNotPendingError,
+} from "@recount/domain/workspace-invitation";
+import {
+  AuthorizationError,
   EmailAddress,
   generateUuid,
+  TaggedCommand,
   WorkspaceInvitationId,
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
-export const InviteWorkspaceMemberCommand = Schema.Struct({
-  id: WorkspaceInvitationId.pipe(
-    Schema.withConstructorDefault(
-      Effect.sync(() => WorkspaceInvitationId.make(generateUuid()))
-    )
-  ),
-  email: EmailAddress,
-});
+export const InviteWorkspaceMemberCommand = TaggedCommand(
+  "workspace-invitation/InviteWorkspaceMember",
+  {
+    id: WorkspaceInvitationId.pipe(
+      Schema.withConstructorDefault(
+        Effect.sync(() => WorkspaceInvitationId.make(generateUuid()))
+      )
+    ),
+    email: EmailAddress,
+  },
+  {
+    permission: "manageMembers",
+    rejects: [AuthorizationError, WorkspaceInvitationAlreadyMemberError],
+  }
+);
 
 export type InviteWorkspaceMemberCommand =
   typeof InviteWorkspaceMemberCommand.Type;
 
-export const RevokeWorkspaceInvitationCommand = Schema.Struct({
-  id: WorkspaceInvitationId,
-});
+export const RevokeWorkspaceInvitationCommand = TaggedCommand(
+  "workspace-invitation/RevokeWorkspaceInvitation",
+  { id: WorkspaceInvitationId },
+  {
+    permission: "manageMembers",
+    rejects: [
+      AuthorizationError,
+      WorkspaceInvitationNotFoundError,
+      WorkspaceInvitationNotPendingError,
+    ],
+  }
+);
 
 export type RevokeWorkspaceInvitationCommand =
   typeof RevokeWorkspaceInvitationCommand.Type;

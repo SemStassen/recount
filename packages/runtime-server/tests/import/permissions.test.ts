@@ -62,13 +62,15 @@ describe("Import and Integration permissions", () => {
           Effect.flatMap((importOperations) =>
             importOperations.applyImport(
               ApplyImportCommand.make({
-                credentials: {
-                  provider: "toggl",
-                  secrets: { apiKey: Redacted.make("toggl-token") },
-                  externalScopeId: ExternalScopeId.make("42"),
+                input: {
+                  credentials: {
+                    provider: "toggl",
+                    secrets: { apiKey: Redacted.make("toggl-token") },
+                    externalScopeId: ExternalScopeId.make("42"),
+                  },
+                  externalProjectIds: [],
+                  clients: {},
                 },
-                externalProjectIds: [],
-                clients: {},
               })
             )
           )
@@ -85,7 +87,7 @@ describe("Import and Integration permissions", () => {
         ImportOperations.pipe(
           Effect.flatMap((importOperations) =>
             importOperations.importAllProjects(
-              ImportAllProjectsCommand.make({ id: integrationId })
+              ImportAllProjectsCommand.make({ input: { id: integrationId } })
             )
           )
         )
@@ -102,9 +104,11 @@ describe("Import and Integration permissions", () => {
           Effect.flatMap((integrationOperations) =>
             integrationOperations.createIntegration(
               CreateIntegrationCommand.make({
-                credentials: {
-                  provider: "linear",
-                  secrets: { apiKey: Redacted.make("linear-token") },
+                input: {
+                  credentials: {
+                    provider: "linear",
+                    secrets: { apiKey: Redacted.make("linear-token") },
+                  },
                 },
               })
             )
@@ -122,7 +126,7 @@ describe("Import and Integration permissions", () => {
         IntegrationOperations.pipe(
           Effect.flatMap((integrationOperations) =>
             integrationOperations.deleteIntegration(
-              DeleteIntegrationCommand.make({ id: integrationId })
+              DeleteIntegrationCommand.make({ input: { id: integrationId } })
             )
           )
         )
