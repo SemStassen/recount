@@ -6,6 +6,7 @@ import type { Array } from "effect";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 
 import { deleteActivityDialogHandle } from "./delete-activity-dialog.tsx";
+import { useActivityArchive } from "./use-activity-archive.ts";
 
 const handleOpenDeleteActivityDialog = (id: Activity["id"]) => {
   deleteActivityDialogHandle.openWithPayload(id);
@@ -13,39 +14,60 @@ const handleOpenDeleteActivityDialog = (id: Activity["id"]) => {
 
 const columnHelper = createAppColumnHelper<Activity>();
 
-const columns = columnHelper.columns([
-  columnHelper.accessor("name", {
-    header: "Activity",
-    sortFn: "text",
-  }),
-  columnHelper.display({
-    id: "status",
-    header: "Status",
-    cell: ({ row }) =>
-      row.original.archivedAt === null ? "Active" : "Archived",
-  }),
-  columnHelper.display({
-    id: "actions",
-    header: "Actions",
-    cell: ({ cell, row }) => (
-      <cell.MenuCell label={`Actions for ${row.original.name}`}>
-        <MenuItem
-          onClick={() => {
-            handleOpenDeleteActivityDialog(row.original.id);
-          }}
-        >
-          Delete
-        </MenuItem>
-      </cell.MenuCell>
-    ),
-  }),
-]);
-
 interface ActivitiesTableProps {
   activities: Array.NonEmptyReadonlyArray<Activity>;
 }
 
 export function ActivitiesTable({ activities }: ActivitiesTableProps) {
+  const activityArchive = useActivityArchive();
+
+  const columns = columnHelper.columns([
+    columnHelper.accessor("name", {
+      header: "Activity",
+      sortFn: "text",
+    }),
+    columnHelper.display({
+      id: "status",
+      header: "Status",
+      cell: ({ row }) =>
+        row.original.archivedAt === null ? "Active" : "Archived",
+    }),
+    columnHelper.display({
+      id: "actions",
+      header: "Actions",
+      cell: ({ cell, row }) => (
+        <cell.MenuCell label={`Actions for ${row.original.name}`}>
+          {row.original.archivedAt == null ? (
+            <MenuItem
+              disabled={activityArchive.isPending}
+              onClick={() => {
+                void activityArchive.archive(row.original.id);
+              }}
+            >
+              Archive
+            </MenuItem>
+          ) : (
+            <MenuItem
+              disabled={activityArchive.isPending}
+              onClick={() => {
+                void activityArchive.unarchive(row.original.id);
+              }}
+            >
+              Unarchive
+            </MenuItem>
+          )}
+          <MenuItem
+            onClick={() => {
+              handleOpenDeleteActivityDialog(row.original.id);
+            }}
+          >
+            Delete
+          </MenuItem>
+        </cell.MenuCell>
+      ),
+    }),
+  ]);
+
   const table = useAppTable(
     {
       columns,
