@@ -31,7 +31,7 @@ const entryGapPropertyName = "--calendar-entry-gap";
 const tint = (color: HexColor, hoverShift: number) => {
   const shift = `${hoverShift} * sign(0.7 - l)`;
 
-  return `light-dark(oklch(from ${color} calc(0.85 + l * 0.08 + ${shift}) min(c, 0.08) h), oklch(from ${color} calc(0.26 + l * 0.1 + ${shift}) min(c, 0.08) h))`;
+  return `light-dark(oklch(from ${color} calc(0.85 + l * 0.08 + ${shift}) min(c, 0.08) h), oklch(from ${color} calc(0.31 + l * 0.1 + ${shift}) min(c, 0.08) h))`;
 };
 
 interface CalendarEntryProps {
