@@ -352,6 +352,9 @@ export const app = Object.assign(new EventEmitter(), {
     hide: () => {
       // Only shows are observed.
     },
+    setIcon: () => {
+      // Dock icons are not rendered.
+    },
   },
   getPath: (name: string) => {
     const path = state.paths.get(name);

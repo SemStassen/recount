@@ -18,7 +18,7 @@ const workspaceRoute = getRouteApi(
  */
 export function usePushCommands() {
   const workspaceId = workspaceRoute.useRouteContext({
-    select: ({ workspace }) => workspace.id,
+    select: (context) => context.workspaceId,
   });
 
   // A push is a promise, not an atom, so the hook counts its own pushes. Pushes can overlap.

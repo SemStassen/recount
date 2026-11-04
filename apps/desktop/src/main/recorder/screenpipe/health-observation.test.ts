@@ -74,7 +74,12 @@ describe("Screenpipe health observation", () => {
           "captureUnhealthy",
         ]);
         yield* TestClock.adjust("10 seconds");
-        expect(yield* Fiber.join(observation).pipe(Effect.flip)).toMatchObject({
+
+        const observationError = yield* Fiber.join(observation).pipe(
+          Effect.flip
+        );
+
+        expect(observationError).toMatchObject({
           reason: "captureUnhealthy",
         });
       })
@@ -106,7 +111,8 @@ describe("Screenpipe health observation", () => {
       );
 
       yield* TestClock.adjust("45 seconds");
-      expect(yield* Fiber.join(observation).pipe(Effect.flip)).toMatchObject({
+      const observationError = yield* Fiber.join(observation).pipe(Effect.flip);
+      expect(observationError).toMatchObject({
         reason: "healthTimeout",
       });
       expect(started).toBe(3);

@@ -23,19 +23,19 @@ describe("recorder preference persistence", () => {
 
         yield* Effect.gen(function* () {
           const recorderPreferenceStore = yield* RecorderPreferenceStore;
-          expect(yield* recorderPreferenceStore.load).toStrictEqual({
+          const loaded = yield* recorderPreferenceStore.load;
+          expect(loaded).toStrictEqual({
             isCaptureEnabled: true,
           });
           yield* recorderPreferenceStore.save({ isCaptureEnabled: false });
-          expect(yield* fileSystem.readFileString(statePath)).toBe(
-            JSON.stringify({ isCaptureEnabled: false })
-          );
-          expect(yield* recorderPreferenceStore.load).toStrictEqual({
+          const contents = yield* fileSystem.readFileString(statePath);
+          expect(contents).toBe(JSON.stringify({ isCaptureEnabled: false }));
+          const reloaded = yield* recorderPreferenceStore.load;
+          expect(reloaded).toStrictEqual({
             isCaptureEnabled: false,
           });
-          expect(yield* fileSystem.readDirectory(directory)).toStrictEqual([
-            "recorder-preferences.json",
-          ]);
+          const entries = yield* fileSystem.readDirectory(directory);
+          expect(entries).toStrictEqual(["recorder-preferences.json"]);
         }).pipe(Effect.provide(RecorderPreferenceStore.layer(directory)));
       }).pipe(Effect.scoped, Effect.provide(NodeServices.layer))
   );

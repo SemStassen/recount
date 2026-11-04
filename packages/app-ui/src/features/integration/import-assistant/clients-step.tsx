@@ -1,5 +1,12 @@
 import type { Client } from "@recount/domain/client";
-import type { ClientId, ExternalClientId } from "@recount/kernel";
+import { planImport } from "@recount/domain/integrations";
+import type {
+  ClientId,
+  ExternalClientId,
+  ExternalProjectId,
+} from "@recount/kernel";
+import type { ImportPreview } from "@recount/protocol/rpc/v1";
+import { ClientImport } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import {
   Select,
@@ -12,6 +19,7 @@ import {
 } from "@recount/ui/select";
 
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
+import { equalsIgnoreCase } from "#lib/utils/equals-ignore-case.ts";
 
 import { AssistantStep, AssistantStepText } from "./assistant-step.tsx";
 
@@ -113,7 +121,10 @@ export function ClientsStep({
         </AssistantStepText>
       ) : (
         <table.AppTable>
-          <table.Content label="Clients" columns="1fr auto">
+          <table.Content
+            label="Clients"
+            columns={`repeat(${columns.length - 1}, 1fr) auto`}
+          >
             <table.Header />
             <table.Body>
               {() =>
@@ -127,4 +138,48 @@ export function ClientsStep({
       )}
     </AssistantStep>
   );
+}
+
+/**
+ * Plans an Import whose projects have clients. An external client without a
+ * choice links to the Client with the same name, or becomes a new Client.
+ */
+export function planClientImport({
+  preview,
+  selectedProjectIds,
+  clientChoices,
+  clients,
+}: {
+  preview: ImportPreview;
+  selectedProjectIds: ReadonlySet<ExternalProjectId>;
+  clientChoices: ReadonlyMap<ExternalClientId, ClientChoice>;
+  /** The Clients that can get new Projects. */
+  clients: ReadonlyArray<Client>;
+}) {
+  const plan = planImport(preview, selectedProjectIds);
+
+  const externalClients = plan.clients.map((client) => ({
+    externalId: client.externalId,
+    name: client.name,
+    choice:
+      clientChoices.get(client.externalId) ??
+      clients.find((existing) => equalsIgnoreCase(existing.name, client.name))
+        ?.id ??
+      "new",
+  }));
+
+  return {
+    externalClients,
+    selection: {
+      externalProjectIds: plan.projects.map((project) => project.externalId),
+      clients: Object.fromEntries(
+        externalClients.map((client) => [
+          client.externalId,
+          client.choice === "new"
+            ? ClientImport.cases.Create.make({})
+            : ClientImport.cases.Link.make({ clientId: client.choice }),
+        ])
+      ),
+    },
+  };
 }

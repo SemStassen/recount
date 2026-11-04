@@ -10,7 +10,6 @@ const nestedFunctionTypes = new Set([
 ]);
 
 function isNode(value: unknown): value is ESTree.Node {
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- AST children mix nodes with strings, numbers and null; only objects with a type are nodes.
   return typeof value === "object" && value !== null && "type" in value;
 }
 

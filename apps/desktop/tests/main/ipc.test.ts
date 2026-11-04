@@ -85,9 +85,11 @@ describe("IPC security", () => {
     Effect.gen(function* () {
       const ipc = yield* startIpc();
 
-      assert.isTrue(
-        Result.isSuccess(yield* ipc.invoke("recordedActivity:getCaptureStatus"))
+      const captureStatus = yield* ipc.invoke(
+        "recordedActivity:getCaptureStatus"
       );
+
+      assert.isTrue(Result.isSuccess(captureStatus));
 
       const outsider = yield* Effect.tryPromise(
         async () =>
@@ -113,11 +115,14 @@ describe("IPC security", () => {
           { query: { ...encodedRecordedActivityQuery, end: "not-a-date" } },
         ],
       ] as const) {
-        assert.isTrue(Result.isFailure(yield* ipc.invoke(channel, payload)));
+        const response = yield* ipc.invoke(channel, payload);
+        assert.isTrue(Result.isFailure(response));
       }
 
-      expect(yield* ipc.harness.storedPreferences).toBeNull();
-      expect(yield* ipc.harness.log).toStrictEqual(["engine opened"]);
+      const storedPreferences = yield* ipc.harness.storedPreferences;
+      expect(storedPreferences).toBeNull();
+      const log = yield* ipc.harness.log;
+      expect(log).toStrictEqual(["engine opened"]);
     })
   );
 
@@ -169,11 +174,13 @@ describe("IPC security", () => {
 
         endDocument(ipc.dashboard);
 
-        assert.isTrue(Result.isFailure(yield* Fiber.join(generating)));
+        const generatingResult = yield* Fiber.join(generating);
+        assert.isTrue(Result.isFailure(generatingResult));
         expect(ipc.isGenerationCleanedUp()).toBe(true);
 
         yield* Deferred.succeed(release, true);
-        assert.isTrue(Result.isSuccess(yield* Fiber.join(enabling)));
+        const enablingResult = yield* Fiber.join(enabling);
+        assert.isTrue(Result.isSuccess(enablingResult));
         yield* ipc.harness.awaitStatus({ capture: { phase: "ready" } });
       })
   );

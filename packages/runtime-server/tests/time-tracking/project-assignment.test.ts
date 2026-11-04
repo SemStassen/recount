@@ -68,9 +68,12 @@ describe("time-tracking project assignment", () => {
           expect(error).toStrictEqual(new ProjectNotFoundError({ projectId }));
         }
 
-        expect(
-          yield* database.drizzle.select().from(timeEntriesTable).execute()
-        ).toHaveLength(0);
+        const rows = yield* database.drizzle
+          .select()
+          .from(timeEntriesTable)
+          .execute();
+
+        expect(rows).toHaveLength(0);
 
         yield* commandDispatcher.dispatch(
           StartTimerCommand.make({
@@ -127,9 +130,12 @@ describe("time-tracking project assignment", () => {
           expect(error).toStrictEqual(new ProjectNotFoundError({ projectId }));
         }
 
-        expect(
-          yield* database.drizzle.select().from(timeEntriesTable).execute()
-        ).toHaveLength(0);
+        const rows = yield* database.drizzle
+          .select()
+          .from(timeEntriesTable)
+          .execute();
+
+        expect(rows).toHaveLength(0);
 
         for (const projectId of [workspaceProject.id, null]) {
           const command = CreateCompletedTimeEntryCommand.make({
@@ -229,9 +235,8 @@ describe("time-tracking project assignment", () => {
           })
         );
 
-        expect(yield* timeTrackingQueries.getTimeEntry(entryId)).toStrictEqual(
-          assigned
-        );
+        const timeEntry = yield* timeTrackingQueries.getTimeEntry(entryId);
+        expect(timeEntry).toStrictEqual(assigned);
 
         yield* commandDispatcher.dispatch(
           UpdateCompletedTimeEntryCommand.make({

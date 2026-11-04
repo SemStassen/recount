@@ -23,9 +23,13 @@ export const betterAuthRouterLayer = HttpRouter.use((router) =>
         );
 
         // Covers every endpoint that sends or checks a login code.
+        const requestBody = yield* Effect.promise(
+          async () => await webRequest.clone().text()
+        );
+
         const body = Schema.decodeOption(
           Schema.fromJsonString(Schema.Struct({ email: Schema.String }))
-        )(yield* Effect.promise(async () => await webRequest.clone().text()));
+        )(requestBody);
 
         if (
           Option.isSome(body) &&

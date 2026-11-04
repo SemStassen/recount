@@ -26,7 +26,8 @@ describe("stopping a Timer", () => {
       Effect.gen(function* () {
         const stoppedAt = DateTime.makeUnsafe("2026-10-19T10:00:00Z");
 
-        expect(yield* stopTimer(timer, stoppedAt)).toStrictEqual(
+        const stopped = yield* stopTimer(timer, stoppedAt);
+        expect(stopped).toStrictEqual(
           CompletedTimeEntry.make({
             id: timer.id,
             workspaceMemberId: timer.workspaceMemberId,

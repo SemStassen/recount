@@ -6,7 +6,7 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 interface ProjectIntegrationRepositoryShape {
-  readonly listByScope: (scope: {
+  readonly listByExternalScope: (externalScope: {
     provider: ProjectIntegration["provider"];
     externalScopeId: ProjectIntegration["externalScopeId"];
   }) => Effect.Effect<Array<ProjectIntegration>>;
@@ -25,13 +25,13 @@ export class ProjectIntegrationRepository extends Context.Service<
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
 
-      const listProjectIntegrationsByScope = SqlSchema.findAll({
+      const listProjectIntegrationsByExternalScope = SqlSchema.findAll({
         Request: Schema.Struct({
           provider: ProjectIntegration.fields.provider,
           externalScopeId: ProjectIntegration.fields.externalScopeId,
         }),
         Result: ProjectIntegration,
-        execute: (scope) =>
+        execute: (externalScope) =>
           database.drizzle
             .select()
             .from(projectIntegrationsTable)
@@ -41,10 +41,10 @@ export class ProjectIntegrationRepository extends Context.Service<
                   projectIntegrationsTable.workspaceId,
                   workspaceActor.workspaceId
                 ),
-                eq(projectIntegrationsTable.provider, scope.provider),
+                eq(projectIntegrationsTable.provider, externalScope.provider),
                 eq(
                   projectIntegrationsTable.externalScopeId,
-                  scope.externalScopeId
+                  externalScope.externalScopeId
                 )
               )
             )
@@ -66,13 +66,13 @@ export class ProjectIntegrationRepository extends Context.Service<
       });
 
       return ProjectIntegrationRepository.of({
-        listByScope: Effect.fn("ProjectIntegrationRepository.listByScope")(
-          function* (scope) {
-            return yield* listProjectIntegrationsByScope(scope).pipe(
-              Effect.orDie
-            );
-          }
-        ),
+        listByExternalScope: Effect.fn(
+          "ProjectIntegrationRepository.listByExternalScope"
+        )(function* (externalScope) {
+          return yield* listProjectIntegrationsByExternalScope(
+            externalScope
+          ).pipe(Effect.orDie);
+        }),
         insert: Effect.fn("ProjectIntegrationRepository.insert")(
           function* (projectIntegration) {
             return yield* insertProjectIntegration(projectIntegration).pipe(

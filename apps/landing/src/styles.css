@@ -22,7 +22,7 @@
 
 @layer base {
   :root {
-    --font-sans: "Geist Variable";
+    --font-sans: "Geist Variable", system-ui, sans-serif;
 
     color-scheme: light dark;
     background-color: var(--document-background);

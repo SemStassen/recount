@@ -113,8 +113,10 @@ describe("Float project import", () => {
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
       const command = yield* ApplyImportCommand.makeEffect({
-        provider: "float",
-        credentials: Redacted.make({ apiKey: "float-token" }),
+        credentials: {
+          provider: "float",
+          secrets: { apiKey: Redacted.make("float-token") },
+        },
         externalProjectIds: ["101", "102", "103"].map((id) =>
           ExternalProjectId.make(id)
         ),
@@ -124,7 +126,8 @@ describe("Float project import", () => {
         },
       });
 
-      expect(yield* integrationOperations.applyImport(command)).toStrictEqual({
+      const result = yield* integrationOperations.applyImport(command);
+      expect(result).toStrictEqual({
         imported: 3,
       });
 
@@ -162,13 +165,11 @@ describe("Float project import", () => {
         },
       ]);
     }).pipe(
-      Effect.provide(
-        Layer.mergeAll(
-          pgliteRuntimeTestLayer,
-          floatHttpClientLayer(floatProjectPages),
-          testEncryptionLayer
-        )
-      )
+      Effect.provide([
+        pgliteRuntimeTestLayer,
+        floatHttpClientLayer(floatProjectPages),
+        testEncryptionLayer,
+      ])
     )
   );
 
@@ -188,8 +189,10 @@ describe("Float project import", () => {
       const exit = yield* integrationOperations
         .applyImport(
           ApplyImportCommand.make({
-            provider: "float",
-            credentials: Redacted.make({ apiKey: "float-token" }),
+            credentials: {
+              provider: "float",
+              secrets: { apiKey: Redacted.make("float-token") },
+            },
             externalProjectIds: [
               ExternalProjectId.make("101"),
               ExternalProjectId.make("102"),
@@ -202,16 +205,16 @@ describe("Float project import", () => {
         .pipe(Effect.exit);
 
       expect(Exit.isFailure(exit)).toBe(true);
-      expect(yield* clientQueries.list).toStrictEqual([]);
-      expect(yield* projectQueries.list).toStrictEqual([]);
+      const clients = yield* clientQueries.list;
+      expect(clients).toStrictEqual([]);
+      const projects = yield* projectQueries.list;
+      expect(projects).toStrictEqual([]);
     }).pipe(
-      Effect.provide(
-        Layer.mergeAll(
-          pgliteRuntimeTestLayer,
-          floatHttpClientLayer(floatProjectPages),
-          testEncryptionLayer
-        )
-      )
+      Effect.provide([
+        pgliteRuntimeTestLayer,
+        floatHttpClientLayer(floatProjectPages),
+        testEncryptionLayer,
+      ])
     )
   );
 
@@ -229,16 +232,18 @@ describe("Float project import", () => {
           asMember(ownerMember)
         );
 
-        expect(
-          yield* integrationOperations.applyImport(
-            ApplyImportCommand.make({
+        const result = yield* integrationOperations.applyImport(
+          ApplyImportCommand.make({
+            credentials: {
               provider: "float",
-              credentials: Redacted.make({ apiKey: "float-token" }),
-              externalProjectIds: [ExternalProjectId.make("106")],
-              clients: {},
-            })
-          )
-        ).toStrictEqual({ imported: 1 });
+              secrets: { apiKey: Redacted.make("float-token") },
+            },
+            externalProjectIds: [ExternalProjectId.make("106")],
+            clients: {},
+          })
+        );
+
+        expect(result).toStrictEqual({ imported: 1 });
 
         expect(
           (yield* projectQueries.list).map(({ name, clientId }) => ({
@@ -247,22 +252,20 @@ describe("Float project import", () => {
           }))
         ).toStrictEqual([{ name: "Unlisted client work", clientId: null }]);
       }).pipe(
-        Effect.provide(
-          Layer.mergeAll(
-            pgliteRuntimeTestLayer,
-            floatHttpClientLayer([
-              [
-                {
-                  project_id: 106,
-                  name: "Unlisted client work",
-                  client_id: 9,
-                  active: 1,
-                },
-              ],
-            ]),
-            testEncryptionLayer
-          )
-        )
+        Effect.provide([
+          pgliteRuntimeTestLayer,
+          floatHttpClientLayer([
+            [
+              {
+                project_id: 106,
+                name: "Unlisted client work",
+                client_id: 9,
+                active: 1,
+              },
+            ],
+          ]),
+          testEncryptionLayer,
+        ])
       )
   );
 
@@ -274,28 +277,23 @@ describe("Float project import", () => {
         IntegrationQueries.pipe(
           asMember(ownerMember),
           Effect.flatMap((integrationQueries) =>
-            integrationQueries.previewImport(
-              "float",
-              Redacted.make({ apiKey: "float-token" })
-            )
+            integrationQueries.previewImport({
+              provider: "float",
+              secrets: { apiKey: Redacted.make("float-token") },
+            })
           ),
           Effect.provide(floatStatusHttpClientLayer(status))
         );
 
-      expect(yield* preview(401).pipe(Effect.flip)).toBeInstanceOf(
-        ProviderCredentialsRejectedError
-      );
+      const previewFailure = yield* preview(401).pipe(Effect.flip);
+      expect(previewFailure).toBeInstanceOf(ProviderCredentialsRejectedError);
 
       const notFound = yield* preview(404).pipe(Effect.exit);
 
       expect(Exit.isFailure(notFound) && Cause.hasDies(notFound.cause)).toBe(
         true
       );
-    }).pipe(
-      Effect.provide(
-        Layer.mergeAll(pgliteRuntimeTestLayer, testEncryptionLayer)
-      )
-    )
+    }).pipe(Effect.provide([pgliteRuntimeTestLayer, testEncryptionLayer]))
   );
 
   it.effect("imports the chosen Float projects with their clients once", () =>
@@ -317,8 +315,10 @@ describe("Float project import", () => {
       const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
 
       const command = yield* ApplyImportCommand.makeEffect({
-        provider: "float",
-        credentials: Redacted.make({ apiKey: "float-token" }),
+        credentials: {
+          provider: "float",
+          secrets: { apiKey: Redacted.make("float-token") },
+        },
         externalProjectIds: [
           ExternalProjectId.make("101"),
           ExternalProjectId.make("102"),
@@ -331,7 +331,8 @@ describe("Float project import", () => {
         },
       });
 
-      expect(yield* integrationOperations.applyImport(command)).toStrictEqual({
+      const result = yield* integrationOperations.applyImport(command);
+      expect(result).toStrictEqual({
         imported: 2,
       });
 
@@ -366,7 +367,6 @@ describe("Float project import", () => {
       ]);
 
       const preview = yield* integrationQueries.previewImport(
-        command.provider,
         command.credentials
       );
 
@@ -401,18 +401,19 @@ describe("Float project import", () => {
         )
       );
 
-      expect(
-        yield* laterIntegrationOperations.applyImport({
-          ...command,
-          externalProjectIds: [
-            ...preview.projects.map((project) => project.externalId),
-            ExternalProjectId.make("105"),
-          ],
-          clients: {},
-        })
-      ).toStrictEqual({ imported: 2 });
+      const laterResult = yield* laterIntegrationOperations.applyImport({
+        ...command,
+        externalProjectIds: [
+          ...preview.projects.map((project) => project.externalId),
+          ExternalProjectId.make("105"),
+        ],
+        clients: {},
+      });
 
-      expect(yield* clientQueries.list).toHaveLength(2);
+      expect(laterResult).toStrictEqual({ imported: 2 });
+
+      const clientsAfter = yield* clientQueries.list;
+      expect(clientsAfter).toHaveLength(2);
 
       expect(
         (yield* projectQueries.list).find(
@@ -420,13 +421,11 @@ describe("Float project import", () => {
         )?.clientId
       ).toBe(acme?.id);
     }).pipe(
-      Effect.provide(
-        Layer.mergeAll(
-          pgliteRuntimeTestLayer,
-          floatHttpClientLayer(floatProjectPages),
-          testEncryptionLayer
-        )
-      )
+      Effect.provide([
+        pgliteRuntimeTestLayer,
+        floatHttpClientLayer(floatProjectPages),
+        testEncryptionLayer,
+      ])
     )
   );
   it.effect(
@@ -454,8 +453,10 @@ describe("Float project import", () => {
         );
 
         const command = yield* ApplyImportCommand.makeEffect({
-          provider: "float",
-          credentials: Redacted.make({ apiKey: "float-token" }),
+          credentials: {
+            provider: "float",
+            secrets: { apiKey: Redacted.make("float-token") },
+          },
           externalProjectIds: [
             ExternalProjectId.make("101"),
             ExternalProjectId.make("102"),
@@ -470,9 +471,8 @@ describe("Float project import", () => {
           },
         });
 
-        expect(yield* integrationOperations.applyImport(command)).toStrictEqual(
-          { imported: 2 }
-        );
+        const result = yield* integrationOperations.applyImport(command);
+        expect(result).toStrictEqual({ imported: 2 });
 
         expect(
           (yield* projectQueries.list).map((project) => project.clientId)
@@ -489,7 +489,6 @@ describe("Float project import", () => {
 
         expect(
           (yield* integrationQueries.previewImport(
-            command.provider,
             command.credentials
           )).clients.map((client) => client.clientId)
         ).toStrictEqual([null, null]);
@@ -504,15 +503,15 @@ describe("Float project import", () => {
           )
         );
 
-        expect(
-          yield* laterIntegrationOperations.applyImport({
-            ...command,
-            externalProjectIds: [ExternalProjectId.make("105")],
-            clients: {
-              [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
-            },
-          })
-        ).toStrictEqual({ imported: 1 });
+        const laterResult = yield* laterIntegrationOperations.applyImport({
+          ...command,
+          externalProjectIds: [ExternalProjectId.make("105")],
+          clients: {
+            [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
+          },
+        });
+
+        expect(laterResult).toStrictEqual({ imported: 1 });
 
         const acmeApp = (yield* projectQueries.list).find(
           (project) => project.name === "Acme app"
@@ -521,13 +520,11 @@ describe("Float project import", () => {
         expect(acmeApp?.clientId).not.toBeNull();
         expect(acmeApp?.clientId).not.toBe(acmeGroup.id);
       }).pipe(
-        Effect.provide(
-          Layer.mergeAll(
-            pgliteRuntimeTestLayer,
-            floatHttpClientLayer(floatProjectPages),
-            testEncryptionLayer
-          )
-        )
+        Effect.provide([
+          pgliteRuntimeTestLayer,
+          floatHttpClientLayer(floatProjectPages),
+          testEncryptionLayer,
+        ])
       )
   );
 });
