@@ -2,15 +2,20 @@ import { AuthenticationLinearError, LinearClient } from "@linear/sdk";
 import { Context, Effect, Layer, Redacted } from "effect";
 import type { Cause } from "effect";
 
-import type { ApiKeyCredentials } from "../api-key-credentials.ts";
+import type { LinearCredentials } from "../provider-credentials.ts";
 import { ProviderCredentialsRejectedError } from "../provider.ts";
 
+/**
+ * Authentication with a personal API key, and the SDK:
+ * @see https://linear.app/developers/graphql#personal-api-keys
+ * @see https://linear.app/developers/sdk
+ */
 export class LinearApiClient extends Context.Service<LinearApiClient>()(
   "@recount/runtime-server/integrations/LinearApiClient",
   {
-    make: Effect.succeed((credentials: ApiKeyCredentials) => {
+    make: Effect.succeed((credentials: LinearCredentials) => {
       const linearClient = new LinearClient({
-        apiKey: Redacted.value(credentials).apiKey,
+        apiKey: Redacted.value(credentials.secrets.apiKey),
       });
 
       return {
@@ -24,7 +29,9 @@ export class LinearApiClient extends Context.Service<LinearApiClient>()(
                   error.cause instanceof AuthenticationLinearError,
                 () =>
                   Effect.fail(
-                    new ProviderCredentialsRejectedError({ provider: "linear" })
+                    new ProviderCredentialsRejectedError({
+                      provider: "linear",
+                    })
                   ),
                 Effect.die
               )

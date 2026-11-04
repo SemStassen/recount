@@ -2,6 +2,7 @@ import {
   ClientId,
   ExternalClientId,
   ExternalProjectId,
+  ExternalScopeId,
   IntegrationId,
   ProjectId,
 } from "@recount/kernel";
@@ -12,11 +13,15 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { IntegrationNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-export const IntegrationProvider = Schema.Literals(["linear", "float"]);
+export const IntegrationProvider = Schema.Literals([
+  "linear",
+  "float",
+  "early",
+  "toggl",
+  "harvest",
+]);
 
 export type IntegrationProvider = typeof IntegrationProvider.Type;
-
-const ImportSource = IntegrationProvider.pick(["float"]);
 
 export const IntegrationSummary = Schema.Struct({
   id: IntegrationId,
@@ -25,9 +30,75 @@ export const IntegrationSummary = Schema.Struct({
 
 export type IntegrationSummary = typeof IntegrationSummary.Type;
 
-const ApiKeyCredentials = Schema.RedactedFromValue(
-  Schema.Struct({ apiKey: Schema.NonEmptyString })
+/** What a Connected Integration needs to read an account. */
+export const IntegrationCredentials = Schema.Struct({
+  provider: IntegrationSummary.fields.provider,
+  secrets: Schema.Struct({
+    apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+  }),
+});
+
+/** What each Import Source needs to read an account, keyed by the source. */
+export const ImportSourceCredentials = Schema.Union([
+  Schema.Struct({
+    provider: Schema.Literal("float"),
+    secrets: Schema.Struct({
+      apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+    }),
+  }),
+  Schema.Struct({
+    provider: Schema.Literal("early"),
+    secrets: Schema.Struct({
+      apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+      apiSecret: Schema.RedactedFromValue(Schema.NonEmptyString),
+    }),
+  }),
+  Schema.Struct({
+    provider: Schema.Literal("toggl"),
+    secrets: Schema.Struct({
+      apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+    }),
+    externalScopeId: ExternalScopeId,
+  }),
+  Schema.Struct({
+    provider: Schema.Literal("harvest"),
+    secrets: Schema.Struct({
+      accessToken: Schema.RedactedFromValue(Schema.NonEmptyString),
+    }),
+    externalScopeId: ExternalScopeId,
+  }),
+]).pipe(
+  Schema.annotate({ identifier: "RpcV1ImportSourceCredentials" }),
+  Schema.toTaggedUnion("provider")
 );
+
+export type ImportSourceCredentials = typeof ImportSourceCredentials.Type;
+
+/** What each Import Source whose credentials reach several external scopes needs to list them, before one is chosen. */
+export const ExternalScopeListCredentials = Schema.Union([
+  Schema.Struct({
+    provider: ImportSourceCredentials.cases.toggl.fields.provider,
+    secrets: ImportSourceCredentials.cases.toggl.fields.secrets,
+  }),
+  Schema.Struct({
+    provider: ImportSourceCredentials.cases.harvest.fields.provider,
+    secrets: ImportSourceCredentials.cases.harvest.fields.secrets,
+  }),
+]).pipe(
+  Schema.annotate({ identifier: "RpcV1ExternalScopeListCredentials" }),
+  Schema.toTaggedUnion("provider")
+);
+
+export type ExternalScopeListCredentials =
+  typeof ExternalScopeListCredentials.Type;
+
+/** An external scope that credentials reach, such as a Toggl workspace. The import of a source whose credentials reach several reads the chosen one. */
+export const ExternalScope = Schema.Struct({
+  externalScopeId: ExternalScopeId,
+  name: Schema.String,
+}).annotate({ identifier: "RpcV1ExternalScope" });
+
+export type ExternalScope = typeof ExternalScope.Type;
 
 export const ImportPreview = Schema.Struct({
   clients: Schema.Array(
@@ -56,6 +127,14 @@ export const ClientImport = Schema.Union([
 
 export type ClientImport = typeof ClientImport.Type;
 
+/** The external projects an Import copies, and how each of their external clients becomes a Client. */
+export const ImportSelection = Schema.Struct({
+  externalProjectIds: Schema.Array(ExternalProjectId),
+  clients: Schema.Record(ExternalClientId, ClientImport),
+});
+
+export type ImportSelection = typeof ImportSelection.Type;
+
 export const ImportResult = Schema.Struct({
   imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
@@ -72,8 +151,7 @@ export type ImportProjectsResult = typeof ImportProjectsResult.Type;
 export class IntegrationRpcs extends RpcGroup.make(
   Rpc.make("v1/integration/create", {
     payload: Schema.Struct({
-      provider: IntegrationSummary.fields.provider,
-      credentials: ApiKeyCredentials,
+      credentials: IntegrationCredentials,
     }),
     success: IntegrationSummary,
     error: Schema.Union([
@@ -99,10 +177,19 @@ export class IntegrationRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
+  Rpc.make("v1/integration/list-external-scopes", {
+    payload: Schema.Struct({
+      credentials: ExternalScopeListCredentials,
+    }),
+    success: Schema.Array(ExternalScope),
+    error: Schema.Union([
+      HttpApiError.BadRequest,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
   Rpc.make("v1/integration/preview-import", {
     payload: Schema.Struct({
-      provider: ImportSource,
-      credentials: ApiKeyCredentials,
+      credentials: ImportSourceCredentials,
     }),
     success: ImportPreview,
     error: Schema.Union([
@@ -112,10 +199,8 @@ export class IntegrationRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/integration/apply-import", {
     payload: Schema.Struct({
-      provider: ImportSource,
-      credentials: ApiKeyCredentials,
-      externalProjectIds: Schema.Array(ExternalProjectId),
-      clients: Schema.Record(ExternalClientId, ClientImport),
+      credentials: ImportSourceCredentials,
+      ...ImportSelection.fields,
     }),
     success: ImportResult,
     error: Schema.Union([

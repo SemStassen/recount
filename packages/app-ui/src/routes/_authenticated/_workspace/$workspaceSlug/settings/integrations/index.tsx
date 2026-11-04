@@ -1,13 +1,13 @@
-import { ApiKeyCredentialsValue } from "@recount/domain/integrations";
 import type { IntegrationId } from "@recount/kernel";
 import type { IntegrationSummary } from "@recount/protocol/rpc/v1";
+import { IntegrationCredentials } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { createFileRoute } from "@tanstack/react-router";
-import { Exit, Redacted, Schema } from "effect";
+import { Exit, Schema } from "effect";
 
 import {
   createIntegrationMutation,
@@ -43,9 +43,7 @@ const providerLabels = {
   linear: "Linear",
 } satisfies Record<IntegrationSummary["provider"], string>;
 
-const CreateIntegrationSchema = Schema.Struct({
-  apiKey: ApiKeyCredentialsValue.fields.apiKey,
-});
+const CreateIntegrationSchema = IntegrationCredentials.fields.secrets;
 
 interface CreateIntegrationFormProps {
   provider: IntegrationSummary["provider"];
@@ -70,13 +68,12 @@ function CreateIntegrationForm({ provider }: CreateIntegrationFormProps) {
       onDynamic: Schema.toStandardSchemaV1(CreateIntegrationSchema),
     },
     onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
+      const secrets = await appRuntime.runPromise(
         Schema.decodeEffect(CreateIntegrationSchema)(value)
       );
 
       const exit = await createIntegration({
-        provider,
-        credentials: Redacted.make({ apiKey: input.apiKey }),
+        credentials: { provider, secrets },
       });
 
       Exit.match(exit, {
@@ -109,9 +106,7 @@ function CreateIntegrationForm({ provider }: CreateIntegrationFormProps) {
         children={(field) => (
           <field.Input
             label={{ children: "API key" }}
-            input={{
-              type: "text",
-            }}
+            input={{ type: "password", autoComplete: "off" }}
           />
         )}
       />

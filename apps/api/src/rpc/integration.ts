@@ -72,14 +72,25 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         ),
     })
   ),
+  "v1/integration/list-external-scopes": Effect.fn(
+    "Rpc.Integration.listExternalScopes"
+  )(
+    function* (payload) {
+      const integrationQueries = yield* IntegrationQueries;
+
+      return yield* integrationQueries.listExternalScopes(payload.credentials);
+    },
+    withWorkspaceExecution,
+    Effect.catchTags({
+      "integrations/ProviderCredentialsRejectedError": () =>
+        Effect.fail(new HttpApiError.BadRequest()),
+    })
+  ),
   "v1/integration/preview-import": Effect.fn("Rpc.Integration.previewImport")(
     function* (payload) {
       const integrationQueries = yield* IntegrationQueries;
 
-      return yield* integrationQueries.previewImport(
-        payload.provider,
-        payload.credentials
-      );
+      return yield* integrationQueries.previewImport(payload.credentials);
     },
     withWorkspaceExecution,
     Effect.catchTags({
