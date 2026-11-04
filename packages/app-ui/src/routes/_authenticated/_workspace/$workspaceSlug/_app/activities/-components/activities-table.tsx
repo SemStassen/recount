@@ -56,7 +56,10 @@ export function ActivitiesTable({ activities }: ActivitiesTableProps) {
 
   return (
     <table.AppTable>
-      <table.Content label="Activities" columns="1fr 1fr auto">
+      <table.Content
+        label="Activities"
+        columns={`repeat(${columns.length - 1}, 1fr) auto`}
+      >
         <table.Header />
         <table.Body>
           {() =>

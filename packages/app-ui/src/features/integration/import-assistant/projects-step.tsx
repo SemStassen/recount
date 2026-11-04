@@ -18,6 +18,17 @@ interface ProjectRow {
 
 const columnHelper = createAppColumnHelper<ProjectRow>();
 
+/** The projects an Import can still copy. The assistant selects them all after Connect. */
+export function unimportedProjectIds(
+  preview: ImportPreview
+): ReadonlySet<ExternalProjectId> {
+  return new Set(
+    preview.projects
+      .filter((project) => project.projectId === null)
+      .map((project) => project.externalId)
+  );
+}
+
 interface ProjectsStepProps {
   sourceLabel: string;
   preview: ImportPreview;
@@ -53,12 +64,20 @@ export function ProjectsStep({
     onSelectedProjectIdsChange(next);
   };
 
+  const hasClients = preview.projects.some(
+    (project) => project.externalClientId !== null
+  );
+
   const columns = columnHelper.columns([
     columnHelper.accessor("name", { header: "Project" }),
-    columnHelper.accessor("clientName", {
-      header: "Client",
-      cell: ({ getValue }) => getValue() ?? "—",
-    }),
+    ...(hasClients
+      ? [
+          columnHelper.accessor("clientName", {
+            header: "Client",
+            cell: ({ getValue }) => getValue() ?? "—",
+          }),
+        ]
+      : []),
     columnHelper.display({
       id: "import",
       header: "Import",
@@ -117,7 +136,10 @@ export function ProjectsStep({
         </AssistantStepText>
       ) : (
         <table.AppTable>
-          <table.Content label="Projects" columns="1fr 1fr auto">
+          <table.Content
+            label="Projects"
+            columns={`repeat(${columns.length - 1}, 1fr) auto`}
+          >
             <table.Header />
             <table.Body>
               {() =>

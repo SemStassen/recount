@@ -7,52 +7,55 @@ import { LinearApiClient } from "./linear-api-client.ts";
 
 export class LinearProvider extends Context.Service<
   LinearProvider,
-  ProviderShape
+  ProviderShape<"linear">
 >()("@recount/runtime-server/integrations/LinearProvider") {
   static readonly layer = Layer.effect(
     LinearProvider,
     Effect.gen(function* () {
       const linearApiClient = yield* LinearApiClient;
 
-      return LinearProvider.of((credentials) => {
-        const linear = linearApiClient(credentials);
+      return LinearProvider.of({
+        open: (credentials) => {
+          const linear = linearApiClient(credentials);
 
-        return {
-          getExternalScopeId: Effect.gen(function* () {
-            const organization = yield* linear.use(
-              async (client) => await client.organization
-            );
+          return Effect.succeed({
+            getExternalScopeId: Effect.gen(function* () {
+              const organization = yield* linear.use(
+                async (client) => await client.organization
+              );
 
-            return ExternalScopeId.make(organization.id);
-          }).pipe(Effect.withSpan("LinearProvider.getExternalScopeId")),
-          listClients: Effect.succeed([]),
-          listProjects: Effect.gen(function* () {
-            const projects = yield* linear.use(async (client) => {
-              const projectConnection = await client.projects({
-                includeArchived: false,
+              return ExternalScopeId.make(organization.id);
+            }).pipe(Effect.withSpan("LinearProvider.getExternalScopeId")),
+            listClients: Effect.succeed([]),
+            listProjects: Effect.gen(function* () {
+              const projects = yield* linear.use(async (client) => {
+                const projectConnection = await client.projects({
+                  includeArchived: false,
+                });
+
+                // @see https://linear.app/developers/pagination
+                while (projectConnection.pageInfo.hasNextPage) {
+                  // oxlint-disable-next-line eslint/no-await-in-loop -- Cursor pagination depends on the preceding response.
+                  await projectConnection.fetchNext();
+                }
+
+                return projectConnection.nodes.map(
+                  ({ id, name, color, description }) => ({
+                    externalId: id,
+                    name,
+                    color,
+                    summary: description,
+                    externalClientId: null,
+                  })
+                );
               });
 
-              while (projectConnection.pageInfo.hasNextPage) {
-                // oxlint-disable-next-line eslint/no-await-in-loop -- Cursor pagination depends on the preceding response.
-                await projectConnection.fetchNext();
-              }
-
-              return projectConnection.nodes.map(
-                ({ id, name, color, description }) => ({
-                  externalId: id,
-                  name,
-                  color,
-                  summary: description,
-                  externalClientId: null,
-                })
-              );
-            });
-
-            return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
-              projects
-            ).pipe(Effect.orDie);
-          }).pipe(Effect.withSpan("LinearProvider.listProjects")),
-        };
+              return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
+                projects
+              ).pipe(Effect.orDie);
+            }).pipe(Effect.withSpan("LinearProvider.listProjects")),
+          });
+        },
       });
     })
   );

@@ -32,14 +32,20 @@ import {
 } from "#capabilities/integrations";
 import {
   ClientIntegrationRepository,
+  EarlyApiClient,
+  EarlyProvider,
   FloatApiClient,
   ImportLock,
   FloatProvider,
+  HarvestApiClient,
+  HarvestProvider,
   IntegrationProviders,
   IntegrationRepository,
   ProjectIntegrationRepository,
   LinearApiClient,
   LinearProvider,
+  TogglApiClient,
+  TogglProvider,
 } from "#capabilities/integrations/adapters";
 import { ProjectQueries } from "#capabilities/project";
 import {
@@ -119,7 +125,18 @@ const integrationSourcesLayer = Layer.mergeAll(
     Layer.provide(
       LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer))
     ),
-    Layer.provide(FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer)))
+    Layer.provide(
+      FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer))
+    ),
+    Layer.provide(
+      EarlyProvider.layer.pipe(Layer.provide(EarlyApiClient.layer))
+    ),
+    Layer.provide(
+      TogglProvider.layer.pipe(Layer.provide(TogglApiClient.layer))
+    ),
+    Layer.provide(
+      HarvestProvider.layer.pipe(Layer.provide(HarvestApiClient.layer))
+    )
   )
 );
 
