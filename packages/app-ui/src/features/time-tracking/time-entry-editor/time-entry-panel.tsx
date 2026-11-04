@@ -19,6 +19,31 @@ interface TimeEntryPanelProps {
   readonly editor: TimeEntryEditor;
 }
 
+const styles = stylex.create({
+  shell: {
+    overflow: "hidden",
+    display: "flex",
+    flexShrink: 0,
+  },
+  root: {
+    padding: $spacing[4],
+    borderInlineStartColor: $color.border,
+    borderInlineStartStyle: "solid",
+    borderInlineStartWidth: 1,
+    flexShrink: 0,
+    overflowY: "auto",
+    width: 360,
+  },
+  header: {
+    display: "flex",
+    justifyContent: "space-between",
+  },
+  heading: {
+    fontSize: $fontSize.xl,
+    fontWeight: $fontWeight.medium,
+  },
+});
+
 /** The open draft's fields. The panel is the only editor caller that edits the form directly. */
 export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
   const { form, selection } = editor;
@@ -98,28 +123,3 @@ export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
     </AnimatePresence>
   );
 }
-
-const styles = stylex.create({
-  shell: {
-    overflow: "hidden",
-    display: "flex",
-    flexShrink: 0,
-  },
-  root: {
-    padding: $spacing[4],
-    borderInlineStartColor: $color.border,
-    borderInlineStartStyle: "solid",
-    borderInlineStartWidth: 1,
-    flexShrink: 0,
-    overflowY: "auto",
-    width: 360,
-  },
-  header: {
-    display: "flex",
-    justifyContent: "space-between",
-  },
-  heading: {
-    fontSize: $fontSize.xl,
-    fontWeight: $fontWeight.medium,
-  },
-});

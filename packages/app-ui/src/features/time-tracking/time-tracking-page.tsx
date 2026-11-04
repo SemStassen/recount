@@ -23,6 +23,19 @@ import { CalendarViewMenu } from "./calendar/calendar-view-menu.tsx";
 import { TimeEntryPanel } from "./time-entry-editor/time-entry-panel.tsx";
 import { useTimeEntryEditor } from "./time-entry-editor/use-time-entry-editor.ts";
 
+const styles = stylex.create({
+  title: {
+    fontSize: $fontSize.sm,
+    fontWeight: $fontWeight.medium,
+  },
+  content: {
+    flex: 1,
+    overflow: "hidden",
+    display: "flex",
+    minHeight: 0,
+  },
+});
+
 export function TimeTrackingPage() {
   const { focusedDay } = useAtomValue(calendarSelectionAtom);
   const editor = useTimeEntryEditor();
@@ -75,16 +88,3 @@ export function TimeTrackingPage() {
     </AppPage>
   );
 }
-
-const styles = stylex.create({
-  title: {
-    fontSize: $fontSize.sm,
-    fontWeight: $fontWeight.medium,
-  },
-  content: {
-    flex: 1,
-    overflow: "hidden",
-    display: "flex",
-    minHeight: 0,
-  },
-});

@@ -13,6 +13,8 @@ import {
   $spacing,
 } from "../tokens.stylex.ts";
 
+export { Switch as SwitchPrimitive } from "@base-ui/react/switch";
+
 const styles = stylex.create({
   root: {
     borderColor: {
@@ -80,5 +82,3 @@ export function Switch({ xstyle, ...props }: SwitchProps) {
     </SwitchPrimitive.Root>
   );
 }
-
-export { Switch as SwitchPrimitive } from "@base-ui/react/switch";

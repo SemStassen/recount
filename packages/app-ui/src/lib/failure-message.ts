@@ -27,6 +27,16 @@ const sharedMessages = {
   unexpected: "Something went wrong. Try again.",
 };
 
+const failureTag = (cause: Cause.Cause<unknown>) => {
+  const error = Cause.findErrorOption(cause);
+
+  return Option.isSome(error) &&
+    Predicate.hasProperty(error.value, "_tag") &&
+    Predicate.isString(error.value._tag)
+    ? error.value._tag
+    : undefined;
+};
+
 /** Explains a failed operation. It uses the feature's messages for its own errors and the shared messages for all others. */
 export function failureMessage<E, const M extends PartialFailureMessages<E>>(
   cause: Cause.Cause<E>,
@@ -41,6 +51,19 @@ export function failureMessage<E, const M extends PartialFailureMessages<E>>(
 
   return domainMessage ?? sharedFailureMessage(cause);
 }
+
+const isTransportFailure = (error: RpcClientError.RpcClientError) =>
+  Predicate.isTagged(error.reason, "HttpError") &&
+  error.reason.kind === "TransportError";
+
+const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
+  ["Unauthorized", sharedMessages.signedOut],
+  ["Forbidden", sharedMessages.forbidden],
+  ["authorization/AuthorizationError", sharedMessages.forbidden],
+  ["InternalServerError", sharedMessages.unavailable],
+  ["TimeoutError", sharedMessages.offline],
+  ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
+]);
 
 /** Explains a failure every operation shares, such as being offline or signed out. */
 export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
@@ -62,26 +85,3 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
     sharedMessages.unexpected
   );
 }
-
-const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
-  ["Unauthorized", sharedMessages.signedOut],
-  ["Forbidden", sharedMessages.forbidden],
-  ["authorization/AuthorizationError", sharedMessages.forbidden],
-  ["InternalServerError", sharedMessages.unavailable],
-  ["TimeoutError", sharedMessages.offline],
-  ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
-]);
-
-const failureTag = (cause: Cause.Cause<unknown>) => {
-  const error = Cause.findErrorOption(cause);
-
-  return Option.isSome(error) &&
-    Predicate.hasProperty(error.value, "_tag") &&
-    Predicate.isString(error.value._tag)
-    ? error.value._tag
-    : undefined;
-};
-
-const isTransportFailure = (error: RpcClientError.RpcClientError) =>
-  Predicate.isTagged(error.reason, "HttpError") &&
-  error.reason.kind === "TransportError";

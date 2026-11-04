@@ -13,35 +13,6 @@ interface AssistantStepProps {
   actions: React.ReactNode;
 }
 
-/** One screen of the import assistant: a scrolling body above a fixed row of actions. */
-export function AssistantStep({
-  title,
-  description,
-  children,
-  actions,
-}: AssistantStepProps) {
-  return (
-    <>
-      <div {...stylex.props(styles.body)}>
-        <header {...stylex.props(styles.header)}>
-          <h2 {...stylex.props(styles.title)}>{title}</h2>
-          <p {...stylex.props(styles.description)}>{description}</p>
-        </header>
-        {children}
-      </div>
-      <div {...stylex.props(styles.actions)}>{actions}</div>
-    </>
-  );
-}
-
-interface AssistantStepTextProps {
-  children: React.ReactNode;
-}
-
-export function AssistantStepText({ children }: AssistantStepTextProps) {
-  return <p {...stylex.props(styles.description)}>{children}</p>;
-}
-
 const styles = stylex.create({
   body: {
     padding: $spacing[4],
@@ -78,3 +49,32 @@ const styles = stylex.create({
     borderTopWidth: 1,
   },
 });
+
+/** One screen of the import assistant: a scrolling body above a fixed row of actions. */
+export function AssistantStep({
+  title,
+  description,
+  children,
+  actions,
+}: AssistantStepProps) {
+  return (
+    <>
+      <div {...stylex.props(styles.body)}>
+        <header {...stylex.props(styles.header)}>
+          <h2 {...stylex.props(styles.title)}>{title}</h2>
+          <p {...stylex.props(styles.description)}>{description}</p>
+        </header>
+        {children}
+      </div>
+      <div {...stylex.props(styles.actions)}>{actions}</div>
+    </>
+  );
+}
+
+interface AssistantStepTextProps {
+  children: React.ReactNode;
+}
+
+export function AssistantStepText({ children }: AssistantStepTextProps) {
+  return <p {...stylex.props(styles.description)}>{children}</p>;
+}

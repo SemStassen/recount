@@ -8,16 +8,6 @@ const appear = stylex.keyframes({
   to: { opacity: 1 },
 });
 
-/** A loading spinner that appears only when loading takes long enough to notice. */
-export function PendingIndicator() {
-  return (
-    <span {...stylex.props(styles.root)}>
-      <Spinner />
-      <span {...stylex.props(a11yStyles.visuallyHidden)}>Loading</span>
-    </span>
-  );
-}
-
 const styles = stylex.create({
   root: {
     animationDelay: $duration.normal,
@@ -27,3 +17,13 @@ const styles = stylex.create({
     display: "inline-flex",
   },
 });
+
+/** A loading spinner that appears only when loading takes long enough to notice. */
+export function PendingIndicator() {
+  return (
+    <span {...stylex.props(styles.root)}>
+      <Spinner />
+      <span {...stylex.props(a11yStyles.visuallyHidden)}>Loading</span>
+    </span>
+  );
+}

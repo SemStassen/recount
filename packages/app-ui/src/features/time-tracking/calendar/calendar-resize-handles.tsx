@@ -15,6 +15,30 @@ interface CalendarResizeHandlesProps {
   readonly onClick?: (() => void) | undefined;
 }
 
+const styles = stylex.create({
+  root: {
+    padding: 0,
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    cursor: "ns-resize",
+    position: "absolute",
+    touchAction: "pan-y",
+    zIndex: $calendarLayer.resizeHandle,
+    marginRight: $spacing[1.5],
+  },
+  position: (
+    top: string,
+    height: string,
+    leftPercent: number,
+    widthPercent: number
+  ) => ({
+    height,
+    left: `${leftPercent}%`,
+    right: `calc(100% - ${leftPercent}% - ${widthPercent}%)`,
+    top,
+  }),
+});
+
 /**
  * Siblings of the entry button: no nested controls or artificial continuation endpoints.
  * Resizing works only with a pointer, so the handles stay out of the tab order and the
@@ -59,27 +83,3 @@ export function CalendarResizeHandles({
     );
   });
 }
-
-const styles = stylex.create({
-  root: {
-    padding: 0,
-    borderWidth: 0,
-    backgroundColor: "transparent",
-    cursor: "ns-resize",
-    position: "absolute",
-    touchAction: "pan-y",
-    zIndex: $calendarLayer.resizeHandle,
-    marginRight: $spacing[1.5],
-  },
-  position: (
-    top: string,
-    height: string,
-    leftPercent: number,
-    widthPercent: number
-  ) => ({
-    height,
-    left: `${leftPercent}%`,
-    right: `calc(100% - ${leftPercent}% - ${widthPercent}%)`,
-    top,
-  }),
-});

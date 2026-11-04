@@ -17,6 +17,8 @@ import {
 import { Icons } from "./icons.tsx";
 import { Input } from "./input.tsx";
 
+export { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
+
 const styles = stylex.create({
   positioner: {
     zIndex: $zIndex.overlay,
@@ -202,5 +204,3 @@ export function ComboboxItem({ children, ...props }: ComboboxItemProps) {
     </ComboboxPrimitive.Item>
   );
 }
-
-export { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
