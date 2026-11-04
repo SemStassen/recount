@@ -84,6 +84,17 @@ const groupingItems = [
   { value: "activity", label: "By activity" },
 ] satisfies ReadonlyArray<{ value: ReportGrouping; label: string }>;
 
+const styles = stylex.create({
+  navigation: {
+    alignItems: "center",
+    display: "flex",
+  },
+  title: {
+    fontSize: $fontSize.sm,
+    fontWeight: $fontWeight.medium,
+  },
+});
+
 export function ReportsPage() {
   const [view, setView] = useAtom(reportViewAtom);
   const { period, grouping } = view;
@@ -278,14 +289,3 @@ export function ReportsPage() {
     </AppPage>
   );
 }
-
-const styles = stylex.create({
-  navigation: {
-    alignItems: "center",
-    display: "flex",
-  },
-  title: {
-    fontSize: $fontSize.sm,
-    fontWeight: $fontWeight.medium,
-  },
-});

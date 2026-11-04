@@ -27,7 +27,7 @@ export function DeleteProjectDialog() {
   const navigate = projectRoute.useNavigate();
   const exitToast = useExitToast();
 
-  const pushCommands = usePushCommands();
+  const { pushCommands, isPending } = usePushCommands();
 
   const handleDeleteProject = async (id: ProjectId) => {
     const exit = await pushCommands([
@@ -66,6 +66,7 @@ export function DeleteProjectDialog() {
             {payload && (
               <Button
                 variant="primary"
+                disabled={isPending}
                 onClick={() => {
                   void handleDeleteProject(payload);
                 }}

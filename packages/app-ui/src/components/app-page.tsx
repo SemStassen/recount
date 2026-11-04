@@ -15,6 +15,64 @@ interface AppPageProps {
   children: React.ReactNode;
 }
 
+const styles = stylex.create({
+  root: {
+    flex: "auto",
+    display: "flex",
+    flexDirection: "column",
+    position: "relative",
+    minHeight: 0,
+  },
+  // A header without its border, so the link clears a pinned sidebar toggle like header content.
+  backLinkBar: {
+    insetBlockStart: 0,
+    insetInlineStart: 0,
+    position: "absolute",
+    borderBottomWidth: 0,
+  },
+  header: {
+    gap: $spacing[3],
+    alignItems: "center",
+    display: "flex",
+    justifyContent: "space-between",
+    paddingInlineEnd: $appPageHeader.paddingInline,
+    paddingInlineStart: `calc(${$appPageHeader.paddingInline} + ${$appPage.headerInsetStart})`,
+    transitionDuration: $duration.normal,
+    transitionProperty: "padding-inline-start",
+    transitionTimingFunction: $easing.standard,
+    borderBottomColor: $color.border,
+    borderBottomStyle: "solid",
+    borderBottomWidth: 1,
+    minHeight: $appPageHeader.height,
+  },
+  headerStart: {
+    flex: 1,
+    gap: $spacing[3],
+    alignItems: "center",
+    display: "flex",
+    minWidth: 0,
+  },
+  headerEnd: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+    flexShrink: 0,
+  },
+  content: {
+    marginInline: "auto",
+    paddingInline: $spacing[4],
+    overflowY: "scroll",
+    paddingTop: $spacing[10],
+    width: "100%",
+  },
+  narrow: {
+    maxWidth: "44rem",
+  },
+  wide: {
+    maxWidth: "72rem",
+  },
+});
+
 export function AppPage({ children }: AppPageProps) {
   return <section {...stylex.props(styles.root)}>{children}</section>;
 }
@@ -83,61 +141,3 @@ export function AppPageContent({ children, width }: AppPageContentProps) {
     </div>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    flex: "auto",
-    display: "flex",
-    flexDirection: "column",
-    position: "relative",
-    minHeight: 0,
-  },
-  // A header without its border, so the link clears a pinned sidebar toggle like header content.
-  backLinkBar: {
-    insetBlockStart: 0,
-    insetInlineStart: 0,
-    position: "absolute",
-    borderBottomWidth: 0,
-  },
-  header: {
-    gap: $spacing[3],
-    alignItems: "center",
-    display: "flex",
-    justifyContent: "space-between",
-    paddingInlineEnd: $appPageHeader.paddingInline,
-    paddingInlineStart: `calc(${$appPageHeader.paddingInline} + ${$appPage.headerInsetStart})`,
-    transitionDuration: $duration.normal,
-    transitionProperty: "padding-inline-start",
-    transitionTimingFunction: $easing.standard,
-    borderBottomColor: $color.border,
-    borderBottomStyle: "solid",
-    borderBottomWidth: 1,
-    minHeight: $appPageHeader.height,
-  },
-  headerStart: {
-    flex: 1,
-    gap: $spacing[3],
-    alignItems: "center",
-    display: "flex",
-    minWidth: 0,
-  },
-  headerEnd: {
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-    flexShrink: 0,
-  },
-  content: {
-    marginInline: "auto",
-    paddingInline: $spacing[4],
-    overflowY: "scroll",
-    paddingTop: $spacing[10],
-    width: "100%",
-  },
-  narrow: {
-    maxWidth: "44rem",
-  },
-  wide: {
-    maxWidth: "72rem",
-  },
-});

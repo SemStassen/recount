@@ -28,7 +28,7 @@ export function DeleteClientDialog() {
 
   const exitToast = useExitToast();
 
-  const pushCommands = usePushCommands();
+  const { pushCommands, isPending } = usePushCommands();
 
   const handleDeleteClient = async (id: ClientId) => {
     const exit = await pushCommands([
@@ -67,6 +67,7 @@ export function DeleteClientDialog() {
             {payload && (
               <Button
                 variant="primary"
+                disabled={isPending}
                 onClick={() => {
                   void handleDeleteClient(payload);
                 }}

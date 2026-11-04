@@ -28,7 +28,7 @@ export function DeleteActivityDialog() {
 
   const exitToast = useExitToast();
 
-  const pushCommands = usePushCommands();
+  const { pushCommands, isPending } = usePushCommands();
 
   const handleDeleteActivity = async (id: ActivityId) => {
     const exit = await pushCommands([
@@ -67,6 +67,7 @@ export function DeleteActivityDialog() {
             {payload && (
               <Button
                 variant="primary"
+                disabled={isPending}
                 onClick={() => {
                   void handleDeleteActivity(payload);
                 }}

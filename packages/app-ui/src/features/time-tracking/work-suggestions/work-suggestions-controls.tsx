@@ -20,6 +20,37 @@ interface WorkSuggestionsControlsProps {
   readonly editor: TimeEntryEditor;
 }
 
+const styles = stylex.create({
+  root: {
+    flex: 1,
+    gap: $spacing[1],
+    display: "flex",
+    flexDirection: "column",
+    minWidth: 0,
+  },
+  row: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+    flexWrap: "wrap",
+  },
+  end: {
+    justifyContent: "flex-end",
+  },
+  summary: {
+    gap: $spacing[1],
+    alignItems: "center",
+    color: $color.mutedForeground,
+    display: "inline-flex",
+    fontSize: $fontSize.xs,
+    marginInlineEnd: "auto",
+  },
+  error: {
+    color: $color.destructive,
+    fontSize: $fontSize.xs,
+  },
+});
+
 export function WorkSuggestionsControls({
   editor,
 }: WorkSuggestionsControlsProps) {
@@ -121,34 +152,3 @@ function GenerationControls({ dayRange, day }: GenerationControlsProps) {
     </>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    flex: 1,
-    gap: $spacing[1],
-    display: "flex",
-    flexDirection: "column",
-    minWidth: 0,
-  },
-  row: {
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-    flexWrap: "wrap",
-  },
-  end: {
-    justifyContent: "flex-end",
-  },
-  summary: {
-    gap: $spacing[1],
-    alignItems: "center",
-    color: $color.mutedForeground,
-    display: "inline-flex",
-    fontSize: $fontSize.xs,
-    marginInlineEnd: "auto",
-  },
-  error: {
-    color: $color.destructive,
-    fontSize: $fontSize.xs,
-  },
-});

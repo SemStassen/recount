@@ -18,6 +18,14 @@ interface QueryResultProps<A, E> {
   readonly children: (value: A) => ReactNode;
 }
 
+const styles = stylex.create({
+  pending: {
+    paddingBlock: $spacing[8],
+    display: "flex",
+    justifyContent: "center",
+  },
+});
+
 /**
  * Renders a query's value when it is available. After a failed refresh, it shows the last
  * value. After a failed first read, it shows the reason and a reload, which retries every
@@ -62,11 +70,3 @@ export function QueryResult<A, E>({
     )
   );
 }
-
-const styles = stylex.create({
-  pending: {
-    paddingBlock: $spacing[8],
-    display: "flex",
-    justifyContent: "center",
-  },
-});
