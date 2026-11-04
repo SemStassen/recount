@@ -50,7 +50,7 @@ export const ImportSourceCredentials = Schema.Union([
     secrets: Schema.Struct({
       apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
     }),
-    workspaceId: ExternalScopeId,
+    externalScopeId: ExternalScopeId,
   }),
   Schema.Struct({
     provider: Schema.Literal("early"),
@@ -66,26 +66,27 @@ export const ImportSourceCredentials = Schema.Union([
 
 export type ImportSourceCredentials = typeof ImportSourceCredentials.Type;
 
-/** What each Import Source whose credentials reach several workspaces needs to list them, before one is chosen. */
-export const WorkspaceListCredentials = Schema.Union([
+/** What each Import Source whose credentials reach several external scopes needs to list them, before one is chosen. */
+export const ExternalScopeListCredentials = Schema.Union([
   Schema.Struct({
     provider: ImportSourceCredentials.cases.toggl.fields.provider,
     secrets: ImportSourceCredentials.cases.toggl.fields.secrets,
   }),
 ]).pipe(
-  Schema.annotate({ identifier: "RpcV1WorkspaceListCredentials" }),
+  Schema.annotate({ identifier: "RpcV1ExternalScopeListCredentials" }),
   Schema.toTaggedUnion("provider")
 );
 
-export type WorkspaceListCredentials = typeof WorkspaceListCredentials.Type;
+export type ExternalScopeListCredentials =
+  typeof ExternalScopeListCredentials.Type;
 
-/** A workspace that credentials reach. The import of a source whose credentials reach several reads the chosen one. */
-export const ImportWorkspace = Schema.Struct({
+/** An external scope that credentials reach, such as a Toggl workspace. The import of a source whose credentials reach several reads the chosen one. */
+export const ExternalScope = Schema.Struct({
   externalScopeId: ExternalScopeId,
   name: Schema.String,
-}).annotate({ identifier: "RpcV1ImportWorkspace" });
+}).annotate({ identifier: "RpcV1ExternalScope" });
 
-export type ImportWorkspace = typeof ImportWorkspace.Type;
+export type ExternalScope = typeof ExternalScope.Type;
 
 export const ImportPreview = Schema.Struct({
   clients: Schema.Array(
@@ -164,11 +165,11 @@ export class IntegrationRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/integration/list-import-workspaces", {
+  Rpc.make("v1/integration/list-external-scopes", {
     payload: Schema.Struct({
-      credentials: WorkspaceListCredentials,
+      credentials: ExternalScopeListCredentials,
     }),
-    success: Schema.Array(ImportWorkspace),
+    success: Schema.Array(ExternalScope),
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
