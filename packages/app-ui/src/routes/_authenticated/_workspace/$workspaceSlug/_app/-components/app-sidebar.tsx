@@ -17,10 +17,13 @@ import {
   SidebarHeader,
   SidebarLink,
 } from "#components/app-shell/sidebar.tsx";
+import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 
 import { WorkspaceMenu } from "./workspace-menu.tsx";
 
 export function AppSidebar() {
+  const canManageCatalog = useWorkspacePermission("manageCatalog");
+
   return (
     <Sidebar>
       <SidebarHeader xstyle={styles.header}>
@@ -42,18 +45,25 @@ export function AppSidebar() {
             <Icons.Chart />
             Reports
           </SidebarLink>
-          <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/projects">
-            <Icons.Folder />
-            Projects
-          </SidebarLink>
-          <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/clients">
-            <Icons.UserGroup />
-            Clients
-          </SidebarLink>
-          <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/activities">
-            <Icons.Tag />
-            Activities
-          </SidebarLink>
+          {canManageCatalog && (
+            <>
+              <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/projects">
+                <Icons.Folder />
+                Projects
+              </SidebarLink>
+              <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/clients">
+                <Icons.UserGroup />
+                Clients
+              </SidebarLink>
+              <SidebarLink
+                from="/$workspaceSlug"
+                to="/$workspaceSlug/activities"
+              >
+                <Icons.Tag />
+                Activities
+              </SidebarLink>
+            </>
+          )}
         </SidebarGroup>
       </SidebarContent>
     </Sidebar>

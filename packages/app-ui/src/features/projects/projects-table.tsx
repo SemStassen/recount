@@ -5,15 +5,14 @@ import { textStyles } from "@recount/ui/mixins.stylex";
 import { $radius, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
-import { BigDecimal, Option } from "effect";
+import { BigDecimal } from "effect";
 import type { Array } from "effect";
 
-import { getViewableBillingQuery } from "#atoms/billing.ts";
+import { getBillingQuery } from "#atoms/billing.ts";
 import type { ProjectView } from "#atoms/projects.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
+import { useMoneyFormat } from "#hooks/use-money-format.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
 import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
 import { useProjectArchive } from "./use-project-archive.ts";
@@ -46,8 +45,8 @@ const styles = stylex.create({
 });
 
 export function ProjectsTable({ projects }: ProjectsTableProps) {
-  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
-  const canManageCatalog = useWorkspacePermission("manageCatalog");
+  const billing = useWorkspaceAtomSuspense(getBillingQuery);
+  const moneyFormat = useMoneyFormat();
   const projectArchive = useProjectArchive();
 
   const columns = columnHelper.columns([
@@ -68,31 +67,22 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
       sortFn: "boolean",
       cell: ({ row }) => (row.original.isBillable ? "Yes" : "No"),
     }),
-    ...Option.match(billing, {
-      onNone: () => [],
-      onSome: ({ settings }) => {
-        const moneyFormat = makeMoneyFormat(settings.currency);
-
-        return [
-          columnHelper.accessor(
-            (project) =>
-              project.hourlyRate === null
-                ? undefined
-                : BigDecimal.toNumberUnsafe(project.hourlyRate),
-            {
-              id: "hourlyRate",
-              header: "Hourly rate",
-              sortFn: "number",
-              sortUndefined: "last",
-              cell: ({ row }) =>
-                row.original.hourlyRate === null
-                  ? "—"
-                  : moneyFormat.formatHourlyRate(row.original.hourlyRate),
-            }
-          ),
-        ];
-      },
-    }),
+    columnHelper.accessor(
+      (project) =>
+        project.hourlyRate === null
+          ? undefined
+          : BigDecimal.toNumberUnsafe(project.hourlyRate),
+      {
+        id: "hourlyRate",
+        header: "Hourly rate",
+        sortFn: "number",
+        sortUndefined: "last",
+        cell: ({ row }) =>
+          row.original.hourlyRate === null
+            ? "—"
+            : moneyFormat.formatHourlyRate(row.original.hourlyRate),
+      }
+    ),
     columnHelper.accessor((project) => project.externalProject?.provider, {
       id: "source",
       header: "Source",
@@ -103,44 +93,40 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
         return value ?? "—";
       },
     }),
-    ...(canManageCatalog
-      ? [
-          columnHelper.display({
-            id: "actions",
-            header: "Actions",
-            cell: ({ cell, row }) => (
-              <cell.MenuCell label={`Actions for ${row.original.name}`}>
-                {row.original.archivedAt == null ? (
-                  <MenuItem
-                    disabled={projectArchive.isPending}
-                    onClick={() => {
-                      void projectArchive.archive(row.original.id);
-                    }}
-                  >
-                    Archive
-                  </MenuItem>
-                ) : (
-                  <MenuItem
-                    disabled={projectArchive.isPending}
-                    onClick={() => {
-                      void projectArchive.unarchive(row.original.id);
-                    }}
-                  >
-                    Unarchive
-                  </MenuItem>
-                )}
-                <MenuItem
-                  onClick={() => {
-                    handleOpenDeleteProjectDialog(row.original.id);
-                  }}
-                >
-                  Delete
-                </MenuItem>
-              </cell.MenuCell>
-            ),
-          }),
-        ]
-      : []),
+    columnHelper.display({
+      id: "actions",
+      header: "Actions",
+      cell: ({ cell, row }) => (
+        <cell.MenuCell label={`Actions for ${row.original.name}`}>
+          {row.original.archivedAt == null ? (
+            <MenuItem
+              disabled={projectArchive.isPending}
+              onClick={() => {
+                void projectArchive.archive(row.original.id);
+              }}
+            >
+              Archive
+            </MenuItem>
+          ) : (
+            <MenuItem
+              disabled={projectArchive.isPending}
+              onClick={() => {
+                void projectArchive.unarchive(row.original.id);
+              }}
+            >
+              Unarchive
+            </MenuItem>
+          )}
+          <MenuItem
+            onClick={() => {
+              handleOpenDeleteProjectDialog(row.original.id);
+            }}
+          >
+            Delete
+          </MenuItem>
+        </cell.MenuCell>
+      ),
+    }),
   ]);
 
   const table = useAppTable(
@@ -148,13 +134,9 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
       columns,
       data: projects.map((project) => ({
         ...project,
-        hourlyRate: Option.match(billing, {
-          onNone: () => null,
-          onSome: ({ hourlyRates }) =>
-            effectiveHourlyRate(hourlyRates, {
-              projectId: project.id,
-              clientId: project.clientId,
-            }),
+        hourlyRate: effectiveHourlyRate(billing.hourlyRates, {
+          projectId: project.id,
+          clientId: project.clientId,
         }),
       })),
       getRowId: (project) => project.id,
@@ -166,11 +148,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
     <table.AppTable>
       <table.Content
         label="Projects"
-        columns={
-          canManageCatalog
-            ? `repeat(${columns.length - 1}, 1fr) auto`
-            : `repeat(${columns.length}, 1fr)`
-        }
+        columns={`repeat(${columns.length - 1}, 1fr) auto`}
       >
         <table.Header />
         <table.Body
@@ -185,13 +163,11 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
               key={row.id}
               row={row}
               render={
-                canManageCatalog ? (
-                  <Link
-                    from="/$workspaceSlug"
-                    to="/$workspaceSlug/projects/$projectId"
-                    params={{ projectId: row.original.id }}
-                  />
-                ) : undefined
+                <Link
+                  from="/$workspaceSlug"
+                  to="/$workspaceSlug/projects/$projectId"
+                  params={{ projectId: row.original.id }}
+                />
               }
             />
           )}

@@ -4,7 +4,6 @@ import { Link } from "@tanstack/react-router";
 import type { Array } from "effect";
 
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 
 import { deleteActivityDialogHandle } from "./delete-activity-dialog.tsx";
 import { useActivityArchive } from "./use-activity-archive.ts";
@@ -20,7 +19,6 @@ interface ActivitiesTableProps {
 }
 
 export function ActivitiesTable({ activities }: ActivitiesTableProps) {
-  const canManageCatalog = useWorkspacePermission("manageCatalog");
   const activityArchive = useActivityArchive();
 
   const columns = columnHelper.columns([
@@ -28,44 +26,40 @@ export function ActivitiesTable({ activities }: ActivitiesTableProps) {
       header: "Activity",
       sortFn: "text",
     }),
-    ...(canManageCatalog
-      ? [
-          columnHelper.display({
-            id: "actions",
-            header: "Actions",
-            cell: ({ cell, row }) => (
-              <cell.MenuCell label={`Actions for ${row.original.name}`}>
-                {row.original.archivedAt == null ? (
-                  <MenuItem
-                    disabled={activityArchive.isPending}
-                    onClick={() => {
-                      void activityArchive.archive(row.original.id);
-                    }}
-                  >
-                    Archive
-                  </MenuItem>
-                ) : (
-                  <MenuItem
-                    disabled={activityArchive.isPending}
-                    onClick={() => {
-                      void activityArchive.unarchive(row.original.id);
-                    }}
-                  >
-                    Unarchive
-                  </MenuItem>
-                )}
-                <MenuItem
-                  onClick={() => {
-                    handleOpenDeleteActivityDialog(row.original.id);
-                  }}
-                >
-                  Delete
-                </MenuItem>
-              </cell.MenuCell>
-            ),
-          }),
-        ]
-      : []),
+    columnHelper.display({
+      id: "actions",
+      header: "Actions",
+      cell: ({ cell, row }) => (
+        <cell.MenuCell label={`Actions for ${row.original.name}`}>
+          {row.original.archivedAt == null ? (
+            <MenuItem
+              disabled={activityArchive.isPending}
+              onClick={() => {
+                void activityArchive.archive(row.original.id);
+              }}
+            >
+              Archive
+            </MenuItem>
+          ) : (
+            <MenuItem
+              disabled={activityArchive.isPending}
+              onClick={() => {
+                void activityArchive.unarchive(row.original.id);
+              }}
+            >
+              Unarchive
+            </MenuItem>
+          )}
+          <MenuItem
+            onClick={() => {
+              handleOpenDeleteActivityDialog(row.original.id);
+            }}
+          >
+            Delete
+          </MenuItem>
+        </cell.MenuCell>
+      ),
+    }),
   ]);
 
   const table = useAppTable(
@@ -81,11 +75,7 @@ export function ActivitiesTable({ activities }: ActivitiesTableProps) {
     <table.AppTable>
       <table.Content
         label="Activities"
-        columns={
-          canManageCatalog
-            ? `repeat(${columns.length - 1}, 1fr) auto`
-            : `repeat(${columns.length}, 1fr)`
-        }
+        columns={`repeat(${columns.length - 1}, 1fr) auto`}
       >
         <table.Header />
         <table.Body
@@ -100,13 +90,11 @@ export function ActivitiesTable({ activities }: ActivitiesTableProps) {
               key={row.id}
               row={row}
               render={
-                canManageCatalog ? (
-                  <Link
-                    from="/$workspaceSlug"
-                    to="/$workspaceSlug/activities/$activityId"
-                    params={{ activityId: row.original.id }}
-                  />
-                ) : undefined
+                <Link
+                  from="/$workspaceSlug"
+                  to="/$workspaceSlug/activities/$activityId"
+                  params={{ activityId: row.original.id }}
+                />
               }
             />
           )}

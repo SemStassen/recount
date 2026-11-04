@@ -12,7 +12,6 @@ import {
   AppPageHeader,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
-import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
 import { createProjectDialogHandle } from "./create-project-dialog.tsx";
@@ -24,7 +23,6 @@ const handleOpenCreateProjectDialog = () => {
 
 export function ProjectsPage() {
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
-  const canManageCatalog = useWorkspacePermission("manageCatalog");
 
   return (
     <AppPage>
@@ -32,14 +30,12 @@ export function ProjectsPage() {
         <AppPageHeaderStart>
           <AppBreadcrumbs page="Projects" />
         </AppPageHeaderStart>
-        {canManageCatalog && (
-          <AppPageHeaderEnd>
-            <Button onClick={handleOpenCreateProjectDialog}>
-              <Icons.Plus />
-              New project
-            </Button>
-          </AppPageHeaderEnd>
-        )}
+        <AppPageHeaderEnd>
+          <Button onClick={handleOpenCreateProjectDialog}>
+            <Icons.Plus />
+            New project
+          </Button>
+        </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">
         <div>
