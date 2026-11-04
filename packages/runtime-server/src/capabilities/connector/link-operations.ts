@@ -1,8 +1,8 @@
 import { Context, Effect, Layer } from "effect";
 
-import { ClientIntegrationRepository } from "./client/client-integration-repository.ts";
+import { ClientLinkRepository } from "./client/client-link-repository.ts";
 import type { LinkClientCommand, LinkProjectCommand } from "./commands.ts";
-import { ProjectIntegrationRepository } from "./project/project-integration-repository.ts";
+import { ProjectLinkRepository } from "./project/project-link-repository.ts";
 
 interface LinkOperationsShape {
   readonly linkClient: (command: LinkClientCommand) => Effect.Effect<void>;
@@ -17,16 +17,16 @@ export class LinkOperations extends Context.Service<
   static readonly layer = Layer.effect(
     LinkOperations,
     Effect.gen(function* () {
-      const clientIntegrationRepository = yield* ClientIntegrationRepository;
-      const projectIntegrationRepository = yield* ProjectIntegrationRepository;
+      const clientLinkRepository = yield* ClientLinkRepository;
+      const projectLinkRepository = yield* ProjectLinkRepository;
 
       return LinkOperations.of({
         linkClient: Effect.fn("LinkOperations.linkClient")(function* (command) {
-          yield* clientIntegrationRepository.upsert(command);
+          yield* clientLinkRepository.upsert(command);
         }),
         linkProject: Effect.fn("LinkOperations.linkProject")(
           function* (command) {
-            yield* projectIntegrationRepository.insert(command);
+            yield* projectLinkRepository.insert(command);
           }
         ),
       });

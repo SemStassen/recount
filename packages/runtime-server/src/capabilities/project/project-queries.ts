@@ -1,5 +1,5 @@
-import { Database, projectsTable, projectIntegrationsTable } from "@recount/db";
-import { ProjectIntegration } from "@recount/domain/connector";
+import { Database, projectsTable, projectLinksTable } from "@recount/db";
+import { ProjectLink } from "@recount/domain/connector";
 import { ProjectNotFoundError } from "@recount/domain/project";
 import { ProjectRow } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
@@ -11,7 +11,7 @@ const ProjectView = Schema.Struct({
   ...ProjectRow.fields,
   externalProject: Schema.NullOr(
     Schema.Struct({
-      provider: ProjectIntegration.fields.provider,
+      provider: ProjectLink.fields.provider,
     })
   ),
 });
@@ -44,18 +44,15 @@ export class ProjectQueries extends Context.Service<
             .select({
               ...getTableColumns(projectsTable),
               externalProject: {
-                provider: projectIntegrationsTable.provider,
+                provider: projectLinksTable.provider,
               },
             })
             .from(projectsTable)
             .leftJoin(
-              projectIntegrationsTable,
+              projectLinksTable,
               and(
-                eq(projectIntegrationsTable.projectId, projectsTable.id),
-                eq(
-                  projectIntegrationsTable.workspaceId,
-                  projectsTable.workspaceId
-                )
+                eq(projectLinksTable.projectId, projectsTable.id),
+                eq(projectLinksTable.workspaceId, projectsTable.workspaceId)
               )
             )
             .where(
@@ -76,18 +73,15 @@ export class ProjectQueries extends Context.Service<
             .select({
               ...getTableColumns(projectsTable),
               externalProject: {
-                provider: projectIntegrationsTable.provider,
+                provider: projectLinksTable.provider,
               },
             })
             .from(projectsTable)
             .leftJoin(
-              projectIntegrationsTable,
+              projectLinksTable,
               and(
-                eq(projectIntegrationsTable.projectId, projectsTable.id),
-                eq(
-                  projectIntegrationsTable.workspaceId,
-                  projectsTable.workspaceId
-                )
+                eq(projectLinksTable.projectId, projectsTable.id),
+                eq(projectLinksTable.workspaceId, projectsTable.workspaceId)
               )
             )
             .where(eq(projectsTable.workspaceId, workspaceActor.workspaceId))

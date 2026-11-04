@@ -10,7 +10,7 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
-import { ProviderCredentialsRejectedError } from "../../src/capabilities/connector/provider.ts";
+import { ProviderCredentialsRejectedError } from "../../src/capabilities/connector/connector.ts";
 import {
   ApplyImportCommand,
   ClientImport,

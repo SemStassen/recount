@@ -24,23 +24,23 @@ import {
   clientRepositoryPgLayer,
 } from "#capabilities/client/adapters";
 import {
-  IntegrationProviders,
+  Connectors,
   LinkLookupRepository,
   LinkOperations,
 } from "#capabilities/connector";
 import {
-  ClientIntegrationRepository,
+  ClientLinkRepository,
   EarlyApiClient,
-  EarlyProvider,
+  EarlyConnector,
   FloatApiClient,
-  FloatProvider,
+  FloatConnector,
   HarvestApiClient,
-  HarvestProvider,
+  HarvestConnector,
   LinearApiClient,
-  LinearProvider,
-  ProjectIntegrationRepository,
+  LinearConnector,
+  ProjectLinkRepository,
   TogglApiClient,
-  TogglProvider,
+  TogglConnector,
 } from "#capabilities/connector/adapters";
 import { FileOperations } from "#capabilities/file";
 import { FileRepository } from "#capabilities/file/adapters";
@@ -127,15 +127,15 @@ const serverOnlyOperationsLayer = Layer.mergeAll(
   FileOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
-const connectorLayer = IntegrationProviders.layer.pipe(
+const connectorLayer = Connectors.layer.pipe(
   Layer.provide(
-    LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer))
+    LinearConnector.layer.pipe(Layer.provide(LinearApiClient.layer))
   ),
-  Layer.provide(FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer))),
-  Layer.provide(EarlyProvider.layer.pipe(Layer.provide(EarlyApiClient.layer))),
-  Layer.provide(TogglProvider.layer.pipe(Layer.provide(TogglApiClient.layer))),
+  Layer.provide(FloatConnector.layer.pipe(Layer.provide(FloatApiClient.layer))),
+  Layer.provide(EarlyConnector.layer.pipe(Layer.provide(EarlyApiClient.layer))),
+  Layer.provide(TogglConnector.layer.pipe(Layer.provide(TogglApiClient.layer))),
   Layer.provide(
-    HarvestProvider.layer.pipe(Layer.provide(HarvestApiClient.layer))
+    HarvestConnector.layer.pipe(Layer.provide(HarvestApiClient.layer))
   )
 );
 
@@ -154,8 +154,8 @@ const importsLayer = Layer.mergeAll(
         LinkOperations.layer.pipe(
           Layer.provide(
             Layer.mergeAll(
-              ClientIntegrationRepository.layer,
-              ProjectIntegrationRepository.layer
+              ClientLinkRepository.layer,
+              ProjectLinkRepository.layer
             )
           )
         )

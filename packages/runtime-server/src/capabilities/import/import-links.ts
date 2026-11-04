@@ -1,5 +1,5 @@
 import type { Client } from "@recount/domain/client";
-import type { ProjectIntegration } from "@recount/domain/connector";
+import type { ProjectLink } from "@recount/domain/connector";
 import { canAssignClient } from "@recount/domain/project";
 import type { ClientId, ExternalClientId, ProjectId } from "@recount/kernel";
 
@@ -13,7 +13,7 @@ interface ImportLinks {
     readonly externalClientId: ExternalClientId;
     readonly client: Client;
   }>;
-  readonly projects: ReadonlyArray<ProjectIntegration>;
+  readonly projects: ReadonlyArray<ProjectLink>;
 }
 
 export type LinkedExternalClient = ExternalClient & {
@@ -43,9 +43,9 @@ export function linkExternalRecords(
   );
 
   const projectIds = new Map(
-    links.projects.map((projectIntegration) => [
-      projectIntegration.externalProjectId,
-      projectIntegration.projectId,
+    links.projects.map((projectLink) => [
+      projectLink.externalProjectId,
+      projectLink.projectId,
     ])
   );
 
