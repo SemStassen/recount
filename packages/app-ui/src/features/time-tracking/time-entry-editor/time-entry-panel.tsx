@@ -1,5 +1,4 @@
 import { Button } from "@recount/ui/button";
-import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 import { motionTransitions } from "@recount/ui/motion";
@@ -102,21 +101,18 @@ export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
                 </MenuContent>
               </Menu>
             </div>
-            <Form
-              onSubmit={(event) => {
-                event.preventDefault();
-                void editor.handleSave();
-              }}
-            >
-              <TimeEntryFormFields form={form} zone={selection.zone} />
-              <form.Subscribe selector={(state) => state.isSubmitting}>
-                {(isSubmitting) => (
-                  <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Saving…" : submitLabel}
-                  </Button>
-                )}
-              </form.Subscribe>
-            </Form>
+            <form.AppForm>
+              <form.Form>
+                <TimeEntryFormFields form={form} zone={selection.zone} />
+                <form.Subscribe selector={(state) => state.isSubmitting}>
+                  {(isSubmitting) => (
+                    <Button type="submit" disabled={isSubmitting}>
+                      {isSubmitting ? "Saving…" : submitLabel}
+                    </Button>
+                  )}
+                </form.Subscribe>
+              </form.Form>
+            </form.AppForm>
           </div>
         </motion.div>
       )}

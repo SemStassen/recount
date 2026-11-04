@@ -1,6 +1,5 @@
 import { Activity, UpdateActivityCommand } from "@recount/domain/activity";
 import { Button } from "@recount/ui/button";
-import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
@@ -145,28 +144,25 @@ export function ActivityDetailPage() {
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="wide">
-        <Form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void form.handleSubmit();
-          }}
-          {...stylex.props(styles.form)}
-        >
-          <form.AppField
-            name="name"
-            children={(field) => (
-              <field.Input
-                label={{ children: "Name", xstyle: a11yStyles.visuallyHidden }}
-                input={{ type: "text", size: "xl", variant: "ghost" }}
-              />
-            )}
-          />
-          <form.AppForm>
+        <form.AppForm>
+          <form.Form {...stylex.props(styles.form)}>
+            <form.AppField
+              name="name"
+              children={(field) => (
+                <field.Input
+                  label={{
+                    children: "Name",
+                    xstyle: a11yStyles.visuallyHidden,
+                  }}
+                  input={{ type: "text", size: "xl", variant: "ghost" }}
+                />
+              )}
+            />
             <form.SubmitButton variant="primary">
               Update activity
             </form.SubmitButton>
-          </form.AppForm>
-        </Form>
+          </form.Form>
+        </form.AppForm>
       </AppPageContent>
     </AppPage>
   );

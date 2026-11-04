@@ -10,7 +10,6 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
@@ -75,35 +74,30 @@ export function CreateActivityDialog() {
   return (
     <Dialog handle={createActivityDialogHandle}>
       <DialogContent>
-        <Form
-          onSubmit={(e) => {
-            e.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>New activity</DialogTitle>
-          </DialogHeader>
-          <DialogBody>
-            <form.AppField
-              name="name"
-              children={(field) => (
-                <field.Input
-                  label={{ children: "Name" }}
-                  input={{ type: "text" }}
-                />
-              )}
-            />
-          </DialogBody>
-          <DialogFooter>
-            <DialogClose render={<Button variant="ghost">Cancel</Button>} />
-            <form.AppForm>
+        <form.AppForm>
+          <form.Form>
+            <DialogHeader>
+              <DialogTitle>New activity</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <form.AppField
+                name="name"
+                children={(field) => (
+                  <field.Input
+                    label={{ children: "Name" }}
+                    input={{ type: "text" }}
+                  />
+                )}
+              />
+            </DialogBody>
+            <DialogFooter>
+              <DialogClose render={<Button variant="ghost">Cancel</Button>} />
               <form.SubmitButton variant="primary">
                 Create activity
               </form.SubmitButton>
-            </form.AppForm>
-          </DialogFooter>
-        </Form>
+            </DialogFooter>
+          </form.Form>
+        </form.AppForm>
       </DialogContent>
     </Dialog>
   );

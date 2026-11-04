@@ -341,7 +341,7 @@ describe("form-owned calendar editing", () => {
     expect(c.editor.selection?.entry).toBe(entry);
     expect(mutations.update).not.toHaveBeenCalled();
     await act(async () => {
-      await c.editor.handleSave();
+      await c.editor.form.handleSubmit();
     });
     expect(mutations.update).toHaveBeenCalledExactlyOnceWith({
       id: entry.id,
@@ -468,7 +468,7 @@ describe("form-owned calendar editing", () => {
     );
     mutations.update.mockResolvedValue(Exit.fail("offline"));
     await act(async () => {
-      await c.editor.handleSave();
+      await c.editor.form.handleSubmit();
     });
     expect(c.editor.selection?.id).toBe(entry.id);
     expect(c.draft?.startedAt).toStrictEqual(utc("2026-10-16T10:00:00Z"));
@@ -491,7 +491,7 @@ describe("form-owned calendar editing", () => {
     expect(c.draft?.startedAt).toStrictEqual(utc("2026-10-16T01:00:00Z"));
     expect(mutations.create).not.toHaveBeenCalled();
     await act(async () => {
-      await c.editor.handleSave();
+      await c.editor.form.handleSubmit();
     });
     expect(mutations.create).toHaveBeenCalledExactlyOnceWith({
       ...interval("2026-10-16T01:00:00Z", "2026-10-16T02:00:00Z"),
@@ -558,7 +558,7 @@ describe("form-owned calendar editing", () => {
     });
     let save: Promise<void> = Promise.resolve();
     await act(async () => {
-      save = c.editor.handleSave();
+      save = c.editor.form.handleSubmit();
       await Promise.resolve();
     });
     expect(c.editor.isWriting).toBe(true);
