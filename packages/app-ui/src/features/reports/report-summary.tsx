@@ -190,12 +190,8 @@ export function ReportSummary({
           columns={`repeat(${columns.length}, minmax(max-content, 1fr))`}
         >
           <table.Header />
-          <table.Body>
-            {() =>
-              table
-                .getRowModel()
-                .rows.map((row) => <table.Row key={row.id} row={row} />)
-            }
+          <table.Body rows={() => table.getRowModel().rows}>
+            {(row) => <table.Row key={row.id} row={row} />}
           </table.Body>
         </table.Content>
       </table.AppTable>

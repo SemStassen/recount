@@ -126,12 +126,8 @@ export function ClientsStep({
             columns={`repeat(${columns.length - 1}, 1fr) auto`}
           >
             <table.Header />
-            <table.Body>
-              {() =>
-                table
-                  .getRowModel()
-                  .rows.map((row) => <table.Row key={row.id} row={row} />)
-              }
+            <table.Body rows={() => table.getRowModel().rows}>
+              {(row) => <table.Row key={row.id} row={row} />}
             </table.Body>
           </table.Content>
         </table.AppTable>

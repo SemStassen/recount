@@ -103,22 +103,6 @@ export function ClientsTable({ clients }: ClientsTableProps) {
     () => null
   );
 
-  const renderRow = (
-    row: ReturnType<typeof table.getRowModel>["rows"][number]
-  ) => (
-    <table.Row
-      key={row.id}
-      row={row}
-      render={
-        <Link
-          from="/$workspaceSlug"
-          to="/$workspaceSlug/clients/$clientId"
-          params={{ clientId: row.original.id }}
-        />
-      }
-    />
-  );
-
   return (
     <table.AppTable>
       <table.Content
@@ -126,30 +110,27 @@ export function ClientsTable({ clients }: ClientsTableProps) {
         columns={`repeat(${columns.length - 1}, 1fr) auto`}
       >
         <table.Header />
-        {clients.some((client) => client.archivedAt != null) ? (
-          <>
-            <table.Group label="Active">
-              {() =>
-                table
-                  .getRowModel()
-                  .rows.filter((row) => row.original.archivedAt == null)
-                  .map(renderRow)
+        <table.Body
+          rows={() => table.getRowModel().rows}
+          groups={["Active", "Archived"]}
+          groupBy={(client) =>
+            client.archivedAt == null ? "Active" : "Archived"
+          }
+        >
+          {(row) => (
+            <table.Row
+              key={row.id}
+              row={row}
+              render={
+                <Link
+                  from="/$workspaceSlug"
+                  to="/$workspaceSlug/clients/$clientId"
+                  params={{ clientId: row.original.id }}
+                />
               }
-            </table.Group>
-            <table.Group label="Archived">
-              {() =>
-                table
-                  .getRowModel()
-                  .rows.filter((row) => row.original.archivedAt != null)
-                  .map(renderRow)
-              }
-            </table.Group>
-          </>
-        ) : (
-          <table.Body>
-            {() => table.getRowModel().rows.map(renderRow)}
-          </table.Body>
-        )}
+            />
+          )}
+        </table.Body>
       </table.Content>
     </table.AppTable>
   );
