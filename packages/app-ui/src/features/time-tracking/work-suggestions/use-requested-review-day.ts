@@ -41,7 +41,7 @@ export function useRequestedReviewDay(
       view: "day",
     }));
 
-    await navigate({
+    void navigate({
       to: "/$workspaceSlug",
       params: { workspaceSlug: workspace.slug },
     });
