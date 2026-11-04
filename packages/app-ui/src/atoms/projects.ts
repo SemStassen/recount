@@ -1,4 +1,4 @@
-import { ProjectIntegration } from "@recount/domain/integrations";
+import { ProjectLink } from "@recount/domain/connector";
 import { Project } from "@recount/domain/project";
 import { Duration, Schema } from "effect";
 
@@ -9,7 +9,7 @@ const ProjectView = Schema.Struct({
   ...Project.fields,
   externalProject: Schema.NullOr(
     Schema.Struct({
-      provider: ProjectIntegration.fields.provider,
+      provider: ProjectLink.fields.provider,
     })
   ),
 });

@@ -10,7 +10,7 @@ export const rpcTagCaseRule = defineRule({
     schema: [],
     messages: {
       rpcTag:
-        "Write this RPC tag as `v<n>/<capability>/<operation>` in kebab-case, such as `v1/integration/apply-import`.",
+        "Write this RPC tag as `v<n>/<capability>/<operation>` in kebab-case, such as `v1/import/apply-import`.",
     },
   },
   createOnce(context) {

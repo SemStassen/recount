@@ -1,4 +1,4 @@
-import { ImportSource } from "@recount/domain/integrations";
+import { ImportSource } from "@recount/domain/connector";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Match, Option, Schema } from "effect";
 
@@ -7,11 +7,11 @@ import {
   AppPageBackLink,
   AppPageContent,
 } from "#components/app-page.tsx";
-import { EarlyImportAssistant } from "#features/integration/import-assistant/early-import-assistant.tsx";
-import { FloatImportAssistant } from "#features/integration/import-assistant/float-import-assistant.tsx";
-import { HarvestImportAssistant } from "#features/integration/import-assistant/harvest-import-assistant.tsx";
-import { importSourceDisplay } from "#features/integration/import-assistant/import-source-display.ts";
-import { TogglImportAssistant } from "#features/integration/import-assistant/toggl-import-assistant.tsx";
+import { EarlyImportAssistant } from "#features/import/import-assistant/early-import-assistant.tsx";
+import { FloatImportAssistant } from "#features/import/import-assistant/float-import-assistant.tsx";
+import { HarvestImportAssistant } from "#features/import/import-assistant/harvest-import-assistant.tsx";
+import { importSourceDisplay } from "#features/import/import-assistant/import-source-display.ts";
+import { TogglImportAssistant } from "#features/import/import-assistant/toggl-import-assistant.tsx";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 

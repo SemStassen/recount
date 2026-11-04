@@ -17,8 +17,8 @@ describe("no-service-params", () => {
         `interface MailerShape { readonly send: (params: SendParams) => Effect.Effect<void>; }`,
         `class Mailer extends Context.Service<Mailer, MailerShape>()("Mailer") {}`,
         `const resolve: () => Effect.Effect<WorkspaceActorShape> = makeResolve();`,
-        `interface ProvidersShape { readonly get: (provider: Provider) => ProviderShape; }`,
-        `class Providers { static readonly layer = make(() => ({ float }) satisfies Record<Provider, ProviderShape>); }`,
+        `interface ProvidersShape { readonly get: (provider: Provider) => ConnectorShape; }`,
+        `class Providers { static readonly layer = make(() => ({ float }) satisfies Record<Provider, ConnectorShape>); }`,
       ],
       invalid: [
         {
