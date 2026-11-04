@@ -84,10 +84,11 @@ export function CreateWorkspacePage() {
 
       const exit = await createWorkspace(input);
 
-      Exit.match(exit, {
-        onSuccess: (workspace) => {
+      // Keep the form submitting until the new Workspace has loaded.
+      await Exit.match(exit, {
+        onSuccess: async (workspace) => {
           track({ name: "workspace_created" });
-          void navigate({
+          await navigate({
             to: "/$workspaceSlug",
             params: {
               workspaceSlug: workspace.slug,
