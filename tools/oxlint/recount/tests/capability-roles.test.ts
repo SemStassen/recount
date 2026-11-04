@@ -55,7 +55,7 @@ describe("capability-roles", () => {
       ],
       invalid: [
         {
-          code: `import { ClientIntegrationRepository } from "./client/client-integration-repository.ts";`,
+          code: `import { ClientLinkRepository } from "./client/client-link-repository.ts";`,
           errors: 1,
           filename:
             "packages/runtime-server/src/capabilities/import/import-queries.ts",

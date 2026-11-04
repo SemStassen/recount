@@ -1,20 +1,20 @@
 import { ExternalScopeId } from "@recount/kernel";
 import { Context, Effect, Layer, Predicate, Schema } from "effect";
 
-import type { ProviderShape } from "../provider.ts";
-import { ExternalClient, ExternalProject } from "../provider.ts";
+import type { ConnectorShape } from "../connector.ts";
+import { ExternalClient, ExternalProject } from "../connector.ts";
 import { FloatApiClient } from "./float-api-client.ts";
 
-export class FloatProvider extends Context.Service<
-  FloatProvider,
-  ProviderShape<"float">
->()("@recount/runtime-server/connector/FloatProvider") {
+export class FloatConnector extends Context.Service<
+  FloatConnector,
+  ConnectorShape<"float">
+>()("@recount/runtime-server/connector/FloatConnector") {
   static readonly layer = Layer.effect(
-    FloatProvider,
+    FloatConnector,
     Effect.gen(function* () {
       const floatApiClient = yield* FloatApiClient;
 
-      return FloatProvider.of({
+      return FloatConnector.of({
         open: (credentials) => {
           const float = floatApiClient(credentials);
 
@@ -31,7 +31,7 @@ export class FloatProvider extends Context.Service<
                   name: client.name,
                 }))
               ).pipe(Effect.orDie);
-            }).pipe(Effect.withSpan("FloatProvider.listClients")),
+            }).pipe(Effect.withSpan("FloatConnector.listClients")),
             listProjects: Effect.gen(function* () {
               const projects = yield* float.listActiveProjects;
 
@@ -49,7 +49,7 @@ export class FloatProvider extends Context.Service<
                     : String(project.client_id),
                 }))
               ).pipe(Effect.orDie);
-            }).pipe(Effect.withSpan("FloatProvider.listProjects")),
+            }).pipe(Effect.withSpan("FloatConnector.listProjects")),
           });
         },
       });

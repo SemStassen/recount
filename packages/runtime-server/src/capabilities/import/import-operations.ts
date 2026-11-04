@@ -64,13 +64,13 @@ export class ImportOperations extends Context.Service<
           Effect.gen(function* () {
             yield* importLock.acquire({ provider, externalScopeId });
 
-            const [clientIntegrations, projectIntegrations] = yield* Effect.all(
+            const [clientLinks, projectLinks] = yield* Effect.all(
               [
-                linkLookupRepository.listClientIntegrations({
+                linkLookupRepository.listClientLinks({
                   provider,
                   externalScopeId,
                 }),
-                linkLookupRepository.listProjectIntegrations({
+                linkLookupRepository.listProjectLinks({
                   provider,
                   externalScopeId,
                 }),
@@ -78,15 +78,15 @@ export class ImportOperations extends Context.Service<
               { concurrency: "unbounded" }
             );
 
-            const clientLinks = yield* Effect.forEach(
-              clientIntegrations,
-              Effect.fnUntraced(function* (clientIntegration) {
+            const linkedClients = yield* Effect.forEach(
+              clientLinks,
+              Effect.fnUntraced(function* (clientLink) {
                 const client = yield* clientLookupRepository.getById(
-                  clientIntegration.clientId
+                  clientLink.clientId
                 );
 
                 return {
-                  externalClientId: clientIntegration.externalClientId,
+                  externalClientId: clientLink.externalClientId,
                   client,
                 };
               }),
@@ -94,8 +94,8 @@ export class ImportOperations extends Context.Service<
             );
 
             const linkedRecords = linkExternalRecords(externalRecords, {
-              clients: clientLinks,
-              projects: projectIntegrations,
+              clients: linkedClients,
+              projects: projectLinks,
             });
 
             const plan = planImport(linkedRecords, externalProjectIds);

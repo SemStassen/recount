@@ -18,7 +18,7 @@ export class ProviderCredentialsRejectedError extends Schema.TaggedError<Provide
 ) {}
 
 /** Reads the records in one external scope of an Integration Provider. */
-interface ProviderApi {
+interface ConnectorApi {
   /** Reads the external scope of the records. Opening or reading the records checks the credentials. */
   readonly getExternalScopeId: Effect.Effect<
     ExternalScopeId,
@@ -35,9 +35,9 @@ interface ProviderApi {
 }
 
 /** Opens the provider's API for the lifetime of the scope. */
-export type OpenProvider<Provider extends ProviderCredentials["provider"]> = (
+export type OpenConnector<Provider extends ProviderCredentials["provider"]> = (
   credentials: Extract<ProviderCredentials, { readonly provider: Provider }>
-) => Effect.Effect<ProviderApi, ProviderCredentialsRejectedError, Scope.Scope>;
+) => Effect.Effect<ConnectorApi, ProviderCredentialsRejectedError, Scope.Scope>;
 
 /** Lists the external scopes that the credentials reach. This read checks the credentials. */
 export type ListExternalScopes<
@@ -52,16 +52,16 @@ export type ListExternalScopes<
   ProviderCredentialsRejectedError
 >;
 
-export interface ProviderShape<
+export interface ConnectorShape<
   Provider extends ProviderCredentials["provider"],
 > {
-  readonly open: OpenProvider<Provider>;
+  readonly open: OpenConnector<Provider>;
 }
 
-/** What an Integration Provider whose credentials reach several external scopes can do. */
-export interface ExternalScopeProviderShape<
+/** The connector of an Integration Provider whose credentials reach several external scopes. */
+export interface ExternalScopeConnectorShape<
   Provider extends ExternalScopeListCredentials["provider"],
-> extends ProviderShape<Provider> {
+> extends ConnectorShape<Provider> {
   readonly listExternalScopes: ListExternalScopes<Provider>;
 }
 
