@@ -8,7 +8,7 @@ import { ClientRow } from "@recount/domain/client/ports";
 import {
   ClientIntegration,
   ProjectIntegration,
-} from "@recount/domain/integrations";
+} from "@recount/domain/connections";
 import { WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";

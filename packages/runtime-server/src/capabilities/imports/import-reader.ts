@@ -1,4 +1,4 @@
-import type { IntegrationProvider } from "@recount/domain/integrations";
+import type { IntegrationProvider } from "@recount/domain/connections";
 import type { ExternalScopeId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 

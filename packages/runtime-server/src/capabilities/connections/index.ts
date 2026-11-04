@@ -1,4 +1,10 @@
+export { LinkClientCommand, LinkProjectCommand } from "./commands.ts";
+
 export { IntegrationProviders } from "./integration-providers.ts";
+
+export { LinkLookupRepository } from "./link-lookup-repository.ts";
+
+export { LinkOperations } from "./link-operations.ts";
 
 export {
   ExternalScopeListCredentials,

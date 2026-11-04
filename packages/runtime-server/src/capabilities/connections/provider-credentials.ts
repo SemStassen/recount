@@ -1,4 +1,4 @@
-import type { ImportSource } from "@recount/domain/integrations";
+import type { ImportSource } from "@recount/domain/connections";
 import { ExternalScopeId } from "@recount/kernel";
 import { Schema } from "effect";
 

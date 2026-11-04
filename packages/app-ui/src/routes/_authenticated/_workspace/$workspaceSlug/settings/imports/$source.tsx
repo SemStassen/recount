@@ -1,4 +1,4 @@
-import { ImportSource } from "@recount/domain/integrations";
+import { ImportSource } from "@recount/domain/connections";
 import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Match, Option, Schema } from "effect";
 
