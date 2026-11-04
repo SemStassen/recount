@@ -462,6 +462,8 @@ function FormRoot(props: FormRootProps) {
       {...props}
       onSubmit={(event) => {
         event.preventDefault();
+        // React bubbles submit through portals, so a dialog form would also submit a form it renders inside.
+        event.stopPropagation();
         void form.handleSubmit();
       }}
     />
