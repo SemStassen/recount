@@ -39,6 +39,7 @@ export class IntegrationRpcs extends RpcGroup.make(
     success: IntegrationSummary,
     error: Schema.Union([
       HttpApiError.BadRequest,
+      HttpApiError.Forbidden,
       HttpApiError.InternalServerError,
     ]),
   }),
@@ -48,6 +49,7 @@ export class IntegrationRpcs extends RpcGroup.make(
     error: Schema.Union([
       IntegrationNotFoundError,
       HttpApiError.BadRequest,
+      HttpApiError.Forbidden,
       HttpApiError.InternalServerError,
     ]),
   }),

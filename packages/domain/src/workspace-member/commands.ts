@@ -7,7 +7,7 @@ export const UpdateSelfWorkspaceMemberCommand = TaggedCommand(
   {
     patch: WorkspaceMemberPatch,
   },
-  { rejects: [] }
+  { permission: null, rejects: [] }
 );
 
 export type UpdateSelfWorkspaceMemberCommand =

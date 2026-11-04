@@ -4,6 +4,8 @@ import {
 } from "@recount/domain/client";
 import { planImport } from "@recount/domain/import";
 import { CreateProjectCommand, projectDefaults } from "@recount/domain/project";
+import { requirePermission, WorkspaceActor } from "@recount/kernel";
+import type { AuthorizationError } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import {
@@ -32,11 +34,11 @@ interface ImportOperationsShape {
     command: ImportAllProjectsCommand
   ) => Effect.Effect<
     { imported: number; skipped: number },
-    IntegrationNotFoundError
+    AuthorizationError | IntegrationNotFoundError
   >;
   applyImport: (
     command: ApplyImportCommand
-  ) => Effect.Effect<{ imported: number }>;
+  ) => Effect.Effect<{ imported: number }, AuthorizationError>;
 }
 
 export class ImportOperations extends Context.Service<
@@ -46,6 +48,7 @@ export class ImportOperations extends Context.Service<
   static readonly layer = Layer.effect(
     ImportOperations,
     Effect.gen(function* () {
+      const workspaceActor = yield* WorkspaceActor;
       const integrationLookupRepository = yield* IntegrationLookupRepository;
       const commandDispatcher = yield* CommandDispatcher;
       const linkLookupRepository = yield* LinkLookupRepository;
@@ -204,6 +207,8 @@ export class ImportOperations extends Context.Service<
       return ImportOperations.of({
         importAllProjects: Effect.fn("ImportOperations.importAllProjects")(
           function* ({ id }) {
+            yield* requirePermission(workspaceActor, "manageImports");
+
             const credentials =
               yield* integrationLookupRepository.getCredentials(id);
 
@@ -226,6 +231,8 @@ export class ImportOperations extends Context.Service<
         ),
         applyImport: Effect.fn("ImportOperations.applyImport")(
           function* (command) {
+            yield* requirePermission(workspaceActor, "manageImports");
+
             const externalRecords = yield* importReader
               .readExternalRecords(command.credentials)
               .pipe(Effect.orDie);

@@ -6,7 +6,13 @@ import {
   WorkspaceInvitationNotPendingError,
 } from "@recount/domain/workspace-invitation";
 import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
-import { UserActor, Transaction, WorkspaceActor } from "@recount/kernel";
+import {
+  requirePermission,
+  Transaction,
+  UserActor,
+  WorkspaceActor,
+} from "@recount/kernel";
+import type { AuthorizationError } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
@@ -21,13 +27,15 @@ interface WorkspaceInvitationManagementOperationsShape {
     command: InviteWorkspaceMemberCommand
   ) => Effect.Effect<
     WorkspaceInvitation,
-    WorkspaceInvitationAlreadyMemberError
+    AuthorizationError | WorkspaceInvitationAlreadyMemberError
   >;
   readonly revoke: (
     command: RevokeWorkspaceInvitationCommand
   ) => Effect.Effect<
     void,
-    WorkspaceInvitationNotFoundError | WorkspaceInvitationNotPendingError
+    | AuthorizationError
+    | WorkspaceInvitationNotFoundError
+    | WorkspaceInvitationNotPendingError
   >;
 }
 
@@ -57,6 +65,8 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
       return WorkspaceInvitationManagementOperations.of({
         invite: Effect.fn("WorkspaceInvitationManagementOperations.invite")(
           function* (command) {
+            yield* requirePermission(workspaceActor, "manageMembers");
+
             const { invitation, workspace } = yield* transaction.run(
               Effect.gen(function* () {
                 const targetWorkspace = yield* workspaceLookupRepository
@@ -134,6 +144,8 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
         ),
         revoke: Effect.fn("WorkspaceInvitationManagementOperations.revoke")(
           function* ({ id }) {
+            yield* requirePermission(workspaceActor, "manageMembers");
+
             yield* transaction.run(
               Effect.gen(function* () {
                 const invitation =

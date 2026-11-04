@@ -8,7 +8,12 @@ export { TaggedCommand } from "./command.ts";
 
 export type { CommandRejection } from "./command.ts";
 
-export { AuthorizationError } from "./policy.ts";
+export {
+  AuthorizationError,
+  WorkspacePermission,
+  hasPermission,
+  requirePermission,
+} from "./policy.ts";
 
 export * from "./ids.ts";
 

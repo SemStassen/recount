@@ -341,7 +341,7 @@ describe("workspace invitation lifecycle", () => {
       )
   );
 
-  it.effect("Members can manage invitations and list memberships", () =>
+  it.effect("Members cannot manage invitations but can list them", () =>
     Effect.gen(function* () {
       const seeded = yield* setup({ inviterRole: "owner" });
 
@@ -349,18 +349,18 @@ describe("workspace invitation lifecycle", () => {
         asMember(seeded.inviter)
       );
 
-      yield* Effect.gen(function* () {
-        const workspaceInvitationManagementOperations =
-          yield* WorkspaceInvitationManagementOperations;
+      const revokeError = yield* revoke(invitation.id).pipe(
+        asMember(seeded.existingMember),
+        Effect.flip
+      );
 
-        yield* workspaceInvitationManagementOperations.revoke({
-          id: invitation.id,
-        });
-        yield* workspaceInvitationManagementOperations.invite({
-          id: newId(),
-          email: seeded.invitedUser.email,
-        });
-      }).pipe(asMember(seeded.existingMember));
+      const inviteError = yield* invite(seeded.invitedUser.email).pipe(
+        asMember(seeded.existingMember),
+        Effect.flip
+      );
+
+      expect(revokeError._tag).toBe("authorization/AuthorizationError");
+      expect(inviteError._tag).toBe("authorization/AuthorizationError");
 
       const listPendingInvitations = WorkspaceInvitationManagementQueries.pipe(
         Effect.flatMap(
@@ -373,7 +373,9 @@ describe("workspace invitation lifecycle", () => {
         asMember(seeded.existingMember)
       );
 
-      expect(pendingInvitations).toHaveLength(1);
+      expect(pendingInvitations.map(({ id }) => id)).toStrictEqual([
+        invitation.id,
+      ]);
 
       const otherWorkspacePending = yield* listPendingInvitations.pipe(
         asMember(seeded.otherWorkspaceOwner)

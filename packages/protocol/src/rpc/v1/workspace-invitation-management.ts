@@ -28,6 +28,7 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
     error: Schema.Union([
       HttpApiError.BadRequest,
       WorkspaceInvitationAlreadyMemberError,
+      HttpApiError.Forbidden,
       HttpApiError.InternalServerError,
     ]),
   }),
@@ -38,6 +39,7 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
       HttpApiError.BadRequest,
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,
+      HttpApiError.Forbidden,
       HttpApiError.InternalServerError,
     ]),
   })

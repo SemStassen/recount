@@ -68,7 +68,7 @@ Typed errors are failures that a caller can act on: validation, authorization, a
 
 Session middleware provides a trusted `UserActor` (User ID, name, email, verification, Session ID). Workspace middleware adds a `WorkspaceActor` (Workspace, membership ID, role). Handlers wrap each invocation once in `withUserExecution` or `withWorkspaceExecution`. These build a fresh `userExecutionLayer` or `workspaceExecutionLayer` ([ADR-0005](adr/0005-request-scoped-workspace-execution.md)). Services capture the actor they need when they are built. Workspace-bound repositories stay private and keep the verified Workspace predicate. Commands do not carry caller-supplied authority.
 
-The execution scope follows authority. To create a Workspace or accept an invitation, `UserActor` is sufficient. Roles are stored, but they restrict nothing yet. Operations enforce the capability-specific checks that exist. Internal callers use the trusted actor again. There is no bypass flag.
+The execution scope follows authority. To create a Workspace or accept an invitation, `UserActor` is sufficient. Workspace Permissions decide what each Workspace Role may do ([ADR-0013](adr/0013-workspace-permissions.md)). Operations enforce them and the capability-specific checks. Internal callers use the trusted actor again. There is no bypass flag.
 
 The Cloudflare Worker builds the HTTP composition for each invocation, locally and in production. Thus its database pools live in the event scope, also for streamed responses. In production, Hyperdrive owns the reusable connections. Locally, it connects directly to Docker PostgreSQL. Effect SQL owns the Drizzle pool. Better Auth owns a separate node-postgres pool on the same URL.
 

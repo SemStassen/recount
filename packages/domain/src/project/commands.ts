@@ -1,4 +1,9 @@
-import { generateUuid, ProjectId, TaggedCommand } from "@recount/kernel";
+import {
+  AuthorizationError,
+  generateUuid,
+  ProjectId,
+  TaggedCommand,
+} from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
 import { ClientNotFoundError } from "#client";
@@ -32,7 +37,14 @@ export const CreateProjectCommand = TaggedCommand(
       Schema.withConstructorDefault(Effect.succeed(projectDefaults.summary))
     ),
   },
-  { rejects: [ClientNotFoundError, ClientNotAssignableError] }
+  {
+    permission: "manageCatalog",
+    rejects: [
+      AuthorizationError,
+      ClientNotFoundError,
+      ClientNotAssignableError,
+    ],
+  }
 );
 
 export type CreateProjectCommand = typeof CreateProjectCommand.Type;
@@ -44,7 +56,9 @@ export const UpdateProjectCommand = TaggedCommand(
     patch: ProjectPatch,
   },
   {
+    permission: "manageCatalog",
     rejects: [
+      AuthorizationError,
       ClientNotFoundError,
       ClientNotAssignableError,
       ProjectNotFoundError,
@@ -59,7 +73,10 @@ export const DeleteProjectCommand = TaggedCommand(
   {
     id: ProjectId,
   },
-  { rejects: [ProjectInUseError, ProjectNotFoundError] }
+  {
+    permission: "manageCatalog",
+    rejects: [AuthorizationError, ProjectInUseError, ProjectNotFoundError],
+  }
 );
 
 export type DeleteProjectCommand = typeof DeleteProjectCommand.Type;
@@ -72,7 +89,10 @@ export const ArchiveProjectCommand = TaggedCommand(
       Schema.withConstructorDefault(DateTime.now)
     ),
   },
-  { rejects: [ProjectNotFoundError] }
+  {
+    permission: "manageCatalog",
+    rejects: [AuthorizationError, ProjectNotFoundError],
+  }
 );
 
 export type ArchiveProjectCommand = typeof ArchiveProjectCommand.Type;
@@ -80,7 +100,10 @@ export type ArchiveProjectCommand = typeof ArchiveProjectCommand.Type;
 export const UnarchiveProjectCommand = TaggedCommand(
   "project/UnarchiveProject",
   { id: ProjectId },
-  { rejects: [ProjectNotFoundError] }
+  {
+    permission: "manageCatalog",
+    rejects: [AuthorizationError, ProjectNotFoundError],
+  }
 );
 
 export type UnarchiveProjectCommand = typeof UnarchiveProjectCommand.Type;

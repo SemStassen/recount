@@ -25,6 +25,8 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
       Effect.fail(new HttpApiError.BadRequest())
     ),
     Effect.catchTags({
+      "authorization/AuthorizationError": () =>
+        Effect.fail(new HttpApiError.Forbidden()),
       "connector/ProviderCredentialsRejectedError": () =>
         Effect.fail(new HttpApiError.BadRequest()),
     })
@@ -42,6 +44,8 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
       Effect.fail(new HttpApiError.BadRequest())
     ),
     Effect.catchTags({
+      "authorization/AuthorizationError": () =>
+        Effect.fail(new HttpApiError.Forbidden()),
       "integration/IntegrationNotFoundError": (error) =>
         Effect.fail(
           new IntegrationNotFoundError({

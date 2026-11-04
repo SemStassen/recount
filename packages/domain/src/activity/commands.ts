@@ -1,4 +1,9 @@
-import { generateUuid, ActivityId, TaggedCommand } from "@recount/kernel";
+import {
+  AuthorizationError,
+  generateUuid,
+  ActivityId,
+  TaggedCommand,
+} from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
 import {
@@ -17,7 +22,7 @@ export const CreateActivityCommand = TaggedCommand(
     ),
     name: Activity.fields.name,
   },
-  { rejects: [] }
+  { permission: "manageCatalog", rejects: [AuthorizationError] }
 );
 
 export type CreateActivityCommand = typeof CreateActivityCommand.Type;
@@ -28,7 +33,10 @@ export const UpdateActivityCommand = TaggedCommand(
     id: ActivityId,
     patch: ActivityPatch,
   },
-  { rejects: [ActivityNotFoundError] }
+  {
+    permission: "manageCatalog",
+    rejects: [AuthorizationError, ActivityNotFoundError],
+  }
 );
 
 export type UpdateActivityCommand = typeof UpdateActivityCommand.Type;
@@ -38,7 +46,10 @@ export const DeleteActivityCommand = TaggedCommand(
   {
     id: ActivityId,
   },
-  { rejects: [ActivityInUseError, ActivityNotFoundError] }
+  {
+    permission: "manageCatalog",
+    rejects: [AuthorizationError, ActivityInUseError, ActivityNotFoundError],
+  }
 );
 
 export type DeleteActivityCommand = typeof DeleteActivityCommand.Type;
@@ -51,7 +62,10 @@ export const ArchiveActivityCommand = TaggedCommand(
       Schema.withConstructorDefault(DateTime.now)
     ),
   },
-  { rejects: [ActivityNotFoundError] }
+  {
+    permission: "manageCatalog",
+    rejects: [AuthorizationError, ActivityNotFoundError],
+  }
 );
 
 export type ArchiveActivityCommand = typeof ArchiveActivityCommand.Type;
@@ -59,7 +73,10 @@ export type ArchiveActivityCommand = typeof ArchiveActivityCommand.Type;
 export const UnarchiveActivityCommand = TaggedCommand(
   "activity/UnarchiveActivity",
   { id: ActivityId },
-  { rejects: [ActivityNotFoundError] }
+  {
+    permission: "manageCatalog",
+    rejects: [AuthorizationError, ActivityNotFoundError],
+  }
 );
 
 export type UnarchiveActivityCommand = typeof UnarchiveActivityCommand.Type;

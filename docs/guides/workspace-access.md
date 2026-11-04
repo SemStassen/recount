@@ -7,13 +7,14 @@ This guide covers Workspace creation, membership self-updates and invitations. F
 | Action | Trusted scope | Implementation |
 | --- | --- | --- |
 | Create/list Workspaces | User, without existing membership | [Workspace runtime](../../packages/runtime-server/src/capabilities/workspace/index.ts) |
-| Rename Workspace | Workspace Member | [Shared Workspace operations](../../packages/domain/src/workspace/workspace-operations.ts) |
+| Rename Workspace | Admin or Owner (`manageWorkspace`) | [Shared Workspace operations](../../packages/domain/src/workspace/workspace-operations.ts) |
 | Update own username | Workspace Member. The actor gives the target. | [Shared membership operations](../../packages/domain/src/workspace-member/workspace-member-operations.ts) |
-| Invite, revoke, list invitations, list members | Every Workspace role | [Invitation runtime](../../packages/runtime-server/src/capabilities/workspace-invitation/index.ts), member queries |
+| Invite, revoke | Admin or Owner (`manageMembers`) |
+| List invitations, list members | Every Workspace role | [Invitation runtime](../../packages/runtime-server/src/capabilities/workspace-invitation/index.ts), member queries |
 | Preview invitation | Public, by invitation ID | Recipient queries via the preview RPC group |
 | Accept invitation | User with a verified matching email. No membership is necessary. | Recipient operations via `withUserExecution` |
 
-Operations capture `UserActor` or `WorkspaceActor` when they are built for the request. Their methods have no actor requirements. Roles are stored, but role-based restrictions are deferred. Query services access data without action policy checks. Workspace-bound repositories and queries keep the verified partition.
+Operations capture `UserActor` or `WorkspaceActor` when they are built for the request. Their methods have no actor requirements. Workspace Permissions restrict actions by role ([ADR-0013](../adr/0013-workspace-permissions.md)). Query services access data without action policy checks, except rates, which need `viewRates`. Workspace-bound repositories and queries keep the verified partition.
 
 ## Workspace and self-profile updates
 
