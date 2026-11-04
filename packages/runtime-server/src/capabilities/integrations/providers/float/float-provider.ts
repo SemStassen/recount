@@ -19,13 +19,9 @@ export class FloatProvider extends Context.Service<
           const float = floatApiClient(credentials);
 
           return Effect.succeed({
-            getExternalScopeId: Effect.gen(function* () {
-              yield* float.listClients;
-
-              // Float's API exposes no account ID. Its IDs are unique across
-              // Float accounts, so all Float records share one external scope.
-              return ExternalScopeId.make("float");
-            }).pipe(Effect.withSpan("FloatProvider.getExternalScopeId")),
+            // Float's API exposes no account ID. Its IDs are unique across
+            // Float accounts, so all Float records share one external scope.
+            getExternalScopeId: Effect.succeed(ExternalScopeId.make("float")),
             listClients: Effect.gen(function* () {
               const clients = yield* float.listClients;
 
