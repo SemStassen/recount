@@ -72,15 +72,13 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         ),
     })
   ),
-  "v1/integration/list-import-workspaces": Effect.fn(
-    "Rpc.Integration.listImportWorkspaces"
+  "v1/integration/list-external-scopes": Effect.fn(
+    "Rpc.Integration.listExternalScopes"
   )(
     function* (payload) {
       const integrationQueries = yield* IntegrationQueries;
 
-      return yield* integrationQueries.listImportWorkspaces(
-        payload.credentials
-      );
+      return yield* integrationQueries.listExternalScopes(payload.credentials);
     },
     withWorkspaceExecution,
     Effect.catchTags({

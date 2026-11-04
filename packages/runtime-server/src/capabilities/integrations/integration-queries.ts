@@ -25,10 +25,10 @@ import { Integration } from "./integration.ts";
 import { IntegrationProviders } from "./providers/integration-providers.ts";
 import type {
   ImportSourceCredentials,
-  WorkspaceListCredentials,
+  ExternalScopeListCredentials,
 } from "./providers/provider-credentials.ts";
 import type {
-  ExternalWorkspace,
+  ExternalScope,
   ProviderCredentialsRejectedError,
 } from "./providers/provider.ts";
 
@@ -47,10 +47,10 @@ interface ImportPreview {
 
 interface IntegrationQueriesShape {
   readonly list: Effect.Effect<Array<Integration>>;
-  readonly listImportWorkspaces: (
-    credentials: WorkspaceListCredentials
+  readonly listExternalScopes: (
+    credentials: ExternalScopeListCredentials
   ) => Effect.Effect<
-    ReadonlyArray<ExternalWorkspace>,
+    ReadonlyArray<ExternalScope>,
     ProviderCredentialsRejectedError
   >;
   readonly previewImport: (
@@ -82,13 +82,13 @@ export class IntegrationQueries extends Context.Service<
             ),
       });
 
-      const ImportScope = Schema.Struct({
+      const ExternalScope = Schema.Struct({
         provider: ClientIntegration.fields.provider,
         externalScopeId: ClientIntegration.fields.externalScopeId,
       });
 
       const listClientLinks = SqlSchema.findAll({
-        Request: ImportScope,
+        Request: ExternalScope,
         Result: Schema.Struct({
           externalClientId: ClientIntegration.fields.externalClientId,
           client: ClientRow,
@@ -127,7 +127,7 @@ export class IntegrationQueries extends Context.Service<
       });
 
       const listProjectLinks = SqlSchema.findAll({
-        Request: ImportScope,
+        Request: ExternalScope,
         Result: ProjectIntegration,
         execute: (scope) =>
           database.drizzle
@@ -154,7 +154,7 @@ export class IntegrationQueries extends Context.Service<
           Effect.orDie,
           Effect.withSpan("IntegrationQueries.list")
         ),
-        listImportWorkspaces: integrationProviders.listWorkspaces,
+        listExternalScopes: integrationProviders.listExternalScopes,
         previewImport: Effect.fn("IntegrationQueries.previewImport")(
           function* (credentials) {
             const externalRecords =

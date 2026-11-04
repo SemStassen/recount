@@ -113,7 +113,7 @@ const secrets = { accessToken: Redacted.make("harvest-token") };
 const credentials = {
   provider: "harvest",
   secrets,
-  accountId: ExternalScopeId.make("42"),
+  externalScopeId: ExternalScopeId.make("42"),
 } as const;
 
 const setup = Effect.gen(function* () {
@@ -137,12 +137,12 @@ describe("Harvest project import", () => {
 
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
-      const workspaces = yield* integrationQueries.listImportWorkspaces({
+      const externalScopes = yield* integrationQueries.listExternalScopes({
         provider: "harvest",
         secrets,
       });
 
-      expect(workspaces).toStrictEqual([
+      expect(externalScopes).toStrictEqual([
         { externalScopeId: ExternalScopeId.make("42"), name: "Studio" },
       ]);
 
@@ -226,14 +226,14 @@ describe("Harvest project import", () => {
           );
 
         const preview = (
-          accountId: string,
+          externalScopeId: string,
           httpClientLayer: Layer.Layer<HttpClient.HttpClient>
         ) =>
           integrationQueries(httpClientLayer).pipe(
             Effect.flatMap((queries) =>
               queries.previewImport({
                 ...credentials,
-                accountId: ExternalScopeId.make(accountId),
+                externalScopeId: ExternalScopeId.make(externalScopeId),
               })
             )
           );
@@ -258,7 +258,7 @@ describe("Harvest project import", () => {
           ])
         ).pipe(
           Effect.flatMap((queries) =>
-            queries.listImportWorkspaces({ provider: "harvest", secrets })
+            queries.listExternalScopes({ provider: "harvest", secrets })
           ),
           Effect.flip
         );

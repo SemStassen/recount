@@ -4,11 +4,11 @@ import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type {
   ImportPreview,
   ImportSourceCredentials,
-  ImportWorkspace,
+  ExternalScope,
 } from "@recount/protocol/rpc/v1";
 import {
   ClientImport,
-  WorkspaceListCredentials,
+  ExternalScopeListCredentials,
 } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
@@ -17,7 +17,7 @@ import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/clients.ts";
-import { listImportWorkspacesMutation } from "#atoms/integrations.ts";
+import { listExternalScopesMutation } from "#atoms/integrations.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
@@ -32,20 +32,20 @@ import { AssistantStep } from "./assistant-step.tsx";
 import type { ClientChoice } from "./clients-step.tsx";
 import { ClientsStep } from "./clients-step.tsx";
 import { ConfirmStep } from "./confirm-step.tsx";
+import type { ExternalScopePreview } from "./external-scope-step.tsx";
+import { ExternalScopeStep } from "./external-scope-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
-import type { WorkspacePreview } from "./workspace-step.tsx";
-import { WorkspaceStep } from "./workspace-step.tsx";
 
 interface TogglConnection {
   readonly credentials: Extract<
-    WorkspaceListCredentials,
+    ExternalScopeListCredentials,
     { readonly provider: "toggl" }
   >;
-  readonly workspaces: ReadonlyArray<ImportWorkspace>;
+  readonly externalScopes: ReadonlyArray<ExternalScope>;
 }
 
-type TogglWorkspacePreview = WorkspacePreview<
+type TogglExternalScopePreview = ExternalScopePreview<
   Extract<ImportSourceCredentials, { readonly provider: "toggl" }>
 >;
 
@@ -56,14 +56,14 @@ type TogglStep =
       readonly connection: TogglConnection | null;
     }
   | {
-      readonly id: "workspace";
+      readonly id: "externalScope";
       readonly connection: TogglConnection;
-      readonly workspace: TogglWorkspacePreview | null;
+      readonly externalScope: TogglExternalScopePreview | null;
     }
   | {
       readonly id: "projects" | "clients" | "confirm";
       readonly connection: TogglConnection;
-      readonly workspace: TogglWorkspacePreview;
+      readonly externalScope: TogglExternalScopePreview;
     };
 
 export function TogglImportAssistant() {
@@ -119,7 +119,7 @@ export function TogglImportAssistant() {
     <AssistantCard
       steps={[
         { id: "connect", label: "Connect" },
-        { id: "workspace", label: "Workspace" },
+        { id: "externalScope", label: "Workspace" },
         { id: "projects", label: "Projects" },
         { id: "clients", label: "Clients" },
         { id: "confirm", label: "Confirm" },
@@ -143,27 +143,34 @@ export function TogglImportAssistant() {
             setStep({ id: "intro", connection: step.connection });
           }}
           onConnected={(connection) => {
-            setStep({ id: "workspace", connection, workspace: null });
+            setStep({ id: "externalScope", connection, externalScope: null });
           }}
         />
       )}
 
-      {step.id === "workspace" && (
-        <WorkspaceStep
+      {step.id === "externalScope" && (
+        <ExternalScopeStep
           sourceLabel="Toggl"
-          workspaces={step.connection.workspaces}
-          workspaceId={step.workspace?.credentials.workspaceId ?? null}
-          credentialsFor={(workspaceId) => ({
+          scopeLabel="Workspace"
+          externalScopes={step.connection.externalScopes}
+          externalScopeId={
+            step.externalScope?.credentials.externalScopeId ?? null
+          }
+          credentialsFor={(externalScopeId) => ({
             ...step.connection.credentials,
-            workspaceId,
+            externalScopeId,
           })}
           onBack={() => {
             setStep({ id: "connect", connection: step.connection });
           }}
-          onContinue={(workspace) => {
-            setSelectedProjectIds(unimportedProjectIds(workspace.preview));
+          onContinue={(externalScope) => {
+            setSelectedProjectIds(unimportedProjectIds(externalScope.preview));
             setClientChoices(new Map());
-            setStep({ id: "projects", connection: step.connection, workspace });
+            setStep({
+              id: "projects",
+              connection: step.connection,
+              externalScope,
+            });
           }}
         />
       )}
@@ -171,21 +178,21 @@ export function TogglImportAssistant() {
       {step.id === "projects" && (
         <ProjectsStep
           sourceLabel="Toggl"
-          preview={step.workspace.preview}
+          preview={step.externalScope.preview}
           selectedProjectIds={selectedProjectIds}
           onSelectedProjectIdsChange={setSelectedProjectIds}
           onBack={() => {
             setStep({
-              id: "workspace",
+              id: "externalScope",
               connection: step.connection,
-              workspace: step.workspace,
+              externalScope: step.externalScope,
             });
           }}
           onContinue={() => {
             setStep({
               id: "clients",
               connection: step.connection,
-              workspace: step.workspace,
+              externalScope: step.externalScope,
             });
           }}
         />
@@ -194,7 +201,9 @@ export function TogglImportAssistant() {
       {step.id === "clients" && (
         <ClientsStep
           sourceLabel="Toggl"
-          externalClients={importPlan(step.workspace.preview).externalClients}
+          externalClients={
+            importPlan(step.externalScope.preview).externalClients
+          }
           clients={assignableClients}
           onChoiceChange={(externalId, choice) => {
             setClientChoices(new Map(clientChoices).set(externalId, choice));
@@ -203,14 +212,14 @@ export function TogglImportAssistant() {
             setStep({
               id: "projects",
               connection: step.connection,
-              workspace: step.workspace,
+              externalScope: step.externalScope,
             });
           }}
           onContinue={() => {
             setStep({
               id: "confirm",
               connection: step.connection,
-              workspace: step.workspace,
+              externalScope: step.externalScope,
             });
           }}
         />
@@ -218,13 +227,13 @@ export function TogglImportAssistant() {
 
       {step.id === "confirm" && (
         <ConfirmStep
-          credentials={step.workspace.credentials}
-          selection={importPlan(step.workspace.preview).selection}
+          credentials={step.externalScope.credentials}
+          selection={importPlan(step.externalScope.preview).selection}
           onBack={() => {
             setStep({
               id: "clients",
               connection: step.connection,
-              workspace: step.workspace,
+              externalScope: step.externalScope,
             });
           }}
         />
@@ -233,7 +242,8 @@ export function TogglImportAssistant() {
   );
 }
 
-const ConnectTogglSchema = WorkspaceListCredentials.cases.toggl.fields.secrets;
+const ConnectTogglSchema =
+  ExternalScopeListCredentials.cases.toggl.fields.secrets;
 
 interface TogglConnectStepProps {
   connection: TogglConnection | null;
@@ -248,10 +258,9 @@ function TogglConnectStep({
 }: TogglConnectStepProps) {
   const exitToast = useExitToast();
 
-  const listImportWorkspaces = useWorkspaceAtomSet(
-    listImportWorkspacesMutation,
-    { mode: "promiseExit" }
-  );
+  const listExternalScopes = useWorkspaceAtomSet(listExternalScopesMutation, {
+    mode: "promiseExit",
+  });
 
   const formId = "import-toggl-connect";
 
@@ -276,7 +285,7 @@ function TogglConnectStep({
 
       const credentials = { provider: "toggl", secrets } as const;
 
-      const exit = await listImportWorkspaces({ credentials });
+      const exit = await listExternalScopes({ credentials });
 
       exitToast(exit, {
         failure: "Couldn't connect to Toggl",
@@ -284,7 +293,7 @@ function TogglConnectStep({
       });
 
       if (Exit.isSuccess(exit)) {
-        onConnected({ credentials, workspaces: exit.value });
+        onConnected({ credentials, externalScopes: exit.value });
       }
     },
   });

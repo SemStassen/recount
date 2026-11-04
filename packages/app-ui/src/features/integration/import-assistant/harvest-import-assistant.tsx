@@ -4,11 +4,11 @@ import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type {
   ImportPreview,
   ImportSourceCredentials,
-  ImportWorkspace,
+  ExternalScope,
 } from "@recount/protocol/rpc/v1";
 import {
   ClientImport,
-  WorkspaceListCredentials,
+  ExternalScopeListCredentials,
 } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
@@ -17,7 +17,7 @@ import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/clients.ts";
-import { listImportWorkspacesMutation } from "#atoms/integrations.ts";
+import { listExternalScopesMutation } from "#atoms/integrations.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
@@ -32,20 +32,20 @@ import { AssistantStep } from "./assistant-step.tsx";
 import type { ClientChoice } from "./clients-step.tsx";
 import { ClientsStep } from "./clients-step.tsx";
 import { ConfirmStep } from "./confirm-step.tsx";
+import type { ExternalScopePreview } from "./external-scope-step.tsx";
+import { ExternalScopeStep } from "./external-scope-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
-import type { WorkspacePreview } from "./workspace-step.tsx";
-import { WorkspaceStep } from "./workspace-step.tsx";
 
 interface HarvestConnection {
   readonly credentials: Extract<
-    WorkspaceListCredentials,
+    ExternalScopeListCredentials,
     { readonly provider: "harvest" }
   >;
-  readonly workspaces: ReadonlyArray<ImportWorkspace>;
+  readonly externalScopes: ReadonlyArray<ExternalScope>;
 }
 
-type HarvestWorkspacePreview = WorkspacePreview<
+type HarvestExternalScopePreview = ExternalScopePreview<
   Extract<ImportSourceCredentials, { readonly provider: "harvest" }>
 >;
 
@@ -56,14 +56,14 @@ type HarvestStep =
       readonly connection: HarvestConnection | null;
     }
   | {
-      readonly id: "workspace";
+      readonly id: "externalScope";
       readonly connection: HarvestConnection;
-      readonly workspace: HarvestWorkspacePreview | null;
+      readonly externalScope: HarvestExternalScopePreview | null;
     }
   | {
       readonly id: "projects" | "clients" | "confirm";
       readonly connection: HarvestConnection;
-      readonly workspace: HarvestWorkspacePreview;
+      readonly externalScope: HarvestExternalScopePreview;
     };
 
 export function HarvestImportAssistant() {
@@ -119,7 +119,7 @@ export function HarvestImportAssistant() {
     <AssistantCard
       steps={[
         { id: "connect", label: "Connect" },
-        { id: "workspace", label: "Workspace" },
+        { id: "externalScope", label: "Account" },
         { id: "projects", label: "Projects" },
         { id: "clients", label: "Clients" },
         { id: "confirm", label: "Confirm" },
@@ -143,27 +143,34 @@ export function HarvestImportAssistant() {
             setStep({ id: "intro", connection: step.connection });
           }}
           onConnected={(connection) => {
-            setStep({ id: "workspace", connection, workspace: null });
+            setStep({ id: "externalScope", connection, externalScope: null });
           }}
         />
       )}
 
-      {step.id === "workspace" && (
-        <WorkspaceStep
+      {step.id === "externalScope" && (
+        <ExternalScopeStep
           sourceLabel="Harvest"
-          workspaces={step.connection.workspaces}
-          workspaceId={step.workspace?.credentials.accountId ?? null}
-          credentialsFor={(workspaceId) => ({
+          scopeLabel="Account"
+          externalScopes={step.connection.externalScopes}
+          externalScopeId={
+            step.externalScope?.credentials.externalScopeId ?? null
+          }
+          credentialsFor={(externalScopeId) => ({
             ...step.connection.credentials,
-            accountId: workspaceId,
+            externalScopeId,
           })}
           onBack={() => {
             setStep({ id: "connect", connection: step.connection });
           }}
-          onContinue={(workspace) => {
-            setSelectedProjectIds(unimportedProjectIds(workspace.preview));
+          onContinue={(externalScope) => {
+            setSelectedProjectIds(unimportedProjectIds(externalScope.preview));
             setClientChoices(new Map());
-            setStep({ id: "projects", connection: step.connection, workspace });
+            setStep({
+              id: "projects",
+              connection: step.connection,
+              externalScope,
+            });
           }}
         />
       )}
@@ -171,21 +178,21 @@ export function HarvestImportAssistant() {
       {step.id === "projects" && (
         <ProjectsStep
           sourceLabel="Harvest"
-          preview={step.workspace.preview}
+          preview={step.externalScope.preview}
           selectedProjectIds={selectedProjectIds}
           onSelectedProjectIdsChange={setSelectedProjectIds}
           onBack={() => {
             setStep({
-              id: "workspace",
+              id: "externalScope",
               connection: step.connection,
-              workspace: step.workspace,
+              externalScope: step.externalScope,
             });
           }}
           onContinue={() => {
             setStep({
               id: "clients",
               connection: step.connection,
-              workspace: step.workspace,
+              externalScope: step.externalScope,
             });
           }}
         />
@@ -194,7 +201,9 @@ export function HarvestImportAssistant() {
       {step.id === "clients" && (
         <ClientsStep
           sourceLabel="Harvest"
-          externalClients={importPlan(step.workspace.preview).externalClients}
+          externalClients={
+            importPlan(step.externalScope.preview).externalClients
+          }
           clients={assignableClients}
           onChoiceChange={(externalId, choice) => {
             setClientChoices(new Map(clientChoices).set(externalId, choice));
@@ -203,14 +212,14 @@ export function HarvestImportAssistant() {
             setStep({
               id: "projects",
               connection: step.connection,
-              workspace: step.workspace,
+              externalScope: step.externalScope,
             });
           }}
           onContinue={() => {
             setStep({
               id: "confirm",
               connection: step.connection,
-              workspace: step.workspace,
+              externalScope: step.externalScope,
             });
           }}
         />
@@ -218,13 +227,13 @@ export function HarvestImportAssistant() {
 
       {step.id === "confirm" && (
         <ConfirmStep
-          credentials={step.workspace.credentials}
-          selection={importPlan(step.workspace.preview).selection}
+          credentials={step.externalScope.credentials}
+          selection={importPlan(step.externalScope.preview).selection}
           onBack={() => {
             setStep({
               id: "clients",
               connection: step.connection,
-              workspace: step.workspace,
+              externalScope: step.externalScope,
             });
           }}
         />
@@ -234,7 +243,7 @@ export function HarvestImportAssistant() {
 }
 
 const ConnectHarvestSchema =
-  WorkspaceListCredentials.cases.harvest.fields.secrets;
+  ExternalScopeListCredentials.cases.harvest.fields.secrets;
 
 interface HarvestConnectStepProps {
   connection: HarvestConnection | null;
@@ -249,10 +258,9 @@ function HarvestConnectStep({
 }: HarvestConnectStepProps) {
   const exitToast = useExitToast();
 
-  const listImportWorkspaces = useWorkspaceAtomSet(
-    listImportWorkspacesMutation,
-    { mode: "promiseExit" }
-  );
+  const listExternalScopes = useWorkspaceAtomSet(listExternalScopesMutation, {
+    mode: "promiseExit",
+  });
 
   const formId = "import-harvest-connect";
 
@@ -277,7 +285,7 @@ function HarvestConnectStep({
 
       const credentials = { provider: "harvest", secrets } as const;
 
-      const exit = await listImportWorkspaces({ credentials });
+      const exit = await listExternalScopes({ credentials });
 
       exitToast(exit, {
         failure: "Couldn't connect to Harvest",
@@ -285,7 +293,7 @@ function HarvestConnectStep({
       });
 
       if (Exit.isSuccess(exit)) {
-        onConnected({ credentials, workspaces: exit.value });
+        onConnected({ credentials, externalScopes: exit.value });
       }
     },
   });

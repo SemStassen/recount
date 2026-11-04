@@ -31,24 +31,24 @@ export const EarlyCredentials = Schema.Struct({
 
 export type EarlyCredentials = typeof EarlyCredentials.Type;
 
-/** A Toggl API token reaches every workspace of its user, so the credentials also name the workspace to read. */
+/** A Toggl API token reaches every workspace of its user, so the credentials also name the workspace to read as external scope. */
 export const TogglCredentials = Schema.Struct({
   provider: Schema.Literal("toggl"),
   secrets: Schema.Struct({
     apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
   }),
-  workspaceId: ExternalScopeId,
+  externalScopeId: ExternalScopeId,
 });
 
 export type TogglCredentials = typeof TogglCredentials.Type;
 
-/** A Harvest personal access token reaches every Harvest account of its user, so the credentials also name the account to read. */
+/** A Harvest personal access token reaches every Harvest account of its user, so the credentials also name the account to read as external scope. */
 export const HarvestCredentials = Schema.Struct({
   provider: Schema.Literal("harvest"),
   secrets: Schema.Struct({
     accessToken: Schema.RedactedFromValue(Schema.NonEmptyString),
   }),
-  accountId: ExternalScopeId,
+  externalScopeId: ExternalScopeId,
 });
 
 export type HarvestCredentials = typeof HarvestCredentials.Type;
@@ -73,8 +73,8 @@ export const ProviderCredentials = Schema.Union([
 
 export type ProviderCredentials = typeof ProviderCredentials.Type;
 
-/** What each Import Source whose credentials reach several workspaces needs to list them, before one is chosen. */
-export const WorkspaceListCredentials = Schema.Union([
+/** What each Import Source whose credentials reach several external scopes needs to list them, before one is chosen. */
+export const ExternalScopeListCredentials = Schema.Union([
   Schema.Struct({
     provider: TogglCredentials.fields.provider,
     secrets: TogglCredentials.fields.secrets,
@@ -85,4 +85,5 @@ export const WorkspaceListCredentials = Schema.Union([
   }),
 ]).pipe(Schema.toTaggedUnion("provider"));
 
-export type WorkspaceListCredentials = typeof WorkspaceListCredentials.Type;
+export type ExternalScopeListCredentials =
+  typeof ExternalScopeListCredentials.Type;

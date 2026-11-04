@@ -4,10 +4,10 @@ import type { Scope } from "effect";
 
 import type {
   HarvestCredentials,
-  WorkspaceListCredentials,
+  ExternalScopeListCredentials,
 } from "../provider-credentials.ts";
 import type {
-  ExternalWorkspace,
+  ExternalScope,
   ProviderApi,
   ProviderCredentialsRejectedError,
 } from "../provider.ts";
@@ -15,7 +15,7 @@ import { ExternalClient, ExternalProject } from "../provider.ts";
 import { HarvestApiClient } from "./harvest-api-client.ts";
 
 interface HarvestProviderShape {
-  /** Opens the Harvest account that the credentials name. */
+  /** Opens the Harvest account that the credentials name as external scope. */
   readonly open: (
     credentials: HarvestCredentials
   ) => Effect.Effect<
@@ -24,13 +24,13 @@ interface HarvestProviderShape {
     Scope.Scope
   >;
   /** Lists the Harvest accounts of the token's user. This read checks the token. */
-  readonly listWorkspaces: (
+  readonly listExternalScopes: (
     credentials: Extract<
-      WorkspaceListCredentials,
+      ExternalScopeListCredentials,
       { readonly provider: "harvest" }
     >
   ) => Effect.Effect<
-    ReadonlyArray<ExternalWorkspace>,
+    ReadonlyArray<ExternalScope>,
     ProviderCredentialsRejectedError
   >;
 }
@@ -49,9 +49,11 @@ export class HarvestProvider extends Context.Service<
           const harvest = harvestApiClient(credentials.secrets);
 
           return Effect.succeed({
-            getExternalScopeId: Effect.succeed(credentials.accountId),
+            getExternalScopeId: Effect.succeed(credentials.externalScopeId),
             listClients: Effect.gen(function* () {
-              const clients = yield* harvest.listClients(credentials.accountId);
+              const clients = yield* harvest.listClients(
+                credentials.externalScopeId
+              );
 
               return yield* Schema.decodeEffect(Schema.Array(ExternalClient))(
                 clients.map((client) => ({
@@ -62,7 +64,7 @@ export class HarvestProvider extends Context.Service<
             }).pipe(Effect.withSpan("HarvestProvider.listClients")),
             listProjects: Effect.gen(function* () {
               const projects = yield* harvest.listActiveProjects(
-                credentials.accountId
+                credentials.externalScopeId
               );
 
               return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
@@ -78,7 +80,7 @@ export class HarvestProvider extends Context.Service<
             }).pipe(Effect.withSpan("HarvestProvider.listProjects")),
           });
         },
-        listWorkspaces: Effect.fn("HarvestProvider.listWorkspaces")(
+        listExternalScopes: Effect.fn("HarvestProvider.listExternalScopes")(
           function* (credentials) {
             const accounts = yield* harvestApiClient(credentials.secrets)
               .listAccounts;
