@@ -11,9 +11,10 @@ import type { Array } from "effect";
 import { getBillingQuery } from "#atoms/billing.ts";
 import type { ProjectView } from "#atoms/projects.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { deleteProjectDialogHandle } from "#features/project/delete-project-dialog.tsx";
 import { useMoneyFormat } from "#hooks/use-money-format.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+
+import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
 
 const handleOpenDeleteProjectDialog = (id: ProjectView["id"]) => {
   deleteProjectDialogHandle.openWithPayload(id);

@@ -4,7 +4,8 @@ import { Link } from "@tanstack/react-router";
 import type { Array } from "effect";
 
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { deleteActivityDialogHandle } from "#features/activity/delete-activity-dialog.tsx";
+
+import { deleteActivityDialogHandle } from "./delete-activity-dialog.tsx";
 
 const handleOpenDeleteActivityDialog = (id: Activity["id"]) => {
   deleteActivityDialogHandle.openWithPayload(id);

@@ -6,13 +6,13 @@ import * as stylex from "@stylexjs/stylex";
 import { Match } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
-import type { RecordedActivityStatus } from "#host/recorded-activity.ts";
-
 import {
   SettingsGroup,
   SettingsGroupRow,
-} from "../../-components/settings-group.tsx";
-import { SettingsSection } from "../../-components/settings-section.tsx";
+} from "#features/settings/settings-group.tsx";
+import { SettingsSection } from "#features/settings/settings-section.tsx";
+import type { RecordedActivityStatus } from "#host/recorded-activity.ts";
+
 import { useCaptureControls } from "./use-capture-controls.ts";
 
 export function CaptureControls() {

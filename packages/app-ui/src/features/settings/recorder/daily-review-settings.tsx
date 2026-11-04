@@ -8,6 +8,15 @@ import { DateTime, Duration, Effect } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 import { TimeCombobox } from "#components/time-combobox.tsx";
+import {
+  SettingsGroup,
+  SettingsGroupCollapsible,
+  SettingsGroupRow,
+} from "#features/settings/settings-group.tsx";
+import {
+  SettingsSection,
+  SettingsSubsection,
+} from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import type {
   DailyReviewSettings as Settings,
@@ -15,16 +24,6 @@ import type {
 } from "#host/work-suggestions.ts";
 import { clockTimesOnDay } from "#lib/time-text.ts";
 import { instantsEvery } from "#lib/utils/date-time.ts";
-
-import {
-  SettingsGroup,
-  SettingsGroupCollapsible,
-  SettingsGroupRow,
-} from "../../-components/settings-group.tsx";
-import {
-  SettingsSection,
-  SettingsSubsection,
-} from "../../-components/settings-section.tsx";
 
 const reminderTimeStep = Duration.minutes(15);
 

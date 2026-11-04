@@ -16,13 +16,7 @@ import { InvitationDetails } from "./invitation-details.tsx";
 
 const invitationRoute = getRouteApi("/invite/$invitationId/accept");
 
-interface AcceptInvitationPageProps {
-  onAccepted: (workspaceSlug: string) => Promise<void>;
-}
-
-export function AcceptInvitationPage({
-  onAccepted,
-}: AcceptInvitationPageProps) {
+export function AcceptInvitationPage() {
   const { invitationId } = invitationRoute.useParams();
   const { auth } = invitationRoute.useRouteContext();
   const navigate = invitationRoute.useNavigate();
@@ -60,7 +54,12 @@ export function AcceptInvitationPage({
               {auth ? (
                 <AcceptInvitationButton
                   invitationId={invitation.id}
-                  onAccepted={onAccepted}
+                  onAccepted={async (workspaceSlug) => {
+                    await navigate({
+                      to: "/$workspaceSlug",
+                      params: { workspaceSlug },
+                    });
+                  }}
                   onBeforeAccept={async () => {
                     if (auth.user.name !== "") {
                       return true;

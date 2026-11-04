@@ -8,9 +8,10 @@ import type { Array } from "effect";
 
 import { getBillingQuery } from "#atoms/billing.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { deleteClientDialogHandle } from "#features/client/delete-client-dialog.tsx";
 import { useMoneyFormat } from "#hooks/use-money-format.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+
+import { deleteClientDialogHandle } from "./delete-client-dialog.tsx";
 
 const handleOpenDeleteClientDialog = (id: Client["id"]) => {
   deleteClientDialogHandle.openWithPayload(id);
