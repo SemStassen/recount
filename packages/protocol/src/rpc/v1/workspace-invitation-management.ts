@@ -20,7 +20,10 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
         createdAt: Schema.DateTimeUtc,
       })
     ),
-    error: HttpApiError.InternalServerError,
+    error: Schema.Union([
+      HttpApiError.Forbidden,
+      HttpApiError.InternalServerError,
+    ]),
   }),
   Rpc.make("v1/workspace-invitation/invite", {
     payload: Schema.Struct({ email: EmailAddress }),

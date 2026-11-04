@@ -1,5 +1,6 @@
 import { Database, workspaceInvitationsTable } from "@recount/db";
-import { WorkspaceActor } from "@recount/kernel";
+import { requirePermission, WorkspaceActor } from "@recount/kernel";
+import type { AuthorizationError } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -14,7 +15,10 @@ const WorkspaceInvitationView = Schema.Struct({
 type WorkspaceInvitationView = typeof WorkspaceInvitationView.Type;
 
 interface WorkspaceInvitationManagementQueriesShape {
-  readonly listPending: Effect.Effect<ReadonlyArray<WorkspaceInvitationView>>;
+  readonly listPending: Effect.Effect<
+    ReadonlyArray<WorkspaceInvitationView>,
+    AuthorizationError
+  >;
 }
 
 export class WorkspaceInvitationManagementQueries extends Context.Service<
@@ -49,8 +53,8 @@ export class WorkspaceInvitationManagementQueries extends Context.Service<
       });
 
       return WorkspaceInvitationManagementQueries.of({
-        listPending: listPending().pipe(
-          Effect.orDie,
+        listPending: requirePermission(workspaceActor, "manageMembers").pipe(
+          Effect.andThen(listPending().pipe(Effect.orDie)),
           Effect.withSpan("WorkspaceInvitationManagementQueries.listPending")
         ),
       });
