@@ -108,12 +108,13 @@ const testEncryptionLayer = Encryption.layer({
   key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
 });
 
+const secrets = { accessToken: Redacted.make("harvest-token") };
+
 const credentials = {
   provider: "harvest",
-  secrets: { accessToken: Redacted.make("harvest-token") },
+  secrets,
+  accountId: ExternalScopeId.make("42"),
 } as const;
-
-const externalScopeId = ExternalScopeId.make("42");
 
 const setup = Effect.gen(function* () {
   const workspace = yield* seedWorkspace();
@@ -136,15 +137,16 @@ describe("Harvest project import", () => {
 
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
-      const workspaces =
-        yield* integrationQueries.listImportWorkspaces(credentials);
+      const workspaces = yield* integrationQueries.listImportWorkspaces({
+        provider: "harvest",
+        secrets,
+      });
 
-      expect(workspaces).toStrictEqual([{ externalScopeId, name: "Studio" }]);
+      expect(workspaces).toStrictEqual([
+        { externalScopeId: ExternalScopeId.make("42"), name: "Studio" },
+      ]);
 
-      const preview = yield* integrationQueries.previewImport(
-        credentials,
-        externalScopeId
-      );
+      const preview = yield* integrationQueries.previewImport(credentials);
 
       expect(preview.clients.map((client) => client.name)).toStrictEqual([
         "Acme",
@@ -163,7 +165,6 @@ describe("Harvest project import", () => {
       const result = yield* integrationOperations.applyImport(
         ApplyImportCommand.make({
           credentials,
-          externalScopeId,
           externalProjectIds: [
             ExternalProjectId.make("201"),
             ExternalProjectId.make("203"),
@@ -210,37 +211,64 @@ describe("Harvest project import", () => {
   );
 
   it.effect(
-    "reports a rejected token or a token without a Harvest account, and fails on other errors",
+    "reports a rejected token, an account the token doesn't reach, or a token without a Harvest account, and fails on other errors",
     () =>
       Effect.gen(function* () {
         const ownerMember = yield* setup;
 
-        const preview = (httpClientLayer: Layer.Layer<HttpClient.HttpClient>) =>
+        // The HTTP client is captured when the queries are built, so each case builds them.
+        const integrationQueries = (
+          httpClientLayer: Layer.Layer<HttpClient.HttpClient>
+        ) =>
           IntegrationQueries.pipe(
             asMember(ownerMember),
-            Effect.flatMap((integrationQueries) =>
-              integrationQueries.previewImport(credentials, externalScopeId)
-            ),
             Effect.provide(httpClientLayer)
           );
 
-        const rejected = yield* preview(harvestStatusHttpClientLayer(401)).pipe(
-          Effect.flip
-        );
+        const preview = (
+          accountId: string,
+          httpClientLayer: Layer.Layer<HttpClient.HttpClient>
+        ) =>
+          integrationQueries(httpClientLayer).pipe(
+            Effect.flatMap((queries) =>
+              queries.previewImport({
+                ...credentials,
+                accountId: ExternalScopeId.make(accountId),
+              })
+            )
+          );
+
+        const rejected = yield* preview(
+          "42",
+          harvestStatusHttpClientLayer(401)
+        ).pipe(Effect.flip);
 
         expect(rejected).toBeInstanceOf(ProviderCredentialsRejectedError);
 
-        const forecastOnly = yield* preview(
+        const otherAccount = yield* preview(
+          "7",
+          harvestHttpClientLayer([])
+        ).pipe(Effect.flip);
+
+        expect(otherAccount).toBeInstanceOf(ProviderCredentialsRejectedError);
+
+        const forecastOnly = yield* integrationQueries(
           harvestHttpClientLayer([
             { id: 7, name: "Studio planning", product: "forecast" },
           ])
-        ).pipe(Effect.flip);
+        ).pipe(
+          Effect.flatMap((queries) =>
+            queries.listImportWorkspaces({ provider: "harvest", secrets })
+          ),
+          Effect.flip
+        );
 
         expect(forecastOnly).toBeInstanceOf(ProviderCredentialsRejectedError);
 
-        const notFound = yield* preview(harvestStatusHttpClientLayer(404)).pipe(
-          Effect.exit
-        );
+        const notFound = yield* preview(
+          "42",
+          harvestStatusHttpClientLayer(404)
+        ).pipe(Effect.exit);
 
         expect(Exit.isFailure(notFound) && Cause.hasDies(notFound.cause)).toBe(
           true

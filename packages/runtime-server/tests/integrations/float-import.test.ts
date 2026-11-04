@@ -1,11 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { commandLogTable, Database } from "@recount/db";
 import { ArchiveClientCommand } from "@recount/domain/client";
-import {
-  ExternalClientId,
-  ExternalProjectId,
-  ExternalScopeId,
-} from "@recount/kernel";
+import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Cause, DateTime, Effect, Exit, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
@@ -121,7 +117,6 @@ describe("Float project import", () => {
           provider: "float",
           secrets: { apiKey: Redacted.make("float-token") },
         },
-        externalScopeId: ExternalScopeId.make("float"),
         externalProjectIds: ["101", "102", "103"].map((id) =>
           ExternalProjectId.make(id)
         ),
@@ -198,7 +193,6 @@ describe("Float project import", () => {
               provider: "float",
               secrets: { apiKey: Redacted.make("float-token") },
             },
-            externalScopeId: ExternalScopeId.make("float"),
             externalProjectIds: [
               ExternalProjectId.make("101"),
               ExternalProjectId.make("102"),
@@ -244,7 +238,6 @@ describe("Float project import", () => {
               provider: "float",
               secrets: { apiKey: Redacted.make("float-token") },
             },
-            externalScopeId: ExternalScopeId.make("float"),
             externalProjectIds: [ExternalProjectId.make("106")],
             clients: {},
           })
@@ -284,13 +277,10 @@ describe("Float project import", () => {
         IntegrationQueries.pipe(
           asMember(ownerMember),
           Effect.flatMap((integrationQueries) =>
-            integrationQueries.previewImport(
-              {
-                provider: "float",
-                secrets: { apiKey: Redacted.make("float-token") },
-              },
-              ExternalScopeId.make("float")
-            )
+            integrationQueries.previewImport({
+              provider: "float",
+              secrets: { apiKey: Redacted.make("float-token") },
+            })
           ),
           Effect.provide(floatStatusHttpClientLayer(status))
         );
@@ -329,7 +319,6 @@ describe("Float project import", () => {
           provider: "float",
           secrets: { apiKey: Redacted.make("float-token") },
         },
-        externalScopeId: ExternalScopeId.make("float"),
         externalProjectIds: [
           ExternalProjectId.make("101"),
           ExternalProjectId.make("102"),
@@ -378,8 +367,7 @@ describe("Float project import", () => {
       ]);
 
       const preview = yield* integrationQueries.previewImport(
-        command.credentials,
-        ExternalScopeId.make("float")
+        command.credentials
       );
 
       expect(
@@ -469,7 +457,6 @@ describe("Float project import", () => {
             provider: "float",
             secrets: { apiKey: Redacted.make("float-token") },
           },
-          externalScopeId: ExternalScopeId.make("float"),
           externalProjectIds: [
             ExternalProjectId.make("101"),
             ExternalProjectId.make("102"),
@@ -502,8 +489,7 @@ describe("Float project import", () => {
 
         expect(
           (yield* integrationQueries.previewImport(
-            command.credentials,
-            ExternalScopeId.make("float")
+            command.credentials
           )).clients.map((client) => client.clientId)
         ).toStrictEqual([null, null]);
 

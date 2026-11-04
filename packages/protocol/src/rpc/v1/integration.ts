@@ -51,6 +51,7 @@ export const ImportSourceCredentials = Schema.Union([
     secrets: Schema.Struct({
       apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
     }),
+    workspaceId: ExternalScopeId,
   }),
   Schema.Struct({
     provider: Schema.Literal("early"),
@@ -64,6 +65,7 @@ export const ImportSourceCredentials = Schema.Union([
     secrets: Schema.Struct({
       accessToken: Schema.RedactedFromValue(Schema.NonEmptyString),
     }),
+    accountId: ExternalScopeId,
   }),
 ]).pipe(
   Schema.annotate({ identifier: "RpcV1ImportSourceCredentials" }),
@@ -72,7 +74,24 @@ export const ImportSourceCredentials = Schema.Union([
 
 export type ImportSourceCredentials = typeof ImportSourceCredentials.Type;
 
-/** A workspace of an Import Source that the credentials reach. An Import reads one workspace. */
+/** What each Import Source whose credentials reach several workspaces needs to list them, before one is chosen. */
+export const WorkspaceListCredentials = Schema.Union([
+  Schema.Struct({
+    provider: ImportSourceCredentials.cases.toggl.fields.provider,
+    secrets: ImportSourceCredentials.cases.toggl.fields.secrets,
+  }),
+  Schema.Struct({
+    provider: ImportSourceCredentials.cases.harvest.fields.provider,
+    secrets: ImportSourceCredentials.cases.harvest.fields.secrets,
+  }),
+]).pipe(
+  Schema.annotate({ identifier: "RpcV1WorkspaceListCredentials" }),
+  Schema.toTaggedUnion("provider")
+);
+
+export type WorkspaceListCredentials = typeof WorkspaceListCredentials.Type;
+
+/** A workspace that credentials reach. The import of a source whose credentials reach several reads the chosen one. */
 export const ImportWorkspace = Schema.Struct({
   externalScopeId: ExternalScopeId,
   name: Schema.String,
@@ -159,7 +178,7 @@ export class IntegrationRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/integration/list-import-workspaces", {
     payload: Schema.Struct({
-      credentials: ImportSourceCredentials,
+      credentials: WorkspaceListCredentials,
     }),
     success: Schema.Array(ImportWorkspace),
     error: Schema.Union([
@@ -170,7 +189,6 @@ export class IntegrationRpcs extends RpcGroup.make(
   Rpc.make("v1/integration/preview-import", {
     payload: Schema.Struct({
       credentials: ImportSourceCredentials,
-      externalScopeId: ImportWorkspace.fields.externalScopeId,
     }),
     success: ImportPreview,
     error: Schema.Union([
@@ -181,7 +199,6 @@ export class IntegrationRpcs extends RpcGroup.make(
   Rpc.make("v1/integration/apply-import", {
     payload: Schema.Struct({
       credentials: ImportSourceCredentials,
-      externalScopeId: ImportWorkspace.fields.externalScopeId,
       ...ImportSelection.fields,
     }),
     success: ImportResult,

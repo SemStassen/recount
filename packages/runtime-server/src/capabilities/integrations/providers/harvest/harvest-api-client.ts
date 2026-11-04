@@ -57,13 +57,12 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
     make: Effect.gen(function* () {
       const httpClient = yield* HttpClient.HttpClient;
 
-      // Opening reads the token's Harvest account, which checks the credentials.
-      return (credentials: HarvestCredentials) => {
+      return (secrets: HarvestCredentials["secrets"]) => {
         const harvestClient = httpClient.pipe(
           HttpClient.mapRequest((request) =>
             request.pipe(
               HttpClientRequest.bearerToken(
-                Redacted.value(credentials.secrets.accessToken)
+                Redacted.value(secrets.accessToken)
               ),
               // Harvest rejects requests without an app name and a contact email.
               HttpClientRequest.setHeader(

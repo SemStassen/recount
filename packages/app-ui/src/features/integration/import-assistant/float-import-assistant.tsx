@@ -1,10 +1,6 @@
 import { planImport } from "@recount/domain/integrations";
 import { canAssignClient } from "@recount/domain/project";
-import type {
-  ExternalClientId,
-  ExternalProjectId,
-  ExternalScopeId,
-} from "@recount/kernel";
+import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc/v1";
 import {
   ClientImport,
@@ -17,10 +13,7 @@ import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/clients.ts";
-import {
-  listImportWorkspacesMutation,
-  previewImportMutation,
-} from "#atoms/integrations.ts";
+import { previewImportMutation } from "#atoms/integrations.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
@@ -43,7 +36,6 @@ interface FloatConnection {
     ImportSourceCredentials,
     { readonly provider: "float" }
   >;
-  readonly externalScopeId: ExternalScopeId;
   readonly preview: ImportPreview;
 }
 
@@ -176,7 +168,6 @@ export function FloatImportAssistant() {
       {step.id === "confirm" && (
         <ConfirmStep
           credentials={step.connection.credentials}
-          externalScopeId={step.connection.externalScopeId}
           selection={importPlan(step.connection.preview).selection}
           onBack={() => {
             setStep({ id: "clients", connection: step.connection });
@@ -201,11 +192,6 @@ function FloatConnectStep({
   onConnected,
 }: FloatConnectStepProps) {
   const exitToast = useExitToast();
-
-  const listImportWorkspaces = useWorkspaceAtomSet(
-    listImportWorkspacesMutation,
-    { mode: "promiseExit" }
-  );
 
   const previewImport = useWorkspaceAtomSet(previewImportMutation, {
     mode: "promiseExit",
@@ -234,37 +220,15 @@ function FloatConnectStep({
 
       const credentials = { provider: "float", secrets } as const;
 
-      const workspacesExit = await listImportWorkspaces({ credentials });
+      const exit = await previewImport({ credentials });
 
-      if (Exit.isFailure(workspacesExit)) {
-        exitToast(workspacesExit, {
-          failure: "Couldn't connect to Float",
-          errorMessages: { BadRequest: "Check the API key and try again." },
-        });
-
-        return;
-      }
-
-      // Float credentials reach one Float account, so there is no workspace to choose.
-      const [workspace] = workspacesExit.value;
-
-      if (workspace === undefined) {
-        throw new Error("Float credentials reach no Float account.");
-      }
-
-      const exit = await previewImport({
-        credentials,
-        externalScopeId: workspace.externalScopeId,
+      exitToast(exit, {
+        failure: "Couldn't connect to Float",
+        errorMessages: { BadRequest: "Check the API key and try again." },
       });
 
-      exitToast(exit, { failure: "Couldn't read Float" });
-
       if (Exit.isSuccess(exit)) {
-        onConnected({
-          credentials,
-          externalScopeId: workspace.externalScopeId,
-          preview: exit.value,
-        });
+        onConnected({ credentials, preview: exit.value });
       }
     },
   });

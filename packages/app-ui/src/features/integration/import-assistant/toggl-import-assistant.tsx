@@ -1,10 +1,14 @@
 import { planImport } from "@recount/domain/integrations";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
-import type { ImportPreview, ImportWorkspace } from "@recount/protocol/rpc/v1";
+import type {
+  ImportPreview,
+  ImportSourceCredentials,
+  ImportWorkspace,
+} from "@recount/protocol/rpc/v1";
 import {
   ClientImport,
-  ImportSourceCredentials,
+  WorkspaceListCredentials,
 } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
@@ -35,11 +39,15 @@ import { WorkspaceStep } from "./workspace-step.tsx";
 
 interface TogglConnection {
   readonly credentials: Extract<
-    ImportSourceCredentials,
+    WorkspaceListCredentials,
     { readonly provider: "toggl" }
   >;
   readonly workspaces: ReadonlyArray<ImportWorkspace>;
 }
+
+type TogglWorkspacePreview = WorkspacePreview<
+  Extract<ImportSourceCredentials, { readonly provider: "toggl" }>
+>;
 
 /** Every step carries what the steps before it chose, so it cannot run without it. */
 type TogglStep =
@@ -50,12 +58,12 @@ type TogglStep =
   | {
       readonly id: "workspace";
       readonly connection: TogglConnection;
-      readonly workspace: WorkspacePreview | null;
+      readonly workspace: TogglWorkspacePreview | null;
     }
   | {
       readonly id: "projects" | "clients" | "confirm";
       readonly connection: TogglConnection;
-      readonly workspace: WorkspacePreview;
+      readonly workspace: TogglWorkspacePreview;
     };
 
 export function TogglImportAssistant() {
@@ -143,20 +151,19 @@ export function TogglImportAssistant() {
       {step.id === "workspace" && (
         <WorkspaceStep
           sourceLabel="Toggl"
-          credentials={step.connection.credentials}
           workspaces={step.connection.workspaces}
-          externalScopeId={step.workspace?.externalScopeId ?? null}
+          workspaceId={step.workspace?.credentials.workspaceId ?? null}
+          credentialsFor={(workspaceId) => ({
+            ...step.connection.credentials,
+            workspaceId,
+          })}
           onBack={() => {
             setStep({ id: "connect", connection: step.connection });
           }}
           onContinue={(workspace) => {
             setSelectedProjectIds(unimportedProjectIds(workspace.preview));
             setClientChoices(new Map());
-            setStep({
-              id: "projects",
-              connection: step.connection,
-              workspace,
-            });
+            setStep({ id: "projects", connection: step.connection, workspace });
           }}
         />
       )}
@@ -211,8 +218,7 @@ export function TogglImportAssistant() {
 
       {step.id === "confirm" && (
         <ConfirmStep
-          credentials={step.connection.credentials}
-          externalScopeId={step.workspace.externalScopeId}
+          credentials={step.workspace.credentials}
           selection={importPlan(step.workspace.preview).selection}
           onBack={() => {
             setStep({
@@ -227,7 +233,7 @@ export function TogglImportAssistant() {
   );
 }
 
-const ConnectTogglSchema = ImportSourceCredentials.cases.toggl.fields.secrets;
+const ConnectTogglSchema = WorkspaceListCredentials.cases.toggl.fields.secrets;
 
 interface TogglConnectStepProps {
   connection: TogglConnection | null;
@@ -244,9 +250,7 @@ function TogglConnectStep({
 
   const listImportWorkspaces = useWorkspaceAtomSet(
     listImportWorkspacesMutation,
-    {
-      mode: "promiseExit",
-    }
+    { mode: "promiseExit" }
   );
 
   const formId = "import-toggl-connect";

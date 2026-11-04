@@ -1,7 +1,6 @@
 import {
   ClientId,
   ExternalClientId,
-  ExternalScopeId,
   ExternalProjectId,
   generateUuid,
   IntegrationId,
@@ -51,7 +50,6 @@ export type ImportSelection = typeof ImportSelection.Type;
 
 export const ApplyImportCommand = Schema.Struct({
   credentials: ImportSourceCredentials,
-  externalScopeId: ExternalScopeId,
   ...ImportSelection.fields,
 });
 
