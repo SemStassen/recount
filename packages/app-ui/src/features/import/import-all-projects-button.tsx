@@ -9,13 +9,13 @@ import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { track } from "#runtime/runtime.ts";
 
-interface ImportProjectsButtonProps {
+interface ImportAllProjectsButtonProps {
   integrationId: IntegrationId;
 }
 
-export function ImportProjectsButton({
+export function ImportAllProjectsButton({
   integrationId,
-}: ImportProjectsButtonProps) {
+}: ImportAllProjectsButtonProps) {
   const toastManager = useToastManager();
 
   const [importProjectsResult, importProjects] = useWorkspaceAtom(
