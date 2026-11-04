@@ -23,7 +23,7 @@ export class FloatProvider extends Context.Service<
               yield* float.listClients;
 
               // Float's API exposes no account ID. Its IDs are unique across
-              // Float accounts, so all Float records share one scope.
+              // Float accounts, so all Float records share one external scope.
               return ExternalScopeId.make("float");
             }).pipe(Effect.withSpan("FloatProvider.getExternalScopeId")),
             listClients: Effect.gen(function* () {

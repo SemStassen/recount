@@ -93,7 +93,7 @@ export class IntegrationQueries extends Context.Service<
           externalClientId: ClientIntegration.fields.externalClientId,
           client: ClientRow,
         }),
-        execute: (scope) =>
+        execute: (externalScope) =>
           database.drizzle
             .select({
               externalClientId: clientIntegrationsTable.externalClientId,
@@ -116,10 +116,10 @@ export class IntegrationQueries extends Context.Service<
                   clientIntegrationsTable.workspaceId,
                   workspaceActor.workspaceId
                 ),
-                eq(clientIntegrationsTable.provider, scope.provider),
+                eq(clientIntegrationsTable.provider, externalScope.provider),
                 eq(
                   clientIntegrationsTable.externalScopeId,
-                  scope.externalScopeId
+                  externalScope.externalScopeId
                 )
               )
             )
@@ -129,7 +129,7 @@ export class IntegrationQueries extends Context.Service<
       const listProjectLinks = SqlSchema.findAll({
         Request: ExternalScope,
         Result: ProjectIntegration,
-        execute: (scope) =>
+        execute: (externalScope) =>
           database.drizzle
             .select()
             .from(projectIntegrationsTable)
@@ -139,10 +139,10 @@ export class IntegrationQueries extends Context.Service<
                   projectIntegrationsTable.workspaceId,
                   workspaceActor.workspaceId
                 ),
-                eq(projectIntegrationsTable.provider, scope.provider),
+                eq(projectIntegrationsTable.provider, externalScope.provider),
                 eq(
                   projectIntegrationsTable.externalScopeId,
-                  scope.externalScopeId
+                  externalScope.externalScopeId
                 )
               )
             )
@@ -160,15 +160,15 @@ export class IntegrationQueries extends Context.Service<
             const externalRecords =
               yield* importReader.readExternalRecords(credentials);
 
-            const scope = {
+            const externalScope = {
               provider: externalRecords.provider,
               externalScopeId: externalRecords.externalScopeId,
             };
 
             const links = yield* Effect.all(
               {
-                clients: listClientLinks(scope),
-                projects: listProjectLinks(scope),
+                clients: listClientLinks(externalScope),
+                projects: listProjectLinks(externalScope),
               },
               { concurrency: "unbounded" }
             ).pipe(Effect.orDie);
