@@ -58,6 +58,7 @@ export class IntegrationRpcs extends RpcGroup.make(
     success: Schema.Array(IntegrationSummary),
     error: Schema.Union([
       HttpApiError.BadRequest,
+      HttpApiError.Forbidden,
       HttpApiError.InternalServerError,
     ]),
   })
