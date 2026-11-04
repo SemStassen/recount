@@ -39,13 +39,13 @@ export type ProviderShape<Provider extends ProviderCredentials["provider"]> = (
   credentials: Extract<ProviderCredentials, { readonly provider: Provider }>
 ) => Effect.Effect<ProviderApi, ProviderCredentialsRejectedError, Scope.Scope>;
 
-/** A workspace that credentials reach, for sources whose credentials reach several. Its ID is the source scope of the records in it. */
-export const ExternalWorkspace = Schema.Struct({
+/** An external scope that credentials reach, for sources whose credentials reach several, such as a Toggl workspace. */
+export const ExternalScope = Schema.Struct({
   externalScopeId: ClientIntegration.fields.externalScopeId,
   name: Schema.String,
 });
 
-export type ExternalWorkspace = typeof ExternalWorkspace.Type;
+export type ExternalScope = typeof ExternalScope.Type;
 
 export const ExternalClient = Schema.Struct({
   externalId: ClientIntegration.fields.externalClientId,

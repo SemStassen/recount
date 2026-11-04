@@ -2,7 +2,7 @@ import type { ExternalScopeId } from "@recount/kernel";
 import type {
   ImportPreview,
   ImportSourceCredentials,
-  ImportWorkspace,
+  ExternalScope,
 } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Field, FieldLabel } from "@recount/ui/field";
@@ -24,32 +24,37 @@ import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 
 import { AssistantStep } from "./assistant-step.tsx";
 
-/** The credentials that name the chosen workspace, with what the workspace holds. */
-export interface WorkspacePreview<Credentials extends ImportSourceCredentials> {
+/** The credentials that name the chosen external scope, with what it holds. */
+export interface ExternalScopePreview<
+  Credentials extends ImportSourceCredentials,
+> {
   readonly credentials: Credentials;
   readonly preview: ImportPreview;
 }
 
-interface WorkspaceStepProps<Credentials extends ImportSourceCredentials> {
+interface ExternalScopeStepProps<Credentials extends ImportSourceCredentials> {
   sourceLabel: string;
-  workspaces: ReadonlyArray<ImportWorkspace>;
-  /** The workspace chosen before going back to this step. */
-  workspaceId: ExternalScopeId | null;
-  /** Names the chosen workspace in the source's credentials. */
-  credentialsFor: (workspaceId: ExternalScopeId) => Credentials;
+  /** The source's own word for its external scope, such as "Workspace". */
+  scopeLabel: string;
+  externalScopes: ReadonlyArray<ExternalScope>;
+  /** The external scope chosen before going back to this step. */
+  externalScopeId: ExternalScopeId | null;
+  /** Names the chosen external scope in the source's credentials. */
+  credentialsFor: (externalScopeId: ExternalScopeId) => Credentials;
   onBack: () => void;
-  onContinue: (workspace: WorkspacePreview<Credentials>) => void;
+  onContinue: (externalScope: ExternalScopePreview<Credentials>) => void;
 }
 
-/** Chooses the workspace to import, for sources whose credentials reach several. */
-export function WorkspaceStep<Credentials extends ImportSourceCredentials>({
+/** Chooses the external scope to import, for sources whose credentials reach several. */
+export function ExternalScopeStep<Credentials extends ImportSourceCredentials>({
   sourceLabel,
-  workspaces,
-  workspaceId: chosenWorkspaceId,
+  scopeLabel,
+  externalScopes,
+  externalScopeId: chosenExternalScopeId,
   credentialsFor,
   onBack,
   onContinue,
-}: WorkspaceStepProps<Credentials>) {
+}: ExternalScopeStepProps<Credentials>) {
   const exitToast = useExitToast();
 
   const [previewImportResult, previewImport] = useWorkspaceAtom(
@@ -57,16 +62,17 @@ export function WorkspaceStep<Credentials extends ImportSourceCredentials>({
     { mode: "promiseExit" }
   );
 
-  // With one workspace there is nothing to choose, so it starts selected.
-  const [workspaceId, setWorkspaceId] = useState<ExternalScopeId | null>(
-    chosenWorkspaceId ??
-      (workspaces.length === 1
-        ? (workspaces[0]?.externalScopeId ?? null)
-        : null)
-  );
+  // With one external scope there is nothing to choose, so it starts selected.
+  const [externalScopeId, setExternalScopeId] =
+    useState<ExternalScopeId | null>(
+      chosenExternalScopeId ??
+        (externalScopes.length === 1
+          ? (externalScopes[0]?.externalScopeId ?? null)
+          : null)
+    );
 
-  const handleContinue = async (selectedWorkspaceId: ExternalScopeId) => {
-    const credentials = credentialsFor(selectedWorkspaceId);
+  const handleContinue = async (selectedExternalScopeId: ExternalScopeId) => {
+    const credentials = credentialsFor(selectedExternalScopeId);
 
     const exit = await previewImport({ credentials });
 
@@ -77,15 +83,15 @@ export function WorkspaceStep<Credentials extends ImportSourceCredentials>({
     }
   };
 
-  const items = workspaces.map((workspace) => ({
-    value: workspace.externalScopeId,
-    label: workspace.name,
+  const items = externalScopes.map((externalScope) => ({
+    value: externalScope.externalScopeId,
+    label: externalScope.name,
   }));
 
   return (
     <AssistantStep
-      title="Workspace"
-      description={`Choose the ${sourceLabel} workspace to import from.`}
+      title={scopeLabel}
+      description={`Choose the ${sourceLabel} ${scopeLabel.toLowerCase()} to import from.`}
       actions={
         <>
           <Button
@@ -96,11 +102,11 @@ export function WorkspaceStep<Credentials extends ImportSourceCredentials>({
             Back
           </Button>
           <Button
-            disabled={workspaceId === null || previewImportResult.waiting}
+            disabled={externalScopeId === null || previewImportResult.waiting}
             aria-busy={previewImportResult.waiting}
             onClick={() => {
-              if (workspaceId !== null) {
-                void handleContinue(workspaceId);
+              if (externalScopeId !== null) {
+                void handleContinue(externalScopeId);
               }
             }}
           >
@@ -110,14 +116,14 @@ export function WorkspaceStep<Credentials extends ImportSourceCredentials>({
       }
     >
       <Field>
-        <FieldLabel>Workspace</FieldLabel>
+        <FieldLabel>{scopeLabel}</FieldLabel>
         <Select
           items={items}
-          value={workspaceId}
-          onValueChange={setWorkspaceId}
+          value={externalScopeId}
+          onValueChange={setExternalScopeId}
         >
           <SelectTrigger>
-            <SelectValue placeholder="Choose a workspace" />
+            <SelectValue placeholder={`Choose a ${scopeLabel.toLowerCase()}`} />
           </SelectTrigger>
           <SelectContent>
             {items.map((item) => (

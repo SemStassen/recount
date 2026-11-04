@@ -79,7 +79,7 @@ describe("Toggl project import", () => {
           credentials: {
             provider: "toggl",
             secrets: { apiKey: Redacted.make("toggl-token") },
-            workspaceId: ExternalScopeId.make("42"),
+            externalScopeId: ExternalScopeId.make("42"),
           },
           externalProjectIds: [
             ExternalProjectId.make("201"),
@@ -151,7 +151,7 @@ describe("Toggl project import", () => {
       const preview = yield* integrationQueries.previewImport({
         provider: "toggl",
         secrets: { apiKey: Redacted.make("toggl-token") },
-        workspaceId: ExternalScopeId.make("42"),
+        externalScopeId: ExternalScopeId.make("42"),
       });
 
       expect(preview).toStrictEqual({ clients: [], projects: [] });
@@ -179,7 +179,7 @@ describe("Toggl project import", () => {
         .previewImport({
           provider: "toggl",
           secrets: { apiKey: Redacted.make("wrong-token") },
-          workspaceId: ExternalScopeId.make("42"),
+          externalScopeId: ExternalScopeId.make("42"),
         })
         .pipe(Effect.flip);
 
@@ -207,7 +207,7 @@ describe("Toggl project import", () => {
       const preview = yield* integrationQueries.previewImport({
         provider: "toggl",
         secrets: { apiKey: Redacted.make("toggl-token") },
-        workspaceId: ExternalScopeId.make("42"),
+        externalScopeId: ExternalScopeId.make("42"),
       });
 
       expect(preview.projects).toHaveLength(201);
@@ -233,12 +233,12 @@ describe("Toggl project import", () => {
         asMember(ownerMember)
       );
 
-      const workspaces = yield* integrationQueries.listImportWorkspaces({
+      const externalScopes = yield* integrationQueries.listExternalScopes({
         provider: "toggl",
         secrets: { apiKey: Redacted.make("toggl-token") },
       });
 
-      expect(workspaces).toStrictEqual([
+      expect(externalScopes).toStrictEqual([
         { externalScopeId: ExternalScopeId.make("42"), name: "Studio" },
       ]);
     }).pipe(
@@ -262,7 +262,7 @@ describe("Toggl project import", () => {
         .previewImport({
           provider: "toggl",
           secrets: { apiKey: Redacted.make("toggl-token") },
-          workspaceId: ExternalScopeId.make("7"),
+          externalScopeId: ExternalScopeId.make("7"),
         })
         .pipe(Effect.flip);
 
