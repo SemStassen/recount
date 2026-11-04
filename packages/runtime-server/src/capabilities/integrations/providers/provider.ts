@@ -55,7 +55,6 @@ export type ListExternalScopes<
   ProviderCredentialsRejectedError
 >;
 
-/** What an Integration Provider can do with the credentials that it takes. */
 export interface ProviderShape<
   Provider extends ProviderCredentials["provider"],
 > {

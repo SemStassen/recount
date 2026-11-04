@@ -53,12 +53,12 @@ type TogglStep =
   | {
       readonly id: "externalScope";
       readonly connection: TogglConnection;
-      readonly externalScope: TogglExternalScopePreview | null;
+      readonly externalScopePreview: TogglExternalScopePreview | null;
     }
   | {
       readonly id: "projects" | "clients" | "confirm";
       readonly connection: TogglConnection;
-      readonly externalScope: TogglExternalScopePreview;
+      readonly externalScopePreview: TogglExternalScopePreview;
     };
 
 export function TogglImportAssistant() {
@@ -116,7 +116,11 @@ export function TogglImportAssistant() {
             setStep({ id: "intro", connection: step.connection });
           }}
           onConnected={(connection) => {
-            setStep({ id: "externalScope", connection, externalScope: null });
+            setStep({
+              id: "externalScope",
+              connection,
+              externalScopePreview: null,
+            });
           }}
         />
       )}
@@ -127,7 +131,7 @@ export function TogglImportAssistant() {
           scopeLabel="Workspace"
           externalScopes={step.connection.externalScopes}
           externalScopeId={
-            step.externalScope?.credentials.externalScopeId ?? null
+            step.externalScopePreview?.credentials.externalScopeId ?? null
           }
           credentialsFor={(externalScopeId) => ({
             ...step.connection.credentials,
@@ -136,13 +140,15 @@ export function TogglImportAssistant() {
           onBack={() => {
             setStep({ id: "connect", connection: step.connection });
           }}
-          onContinue={(externalScope) => {
-            setSelectedProjectIds(unimportedProjectIds(externalScope.preview));
+          onContinue={(externalScopePreview) => {
+            setSelectedProjectIds(
+              unimportedProjectIds(externalScopePreview.preview)
+            );
             setClientChoices(new Map());
             setStep({
               id: "projects",
               connection: step.connection,
-              externalScope,
+              externalScopePreview,
             });
           }}
         />
@@ -151,21 +157,21 @@ export function TogglImportAssistant() {
       {step.id === "projects" && (
         <ProjectsStep
           sourceLabel="Toggl"
-          preview={step.externalScope.preview}
+          preview={step.externalScopePreview.preview}
           selectedProjectIds={selectedProjectIds}
           onSelectedProjectIdsChange={setSelectedProjectIds}
           onBack={() => {
             setStep({
               id: "externalScope",
               connection: step.connection,
-              externalScope: step.externalScope,
+              externalScopePreview: step.externalScopePreview,
             });
           }}
           onContinue={() => {
             setStep({
               id: "clients",
               connection: step.connection,
-              externalScope: step.externalScope,
+              externalScopePreview: step.externalScopePreview,
             });
           }}
         />
@@ -175,7 +181,7 @@ export function TogglImportAssistant() {
         <ClientsStep
           sourceLabel="Toggl"
           externalClients={
-            importPlan(step.externalScope.preview).externalClients
+            importPlan(step.externalScopePreview.preview).externalClients
           }
           clients={assignableClients}
           onChoiceChange={(externalId, choice) => {
@@ -185,14 +191,14 @@ export function TogglImportAssistant() {
             setStep({
               id: "projects",
               connection: step.connection,
-              externalScope: step.externalScope,
+              externalScopePreview: step.externalScopePreview,
             });
           }}
           onContinue={() => {
             setStep({
               id: "confirm",
               connection: step.connection,
-              externalScope: step.externalScope,
+              externalScopePreview: step.externalScopePreview,
             });
           }}
         />
@@ -200,13 +206,13 @@ export function TogglImportAssistant() {
 
       {step.id === "confirm" && (
         <ConfirmStep
-          credentials={step.externalScope.credentials}
-          selection={importPlan(step.externalScope.preview).selection}
+          credentials={step.externalScopePreview.credentials}
+          selection={importPlan(step.externalScopePreview.preview).selection}
           onBack={() => {
             setStep({
               id: "clients",
               connection: step.connection,
-              externalScope: step.externalScope,
+              externalScopePreview: step.externalScopePreview,
             });
           }}
         />
