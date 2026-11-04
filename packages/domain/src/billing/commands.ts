@@ -1,4 +1,4 @@
-import { AuthorizationError, TaggedCommand } from "@recount/kernel";
+import { TaggedCommand } from "@recount/kernel";
 import { Schema } from "effect";
 
 import { ClientNotFoundError } from "#client";
@@ -16,7 +16,7 @@ export const SetHourlyRateCommand = TaggedCommand(
   },
   {
     permission: "manageBilling",
-    rejects: [AuthorizationError, ClientNotFoundError, ProjectNotFoundError],
+    rejects: [ClientNotFoundError, ProjectNotFoundError],
   }
 );
 
@@ -27,7 +27,7 @@ export const UpdateBillingSettingsCommand = TaggedCommand(
   {
     patch: BillingSettingsPatch,
   },
-  { permission: "manageBilling", rejects: [AuthorizationError] }
+  { permission: "manageBilling", rejects: [] }
 );
 
 export type UpdateBillingSettingsCommand =

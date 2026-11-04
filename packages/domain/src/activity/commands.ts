@@ -1,9 +1,4 @@
-import {
-  AuthorizationError,
-  generateUuid,
-  ActivityId,
-  TaggedCommand,
-} from "@recount/kernel";
+import { generateUuid, ActivityId, TaggedCommand } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
 import {
@@ -22,7 +17,7 @@ export const CreateActivityCommand = TaggedCommand(
     ),
     name: Activity.fields.name,
   },
-  { permission: "manageActivities", rejects: [AuthorizationError] }
+  { permission: "manageActivities", rejects: [] }
 );
 
 export type CreateActivityCommand = typeof CreateActivityCommand.Type;
@@ -35,7 +30,7 @@ export const UpdateActivityCommand = TaggedCommand(
   },
   {
     permission: "manageActivities",
-    rejects: [AuthorizationError, ActivityNotFoundError],
+    rejects: [ActivityNotFoundError],
   }
 );
 
@@ -48,7 +43,7 @@ export const DeleteActivityCommand = TaggedCommand(
   },
   {
     permission: "manageActivities",
-    rejects: [AuthorizationError, ActivityInUseError, ActivityNotFoundError],
+    rejects: [ActivityInUseError, ActivityNotFoundError],
   }
 );
 
@@ -64,7 +59,7 @@ export const ArchiveActivityCommand = TaggedCommand(
   },
   {
     permission: "manageActivities",
-    rejects: [AuthorizationError, ActivityNotFoundError],
+    rejects: [ActivityNotFoundError],
   }
 );
 
@@ -75,7 +70,7 @@ export const UnarchiveActivityCommand = TaggedCommand(
   { id: ActivityId },
   {
     permission: "manageActivities",
-    rejects: [AuthorizationError, ActivityNotFoundError],
+    rejects: [ActivityNotFoundError],
   }
 );
 

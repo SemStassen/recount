@@ -1,9 +1,4 @@
-import {
-  AuthorizationError,
-  generateUuid,
-  ProjectId,
-  TaggedCommand,
-} from "@recount/kernel";
+import { generateUuid, ProjectId, TaggedCommand } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
 import { ClientNotFoundError } from "#client";
@@ -39,11 +34,7 @@ export const CreateProjectCommand = TaggedCommand(
   },
   {
     permission: "manageProjects",
-    rejects: [
-      AuthorizationError,
-      ClientNotFoundError,
-      ClientNotAssignableError,
-    ],
+    rejects: [ClientNotFoundError, ClientNotAssignableError],
   }
 );
 
@@ -58,7 +49,6 @@ export const UpdateProjectCommand = TaggedCommand(
   {
     permission: "manageProjects",
     rejects: [
-      AuthorizationError,
       ClientNotFoundError,
       ClientNotAssignableError,
       ProjectNotFoundError,
@@ -75,7 +65,7 @@ export const DeleteProjectCommand = TaggedCommand(
   },
   {
     permission: "manageProjects",
-    rejects: [AuthorizationError, ProjectInUseError, ProjectNotFoundError],
+    rejects: [ProjectInUseError, ProjectNotFoundError],
   }
 );
 
@@ -91,7 +81,7 @@ export const ArchiveProjectCommand = TaggedCommand(
   },
   {
     permission: "manageProjects",
-    rejects: [AuthorizationError, ProjectNotFoundError],
+    rejects: [ProjectNotFoundError],
   }
 );
 
@@ -102,7 +92,7 @@ export const UnarchiveProjectCommand = TaggedCommand(
   { id: ProjectId },
   {
     permission: "manageProjects",
-    rejects: [AuthorizationError, ProjectNotFoundError],
+    rejects: [ProjectNotFoundError],
   }
 );
 
