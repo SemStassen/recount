@@ -1,43 +1,13 @@
 import { ExternalScopeId } from "@recount/kernel";
 import { Context, Effect, Layer, Predicate, Schema } from "effect";
-import type { Scope } from "effect";
 
-import type {
-  TogglCredentials,
-  ExternalScopeListCredentials,
-} from "../provider-credentials.ts";
-import type {
-  ExternalScope,
-  ProviderApi,
-  ProviderCredentialsRejectedError,
-} from "../provider.ts";
+import type { ExternalScopeProviderShape } from "../provider.ts";
 import { ExternalClient, ExternalProject } from "../provider.ts";
 import { TogglApiClient } from "./toggl-api-client.ts";
 
-interface TogglProviderShape {
-  /** Opens the Toggl workspace that the credentials name as external scope. */
-  readonly open: (
-    credentials: TogglCredentials
-  ) => Effect.Effect<
-    ProviderApi,
-    ProviderCredentialsRejectedError,
-    Scope.Scope
-  >;
-  /** Lists the Toggl workspaces of the token's user. This read checks the token. */
-  readonly listExternalScopes: (
-    credentials: Extract<
-      ExternalScopeListCredentials,
-      { readonly provider: "toggl" }
-    >
-  ) => Effect.Effect<
-    ReadonlyArray<ExternalScope>,
-    ProviderCredentialsRejectedError
-  >;
-}
-
 export class TogglProvider extends Context.Service<
   TogglProvider,
-  TogglProviderShape
+  ExternalScopeProviderShape<"toggl">
 >()("@recount/runtime-server/integrations/TogglProvider") {
   static readonly layer = Layer.effect(
     TogglProvider,
