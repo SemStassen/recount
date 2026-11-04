@@ -12,7 +12,7 @@
   "ignoreIssues": {
     "alchemy.run.ts": ["exports"],
     "stacks/github.ts": ["exports"],
-    "packages/app-ui/src/routes/_authenticated/_workspace/$workspaceSlug/_app/-components/timer-controls.tsx": [
+    "packages/app-ui/src/features/time-tracking/timer-controls.tsx": [
       "exports"
     ],
     "packages/db/drizzle-dev.config.ts": ["exports"],
@@ -51,9 +51,7 @@
       "project": ["src/**/*.{ts,tsx}!", "*.ts"]
     },
     "packages/app-ui": {
-      "entry": [
-        "src/routes/_authenticated/_workspace/$workspaceSlug/_app/-components/timer-controls.tsx!"
-      ],
+      "entry": ["src/features/time-tracking/timer-controls.tsx!"],
       "project": ["src/**/*.{ts,tsx}!", "*.ts", "tests/**/*.{ts,tsx}"]
     },
     "packages/db": {

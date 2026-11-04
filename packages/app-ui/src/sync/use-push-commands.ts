@@ -5,8 +5,9 @@ import type { Array, Exit } from "effect";
 import { useState } from "react";
 
 import { appRuntime } from "#runtime/runtime.ts";
-import { CommandOutbox } from "#sync/command-outbox.ts";
-import type { PushCommandFailure } from "#sync/command-outbox.ts";
+
+import { CommandOutbox } from "./command-outbox.ts";
+import type { PushCommandFailure } from "./command-outbox.ts";
 
 const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"

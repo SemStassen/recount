@@ -14,11 +14,10 @@ import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
+import { sendSupportMessageMutation } from "#atoms/support.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
-
-import { sendSupportMessageMutation } from "./support-message-mutation.ts";
 
 const SupportMessageForm = Schema.Struct({ message: Schema.NonEmptyString });
 
