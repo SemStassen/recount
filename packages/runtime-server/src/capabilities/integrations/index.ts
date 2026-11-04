@@ -1,11 +1,11 @@
 export {
-  ApplyImportCommand,
   CreateIntegrationCommand,
   DeleteIntegrationCommand,
-  ImportIntegrationProjectsCommand,
 } from "./commands.ts";
 
-export { ImportReader } from "./import-reader.ts";
+export { IntegrationNotFoundError } from "./integration-errors.ts";
+
+export { IntegrationLookupRepository } from "./integration-lookup-repository.ts";
 
 export { IntegrationOperations } from "./integration-operations.ts";
 

@@ -23,30 +23,37 @@ import {
   clientLookupRepositoryPgLayer,
   clientRepositoryPgLayer,
 } from "#capabilities/client/adapters";
-import { FileOperations } from "#capabilities/file";
-import { FileRepository } from "#capabilities/file/adapters";
+import { IntegrationProviders } from "#capabilities/connections";
 import {
-  ImportReader,
-  IntegrationOperations,
-  IntegrationQueries,
-} from "#capabilities/integrations";
-import {
-  ClientIntegrationRepository,
   EarlyApiClient,
   EarlyProvider,
   FloatApiClient,
-  ImportLock,
   FloatProvider,
   HarvestApiClient,
   HarvestProvider,
-  IntegrationProviders,
-  IntegrationRepository,
-  ProjectIntegrationRepository,
   LinearApiClient,
   LinearProvider,
   TogglApiClient,
   TogglProvider,
-} from "#capabilities/integrations/adapters";
+} from "#capabilities/connections/adapters";
+import { FileOperations } from "#capabilities/file";
+import { FileRepository } from "#capabilities/file/adapters";
+import {
+  ImportOperations,
+  ImportQueries,
+  ImportReader,
+} from "#capabilities/imports";
+import {
+  ClientIntegrationRepository,
+  ImportLock,
+  ProjectIntegrationRepository,
+} from "#capabilities/imports/adapters";
+import {
+  IntegrationLookupRepository,
+  IntegrationOperations,
+  IntegrationQueries,
+} from "#capabilities/integrations";
+import { IntegrationRepository } from "#capabilities/integrations/adapters";
 import { ProjectQueries } from "#capabilities/project";
 import {
   projectLookupRepositoryPgLayer,
@@ -118,38 +125,40 @@ const serverOnlyOperationsLayer = Layer.mergeAll(
   FileOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
-const integrationSourcesLayer = Layer.mergeAll(
-  ClientIntegrationRepository.layer,
-  ProjectIntegrationRepository.layer,
-  IntegrationProviders.layer.pipe(
-    Layer.provide(
-      LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer))
-    ),
-    Layer.provide(
-      FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer))
-    ),
-    Layer.provide(
-      EarlyProvider.layer.pipe(Layer.provide(EarlyApiClient.layer))
-    ),
-    Layer.provide(
-      TogglProvider.layer.pipe(Layer.provide(TogglApiClient.layer))
-    ),
-    Layer.provide(
-      HarvestProvider.layer.pipe(Layer.provide(HarvestApiClient.layer))
-    )
+const connectionsLayer = IntegrationProviders.layer.pipe(
+  Layer.provide(
+    LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer))
+  ),
+  Layer.provide(FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer))),
+  Layer.provide(EarlyProvider.layer.pipe(Layer.provide(EarlyApiClient.layer))),
+  Layer.provide(TogglProvider.layer.pipe(Layer.provide(TogglApiClient.layer))),
+  Layer.provide(
+    HarvestProvider.layer.pipe(Layer.provide(HarvestApiClient.layer))
   )
 );
 
 const integrationsLayer = Layer.mergeAll(
-  IntegrationOperations.layer.pipe(
-    Layer.provide(Layer.mergeAll(IntegrationRepository.layer, ImportLock.layer))
-  ),
+  IntegrationOperations.layer.pipe(Layer.provide(IntegrationRepository.layer)),
   IntegrationQueries.layer
+).pipe(Layer.provide(connectionsLayer));
+
+const importsLayer = Layer.mergeAll(
+  ImportOperations.layer.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        IntegrationLookupRepository.layer,
+        ImportLock.layer,
+        ClientIntegrationRepository.layer,
+        ProjectIntegrationRepository.layer
+      )
+    )
+  ),
+  ImportQueries.layer
 ).pipe(
   Layer.provide(ImportReader.layer),
   Layer.provide(syncLayer),
   Layer.provide(clientLookupRepositoryPgLayer),
-  Layer.provide(integrationSourcesLayer)
+  Layer.provide(connectionsLayer)
 );
 
 /**
@@ -157,6 +166,7 @@ const integrationsLayer = Layer.mergeAll(
  * WorkspaceActor from the environment. Global infrastructure stays outside it.
  */
 export const workspaceExecutionLayer = Layer.mergeAll(
+  importsLayer,
   integrationsLayer,
   syncLayer,
   ActivityQueries.layer,

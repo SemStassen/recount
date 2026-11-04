@@ -32,7 +32,7 @@ Put a type in the package that owns its meaning, not in the package that is shar
 
 ## Operations
 
-The public operations of a capability own its writes. They load through narrow repository ports, enforce policy, and write atomically through the kernel's `Transaction` port. Each operation takes one Command. Thus a pushed Command and a derived internal action (for example, a Linear import that creates Projects) call the same operation ([ADR-0008](adr/0008-authoritative-capability-operations.md)). Operations with server-specific dependencies (Workspace creation, integrations, invitations) live in runtime-server.
+The public operations of a capability own its writes. They load through narrow repository ports, enforce policy, and write atomically through the kernel's `Transaction` port. Each operation takes one Command. Thus a pushed Command and a derived internal action (for example, a Linear import that creates Projects) call the same operation ([ADR-0008](adr/0008-authoritative-capability-operations.md)). Operations with server-specific dependencies (Workspace creation, integrations, imports, invitations) live in runtime-server.
 
 - Repository ports hold only what the operations need. Runtime query services own the caller-facing reads ([ADR-0002](adr/0002-command-side-repositories-and-runtime-owned-reads.md)). `insert` and `update` return the persisted entity. Later logic uses that entity.
 - A repository read gives the operation its own entity to change. No other write can change that entity until the transaction ends. Thus two concurrent edits of different fields do not lose a change. The PostgreSQL adapters use `for no key update`, which does not block inserts that refer to the row.
