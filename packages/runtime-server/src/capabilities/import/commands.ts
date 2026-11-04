@@ -1,5 +1,4 @@
 import {
-  AuthorizationError,
   ClientId,
   ExternalClientId,
   ExternalProjectId,
@@ -16,7 +15,7 @@ export const ImportAllProjectsCommand = TaggedCommand(
   { id: IntegrationId },
   {
     permission: "manageImports",
-    rejects: [AuthorizationError, IntegrationNotFoundError],
+    rejects: [IntegrationNotFoundError],
   }
 );
 
@@ -39,7 +38,7 @@ export type ImportSelection = typeof ImportSelection.Type;
 export const ApplyImportCommand = TaggedCommand(
   "import/ApplyImport",
   { credentials: ImportSourceCredentials, ...ImportSelection.fields },
-  { permission: "manageImports", rejects: [AuthorizationError] }
+  { permission: "manageImports", rejects: [] }
 );
 
 export type ApplyImportCommand = typeof ApplyImportCommand.Type;

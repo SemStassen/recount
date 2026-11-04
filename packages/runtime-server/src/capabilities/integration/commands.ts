@@ -1,9 +1,4 @@
-import {
-  AuthorizationError,
-  generateUuid,
-  IntegrationId,
-  TaggedCommand,
-} from "@recount/kernel";
+import { generateUuid, IntegrationId, TaggedCommand } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
 import {
@@ -25,7 +20,7 @@ export const CreateIntegrationCommand = TaggedCommand(
   },
   {
     permission: "manageIntegrations",
-    rejects: [AuthorizationError, ProviderCredentialsRejectedError],
+    rejects: [ProviderCredentialsRejectedError],
   }
 );
 
@@ -36,7 +31,7 @@ export const DeleteIntegrationCommand = TaggedCommand(
   { id: IntegrationId },
   {
     permission: "manageIntegrations",
-    rejects: [AuthorizationError, IntegrationNotFoundError],
+    rejects: [IntegrationNotFoundError],
   }
 );
 

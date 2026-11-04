@@ -4,7 +4,6 @@ import {
   WorkspaceInvitationNotPendingError,
 } from "@recount/domain/workspace-invitation";
 import {
-  AuthorizationError,
   EmailAddress,
   generateUuid,
   TaggedCommand,
@@ -24,7 +23,7 @@ export const InviteWorkspaceMemberCommand = TaggedCommand(
   },
   {
     permission: "manageMembers",
-    rejects: [AuthorizationError, WorkspaceInvitationAlreadyMemberError],
+    rejects: [WorkspaceInvitationAlreadyMemberError],
   }
 );
 
@@ -37,7 +36,6 @@ export const RevokeWorkspaceInvitationCommand = TaggedCommand(
   {
     permission: "manageMembers",
     rejects: [
-      AuthorizationError,
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,
     ],

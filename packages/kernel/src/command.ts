@@ -6,38 +6,80 @@ import { AuthorizationError, hasPermission } from "./policy.ts";
 import type { WorkspacePermission } from "./policy.ts";
 import { generateUuid } from "./utils.ts";
 
+const makeTaggedCommandSchema = <
+  const Tag extends string,
+  const Fields extends Schema.Struct.Fields,
+>(
+  tag: Tag,
+  fields: Fields
+) =>
+  Schema.TaggedStruct(tag, {
+    commandId: CommandId.pipe(
+      Schema.withConstructorDefault(
+        Effect.sync(() => CommandId.make(generateUuid()))
+      )
+    ),
+    input: Schema.Struct(fields),
+  });
+
+type TaggedCommandSchema<
+  Tag extends string,
+  Fields extends Schema.Struct.Fields,
+> = ReturnType<typeof makeTaggedCommandSchema<Tag, Fields>>;
+
 /**
  * A Command run in a Workspace: an envelope around an `input`. Sync Commands are pushed by a
  * client; server-only Commands are made by their RPC handler. The tag names the Command on the
  * wire and in the Command Log, so it never changes after a release. The maker sets the
  * `commandId`, so a retry is deduplicated. `permission` is what the caller's Workspace Role must
  * grant, or null when every Workspace Member may run it. `rejects` lists every error the owning
- * Operation can refuse the Command with. It starts with `AuthorizationError` when a permission
- * or a policy can refuse the Command; a Command with a permission does not compile without it.
+ * Operation can refuse the Command with. A permission adds `AuthorizationError` to them; a
+ * Command without one lists it only when a policy can refuse it.
  */
-export const TaggedCommand = <
+export function TaggedCommand<
   const Tag extends string,
   const Fields extends Schema.Struct.Fields,
-  const Permission extends WorkspacePermission | null,
-  const Rejects extends (Permission extends null
-    ? ReadonlyArray<Schema.Top>
-    : readonly [typeof AuthorizationError, ...ReadonlyArray<Schema.Top>]),
+  const Rejects extends ReadonlyArray<Schema.Top>,
+>(
+  tag: Tag,
+  fields: Fields,
+  options: { readonly permission: null; readonly rejects: Rejects }
+): TaggedCommandSchema<Tag, Fields> & {
+  readonly permission: null;
+  readonly rejects: Rejects;
+};
+export function TaggedCommand<
+  const Tag extends string,
+  const Fields extends Schema.Struct.Fields,
+  const Permission extends WorkspacePermission,
+  const Rejects extends ReadonlyArray<Schema.Top>,
 >(
   tag: Tag,
   fields: Fields,
   options: { readonly permission: Permission; readonly rejects: Rejects }
-) =>
-  Object.assign(
-    Schema.TaggedStruct(tag, {
-      commandId: CommandId.pipe(
-        Schema.withConstructorDefault(
-          Effect.sync(() => CommandId.make(generateUuid()))
-        )
-      ),
-      input: Schema.Struct(fields),
-    }),
-    options
-  );
+): TaggedCommandSchema<Tag, Fields> & {
+  readonly permission: Permission;
+  readonly rejects: readonly [typeof AuthorizationError, ...Rejects];
+};
+export function TaggedCommand<
+  const Tag extends string,
+  const Fields extends Schema.Struct.Fields,
+>(
+  tag: Tag,
+  fields: Fields,
+  {
+    permission,
+    rejects,
+  }: {
+    readonly permission: WorkspacePermission | null;
+    readonly rejects: ReadonlyArray<Schema.Top>;
+  }
+) {
+  return Object.assign(makeTaggedCommandSchema(tag, fields), {
+    permission,
+    rejects: permission === null ? rejects : [AuthorizationError, ...rejects],
+  });
+}
 
 export type CommandRejection<
   Command extends { readonly rejects: ReadonlyArray<Schema.Top> },
