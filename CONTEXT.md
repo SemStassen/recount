@@ -32,7 +32,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Integration Provider**: An external system that Recount can connect to, such as Linear or Float. A Provider defines API behavior but is not Workspace data.
 
-**Connected Integration**: One Workspace's saved, authenticated access to an account in an Integration Provider that the Workspace uses next to Recount, such as Linear. It owns the secret credentials needed to access that provider account. An Import Source is never a Connected Integration. _Avoid_: Connection
+**Connected Integration**: One Workspace's saved, authenticated access to an account in an Integration Provider that the Workspace uses next to Recount, such as Linear. It owns the secret credentials needed to access that provider account. An Import Source is never a Connected Integration.
 
 **Integration Project**: An external project identified by its Provider, External Scope, and external project ID. Within a Workspace, it corresponds to a maximum of one Project, and a Project has a maximum of one Integration Project. This upstream relationship stays after a Connected Integration is removed. It does not enable synchronization or allocate recorded time. Future billing or time exports are separate downstream relationships.
 
