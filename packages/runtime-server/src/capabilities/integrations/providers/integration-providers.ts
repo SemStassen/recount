@@ -1,4 +1,3 @@
-import type { Scope } from "effect";
 import { Context, Effect, Layer } from "effect";
 
 import { EarlyProvider } from "./early/early-provider.ts";
@@ -8,28 +7,14 @@ import {
   ProviderCredentials,
   ExternalScopeListCredentials,
 } from "./provider-credentials.ts";
-import type {
-  ExternalScope,
-  ProviderApi,
-  ProviderCredentialsRejectedError,
-} from "./provider.ts";
+import type { ListExternalScopes, OpenProvider } from "./provider.ts";
 import { TogglProvider } from "./toggl/toggl-provider.ts";
 
 interface IntegrationProvidersShape {
-  /** Opens the API of the provider that the credentials belong to, for the lifetime of the scope. */
-  readonly open: (
-    credentials: ProviderCredentials
-  ) => Effect.Effect<
-    ProviderApi,
-    ProviderCredentialsRejectedError,
-    Scope.Scope
-  >;
-  /** Lists the source scopes that credentials reach, for sources whose credentials reach several. */
-  readonly listExternalScopes: (
-    credentials: ExternalScopeListCredentials
-  ) => Effect.Effect<
-    ReadonlyArray<ExternalScope>,
-    ProviderCredentialsRejectedError
+  /** Opens the API of the provider that the credentials belong to. */
+  readonly open: OpenProvider<ProviderCredentials["provider"]>;
+  readonly listExternalScopes: ListExternalScopes<
+    ExternalScopeListCredentials["provider"]
   >;
 }
 

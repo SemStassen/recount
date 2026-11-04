@@ -80,11 +80,11 @@ export class IntegrationOperations extends Context.Service<
 
             const [clientIntegrations, projectIntegrations] = yield* Effect.all(
               [
-                clientIntegrationRepository.listByScope({
+                clientIntegrationRepository.listByExternalScope({
                   provider,
                   externalScopeId,
                 }),
-                projectIntegrationRepository.listByScope({
+                projectIntegrationRepository.listByExternalScope({
                   provider,
                   externalScopeId,
                 }),
