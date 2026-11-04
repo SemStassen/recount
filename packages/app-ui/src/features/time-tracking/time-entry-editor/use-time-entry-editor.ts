@@ -189,10 +189,6 @@ export function useTimeEntryEditor() {
   }
 
   /** Creates or updates the open draft; the panel closes when the write lands. */
-  async function handleSave() {
-    await form.handleSubmit();
-  }
-
   async function handleDelete() {
     if (!selection?.entry || writes.isWriting) {
       return;
@@ -224,7 +220,6 @@ export function useTimeEntryEditor() {
     handleCreateFrom,
     handleEdit,
     handleIntervalChange,
-    handleSave,
     handleClose,
     handleDelete,
     handleDismissSuggestion,

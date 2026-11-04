@@ -1,7 +1,6 @@
 import { User } from "@recount/domain/identity";
 import type { EmailAddress } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { Form } from "@recount/ui/form";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { motionTransitions } from "@recount/ui/motion";
 import { useToastManager } from "@recount/ui/toast";
@@ -243,34 +242,28 @@ function EnterEmailStep({
   return (
     <>
       <h1 {...stylex.props(styles.title)}>What&apos;s your email address?</h1>
-      <Form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void form.handleSubmit();
-        }}
-        {...stylex.props(styles.form)}
-      >
-        <form.AppField
-          name="email"
-          children={(field) => (
-            <field.Input
-              label={{
-                children: "Enter your email",
-                xstyle: a11yStyles.visuallyHidden,
-              }}
-              input={{
-                size: "xl",
-                type: "email",
-                autoComplete: "email",
-                placeholder: "Enter your email address...",
-              }}
-            />
-          )}
-        />
-        <form.AppForm>
+      <form.AppForm>
+        <form.Form {...stylex.props(styles.form)}>
+          <form.AppField
+            name="email"
+            children={(field) => (
+              <field.Input
+                label={{
+                  children: "Enter your email",
+                  xstyle: a11yStyles.visuallyHidden,
+                }}
+                input={{
+                  size: "xl",
+                  type: "email",
+                  autoComplete: "email",
+                  placeholder: "Enter your email address...",
+                }}
+              />
+            )}
+          />
           <form.SubmitButton size="xl">Continue with email</form.SubmitButton>
-        </form.AppForm>
-      </Form>
+        </form.Form>
+      </form.AppForm>
       <Button variant="ghost" onClick={onBack}>
         {backLabel}
       </Button>
@@ -354,37 +347,31 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
     <>
       <h1 {...stylex.props(styles.title)}>Check your email</h1>
       <p {...stylex.props(styles.prompt)}>We sent a login code to {email}.</p>
-      <Form
-        onSubmit={(event) => {
-          event.preventDefault();
-          void form.handleSubmit();
-        }}
-        {...stylex.props(styles.form)}
-      >
-        <form.AppField
-          name="otp"
-          children={(field) => (
-            <field.Input
-              label={{
-                children: "Enter code",
-                xstyle: a11yStyles.visuallyHidden,
-              }}
-              input={{
-                size: "xl",
-                type: "text",
-                autoComplete: "one-time-code",
-                placeholder: "Enter code...",
-                xstyle: styles.otp,
-              }}
-            />
-          )}
-        />
-        <form.AppForm>
+      <form.AppForm>
+        <form.Form {...stylex.props(styles.form)}>
+          <form.AppField
+            name="otp"
+            children={(field) => (
+              <field.Input
+                label={{
+                  children: "Enter code",
+                  xstyle: a11yStyles.visuallyHidden,
+                }}
+                input={{
+                  size: "xl",
+                  type: "text",
+                  autoComplete: "one-time-code",
+                  placeholder: "Enter code...",
+                  xstyle: styles.otp,
+                }}
+              />
+            )}
+          />
           <form.SubmitButton size="xl">
             Continue with login code
           </form.SubmitButton>
-        </form.AppForm>
-      </Form>
+        </form.Form>
+      </form.AppForm>
       <Button variant="ghost" onClick={onBack}>
         {backLabel}
       </Button>
