@@ -82,13 +82,13 @@ export class IntegrationQueries extends Context.Service<
             ),
       });
 
-      const ExternalScope = Schema.Struct({
+      const ProviderExternalScope = Schema.Struct({
         provider: ClientIntegration.fields.provider,
         externalScopeId: ClientIntegration.fields.externalScopeId,
       });
 
       const listClientLinks = SqlSchema.findAll({
-        Request: ExternalScope,
+        Request: ProviderExternalScope,
         Result: Schema.Struct({
           externalClientId: ClientIntegration.fields.externalClientId,
           client: ClientRow,
@@ -127,7 +127,7 @@ export class IntegrationQueries extends Context.Service<
       });
 
       const listProjectLinks = SqlSchema.findAll({
-        Request: ExternalScope,
+        Request: ProviderExternalScope,
         Result: ProjectIntegration,
         execute: (externalScope) =>
           database.drizzle

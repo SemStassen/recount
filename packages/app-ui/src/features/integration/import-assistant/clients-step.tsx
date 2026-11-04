@@ -140,14 +140,6 @@ export function ClientsStep({
   );
 }
 
-interface ClientImportPlanInput {
-  preview: ImportPreview;
-  selectedProjectIds: ReadonlySet<ExternalProjectId>;
-  clientChoices: ReadonlyMap<ExternalClientId, ClientChoice>;
-  /** The Clients that can get new Projects. */
-  clients: ReadonlyArray<Client>;
-}
-
 /**
  * Plans an Import whose projects have clients. An external client without a
  * choice links to the Client with the same name, or becomes a new Client.
@@ -157,7 +149,13 @@ export function planClientImport({
   selectedProjectIds,
   clientChoices,
   clients,
-}: ClientImportPlanInput) {
+}: {
+  preview: ImportPreview;
+  selectedProjectIds: ReadonlySet<ExternalProjectId>;
+  clientChoices: ReadonlyMap<ExternalClientId, ClientChoice>;
+  /** The Clients that can get new Projects. */
+  clients: ReadonlyArray<Client>;
+}) {
   const plan = planImport(preview, selectedProjectIds);
 
   const externalClients = plan.clients.map((client) => ({
