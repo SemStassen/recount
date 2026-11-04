@@ -112,44 +112,29 @@ function TableHeader(props: TableHeaderProps) {
   );
 }
 
-type TableBodyProps = Omit<
+type TableBodyProps<TData extends RowData, Group extends string> = Omit<
   React.ComponentProps<typeof ListBody>,
   "children"
 > & {
-  /** Called again when sorting, filtering or expansion changes; read the current row model here. */
-  children: () => React.ReactNode;
-};
-
-function TableBody({ children, ...props }: TableBodyProps) {
-  const table = useTableContext();
-
-  return (
-    <table.Subscribe
-      selector={(state) => {
-        const globalFilter: unknown = state.globalFilter;
-
-        return {
-          sorting: state.sorting,
-          columnFilters: state.columnFilters,
-          globalFilter,
-          expanded: state.expanded,
-        };
-      }}
-    >
-      {() => <ListBody {...props}>{children()}</ListBody>}
-    </table.Subscribe>
+  /** Called again when sorting, filtering or expansion changes; return the current row model here. */
+  rows: () => ReadonlyArray<Row<typeof appTableFeatures, TData>>;
+  children: (row: Row<typeof appTableFeatures, TData>) => React.ReactElement;
+} & (
+    | { groups?: undefined; groupBy?: undefined }
+    | {
+        /** Group order. The first group is the default: group labels show only when a row falls outside it. */
+        groups: readonly [Group, ...Array<Group>];
+        groupBy: (data: TData) => NoInfer<Group>;
+      }
   );
-}
 
-type TableGroupProps = Omit<
-  React.ComponentProps<typeof ListGroup>,
-  "children" | "colSpan"
-> & {
-  /** Called again when sorting, filtering or expansion changes; read the current row model here. */
-  children: () => ReadonlyArray<React.ReactElement>;
-};
-
-function TableGroup({ children, ...props }: TableGroupProps) {
+function TableBody<TData extends RowData, const Group extends string>({
+  rows,
+  children,
+  groups,
+  groupBy,
+  ...props
+}: TableBodyProps<TData, Group>) {
   const table = useTableContext();
 
   return (
@@ -166,17 +151,31 @@ function TableGroup({ children, ...props }: TableGroupProps) {
       }}
     >
       {() => {
-        const content = children();
+        const currentRows = rows();
 
-        if (content.length === 0) {
-          return null;
+        if (
+          groups === undefined ||
+          currentRows.every((row) => groupBy(row.original) === groups[0])
+        ) {
+          return <ListBody {...props}>{currentRows.map(children)}</ListBody>;
         }
 
-        return (
-          <ListGroup colSpan={table.getAllLeafColumns().length} {...props}>
-            {content}
-          </ListGroup>
-        );
+        return groups.map((group) => {
+          const groupRows = currentRows.filter(
+            (row) => groupBy(row.original) === group
+          );
+
+          return groupRows.length === 0 ? null : (
+            <ListGroup
+              key={group}
+              label={group}
+              colSpan={table.getAllLeafColumns().length}
+              {...props}
+            >
+              {groupRows.map(children)}
+            </ListGroup>
+          );
+        });
       }}
     </table.Subscribe>
   );
@@ -200,7 +199,6 @@ const appTableHook = createTableHook({
     Content: TableContent,
     Header: TableHeader,
     Body: TableBody,
-    Group: TableGroup,
     Row: TableRow,
   },
   cellComponents: { MenuCell, ExpandableCell },
