@@ -8,6 +8,8 @@ Report operation outcomes with `useExitToast`. Do not write an `Exit.match` that
 
 Build form schemas from canonical entity fields. Form state is the schema's `Encoded` side (`const defaultValues: typeof schema.Encoded = …`), and decoding is the only way to domain values: decode on submit, and decode a live draft through the same schema when reading it as domain values, never re-brand fields by hand. The installed TanStack Form integration validates without replacing state with decoded output. Start from [create-project-dialog.tsx](../../packages/app-ui/src/features/projects/create-project-dialog.tsx) and [app-form.tsx](../../packages/app-ui/src/components/app-form.tsx).
 
+Render a form as `<form.AppForm><form.Form>`. `form.Form` stops the native submit and calls `form.handleSubmit`, and `form.AppForm` gives `form.Form` and `form.SubmitButton` the form, so put it around both. When a submit button sits outside the form element, put `form.AppForm` around both and point the button at the form with `form={formId}`.
+
 For updates, validate all editable values. Then [changedValues](../../packages/app-ui/src/lib/utils/changed-values.ts) makes a sparse Patch:
 
 - An omitted field is unchanged.

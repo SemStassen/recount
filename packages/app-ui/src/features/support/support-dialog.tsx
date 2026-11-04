@@ -9,7 +9,6 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { Form } from "@recount/ui/form";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
@@ -57,36 +56,34 @@ export function SupportDialog() {
   return (
     <Dialog handle={supportDialogHandle}>
       <DialogContent>
-        <Form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>Contact us</DialogTitle>
-          </DialogHeader>
-          <DialogBody>
-            <form.AppField
-              name="message"
-              children={(field) => (
-                <field.Textarea
-                  label={{
-                    children: "Message",
-                    xstyle: a11yStyles.visuallyHidden,
-                  }}
-                  textarea={{ rows: 6, placeholder: "Can you help me with..." }}
-                />
-              )}
-            />
-          </DialogBody>
-          <DialogFooter>
-            <DialogClose render={<Button variant="ghost">Cancel</Button>} />
-            <form.AppForm>
+        <form.AppForm>
+          <form.Form>
+            <DialogHeader>
+              <DialogTitle>Contact us</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <form.AppField
+                name="message"
+                children={(field) => (
+                  <field.Textarea
+                    label={{
+                      children: "Message",
+                      xstyle: a11yStyles.visuallyHidden,
+                    }}
+                    textarea={{
+                      rows: 6,
+                      placeholder: "Can you help me with...",
+                    }}
+                  />
+                )}
+              />
+            </DialogBody>
+            <DialogFooter>
+              <DialogClose render={<Button variant="ghost">Cancel</Button>} />
               <form.SubmitButton variant="primary">Send</form.SubmitButton>
-            </form.AppForm>
-          </DialogFooter>
-        </Form>
+            </DialogFooter>
+          </form.Form>
+        </form.AppForm>
       </DialogContent>
     </Dialog>
   );
