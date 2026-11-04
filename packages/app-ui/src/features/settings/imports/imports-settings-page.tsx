@@ -1,4 +1,5 @@
 import { ImportSource } from "@recount/domain/connector";
+import { Avatar, AvatarImage } from "@recount/ui/avatar";
 import { Button } from "@recount/ui/button";
 import { Link } from "@tanstack/react-router";
 
@@ -19,8 +20,16 @@ export function ImportsSettingsPage() {
             {ImportSource.literals.map((source) => (
               <SettingsGroupRow
                 key={source}
+                icon={
+                  <Avatar shape="square" size="md">
+                    <AvatarImage
+                      fit="contain"
+                      src={importSourceDisplay[source].icon}
+                      alt=""
+                    />
+                  </Avatar>
+                }
                 label={importSourceDisplay[source].label}
-                description={importSourceDisplay[source].description}
               >
                 <Button
                   nativeButton={false}

@@ -67,12 +67,14 @@ export function SettingsGroup({ xstyle, ...props }: SettingsGroupProps) {
 
 type SettingsGroupRowProps = BaseProps<ComponentProps<"div">> &
   StyleXProps & {
+    icon?: ReactNode;
     label?: ReactNode;
     description?: ReactNode;
   };
 
 /** Controls supplied as children still need their own accessible labels. */
 export function SettingsGroupRow({
+  icon,
   label,
   description,
   children,
@@ -81,6 +83,7 @@ export function SettingsGroupRow({
 }: SettingsGroupRowProps) {
   return (
     <div {...props} {...stylex.props(styles.row, xstyle)}>
+      {icon}
       {(label != null || description != null) && (
         <div {...stylex.props(styles.content)}>
           {label != null && <div {...stylex.props(styles.label)}>{label}</div>}
