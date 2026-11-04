@@ -6,14 +6,14 @@ import { sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
 interface ImportLockShape {
-  readonly acquire: (scope: {
+  readonly acquire: (externalScope: {
     provider: IntegrationProvider;
     externalScopeId: ExternalScopeId;
   }) => Effect.Effect<void>;
 }
 
 /**
- * Serializes Imports from one source scope in a Workspace. Call it inside
+ * Serializes Imports from one external scope in a Workspace. Call it inside
  * Transaction.run. A second Import waits until the first one commits, and then
  * reads its links, so both do not create the same Client.
  */
