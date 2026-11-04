@@ -19,6 +19,19 @@ interface WorkSuggestionsLaneProps {
   readonly editor: TimeEntryEditor;
 }
 
+const deletedProject = {
+  name: "Deleted project",
+  color: HexColor.make("#ff0000"),
+};
+
+const styles = stylex.create({
+  root: {
+    flex: 1,
+    position: "relative",
+    minWidth: 0,
+  },
+});
+
 /** Shows only pending suggestions. An accepted suggestion is a Time Entry now, and a dismissed suggestion is done. */
 export function WorkSuggestionsLane({ editor }: WorkSuggestionsLaneProps) {
   const review = useWorkSuggestionReview(editor);
@@ -93,16 +106,3 @@ export function WorkSuggestionsLane({ editor }: WorkSuggestionsLaneProps) {
     </div>
   );
 }
-
-const deletedProject = {
-  name: "Deleted project",
-  color: HexColor.make("#ff0000"),
-};
-
-const styles = stylex.create({
-  root: {
-    flex: 1,
-    position: "relative",
-    minWidth: 0,
-  },
-});

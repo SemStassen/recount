@@ -15,29 +15,6 @@ interface CalendarDayHeaderProps {
   readonly day: DateTime.Zoned;
 }
 
-export function CalendarDayHeader({ day }: CalendarDayHeaderProps) {
-  const nowUtc = useAtomValue(nowUtcMinuteAtom);
-  const isToday = isSameDayInZone(nowUtc, day, day.zone);
-
-  return (
-    <div {...stylex.props(styles.root)}>
-      <h2 {...stylex.props(styles.heading)}>
-        <span {...stylex.props(isToday && styles.weekdayIsToday)}>
-          {DateTime.format(day, { weekday: "short" })}
-        </span>
-        <span
-          {...stylex.props(
-            styles.dayNumber,
-            isToday && styles.dayNumberIsToday
-          )}
-        >
-          {DateTime.format(day, { day: "numeric" })}
-        </span>
-      </h2>
-    </div>
-  );
-}
-
 const styles = stylex.create({
   root: {
     flex: 1,
@@ -64,3 +41,26 @@ const styles = stylex.create({
     color: $color.primaryForeground,
   },
 });
+
+export function CalendarDayHeader({ day }: CalendarDayHeaderProps) {
+  const nowUtc = useAtomValue(nowUtcMinuteAtom);
+  const isToday = isSameDayInZone(nowUtc, day, day.zone);
+
+  return (
+    <div {...stylex.props(styles.root)}>
+      <h2 {...stylex.props(styles.heading)}>
+        <span {...stylex.props(isToday && styles.weekdayIsToday)}>
+          {DateTime.format(day, { weekday: "short" })}
+        </span>
+        <span
+          {...stylex.props(
+            styles.dayNumber,
+            isToday && styles.dayNumberIsToday
+          )}
+        >
+          {DateTime.format(day, { day: "numeric" })}
+        </span>
+      </h2>
+    </div>
+  );
+}

@@ -16,6 +16,8 @@ import {
   $spacing,
 } from "../tokens.stylex.ts";
 
+export { Button as ButtonPrimitive } from "@base-ui/react/button";
+
 const styles = stylex.create({
   base: {
     borderColor: "transparent",
@@ -138,5 +140,3 @@ export function Button({
     />
   );
 }
-
-export { Button as ButtonPrimitive } from "@base-ui/react/button";

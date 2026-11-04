@@ -15,6 +15,8 @@ import {
   $spacing,
 } from "../tokens.stylex.ts";
 
+export { Input as InputPrimitive } from "@base-ui/react/input";
+
 export const inputStyles = stylex.create({
   base: {
     borderRadius: $radius.md,
@@ -98,5 +100,3 @@ export function Input({
     />
   );
 }
-
-export { Input as InputPrimitive } from "@base-ui/react/input";

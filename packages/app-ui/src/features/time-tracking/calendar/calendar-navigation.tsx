@@ -14,6 +14,12 @@ import {
 
 import { calendarSelectionAtom } from "./calendar-state.ts";
 
+const styles = stylex.create({
+  container: {
+    display: "flex",
+  },
+});
+
 export function CalendarNavigation() {
   const [{ focusedDay }, setSelection] = useAtom(calendarSelectionAtom);
   const dayCount = useAtomValue(calendarDayCountAtom);
@@ -66,9 +72,3 @@ export function CalendarNavigation() {
     </div>
   );
 }
-
-const styles = stylex.create({
-  container: {
-    display: "flex",
-  },
-});

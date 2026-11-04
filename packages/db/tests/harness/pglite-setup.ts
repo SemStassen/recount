@@ -73,7 +73,7 @@ const writeMigratedDataFiles = Effect.fnUntraced(function* (directory: string) {
  * start. It gives each worker a directory with the migrated data files. The
  * directory stays until the run's teardown.
  */
-export default async function setup(project: TestProject) {
+export async function setup(project: TestProject) {
   const scope = Scope.makeUnsafe();
 
   const dataDirectory = await Effect.runPromise(

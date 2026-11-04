@@ -35,6 +35,39 @@ interface ReportSummaryProps {
   readonly catalog: ReportCatalog;
 }
 
+const styles = stylex.create({
+  root: {
+    gap: $spacing[6],
+    paddingBlock: $spacing[6],
+    display: "flex",
+    flexDirection: "column",
+  },
+  figures: {
+    margin: 0,
+    gap: $spacing[8],
+    display: "flex",
+  },
+  figureLabel: {
+    color: $color.mutedForeground,
+    fontSize: $fontSize.xs,
+  },
+  figureValue: {
+    margin: 0,
+    fontSize: $fontSize.xl,
+    fontWeight: $fontWeight.medium,
+  },
+  swatch: (color: HexColor) => ({
+    borderRadius: $radius.full,
+    backgroundColor: color,
+    flexShrink: 0,
+    height: 8,
+    width: 8,
+  }),
+  shareBar: {
+    width: 80,
+  },
+});
+
 export function ReportSummary({
   timeEntries,
   grouping,
@@ -169,36 +202,3 @@ export function ReportSummary({
     </div>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    gap: $spacing[6],
-    paddingBlock: $spacing[6],
-    display: "flex",
-    flexDirection: "column",
-  },
-  figures: {
-    margin: 0,
-    gap: $spacing[8],
-    display: "flex",
-  },
-  figureLabel: {
-    color: $color.mutedForeground,
-    fontSize: $fontSize.xs,
-  },
-  figureValue: {
-    margin: 0,
-    fontSize: $fontSize.xl,
-    fontWeight: $fontWeight.medium,
-  },
-  swatch: (color: HexColor) => ({
-    borderRadius: $radius.full,
-    backgroundColor: color,
-    flexShrink: 0,
-    height: 8,
-    width: 8,
-  }),
-  shareBar: {
-    width: 80,
-  },
-});

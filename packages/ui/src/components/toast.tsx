@@ -18,6 +18,8 @@ import { Button } from "./button.tsx";
 import { Icons } from "./icons.tsx";
 import { Spinner } from "./spinner.tsx";
 
+export { Toast as ToastPrimitive } from "@base-ui/react/toast";
+
 const styles = stylex.create({
   viewport: {
     gap: $spacing[2],
@@ -258,5 +260,3 @@ export function Toaster({ portalProps, ...props }: ToasterProps) {
     </ToastPortal>
   );
 }
-
-export { Toast as ToastPrimitive } from "@base-ui/react/toast";

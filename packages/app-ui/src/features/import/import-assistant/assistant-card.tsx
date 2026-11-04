@@ -13,35 +13,6 @@ interface AssistantCardProps {
   children: React.ReactNode;
 }
 
-/** The import assistant frame: a progress row above the current step. */
-export function AssistantCard({
-  steps,
-  currentStepId,
-  children,
-}: AssistantCardProps) {
-  const stepIndex = steps.findIndex((step) => step.id === currentStepId);
-
-  return (
-    <div {...stylex.props(styles.card)}>
-      <ol {...stylex.props(styles.steps)}>
-        {steps.map((step, index) => (
-          <li
-            key={step.id}
-            aria-current={index === stepIndex ? "step" : undefined}
-            {...stylex.props(
-              styles.step,
-              index <= stepIndex && styles.reachedStep
-            )}
-          >
-            {step.label}
-          </li>
-        ))}
-      </ol>
-      {children}
-    </div>
-  );
-}
-
 const styles = stylex.create({
   card: {
     borderColor: $color.border,
@@ -79,3 +50,32 @@ const styles = stylex.create({
     borderTopColor: $color.foreground,
   },
 });
+
+/** The import assistant frame: a progress row above the current step. */
+export function AssistantCard({
+  steps,
+  currentStepId,
+  children,
+}: AssistantCardProps) {
+  const stepIndex = steps.findIndex((step) => step.id === currentStepId);
+
+  return (
+    <div {...stylex.props(styles.card)}>
+      <ol {...stylex.props(styles.steps)}>
+        {steps.map((step, index) => (
+          <li
+            key={step.id}
+            aria-current={index === stepIndex ? "step" : undefined}
+            {...stylex.props(
+              styles.step,
+              index <= stepIndex && styles.reachedStep
+            )}
+          >
+            {step.label}
+          </li>
+        ))}
+      </ol>
+      {children}
+    </div>
+  );
+}
