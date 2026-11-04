@@ -42,6 +42,8 @@ import {
   ProjectIntegrationRepository,
   LinearApiClient,
   LinearProvider,
+  TogglApiClient,
+  TogglProvider,
 } from "#capabilities/integrations/adapters";
 import { ProjectQueries } from "#capabilities/project";
 import {
@@ -124,7 +126,10 @@ const integrationSourcesLayer = Layer.mergeAll(
     Layer.provide(
       FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer))
     ),
-    Layer.provide(EarlyProvider.layer.pipe(Layer.provide(EarlyApiClient.layer)))
+    Layer.provide(
+      EarlyProvider.layer.pipe(Layer.provide(EarlyApiClient.layer))
+    ),
+    Layer.provide(TogglProvider.layer.pipe(Layer.provide(TogglApiClient.layer)))
   )
 );
 

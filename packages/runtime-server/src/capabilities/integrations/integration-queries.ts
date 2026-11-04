@@ -22,8 +22,15 @@ import type {
 } from "./import-links.ts";
 import { ImportReader } from "./import-reader.ts";
 import { Integration } from "./integration.ts";
-import type { ImportSourceCredentials } from "./providers/provider-credentials.ts";
-import type { ProviderCredentialsRejectedError } from "./providers/provider.ts";
+import { IntegrationProviders } from "./providers/integration-providers.ts";
+import type {
+  ImportSourceCredentials,
+  ExternalScopeListCredentials,
+} from "./providers/provider-credentials.ts";
+import type {
+  ExternalScope,
+  ProviderCredentialsRejectedError,
+} from "./providers/provider.ts";
 
 /** The Integration Provider's records, each with the local record an Import links it to. */
 interface ImportPreview {
@@ -40,6 +47,12 @@ interface ImportPreview {
 
 interface IntegrationQueriesShape {
   readonly list: Effect.Effect<Array<Integration>>;
+  readonly listExternalScopes: (
+    credentials: ExternalScopeListCredentials
+  ) => Effect.Effect<
+    ReadonlyArray<ExternalScope>,
+    ProviderCredentialsRejectedError
+  >;
   readonly previewImport: (
     credentials: ImportSourceCredentials
   ) => Effect.Effect<ImportPreview, ProviderCredentialsRejectedError>;
@@ -55,6 +68,7 @@ export class IntegrationQueries extends Context.Service<
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
       const importReader = yield* ImportReader;
+      const integrationProviders = yield* IntegrationProviders;
 
       const listIntegrations = SqlSchema.findAll({
         Request: Schema.Void,
@@ -68,18 +82,18 @@ export class IntegrationQueries extends Context.Service<
             ),
       });
 
-      const ImportScope = Schema.Struct({
+      const ProviderExternalScope = Schema.Struct({
         provider: ClientIntegration.fields.provider,
         externalScopeId: ClientIntegration.fields.externalScopeId,
       });
 
       const listClientLinks = SqlSchema.findAll({
-        Request: ImportScope,
+        Request: ProviderExternalScope,
         Result: Schema.Struct({
           externalClientId: ClientIntegration.fields.externalClientId,
           client: ClientRow,
         }),
-        execute: (scope) =>
+        execute: (externalScope) =>
           database.drizzle
             .select({
               externalClientId: clientIntegrationsTable.externalClientId,
@@ -102,10 +116,10 @@ export class IntegrationQueries extends Context.Service<
                   clientIntegrationsTable.workspaceId,
                   workspaceActor.workspaceId
                 ),
-                eq(clientIntegrationsTable.provider, scope.provider),
+                eq(clientIntegrationsTable.provider, externalScope.provider),
                 eq(
                   clientIntegrationsTable.externalScopeId,
-                  scope.externalScopeId
+                  externalScope.externalScopeId
                 )
               )
             )
@@ -113,9 +127,9 @@ export class IntegrationQueries extends Context.Service<
       });
 
       const listProjectLinks = SqlSchema.findAll({
-        Request: ImportScope,
+        Request: ProviderExternalScope,
         Result: ProjectIntegration,
-        execute: (scope) =>
+        execute: (externalScope) =>
           database.drizzle
             .select()
             .from(projectIntegrationsTable)
@@ -125,10 +139,10 @@ export class IntegrationQueries extends Context.Service<
                   projectIntegrationsTable.workspaceId,
                   workspaceActor.workspaceId
                 ),
-                eq(projectIntegrationsTable.provider, scope.provider),
+                eq(projectIntegrationsTable.provider, externalScope.provider),
                 eq(
                   projectIntegrationsTable.externalScopeId,
-                  scope.externalScopeId
+                  externalScope.externalScopeId
                 )
               )
             )
@@ -140,20 +154,21 @@ export class IntegrationQueries extends Context.Service<
           Effect.orDie,
           Effect.withSpan("IntegrationQueries.list")
         ),
+        listExternalScopes: integrationProviders.listExternalScopes,
         previewImport: Effect.fn("IntegrationQueries.previewImport")(
           function* (credentials) {
             const externalRecords =
               yield* importReader.readExternalRecords(credentials);
 
-            const scope = {
+            const externalScope = {
               provider: externalRecords.provider,
               externalScopeId: externalRecords.externalScopeId,
             };
 
             const links = yield* Effect.all(
               {
-                clients: listClientLinks(scope),
-                projects: listProjectLinks(scope),
+                clients: listClientLinks(externalScope),
+                projects: listProjectLinks(externalScope),
               },
               { concurrency: "unbounded" }
             ).pipe(Effect.orDie);

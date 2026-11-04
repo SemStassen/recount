@@ -1,23 +1,20 @@
-import type { Scope } from "effect";
 import { Context, Effect, Layer } from "effect";
 
 import { EarlyProvider } from "./early/early-provider.ts";
 import { FloatProvider } from "./float/float-provider.ts";
 import { LinearProvider } from "./linear/linear-provider.ts";
-import { ProviderCredentials } from "./provider-credentials.ts";
-import type {
-  ProviderApi,
-  ProviderCredentialsRejectedError,
-} from "./provider.ts";
+import {
+  ProviderCredentials,
+  ExternalScopeListCredentials,
+} from "./provider-credentials.ts";
+import type { ListExternalScopes, OpenProvider } from "./provider.ts";
+import { TogglProvider } from "./toggl/toggl-provider.ts";
 
 interface IntegrationProvidersShape {
-  /** Opens the API of the provider that the credentials belong to, for the lifetime of the scope. */
-  readonly open: (
-    credentials: ProviderCredentials
-  ) => Effect.Effect<
-    ProviderApi,
-    ProviderCredentialsRejectedError,
-    Scope.Scope
+  /** Opens the API of the provider that the credentials belong to. */
+  readonly open: OpenProvider<ProviderCredentials["provider"]>;
+  readonly listExternalScopes: ListExternalScopes<
+    ExternalScopeListCredentials["provider"]
   >;
 }
 
@@ -31,12 +28,17 @@ export class IntegrationProviders extends Context.Service<
       const linearProvider = yield* LinearProvider;
       const floatProvider = yield* FloatProvider;
       const earlyProvider = yield* EarlyProvider;
+      const togglProvider = yield* TogglProvider;
 
       return IntegrationProviders.of({
         open: ProviderCredentials.match({
-          linear: linearProvider,
-          float: floatProvider,
-          early: earlyProvider,
+          linear: linearProvider.open,
+          float: floatProvider.open,
+          early: earlyProvider.open,
+          toggl: togglProvider.open,
+        }),
+        listExternalScopes: ExternalScopeListCredentials.match({
+          toggl: togglProvider.listExternalScopes,
         }),
       });
     })

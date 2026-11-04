@@ -14,14 +14,14 @@ export class EarlyProvider extends Context.Service<
     Effect.gen(function* () {
       const earlyApiClient = yield* EarlyApiClient;
 
-      return EarlyProvider.of(
-        Effect.fn("EarlyProvider.open")(function* (credentials) {
+      return EarlyProvider.of({
+        open: Effect.fn("EarlyProvider.open")(function* (credentials) {
           // Opening signs in, which checks the credentials.
           const early = yield* earlyApiClient(credentials);
 
           return {
             // Early IDs are unique across Early accounts, so all Early records
-            // share one scope.
+            // share one external scope.
             getExternalScopeId: Effect.succeed(ExternalScopeId.make("early")),
             // Early has no clients.
             listClients: Effect.succeed([]),
@@ -39,8 +39,8 @@ export class EarlyProvider extends Context.Service<
               ).pipe(Effect.orDie);
             }).pipe(Effect.withSpan("EarlyProvider.listProjects")),
           };
-        })
-      );
+        }),
+      });
     })
   );
 }
