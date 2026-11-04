@@ -19,11 +19,6 @@ const styles = stylex.create({
     lineHeight: 1,
     userSelect: "none",
   },
-  image: {
-    objectFit: "cover",
-    height: "100%",
-    width: "100%",
-  },
 });
 
 export const avatarShapeStyles = stylex.create({
@@ -55,10 +50,20 @@ export function Avatar({
   );
 }
 
-type AvatarImageProps = BaseProps<AvatarPrimitive.Image.Props>;
+// `contain` insets the whole image, for logos that must not be cropped.
+const imageFitStyles = stylex.create({
+  cover: { objectFit: "cover", height: "100%", width: "100%" },
+  contain: { objectFit: "contain", height: "60%", width: "60%" },
+});
 
-export function AvatarImage(props: AvatarImageProps) {
-  return <AvatarPrimitive.Image {...props} {...stylex.props(styles.image)} />;
+interface AvatarImageProps extends BaseProps<AvatarPrimitive.Image.Props> {
+  fit?: keyof typeof imageFitStyles;
+}
+
+export function AvatarImage({ fit = "cover", ...props }: AvatarImageProps) {
+  return (
+    <AvatarPrimitive.Image {...props} {...stylex.props(imageFitStyles[fit])} />
+  );
 }
 
 type AvatarFallbackProps = BaseProps<AvatarPrimitive.Fallback.Props>;
