@@ -9,7 +9,10 @@ import type { ExternalScopeId } from "@recount/kernel";
 import type { Effect, Scope } from "effect";
 import { Schema } from "effect";
 
-import type { ProviderCredentials } from "./provider-credentials.ts";
+import type {
+  ExternalScopeListCredentials,
+  ProviderCredentials,
+} from "./provider-credentials.ts";
 
 /** The Integration Provider rejected the credentials. Every other provider failure is a defect. */
 export class ProviderCredentialsRejectedError extends Schema.TaggedError<ProviderCredentialsRejectedError>()(
@@ -34,10 +37,35 @@ export interface ProviderApi {
   >;
 }
 
-/** Opens the provider's API with the credentials that this provider takes, for the lifetime of the scope. */
-export type ProviderShape<Provider extends ProviderCredentials["provider"]> = (
-  credentials: Extract<ProviderCredentials, { readonly provider: Provider }>
-) => Effect.Effect<ProviderApi, ProviderCredentialsRejectedError, Scope.Scope>;
+/** What an Integration Provider can do with the credentials that it takes. */
+export interface ProviderShape<
+  Provider extends ProviderCredentials["provider"],
+> {
+  /** Opens the provider's API for the lifetime of the scope. */
+  readonly open: (
+    credentials: Extract<ProviderCredentials, { readonly provider: Provider }>
+  ) => Effect.Effect<
+    ProviderApi,
+    ProviderCredentialsRejectedError,
+    Scope.Scope
+  >;
+}
+
+/** What an Integration Provider whose credentials reach several external scopes can do. */
+export interface ExternalScopeProviderShape<
+  Provider extends ExternalScopeListCredentials["provider"],
+> extends ProviderShape<Provider> {
+  /** Lists the external scopes that the credentials reach. This read checks the credentials. */
+  readonly listExternalScopes: (
+    credentials: Extract<
+      ExternalScopeListCredentials,
+      { readonly provider: Provider }
+    >
+  ) => Effect.Effect<
+    ReadonlyArray<ExternalScope>,
+    ProviderCredentialsRejectedError
+  >;
+}
 
 /** An external scope that credentials reach, for sources whose credentials reach several, such as a Toggl workspace. */
 export const ExternalScope = Schema.Struct({

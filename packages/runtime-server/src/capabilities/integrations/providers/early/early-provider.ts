@@ -14,8 +14,8 @@ export class EarlyProvider extends Context.Service<
     Effect.gen(function* () {
       const earlyApiClient = yield* EarlyApiClient;
 
-      return EarlyProvider.of(
-        Effect.fn("EarlyProvider.open")(function* (credentials) {
+      return EarlyProvider.of({
+        open: Effect.fn("EarlyProvider.open")(function* (credentials) {
           // Opening signs in, which checks the credentials.
           const early = yield* earlyApiClient(credentials);
 
@@ -39,8 +39,8 @@ export class EarlyProvider extends Context.Service<
               ).pipe(Effect.orDie);
             }).pipe(Effect.withSpan("EarlyProvider.listProjects")),
           };
-        })
-      );
+        }),
+      });
     })
   );
 }
