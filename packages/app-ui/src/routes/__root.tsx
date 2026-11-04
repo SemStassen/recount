@@ -25,8 +25,9 @@ if (import.meta.env.DEV) {
 // oxlint-disable-next-line recount/no-direct-env -- Keep Vite's compile-time flag so production builds eliminate development tools.
 const DeveloperTools = import.meta.env.DEV
   ? lazy(async () => {
-      // oxlint-disable-next-line recount/no-dynamic-import -- Lazy-load development-only tools.
-      const module = await import("#components/developer-tools/index.tsx");
+      const module =
+        // oxlint-disable-next-line recount/no-dynamic-import -- Lazy-load development-only tools.
+        await import("#features/developer-tools/developer-tools.tsx");
 
       return { default: module.DeveloperTools };
     })
