@@ -25,6 +25,7 @@ import { activityRpcHandlersLayer } from "./rpc/activity.ts";
 import { billingRpcHandlersLayer } from "./rpc/billing.ts";
 import { clientRpcHandlersLayer } from "./rpc/client.ts";
 import { fileRpcHandlersLayer } from "./rpc/file.ts";
+import { importRpcHandlersLayer } from "./rpc/import.ts";
 import { integrationRpcHandlersLayer } from "./rpc/integration.ts";
 import { desktopVersionMiddleware } from "./rpc/middleware/desktop-version.ts";
 import { errorBoundaryRpcMiddlewareLayer } from "./rpc/middleware/error-boundary.ts";
@@ -52,6 +53,7 @@ const rpcImplementationsLayer = Layer.mergeAll(
   billingRpcHandlersLayer,
   clientRpcHandlersLayer,
   fileRpcHandlersLayer,
+  importRpcHandlersLayer,
   integrationRpcHandlersLayer,
   projectRpcHandlersLayer,
   supportRpcHandlersLayer,

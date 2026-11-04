@@ -23,30 +23,39 @@ import {
   clientLookupRepositoryPgLayer,
   clientRepositoryPgLayer,
 } from "#capabilities/client/adapters";
+import {
+  Connectors,
+  LinkLookupRepository,
+  LinkOperations,
+} from "#capabilities/connector";
+import {
+  ClientLinkRepository,
+  EarlyApiClient,
+  EarlyConnector,
+  FloatApiClient,
+  FloatConnector,
+  HarvestApiClient,
+  HarvestConnector,
+  LinearApiClient,
+  LinearConnector,
+  ProjectLinkRepository,
+  TogglApiClient,
+  TogglConnector,
+} from "#capabilities/connector/adapters";
 import { FileOperations } from "#capabilities/file";
 import { FileRepository } from "#capabilities/file/adapters";
 import {
+  ImportOperations,
+  ImportQueries,
   ImportReader,
+} from "#capabilities/import";
+import { ImportLock } from "#capabilities/import/adapters";
+import {
+  IntegrationLookupRepository,
   IntegrationOperations,
   IntegrationQueries,
-} from "#capabilities/integrations";
-import {
-  ClientIntegrationRepository,
-  EarlyApiClient,
-  EarlyProvider,
-  FloatApiClient,
-  ImportLock,
-  FloatProvider,
-  HarvestApiClient,
-  HarvestProvider,
-  IntegrationProviders,
-  IntegrationRepository,
-  ProjectIntegrationRepository,
-  LinearApiClient,
-  LinearProvider,
-  TogglApiClient,
-  TogglProvider,
-} from "#capabilities/integrations/adapters";
+} from "#capabilities/integration";
+import { IntegrationRepository } from "#capabilities/integration/adapters";
 import { ProjectQueries } from "#capabilities/project";
 import {
   projectLookupRepositoryPgLayer,
@@ -118,38 +127,47 @@ const serverOnlyOperationsLayer = Layer.mergeAll(
   FileOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
-const integrationSourcesLayer = Layer.mergeAll(
-  ClientIntegrationRepository.layer,
-  ProjectIntegrationRepository.layer,
-  IntegrationProviders.layer.pipe(
-    Layer.provide(
-      LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer))
-    ),
-    Layer.provide(
-      FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer))
-    ),
-    Layer.provide(
-      EarlyProvider.layer.pipe(Layer.provide(EarlyApiClient.layer))
-    ),
-    Layer.provide(
-      TogglProvider.layer.pipe(Layer.provide(TogglApiClient.layer))
-    ),
-    Layer.provide(
-      HarvestProvider.layer.pipe(Layer.provide(HarvestApiClient.layer))
-    )
+const connectorLayer = Connectors.layer.pipe(
+  Layer.provide(
+    LinearConnector.layer.pipe(Layer.provide(LinearApiClient.layer))
+  ),
+  Layer.provide(FloatConnector.layer.pipe(Layer.provide(FloatApiClient.layer))),
+  Layer.provide(EarlyConnector.layer.pipe(Layer.provide(EarlyApiClient.layer))),
+  Layer.provide(TogglConnector.layer.pipe(Layer.provide(TogglApiClient.layer))),
+  Layer.provide(
+    HarvestConnector.layer.pipe(Layer.provide(HarvestApiClient.layer))
   )
 );
 
 const integrationsLayer = Layer.mergeAll(
-  IntegrationOperations.layer.pipe(
-    Layer.provide(Layer.mergeAll(IntegrationRepository.layer, ImportLock.layer))
-  ),
+  IntegrationOperations.layer.pipe(Layer.provide(IntegrationRepository.layer)),
   IntegrationQueries.layer
+).pipe(Layer.provide(connectorLayer));
+
+const importsLayer = Layer.mergeAll(
+  ImportOperations.layer.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        IntegrationLookupRepository.layer,
+        ImportLock.layer,
+        LinkLookupRepository.layer,
+        LinkOperations.layer.pipe(
+          Layer.provide(
+            Layer.mergeAll(
+              ClientLinkRepository.layer,
+              ProjectLinkRepository.layer
+            )
+          )
+        )
+      )
+    )
+  ),
+  ImportQueries.layer
 ).pipe(
   Layer.provide(ImportReader.layer),
   Layer.provide(syncLayer),
   Layer.provide(clientLookupRepositoryPgLayer),
-  Layer.provide(integrationSourcesLayer)
+  Layer.provide(connectorLayer)
 );
 
 /**
@@ -157,6 +175,7 @@ const integrationsLayer = Layer.mergeAll(
  * WorkspaceActor from the environment. Global infrastructure stays outside it.
  */
 export const workspaceExecutionLayer = Layer.mergeAll(
+  importsLayer,
   integrationsLayer,
   syncLayer,
   ActivityQueries.layer,

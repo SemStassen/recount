@@ -32,9 +32,11 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Integration Provider**: An external system that Recount can connect to, such as Linear or Float. A Provider defines API behavior but is not Workspace data.
 
-**Connected Integration**: One Workspace's authenticated connection to an account in an Integration Provider that the Workspace uses next to Recount, such as Linear. It owns the secret credentials needed to access that provider account. An Import Source is never a Connected Integration.
+**Connected Integration**: One Workspace's saved, authenticated access to an account in an Integration Provider that the Workspace uses next to Recount, such as Linear. It owns the secret credentials needed to access that provider account. An Import Source is never a Connected Integration.
 
-**Integration Project**: An external project identified by its Provider, External Scope, and external project ID. Within a Workspace, it corresponds to a maximum of one Project, and a Project has a maximum of one Integration Project. This upstream relationship stays after a Connected Integration is removed. It does not enable synchronization or allocate recorded time. Future billing or time exports are separate downstream relationships.
+**Project Link**: The link from a Project to the external project it came from, identified by its Provider, External Scope, and external project ID. Within a Workspace, an external project links to at most one Project, and a Project has at most one Project Link. The link stays after a Connected Integration is removed. It does not enable synchronization or allocate recorded time. Future billing or time exports are separate downstream relationships. _Avoid_: Integration Project
+
+**Client Link**: The link from an external client, identified by its Provider, External Scope, and external client ID, to one Client in a Workspace. Many Client Links can point to the same Client. Like a Project Link, it stays after a Connected Integration is removed and does not enable synchronization. _Avoid_: Integration Client
 
 **External Scope**: The part of an Integration Provider that its external IDs are unique in, such as a Linear organization or a Toggl workspace. The Provider decides it. Float and Early each use one fixed External Scope, because their IDs are unique across accounts. When credentials reach several, such as a Toggl API token, the user chooses one for an Import. _Avoid_: Workspace, Scope, Account
 
