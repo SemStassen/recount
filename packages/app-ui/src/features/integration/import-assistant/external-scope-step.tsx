@@ -42,7 +42,7 @@ interface ExternalScopeStepProps<Credentials extends ImportSourceCredentials> {
   /** Names the chosen external scope in the source's credentials. */
   credentialsFor: (externalScopeId: ExternalScopeId) => Credentials;
   onBack: () => void;
-  onContinue: (externalScope: ExternalScopePreview<Credentials>) => void;
+  onContinue: (externalScopePreview: ExternalScopePreview<Credentials>) => void;
 }
 
 /** Chooses the external scope to import, for sources whose credentials reach several. */
@@ -71,18 +71,6 @@ export function ExternalScopeStep<Credentials extends ImportSourceCredentials>({
           : null)
     );
 
-  const handleContinue = async (selectedExternalScopeId: ExternalScopeId) => {
-    const credentials = credentialsFor(selectedExternalScopeId);
-
-    const exit = await previewImport({ credentials });
-
-    exitToast(exit, { failure: `Couldn't read ${sourceLabel}` });
-
-    if (Exit.isSuccess(exit)) {
-      onContinue({ credentials, preview: exit.value });
-    }
-  };
-
   const items = externalScopes.map((externalScope) => ({
     value: externalScope.externalScopeId,
     label: externalScope.name,
@@ -104,9 +92,19 @@ export function ExternalScopeStep<Credentials extends ImportSourceCredentials>({
           <Button
             disabled={externalScopeId === null || previewImportResult.waiting}
             aria-busy={previewImportResult.waiting}
-            onClick={() => {
-              if (externalScopeId !== null) {
-                void handleContinue(externalScopeId);
+            onClick={async () => {
+              if (externalScopeId === null) {
+                return;
+              }
+
+              const credentials = credentialsFor(externalScopeId);
+
+              const exit = await previewImport({ credentials });
+
+              exitToast(exit, { failure: `Couldn't read ${sourceLabel}` });
+
+              if (Exit.isSuccess(exit)) {
+                onContinue({ credentials, preview: exit.value });
               }
             }}
           >
