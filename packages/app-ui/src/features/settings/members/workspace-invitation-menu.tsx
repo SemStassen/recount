@@ -7,7 +7,6 @@ import { Exit } from "effect";
 import { revokeWorkspaceInvitationMutation } from "#atoms/workspace-invitations.ts";
 import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 
 interface WorkspaceInvitationMenuProps {
@@ -17,7 +16,6 @@ interface WorkspaceInvitationMenuProps {
 export function WorkspaceInvitationMenu({
   invitation,
 }: WorkspaceInvitationMenuProps) {
-  const canManageMembers = useWorkspacePermission("manageMembers");
   const toastManager = useToastManager();
   const exitToast = useExitToast();
 
@@ -49,10 +47,6 @@ export function WorkspaceInvitationMenu({
       });
     }
   };
-
-  if (!canManageMembers) {
-    return null;
-  }
 
   return (
     <Menu>
