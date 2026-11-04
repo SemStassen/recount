@@ -75,18 +75,18 @@ export function AcceptInvitationPage() {
               {auth ? (
                 <AcceptInvitationButton
                   invitationId={invitation.id}
-                  onAccepted={async (workspaceSlug) => {
-                    await navigate({
+                  onAccepted={(workspaceSlug) => {
+                    void navigate({
                       to: "/$workspaceSlug",
                       params: { workspaceSlug },
                     });
                   }}
-                  onBeforeAccept={async () => {
+                  onBeforeAccept={() => {
                     if (auth.user.name !== "") {
                       return true;
                     }
 
-                    await navigate({
+                    void navigate({
                       to: "/user",
                       search: { redirect: returnTo },
                     });

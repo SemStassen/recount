@@ -329,7 +329,7 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
         })
       );
 
-      await Exit.match(exit, {
+      Exit.match(exit, {
         onSuccess: resumeNavigation,
         onFailure: (cause) => {
           const error = Option.getOrUndefined(Cause.findErrorOption(cause));
