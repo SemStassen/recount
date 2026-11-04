@@ -22,7 +22,7 @@ export const CreateActivityCommand = TaggedCommand(
     ),
     name: Activity.fields.name,
   },
-  { permission: "manageCatalog", rejects: [AuthorizationError] }
+  { permission: "manageActivities", rejects: [AuthorizationError] }
 );
 
 export type CreateActivityCommand = typeof CreateActivityCommand.Type;
@@ -34,7 +34,7 @@ export const UpdateActivityCommand = TaggedCommand(
     patch: ActivityPatch,
   },
   {
-    permission: "manageCatalog",
+    permission: "manageActivities",
     rejects: [AuthorizationError, ActivityNotFoundError],
   }
 );
@@ -47,7 +47,7 @@ export const DeleteActivityCommand = TaggedCommand(
     id: ActivityId,
   },
   {
-    permission: "manageCatalog",
+    permission: "manageActivities",
     rejects: [AuthorizationError, ActivityInUseError, ActivityNotFoundError],
   }
 );
@@ -63,7 +63,7 @@ export const ArchiveActivityCommand = TaggedCommand(
     ),
   },
   {
-    permission: "manageCatalog",
+    permission: "manageActivities",
     rejects: [AuthorizationError, ActivityNotFoundError],
   }
 );
@@ -74,7 +74,7 @@ export const UnarchiveActivityCommand = TaggedCommand(
   "activity/UnarchiveActivity",
   { id: ActivityId },
   {
-    permission: "manageCatalog",
+    permission: "manageActivities",
     rejects: [AuthorizationError, ActivityNotFoundError],
   }
 );

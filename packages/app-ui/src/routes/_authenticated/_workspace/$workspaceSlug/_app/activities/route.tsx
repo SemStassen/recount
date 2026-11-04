@@ -8,7 +8,7 @@ export const Route = createFileRoute(
   beforeLoad: async ({ context: { workspaceId }, params }) => {
     const isAllowed = await hasWorkspacePermission(
       workspaceId,
-      "manageCatalog"
+      "manageActivities"
     );
 
     if (!isAllowed) {

@@ -38,7 +38,7 @@ export const CreateProjectCommand = TaggedCommand(
     ),
   },
   {
-    permission: "manageCatalog",
+    permission: "manageProjects",
     rejects: [
       AuthorizationError,
       ClientNotFoundError,
@@ -56,7 +56,7 @@ export const UpdateProjectCommand = TaggedCommand(
     patch: ProjectPatch,
   },
   {
-    permission: "manageCatalog",
+    permission: "manageProjects",
     rejects: [
       AuthorizationError,
       ClientNotFoundError,
@@ -74,7 +74,7 @@ export const DeleteProjectCommand = TaggedCommand(
     id: ProjectId,
   },
   {
-    permission: "manageCatalog",
+    permission: "manageProjects",
     rejects: [AuthorizationError, ProjectInUseError, ProjectNotFoundError],
   }
 );
@@ -90,7 +90,7 @@ export const ArchiveProjectCommand = TaggedCommand(
     ),
   },
   {
-    permission: "manageCatalog",
+    permission: "manageProjects",
     rejects: [AuthorizationError, ProjectNotFoundError],
   }
 );
@@ -101,7 +101,7 @@ export const UnarchiveProjectCommand = TaggedCommand(
   "project/UnarchiveProject",
   { id: ProjectId },
   {
-    permission: "manageCatalog",
+    permission: "manageProjects",
     rejects: [AuthorizationError, ProjectNotFoundError],
   }
 );

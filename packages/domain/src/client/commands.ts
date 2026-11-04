@@ -19,7 +19,7 @@ export const CreateClientCommand = TaggedCommand(
     ),
     name: Client.fields.name,
   },
-  { permission: "manageCatalog", rejects: [AuthorizationError] }
+  { permission: "manageClients", rejects: [AuthorizationError] }
 );
 
 export type CreateClientCommand = typeof CreateClientCommand.Type;
@@ -31,7 +31,7 @@ export const UpdateClientCommand = TaggedCommand(
     patch: ClientPatch,
   },
   {
-    permission: "manageCatalog",
+    permission: "manageClients",
     rejects: [AuthorizationError, ClientNotFoundError],
   }
 );
@@ -44,7 +44,7 @@ export const DeleteClientCommand = TaggedCommand(
     id: ClientId,
   },
   {
-    permission: "manageCatalog",
+    permission: "manageClients",
     rejects: [AuthorizationError, ClientInUseError, ClientNotFoundError],
   }
 );
@@ -60,7 +60,7 @@ export const ArchiveClientCommand = TaggedCommand(
     ),
   },
   {
-    permission: "manageCatalog",
+    permission: "manageClients",
     rejects: [AuthorizationError, ClientNotFoundError],
   }
 );
@@ -73,7 +73,7 @@ export const UnarchiveClientCommand = TaggedCommand(
     id: ClientId,
   },
   {
-    permission: "manageCatalog",
+    permission: "manageClients",
     rejects: [AuthorizationError, ClientNotFoundError],
   }
 );

@@ -12,7 +12,9 @@ export class AuthorizationError extends Schema.TaggedError<AuthorizationError>()
 export const WorkspacePermission = Schema.Literals([
   "manageWorkspace",
   "manageMembers",
-  "manageCatalog",
+  "manageProjects",
+  "manageClients",
+  "manageActivities",
   "viewRates",
   "manageBilling",
   "manageImports",
@@ -30,7 +32,9 @@ const roleRank: Record<WorkspaceRole, number> = {
 const minimumRole: Record<WorkspacePermission, WorkspaceRole> = {
   manageWorkspace: "admin",
   manageMembers: "admin",
-  manageCatalog: "admin",
+  manageProjects: "admin",
+  manageClients: "admin",
+  manageActivities: "admin",
   viewRates: "admin",
   manageBilling: "admin",
   manageImports: "admin",
