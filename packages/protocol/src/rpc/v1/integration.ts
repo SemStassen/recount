@@ -18,6 +18,7 @@ export const IntegrationProvider = Schema.Literals([
   "float",
   "early",
   "toggl",
+  "harvest",
 ]);
 
 export type IntegrationProvider = typeof IntegrationProvider.Type;
@@ -59,6 +60,13 @@ export const ImportSourceCredentials = Schema.Union([
     }),
     externalScopeId: ExternalScopeId,
   }),
+  Schema.Struct({
+    provider: Schema.Literal("harvest"),
+    secrets: Schema.Struct({
+      accessToken: Schema.RedactedFromValue(Schema.NonEmptyString),
+    }),
+    externalScopeId: ExternalScopeId,
+  }),
 ]).pipe(
   Schema.annotate({ identifier: "RpcV1ImportSourceCredentials" }),
   Schema.toTaggedUnion("provider")
@@ -71,6 +79,10 @@ export const ExternalScopeListCredentials = Schema.Union([
   Schema.Struct({
     provider: ImportSourceCredentials.cases.toggl.fields.provider,
     secrets: ImportSourceCredentials.cases.toggl.fields.secrets,
+  }),
+  Schema.Struct({
+    provider: ImportSourceCredentials.cases.harvest.fields.provider,
+    secrets: ImportSourceCredentials.cases.harvest.fields.secrets,
   }),
 ]).pipe(
   Schema.annotate({ identifier: "RpcV1ExternalScopeListCredentials" }),
