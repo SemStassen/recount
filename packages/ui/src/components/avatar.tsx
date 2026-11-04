@@ -33,6 +33,7 @@ export const avatarShapeStyles = stylex.create({
 
 const sizeStyles = stylex.create({
   sm: { fontSize: "0.625rem", height: 20, width: 20 },
+  md: { fontSize: "0.875rem", height: 32, width: 32 },
   lg: { fontSize: "1.125rem", height: 48, width: 48 },
 });
 

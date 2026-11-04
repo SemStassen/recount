@@ -1,4 +1,5 @@
 import { ImportSource } from "@recount/domain/connector";
+import { Avatar } from "@recount/ui/avatar";
 import { Button } from "@recount/ui/button";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
@@ -13,10 +14,9 @@ import {
 
 const styles = stylex.create({
   icon: {
-    flexShrink: 0,
     objectFit: "contain",
-    height: 28,
-    width: 28,
+    height: "60%",
+    width: "60%",
   },
 });
 
@@ -30,11 +30,13 @@ export function ImportsSettingsPage() {
               <SettingsGroupRow
                 key={source}
                 icon={
-                  <img
-                    src={importSourceDisplay[source].icon}
-                    alt=""
-                    {...stylex.props(styles.icon)}
-                  />
+                  <Avatar shape="square" size="md">
+                    <img
+                      src={importSourceDisplay[source].icon}
+                      alt=""
+                      {...stylex.props(styles.icon)}
+                    />
+                  </Avatar>
                 }
                 label={importSourceDisplay[source].label}
               >
