@@ -8,7 +8,6 @@ import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
-import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
 import { InviteMemberDialog } from "./invite-member-dialog.tsx";
@@ -29,7 +28,6 @@ const styles = stylex.create({
 
 export function MembersSettingsPage() {
   const [search, setSearch] = useState("");
-  const canManageMembers = useWorkspacePermission("manageMembers");
 
   const members = useWorkspaceAtomValue(listWorkspaceMembersQuery);
 
@@ -50,7 +48,7 @@ export function MembersSettingsPage() {
               onValueChange={setSearch}
               xstyle={styles.search}
             />
-            {canManageMembers && <InviteMemberDialog />}
+            <InviteMemberDialog />
           </div>
           <QueryResult result={members} failureTitle="Couldn't load members">
             {(loadedMembers) => (

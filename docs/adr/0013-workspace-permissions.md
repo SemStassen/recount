@@ -20,7 +20,7 @@ We rejected role checks at each call site. They spread one product rule over ser
 
 - `useWorkspacePermission` reads the role from the signed-in Workspace Member. Routes use `hasWorkspacePermission` in `beforeLoad` and redirect when it is false.
 - The UI hides what a role cannot use. It does not disable it.
-- When a role may not manage an area, the whole area is hidden. A Member sees no Projects, Clients or Activities pages, because a read-only list gives them nothing to do. They still pick those records when tracking time. A layout `route.tsx` guards the area, so the pages inside need no checks.
+- When a role may not manage an area, the whole area is hidden. A Member sees no Projects, Clients or Activities pages and no Workspace settings, because a read-only list gives them nothing to do. They still pick those records when tracking time. A layout `route.tsx` guards the area, so the pages inside need no checks.
 - `getViewableBillingQuery` returns none when the role cannot see rates, so screens never request data that the server refuses.
 
 ## Consequences
