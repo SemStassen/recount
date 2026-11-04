@@ -4,12 +4,7 @@ import {
   ownHourlyRate,
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
-import {
-  Client,
-  ArchiveClientCommand,
-  UnarchiveClientCommand,
-  UpdateClientCommand,
-} from "@recount/domain/client";
+import { Client, UpdateClientCommand } from "@recount/domain/client";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
@@ -40,15 +35,12 @@ import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import { deleteClientDialogHandle } from "./delete-client-dialog.tsx";
+import { useClientArchive } from "./use-client-archive.ts";
 
 const UpdateClientForm = Schema.Struct({
   name: Client.fields.name,
   hourlyRate: HourlyRateInput,
 });
-
-const clientFailureMessages = {
-  "client/ClientNotFoundError": "This client no longer exists.",
-};
 
 const clientRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/$clientId/"
@@ -86,31 +78,7 @@ export function ClientDetailPage() {
 
   const update = usePushCommands();
 
-  const archive = usePushCommands();
-
-  const handleArchiveClient = async () => {
-    const exit = await archive.pushCommands([
-      ArchiveClientCommand.make({ input: { id: client.id } }),
-    ]);
-
-    exitToast(exit, {
-      success: "Client archived",
-      failure: "Couldn't archive client",
-      errorMessages: clientFailureMessages,
-    });
-  };
-
-  const handleUnarchiveClient = async () => {
-    const exit = await archive.pushCommands([
-      UnarchiveClientCommand.make({ input: { id: client.id } }),
-    ]);
-
-    exitToast(exit, {
-      success: "Client unarchived",
-      failure: "Couldn't unarchive client",
-      errorMessages: clientFailureMessages,
-    });
-  };
+  const clientArchive = useClientArchive();
 
   const defaultValues: typeof UpdateClientForm.Encoded = {
     name: client.name,
@@ -156,7 +124,9 @@ export function ClientDetailPage() {
       exitToast(exit, {
         success: "Client updated",
         failure: "Couldn't update client",
-        errorMessages: clientFailureMessages,
+        errorMessages: {
+          "client/ClientNotFoundError": "This client no longer exists.",
+        },
       });
     },
   });
@@ -182,8 +152,10 @@ export function ClientDetailPage() {
           {client.archivedAt == null ? (
             <Button
               variant="ghost"
-              disabled={archive.isPending}
-              onClick={handleArchiveClient}
+              disabled={clientArchive.isPending}
+              onClick={() => {
+                void clientArchive.archive(client.id);
+              }}
             >
               <Icons.Archive />
               Archive
@@ -191,8 +163,10 @@ export function ClientDetailPage() {
           ) : (
             <Button
               variant="ghost"
-              disabled={archive.isPending}
-              onClick={handleUnarchiveClient}
+              disabled={clientArchive.isPending}
+              onClick={() => {
+                void clientArchive.unarchive(client.id);
+              }}
             >
               <Icons.Unarchive />
               Unarchive

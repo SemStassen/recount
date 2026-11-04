@@ -12,6 +12,7 @@ import { useMoneyFormat } from "#hooks/use-money-format.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
 import { deleteClientDialogHandle } from "./delete-client-dialog.tsx";
+import { useClientArchive } from "./use-client-archive.ts";
 
 const handleOpenDeleteClientDialog = (id: Client["id"]) => {
   deleteClientDialogHandle.openWithPayload(id);
@@ -28,6 +29,7 @@ interface ClientsTableProps {
 export function ClientsTable({ clients }: ClientsTableProps) {
   const billing = useWorkspaceAtomSuspense(getBillingQuery);
   const moneyFormat = useMoneyFormat();
+  const clientArchive = useClientArchive();
 
   const columns = columnHelper.columns([
     columnHelper.accessor("name", {
@@ -61,6 +63,25 @@ export function ClientsTable({ clients }: ClientsTableProps) {
       header: "Actions",
       cell: ({ cell, row }) => (
         <cell.MenuCell label={`Actions for ${row.original.name}`}>
+          {row.original.archivedAt == null ? (
+            <MenuItem
+              disabled={clientArchive.isPending}
+              onClick={() => {
+                void clientArchive.archive(row.original.id);
+              }}
+            >
+              Archive
+            </MenuItem>
+          ) : (
+            <MenuItem
+              disabled={clientArchive.isPending}
+              onClick={() => {
+                void clientArchive.unarchive(row.original.id);
+              }}
+            >
+              Unarchive
+            </MenuItem>
+          )}
           <MenuItem
             onClick={() => {
               handleOpenDeleteClientDialog(row.original.id);
