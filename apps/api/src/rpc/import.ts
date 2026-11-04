@@ -5,7 +5,7 @@ import {
   ImportAllProjectsCommand,
   ImportOperations,
   ImportQueries,
-} from "@recount/runtime-server/imports";
+} from "@recount/runtime-server/import";
 import { Effect, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
 
@@ -25,7 +25,7 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
       Effect.fail(new HttpApiError.BadRequest())
     ),
     Effect.catchTags({
-      "integrations/IntegrationNotFoundError": (error) =>
+      "integration/IntegrationNotFoundError": (error) =>
         Effect.fail(
           new IntegrationNotFoundError({ integrationId: error.integrationId })
         ),
@@ -39,7 +39,7 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
     },
     withWorkspaceExecution,
     Effect.catchTags({
-      "connections/ProviderCredentialsRejectedError": () =>
+      "connector/ProviderCredentialsRejectedError": () =>
         Effect.fail(new HttpApiError.BadRequest()),
     })
   ),
@@ -51,7 +51,7 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
     },
     withWorkspaceExecution,
     Effect.catchTags({
-      "connections/ProviderCredentialsRejectedError": () =>
+      "connector/ProviderCredentialsRejectedError": () =>
         Effect.fail(new HttpApiError.BadRequest()),
     })
   ),

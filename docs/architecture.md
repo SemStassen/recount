@@ -27,7 +27,7 @@ Accept vendor lock-in when it simplifies the system. Before building infrastruct
 Put a type in the package that owns its meaning, not in the package that is shared by the most callers.
 
 - Kernel holds vocabulary that no capability owns: IDs (also external IDs), formats such as `EmailAddress` and `Weekday`, and the execution ports. `WorkspaceRole` is in kernel because `WorkspaceActor` carries it.
-- A closed set that grows with the product goes in its capability, for example `IntegrationProvider` in `domain/connections`.
+- A closed set that grows with the product goes in its capability, for example `IntegrationProvider` in `domain/connector`.
 - Protocol read contracts import only kernel and declare their own literal sets. Thus domain changes do not change released read contracts. The sync contract uses domain Commands and errors directly. [ADR-0012](adr/0012-one-write-path-through-the-command-log.md#wire-compatibility) owns compatibility and the required pre-release tests. Keep `v1` readable by supported clients. Put breaking read-contract changes in a new version.
 
 ## Operations
@@ -39,6 +39,7 @@ The public operations of a capability own its writes. They load through narrow r
 - Capability dependencies stay acyclic. A capability uses only the public surface of a lower capability: its entities, operations, lookup port and exported pure rules. A coordinator (an Import, Workspace creation, invitations) sits above the capabilities that it coordinates. A lower capability never imports it.
 - An operation reads only through its own repositories and the lookup ports of other capabilities, inside its transaction. A write to another capability calls the owning operation, not its repository. An operation never uses a query service.
 - A query service reads with its own SQL. It can join the tables of other capabilities. It takes no locks, and it does not use operations, repositories or lookup ports.
+- The `connector` capability is what Imports and Connected Integrations share: one connector per Integration Provider (its API client and credentials), External Scopes, and the links from local records to external ones. `integration` and `import` build on it and never import each other's internals.
 - A preview of an operation is a query. It shares the decision with the operation as a pure function, not the reads. Each side reads its data in its own way and gives it to that function, so both agree.
 - The owning capability owns the state of its entity and its transitions, for example `archivedAt` and `archiveClient`. The capability that makes a new link owns the eligibility rule and its error. For example, Project owns "an archived Client gets no new Projects" (`ClientNotAssignableError`). The owner does not expose lists of eligible records, because eligibility depends on the action. When a second place must make the same decision, the owner of the rule exports it as a pure function (`canAssignClient`), and both places use it.
 - The Client, Project and Activity lookups (used by Project and Time Tracking) expose only `getById`. For a missing ID or an ID from another Workspace, they return the owner's NotFound error. They take no lock. An archive at the same time gives the same result as an archive just after the operation, and the archive rules permit that state. A concurrent delete fails on the foreign key.

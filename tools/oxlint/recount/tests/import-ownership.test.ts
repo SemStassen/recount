@@ -54,7 +54,7 @@ describe("import ownership", () => {
       "#capabilities/project/adapters",
     ],
     [
-      "packages/runtime-server/src/capabilities/connections/toggl/toggl-provider.ts",
+      "packages/runtime-server/src/capabilities/connector/toggl/toggl-provider.ts",
       "../provider.ts",
     ],
     [

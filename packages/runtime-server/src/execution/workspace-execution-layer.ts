@@ -27,7 +27,7 @@ import {
   IntegrationProviders,
   LinkLookupRepository,
   LinkOperations,
-} from "#capabilities/connections";
+} from "#capabilities/connector";
 import {
   ClientIntegrationRepository,
   EarlyApiClient,
@@ -41,21 +41,21 @@ import {
   ProjectIntegrationRepository,
   TogglApiClient,
   TogglProvider,
-} from "#capabilities/connections/adapters";
+} from "#capabilities/connector/adapters";
 import { FileOperations } from "#capabilities/file";
 import { FileRepository } from "#capabilities/file/adapters";
 import {
   ImportOperations,
   ImportQueries,
   ImportReader,
-} from "#capabilities/imports";
-import { ImportLock } from "#capabilities/imports/adapters";
+} from "#capabilities/import";
+import { ImportLock } from "#capabilities/import/adapters";
 import {
   IntegrationLookupRepository,
   IntegrationOperations,
   IntegrationQueries,
-} from "#capabilities/integrations";
-import { IntegrationRepository } from "#capabilities/integrations/adapters";
+} from "#capabilities/integration";
+import { IntegrationRepository } from "#capabilities/integration/adapters";
 import { ProjectQueries } from "#capabilities/project";
 import {
   projectLookupRepositoryPgLayer,
@@ -127,7 +127,7 @@ const serverOnlyOperationsLayer = Layer.mergeAll(
   FileOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
-const connectionsLayer = IntegrationProviders.layer.pipe(
+const connectorLayer = IntegrationProviders.layer.pipe(
   Layer.provide(
     LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer))
   ),
@@ -142,7 +142,7 @@ const connectionsLayer = IntegrationProviders.layer.pipe(
 const integrationsLayer = Layer.mergeAll(
   IntegrationOperations.layer.pipe(Layer.provide(IntegrationRepository.layer)),
   IntegrationQueries.layer
-).pipe(Layer.provide(connectionsLayer));
+).pipe(Layer.provide(connectorLayer));
 
 const importsLayer = Layer.mergeAll(
   ImportOperations.layer.pipe(
@@ -167,7 +167,7 @@ const importsLayer = Layer.mergeAll(
   Layer.provide(ImportReader.layer),
   Layer.provide(syncLayer),
   Layer.provide(clientLookupRepositoryPgLayer),
-  Layer.provide(connectionsLayer)
+  Layer.provide(connectorLayer)
 );
 
 /**
