@@ -5,7 +5,6 @@ import {
   SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
-import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Array, Schema } from "effect";
 
@@ -109,58 +108,53 @@ export function BillingSettingsPage() {
     <AppPage>
       <AppPageContent width="narrow">
         <SettingsContent title="Billing">
-          <Form
-            onSubmit={(e) => {
-              e.preventDefault();
-              void form.handleSubmit();
-            }}
-          >
-            <form.Subscribe
-              selector={(state) =>
-                Schema.decodeSync(BillingForm.fields.currency)(
-                  state.values.currency
-                )
-              }
-              children={(currency) => (
-                <SettingsSection title="Workspace">
-                  <SettingsGroup>
-                    <SettingsGroupRow>
-                      <form.AppField
-                        name="currency"
-                        children={(field) => (
-                          <field.Combobox
-                            layout="horizontal"
-                            label={{ children: "Currency" }}
-                            combobox={{ items: currencyItems }}
-                          />
-                        )}
-                      />
-                    </SettingsGroupRow>
-                    <SettingsGroupRow>
-                      <form.AppField
-                        name="defaultRate"
-                        children={(field) => (
-                          <field.InputGroup
-                            layout="horizontal"
-                            label={{ children: "Default rate" }}
-                            description={{
-                              children:
-                                "Applies to clients and projects without a rate of their own.",
-                            }}
-                            prefix={currencySymbol(currency)}
-                            suffix="per hour"
-                          />
-                        )}
-                      />
-                    </SettingsGroupRow>
-                  </SettingsGroup>
-                </SettingsSection>
-              )}
-            />
-            <form.AppForm>
+          <form.AppForm>
+            <form.Form>
+              <form.Subscribe
+                selector={(state) =>
+                  Schema.decodeSync(BillingForm.fields.currency)(
+                    state.values.currency
+                  )
+                }
+                children={(currency) => (
+                  <SettingsSection title="Workspace">
+                    <SettingsGroup>
+                      <SettingsGroupRow>
+                        <form.AppField
+                          name="currency"
+                          children={(field) => (
+                            <field.Combobox
+                              layout="horizontal"
+                              label={{ children: "Currency" }}
+                              combobox={{ items: currencyItems }}
+                            />
+                          )}
+                        />
+                      </SettingsGroupRow>
+                      <SettingsGroupRow>
+                        <form.AppField
+                          name="defaultRate"
+                          children={(field) => (
+                            <field.InputGroup
+                              layout="horizontal"
+                              label={{ children: "Default rate" }}
+                              description={{
+                                children:
+                                  "Applies to clients and projects without a rate of their own.",
+                              }}
+                              prefix={currencySymbol(currency)}
+                              suffix="per hour"
+                            />
+                          )}
+                        />
+                      </SettingsGroupRow>
+                    </SettingsGroup>
+                  </SettingsSection>
+                )}
+              />
               <form.SubmitButton>Save</form.SubmitButton>
-            </form.AppForm>
-          </Form>
+            </form.Form>
+          </form.AppForm>
         </SettingsContent>
       </AppPageContent>
     </AppPage>

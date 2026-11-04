@@ -11,7 +11,6 @@ import {
   DialogTitle,
   DialogTrigger,
 } from "@recount/ui/dialog";
-import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
@@ -84,39 +83,34 @@ export function InviteMemberDialog() {
         }
       />
       <DialogContent>
-        <Form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-        >
-          <DialogHeader>
-            <DialogTitle>Invite member</DialogTitle>
-          </DialogHeader>
-          <DialogBody>
-            <form.AppField
-              name="email"
-              children={(field) => (
-                <field.Input
-                  label={{ children: "Email address" }}
-                  input={{
-                    type: "email",
-                    autoComplete: "email",
-                    placeholder: "name@example.com",
-                  }}
-                />
-              )}
-            />
-          </DialogBody>
-          <DialogFooter>
-            <DialogClose render={<Button variant="ghost">Cancel</Button>} />
-            <form.AppForm>
+        <form.AppForm>
+          <form.Form>
+            <DialogHeader>
+              <DialogTitle>Invite member</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <form.AppField
+                name="email"
+                children={(field) => (
+                  <field.Input
+                    label={{ children: "Email address" }}
+                    input={{
+                      type: "email",
+                      autoComplete: "email",
+                      placeholder: "name@example.com",
+                    }}
+                  />
+                )}
+              />
+            </DialogBody>
+            <DialogFooter>
+              <DialogClose render={<Button variant="ghost">Cancel</Button>} />
               <form.SubmitButton variant="primary">
                 Send invitation
               </form.SubmitButton>
-            </form.AppForm>
-          </DialogFooter>
-        </Form>
+            </DialogFooter>
+          </form.Form>
+        </form.AppForm>
       </DialogContent>
     </Dialog>
   );

@@ -89,29 +89,23 @@ export function UserSetupPage() {
     <div {...stylex.props(styles.root)}>
       <div {...stylex.props(styles.content)}>
         <h1 {...stylex.props(styles.title)}>Tell us about you</h1>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-          {...stylex.props(styles.form)}
-        >
-          <form.AppField
-            name="fullName"
-            children={(field) => (
-              <field.Input
-                label={{ children: "Full Name" }}
-                input={{
-                  size: "xl",
-                  type: "text",
-                }}
-              />
-            )}
-          />
-          <form.AppForm>
+        <form.AppForm>
+          <form.Form {...stylex.props(styles.form)}>
+            <form.AppField
+              name="fullName"
+              children={(field) => (
+                <field.Input
+                  label={{ children: "Full Name" }}
+                  input={{
+                    size: "xl",
+                    type: "text",
+                  }}
+                />
+              )}
+            />
             <form.SubmitButton size="xl">Confirm</form.SubmitButton>
-          </form.AppForm>
-        </form>
+          </form.Form>
+        </form.AppForm>
       </div>
     </div>
   );

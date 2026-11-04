@@ -2,7 +2,6 @@ import type { IntegrationId } from "@recount/kernel";
 import type { IntegrationSummary } from "@recount/protocol/rpc/v1";
 import { IntegrationCredentials } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
-import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
@@ -88,25 +87,20 @@ function CreateIntegrationForm({ provider }: CreateIntegrationFormProps) {
   });
 
   return (
-    <Form
-      onSubmit={(e) => {
-        e.preventDefault();
-        void form.handleSubmit();
-      }}
-    >
-      <form.AppField
-        name="apiKey"
-        children={(field) => (
-          <field.Input
-            label={{ children: "API key" }}
-            input={{ type: "password", autoComplete: "off" }}
-          />
-        )}
-      />
-      <form.AppForm>
+    <form.AppForm>
+      <form.Form>
+        <form.AppField
+          name="apiKey"
+          children={(field) => (
+            <field.Input
+              label={{ children: "API key" }}
+              input={{ type: "password", autoComplete: "off" }}
+            />
+          )}
+        />
         <form.SubmitButton>Create</form.SubmitButton>
-      </form.AppForm>
-    </Form>
+      </form.Form>
+    </form.AppForm>
   );
 }
 
