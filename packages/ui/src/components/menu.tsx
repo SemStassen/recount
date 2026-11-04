@@ -14,6 +14,8 @@ import {
 } from "../tokens.stylex.ts";
 import { Icons } from "./icons.tsx";
 
+export { Menu as MenuPrimitive } from "@base-ui/react/menu";
+
 const styles = stylex.create({
   positioner: {
     zIndex: $zIndex.overlay,
@@ -234,5 +236,3 @@ export function MenuSeparator({ xstyle, ...props }: MenuSeparatorProps) {
     />
   );
 }
-
-export { Menu as MenuPrimitive } from "@base-ui/react/menu";

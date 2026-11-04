@@ -17,6 +17,22 @@ export type RpcPayload<Tag extends Rpc.Tag<AppRpc>> = Rpc.PayloadConstructor<
 
 type QueryOptions = NonNullable<Parameters<typeof AppRpcClient.query>[2]>;
 
+const flattenDecoded = <Success, Failure>(
+  result: AsyncResult.AsyncResult<
+    Exit.Exit<Success, Schema.SchemaError>,
+    Failure
+  >
+): AsyncResult.AsyncResult<Success, Failure | Schema.SchemaError> =>
+  result.pipe(
+    AsyncResult.flatMap((decoded, previous) =>
+      Exit.match(decoded, {
+        onSuccess: (value) => AsyncResult.success(value, previous),
+        onFailure: (cause) =>
+          AsyncResult.failure(cause, { waiting: previous.waiting }),
+      })
+    )
+  );
+
 /** Decodes wire values into domain values, then caches and revalidates by source atom. */
 export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
   tag: Tag,
@@ -98,19 +114,3 @@ export const rpcMutation = <Payload, Success, Failure, Decoded>(
     }
   );
 };
-
-const flattenDecoded = <Success, Failure>(
-  result: AsyncResult.AsyncResult<
-    Exit.Exit<Success, Schema.SchemaError>,
-    Failure
-  >
-): AsyncResult.AsyncResult<Success, Failure | Schema.SchemaError> =>
-  result.pipe(
-    AsyncResult.flatMap((decoded, previous) =>
-      Exit.match(decoded, {
-        onSuccess: (value) => AsyncResult.success(value, previous),
-        onFailure: (cause) =>
-          AsyncResult.failure(cause, { waiting: previous.waiting }),
-      })
-    )
-  );

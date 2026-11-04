@@ -16,6 +16,8 @@ import {
 } from "../tokens.stylex.ts";
 import { Icons } from "./icons.tsx";
 
+export { Select as SelectPrimitive } from "@base-ui/react/select";
+
 const styles = stylex.create({
   trigger: {
     borderColor: {
@@ -255,5 +257,3 @@ export function SelectContent({
     </SelectPortal>
   );
 }
-
-export { Select as SelectPrimitive } from "@base-ui/react/select";

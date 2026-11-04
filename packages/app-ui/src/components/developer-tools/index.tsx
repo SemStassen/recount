@@ -12,6 +12,13 @@ import { scan, setOptions } from "react-scan";
 import { AnimationSpeedMenu } from "./animation-speed-menu.tsx";
 import { ClockMenu } from "./clock-menu.tsx";
 
+const styles = stylex.create({
+  root: {
+    paddingInline: $spacing[4],
+    backgroundColor: $color.muted,
+  },
+});
+
 export function DeveloperTools() {
   const [scanEnabled, setScanEnabled] = useState(false);
 
@@ -72,10 +79,3 @@ export function DeveloperTools() {
     </>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    paddingInline: $spacing[4],
-    backgroundColor: $color.muted,
-  },
-});

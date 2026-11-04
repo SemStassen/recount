@@ -24,6 +24,64 @@ interface CalendarNowIndicatorProps {
   readonly placement?: "time-axis" | "lane";
 }
 
+const styles = stylex.create({
+  root: {
+    insetInline: 0,
+    pointerEvents: "none",
+    position: "absolute",
+    zIndex: $calendarLayer.nowIndicator,
+  },
+  lineHeight: {
+    height: 1,
+  },
+  top: (topPercent: number) => ({ top: `${topPercent}%` }),
+  line: {
+    insetInline: 0,
+    backgroundColor: $color.primary,
+    opacity: 0.3,
+    position: "absolute",
+    height: 1,
+  },
+  current: {
+    borderRadius: $radius.full,
+    backgroundColor: $color.primary,
+    position: "absolute",
+    transform: "translateY(-50%)",
+    height: 2,
+    top: "50%",
+  },
+  currentPosition: (leftPercent: number, widthPercent: number) => ({
+    left: `${leftPercent}%`,
+    width: `${widthPercent}%`,
+  }),
+  dot: {
+    borderRadius: $radius.full,
+    backgroundColor: $color.primary,
+    position: "absolute",
+    transform: "translateY(-50%)",
+    height: 8,
+    left: -4,
+    top: "50%",
+    width: 8,
+  },
+  label: {
+    color: $color.primary,
+    fontSize: $fontSize.xs,
+    fontVariantNumeric: "tabular-nums",
+    position: "absolute",
+    transform: "translateY(-50%)",
+    whiteSpace: "nowrap",
+    right: $spacing[1.5],
+    top: 0,
+  },
+  offset: {
+    fontSize: 9,
+    position: "absolute",
+    right: 0,
+    top: "100%",
+  },
+});
+
 /** Current-time label on the time axis, or a line across a lane. */
 export function CalendarNowIndicator({
   day,
@@ -85,61 +143,3 @@ export function CalendarNowIndicator({
     </div>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    insetInline: 0,
-    pointerEvents: "none",
-    position: "absolute",
-    zIndex: $calendarLayer.nowIndicator,
-  },
-  lineHeight: {
-    height: 1,
-  },
-  top: (topPercent: number) => ({ top: `${topPercent}%` }),
-  line: {
-    insetInline: 0,
-    backgroundColor: $color.primary,
-    opacity: 0.3,
-    position: "absolute",
-    height: 1,
-  },
-  current: {
-    borderRadius: $radius.full,
-    backgroundColor: $color.primary,
-    position: "absolute",
-    transform: "translateY(-50%)",
-    height: 2,
-    top: "50%",
-  },
-  currentPosition: (leftPercent: number, widthPercent: number) => ({
-    left: `${leftPercent}%`,
-    width: `${widthPercent}%`,
-  }),
-  dot: {
-    borderRadius: $radius.full,
-    backgroundColor: $color.primary,
-    position: "absolute",
-    transform: "translateY(-50%)",
-    height: 8,
-    left: -4,
-    top: "50%",
-    width: 8,
-  },
-  label: {
-    color: $color.primary,
-    fontSize: $fontSize.xs,
-    fontVariantNumeric: "tabular-nums",
-    position: "absolute",
-    transform: "translateY(-50%)",
-    whiteSpace: "nowrap",
-    right: $spacing[1.5],
-    top: 0,
-  },
-  offset: {
-    fontSize: 9,
-    position: "absolute",
-    right: 0,
-    top: "100%",
-  },
-});

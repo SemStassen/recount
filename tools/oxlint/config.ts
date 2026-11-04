@@ -178,10 +178,19 @@ export const lintConfig = {
         allowAny: false,
       },
     ],
-    "eslint/func-style": "off",
+    "eslint/func-style": [
+      "error",
+      "declaration",
+      { allowArrowFunctions: true },
+    ],
     "eslint/max-classes-per-file": "off",
     "eslint/no-inline-comments": "off",
-    "eslint/no-use-before-define": "off",
+    // Function declarations hoist. Values are defined above their first use.
+    "eslint/no-use-before-define": [
+      "error",
+      { functions: false, classes: true, variables: true },
+    ],
+    "import/no-default-export": "error",
     "eslint/sort-keys": "off",
     "import/extensions": [
       "error",
@@ -247,6 +256,18 @@ export const lintConfig = {
         "packages/*/src/**/adapters.ts",
       ],
       rules: { "oxc/no-barrel-file": "off" },
+    },
+    {
+      // These tools load the module's default export.
+      files: [
+        "**/vite.config.ts",
+        "**/drizzle*.config.ts",
+        "**/worker.ts",
+        "alchemy.run.ts",
+        "stacks/*.ts",
+        "tools/oxlint/recount/index.ts",
+      ],
+      rules: { "import/no-default-export": "off" },
     },
     {
       // Oxlint runs plugin rules synchronously, outside an Effect runtime.

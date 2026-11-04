@@ -98,6 +98,28 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
   let isEnded = false;
   let autoscroll: ReturnType<typeof startDragAutoscroll> | null = null;
 
+  const pointer = startPointerDrag({
+    target: window,
+    capture: options.root,
+    press: options.press,
+    onStart(event) {
+      isActive = true;
+      point = event;
+      options.onActivate();
+
+      autoscroll = startDragAutoscroll({
+        startedAt: event.timeStamp,
+        scroller: () => findCalendarScroller(options.root),
+        point: () => point,
+        canScroll: (position) => options.hit(position) !== null,
+        onFrame: proposeAt,
+      });
+    },
+    onMove: proposeAt,
+    onRelease: release,
+    onCancel: cancel,
+  });
+
   function propose(hit: CalendarHit) {
     const interval = proposeCalendarInterval(intent, hit);
 
@@ -176,28 +198,6 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
       options.onCommit({ kind: "edit", entry: subject.entry, interval });
     }
   }
-
-  const pointer = startPointerDrag({
-    target: window,
-    capture: options.root,
-    press: options.press,
-    onStart(event) {
-      isActive = true;
-      point = event;
-      options.onActivate();
-
-      autoscroll = startDragAutoscroll({
-        startedAt: event.timeStamp,
-        scroller: () => findCalendarScroller(options.root),
-        point: () => point,
-        canScroll: (position) => options.hit(position) !== null,
-        onFrame: proposeAt,
-      });
-    },
-    onMove: proposeAt,
-    onRelease: release,
-    onCancel: cancel,
-  });
 
   return { cancel };
 }
