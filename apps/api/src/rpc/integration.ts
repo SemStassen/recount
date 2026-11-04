@@ -58,9 +58,16 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         ),
     })
   ),
-  "v1/integration/list": Effect.fn("Rpc.Integration.list")(function* () {
-    const integrationQueries = yield* IntegrationQueries;
+  "v1/integration/list": Effect.fn("Rpc.Integration.list")(
+    function* () {
+      const integrationQueries = yield* IntegrationQueries;
 
-    return yield* integrationQueries.list;
-  }, withWorkspaceExecution),
+      return yield* integrationQueries.list;
+    },
+    withWorkspaceExecution,
+    Effect.catchTags({
+      "authorization/AuthorizationError": () =>
+        Effect.fail(new HttpApiError.Forbidden()),
+    })
+  ),
 });

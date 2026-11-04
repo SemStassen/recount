@@ -10,11 +10,13 @@ import {
   ImportAllProjectsCommand,
 } from "../../src/capabilities/import/commands.ts";
 import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
+import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import {
   CreateIntegrationCommand,
   DeleteIntegrationCommand,
 } from "../../src/capabilities/integration/commands.ts";
 import { IntegrationOperations } from "../../src/capabilities/integration/integration-operations.ts";
+import { IntegrationQueries } from "../../src/capabilities/integration/integration-queries.ts";
 import { Encryption } from "../../src/encryption/encryption.ts";
 import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
@@ -34,7 +36,14 @@ const integrationId = IntegrationId.make(generateUuid());
 
 const memberRefusal = Effect.fnUntraced(
   function* <A, E extends { readonly _tag: string }>(
-    action: Effect.Effect<A, E, ImportOperations | IntegrationOperations>
+    action: Effect.Effect<
+      A,
+      E,
+      | ImportOperations
+      | ImportQueries
+      | IntegrationOperations
+      | IntegrationQueries
+    >
   ) {
     const workspace = yield* seedWorkspace();
 
@@ -129,6 +138,53 @@ describe("Import and Integration permissions", () => {
               DeleteIntegrationCommand.make({ input: { id: integrationId } })
             )
           )
+        )
+      );
+
+      expect(refusal).toBe("authorization/AuthorizationError");
+    })
+  );
+
+  it.effect("a Member cannot list external scopes", () =>
+    Effect.gen(function* () {
+      const refusal = yield* memberRefusal(
+        ImportQueries.pipe(
+          Effect.flatMap((importQueries) =>
+            importQueries.listExternalScopes({
+              provider: "toggl",
+              secrets: { apiKey: Redacted.make("toggl-token") },
+            })
+          )
+        )
+      );
+
+      expect(refusal).toBe("authorization/AuthorizationError");
+    })
+  );
+
+  it.effect("a Member cannot preview an Import", () =>
+    Effect.gen(function* () {
+      const refusal = yield* memberRefusal(
+        ImportQueries.pipe(
+          Effect.flatMap((importQueries) =>
+            importQueries.previewImport({
+              provider: "toggl",
+              secrets: { apiKey: Redacted.make("toggl-token") },
+              externalScopeId: ExternalScopeId.make("42"),
+            })
+          )
+        )
+      );
+
+      expect(refusal).toBe("authorization/AuthorizationError");
+    })
+  );
+
+  it.effect("a Member cannot list Integrations", () =>
+    Effect.gen(function* () {
+      const refusal = yield* memberRefusal(
+        IntegrationQueries.pipe(
+          Effect.flatMap((integrationQueries) => integrationQueries.list)
         )
       );
 
