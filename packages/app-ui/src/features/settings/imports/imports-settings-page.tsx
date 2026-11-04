@@ -1,7 +1,6 @@
 import { ImportSource } from "@recount/domain/connector";
-import { Avatar } from "@recount/ui/avatar";
+import { Avatar, AvatarImage } from "@recount/ui/avatar";
 import { Button } from "@recount/ui/button";
-import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
@@ -11,14 +10,6 @@ import {
   SettingsGroup,
   SettingsGroupRow,
 } from "#features/settings/settings-group.tsx";
-
-const styles = stylex.create({
-  icon: {
-    objectFit: "contain",
-    height: "60%",
-    width: "60%",
-  },
-});
 
 export function ImportsSettingsPage() {
   return (
@@ -31,10 +22,10 @@ export function ImportsSettingsPage() {
                 key={source}
                 icon={
                   <Avatar shape="square" size="md">
-                    <img
+                    <AvatarImage
+                      fit="contain"
                       src={importSourceDisplay[source].icon}
                       alt=""
-                      {...stylex.props(styles.icon)}
                     />
                   </Avatar>
                 }
