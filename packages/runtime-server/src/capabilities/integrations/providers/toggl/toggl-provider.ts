@@ -4,10 +4,10 @@ import type { Scope } from "effect";
 
 import type {
   TogglCredentials,
-  WorkspaceListCredentials,
+  ExternalScopeListCredentials,
 } from "../provider-credentials.ts";
 import type {
-  ExternalWorkspace,
+  ExternalScope,
   ProviderApi,
   ProviderCredentialsRejectedError,
 } from "../provider.ts";
@@ -15,7 +15,7 @@ import { ExternalClient, ExternalProject } from "../provider.ts";
 import { TogglApiClient } from "./toggl-api-client.ts";
 
 interface TogglProviderShape {
-  /** Opens the Toggl workspace that the credentials name. */
+  /** Opens the Toggl workspace that the credentials name as external scope. */
   readonly open: (
     credentials: TogglCredentials
   ) => Effect.Effect<
@@ -24,13 +24,13 @@ interface TogglProviderShape {
     Scope.Scope
   >;
   /** Lists the Toggl workspaces of the token's user. This read checks the token. */
-  readonly listWorkspaces: (
+  readonly listExternalScopes: (
     credentials: Extract<
-      WorkspaceListCredentials,
+      ExternalScopeListCredentials,
       { readonly provider: "toggl" }
     >
   ) => Effect.Effect<
-    ReadonlyArray<ExternalWorkspace>,
+    ReadonlyArray<ExternalScope>,
     ProviderCredentialsRejectedError
   >;
 }
@@ -49,10 +49,10 @@ export class TogglProvider extends Context.Service<
           const toggl = togglApiClient(credentials.secrets);
 
           return Effect.succeed({
-            getExternalScopeId: Effect.succeed(credentials.workspaceId),
+            getExternalScopeId: Effect.succeed(credentials.externalScopeId),
             listClients: Effect.gen(function* () {
               const clients = yield* toggl.listActiveClients(
-                credentials.workspaceId
+                credentials.externalScopeId
               );
 
               return yield* Schema.decodeEffect(Schema.Array(ExternalClient))(
@@ -64,7 +64,7 @@ export class TogglProvider extends Context.Service<
             }).pipe(Effect.withSpan("TogglProvider.listClients")),
             listProjects: Effect.gen(function* () {
               const projects = yield* toggl.listActiveProjects(
-                credentials.workspaceId
+                credentials.externalScopeId
               );
 
               return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
@@ -82,7 +82,7 @@ export class TogglProvider extends Context.Service<
             }).pipe(Effect.withSpan("TogglProvider.listProjects")),
           });
         },
-        listWorkspaces: Effect.fn("TogglProvider.listWorkspaces")(
+        listExternalScopes: Effect.fn("TogglProvider.listExternalScopes")(
           function* (credentials) {
             const workspaces = yield* togglApiClient(credentials.secrets)
               .listWorkspaces;

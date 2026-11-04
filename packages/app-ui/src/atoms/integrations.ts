@@ -2,7 +2,7 @@ import {
   ImportResult,
   ImportPreview,
   ImportProjectsResult,
-  ImportWorkspace,
+  ExternalScope,
   IntegrationSummary,
 } from "@recount/protocol/rpc/v1";
 import { Schema } from "effect";
@@ -43,10 +43,10 @@ export const importIntegrationProjectsMutation = workspaceMutation(
   }
 );
 
-export const listImportWorkspacesMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/integration/list-import-workspaces"),
+export const listExternalScopesMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/integration/list-external-scopes"),
   {
-    schema: Schema.Array(ImportWorkspace),
+    schema: Schema.Array(ExternalScope),
     reactivityKeys: workspaceReactivityKeys(),
   }
 );

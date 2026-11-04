@@ -7,10 +7,10 @@ import { HarvestProvider } from "./harvest/harvest-provider.ts";
 import { LinearProvider } from "./linear/linear-provider.ts";
 import {
   ProviderCredentials,
-  WorkspaceListCredentials,
+  ExternalScopeListCredentials,
 } from "./provider-credentials.ts";
 import type {
-  ExternalWorkspace,
+  ExternalScope,
   ProviderApi,
   ProviderCredentialsRejectedError,
 } from "./provider.ts";
@@ -25,11 +25,11 @@ interface IntegrationProvidersShape {
     ProviderCredentialsRejectedError,
     Scope.Scope
   >;
-  /** Lists the workspaces that credentials reach, for sources whose credentials reach several. */
-  readonly listWorkspaces: (
-    credentials: WorkspaceListCredentials
+  /** Lists the source scopes that credentials reach, for sources whose credentials reach several. */
+  readonly listExternalScopes: (
+    credentials: ExternalScopeListCredentials
   ) => Effect.Effect<
-    ReadonlyArray<ExternalWorkspace>,
+    ReadonlyArray<ExternalScope>,
     ProviderCredentialsRejectedError
   >;
 }
@@ -55,9 +55,9 @@ export class IntegrationProviders extends Context.Service<
           toggl: togglProvider.open,
           harvest: harvestProvider.open,
         }),
-        listWorkspaces: WorkspaceListCredentials.match({
-          toggl: togglProvider.listWorkspaces,
-          harvest: harvestProvider.listWorkspaces,
+        listExternalScopes: ExternalScopeListCredentials.match({
+          toggl: togglProvider.listExternalScopes,
+          harvest: harvestProvider.listExternalScopes,
         }),
       });
     })
