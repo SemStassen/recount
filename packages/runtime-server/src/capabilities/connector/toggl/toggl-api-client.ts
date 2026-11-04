@@ -11,8 +11,8 @@ import {
 import type { HttpClientError } from "effect/http";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
+import { ProviderCredentialsRejectedError } from "../connector.ts";
 import type { TogglCredentials } from "../provider-credentials.ts";
-import { ProviderCredentialsRejectedError } from "../provider.ts";
 
 /** Toggl caps a page of projects at 200. */
 const pageSize = 200;

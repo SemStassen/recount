@@ -1,21 +1,21 @@
 import { ExternalScopeId } from "@recount/kernel";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import type { ProviderShape } from "../provider.ts";
-import { ExternalProject } from "../provider.ts";
+import type { ConnectorShape } from "../connector.ts";
+import { ExternalProject } from "../connector.ts";
 import { EarlyApiClient } from "./early-api-client.ts";
 
-export class EarlyProvider extends Context.Service<
-  EarlyProvider,
-  ProviderShape<"early">
->()("@recount/runtime-server/connector/EarlyProvider") {
+export class EarlyConnector extends Context.Service<
+  EarlyConnector,
+  ConnectorShape<"early">
+>()("@recount/runtime-server/connector/EarlyConnector") {
   static readonly layer = Layer.effect(
-    EarlyProvider,
+    EarlyConnector,
     Effect.gen(function* () {
       const earlyApiClient = yield* EarlyApiClient;
 
-      return EarlyProvider.of({
-        open: Effect.fn("EarlyProvider.open")(function* (credentials) {
+      return EarlyConnector.of({
+        open: Effect.fn("EarlyConnector.open")(function* (credentials) {
           // Opening signs in, which checks the credentials.
           const early = yield* earlyApiClient(credentials);
 
@@ -37,7 +37,7 @@ export class EarlyProvider extends Context.Service<
                   externalClientId: null,
                 }))
               ).pipe(Effect.orDie);
-            }).pipe(Effect.withSpan("EarlyProvider.listProjects")),
+            }).pipe(Effect.withSpan("EarlyConnector.listProjects")),
           };
         }),
       });

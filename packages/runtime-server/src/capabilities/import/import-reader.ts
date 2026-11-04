@@ -2,7 +2,7 @@ import type { IntegrationProvider } from "@recount/domain/connector";
 import type { ExternalScopeId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { IntegrationProviders } from "#capabilities/connector";
+import { Connectors } from "#capabilities/connector";
 import type {
   ExternalClient,
   ExternalProject,
@@ -30,18 +30,18 @@ export class ImportReader extends Context.Service<
   static readonly layer = Layer.effect(
     ImportReader,
     Effect.gen(function* () {
-      const integrationProviders = yield* IntegrationProviders;
+      const connectors = yield* Connectors;
 
       return ImportReader.of({
         readExternalRecords: Effect.fn("ImportReader.readExternalRecords")(
           function* (credentials) {
-            const providerApi = yield* integrationProviders.open(credentials);
+            const connectorApi = yield* connectors.open(credentials);
 
             const records = yield* Effect.all(
               {
-                externalScopeId: providerApi.getExternalScopeId,
-                clients: providerApi.listClients,
-                projects: providerApi.listProjects,
+                externalScopeId: connectorApi.getExternalScopeId,
+                clients: connectorApi.listClients,
+                projects: connectorApi.listProjects,
               },
               { concurrency: "unbounded" }
             );

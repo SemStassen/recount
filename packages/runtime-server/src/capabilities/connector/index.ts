@@ -1,6 +1,6 @@
 export { LinkClientCommand, LinkProjectCommand } from "./commands.ts";
 
-export { IntegrationProviders } from "./integration-providers.ts";
+export { Connectors } from "./connectors.ts";
 
 export { LinkLookupRepository } from "./link-lookup-repository.ts";
 
@@ -18,4 +18,4 @@ export {
   type ExternalProject,
   type ExternalScope,
   ProviderCredentialsRejectedError,
-} from "./provider.ts";
+} from "./connector.ts";

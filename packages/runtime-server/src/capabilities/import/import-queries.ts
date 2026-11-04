@@ -1,20 +1,17 @@
 import {
   Database,
-  clientIntegrationsTable,
+  clientLinksTable,
   clientsTable,
-  projectIntegrationsTable,
+  projectLinksTable,
 } from "@recount/db";
 import { ClientRow } from "@recount/domain/client/ports";
-import {
-  ClientIntegration,
-  ProjectIntegration,
-} from "@recount/domain/connector";
+import { ClientLink, ProjectLink } from "@recount/domain/connector";
 import { WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { IntegrationProviders } from "#capabilities/connector";
+import { Connectors } from "#capabilities/connector";
 import type {
   ExternalScope,
   ExternalScopeListCredentials,
@@ -64,45 +61,39 @@ export class ImportQueries extends Context.Service<
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
       const importReader = yield* ImportReader;
-      const integrationProviders = yield* IntegrationProviders;
+      const connectors = yield* Connectors;
 
       const ProviderExternalScope = Schema.Struct({
-        provider: ClientIntegration.fields.provider,
-        externalScopeId: ClientIntegration.fields.externalScopeId,
+        provider: ClientLink.fields.provider,
+        externalScopeId: ClientLink.fields.externalScopeId,
       });
 
       const listClientLinks = SqlSchema.findAll({
         Request: ProviderExternalScope,
         Result: Schema.Struct({
-          externalClientId: ClientIntegration.fields.externalClientId,
+          externalClientId: ClientLink.fields.externalClientId,
           client: ClientRow,
         }),
         execute: (externalScope) =>
           database.drizzle
             .select({
-              externalClientId: clientIntegrationsTable.externalClientId,
+              externalClientId: clientLinksTable.externalClientId,
               client: clientsTable,
             })
-            .from(clientIntegrationsTable)
+            .from(clientLinksTable)
             .innerJoin(
               clientsTable,
               and(
-                eq(clientsTable.id, clientIntegrationsTable.clientId),
-                eq(
-                  clientsTable.workspaceId,
-                  clientIntegrationsTable.workspaceId
-                )
+                eq(clientsTable.id, clientLinksTable.clientId),
+                eq(clientsTable.workspaceId, clientLinksTable.workspaceId)
               )
             )
             .where(
               and(
+                eq(clientLinksTable.workspaceId, workspaceActor.workspaceId),
+                eq(clientLinksTable.provider, externalScope.provider),
                 eq(
-                  clientIntegrationsTable.workspaceId,
-                  workspaceActor.workspaceId
-                ),
-                eq(clientIntegrationsTable.provider, externalScope.provider),
-                eq(
-                  clientIntegrationsTable.externalScopeId,
+                  clientLinksTable.externalScopeId,
                   externalScope.externalScopeId
                 )
               )
@@ -112,20 +103,17 @@ export class ImportQueries extends Context.Service<
 
       const listProjectLinks = SqlSchema.findAll({
         Request: ProviderExternalScope,
-        Result: ProjectIntegration,
+        Result: ProjectLink,
         execute: (externalScope) =>
           database.drizzle
             .select()
-            .from(projectIntegrationsTable)
+            .from(projectLinksTable)
             .where(
               and(
+                eq(projectLinksTable.workspaceId, workspaceActor.workspaceId),
+                eq(projectLinksTable.provider, externalScope.provider),
                 eq(
-                  projectIntegrationsTable.workspaceId,
-                  workspaceActor.workspaceId
-                ),
-                eq(projectIntegrationsTable.provider, externalScope.provider),
-                eq(
-                  projectIntegrationsTable.externalScopeId,
+                  projectLinksTable.externalScopeId,
                   externalScope.externalScopeId
                 )
               )
@@ -134,7 +122,7 @@ export class ImportQueries extends Context.Service<
       });
 
       return ImportQueries.of({
-        listExternalScopes: integrationProviders.listExternalScopes,
+        listExternalScopes: connectors.listExternalScopes,
         previewImport: Effect.fn("ImportQueries.previewImport")(
           function* (credentials) {
             const externalRecords =

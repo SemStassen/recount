@@ -3,11 +3,11 @@ import { Schema } from "effect";
 
 import { IntegrationProvider } from "../integration-provider.ts";
 
-export const ProjectIntegration = Schema.Struct({
+export const ProjectLink = Schema.Struct({
   projectId: ProjectId,
   provider: IntegrationProvider,
   externalScopeId: ExternalScopeId,
   externalProjectId: ExternalProjectId,
 });
 
-export type ProjectIntegration = typeof ProjectIntegration.Type;
+export type ProjectLink = typeof ProjectLink.Type;

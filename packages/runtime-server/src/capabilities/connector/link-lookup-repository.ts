@@ -1,12 +1,8 @@
+import { Database, clientLinksTable, projectLinksTable } from "@recount/db";
 import {
-  Database,
-  clientIntegrationsTable,
-  projectIntegrationsTable,
-} from "@recount/db";
-import {
-  ClientIntegration,
+  ClientLink,
   IntegrationProvider,
-  ProjectIntegration,
+  ProjectLink,
 } from "@recount/domain/connector";
 import { ExternalScopeId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
@@ -19,12 +15,12 @@ const ExternalScope = Schema.Struct({
 });
 
 interface LinkLookupRepositoryShape {
-  readonly listClientIntegrations: (
+  readonly listClientLinks: (
     externalScope: typeof ExternalScope.Type
-  ) => Effect.Effect<Array<ClientIntegration>>;
-  readonly listProjectIntegrations: (
+  ) => Effect.Effect<Array<ClientLink>>;
+  readonly listProjectLinks: (
     externalScope: typeof ExternalScope.Type
-  ) => Effect.Effect<Array<ProjectIntegration>>;
+  ) => Effect.Effect<Array<ProjectLink>>;
 }
 
 /** Reads the links between local records and the records of one External Scope. */
@@ -38,22 +34,19 @@ export class LinkLookupRepository extends Context.Service<
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
 
-      const listClientIntegrationsByExternalScope = SqlSchema.findAll({
+      const listClientLinksByExternalScope = SqlSchema.findAll({
         Request: ExternalScope,
-        Result: ClientIntegration,
+        Result: ClientLink,
         execute: (externalScope) =>
           database.drizzle
             .select()
-            .from(clientIntegrationsTable)
+            .from(clientLinksTable)
             .where(
               and(
+                eq(clientLinksTable.workspaceId, workspaceActor.workspaceId),
+                eq(clientLinksTable.provider, externalScope.provider),
                 eq(
-                  clientIntegrationsTable.workspaceId,
-                  workspaceActor.workspaceId
-                ),
-                eq(clientIntegrationsTable.provider, externalScope.provider),
-                eq(
-                  clientIntegrationsTable.externalScopeId,
+                  clientLinksTable.externalScopeId,
                   externalScope.externalScopeId
                 )
               )
@@ -61,22 +54,19 @@ export class LinkLookupRepository extends Context.Service<
             .execute(),
       });
 
-      const listProjectIntegrationsByExternalScope = SqlSchema.findAll({
+      const listProjectLinksByExternalScope = SqlSchema.findAll({
         Request: ExternalScope,
-        Result: ProjectIntegration,
+        Result: ProjectLink,
         execute: (externalScope) =>
           database.drizzle
             .select()
-            .from(projectIntegrationsTable)
+            .from(projectLinksTable)
             .where(
               and(
+                eq(projectLinksTable.workspaceId, workspaceActor.workspaceId),
+                eq(projectLinksTable.provider, externalScope.provider),
                 eq(
-                  projectIntegrationsTable.workspaceId,
-                  workspaceActor.workspaceId
-                ),
-                eq(projectIntegrationsTable.provider, externalScope.provider),
-                eq(
-                  projectIntegrationsTable.externalScopeId,
+                  projectLinksTable.externalScopeId,
                   externalScope.externalScopeId
                 )
               )
@@ -85,20 +75,20 @@ export class LinkLookupRepository extends Context.Service<
       });
 
       return LinkLookupRepository.of({
-        listClientIntegrations: Effect.fn(
-          "LinkLookupRepository.listClientIntegrations"
-        )(function* (externalScope) {
-          return yield* listClientIntegrationsByExternalScope(
-            externalScope
-          ).pipe(Effect.orDie);
-        }),
-        listProjectIntegrations: Effect.fn(
-          "LinkLookupRepository.listProjectIntegrations"
-        )(function* (externalScope) {
-          return yield* listProjectIntegrationsByExternalScope(
-            externalScope
-          ).pipe(Effect.orDie);
-        }),
+        listClientLinks: Effect.fn("LinkLookupRepository.listClientLinks")(
+          function* (externalScope) {
+            return yield* listClientLinksByExternalScope(externalScope).pipe(
+              Effect.orDie
+            );
+          }
+        ),
+        listProjectLinks: Effect.fn("LinkLookupRepository.listProjectLinks")(
+          function* (externalScope) {
+            return yield* listProjectLinksByExternalScope(externalScope).pipe(
+              Effect.orDie
+            );
+          }
+        ),
       });
     })
   );

@@ -1,20 +1,20 @@
 import { ExternalScopeId } from "@recount/kernel";
 import { Context, Effect, Layer, Predicate, Schema } from "effect";
 
-import type { ExternalScopeProviderShape } from "../provider.ts";
-import { ExternalClient, ExternalProject } from "../provider.ts";
+import type { ExternalScopeConnectorShape } from "../connector.ts";
+import { ExternalClient, ExternalProject } from "../connector.ts";
 import { TogglApiClient } from "./toggl-api-client.ts";
 
-export class TogglProvider extends Context.Service<
-  TogglProvider,
-  ExternalScopeProviderShape<"toggl">
->()("@recount/runtime-server/connector/TogglProvider") {
+export class TogglConnector extends Context.Service<
+  TogglConnector,
+  ExternalScopeConnectorShape<"toggl">
+>()("@recount/runtime-server/connector/TogglConnector") {
   static readonly layer = Layer.effect(
-    TogglProvider,
+    TogglConnector,
     Effect.gen(function* () {
       const togglApiClient = yield* TogglApiClient;
 
-      return TogglProvider.of({
+      return TogglConnector.of({
         open: (credentials) => {
           const toggl = togglApiClient(credentials.secrets);
 
@@ -31,7 +31,7 @@ export class TogglProvider extends Context.Service<
                   name: client.name,
                 }))
               ).pipe(Effect.orDie);
-            }).pipe(Effect.withSpan("TogglProvider.listClients")),
+            }).pipe(Effect.withSpan("TogglConnector.listClients")),
             listProjects: Effect.gen(function* () {
               const projects = yield* toggl.listActiveProjects(
                 credentials.externalScopeId
@@ -49,10 +49,10 @@ export class TogglProvider extends Context.Service<
                     : String(project.client_id),
                 }))
               ).pipe(Effect.orDie);
-            }).pipe(Effect.withSpan("TogglProvider.listProjects")),
+            }).pipe(Effect.withSpan("TogglConnector.listProjects")),
           });
         },
-        listExternalScopes: Effect.fn("TogglProvider.listExternalScopes")(
+        listExternalScopes: Effect.fn("TogglConnector.listExternalScopes")(
           function* (credentials) {
             const workspaces = yield* togglApiClient(credentials.secrets)
               .listWorkspaces;

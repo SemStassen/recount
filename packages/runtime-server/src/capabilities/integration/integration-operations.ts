@@ -1,7 +1,7 @@
 import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { IntegrationProviders } from "#capabilities/connector";
+import { Connectors } from "#capabilities/connector";
 import type { ProviderCredentialsRejectedError } from "#capabilities/connector";
 
 import type {
@@ -30,17 +30,16 @@ export class IntegrationOperations extends Context.Service<
     Effect.gen(function* () {
       const transaction = yield* Transaction;
       const integrationRepository = yield* IntegrationRepository;
-      const integrationProviders = yield* IntegrationProviders;
+      const connectors = yield* Connectors;
 
       return IntegrationOperations.of({
         createIntegration: Effect.fn("IntegrationOperations.createIntegration")(
           function* ({ id, credentials }) {
             yield* Effect.scoped(
               Effect.gen(function* () {
-                const providerApi =
-                  yield* integrationProviders.open(credentials);
+                const connectorApi = yield* connectors.open(credentials);
 
-                yield* providerApi.getExternalScopeId;
+                yield* connectorApi.getExternalScopeId;
               })
             );
 
