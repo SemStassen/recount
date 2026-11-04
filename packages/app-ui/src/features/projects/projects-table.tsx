@@ -82,8 +82,8 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
       }
     ),
     columnHelper.accessor((project) => project.externalProject?.provider, {
-      id: "integration",
-      header: "Integrations",
+      id: "source",
+      header: "Source",
       sortFn: "text",
       cell: ({ getValue }) => {
         const value = getValue();
