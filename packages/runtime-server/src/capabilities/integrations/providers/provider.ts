@@ -20,7 +20,7 @@ export class ProviderCredentialsRejectedError extends Schema.TaggedError<Provide
   { provider: IntegrationProvider }
 ) {}
 
-/** Reads one account of an Integration Provider. */
+/** Reads the records in one external scope of an Integration Provider. */
 interface ProviderApi {
   /** Reads the external scope of the records. Opening or reading the records checks the credentials. */
   readonly getExternalScopeId: Effect.Effect<
