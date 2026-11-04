@@ -4,12 +4,7 @@ import {
   ownHourlyRate,
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
-import {
-  Project,
-  ArchiveProjectCommand,
-  UnarchiveProjectCommand,
-  UpdateProjectCommand,
-} from "@recount/domain/project";
+import { Project, UpdateProjectCommand } from "@recount/domain/project";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
@@ -41,6 +36,7 @@ import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
+import { useProjectArchive } from "./use-project-archive.ts";
 
 const UpdateProjectForm = Schema.Struct({
   clientId: Project.fields.clientId,
@@ -50,10 +46,6 @@ const UpdateProjectForm = Schema.Struct({
   color: Project.fields.color,
   summary: Project.fields.summary,
 });
-
-const projectFailureMessages = {
-  "project/ProjectNotFoundError": "This project no longer exists.",
-};
 
 const projectRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/"
@@ -100,31 +92,7 @@ export function ProjectDetailPage() {
 
   const update = usePushCommands();
 
-  const archive = usePushCommands();
-
-  const handleArchiveProject = async () => {
-    const exit = await archive.pushCommands([
-      ArchiveProjectCommand.make({ input: { id: project.id } }),
-    ]);
-
-    exitToast(exit, {
-      success: "Project archived",
-      failure: "Couldn't archive project",
-      errorMessages: projectFailureMessages,
-    });
-  };
-
-  const handleUnarchiveProject = async () => {
-    const exit = await archive.pushCommands([
-      UnarchiveProjectCommand.make({ input: { id: project.id } }),
-    ]);
-
-    exitToast(exit, {
-      success: "Project unarchived",
-      failure: "Couldn't unarchive project",
-      errorMessages: projectFailureMessages,
-    });
-  };
+  const projectArchive = useProjectArchive();
 
   const defaultValues: typeof UpdateProjectForm.Encoded = {
     clientId: project.clientId,
@@ -175,7 +143,7 @@ export function ProjectDetailPage() {
         success: "Project updated",
         failure: "Couldn't update project",
         errorMessages: {
-          ...projectFailureMessages,
+          "project/ProjectNotFoundError": "This project no longer exists.",
           "client/ClientNotFoundError": "The selected client no longer exists.",
           "project/ClientNotAssignableError":
             "Archived clients can't be assigned to projects.",
@@ -205,8 +173,10 @@ export function ProjectDetailPage() {
           {project.archivedAt == null ? (
             <Button
               variant="ghost"
-              disabled={archive.isPending}
-              onClick={handleArchiveProject}
+              disabled={projectArchive.isPending}
+              onClick={() => {
+                void projectArchive.archive(project.id);
+              }}
             >
               <Icons.Archive />
               Archive
@@ -214,8 +184,10 @@ export function ProjectDetailPage() {
           ) : (
             <Button
               variant="ghost"
-              disabled={archive.isPending}
-              onClick={handleUnarchiveProject}
+              disabled={projectArchive.isPending}
+              onClick={() => {
+                void projectArchive.unarchive(project.id);
+              }}
             >
               <Icons.Unarchive />
               Unarchive

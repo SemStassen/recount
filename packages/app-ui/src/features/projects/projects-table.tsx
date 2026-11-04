@@ -15,6 +15,7 @@ import { useMoneyFormat } from "#hooks/use-money-format.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
 import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
+import { useProjectArchive } from "./use-project-archive.ts";
 
 const handleOpenDeleteProjectDialog = (id: ProjectView["id"]) => {
   deleteProjectDialogHandle.openWithPayload(id);
@@ -46,6 +47,7 @@ const styles = stylex.create({
 export function ProjectsTable({ projects }: ProjectsTableProps) {
   const billing = useWorkspaceAtomSuspense(getBillingQuery);
   const moneyFormat = useMoneyFormat();
+  const projectArchive = useProjectArchive();
 
   const columns = columnHelper.columns([
     columnHelper.accessor("name", {
@@ -102,6 +104,25 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
       header: "Actions",
       cell: ({ cell, row }) => (
         <cell.MenuCell label={`Actions for ${row.original.name}`}>
+          {row.original.archivedAt == null ? (
+            <MenuItem
+              disabled={projectArchive.isPending}
+              onClick={() => {
+                void projectArchive.archive(row.original.id);
+              }}
+            >
+              Archive
+            </MenuItem>
+          ) : (
+            <MenuItem
+              disabled={projectArchive.isPending}
+              onClick={() => {
+                void projectArchive.unarchive(row.original.id);
+              }}
+            >
+              Unarchive
+            </MenuItem>
+          )}
           <MenuItem
             onClick={() => {
               handleOpenDeleteProjectDialog(row.original.id);
