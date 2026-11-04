@@ -9,8 +9,8 @@ import { failureMessage } from "#lib/failure-message.ts";
 
 interface AcceptInvitationButtonProps {
   invitationId: WorkspaceInvitationId;
-  onAccepted: (workspaceSlug: string) => Promise<void>;
-  onBeforeAccept: () => Promise<boolean>;
+  onAccepted: (workspaceSlug: string) => void;
+  onBeforeAccept: () => boolean;
 }
 
 export function AcceptInvitationButton({
@@ -26,15 +26,15 @@ export function AcceptInvitationButton({
   );
 
   const handleAccept = async () => {
-    if (!(await onBeforeAccept())) {
+    if (!onBeforeAccept()) {
       return;
     }
 
     const exit = await acceptInvitation({ id: invitationId });
 
-    await Exit.match(exit, {
-      onSuccess: async ({ workspaceSlug }) => {
-        await onAccepted(workspaceSlug);
+    Exit.match(exit, {
+      onSuccess: ({ workspaceSlug }) => {
+        onAccepted(workspaceSlug);
       },
       onFailure: (cause) => {
         toastManager.add({
