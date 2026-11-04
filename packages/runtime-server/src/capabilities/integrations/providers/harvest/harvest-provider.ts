@@ -1,43 +1,13 @@
 import { ExternalScopeId } from "@recount/kernel";
 import { Context, Effect, Layer, Schema } from "effect";
-import type { Scope } from "effect";
 
-import type {
-  HarvestCredentials,
-  ExternalScopeListCredentials,
-} from "../provider-credentials.ts";
-import type {
-  ExternalScope,
-  ProviderApi,
-  ProviderCredentialsRejectedError,
-} from "../provider.ts";
+import type { ExternalScopeProviderShape } from "../provider.ts";
 import { ExternalClient, ExternalProject } from "../provider.ts";
 import { HarvestApiClient } from "./harvest-api-client.ts";
 
-interface HarvestProviderShape {
-  /** Opens the Harvest account that the credentials name as external scope. */
-  readonly open: (
-    credentials: HarvestCredentials
-  ) => Effect.Effect<
-    ProviderApi,
-    ProviderCredentialsRejectedError,
-    Scope.Scope
-  >;
-  /** Lists the Harvest accounts of the token's user. This read checks the token. */
-  readonly listExternalScopes: (
-    credentials: Extract<
-      ExternalScopeListCredentials,
-      { readonly provider: "harvest" }
-    >
-  ) => Effect.Effect<
-    ReadonlyArray<ExternalScope>,
-    ProviderCredentialsRejectedError
-  >;
-}
-
 export class HarvestProvider extends Context.Service<
   HarvestProvider,
-  HarvestProviderShape
+  ExternalScopeProviderShape<"harvest">
 >()("@recount/runtime-server/integrations/HarvestProvider") {
   static readonly layer = Layer.effect(
     HarvestProvider,
