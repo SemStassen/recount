@@ -77,10 +77,7 @@ export class SyncCommandOperations extends Context.Service<
       };
 
       return SyncCommandOperations.of({
-        apply: <Command extends SyncCommand>(
-          command: Command
-        ): Effect.Effect<unknown, SyncCommandRejection<Command>> =>
-          SyncCommand.match(command, handlers),
+        apply: (command) => SyncCommand.match(command, handlers),
       });
     })
   );

@@ -1,6 +1,5 @@
 import { useAtom } from "@effect/atom-react";
 import { WorkspaceRole } from "@recount/kernel";
-import type { WorkspaceRole as WorkspaceRoleType } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import {
   Menu,
@@ -30,7 +29,7 @@ export function RoleMenu() {
       <MenuContent side="top">
         <MenuRadioGroup
           value={roleOverride ?? "real"}
-          onValueChange={(value: WorkspaceRoleType | "real") => {
+          onValueChange={(value: WorkspaceRole | "real") => {
             setRoleOverride(value === "real" ? null : value);
           }}
         >
