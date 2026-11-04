@@ -1,9 +1,4 @@
-import {
-  Activity,
-  ArchiveActivityCommand,
-  UnarchiveActivityCommand,
-  UpdateActivityCommand,
-} from "@recount/domain/activity";
+import { Activity, UpdateActivityCommand } from "@recount/domain/activity";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
@@ -31,14 +26,11 @@ import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import { deleteActivityDialogHandle } from "./delete-activity-dialog.tsx";
+import { useActivityArchive } from "./use-activity-archive.ts";
 
 const UpdateActivityForm = Schema.Struct({
   name: Activity.fields.name,
 });
-
-const activityFailureMessages = {
-  "activity/ActivityNotFoundError": "This activity no longer exists.",
-};
 
 const activityRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/$activityId/"
@@ -62,31 +54,7 @@ export function ActivityDetailPage() {
 
   const update = usePushCommands();
 
-  const archive = usePushCommands();
-
-  const handleArchiveActivity = async () => {
-    const exit = await archive.pushCommands([
-      ArchiveActivityCommand.make({ input: { id: activity.id } }),
-    ]);
-
-    exitToast(exit, {
-      success: "Activity archived",
-      failure: "Couldn't archive activity",
-      errorMessages: activityFailureMessages,
-    });
-  };
-
-  const handleUnarchiveActivity = async () => {
-    const exit = await archive.pushCommands([
-      UnarchiveActivityCommand.make({ input: { id: activity.id } }),
-    ]);
-
-    exitToast(exit, {
-      success: "Activity unarchived",
-      failure: "Couldn't unarchive activity",
-      errorMessages: activityFailureMessages,
-    });
-  };
+  const activityArchive = useActivityArchive();
 
   const defaultValues: typeof UpdateActivityForm.Encoded = {
     name: activity.name,
@@ -117,7 +85,9 @@ export function ActivityDetailPage() {
       exitToast(exit, {
         success: "Activity updated",
         failure: "Couldn't update activity",
-        errorMessages: activityFailureMessages,
+        errorMessages: {
+          "activity/ActivityNotFoundError": "This activity no longer exists.",
+        },
       });
     },
   });
@@ -143,8 +113,10 @@ export function ActivityDetailPage() {
           {activity.archivedAt == null ? (
             <Button
               variant="ghost"
-              disabled={archive.isPending}
-              onClick={handleArchiveActivity}
+              disabled={activityArchive.isPending}
+              onClick={() => {
+                void activityArchive.archive(activity.id);
+              }}
             >
               <Icons.Archive />
               Archive
@@ -152,8 +124,10 @@ export function ActivityDetailPage() {
           ) : (
             <Button
               variant="ghost"
-              disabled={archive.isPending}
-              onClick={handleUnarchiveActivity}
+              disabled={activityArchive.isPending}
+              onClick={() => {
+                void activityArchive.unarchive(activity.id);
+              }}
             >
               <Icons.Unarchive />
               Unarchive
