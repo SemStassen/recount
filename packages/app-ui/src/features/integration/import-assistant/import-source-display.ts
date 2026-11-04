@@ -6,4 +6,5 @@ export const importSourceDisplay = {
     label: "Early",
     description: "Import Early activities as projects.",
   },
+  toggl: { label: "Toggl", description: "Import projects and clients." },
 } satisfies Record<ImportSource, { label: string; description: string }>;

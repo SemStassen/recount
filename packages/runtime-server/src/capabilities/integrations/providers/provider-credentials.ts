@@ -1,4 +1,5 @@
 import type { ImportSource } from "@recount/domain/integrations";
+import { ExternalScopeId } from "@recount/kernel";
 import { Schema } from "effect";
 
 /** Linear is the one Connected Integration, so its credentials are the ones that are stored. */
@@ -30,10 +31,22 @@ export const EarlyCredentials = Schema.Struct({
 
 export type EarlyCredentials = typeof EarlyCredentials.Type;
 
+/** A Toggl API token reaches every workspace of its user, so the credentials also name the workspace to read as external scope. */
+export const TogglCredentials = Schema.Struct({
+  provider: Schema.Literal("toggl"),
+  secrets: Schema.Struct({
+    apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+  }),
+  externalScopeId: ExternalScopeId,
+});
+
+export type TogglCredentials = typeof TogglCredentials.Type;
+
 /** What each Import Source needs to read an account, keyed by the source. */
 export const ImportSourceCredentials = Schema.Union([
   FloatCredentials,
   EarlyCredentials,
+  TogglCredentials,
 ]).pipe(Schema.toTaggedUnion("provider")) satisfies {
   cases: Record<ImportSource, Schema.Top>;
 };
@@ -47,3 +60,14 @@ export const ProviderCredentials = Schema.Union([
 ]).pipe(Schema.toTaggedUnion("provider"));
 
 export type ProviderCredentials = typeof ProviderCredentials.Type;
+
+/** What each Import Source whose credentials reach several external scopes needs to list them, before one is chosen. */
+export const ExternalScopeListCredentials = Schema.Union([
+  Schema.Struct({
+    provider: TogglCredentials.fields.provider,
+    secrets: TogglCredentials.fields.secrets,
+  }),
+]).pipe(Schema.toTaggedUnion("provider"));
+
+export type ExternalScopeListCredentials =
+  typeof ExternalScopeListCredentials.Type;
