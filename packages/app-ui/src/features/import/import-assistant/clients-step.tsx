@@ -1,5 +1,5 @@
 import type { Client } from "@recount/domain/client";
-import { planImport } from "@recount/domain/imports";
+import { planImport } from "@recount/domain/import";
 import type {
   ClientId,
   ExternalClientId,

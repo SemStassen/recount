@@ -5,7 +5,7 @@ import {
   DeleteIntegrationCommand,
   IntegrationOperations,
   IntegrationQueries,
-} from "@recount/runtime-server/integrations";
+} from "@recount/runtime-server/integration";
 import { Effect, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
 
@@ -25,7 +25,7 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
       Effect.fail(new HttpApiError.BadRequest())
     ),
     Effect.catchTags({
-      "connections/ProviderCredentialsRejectedError": () =>
+      "connector/ProviderCredentialsRejectedError": () =>
         Effect.fail(new HttpApiError.BadRequest()),
     })
   ),
@@ -42,7 +42,7 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
       Effect.fail(new HttpApiError.BadRequest())
     ),
     Effect.catchTags({
-      "integrations/IntegrationNotFoundError": (error) =>
+      "integration/IntegrationNotFoundError": (error) =>
         Effect.fail(
           new IntegrationNotFoundError({
             integrationId: error.integrationId,

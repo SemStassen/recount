@@ -1,4 +1,4 @@
-import { ProjectIntegration } from "@recount/domain/connections";
+import { ProjectIntegration } from "@recount/domain/connector";
 import { Project } from "@recount/domain/project";
 import { Duration, Schema } from "effect";
 

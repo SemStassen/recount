@@ -1,4 +1,4 @@
-import type { ImportSource } from "@recount/domain/connections";
+import type { ImportSource } from "@recount/domain/connector";
 
 export const importSourceDisplay = {
   float: { label: "Float", description: "Import projects and clients." },

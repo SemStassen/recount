@@ -1,4 +1,4 @@
-import { ImportSource } from "@recount/domain/connections";
+import { ImportSource } from "@recount/domain/connector";
 import { Button } from "@recount/ui/button";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
