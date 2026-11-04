@@ -11,6 +11,7 @@ import { scan, setOptions } from "react-scan";
 
 import { AnimationSpeedMenu } from "./animation-speed-menu.tsx";
 import { ClockMenu } from "./clock-menu.tsx";
+import { RoleMenu } from "./role-menu.tsx";
 
 const styles = stylex.create({
   root: {
@@ -42,6 +43,7 @@ export function DeveloperTools() {
       <div {...stylex.props(styles.root)}>
         <ClockMenu />
         <AnimationSpeedMenu />
+        <RoleMenu />
         <Button
           variant="ghost"
           size="sm"
