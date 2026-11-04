@@ -13,6 +13,19 @@ import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { InviteMemberDialog } from "./invite-member-dialog.tsx";
 import { WorkspaceMembersTable } from "./workspace-members-table.tsx";
 
+const styles = stylex.create({
+  toolbar: {
+    gap: $spacing[4],
+    alignItems: "center",
+    display: "flex",
+    justifyContent: "space-between",
+  },
+  search: {
+    minWidth: 0,
+    width: 280,
+  },
+});
+
 export function MembersSettingsPage() {
   const [search, setSearch] = useState("");
 
@@ -59,16 +72,3 @@ export function MembersSettingsPage() {
     </AppPage>
   );
 }
-
-const styles = stylex.create({
-  toolbar: {
-    gap: $spacing[4],
-    alignItems: "center",
-    display: "flex",
-    justifyContent: "space-between",
-  },
-  search: {
-    minWidth: 0,
-    width: 280,
-  },
-});

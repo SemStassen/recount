@@ -56,6 +56,13 @@ interface DailyReviewSettingsProps {
   readonly operations: WorkSuggestions;
 }
 
+const styles = stylex.create({
+  error: {
+    color: $color.destructive,
+    fontSize: $fontSize.sm,
+  },
+});
+
 export function DailyReviewSettings({ operations }: DailyReviewSettingsProps) {
   const atoms = dailyReviewAtoms(operations);
   const settingsResult = useAtomValue(atoms.settings);
@@ -174,10 +181,3 @@ export function DailyReviewSettings({ operations }: DailyReviewSettingsProps) {
     </SettingsSection>
   );
 }
-
-const styles = stylex.create({
-  error: {
-    color: $color.destructive,
-    fontSize: $fontSize.sm,
-  },
-});

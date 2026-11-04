@@ -1,5 +1,5 @@
 import { Database, projectsTable, projectIntegrationsTable } from "@recount/db";
-import { ProjectIntegration } from "@recount/domain/integrations";
+import { ProjectIntegration } from "@recount/domain/connections";
 import { ProjectNotFoundError } from "@recount/domain/project";
 import { ProjectRow } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";

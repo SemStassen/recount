@@ -75,6 +75,28 @@ interface ImageCropperProps {
   onSave: (crop: ImageCrop) => void;
 }
 
+const styles = stylex.create({
+  stage: {
+    borderRadius: $radius.md,
+    overflow: "hidden",
+    backgroundColor: $color.muted,
+    position: "relative",
+    height: 320,
+  },
+  zoomControls: {
+    gap: $spacing[2],
+    paddingBlock: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+  },
+  rotateButton: {
+    insetBlockStart: $spacing[2],
+    insetInlineEnd: $spacing[2],
+    position: "absolute",
+    zIndex: 1,
+  },
+});
+
 function ImageCropper({
   imageUrl,
   shape,
@@ -177,25 +199,3 @@ function ImageCropper({
     </>
   );
 }
-
-const styles = stylex.create({
-  stage: {
-    borderRadius: $radius.md,
-    overflow: "hidden",
-    backgroundColor: $color.muted,
-    position: "relative",
-    height: 320,
-  },
-  zoomControls: {
-    gap: $spacing[2],
-    paddingBlock: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-  },
-  rotateButton: {
-    insetBlockStart: $spacing[2],
-    insetInlineEnd: $spacing[2],
-    position: "absolute",
-    zIndex: 1,
-  },
-});

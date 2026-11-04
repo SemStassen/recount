@@ -13,6 +13,13 @@ interface InvitationDetailsProps {
   children: React.ReactNode;
 }
 
+const styles = stylex.create({
+  title: {
+    fontSize: $fontSize.xl,
+    fontWeight: $fontWeight.semibold,
+  },
+});
+
 export function InvitationDetails({
   invitation,
   checkedAt,
@@ -65,10 +72,3 @@ export function InvitationDetails({
     </>
   );
 }
-
-const styles = stylex.create({
-  title: {
-    fontSize: $fontSize.xl,
-    fontWeight: $fontWeight.semibold,
-  },
-});

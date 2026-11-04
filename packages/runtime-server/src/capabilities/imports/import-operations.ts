@@ -2,34 +2,34 @@ import {
   ClientLookupRepository,
   CreateClientCommand,
 } from "@recount/domain/client";
-import {
-  ClientIntegration,
-  planImport,
-  ProjectIntegration,
-} from "@recount/domain/integrations";
+import { planImport } from "@recount/domain/imports";
 import { CreateProjectCommand, projectDefaults } from "@recount/domain/project";
 import { Context, Effect, Layer } from "effect";
 
+import {
+  LinkClientCommand,
+  LinkLookupRepository,
+  LinkOperations,
+  LinkProjectCommand,
+} from "#capabilities/connections";
 import { IntegrationLookupRepository } from "#capabilities/integrations";
 import type { IntegrationNotFoundError } from "#capabilities/integrations";
 import { CommandDispatcher } from "#sync";
 
-import { ClientIntegrationRepository } from "./client/client-integration-repository.ts";
 import { ClientImport } from "./commands.ts";
 import type {
   ApplyImportCommand,
   ImportSelection,
-  ImportIntegrationProjectsCommand,
+  ImportAllProjectsCommand,
 } from "./commands.ts";
 import { linkExternalRecords } from "./import-links.ts";
 import { ImportLock } from "./import-lock.ts";
 import { ImportReader } from "./import-reader.ts";
 import type { ExternalRecords } from "./import-reader.ts";
-import { ProjectIntegrationRepository } from "./project/project-integration-repository.ts";
 
 interface ImportOperationsShape {
-  importIntegrationProjects: (
-    command: ImportIntegrationProjectsCommand
+  importAllProjects: (
+    command: ImportAllProjectsCommand
   ) => Effect.Effect<
     { imported: number; skipped: number },
     IntegrationNotFoundError
@@ -48,8 +48,8 @@ export class ImportOperations extends Context.Service<
     Effect.gen(function* () {
       const integrationLookupRepository = yield* IntegrationLookupRepository;
       const commandDispatcher = yield* CommandDispatcher;
-      const projectIntegrationRepository = yield* ProjectIntegrationRepository;
-      const clientIntegrationRepository = yield* ClientIntegrationRepository;
+      const linkLookupRepository = yield* LinkLookupRepository;
+      const linkOperations = yield* LinkOperations;
       const clientLookupRepository = yield* ClientLookupRepository;
       const importReader = yield* ImportReader;
       const importLock = yield* ImportLock;
@@ -66,11 +66,11 @@ export class ImportOperations extends Context.Service<
 
             const [clientIntegrations, projectIntegrations] = yield* Effect.all(
               [
-                clientIntegrationRepository.listByExternalScope({
+                linkLookupRepository.listClientIntegrations({
                   provider,
                   externalScopeId,
                 }),
-                projectIntegrationRepository.listByExternalScope({
+                linkLookupRepository.listProjectIntegrations({
                   provider,
                   externalScopeId,
                 }),
@@ -137,8 +137,8 @@ export class ImportOperations extends Context.Service<
                     clientLookupRepository.getById(clientId),
                 });
 
-                yield* clientIntegrationRepository.upsert(
-                  ClientIntegration.make({
+                yield* linkOperations.linkClient(
+                  LinkClientCommand.make({
                     provider,
                     externalScopeId,
                     clientId: client.id,
@@ -184,8 +184,8 @@ export class ImportOperations extends Context.Service<
 
                 yield* commandDispatcher.dispatch(command);
 
-                yield* projectIntegrationRepository.insert(
-                  ProjectIntegration.make({
+                yield* linkOperations.linkProject(
+                  LinkProjectCommand.make({
                     provider,
                     externalScopeId,
                     projectId: command.input.id,
@@ -202,28 +202,28 @@ export class ImportOperations extends Context.Service<
       }, Effect.orDie);
 
       return ImportOperations.of({
-        importIntegrationProjects: Effect.fn(
-          "ImportOperations.importIntegrationProjects"
-        )(function* ({ id }) {
-          const credentials =
-            yield* integrationLookupRepository.getCredentials(id);
+        importAllProjects: Effect.fn("ImportOperations.importAllProjects")(
+          function* ({ id }) {
+            const credentials =
+              yield* integrationLookupRepository.getCredentials(id);
 
-          const externalRecords = yield* importReader
-            .readExternalRecords(credentials)
-            .pipe(Effect.orDie);
+            const externalRecords = yield* importReader
+              .readExternalRecords(credentials)
+              .pipe(Effect.orDie);
 
-          const imported = yield* importExternalRecords(externalRecords, {
-            externalProjectIds: externalRecords.projects.map(
-              (project) => project.externalId
-            ),
-            clients: {},
-          });
+            const imported = yield* importExternalRecords(externalRecords, {
+              externalProjectIds: externalRecords.projects.map(
+                (project) => project.externalId
+              ),
+              clients: {},
+            });
 
-          return {
-            imported,
-            skipped: externalRecords.projects.length - imported,
-          };
-        }),
+            return {
+              imported,
+              skipped: externalRecords.projects.length - imported,
+            };
+          }
+        ),
         applyImport: Effect.fn("ImportOperations.applyImport")(
           function* (command) {
             const externalRecords = yield* importReader

@@ -45,6 +45,31 @@ interface EmailCodeFlowProps {
   readonly intent: EmailCodeIntent;
 }
 
+const styles = stylex.create({
+  root: {
+    gap: $spacing[3],
+    display: "flex",
+    flexDirection: "column",
+  },
+  title: {
+    fontSize: $fontSize.lg,
+    fontWeight: $fontWeight.medium,
+    textAlign: "center",
+  },
+  form: {
+    gap: $spacing[3],
+    display: "flex",
+    flexDirection: "column",
+  },
+  otp: {
+    fontFamily: $fontFamily.monospace,
+    textAlign: "center",
+  },
+  prompt: {
+    fontSize: $fontSize.sm,
+  },
+});
+
 export function EmailCodeFlow({ intent }: EmailCodeFlowProps) {
   const [state, setState] = useState<EmailCodeStep>({
     step: "choose-method",
@@ -366,28 +391,3 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
     </>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    gap: $spacing[3],
-    display: "flex",
-    flexDirection: "column",
-  },
-  title: {
-    fontSize: $fontSize.lg,
-    fontWeight: $fontWeight.medium,
-    textAlign: "center",
-  },
-  form: {
-    gap: $spacing[3],
-    display: "flex",
-    flexDirection: "column",
-  },
-  otp: {
-    fontFamily: $fontFamily.monospace,
-    textAlign: "center",
-  },
-  prompt: {
-    fontSize: $fontSize.sm,
-  },
-});

@@ -28,6 +28,21 @@ interface ProjectsTableProps {
   projects: Array.NonEmptyReadonlyArray<ProjectView>;
 }
 
+const styles = stylex.create({
+  nameColumnCell: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+  },
+  colorSwatch: (color: string) => ({
+    borderRadius: $radius.full,
+    backgroundColor: color,
+    flexShrink: 0,
+    height: 24,
+    width: 24,
+  }),
+});
+
 export function ProjectsTable({ projects }: ProjectsTableProps) {
   const billing = useWorkspaceAtomSuspense(getBillingQuery);
   const moneyFormat = useMoneyFormat();
@@ -144,18 +159,3 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
     </table.AppTable>
   );
 }
-
-const styles = stylex.create({
-  nameColumnCell: {
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-  },
-  colorSwatch: (color: string) => ({
-    borderRadius: $radius.full,
-    backgroundColor: color,
-    flexShrink: 0,
-    height: 24,
-    width: 24,
-  }),
-});

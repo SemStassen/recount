@@ -1,10 +1,7 @@
 import { Client } from "@recount/domain/client";
-import {
-  ClientIntegration,
-  ProjectIntegration,
-  IntegrationProvider,
-} from "@recount/domain/integrations";
+import { IntegrationProvider } from "@recount/domain/connections";
 import { Project } from "@recount/domain/project";
+import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type { ExternalScopeId } from "@recount/kernel";
 import type { Effect, Scope } from "effect";
 import { Schema } from "effect";
@@ -75,14 +72,14 @@ export interface ExternalScope {
 }
 
 export const ExternalClient = Schema.Struct({
-  externalId: ClientIntegration.fields.externalClientId,
+  externalId: ExternalClientId,
   name: Client.fields.name,
 });
 
 export type ExternalClient = typeof ExternalClient.Type;
 
 export const ExternalProject = Schema.Struct({
-  externalId: ProjectIntegration.fields.externalProjectId,
+  externalId: ExternalProjectId,
   name: Project.fields.name,
   color: Schema.NullOr(Project.fields.color),
   summary: Schema.NullOr(Project.fields.summary),

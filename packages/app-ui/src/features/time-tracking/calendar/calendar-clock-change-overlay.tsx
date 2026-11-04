@@ -11,33 +11,6 @@ interface CalendarClockChangeOverlayProps {
   readonly day: DateTime.Zoned;
 }
 
-/** Only the affected day's clock rows change; neighboring columns keep their alignment. */
-export function CalendarClockChangeOverlay({
-  day,
-}: CalendarClockChangeOverlayProps) {
-  const scale = useAtomValue(calendarScaleAtom(day));
-
-  return scale.clockChangeBands.map((change) => (
-    <div
-      key={change.key}
-      {...stylex.props(
-        styles.band,
-        styles.position(change.topPercent, change.heightPercent),
-        change.isSkipped && styles.skipped
-      )}
-    >
-      {change.offsets.map((offset, index) => (
-        <div
-          key={offset}
-          {...stylex.props(styles.occurrence, index > 0 && styles.separator)}
-        >
-          <span {...stylex.props(styles.label)}>{formatUtcOffset(offset)}</span>
-        </div>
-      ))}
-    </div>
-  ));
-}
-
 const styles = stylex.create({
   band: {
     insetInline: 0,
@@ -68,3 +41,30 @@ const styles = stylex.create({
     fontSize: $fontSize.xs,
   },
 });
+
+/** Only the affected day's clock rows change; neighboring columns keep their alignment. */
+export function CalendarClockChangeOverlay({
+  day,
+}: CalendarClockChangeOverlayProps) {
+  const scale = useAtomValue(calendarScaleAtom(day));
+
+  return scale.clockChangeBands.map((change) => (
+    <div
+      key={change.key}
+      {...stylex.props(
+        styles.band,
+        styles.position(change.topPercent, change.heightPercent),
+        change.isSkipped && styles.skipped
+      )}
+    >
+      {change.offsets.map((offset, index) => (
+        <div
+          key={offset}
+          {...stylex.props(styles.occurrence, index > 0 && styles.separator)}
+        >
+          <span {...stylex.props(styles.label)}>{formatUtcOffset(offset)}</span>
+        </div>
+      ))}
+    </div>
+  ));
+}

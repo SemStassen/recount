@@ -15,6 +15,39 @@ type SettingsSectionProps = BaseProps<ComponentProps<"section">> &
     description?: ReactNode;
   };
 
+const styles = stylex.create({
+  section: {
+    gap: $spacing[4],
+    display: "flex",
+    flexDirection: "column",
+  },
+  subsection: {
+    gap: $spacing[3],
+    display: "flex",
+    flexDirection: "column",
+  },
+  header: {
+    gap: $spacing[1],
+    display: "flex",
+    flexDirection: "column",
+  },
+  title: {
+    fontSize: $fontSize.md,
+    fontWeight: $fontWeight.medium,
+    lineHeight: 1.4,
+  },
+  subsectionTitle: {
+    fontSize: $fontSize.sm,
+    fontWeight: $fontWeight.medium,
+    lineHeight: 1.4,
+  },
+  description: {
+    color: $color.mutedForeground,
+    fontSize: $fontSize.sm,
+    lineHeight: 1.5,
+  },
+});
+
 export function SettingsSection({
   title,
   description,
@@ -69,36 +102,3 @@ export function SettingsSubsection({
     </section>
   );
 }
-
-const styles = stylex.create({
-  section: {
-    gap: $spacing[4],
-    display: "flex",
-    flexDirection: "column",
-  },
-  subsection: {
-    gap: $spacing[3],
-    display: "flex",
-    flexDirection: "column",
-  },
-  header: {
-    gap: $spacing[1],
-    display: "flex",
-    flexDirection: "column",
-  },
-  title: {
-    fontSize: $fontSize.md,
-    fontWeight: $fontWeight.medium,
-    lineHeight: 1.4,
-  },
-  subsectionTitle: {
-    fontSize: $fontSize.sm,
-    fontWeight: $fontWeight.medium,
-    lineHeight: 1.4,
-  },
-  description: {
-    color: $color.mutedForeground,
-    fontSize: $fontSize.sm,
-    lineHeight: 1.5,
-  },
-});

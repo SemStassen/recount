@@ -15,44 +15,6 @@ interface CalendarTimeGridProps {
   readonly children: ReactNode;
 }
 
-/** Time axis and lanes sharing the timeline's column tracks. */
-export function CalendarTimeGrid({ children }: CalendarTimeGridProps) {
-  const { focusedDay: day } = useAtomValue(calendarSelectionAtom);
-  const scale = useAtomValue(calendarScaleAtom(day));
-  const timeFormat = useTimeFormat();
-
-  return (
-    <div
-      {...calendarScrollProps}
-      {...stylex.props(
-        styles.root,
-        styles.rows((scale.totalScaleMinutes / 60) * calendarMinHourHeight)
-      )}
-    >
-      <div {...stylex.props(styles.timeAxis)}>
-        <CalendarNowIndicator day={day} placement="time-axis" />
-        {scale.ticks.map((tick) => (
-          <div
-            key={tick.minute}
-            {...stylex.props(
-              styles.hourLabel,
-              styles.hourPosition(tick.topPercent)
-            )}
-          >
-            {timeFormat.wallClock(tick.hour, tick.clockMinute)}
-            {tick.offset != null && (
-              <span {...stylex.props(styles.offset)}>
-                {formatUtcOffset(tick.offset)}
-              </span>
-            )}
-          </div>
-        ))}
-      </div>
-      {children}
-    </div>
-  );
-}
-
 const styles = stylex.create({
   root: {
     gridColumn: "1 / -1",
@@ -90,3 +52,41 @@ const styles = stylex.create({
     fontSize: 9,
   },
 });
+
+/** Time axis and lanes sharing the timeline's column tracks. */
+export function CalendarTimeGrid({ children }: CalendarTimeGridProps) {
+  const { focusedDay: day } = useAtomValue(calendarSelectionAtom);
+  const scale = useAtomValue(calendarScaleAtom(day));
+  const timeFormat = useTimeFormat();
+
+  return (
+    <div
+      {...calendarScrollProps}
+      {...stylex.props(
+        styles.root,
+        styles.rows((scale.totalScaleMinutes / 60) * calendarMinHourHeight)
+      )}
+    >
+      <div {...stylex.props(styles.timeAxis)}>
+        <CalendarNowIndicator day={day} placement="time-axis" />
+        {scale.ticks.map((tick) => (
+          <div
+            key={tick.minute}
+            {...stylex.props(
+              styles.hourLabel,
+              styles.hourPosition(tick.topPercent)
+            )}
+          >
+            {timeFormat.wallClock(tick.hour, tick.clockMinute)}
+            {tick.offset != null && (
+              <span {...stylex.props(styles.offset)}>
+                {formatUtcOffset(tick.offset)}
+              </span>
+            )}
+          </div>
+        ))}
+      </div>
+      {children}
+    </div>
+  );
+}

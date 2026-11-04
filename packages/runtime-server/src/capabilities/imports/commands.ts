@@ -8,12 +8,11 @@ import { Schema } from "effect";
 
 import { ImportSourceCredentials } from "#capabilities/connections";
 
-export const ImportIntegrationProjectsCommand = Schema.Struct({
+export const ImportAllProjectsCommand = Schema.Struct({
   id: IntegrationId,
 });
 
-export type ImportIntegrationProjectsCommand =
-  typeof ImportIntegrationProjectsCommand.Type;
+export type ImportAllProjectsCommand = typeof ImportAllProjectsCommand.Type;
 
 /** How an external client becomes a Client: a new Client, or a link to an existing one. */
 export const ClientImport = Schema.Union([

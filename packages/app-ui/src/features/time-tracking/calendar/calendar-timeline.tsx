@@ -27,6 +27,20 @@ interface CalendarTimelineProps {
   readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
 }
 
+const styles = stylex.create({
+  root: {
+    flex: 1,
+    display: "grid",
+    gridTemplateRows: "auto minmax(0, 1fr)",
+    position: "relative",
+    minHeight: 0,
+    minWidth: 0,
+  },
+  columns: (tracks: string) => ({
+    gridTemplateColumns: `${$calendarLayout.timeAxisWidth} ${tracks}`,
+  }),
+});
+
 /** Owns lane order, matching headers and bodies, and their shared grid tracks. */
 export function CalendarTimeline({
   editor,
@@ -98,17 +112,3 @@ export function CalendarTimeline({
     </section>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    flex: 1,
-    display: "grid",
-    gridTemplateRows: "auto minmax(0, 1fr)",
-    position: "relative",
-    minHeight: 0,
-    minWidth: 0,
-  },
-  columns: (tracks: string) => ({
-    gridTemplateColumns: `${$calendarLayout.timeAxisWidth} ${tracks}`,
-  }),
-});

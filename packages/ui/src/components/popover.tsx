@@ -13,6 +13,8 @@ import {
   $zIndex,
 } from "../tokens.stylex.ts";
 
+export { Popover as PopoverPrimitive } from "@base-ui/react/popover";
+
 const styles = stylex.create({
   positioner: {
     zIndex: $zIndex.overlay,
@@ -113,5 +115,3 @@ export function PopoverDescription(props: PopoverDescriptionProps) {
     />
   );
 }
-
-export { Popover as PopoverPrimitive } from "@base-ui/react/popover";

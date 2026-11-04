@@ -44,6 +44,14 @@ const activityRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/$activityId/"
 );
 
+const styles = stylex.create({
+  form: {
+    gap: $spacing[3],
+    display: "flex",
+    flexDirection: "column",
+  },
+});
+
 export function ActivityDetailPage() {
   const { activityId } = activityRoute.useParams();
   const exitToast = useExitToast();
@@ -52,10 +60,12 @@ export function ActivityDetailPage() {
     getActivityQuery(workspaceId, { id: activityId })
   );
 
-  const pushCommands = usePushCommands();
+  const update = usePushCommands();
+
+  const archive = usePushCommands();
 
   const handleArchiveActivity = async () => {
-    const exit = await pushCommands([
+    const exit = await archive.pushCommands([
       ArchiveActivityCommand.make({ input: { id: activity.id } }),
     ]);
 
@@ -67,7 +77,7 @@ export function ActivityDetailPage() {
   };
 
   const handleUnarchiveActivity = async () => {
-    const exit = await pushCommands([
+    const exit = await archive.pushCommands([
       UnarchiveActivityCommand.make({ input: { id: activity.id } }),
     ]);
 
@@ -100,7 +110,7 @@ export function ActivityDetailPage() {
         return;
       }
 
-      const exit = await pushCommands([
+      const exit = await update.pushCommands([
         UpdateActivityCommand.make({ input: { id: activity.id, patch } }),
       ]);
 
@@ -131,12 +141,20 @@ export function ActivityDetailPage() {
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           {activity.archivedAt == null ? (
-            <Button variant="ghost" onClick={handleArchiveActivity}>
+            <Button
+              variant="ghost"
+              disabled={archive.isPending}
+              onClick={handleArchiveActivity}
+            >
               <Icons.Archive />
               Archive
             </Button>
           ) : (
-            <Button variant="ghost" onClick={handleUnarchiveActivity}>
+            <Button
+              variant="ghost"
+              disabled={archive.isPending}
+              onClick={handleUnarchiveActivity}
+            >
               <Icons.Unarchive />
               Unarchive
             </Button>
@@ -179,11 +197,3 @@ export function ActivityDetailPage() {
     </AppPage>
   );
 }
-
-const styles = stylex.create({
-  form: {
-    gap: $spacing[3],
-    display: "flex",
-    flexDirection: "column",
-  },
-});

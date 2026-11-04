@@ -15,6 +15,19 @@ import type { RecordedActivityStatus } from "#host/recorded-activity.ts";
 
 import { useCaptureControls } from "./use-capture-controls.ts";
 
+const styles = stylex.create({
+  error: {
+    color: $color.destructive,
+    display: "block",
+    marginBlockStart: $spacing[2],
+  },
+  statusLine: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+  },
+});
+
 export function CaptureControls() {
   const {
     captureStatusResult,
@@ -169,16 +182,3 @@ function ActionError({ result }: ActionErrorProps) {
     </span>
   );
 }
-
-const styles = stylex.create({
-  error: {
-    color: $color.destructive,
-    display: "block",
-    marginBlockStart: $spacing[2],
-  },
-  statusLine: {
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-  },
-});

@@ -59,6 +59,27 @@ const projectRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/"
 );
 
+const styles = stylex.create({
+  form: {
+    gap: $spacing[3],
+    display: "flex",
+    flexDirection: "column",
+  },
+  projectHeading: {
+    gap: $spacing[2],
+    display: "flex",
+  },
+  nameField: {
+    flex: 1,
+    minWidth: 0,
+  },
+  properties: {
+    gap: $spacing[6],
+    display: "flex",
+    flexWrap: "wrap",
+  },
+});
+
 export function ProjectDetailPage() {
   const { projectId } = projectRoute.useParams();
   const exitToast = useExitToast();
@@ -77,10 +98,12 @@ export function ProjectDetailPage() {
 
   const projectRate = ownHourlyRate(billing.hourlyRates, rateTarget);
 
-  const pushCommands = usePushCommands();
+  const update = usePushCommands();
+
+  const archive = usePushCommands();
 
   const handleArchiveProject = async () => {
-    const exit = await pushCommands([
+    const exit = await archive.pushCommands([
       ArchiveProjectCommand.make({ input: { id: project.id } }),
     ]);
 
@@ -92,7 +115,7 @@ export function ProjectDetailPage() {
   };
 
   const handleUnarchiveProject = async () => {
-    const exit = await pushCommands([
+    const exit = await archive.pushCommands([
       UnarchiveProjectCommand.make({ input: { id: project.id } }),
     ]);
 
@@ -146,7 +169,7 @@ export function ProjectDetailPage() {
         return;
       }
 
-      const exit = await pushCommands(commands);
+      const exit = await update.pushCommands(commands);
 
       exitToast(exit, {
         success: "Project updated",
@@ -180,12 +203,20 @@ export function ProjectDetailPage() {
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           {project.archivedAt == null ? (
-            <Button variant="ghost" onClick={handleArchiveProject}>
+            <Button
+              variant="ghost"
+              disabled={archive.isPending}
+              onClick={handleArchiveProject}
+            >
               <Icons.Archive />
               Archive
             </Button>
           ) : (
-            <Button variant="ghost" onClick={handleUnarchiveProject}>
+            <Button
+              variant="ghost"
+              disabled={archive.isPending}
+              onClick={handleUnarchiveProject}
+            >
               <Icons.Unarchive />
               Unarchive
             </Button>
@@ -311,24 +342,3 @@ export function ProjectDetailPage() {
     </AppPage>
   );
 }
-
-const styles = stylex.create({
-  form: {
-    gap: $spacing[3],
-    display: "flex",
-    flexDirection: "column",
-  },
-  projectHeading: {
-    gap: $spacing[2],
-    display: "flex",
-  },
-  nameField: {
-    flex: 1,
-    minWidth: 0,
-  },
-  properties: {
-    gap: $spacing[6],
-    display: "flex",
-    flexWrap: "wrap",
-  },
-});

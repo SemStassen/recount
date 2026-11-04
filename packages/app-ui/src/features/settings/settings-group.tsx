@@ -13,6 +13,54 @@ import type { ComponentProps, ReactNode } from "react";
 
 type SettingsGroupProps = BaseProps<ComponentProps<"div">> & StyleXProps;
 
+const styles = stylex.create({
+  group: {
+    borderColor: $color.border,
+    borderRadius: $radius.xl,
+    borderStyle: "solid",
+    borderWidth: 1,
+    paddingInline: $spacing[4],
+    backgroundColor: $color.card,
+    color: $color.cardForeground,
+  },
+  row: {
+    gap: $spacing[4],
+    paddingBlock: $spacing[4],
+    alignItems: "center",
+    display: "flex",
+    flexWrap: "wrap",
+    borderTopColor: $color.border,
+    borderTopStyle: "solid",
+    borderTopWidth: { default: 1, ":first-child": 0 },
+  },
+  collapsible: {
+    overflow: "hidden",
+  },
+  collapsibleDivider: {
+    borderTopColor: $color.border,
+    borderTopStyle: "solid",
+    borderTopWidth: 1,
+  },
+  content: {
+    gap: $spacing[1],
+    display: "flex",
+    flexBasis: 240,
+    flexDirection: "column",
+    flexGrow: 1,
+    minWidth: 0,
+  },
+  label: {
+    fontSize: $fontSize.sm,
+    fontWeight: $fontWeight.medium,
+    lineHeight: 1.4,
+  },
+  description: {
+    color: $color.mutedForeground,
+    fontSize: $fontSize.sm,
+    lineHeight: 1.5,
+  },
+});
+
 export function SettingsGroup({ xstyle, ...props }: SettingsGroupProps) {
   return <div {...props} {...stylex.props(styles.group, xstyle)} />;
 }
@@ -74,51 +122,3 @@ export function SettingsGroupCollapsible({
     </AnimatePresence>
   );
 }
-
-const styles = stylex.create({
-  group: {
-    borderColor: $color.border,
-    borderRadius: $radius.xl,
-    borderStyle: "solid",
-    borderWidth: 1,
-    paddingInline: $spacing[4],
-    backgroundColor: $color.card,
-    color: $color.cardForeground,
-  },
-  row: {
-    gap: $spacing[4],
-    paddingBlock: $spacing[4],
-    alignItems: "center",
-    display: "flex",
-    flexWrap: "wrap",
-    borderTopColor: $color.border,
-    borderTopStyle: "solid",
-    borderTopWidth: { default: 1, ":first-child": 0 },
-  },
-  collapsible: {
-    overflow: "hidden",
-  },
-  collapsibleDivider: {
-    borderTopColor: $color.border,
-    borderTopStyle: "solid",
-    borderTopWidth: 1,
-  },
-  content: {
-    gap: $spacing[1],
-    display: "flex",
-    flexBasis: 240,
-    flexDirection: "column",
-    flexGrow: 1,
-    minWidth: 0,
-  },
-  label: {
-    fontSize: $fontSize.sm,
-    fontWeight: $fontWeight.medium,
-    lineHeight: 1.4,
-  },
-  description: {
-    color: $color.mutedForeground,
-    fontSize: $fontSize.sm,
-    lineHeight: 1.5,
-  },
-});
