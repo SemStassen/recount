@@ -2,8 +2,8 @@ import { Context, Effect, Layer, Redacted, Schedule, Schema } from "effect";
 import type { HttpClientError } from "effect/http";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
+import { ProviderCredentialsRejectedError } from "../connector.ts";
 import type { EarlyCredentials } from "../provider-credentials.ts";
-import { ProviderCredentialsRejectedError } from "../provider.ts";
 
 const SignInResponse = Schema.Struct({ token: Schema.NonEmptyString });
 

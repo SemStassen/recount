@@ -8,6 +8,8 @@ export * from "./identity.ts";
 
 export * from "./integrations.ts";
 
+export * from "./links.ts";
+
 export * from "./project.ts";
 
 export * from "./sync.ts";

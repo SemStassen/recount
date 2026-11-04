@@ -1,20 +1,20 @@
 import { ExternalScopeId } from "@recount/kernel";
 import { Context, Effect, Layer, Schema } from "effect";
 
-import type { ExternalScopeProviderShape } from "../provider.ts";
-import { ExternalClient, ExternalProject } from "../provider.ts";
+import type { ExternalScopeConnectorShape } from "../connector.ts";
+import { ExternalClient, ExternalProject } from "../connector.ts";
 import { HarvestApiClient } from "./harvest-api-client.ts";
 
-export class HarvestProvider extends Context.Service<
-  HarvestProvider,
-  ExternalScopeProviderShape<"harvest">
->()("@recount/runtime-server/connector/HarvestProvider") {
+export class HarvestConnector extends Context.Service<
+  HarvestConnector,
+  ExternalScopeConnectorShape<"harvest">
+>()("@recount/runtime-server/connector/HarvestConnector") {
   static readonly layer = Layer.effect(
-    HarvestProvider,
+    HarvestConnector,
     Effect.gen(function* () {
       const harvestApiClient = yield* HarvestApiClient;
 
-      return HarvestProvider.of({
+      return HarvestConnector.of({
         open: (credentials) => {
           const harvest = harvestApiClient(credentials.secrets);
 
@@ -31,7 +31,7 @@ export class HarvestProvider extends Context.Service<
                   name: client.name,
                 }))
               ).pipe(Effect.orDie);
-            }).pipe(Effect.withSpan("HarvestProvider.listClients")),
+            }).pipe(Effect.withSpan("HarvestConnector.listClients")),
             listProjects: Effect.gen(function* () {
               const projects = yield* harvest.listActiveProjects(
                 credentials.externalScopeId
@@ -47,10 +47,10 @@ export class HarvestProvider extends Context.Service<
                   externalClientId: String(project.client.id),
                 }))
               ).pipe(Effect.orDie);
-            }).pipe(Effect.withSpan("HarvestProvider.listProjects")),
+            }).pipe(Effect.withSpan("HarvestConnector.listProjects")),
           });
         },
-        listExternalScopes: Effect.fn("HarvestProvider.listExternalScopes")(
+        listExternalScopes: Effect.fn("HarvestConnector.listExternalScopes")(
           function* (credentials) {
             const accounts = yield* harvestApiClient(credentials.secrets)
               .listAccounts;

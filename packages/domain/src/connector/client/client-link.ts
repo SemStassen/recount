@@ -3,11 +3,11 @@ import { Schema } from "effect";
 
 import { IntegrationProvider } from "../integration-provider.ts";
 
-export const ClientIntegration = Schema.Struct({
+export const ClientLink = Schema.Struct({
   clientId: ClientId,
   provider: IntegrationProvider,
   externalScopeId: ExternalScopeId,
   externalClientId: ExternalClientId,
 });
 
-export type ClientIntegration = typeof ClientIntegration.Type;
+export type ClientLink = typeof ClientLink.Type;

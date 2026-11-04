@@ -1,5 +1,5 @@
 export { ImportSource, IntegrationProvider } from "./integration-provider.ts";
 
-export { ClientIntegration } from "./client/client-integration.ts";
+export { ClientLink } from "./client/client-link.ts";
 
-export { ProjectIntegration } from "./project/project-integration.ts";
+export { ProjectLink } from "./project/project-link.ts";
