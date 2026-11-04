@@ -21,7 +21,7 @@ export class EarlyProvider extends Context.Service<
 
           return {
             // Early IDs are unique across Early accounts, so all Early records
-            // share one scope.
+            // share one external scope.
             getExternalScopeId: Effect.succeed(ExternalScopeId.make("early")),
             // Early has no clients.
             listClients: Effect.succeed([]),

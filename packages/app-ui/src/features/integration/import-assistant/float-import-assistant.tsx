@@ -1,11 +1,7 @@
-import { planImport } from "@recount/domain/integrations";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc/v1";
-import {
-  ClientImport,
-  ImportSourceCredentials,
-} from "@recount/protocol/rpc/v1";
+import { ImportSourceCredentials } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
@@ -20,13 +16,12 @@ import {
   useWorkspaceAtomSet,
   useWorkspaceAtomSuspense,
 } from "#hooks/workspace-atoms.ts";
-import { equalsIgnoreCase } from "#lib/utils/equals-ignore-case.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 import { AssistantCard } from "./assistant-card.tsx";
 import { AssistantStep } from "./assistant-step.tsx";
 import type { ClientChoice } from "./clients-step.tsx";
-import { ClientsStep } from "./clients-step.tsx";
+import { ClientsStep, planClientImport } from "./clients-step.tsx";
 import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
@@ -69,35 +64,13 @@ export function FloatImportAssistant() {
 
   const assignableClients = clients.filter(canAssignClient);
 
-  const importPlan = (preview: ImportPreview) => {
-    const plan = planImport(preview, selectedProjectIds);
-
-    const externalClients = plan.clients.map((client) => ({
-      externalId: client.externalId,
-      name: client.name,
-      choice:
-        clientChoices.get(client.externalId) ??
-        assignableClients.find((existing) =>
-          equalsIgnoreCase(existing.name, client.name)
-        )?.id ??
-        "new",
-    }));
-
-    return {
-      externalClients,
-      selection: {
-        externalProjectIds: plan.projects.map((project) => project.externalId),
-        clients: Object.fromEntries(
-          externalClients.map((client) => [
-            client.externalId,
-            client.choice === "new"
-              ? ClientImport.cases.Create.make({})
-              : ClientImport.cases.Link.make({ clientId: client.choice }),
-          ])
-        ),
-      },
-    };
-  };
+  const importPlan = (preview: ImportPreview) =>
+    planClientImport({
+      preview,
+      selectedProjectIds,
+      clientChoices,
+      clients: assignableClients,
+    });
 
   return (
     <AssistantCard
