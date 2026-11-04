@@ -8,7 +8,7 @@ export class AuthorizationError extends Schema.TaggedError<AuthorizationError>()
   {}
 ) {}
 
-/** What a Workspace Role may do. Each permission covers one area that an Admin manages. */
+/** What a Workspace Role may do. A check names a permission, never a role. */
 export const WorkspacePermission = Schema.Literals([
   "manageWorkspace",
   "manageMembers",
