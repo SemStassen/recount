@@ -13,9 +13,9 @@ import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
-import { Array, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 
-import { getBillingQuery } from "#atoms/billing.ts";
+import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { getClientQuery } from "#atoms/clients.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -27,10 +27,11 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useMoneyFormat } from "#hooks/use-money-format.ts";
+import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
+import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
@@ -67,14 +68,18 @@ export function ClientDetailPage() {
     getClientQuery(workspaceId, { id: clientId })
   );
 
-  const billing = useWorkspaceAtomSuspense(getBillingQuery);
-  const moneyFormat = useMoneyFormat();
+  const viewableBilling = useWorkspaceAtomSuspense(getViewableBillingQuery);
+  const canManageBilling = useWorkspacePermission("manageBilling");
+  const editableBilling = canManageBilling ? viewableBilling : Option.none();
 
   const rateTarget = HourlyRateTarget.cases.Client.make({
     clientId: client.id,
   });
 
-  const clientRate = ownHourlyRate(billing.hourlyRates, rateTarget);
+  const clientRate = Option.match(editableBilling, {
+    onNone: () => null,
+    onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
+  });
 
   const update = usePushCommands();
 
@@ -201,24 +206,29 @@ export function ClientDetailPage() {
             )}
           />
           <div {...stylex.props(styles.properties)}>
-            <form.AppField
-              name="hourlyRate"
-              children={(field) => (
-                <field.InputGroup
-                  label={{ children: "Rate" }}
-                  prefix={moneyFormat.symbol}
-                  suffix="per hour"
-                  input={{
-                    placeholder: Schema.encodeSync(HourlyRateInput)(
-                      effectiveHourlyRate(billing.hourlyRates, {
-                        projectId: null,
-                        clientId: null,
-                      })
-                    ),
-                  }}
+            {Option.match(editableBilling, {
+              onNone: () => null,
+              onSome: ({ settings, hourlyRates }) => (
+                <form.AppField
+                  name="hourlyRate"
+                  children={(field) => (
+                    <field.InputGroup
+                      label={{ children: "Rate" }}
+                      prefix={makeMoneyFormat(settings.currency).symbol}
+                      suffix="per hour"
+                      input={{
+                        placeholder: Schema.encodeSync(HourlyRateInput)(
+                          effectiveHourlyRate(hourlyRates, {
+                            projectId: null,
+                            clientId: null,
+                          })
+                        ),
+                      }}
+                    />
+                  )}
                 />
-              )}
-            />
+              ),
+            })}
           </div>
           <form.AppForm>
             <form.SubmitButton variant="primary">
