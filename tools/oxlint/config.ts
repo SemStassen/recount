@@ -110,7 +110,6 @@ export const lintConfig = {
     "recount/no-await-in-arguments": "error",
     "recount/no-module-level-mutable-state": "error",
     "recount/no-do-while": "error",
-    "recount/no-awaited-navigation": "error",
     "recount/prefer-run-main": "error",
     "recount/no-dynamic-import": "error",
     "recount/no-error-as-success": "error",

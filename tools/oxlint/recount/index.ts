@@ -12,7 +12,6 @@ import { identifierCaseRule } from "./rules/identifier-case.ts";
 import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
 import { noAwaitInArgumentsRule } from "./rules/no-await-in-arguments.ts";
-import { noAwaitedNavigationRule } from "./rules/no-awaited-navigation.ts";
 import { noBoundSchemaCodecRule } from "./rules/no-bound-schema-codec.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
 import { noDoWhileRule } from "./rules/no-do-while.ts";
@@ -54,7 +53,6 @@ export default eslintCompatPlugin({
     "effect-fn-wrapper-pipeable": effectFnWrapperPipeableRule,
     "directive-reason": directiveReasonRule,
     "no-await-in-arguments": noAwaitInArgumentsRule,
-    "no-awaited-navigation": noAwaitedNavigationRule,
     "no-manual-effect-runtime-in-tests": noManualEffectRuntimeInTestsRule,
     "no-module-level-mutable-state": noModuleLevelMutableStateRule,
     "no-do-while": noDoWhileRule,

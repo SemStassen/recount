@@ -72,7 +72,7 @@ export function UserSetupPage() {
         })
       );
 
-      Exit.match(exit, {
+      await Exit.match(exit, {
         onSuccess: resumeNavigation,
         onFailure: (cause) => {
           toastManager.add({
