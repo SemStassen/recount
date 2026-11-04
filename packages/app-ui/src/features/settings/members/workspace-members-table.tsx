@@ -129,22 +129,13 @@ export function WorkspaceMembersTable({
               columns="minmax(0, 1fr) auto auto auto"
             >
               <table.Header />
-              <table.Group label="Active">
-                {() =>
-                  table
-                    .getRowModel()
-                    .rows.filter((row) => "username" in row.original)
-                    .map((row) => <table.Row key={row.id} row={row} />)
-                }
-              </table.Group>
-              <table.Group label="Invited">
-                {() =>
-                  table
-                    .getRowModel()
-                    .rows.filter((row) => "email" in row.original)
-                    .map((row) => <table.Row key={row.id} row={row} />)
-                }
-              </table.Group>
+              <table.Body
+                rows={() => table.getRowModel().rows}
+                groups={["Active", "Invited"]}
+                groupBy={(row) => ("username" in row ? "Active" : "Invited")}
+              >
+                {(row) => <table.Row key={row.id} row={row} />}
+              </table.Body>
             </table.Content>
           )
         }
