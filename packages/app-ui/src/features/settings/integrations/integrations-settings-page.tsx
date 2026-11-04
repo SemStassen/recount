@@ -16,7 +16,7 @@ import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
-import { ImportProjectsButton } from "#features/settings/imports/import-projects-button.tsx";
+import { ImportAllProjectsButton } from "#features/settings/imports/import-all-projects-button.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,
@@ -150,7 +150,7 @@ export function IntegrationsSettingsPage() {
                           label={providerLabels[integration.provider]}
                           description="Import accessible, unarchived projects. Existing imports and local edits are left untouched."
                         >
-                          <ImportProjectsButton
+                          <ImportAllProjectsButton
                             integrationId={integration.id}
                           />
                           <Button
