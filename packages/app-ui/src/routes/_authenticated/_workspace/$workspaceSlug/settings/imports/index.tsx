@@ -3,7 +3,7 @@ import { Button } from "@recount/ui/button";
 import { Link, createFileRoute } from "@tanstack/react-router";
 
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { importSourceDisplay } from "#features/integration/import-assistant/import-source-display.ts";
+import { importSourceDisplay } from "#features/import/import-assistant/import-source-display.ts";
 
 import { SettingsContent } from "../-components/settings-content.tsx";
 import {

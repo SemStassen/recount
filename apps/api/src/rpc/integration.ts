@@ -1,10 +1,8 @@
 import { IntegrationRpcs } from "@recount/protocol/rpc/v1";
 import { IntegrationNotFoundError } from "@recount/protocol/rpc/v1/errors";
 import {
-  ApplyImportCommand,
   CreateIntegrationCommand,
   DeleteIntegrationCommand,
-  ImportIntegrationProjectsCommand,
   IntegrationOperations,
   IntegrationQueries,
 } from "@recount/runtime-server/integrations";
@@ -27,7 +25,7 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
       Effect.fail(new HttpApiError.BadRequest())
     ),
     Effect.catchTags({
-      "integrations/ProviderCredentialsRejectedError": () =>
+      "connections/ProviderCredentialsRejectedError": () =>
         Effect.fail(new HttpApiError.BadRequest()),
     })
   ),
@@ -51,65 +49,6 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
           })
         ),
     })
-  ),
-  "v1/integration/import-projects": Effect.fn("Rpc.Integration.importProjects")(
-    function* (payload) {
-      const integrationOperations = yield* IntegrationOperations;
-
-      const command =
-        yield* ImportIntegrationProjectsCommand.makeEffect(payload);
-
-      return yield* integrationOperations.importProjects(command);
-    },
-    withWorkspaceExecution,
-    Effect.catchIf(SchemaIssue.isIssue, () =>
-      Effect.fail(new HttpApiError.BadRequest())
-    ),
-    Effect.catchTags({
-      "integrations/IntegrationNotFoundError": (error) =>
-        Effect.fail(
-          new IntegrationNotFoundError({ integrationId: error.integrationId })
-        ),
-    })
-  ),
-  "v1/integration/list-external-scopes": Effect.fn(
-    "Rpc.Integration.listExternalScopes"
-  )(
-    function* (payload) {
-      const integrationQueries = yield* IntegrationQueries;
-
-      return yield* integrationQueries.listExternalScopes(payload.credentials);
-    },
-    withWorkspaceExecution,
-    Effect.catchTags({
-      "integrations/ProviderCredentialsRejectedError": () =>
-        Effect.fail(new HttpApiError.BadRequest()),
-    })
-  ),
-  "v1/integration/preview-import": Effect.fn("Rpc.Integration.previewImport")(
-    function* (payload) {
-      const integrationQueries = yield* IntegrationQueries;
-
-      return yield* integrationQueries.previewImport(payload.credentials);
-    },
-    withWorkspaceExecution,
-    Effect.catchTags({
-      "integrations/ProviderCredentialsRejectedError": () =>
-        Effect.fail(new HttpApiError.BadRequest()),
-    })
-  ),
-  "v1/integration/apply-import": Effect.fn("Rpc.Integration.applyImport")(
-    function* (payload) {
-      const integrationOperations = yield* IntegrationOperations;
-
-      const command = yield* ApplyImportCommand.makeEffect(payload);
-
-      return yield* integrationOperations.applyImport(command);
-    },
-    withWorkspaceExecution,
-    Effect.catchIf(SchemaIssue.isIssue, () =>
-      Effect.fail(new HttpApiError.BadRequest())
-    )
   ),
   "v1/integration/list": Effect.fn("Rpc.Integration.list")(function* () {
     const integrationQueries = yield* IntegrationQueries;

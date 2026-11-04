@@ -13,12 +13,13 @@ import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
+import { LinearCredentials } from "#capabilities/connections";
+
 import { EncryptedValue, Encryption } from "../../encryption/encryption.ts";
 import { IntegrationNotFoundError } from "./integration-errors.ts";
 import { Integration } from "./integration.ts";
-import { LinearCredentials } from "./providers/provider-credentials.ts";
 
-const IntegrationCredentialsRow = Schema.Struct({
+export const IntegrationCredentialsRow = Schema.Struct({
   id: IntegrationCredentialsId,
   integrationId: IntegrationId,
   credentials: Schema.RedactedFromValue(EncryptedValue),
@@ -27,7 +28,7 @@ const IntegrationCredentialsRow = Schema.Struct({
 type IntegrationCredentialsRow = typeof IntegrationCredentialsRow.Type;
 
 /** The row's Integration holds the provider, so only the secrets are stored. */
-const LinearSecretsJson = Schema.fromJsonString(
+export const LinearSecretsJson = Schema.fromJsonString(
   LinearCredentials.fields.secrets
 );
 
@@ -39,10 +40,6 @@ interface IntegrationRepositoryShape {
     integrationId: IntegrationId;
     credentials: LinearCredentials;
   }) => Effect.Effect<void>;
-  /** Reads a serialized credential payload only for server-side provider execution. */
-  readonly getCredentials: (
-    integrationId: IntegrationId
-  ) => Effect.Effect<LinearCredentials, IntegrationNotFoundError>;
   readonly delete: (integration: Integration) => Effect.Effect<void>;
   readonly getById: (
     integrationId: IntegrationId
@@ -86,26 +83,6 @@ export class IntegrationRepository extends Context.Service<
               workspaceId: workspaceActor.workspaceId,
             })
             .returning()
-            .execute(),
-      });
-
-      const findCredentialsByIntegrationId = SqlSchema.findOneOption({
-        Request: IntegrationId,
-        Result: IntegrationCredentialsRow,
-        execute: (integrationId) =>
-          database.drizzle
-            .select()
-            .from(integrationCredentialsTable)
-            .where(
-              and(
-                eq(integrationCredentialsTable.integrationId, integrationId),
-                eq(
-                  integrationCredentialsTable.workspaceId,
-                  workspaceActor.workspaceId
-                )
-              )
-            )
-            .limit(1)
             .execute(),
       });
 
@@ -163,30 +140,6 @@ export class IntegrationRepository extends Context.Service<
                 credentials: encryptedCredentials,
               })
             ).pipe(Effect.orDie);
-          }
-        ),
-        getCredentials: Effect.fn("IntegrationRepository.getCredentials")(
-          function* (integrationId) {
-            const storedCredentials = yield* findCredentialsByIntegrationId(
-              integrationId
-            ).pipe(
-              Effect.orDie,
-              Effect.flatMap(
-                Effect.fromOption(
-                  () => new IntegrationNotFoundError({ integrationId })
-                )
-              )
-            );
-
-            const plaintext = yield* encryption
-              .decrypt(Redacted.value(storedCredentials.credentials))
-              .pipe(Effect.orDie);
-
-            const secrets = yield* Schema.decodeEffect(LinearSecretsJson)(
-              plaintext
-            ).pipe(Effect.orDie);
-
-            return { provider: "linear", secrets } as const;
           }
         ),
         delete: Effect.fn("IntegrationRepository.delete")(

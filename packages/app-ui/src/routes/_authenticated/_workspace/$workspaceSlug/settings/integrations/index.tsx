@@ -17,8 +17,8 @@ import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
+import { ImportProjectsButton } from "#features/import/import-projects-button.tsx";
 import { deleteIntegrationDialogHandle } from "#features/integration/delete-integration-dialog.tsx";
-import { ImportProjectsButton } from "#features/integration/import-projects-button.tsx";
 import {
   useWorkspaceAtomSet,
   useWorkspaceAtomValue,

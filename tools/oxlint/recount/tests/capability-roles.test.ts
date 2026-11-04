@@ -45,12 +45,12 @@ describe("capability-roles", () => {
         {
           code: `import { Database } from "@recount/db";`,
           filename:
-            "packages/runtime-server/src/capabilities/integrations/integration-queries.ts",
+            "packages/runtime-server/src/capabilities/imports/import-queries.ts",
         },
         {
           code: `import { ClientRow } from "@recount/domain/client/ports";`,
           filename:
-            "packages/runtime-server/src/capabilities/integrations/integration-queries.ts",
+            "packages/runtime-server/src/capabilities/imports/import-queries.ts",
         },
       ],
       invalid: [
@@ -58,19 +58,19 @@ describe("capability-roles", () => {
           code: `import { ClientIntegrationRepository } from "./client/client-integration-repository.ts";`,
           errors: 1,
           filename:
-            "packages/runtime-server/src/capabilities/integrations/integration-queries.ts",
+            "packages/runtime-server/src/capabilities/imports/import-queries.ts",
         },
         {
           code: `import { ClientLookupRepository } from "@recount/domain/client";`,
           errors: 1,
           filename:
-            "packages/runtime-server/src/capabilities/integrations/integration-queries.ts",
+            "packages/runtime-server/src/capabilities/imports/import-queries.ts",
         },
         {
-          code: `import { IntegrationOperations } from "./integration-operations.ts";`,
+          code: `import { ImportOperations } from "./import-operations.ts";`,
           errors: 1,
           filename:
-            "packages/runtime-server/src/capabilities/integrations/integration-queries.ts",
+            "packages/runtime-server/src/capabilities/imports/import-queries.ts",
         },
       ],
     }
