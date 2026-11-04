@@ -5,8 +5,12 @@ import { EarlyProvider } from "./early/early-provider.ts";
 import { FloatProvider } from "./float/float-provider.ts";
 import { HarvestProvider } from "./harvest/harvest-provider.ts";
 import { LinearProvider } from "./linear/linear-provider.ts";
-import { ProviderCredentials } from "./provider-credentials.ts";
+import {
+  ProviderCredentials,
+  WorkspaceListCredentials,
+} from "./provider-credentials.ts";
 import type {
+  ExternalWorkspace,
   ProviderApi,
   ProviderCredentialsRejectedError,
 } from "./provider.ts";
@@ -20,6 +24,13 @@ interface IntegrationProvidersShape {
     ProviderApi,
     ProviderCredentialsRejectedError,
     Scope.Scope
+  >;
+  /** Lists the workspaces that credentials reach, for sources whose credentials reach several. */
+  readonly listWorkspaces: (
+    credentials: WorkspaceListCredentials
+  ) => Effect.Effect<
+    ReadonlyArray<ExternalWorkspace>,
+    ProviderCredentialsRejectedError
   >;
 }
 
@@ -41,8 +52,12 @@ export class IntegrationProviders extends Context.Service<
           linear: linearProvider,
           float: floatProvider,
           early: earlyProvider,
-          toggl: togglProvider,
-          harvest: harvestProvider,
+          toggl: togglProvider.open,
+          harvest: harvestProvider.open,
+        }),
+        listWorkspaces: WorkspaceListCredentials.match({
+          toggl: togglProvider.listWorkspaces,
+          harvest: harvestProvider.listWorkspaces,
         }),
       });
     })

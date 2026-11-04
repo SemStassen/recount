@@ -1,4 +1,3 @@
-import type { ExternalScopeId } from "@recount/kernel";
 import { plural } from "@recount/kernel";
 import type {
   ImportSelection,
@@ -22,14 +21,12 @@ const workspaceRoute = getRouteApi(
 
 interface ConfirmStepProps {
   credentials: ImportSourceCredentials;
-  externalScopeId: ExternalScopeId;
   selection: ImportSelection;
   onBack: () => void;
 }
 
 export function ConfirmStep({
   credentials,
-  externalScopeId,
   selection,
   onBack,
 }: ConfirmStepProps) {
@@ -42,11 +39,7 @@ export function ConfirmStep({
   );
 
   const handleImport = async () => {
-    const exit = await applyImport({
-      credentials,
-      externalScopeId,
-      ...selection,
-    });
+    const exit = await applyImport({ credentials, ...selection });
 
     Exit.match(exit, {
       onSuccess: (result) => {

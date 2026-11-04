@@ -1,4 +1,5 @@
 import type { ImportSource } from "@recount/domain/integrations";
+import { ExternalScopeId } from "@recount/kernel";
 import { Schema } from "effect";
 
 /** Linear is the one Connected Integration, so its credentials are the ones that are stored. */
@@ -30,20 +31,24 @@ export const EarlyCredentials = Schema.Struct({
 
 export type EarlyCredentials = typeof EarlyCredentials.Type;
 
+/** A Toggl API token reaches every workspace of its user, so the credentials also name the workspace to read. */
 export const TogglCredentials = Schema.Struct({
   provider: Schema.Literal("toggl"),
   secrets: Schema.Struct({
     apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
   }),
+  workspaceId: ExternalScopeId,
 });
 
 export type TogglCredentials = typeof TogglCredentials.Type;
 
+/** A Harvest personal access token reaches every Harvest account of its user, so the credentials also name the account to read. */
 export const HarvestCredentials = Schema.Struct({
   provider: Schema.Literal("harvest"),
   secrets: Schema.Struct({
     accessToken: Schema.RedactedFromValue(Schema.NonEmptyString),
   }),
+  accountId: ExternalScopeId,
 });
 
 export type HarvestCredentials = typeof HarvestCredentials.Type;
@@ -67,3 +72,17 @@ export const ProviderCredentials = Schema.Union([
 ]).pipe(Schema.toTaggedUnion("provider"));
 
 export type ProviderCredentials = typeof ProviderCredentials.Type;
+
+/** What each Import Source whose credentials reach several workspaces needs to list them, before one is chosen. */
+export const WorkspaceListCredentials = Schema.Union([
+  Schema.Struct({
+    provider: TogglCredentials.fields.provider,
+    secrets: TogglCredentials.fields.secrets,
+  }),
+  Schema.Struct({
+    provider: HarvestCredentials.fields.provider,
+    secrets: HarvestCredentials.fields.secrets,
+  }),
+]).pipe(Schema.toTaggedUnion("provider"));
+
+export type WorkspaceListCredentials = typeof WorkspaceListCredentials.Type;

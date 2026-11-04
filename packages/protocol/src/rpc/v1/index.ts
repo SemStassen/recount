@@ -40,6 +40,7 @@ export {
   ImportProjectsResult,
   IntegrationRpcs,
   IntegrationSummary,
+  WorkspaceListCredentials,
 } from "./integration.ts";
 
 export { ProjectRpcs } from "./project.ts";
