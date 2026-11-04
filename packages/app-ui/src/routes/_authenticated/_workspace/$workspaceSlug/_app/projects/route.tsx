@@ -1,19 +1,9 @@
-import { createFileRoute, redirect } from "@tanstack/react-router";
+import { createFileRoute } from "@tanstack/react-router";
 
-import { hasWorkspacePermission } from "#lib/workspace-permission.ts";
+import { requireWorkspacePermission } from "#lib/workspace-permission.ts";
 
 export const Route = createFileRoute(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects"
 )({
-  beforeLoad: async ({ context: { workspaceId }, params }) => {
-    const isAllowed = await hasWorkspacePermission(
-      workspaceId,
-      "manageProjects"
-    );
-
-    if (!isAllowed) {
-      /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router redirects are intentionally thrown. */
-      throw redirect({ to: "/$workspaceSlug", params, replace: true });
-    }
-  },
+  beforeLoad: requireWorkspacePermission("manageProjects"),
 });
