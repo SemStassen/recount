@@ -124,7 +124,7 @@ export const ImportProjectsResult = Schema.Struct({
 export type ImportProjectsResult = typeof ImportProjectsResult.Type;
 
 export class ImportRpcs extends RpcGroup.make(
-  Rpc.make("v1/import/import-integration-projects", {
+  Rpc.make("v1/import/import-all-projects", {
     payload: Schema.Struct({ id: IntegrationId }),
     success: ImportProjectsResult,
     error: Schema.Union([

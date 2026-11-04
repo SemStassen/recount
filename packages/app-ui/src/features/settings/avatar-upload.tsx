@@ -30,6 +30,34 @@ interface AvatarUploadProps {
   onChange: (fileId: FileId | null) => void;
 }
 
+const styles = stylex.create({
+  trigger: {
+    padding: 0,
+    borderWidth: 0,
+    backgroundColor: "transparent",
+    cursor: "pointer",
+    display: "inline-flex",
+    position: "relative",
+  },
+  overlay: {
+    inset: 0,
+    borderRadius: "inherit",
+    alignItems: "center",
+    backgroundColor: "rgb(7 11 18 / 0.5)",
+    color: "white",
+    display: "flex",
+    justifyContent: "center",
+    opacity: {
+      default: 0,
+      [stylex.when.ancestor(":focus-visible")]: 1,
+      [stylex.when.ancestor(":hover")]: 1,
+    },
+    position: "absolute",
+    transitionDuration: $duration.fast,
+    transitionProperty: "opacity",
+  },
+});
+
 export function AvatarUpload({
   imageUrl,
   name,
@@ -161,31 +189,3 @@ export function AvatarUpload({
     </>
   );
 }
-
-const styles = stylex.create({
-  trigger: {
-    padding: 0,
-    borderWidth: 0,
-    backgroundColor: "transparent",
-    cursor: "pointer",
-    display: "inline-flex",
-    position: "relative",
-  },
-  overlay: {
-    inset: 0,
-    borderRadius: "inherit",
-    alignItems: "center",
-    backgroundColor: "rgb(7 11 18 / 0.5)",
-    color: "white",
-    display: "flex",
-    justifyContent: "center",
-    opacity: {
-      default: 0,
-      [stylex.when.ancestor(":focus-visible")]: 1,
-      [stylex.when.ancestor(":hover")]: 1,
-    },
-    position: "absolute",
-    transitionDuration: $duration.fast,
-    transitionProperty: "opacity",
-  },
-});

@@ -15,6 +15,33 @@ const UpdateUserForm = Schema.Struct({
   fullName: User.fields.fullName,
 });
 
+const styles = stylex.create({
+  root: {
+    paddingBlock: $spacing[12],
+    display: "flex",
+    justifyContent: "center",
+    height: "100%",
+    width: "100%",
+  },
+  content: {
+    gap: $spacing[3],
+    alignItems: "center",
+    display: "flex",
+    flexDirection: "column",
+    marginTop: "max(0px, 50svh - 240px)",
+  },
+  title: {
+    fontSize: $fontSize.lg,
+    fontWeight: $fontWeight.medium,
+    textAlign: "center",
+  },
+  form: {
+    gap: $spacing[3],
+    display: "flex",
+    flexDirection: "column",
+  },
+});
+
 export function UserSetupPage() {
   const resumeNavigation = useResumeNavigation();
   const toastManager = useToastManager();
@@ -89,30 +116,3 @@ export function UserSetupPage() {
     </div>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    paddingBlock: $spacing[12],
-    display: "flex",
-    justifyContent: "center",
-    height: "100%",
-    width: "100%",
-  },
-  content: {
-    gap: $spacing[3],
-    alignItems: "center",
-    display: "flex",
-    flexDirection: "column",
-    marginTop: "max(0px, 50svh - 240px)",
-  },
-  title: {
-    fontSize: $fontSize.lg,
-    fontWeight: $fontWeight.medium,
-    textAlign: "center",
-  },
-  form: {
-    gap: $spacing[3],
-    display: "flex",
-    flexDirection: "column",
-  },
-});

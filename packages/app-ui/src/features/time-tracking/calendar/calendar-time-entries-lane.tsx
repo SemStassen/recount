@@ -25,6 +25,16 @@ type LaneEntry =
   | { readonly kind: "recorded"; readonly entry: CompletedTimeEntry }
   | { readonly kind: "preview"; readonly entry: TimeEntryPreview };
 
+const styles = stylex.create({
+  root: {
+    flex: 1,
+    cursor: "default",
+    position: "relative",
+    userSelect: "none",
+    minWidth: 0,
+  },
+});
+
 /** Recorded entries and editable previews share one collision layout. A preview replaces its saved card. */
 export function CalendarTimeEntriesLane({
   day,
@@ -108,13 +118,3 @@ export function CalendarTimeEntriesLane({
     </div>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    flex: 1,
-    cursor: "default",
-    position: "relative",
-    userSelect: "none",
-    minWidth: 0,
-  },
-});

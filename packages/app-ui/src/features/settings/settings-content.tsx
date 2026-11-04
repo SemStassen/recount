@@ -8,20 +8,6 @@ type SettingsContentProps = BaseProps<ComponentProps<"div">> &
     title: ReactNode;
   };
 
-export function SettingsContent({
-  title,
-  children,
-  xstyle,
-  ...props
-}: SettingsContentProps) {
-  return (
-    <div {...props} {...stylex.props(styles.content, xstyle)}>
-      <h1 {...stylex.props(styles.title)}>{title}</h1>
-      {children}
-    </div>
-  );
-}
-
 const styles = stylex.create({
   content: {
     gap: $spacing[8],
@@ -36,3 +22,17 @@ const styles = stylex.create({
     lineHeight: 1.3,
   },
 });
+
+export function SettingsContent({
+  title,
+  children,
+  xstyle,
+  ...props
+}: SettingsContentProps) {
+  return (
+    <div {...props} {...stylex.props(styles.content, xstyle)}>
+      <h1 {...stylex.props(styles.title)}>{title}</h1>
+      {children}
+    </div>
+  );
+}

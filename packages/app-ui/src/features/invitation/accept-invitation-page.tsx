@@ -16,6 +16,27 @@ import { InvitationDetails } from "./invitation-details.tsx";
 
 const invitationRoute = getRouteApi("/invite/$invitationId/accept");
 
+const styles = stylex.create({
+  root: {
+    paddingBlock: $spacing[12],
+    paddingInline: $spacing[4],
+    display: "flex",
+    justifyContent: "center",
+    height: "100%",
+    overflowY: "auto",
+    width: "100%",
+  },
+  content: {
+    gap: $spacing[6],
+    alignItems: "center",
+    display: "flex",
+    flexDirection: "column",
+    textAlign: "center",
+    marginTop: "max(0px, 50svh - 240px)",
+    maxWidth: "32rem",
+  },
+});
+
 export function AcceptInvitationPage() {
   const { invitationId } = invitationRoute.useParams();
   const { auth } = invitationRoute.useRouteContext();
@@ -94,24 +115,3 @@ export function AcceptInvitationPage() {
     </main>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    paddingBlock: $spacing[12],
-    paddingInline: $spacing[4],
-    display: "flex",
-    justifyContent: "center",
-    height: "100%",
-    overflowY: "auto",
-    width: "100%",
-  },
-  content: {
-    gap: $spacing[6],
-    alignItems: "center",
-    display: "flex",
-    flexDirection: "column",
-    textAlign: "center",
-    marginTop: "max(0px, 50svh - 240px)",
-    maxWidth: "32rem",
-  },
-});

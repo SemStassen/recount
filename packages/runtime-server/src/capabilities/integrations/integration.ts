@@ -1,4 +1,4 @@
-import { IntegrationProvider } from "@recount/domain/integrations";
+import { IntegrationProvider } from "@recount/domain/connections";
 import { IntegrationId } from "@recount/kernel";
 import { Schema } from "effect";
 

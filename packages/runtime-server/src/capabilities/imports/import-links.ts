@@ -1,5 +1,5 @@
 import type { Client } from "@recount/domain/client";
-import type { ProjectIntegration } from "@recount/domain/integrations";
+import type { ProjectIntegration } from "@recount/domain/connections";
 import { canAssignClient } from "@recount/domain/project";
 import type { ClientId, ExternalClientId, ProjectId } from "@recount/kernel";
 

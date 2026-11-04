@@ -54,6 +54,19 @@ const clientRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/$clientId/"
 );
 
+const styles = stylex.create({
+  form: {
+    gap: $spacing[3],
+    display: "flex",
+    flexDirection: "column",
+  },
+  properties: {
+    gap: $spacing[6],
+    display: "flex",
+    flexWrap: "wrap",
+  },
+});
+
 export function ClientDetailPage() {
   const { clientId } = clientRoute.useParams();
   const exitToast = useExitToast();
@@ -71,10 +84,12 @@ export function ClientDetailPage() {
 
   const clientRate = ownHourlyRate(billing.hourlyRates, rateTarget);
 
-  const pushCommands = usePushCommands();
+  const update = usePushCommands();
+
+  const archive = usePushCommands();
 
   const handleArchiveClient = async () => {
-    const exit = await pushCommands([
+    const exit = await archive.pushCommands([
       ArchiveClientCommand.make({ input: { id: client.id } }),
     ]);
 
@@ -86,7 +101,7 @@ export function ClientDetailPage() {
   };
 
   const handleUnarchiveClient = async () => {
-    const exit = await pushCommands([
+    const exit = await archive.pushCommands([
       UnarchiveClientCommand.make({ input: { id: client.id } }),
     ]);
 
@@ -136,7 +151,7 @@ export function ClientDetailPage() {
         return;
       }
 
-      const exit = await pushCommands(commands);
+      const exit = await update.pushCommands(commands);
 
       exitToast(exit, {
         success: "Client updated",
@@ -165,12 +180,20 @@ export function ClientDetailPage() {
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           {client.archivedAt == null ? (
-            <Button variant="ghost" onClick={handleArchiveClient}>
+            <Button
+              variant="ghost"
+              disabled={archive.isPending}
+              onClick={handleArchiveClient}
+            >
               <Icons.Archive />
               Archive
             </Button>
           ) : (
-            <Button variant="ghost" onClick={handleUnarchiveClient}>
+            <Button
+              variant="ghost"
+              disabled={archive.isPending}
+              onClick={handleUnarchiveClient}
+            >
               <Icons.Unarchive />
               Unarchive
             </Button>
@@ -233,16 +256,3 @@ export function ClientDetailPage() {
     </AppPage>
   );
 }
-
-const styles = stylex.create({
-  form: {
-    gap: $spacing[3],
-    display: "flex",
-    flexDirection: "column",
-  },
-  properties: {
-    gap: $spacing[6],
-    display: "flex",
-    flexWrap: "wrap",
-  },
-});

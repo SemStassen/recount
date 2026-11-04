@@ -25,6 +25,38 @@ const createWorkspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/create-workspace"
 );
 
+const styles = stylex.create({
+  root: {
+    paddingBlock: $spacing[12],
+    display: "flex",
+    justifyContent: "center",
+    height: "100%",
+    width: "100%",
+  },
+  returnButton: {
+    position: "absolute",
+    left: $spacing[3],
+    top: $spacing[3],
+  },
+  content: {
+    gap: $spacing[3],
+    alignItems: "center",
+    display: "flex",
+    flexDirection: "column",
+    marginTop: "max(0px, 50svh - 240px)",
+  },
+  title: {
+    fontSize: $fontSize.lg,
+    fontWeight: $fontWeight.medium,
+    textAlign: "center",
+  },
+  form: {
+    gap: $spacing[3],
+    display: "flex",
+    flexDirection: "column",
+  },
+});
+
 export function CreateWorkspacePage() {
   const { auth } = createWorkspaceRoute.useRouteContext();
   const navigate = createWorkspaceRoute.useNavigate();
@@ -140,35 +172,3 @@ export function CreateWorkspacePage() {
     </div>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    paddingBlock: $spacing[12],
-    display: "flex",
-    justifyContent: "center",
-    height: "100%",
-    width: "100%",
-  },
-  returnButton: {
-    position: "absolute",
-    left: $spacing[3],
-    top: $spacing[3],
-  },
-  content: {
-    gap: $spacing[3],
-    alignItems: "center",
-    display: "flex",
-    flexDirection: "column",
-    marginTop: "max(0px, 50svh - 240px)",
-  },
-  title: {
-    fontSize: $fontSize.lg,
-    fontWeight: $fontWeight.medium,
-    textAlign: "center",
-  },
-  form: {
-    gap: $spacing[3],
-    display: "flex",
-    flexDirection: "column",
-  },
-});

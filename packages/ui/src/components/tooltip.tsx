@@ -11,6 +11,8 @@ import {
   $zIndex,
 } from "../tokens.stylex.ts";
 
+export { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";
+
 const styles = stylex.create({
   positioner: {
     zIndex: $zIndex.overlay,
@@ -75,5 +77,3 @@ export function TooltipContent({
     </TooltipPrimitive.Portal>
   );
 }
-
-export { Tooltip as TooltipPrimitive } from "@base-ui/react/tooltip";

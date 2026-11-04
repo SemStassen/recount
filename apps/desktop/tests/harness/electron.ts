@@ -92,6 +92,62 @@ let state = initialState();
 // oxlint-disable-next-line recount/no-module-level-mutable-state -- Like Electron, ids stay unique for the life of the process.
 let nextWebContentsId = 1;
 
+export const app = Object.assign(new EventEmitter(), {
+  isPackaged: false,
+  dock: {
+    show: async () => {
+      state.dockShows += 1;
+      notify();
+      await Promise.resolve();
+    },
+    hide: () => {
+      // Only shows are observed.
+    },
+    setIcon: () => {
+      // Dock icons are not rendered.
+    },
+  },
+  getPath: (name: string) => {
+    const path = state.paths.get(name);
+
+    if (path === undefined) {
+      throw new Error(`Set fakeElectron.state.paths "${name}" first.`);
+    }
+
+    return path;
+  },
+  setPath: (name: string, path: string) => {
+    state.paths.set(name, path);
+    notify();
+  },
+  getAppPath: () => "/recount",
+  setName: () => {
+    // The name only labels the real app.
+  },
+  requestSingleInstanceLock: () => true,
+  whenReady: async () => {
+    await Promise.resolve();
+  },
+  quit: () => {
+    state.quitRequests += 1;
+    notify();
+  },
+  exit: () => {
+    // Exiting is the real process's concern; tests observe quit requests.
+  },
+  // A login launch is selected through process.argv, which works on every platform.
+  getLoginItemSettings: () => ({ openAtLogin: false, wasOpenedAtLogin: false }),
+  setLoginItemSettings: () => {
+    // Start at Login only matters to the packaged app.
+  },
+});
+
+// A getter, so a test can package the app after the module has loaded.
+Object.defineProperty(app, "isPackaged", { get: () => state.isPackaged });
+
+const currentWindow = () =>
+  state.windows.findLast((window) => !window.isDestroyed());
+
 const findItem = (
   items: ReadonlyArray<MenuTemplateItem>,
   matches: (item: MenuTemplateItem) => boolean
@@ -121,7 +177,7 @@ const activate = (item: MenuTemplateItem | undefined, name: string) => {
   } else if (item.role === "quit") {
     app.quit();
   } else if (item.role === "close") {
-    fakeElectron.window?.close();
+    currentWindow()?.close();
   } else {
     throw new Error(`The fake does not perform the ${item.role} role.`);
   }
@@ -341,59 +397,6 @@ export class FakeBrowserWindow extends EventEmitter {
   }
 }
 
-export const app = Object.assign(new EventEmitter(), {
-  isPackaged: false,
-  dock: {
-    show: async () => {
-      state.dockShows += 1;
-      notify();
-      await Promise.resolve();
-    },
-    hide: () => {
-      // Only shows are observed.
-    },
-    setIcon: () => {
-      // Dock icons are not rendered.
-    },
-  },
-  getPath: (name: string) => {
-    const path = state.paths.get(name);
-
-    if (path === undefined) {
-      throw new Error(`Set fakeElectron.state.paths "${name}" first.`);
-    }
-
-    return path;
-  },
-  setPath: (name: string, path: string) => {
-    state.paths.set(name, path);
-    notify();
-  },
-  getAppPath: () => "/recount",
-  setName: () => {
-    // The name only labels the real app.
-  },
-  requestSingleInstanceLock: () => true,
-  whenReady: async () => {
-    await Promise.resolve();
-  },
-  quit: () => {
-    state.quitRequests += 1;
-    notify();
-  },
-  exit: () => {
-    // Exiting is the real process's concern; tests observe quit requests.
-  },
-  // A login launch is selected through process.argv, which works on every platform.
-  getLoginItemSettings: () => ({ openAtLogin: false, wasOpenedAtLogin: false }),
-  setLoginItemSettings: () => {
-    // Start at Login only matters to the packaged app.
-  },
-});
-
-// A getter, so a test can package the app after the module has loaded.
-Object.defineProperty(app, "isPackaged", { get: () => state.isPackaged });
-
 export const ipcMain = {
   handle: (channel: string, handler: IpcHandler) => {
     if (state.ipcHandlers.has(channel)) {
@@ -435,7 +438,7 @@ export const ipcRenderer = {
   invoke: async (
     channel: string,
     ...args: ReadonlyArray<Schema.Json | undefined>
-  ) => await invoke(fakeElectron.window?.webContents.id ?? 0, channel, args),
+  ) => await invoke(currentWindow()?.webContents.id ?? 0, channel, args),
 };
 
 export const contextBridge = {
@@ -523,7 +526,7 @@ export const fakeElectron = {
   },
   /** The dashboard window, while one is open. */
   get window() {
-    return state.windows.findLast((window) => !window.isDestroyed());
+    return currentWindow();
   },
   /** The menu-bar item, while one exists. */
   get tray() {

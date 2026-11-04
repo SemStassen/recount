@@ -23,8 +23,13 @@ import {
   clientLookupRepositoryPgLayer,
   clientRepositoryPgLayer,
 } from "#capabilities/client/adapters";
-import { IntegrationProviders } from "#capabilities/connections";
 import {
+  IntegrationProviders,
+  LinkLookupRepository,
+  LinkOperations,
+} from "#capabilities/connections";
+import {
+  ClientIntegrationRepository,
   EarlyApiClient,
   EarlyProvider,
   FloatApiClient,
@@ -33,6 +38,7 @@ import {
   HarvestProvider,
   LinearApiClient,
   LinearProvider,
+  ProjectIntegrationRepository,
   TogglApiClient,
   TogglProvider,
 } from "#capabilities/connections/adapters";
@@ -43,11 +49,7 @@ import {
   ImportQueries,
   ImportReader,
 } from "#capabilities/imports";
-import {
-  ClientIntegrationRepository,
-  ImportLock,
-  ProjectIntegrationRepository,
-} from "#capabilities/imports/adapters";
+import { ImportLock } from "#capabilities/imports/adapters";
 import {
   IntegrationLookupRepository,
   IntegrationOperations,
@@ -148,8 +150,15 @@ const importsLayer = Layer.mergeAll(
       Layer.mergeAll(
         IntegrationLookupRepository.layer,
         ImportLock.layer,
-        ClientIntegrationRepository.layer,
-        ProjectIntegrationRepository.layer
+        LinkLookupRepository.layer,
+        LinkOperations.layer.pipe(
+          Layer.provide(
+            Layer.mergeAll(
+              ClientIntegrationRepository.layer,
+              ProjectIntegrationRepository.layer
+            )
+          )
+        )
       )
     )
   ),

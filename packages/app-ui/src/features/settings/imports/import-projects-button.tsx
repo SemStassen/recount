@@ -4,7 +4,7 @@ import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
-import { importIntegrationProjectsMutation } from "#atoms/imports.ts";
+import { importAllProjectsMutation } from "#atoms/imports.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { track } from "#runtime/runtime.ts";
@@ -19,7 +19,7 @@ export function ImportProjectsButton({
   const toastManager = useToastManager();
 
   const [importProjectsResult, importProjects] = useWorkspaceAtom(
-    importIntegrationProjectsMutation,
+    importAllProjectsMutation,
     { mode: "promiseExit" }
   );
 

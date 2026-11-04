@@ -1,4 +1,4 @@
-import { planImport } from "@recount/domain/integrations";
+import { planImport } from "@recount/domain/imports";
 import type { ExternalProjectId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc/v1";
 import { ImportSourceCredentials } from "@recount/protocol/rpc/v1";

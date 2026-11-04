@@ -81,7 +81,7 @@ const migrateTemplate = Effect.gen(function* () {
   });
 });
 
-export default async function setup(project: TestProject) {
+export async function setup(project: TestProject) {
   const scope = Scope.makeUnsafe();
 
   const publishedPort = await Effect.runPromise(

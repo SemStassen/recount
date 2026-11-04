@@ -5,6 +5,8 @@ import type { BaseProps, StyleXProps } from "#base-props.ts";
 
 import { $color, $fontSize, $fontWeight, $spacing } from "../tokens.stylex.ts";
 
+export { Field as FieldPrimitive } from "@base-ui/react/field";
+
 const styles = stylex.create({
   root: {
     gap: $spacing[1.5],
@@ -92,5 +94,3 @@ type FieldValidityProps = BaseProps<FieldPrimitive.Validity.Props>;
 export function FieldValidity(props: FieldValidityProps) {
   return <FieldPrimitive.Validity {...props} />;
 }
-
-export { Field as FieldPrimitive } from "@base-ui/react/field";

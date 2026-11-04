@@ -1,5 +1,5 @@
 import { Database } from "@recount/db";
-import type { IntegrationProvider } from "@recount/domain/integrations";
+import type { IntegrationProvider } from "@recount/domain/connections";
 import type { ExternalScopeId } from "@recount/kernel";
 import { WorkspaceActor } from "@recount/kernel";
 import { sql } from "drizzle-orm";

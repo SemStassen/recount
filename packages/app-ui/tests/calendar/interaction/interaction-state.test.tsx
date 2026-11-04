@@ -5,8 +5,9 @@ import { SyncCommand } from "@recount/domain/sync";
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { ProjectId, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import { DateTime, Deferred, Effect, Exit } from "effect";
+import type { Array } from "effect";
 import { AtomRegistry } from "effect/reactivity";
-import { act, useLayoutEffect } from "react";
+import { act, useLayoutEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import {
   afterEach,
@@ -62,35 +63,50 @@ const mutations = vi.hoisted(() => ({
     >(),
 }));
 
+// Sends a Command to the fake mutation that matches it.
+async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
+  if (SyncCommand.guards["time-tracking/CreateCompletedTimeEntry"](command)) {
+    const { startedAt, stoppedAt, projectId, activityId } = command.input;
+
+    return await mutations.create({
+      startedAt,
+      stoppedAt,
+      projectId,
+      activityId,
+    });
+  }
+
+  if (SyncCommand.guards["time-tracking/UpdateCompletedTimeEntry"](command)) {
+    return await mutations.update(command.input);
+  }
+
+  if (SyncCommand.guards["time-tracking/DeleteTimeEntry"](command)) {
+    return await mutations.delete(command.input);
+  }
+
+  throw new Error(`The editor does not push ${command._tag}`);
+}
+
+// Follows the contract of `usePushCommands`: `isPending` is on while a push of this caller has no
+// outcome.
 vi.mock("#sync/use-push-commands.ts", () => ({
-  usePushCommands:
-    () =>
-    async ([command]: readonly [SyncCommand]) => {
-      if (
-        SyncCommand.guards["time-tracking/CreateCompletedTimeEntry"](command)
-      ) {
-        const { startedAt, stoppedAt, projectId, activityId } = command.input;
+  usePushCommands: () => {
+    const [pendingCount, setPendingCount] = useState(0);
 
-        return await mutations.create({
-          startedAt,
-          stoppedAt,
-          projectId,
-          activityId,
-        });
-      }
+    async function pushCommands(
+      commands: Array.NonEmptyReadonlyArray<SyncCommand>
+    ) {
+      setPendingCount((count) => count + 1);
 
-      if (
-        SyncCommand.guards["time-tracking/UpdateCompletedTimeEntry"](command)
-      ) {
-        return await mutations.update(command.input);
-      }
+      const exit = await send(commands);
 
-      if (SyncCommand.guards["time-tracking/DeleteTimeEntry"](command)) {
-        return await mutations.delete(command.input);
-      }
+      setPendingCount((count) => count - 1);
 
-      throw new Error(`The editor does not push ${command._tag}`);
-    },
+      return exit;
+    }
+
+    return { pushCommands, isPending: pendingCount > 0 };
+  },
 }));
 
 vi.mock("@recount/ui/toast", () => ({

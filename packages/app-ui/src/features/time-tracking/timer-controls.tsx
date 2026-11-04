@@ -31,6 +31,18 @@ interface TimerDurationProps {
   timer: Timer | null;
 }
 
+const styles = stylex.create({
+  root: {
+    gap: $spacing[3],
+    alignItems: "center",
+    display: "flex",
+  },
+  duration: {
+    fontFamily: $fontFamily.monospace,
+    fontSize: $fontSize.lg,
+  },
+});
+
 function TimerDuration({ timer }: TimerDurationProps) {
   const nowEpochSeconds = useAtomValue(nowEpochSecondsAtom);
 
@@ -57,7 +69,7 @@ export function TimerControls() {
     AsyncResult.value
   );
 
-  const pushCommands = usePushCommands();
+  const { pushCommands, isPending } = usePushCommands();
 
   const handleClick = async (activeTimer: Timer | null) => {
     if (activeTimer) {
@@ -109,7 +121,7 @@ export function TimerControls() {
         <TimerDuration timer={Option.getOrNull(timer)} />
         <Button
           size="xl"
-          disabled={Option.isNone(timer)}
+          disabled={Option.isNone(timer) || isPending}
           onClick={() => {
             if (Option.isSome(timer)) {
               void handleClick(timer.value);
@@ -122,15 +134,3 @@ export function TimerControls() {
     </div>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    gap: $spacing[3],
-    alignItems: "center",
-    display: "flex",
-  },
-  duration: {
-    fontFamily: $fontFamily.monospace,
-    fontSize: $fontSize.lg,
-  },
-});

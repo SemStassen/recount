@@ -22,6 +22,14 @@ type WorkspaceMemberRow = WorkspaceMemberView | WorkspaceInvitationView;
 
 const columnHelper = createAppColumnHelper<WorkspaceMemberRow>();
 
+const styles = stylex.create({
+  nameCell: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+  },
+});
+
 const columns = columnHelper.columns([
   columnHelper.accessor(
     (row) => ("username" in row ? row.username : row.email),
@@ -144,11 +152,3 @@ export function WorkspaceMembersTable({
     </table.AppTable>
   );
 }
-
-const styles = stylex.create({
-  nameCell: {
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-  },
-});

@@ -59,6 +59,30 @@ export function useWorkSuggestionDay() {
   };
 }
 
+const workSuggestionFailureMessages: Record<
+  WorkSuggestionError["reason"],
+  string
+> = {
+  unavailable:
+    "This Mac can't run Apple Intelligence, which suggestions need. You can still add time entries by hand.",
+  appleIntelligenceOff:
+    "Turn on Apple Intelligence in System Settings, then generate again.",
+  modelNotReady:
+    "Apple Intelligence is still getting ready on this Mac. Try again in a few minutes.",
+  historyUnavailable:
+    "Recorded activity is unavailable. Check Screen Capture in Settings › Recorder, then try again.",
+  evidenceChanged:
+    "Recorded activity changed while it was being read. Generate again.",
+  limitExceeded:
+    "This day has more recorded activity than suggestions can process at once.",
+  invalidResult:
+    "The suggestions could not be checked, so none were kept. Generate again.",
+  cancelled: "Suggestion generation was cancelled.",
+  busy: "Another suggestion run is still finishing. Try again shortly.",
+  failed:
+    "Could not generate suggestions. Generate again; if it keeps failing, restart Recount.",
+};
+
 /** Generate and cancel for `dayRange`. A run for a different day shows only as busy. */
 export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
   const host = useWorkSuggestionsHost();
@@ -117,27 +141,3 @@ export function catalogOf(
     ),
   };
 }
-
-const workSuggestionFailureMessages: Record<
-  WorkSuggestionError["reason"],
-  string
-> = {
-  unavailable:
-    "This Mac can't run Apple Intelligence, which suggestions need. You can still add time entries by hand.",
-  appleIntelligenceOff:
-    "Turn on Apple Intelligence in System Settings, then generate again.",
-  modelNotReady:
-    "Apple Intelligence is still getting ready on this Mac. Try again in a few minutes.",
-  historyUnavailable:
-    "Recorded activity is unavailable. Check Screen Capture in Settings › Recorder, then try again.",
-  evidenceChanged:
-    "Recorded activity changed while it was being read. Generate again.",
-  limitExceeded:
-    "This day has more recorded activity than suggestions can process at once.",
-  invalidResult:
-    "The suggestions could not be checked, so none were kept. Generate again.",
-  cancelled: "Suggestion generation was cancelled.",
-  busy: "Another suggestion run is still finishing. Try again shortly.",
-  failed:
-    "Could not generate suggestions. Generate again; if it keeps failing, restart Recount.",
-};
