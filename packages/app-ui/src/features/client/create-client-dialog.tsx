@@ -35,7 +35,7 @@ export function CreateClientDialog() {
 
   const exitToast = useExitToast();
 
-  const pushCommands = usePushCommands();
+  const { pushCommands } = usePushCommands();
 
   const defaultValues: typeof CreateClientForm.Encoded = {
     name: "",
