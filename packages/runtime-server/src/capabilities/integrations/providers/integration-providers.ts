@@ -47,9 +47,9 @@ export class IntegrationProviders extends Context.Service<
 
       return IntegrationProviders.of({
         open: ProviderCredentials.match({
-          linear: linearProvider,
-          float: floatProvider,
-          early: earlyProvider,
+          linear: linearProvider.open,
+          float: floatProvider.open,
+          early: earlyProvider.open,
           toggl: togglProvider.open,
         }),
         listExternalScopes: ExternalScopeListCredentials.match({
