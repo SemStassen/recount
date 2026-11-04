@@ -125,50 +125,44 @@ export function CreateWorkspacePage() {
       )}
       <div {...stylex.props(styles.content)}>
         <h1 {...stylex.props(styles.title)}>Create a workspace</h1>
-        <form
-          onSubmit={(event) => {
-            event.preventDefault();
-            void form.handleSubmit();
-          }}
-          {...stylex.props(styles.form)}
-        >
-          <form.AppField
-            name="name"
-            children={(field) => (
-              <FormField label={{ children: "Name" }}>
-                <Input
-                  size="xl"
-                  type="text"
-                  value={field.state.value}
-                  onChange={(event) => {
-                    const name = event.target.value;
-                    field.handleChange(name);
+        <form.AppForm>
+          <form.Form {...stylex.props(styles.form)}>
+            <form.AppField
+              name="name"
+              children={(field) => (
+                <FormField label={{ children: "Name" }}>
+                  <Input
+                    size="xl"
+                    type="text"
+                    value={field.state.value}
+                    onChange={(event) => {
+                      const name = event.target.value;
+                      field.handleChange(name);
 
-                    if (form.getFieldMeta("slug")?.isDirty !== true) {
-                      form.setFieldValue("slug", slugify(name), {
-                        dontUpdateMeta: true,
-                      });
-                    }
-                  }}
-                  onBlur={field.handleBlur}
+                      if (form.getFieldMeta("slug")?.isDirty !== true) {
+                        form.setFieldValue("slug", slugify(name), {
+                          dontUpdateMeta: true,
+                        });
+                      }
+                    }}
+                    onBlur={field.handleBlur}
+                  />
+                </FormField>
+              )}
+            />
+            <form.AppField
+              name="slug"
+              children={(field) => (
+                <field.InputGroup
+                  label={{ children: "Slug" }}
+                  inputGroup={{ size: "xl" }}
+                  prefix="recount.dev/"
                 />
-              </FormField>
-            )}
-          />
-          <form.AppField
-            name="slug"
-            children={(field) => (
-              <field.InputGroup
-                label={{ children: "Slug" }}
-                inputGroup={{ size: "xl" }}
-                prefix="recount.dev/"
-              />
-            )}
-          />
-          <form.AppForm>
+              )}
+            />
             <form.SubmitButton size="xl">Create workspace</form.SubmitButton>
-          </form.AppForm>
-        </form>
+          </form.Form>
+        </form.AppForm>
       </div>
     </div>
   );

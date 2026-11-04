@@ -4,7 +4,6 @@ import {
 } from "@recount/domain/workspace-member";
 import type { FileId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Cause, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
@@ -130,41 +129,36 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
   });
 
   return (
-    <Form
-      onSubmit={(event) => {
-        event.preventDefault();
-        void form.handleSubmit();
-      }}
-    >
-      <SettingsGroup>
-        <SettingsGroupRow label="Avatar">
-          <AvatarUpload
-            imageUrl={member.avatarUrl}
-            name={member.username}
-            shape="circle"
-            onChange={(fileId) => {
-              void handleAvatarChange(fileId);
-            }}
-          />
-        </SettingsGroupRow>
-        <SettingsGroupRow>
-          <form.AppField
-            name="username"
-            children={(field) => (
-              <field.Input
-                layout="horizontal"
-                label={{ children: "Username" }}
-                input={{ type: "text", autoComplete: "nickname" }}
-              />
-            )}
-          />
-        </SettingsGroupRow>
-        <SettingsGroupRow>
-          <form.AppForm>
+    <form.AppForm>
+      <form.Form>
+        <SettingsGroup>
+          <SettingsGroupRow label="Avatar">
+            <AvatarUpload
+              imageUrl={member.avatarUrl}
+              name={member.username}
+              shape="circle"
+              onChange={(fileId) => {
+                void handleAvatarChange(fileId);
+              }}
+            />
+          </SettingsGroupRow>
+          <SettingsGroupRow>
+            <form.AppField
+              name="username"
+              children={(field) => (
+                <field.Input
+                  layout="horizontal"
+                  label={{ children: "Username" }}
+                  input={{ type: "text", autoComplete: "nickname" }}
+                />
+              )}
+            />
+          </SettingsGroupRow>
+          <SettingsGroupRow>
             <form.SubmitButton>Save</form.SubmitButton>
-          </form.AppForm>
-        </SettingsGroupRow>
-      </SettingsGroup>
-    </Form>
+          </SettingsGroupRow>
+        </SettingsGroup>
+      </form.Form>
+    </form.AppForm>
   );
 }

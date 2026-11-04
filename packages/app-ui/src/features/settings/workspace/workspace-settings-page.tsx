@@ -1,7 +1,6 @@
 import { Workspace, UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
 import type { FileId } from "@recount/kernel";
-import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Schema } from "effect";
 
@@ -79,57 +78,52 @@ export function WorkspaceSettingsPage() {
       <AppPageContent width="narrow">
         <SettingsContent title="Workspace">
           <SettingsSection title="Details">
-            <Form
-              onSubmit={(e) => {
-                e.preventDefault();
-                void form.handleSubmit();
-              }}
-            >
-              <SettingsGroup>
-                <SettingsGroupRow label="Logo">
-                  <AvatarUpload
-                    imageUrl={workspace.logoUrl}
-                    name={workspace.name}
-                    shape="square"
-                    onChange={(fileId) => {
-                      void handleLogoChange(fileId);
-                    }}
-                  />
-                </SettingsGroupRow>
-                <SettingsGroupRow>
-                  <form.AppField
-                    name="name"
-                    children={(field) => (
-                      <field.Input
-                        layout="horizontal"
-                        label={{ children: "Name" }}
-                        input={{
-                          type: "text",
-                        }}
-                      />
-                    )}
-                  />
-                </SettingsGroupRow>
-                <SettingsGroupRow>
-                  <form.AppField
-                    name="slug"
-                    children={(field) => (
-                      <field.InputGroup
-                        layout="horizontal"
-                        label={{ children: "Slug" }}
-                        prefix="recount.dev/"
-                        input={{ disabled: true }}
-                      />
-                    )}
-                  />
-                </SettingsGroupRow>
-                <SettingsGroupRow>
-                  <form.AppForm>
+            <form.AppForm>
+              <form.Form>
+                <SettingsGroup>
+                  <SettingsGroupRow label="Logo">
+                    <AvatarUpload
+                      imageUrl={workspace.logoUrl}
+                      name={workspace.name}
+                      shape="square"
+                      onChange={(fileId) => {
+                        void handleLogoChange(fileId);
+                      }}
+                    />
+                  </SettingsGroupRow>
+                  <SettingsGroupRow>
+                    <form.AppField
+                      name="name"
+                      children={(field) => (
+                        <field.Input
+                          layout="horizontal"
+                          label={{ children: "Name" }}
+                          input={{
+                            type: "text",
+                          }}
+                        />
+                      )}
+                    />
+                  </SettingsGroupRow>
+                  <SettingsGroupRow>
+                    <form.AppField
+                      name="slug"
+                      children={(field) => (
+                        <field.InputGroup
+                          layout="horizontal"
+                          label={{ children: "Slug" }}
+                          prefix="recount.dev/"
+                          input={{ disabled: true }}
+                        />
+                      )}
+                    />
+                  </SettingsGroupRow>
+                  <SettingsGroupRow>
                     <form.SubmitButton>Save</form.SubmitButton>
-                  </form.AppForm>
-                </SettingsGroupRow>
-              </SettingsGroup>
-            </Form>
+                  </SettingsGroupRow>
+                </SettingsGroup>
+              </form.Form>
+            </form.AppForm>
           </SettingsSection>
         </SettingsContent>
       </AppPageContent>
