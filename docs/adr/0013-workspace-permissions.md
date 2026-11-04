@@ -10,10 +10,12 @@ We rejected role checks at each call site. They spread one product rule over ser
 
 ## Enforcement
 
-- Every Sync Command declares its `permission` in `TaggedCommand`, or `null` when every Workspace Member may push it. The declaration is required, so each new Command makes the decision.
-- `SyncCommandOperations` checks the permission before it runs the Operation. A Command with a permission must list `AuthorizationError` first in its rejections, or it does not compile.
+- Every Workspace Command, synced or server-only, declares its `permission` in `TaggedCommand`, or `null` when every Workspace Member may run it. The declaration is required, so each new Command makes the decision.
+- The Operation checks it. An Operation for a Command has the type `CommandOperation`, and only `makeCommandOperation` builds one, so an Operation that skips the check does not compile. The check runs wherever the Operation runs: through the sync dispatcher, from an RPC handler, from an Import, and later in the client's local apply.
+- A Command with a permission must list `AuthorizationError` first in its rejections, or it does not compile.
 - Imports dispatch owner Commands, so an Import runs with the permissions of the person who started it.
-- Server-only Operations and Queries call `requirePermission` at their start. Their commands live in runtime-server, and the browser never sees them, so a declaration would give the client nothing.
+- We check writes on the Command and not at the RPC. Every synced write arrives through one `v1/sync/push` RPC, and internal callers never pass through an RPC.
+- Reads are checked where the data leaves the server. Today a Query calls `requirePermission`, as for rates and invitations. When clients hold local rows, the row feed decides which rows each role receives.
 - Rules about one record stay in the capability policy, such as "only your own Time Entries". They can combine with a permission.
 
 ## Client

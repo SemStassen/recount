@@ -146,9 +146,11 @@ describe("Early project import", () => {
 
       const result = yield* importOperations.applyImport(
         ApplyImportCommand.make({
-          credentials,
-          externalProjectIds: [ExternalProjectId.make("201")],
-          clients: {},
+          input: {
+            credentials,
+            externalProjectIds: [ExternalProjectId.make("201")],
+            clients: {},
+          },
         })
       );
 

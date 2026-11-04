@@ -1,9 +1,4 @@
-import {
-  AuthorizationError,
-  hasPermission,
-  WorkspaceActor,
-} from "@recount/kernel";
-import type { CommandRejection } from "@recount/kernel";
+import type { CommandOperation, CommandRejection } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ActivityOperations } from "#activity";
@@ -20,15 +15,13 @@ export type SyncCommandRejection<Command extends SyncCommand> =
   CommandRejection<(typeof SyncCommand.cases)[Command["_tag"]]>;
 
 /**
- * One Operation for each Sync Command. A handler may fail only with the rejections its
- * Command declares, so a Command that under-declares does not compile.
+ * One Operation for each Sync Command. Each is a `CommandOperation`, so it checks the Command's
+ * permission and fails only with the rejections its Command declares.
  */
 type CommandHandlers = {
-  readonly [Tag in SyncCommand["_tag"]]: (
-    command: Extract<SyncCommand, { readonly _tag: Tag }>
-  ) => Effect.Effect<
-    unknown,
-    SyncCommandRejection<Extract<SyncCommand, { readonly _tag: Tag }>>
+  readonly [Tag in SyncCommand["_tag"]]: CommandOperation<
+    (typeof SyncCommand.cases)[Tag],
+    unknown
   >;
 };
 
@@ -45,7 +38,6 @@ export class SyncCommandOperations extends Context.Service<
   static readonly layer = Layer.effect(
     SyncCommandOperations,
     Effect.gen(function* () {
-      const workspaceActor = yield* WorkspaceActor;
       const activityOperations = yield* ActivityOperations;
       const billingOperations = yield* BillingOperations;
       const clientOperations = yield* ClientOperations;
@@ -87,18 +79,8 @@ export class SyncCommandOperations extends Context.Service<
       return SyncCommandOperations.of({
         apply: <Command extends SyncCommand>(
           command: Command
-        ): Effect.Effect<unknown, SyncCommandRejection<Command>> => {
-          const { permission } = SyncCommand.cases[command._tag];
-
-          if (
-            permission === null ||
-            hasPermission(workspaceActor.role, permission)
-          ) {
-            return SyncCommand.match(command, handlers);
-          }
-
-          return Effect.fail(new AuthorizationError());
-        },
+        ): Effect.Effect<unknown, SyncCommandRejection<Command>> =>
+          SyncCommand.match(command, handlers),
       });
     })
   );

@@ -1,16 +1,24 @@
 import {
+  AuthorizationError,
   ClientId,
   ExternalClientId,
   ExternalProjectId,
   IntegrationId,
+  TaggedCommand,
 } from "@recount/kernel";
 import { Schema } from "effect";
 
 import { ImportSourceCredentials } from "#capabilities/connector";
+import { IntegrationNotFoundError } from "#capabilities/integration";
 
-export const ImportAllProjectsCommand = Schema.Struct({
-  id: IntegrationId,
-});
+export const ImportAllProjectsCommand = TaggedCommand(
+  "import/ImportAllProjects",
+  { id: IntegrationId },
+  {
+    permission: "manageImports",
+    rejects: [AuthorizationError, IntegrationNotFoundError],
+  }
+);
 
 export type ImportAllProjectsCommand = typeof ImportAllProjectsCommand.Type;
 
@@ -28,9 +36,10 @@ export const ImportSelection = Schema.Struct({
 
 export type ImportSelection = typeof ImportSelection.Type;
 
-export const ApplyImportCommand = Schema.Struct({
-  credentials: ImportSourceCredentials,
-  ...ImportSelection.fields,
-});
+export const ApplyImportCommand = TaggedCommand(
+  "import/ApplyImport",
+  { credentials: ImportSourceCredentials, ...ImportSelection.fields },
+  { permission: "manageImports", rejects: [AuthorizationError] }
+);
 
 export type ApplyImportCommand = typeof ApplyImportCommand.Type;

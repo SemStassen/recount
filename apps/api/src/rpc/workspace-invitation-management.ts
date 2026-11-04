@@ -38,7 +38,9 @@ export const workspaceInvitationManagementRpcHandlersLayer =
         const workspaceInvitationManagementOperations =
           yield* WorkspaceInvitationManagementOperations;
 
-        const command = yield* InviteWorkspaceMemberCommand.makeEffect(payload);
+        const command = yield* InviteWorkspaceMemberCommand.makeEffect({
+          input: payload,
+        });
 
         return yield* workspaceInvitationManagementOperations.invite(command);
       },
@@ -60,8 +62,9 @@ export const workspaceInvitationManagementRpcHandlersLayer =
         const workspaceInvitationManagementOperations =
           yield* WorkspaceInvitationManagementOperations;
 
-        const command =
-          yield* RevokeWorkspaceInvitationCommand.makeEffect(payload);
+        const command = yield* RevokeWorkspaceInvitationCommand.makeEffect({
+          input: payload,
+        });
 
         return yield* workspaceInvitationManagementOperations.revoke(command);
       },
