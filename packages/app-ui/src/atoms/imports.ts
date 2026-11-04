@@ -11,8 +11,8 @@ import { AppRpcClient } from "#runtime/rpc-client.ts";
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceMutation } from "./workspace-rpc.ts";
 
-export const importIntegrationProjectsMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/import/import-integration-projects"),
+export const importAllProjectsMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/import/import-all-projects"),
   {
     schema: ImportProjectsResult,
     reactivityKeys: workspaceReactivityKeys("clients", "projects"),

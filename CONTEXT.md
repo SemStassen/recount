@@ -36,6 +36,8 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Integration Project**: An external project identified by its Provider, External Scope, and external project ID. Within a Workspace, it corresponds to a maximum of one Project, and a Project has a maximum of one Integration Project. This upstream relationship stays after a Connected Integration is removed. It does not enable synchronization or allocate recorded time. Future billing or time exports are separate downstream relationships.
 
+**Integration Client**: An external client identified by its Provider, External Scope, and external client ID, linked to one Client in a Workspace. Many Integration Clients can link to the same Client. Like an Integration Project, the link stays after a Connected Integration is removed and does not enable synchronization.
+
 **External Scope**: The part of an Integration Provider that its external IDs are unique in, such as a Linear organization or a Toggl workspace. The Provider decides it. Float and Early each use one fixed External Scope, because their IDs are unique across accounts. When credentials reach several, such as a Toggl API token, the user chooses one for an Import. _Avoid_: Workspace, Scope, Account
 
 **Import**: A one-time copy of Projects and Clients from an Integration Provider into a Workspace. From an Import Source, the user picks the records, and its credentials are used only for that Import. A Connected Integration imports all its Projects with its saved credentials. An Import links each record by its external ID, so a second Import skips records that are already linked. Many external clients can link to one Client. It does not synchronize later changes. _Avoid_: Sync

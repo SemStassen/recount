@@ -2,7 +2,7 @@ import { ImportRpcs } from "@recount/protocol/rpc/v1";
 import { IntegrationNotFoundError } from "@recount/protocol/rpc/v1/errors";
 import {
   ApplyImportCommand,
-  ImportIntegrationProjectsCommand,
+  ImportAllProjectsCommand,
   ImportOperations,
   ImportQueries,
 } from "@recount/runtime-server/imports";
@@ -12,16 +12,13 @@ import { HttpApiError } from "effect/http-api";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const importRpcHandlersLayer = ImportRpcs.toLayer({
-  "v1/import/import-integration-projects": Effect.fn(
-    "Rpc.Import.importIntegrationProjects"
-  )(
+  "v1/import/import-all-projects": Effect.fn("Rpc.Import.importAllProjects")(
     function* (payload) {
       const importOperations = yield* ImportOperations;
 
-      const command =
-        yield* ImportIntegrationProjectsCommand.makeEffect(payload);
+      const command = yield* ImportAllProjectsCommand.makeEffect(payload);
 
-      return yield* importOperations.importIntegrationProjects(command);
+      return yield* importOperations.importAllProjects(command);
     },
     withWorkspaceExecution,
     Effect.catchIf(SchemaIssue.isIssue, () =>
