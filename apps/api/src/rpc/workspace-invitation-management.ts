@@ -19,12 +19,18 @@ export const workspaceInvitationManagementRpcHandlersLayer =
   WorkspaceInvitationManagementRpcs.toLayer({
     "v1/workspace-invitation/list-pending": Effect.fn(
       "Rpc.WorkspaceInvitation.listPending"
-    )(function* () {
-      const workspaceInvitationManagementQueries =
-        yield* WorkspaceInvitationManagementQueries;
+    )(
+      function* () {
+        const workspaceInvitationManagementQueries =
+          yield* WorkspaceInvitationManagementQueries;
 
-      return yield* workspaceInvitationManagementQueries.listPending;
-    }, withWorkspaceExecution),
+        return yield* workspaceInvitationManagementQueries.listPending;
+      },
+      withWorkspaceExecution,
+      Effect.catchTag("authorization/AuthorizationError", () =>
+        Effect.fail(new HttpApiError.Forbidden())
+      )
+    ),
     "v1/workspace-invitation/invite": Effect.fn(
       "Rpc.WorkspaceInvitation.invite"
     )(

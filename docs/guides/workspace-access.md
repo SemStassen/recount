@@ -9,8 +9,8 @@ This guide covers Workspace creation, membership self-updates and invitations. F
 | Create/list Workspaces | User, without existing membership | [Workspace runtime](../../packages/runtime-server/src/capabilities/workspace/index.ts) |
 | Rename Workspace | Admin or Owner (`manageWorkspace`) | [Shared Workspace operations](../../packages/domain/src/workspace/workspace-operations.ts) |
 | Update own username | Workspace Member. The actor gives the target. | [Shared membership operations](../../packages/domain/src/workspace-member/workspace-member-operations.ts) |
-| Invite, revoke | Admin or Owner (`manageMembers`) |
-| List invitations, list members | Every Workspace role | [Invitation runtime](../../packages/runtime-server/src/capabilities/workspace-invitation/index.ts), member queries |
+| Invite, revoke, list invitations | Admin or Owner (`manageMembers`) | [Invitation runtime](../../packages/runtime-server/src/capabilities/workspace-invitation/index.ts) |
+| List members | Every Workspace role | Member queries |
 | Preview invitation | Public, by invitation ID | Recipient queries via the preview RPC group |
 | Accept invitation | User with a verified matching email. No membership is necessary. | Recipient operations via `withUserExecution` |
 
