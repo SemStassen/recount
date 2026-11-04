@@ -22,4 +22,8 @@ export { TogglApiClient } from "./providers/toggl/toggl-api-client.ts";
 
 export { TogglProvider } from "./providers/toggl/toggl-provider.ts";
 
+export { HarvestApiClient } from "./providers/harvest/harvest-api-client.ts";
+
+export { HarvestProvider } from "./providers/harvest/harvest-provider.ts";
+
 export { IntegrationProviders } from "./providers/integration-providers.ts";

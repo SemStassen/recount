@@ -2,6 +2,7 @@ import { Context, Effect, Layer } from "effect";
 
 import { EarlyProvider } from "./early/early-provider.ts";
 import { FloatProvider } from "./float/float-provider.ts";
+import { HarvestProvider } from "./harvest/harvest-provider.ts";
 import { LinearProvider } from "./linear/linear-provider.ts";
 import {
   ProviderCredentials,
@@ -29,6 +30,7 @@ export class IntegrationProviders extends Context.Service<
       const floatProvider = yield* FloatProvider;
       const earlyProvider = yield* EarlyProvider;
       const togglProvider = yield* TogglProvider;
+      const harvestProvider = yield* HarvestProvider;
 
       return IntegrationProviders.of({
         open: ProviderCredentials.match({
@@ -36,9 +38,11 @@ export class IntegrationProviders extends Context.Service<
           float: floatProvider.open,
           early: earlyProvider.open,
           toggl: togglProvider.open,
+          harvest: harvestProvider.open,
         }),
         listExternalScopes: ExternalScopeListCredentials.match({
           toggl: togglProvider.listExternalScopes,
+          harvest: harvestProvider.listExternalScopes,
         }),
       });
     })

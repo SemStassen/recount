@@ -37,6 +37,8 @@ import {
   FloatApiClient,
   ImportLock,
   FloatProvider,
+  HarvestApiClient,
+  HarvestProvider,
   IntegrationProviders,
   IntegrationRepository,
   ProjectIntegrationRepository,
@@ -129,7 +131,12 @@ const integrationSourcesLayer = Layer.mergeAll(
     Layer.provide(
       EarlyProvider.layer.pipe(Layer.provide(EarlyApiClient.layer))
     ),
-    Layer.provide(TogglProvider.layer.pipe(Layer.provide(TogglApiClient.layer)))
+    Layer.provide(
+      TogglProvider.layer.pipe(Layer.provide(TogglApiClient.layer))
+    ),
+    Layer.provide(
+      HarvestProvider.layer.pipe(Layer.provide(HarvestApiClient.layer))
+    )
   )
 );
 

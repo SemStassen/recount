@@ -42,11 +42,23 @@ export const TogglCredentials = Schema.Struct({
 
 export type TogglCredentials = typeof TogglCredentials.Type;
 
+/** A Harvest personal access token reaches every Harvest account of its user, so the credentials also name the account to read as external scope. */
+export const HarvestCredentials = Schema.Struct({
+  provider: Schema.Literal("harvest"),
+  secrets: Schema.Struct({
+    accessToken: Schema.RedactedFromValue(Schema.NonEmptyString),
+  }),
+  externalScopeId: ExternalScopeId,
+});
+
+export type HarvestCredentials = typeof HarvestCredentials.Type;
+
 /** What each Import Source needs to read an account, keyed by the source. */
 export const ImportSourceCredentials = Schema.Union([
   FloatCredentials,
   EarlyCredentials,
   TogglCredentials,
+  HarvestCredentials,
 ]).pipe(Schema.toTaggedUnion("provider")) satisfies {
   cases: Record<ImportSource, Schema.Top>;
 };
@@ -66,6 +78,10 @@ export const ExternalScopeListCredentials = Schema.Union([
   Schema.Struct({
     provider: TogglCredentials.fields.provider,
     secrets: TogglCredentials.fields.secrets,
+  }),
+  Schema.Struct({
+    provider: HarvestCredentials.fields.provider,
+    secrets: HarvestCredentials.fields.secrets,
   }),
 ]).pipe(Schema.toTaggedUnion("provider"));
 
