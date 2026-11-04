@@ -62,8 +62,10 @@ describe("Concurrent Float imports", () => {
             Effect.flatMap((integrationOperations) =>
               integrationOperations.applyImport(
                 ApplyImportCommand.make({
-                  provider: "float",
-                  credentials: Redacted.make({ apiKey: "float-token" }),
+                  credentials: {
+                    provider: "float",
+                    secrets: { apiKey: Redacted.make("float-token") },
+                  },
                   externalProjectIds: [
                     ExternalProjectId.make(externalProjectId),
                   ],
@@ -144,9 +146,7 @@ describe("Concurrent Float imports", () => {
         ).toStrictEqual(["Acme"]);
       }).pipe(
         Effect.scoped,
-        Effect.provide(
-          Layer.mergeAll(postgresRuntimeTestLayer, floatHttpClientLayer)
-        )
+        Effect.provide([postgresRuntimeTestLayer, floatHttpClientLayer])
       ),
     { timeout: 15_000 }
   );

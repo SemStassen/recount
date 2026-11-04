@@ -3,12 +3,13 @@ import { Slug } from "@recount/kernel";
 import type { FileId } from "@recount/kernel";
 import { Form } from "@recount/ui/form";
 import { revalidateLogic } from "@tanstack/react-form";
-import { createFileRoute, useRouter } from "@tanstack/react-router";
-import { Exit, Schema } from "effect";
+import { createFileRoute } from "@tanstack/react-router";
+import { Schema } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { useWorkspace } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
@@ -33,8 +34,7 @@ const UpdateWorkspaceSchema = Schema.Struct({
 });
 
 function RouteComponent() {
-  const { workspace } = Route.useRouteContext();
-  const router = useRouter();
+  const workspace = useWorkspace();
   const exitToast = useExitToast();
 
   const { pushCommands } = usePushCommands();
@@ -45,10 +45,6 @@ function RouteComponent() {
     ]);
 
     exitToast(exit, { failure: "Couldn't update logo" });
-
-    if (Exit.isSuccess(exit)) {
-      void router.invalidate();
-    }
   };
 
   const defaultValues: typeof UpdateWorkspaceSchema.Encoded = {
@@ -83,10 +79,6 @@ function RouteComponent() {
         success: "Workspace updated",
         failure: "Couldn't update workspace",
       });
-
-      if (Exit.isSuccess(exit)) {
-        void router.invalidate();
-      }
     },
   });
 
@@ -95,23 +87,23 @@ function RouteComponent() {
       <AppPageContent width="narrow">
         <SettingsContent title="Workspace">
           <SettingsSection title="Details">
-            <SettingsGroup>
-              <SettingsGroupRow label="Logo">
-                <AvatarUpload
-                  imageUrl={workspace.logoUrl}
-                  name={workspace.name}
-                  shape="square"
-                  onChange={(fileId) => {
-                    void handleLogoChange(fileId);
-                  }}
-                />
-              </SettingsGroupRow>
-              <Form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  void form.handleSubmit();
-                }}
-              >
+            <Form
+              onSubmit={(e) => {
+                e.preventDefault();
+                void form.handleSubmit();
+              }}
+            >
+              <SettingsGroup>
+                <SettingsGroupRow label="Logo">
+                  <AvatarUpload
+                    imageUrl={workspace.logoUrl}
+                    name={workspace.name}
+                    shape="square"
+                    onChange={(fileId) => {
+                      void handleLogoChange(fileId);
+                    }}
+                  />
+                </SettingsGroupRow>
                 <SettingsGroupRow>
                   <form.AppField
                     name="name"
@@ -144,8 +136,8 @@ function RouteComponent() {
                     <form.SubmitButton>Save</form.SubmitButton>
                   </form.AppForm>
                 </SettingsGroupRow>
-              </Form>
-            </SettingsGroup>
+              </SettingsGroup>
+            </Form>
           </SettingsSection>
         </SettingsContent>
       </AppPageContent>

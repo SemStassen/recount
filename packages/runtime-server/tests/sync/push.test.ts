@@ -118,7 +118,8 @@ describe(CommandDispatcher, () => {
       ).pipe(Effect.flip);
 
       expect(error).toBeInstanceOf(ProjectNotFoundError);
-      expect(yield* loggedCommands()).toStrictEqual([]);
+      const logged = yield* loggedCommands();
+      expect(logged).toStrictEqual([]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

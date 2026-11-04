@@ -22,9 +22,9 @@ export const makeJsonDocument = Effect.fnUntraced(function* <A, I>(
       return initial;
     }
 
-    return yield* Schema.decodeEffect(codec)(
-      yield* fileSystem.readFileString(filePath)
-    );
+    const contents = yield* fileSystem.readFileString(filePath);
+
+    return yield* Schema.decodeEffect(codec)(contents);
   }).pipe(Effect.orDie);
 
   return {
@@ -32,7 +32,8 @@ export const makeJsonDocument = Effect.fnUntraced(function* <A, I>(
     update: (update: (current: A) => A) =>
       writes.withPermit(
         Effect.gen(function* () {
-          const next = update(yield* get);
+          const current = yield* get;
+          const next = update(current);
           const contents = yield* Schema.encodeEffect(codec)(next);
 
           yield* fileSystem.makeDirectory(directory, {

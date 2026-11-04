@@ -48,29 +48,12 @@ const { tableContext, cellContext, useTableContext, useCellContext } =
 
 type TableContentProps = React.ComponentProps<typeof List> & {
   label: string;
+  columns: string;
 };
 
 /** Layout container for explicitly composed table parts. */
-function TableContent({
-  label,
-  columns,
-  children,
-  ...props
-}: TableContentProps) {
-  const table = useTableContext();
-
-  return (
-    <List
-      aria-label={label}
-      columns={
-        columns ??
-        `repeat(${table.getAllLeafColumns().length}, minmax(max-content, 1fr))`
-      }
-      {...props}
-    >
-      {children}
-    </List>
-  );
+function TableContent({ label, ...props }: TableContentProps) {
+  return <List aria-label={label} {...props} />;
 }
 
 type TableHeaderProps = Omit<

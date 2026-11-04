@@ -131,9 +131,13 @@ describe("Command Log order", () => {
         const database = yield* Database;
 
         expect(receipts.toSorted()).toStrictEqual(["Applied", "Duplicate"]);
-        expect(
-          yield* database.drizzle.select().from(commandLogTable).execute()
-        ).toHaveLength(1);
+
+        const rows = yield* database.drizzle
+          .select()
+          .from(commandLogTable)
+          .execute();
+
+        expect(rows).toHaveLength(1);
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer)),
     { timeout: 15_000 }
   );
@@ -173,7 +177,8 @@ describe("Command Log order", () => {
         yield* finish.open;
         yield* Fiber.join(work);
 
-        expect(yield* Fiber.join(push)).toBe("Applied");
+        const pushResult = yield* Fiber.join(push);
+        expect(pushResult).toBe("Applied");
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer)),
     { timeout: 15_000 }
   );

@@ -47,11 +47,11 @@ export const Route = createFileRoute(
         params
       ).pipe(Option.getOrThrowWith(() => notFound())),
   },
-  loader: async ({ context: { workspace }, params }) => {
+  loader: async ({ context: { workspaceId }, params }) => {
     const activity = await appRuntime.runPromise(
       AtomRegistry.getResult(
         appAtomRegistry,
-        getActivityQuery(workspace.id, { id: params.activityId })
+        getActivityQuery(workspaceId, { id: params.activityId })
       ).pipe(
         Effect.catchTag("rpc/v1/ActivityNotFoundError", () =>
           Effect.succeed(null)

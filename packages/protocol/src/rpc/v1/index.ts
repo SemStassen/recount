@@ -33,9 +33,14 @@ export {
   ImportResult,
   ClientImport,
   ImportPreview,
+  ExternalScope,
+  ImportSourceCredentials,
+  IntegrationCredentials,
+  type ImportSelection,
   ImportProjectsResult,
   IntegrationRpcs,
   IntegrationSummary,
+  ExternalScopeListCredentials,
 } from "./integration.ts";
 
 export { ProjectRpcs } from "./project.ts";
