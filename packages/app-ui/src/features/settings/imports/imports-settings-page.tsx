@@ -1,5 +1,6 @@
 import { ImportSource } from "@recount/domain/connector";
 import { Button } from "@recount/ui/button";
+import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
@@ -10,6 +11,15 @@ import {
   SettingsGroupRow,
 } from "#features/settings/settings-group.tsx";
 
+const styles = stylex.create({
+  icon: {
+    flexShrink: 0,
+    objectFit: "contain",
+    height: 28,
+    width: 28,
+  },
+});
+
 export function ImportsSettingsPage() {
   return (
     <AppPage>
@@ -19,8 +29,14 @@ export function ImportsSettingsPage() {
             {ImportSource.literals.map((source) => (
               <SettingsGroupRow
                 key={source}
+                icon={
+                  <img
+                    src={importSourceDisplay[source].icon}
+                    alt=""
+                    {...stylex.props(styles.icon)}
+                  />
+                }
                 label={importSourceDisplay[source].label}
-                description={importSourceDisplay[source].description}
               >
                 <Button
                   nativeButton={false}
