@@ -19,7 +19,7 @@ export {
   requirePermission,
   membersWith,
   WorkspacePermission,
-} from "./policy.ts";
+} from "./permission.ts";
 
 export * from "./ids.ts";
 

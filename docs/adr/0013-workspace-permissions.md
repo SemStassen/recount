@@ -4,7 +4,7 @@ status: accepted
 
 # Workspace Permissions
 
-A Workspace Role grants named Workspace Permissions. The [permission table](../../packages/kernel/src/policy.ts) maps each permission to the lowest role that has it. Roles are ordered: Member, Admin, Owner. The server and the client read the same table, so a check names a permission, never a role.
+A Workspace Role grants named Workspace Permissions. The [permission table](../../packages/kernel/src/permission.ts) maps each permission to the lowest role that has it. Roles are ordered: Member, Admin, Owner. The server and the client read the same table, so a check names a permission, never a role.
 
 We rejected role checks at each call site. They spread one product rule over server and UI, where the two drift apart. We also rejected configurable roles and per-Workspace settings. Nobody needs them yet, and they make people configure access before they get value. If they come, only the source of the table changes.
 

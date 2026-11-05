@@ -2,7 +2,7 @@ import { Effect, Schema } from "effect";
 
 import type { WorkspaceActorShape } from "./actors.ts";
 import { CommandId } from "./ids.ts";
-import type { CommandAccess, WorkspacePermission } from "./policy.ts";
+import type { CommandAccess, WorkspacePermission } from "./permission.ts";
 import { generateUuid } from "./utils.ts";
 
 /**
