@@ -2,13 +2,14 @@ import { Database, timeEntriesTable } from "@recount/db";
 import { TimeEntryNotFoundError } from "@recount/domain/time-tracking";
 import {
   CompletedTimeEntryRow,
+  CompletedTimeEntryValues,
   TimeEntryRepository,
   TimeEntryRow,
   TimerRow,
 } from "@recount/domain/time-tracking/ports";
 import { TimeEntryId, WorkspaceActor } from "@recount/kernel";
 import { and, eq, isNull } from "drizzle-orm";
-import { Effect, Layer, Schema, Struct } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 export const timeEntryRepositoryPgLayer = Layer.effect(
@@ -85,15 +86,18 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
     });
 
     const updateCompletedTimeEntry = SqlSchema.findOne({
-      Request: CompletedTimeEntryRow,
+      Request: Schema.Struct({
+        timeEntryId: TimeEntryId,
+        values: CompletedTimeEntryValues,
+      }),
       Result: CompletedTimeEntryRow,
-      execute: (timeEntry) =>
+      execute: ({ timeEntryId, values }) =>
         database.drizzle
           .update(timeEntriesTable)
-          .set(Struct.omit(timeEntry, ["id", "workspaceMemberId"]))
+          .set(values)
           .where(
             and(
-              eq(timeEntriesTable.id, timeEntry.id),
+              eq(timeEntriesTable.id, timeEntryId),
               eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
               eq(
                 timeEntriesTable.workspaceMemberId,
@@ -153,7 +157,10 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
       updateCompletedTimeEntry: Effect.fn(
         "TimeEntryRepository.updateCompletedTimeEntry"
       )(function* (timeEntry) {
-        return yield* updateCompletedTimeEntry(timeEntry).pipe(Effect.orDie);
+        return yield* updateCompletedTimeEntry({
+          timeEntryId: timeEntry.id,
+          values: timeEntry,
+        }).pipe(Effect.orDie);
       }),
       delete: Effect.fn("TimeEntryRepository.delete")(function* (timeEntry) {
         return yield* deleteTimeEntry(timeEntry).pipe(Effect.orDie);
