@@ -3,11 +3,6 @@ import { Effect, Schema } from "effect";
 import type { WorkspaceActorShape } from "./actors.ts";
 import type { WorkspaceRole } from "./primitives.ts";
 
-export class AuthorizationError extends Schema.TaggedError<AuthorizationError>()(
-  "authorization/AuthorizationError",
-  {}
-) {}
-
 /** What a Workspace Role may do. A check names a permission, never a role. */
 export const WorkspacePermission = Schema.Literals([
   "manageWorkspace",
@@ -22,6 +17,12 @@ export const WorkspacePermission = Schema.Literals([
 ]);
 
 export type WorkspacePermission = typeof WorkspacePermission.Type;
+
+/** `permission` names what the role lacks; it is absent when a rule about one record refused. */
+export class AuthorizationError extends Schema.TaggedError<AuthorizationError>()(
+  "authorization/AuthorizationError",
+  { permission: Schema.optionalKey(WorkspacePermission) }
+) {}
 
 const roleRank: Record<WorkspaceRole, number> = {
   member: 0,
@@ -52,4 +53,4 @@ export const requirePermission = (
 ) =>
   hasPermission(actor.role, permission)
     ? Effect.void
-    : Effect.fail(new AuthorizationError());
+    : Effect.fail(new AuthorizationError({ permission }));
