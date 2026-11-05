@@ -30,8 +30,8 @@ export const listWorkspaceMembersQuery = workspaceQuery(
   }
 );
 
-/** Session-local, set from the developer tools; by default the UI follows the real role. */
-export const workspaceRoleOverrideAtom = Atom.make<WorkspaceRole | null>(
+/** Set from the developer tools; by default the UI follows the real role. */
+export const developerRoleOverrideAtom = Atom.make<WorkspaceRole | null>(
   null
 ).pipe(Atom.keepAlive);
 
@@ -39,7 +39,7 @@ export const workspaceRoleOverrideAtom = Atom.make<WorkspaceRole | null>(
 export const getWorkspaceRoleQuery = Atom.family((workspaceId: WorkspaceId) =>
   Atom.make(
     Effect.fnUntraced(function* (get) {
-      const roleOverride = get(workspaceRoleOverrideAtom);
+      const roleOverride = get(developerRoleOverrideAtom);
 
       if (roleOverride !== null) {
         return roleOverride;
