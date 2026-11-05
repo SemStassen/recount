@@ -14,7 +14,7 @@ export {
 export type {
   CommandOperation,
   CommandRejection,
-  CompositionParts,
+  CompositionDispatch,
 } from "./command.ts";
 
 export {
