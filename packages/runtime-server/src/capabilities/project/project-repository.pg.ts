@@ -3,7 +3,11 @@ import {
   ProjectInUseError,
   ProjectNotFoundError,
 } from "@recount/domain/project";
-import { ProjectRepository, ProjectRow } from "@recount/domain/project/ports";
+import {
+  ProjectRepository,
+  ProjectRow,
+  ProjectValues,
+} from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
@@ -51,14 +55,7 @@ export const projectRepositoryPgLayer = Layer.effect(
     const updateProject = SqlSchema.findOne({
       Request: Schema.Struct({
         projectId: ProjectId,
-        values: Schema.Struct({
-          clientId: ProjectRow.fields.clientId,
-          name: ProjectRow.fields.name,
-          isBillable: ProjectRow.fields.isBillable,
-          color: ProjectRow.fields.color,
-          summary: ProjectRow.fields.summary,
-          archivedAt: ProjectRow.fields.archivedAt,
-        }),
+        values: ProjectValues,
       }),
       Result: ProjectRow,
       execute: ({ projectId, values }) =>

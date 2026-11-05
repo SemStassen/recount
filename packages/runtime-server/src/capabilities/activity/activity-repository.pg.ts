@@ -6,6 +6,7 @@ import {
 import {
   ActivityRepository,
   ActivityRow,
+  ActivityValues,
 } from "@recount/domain/activity/ports";
 import { ActivityId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
@@ -54,10 +55,7 @@ export const activityRepositoryPgLayer = Layer.effect(
     const updateActivity = SqlSchema.findOne({
       Request: Schema.Struct({
         activityId: ActivityRow.fields.id,
-        values: Schema.Struct({
-          name: ActivityRow.fields.name,
-          archivedAt: ActivityRow.fields.archivedAt,
-        }),
+        values: ActivityValues,
       }),
       Result: ActivityRow,
       execute: ({ activityId, values }) =>
