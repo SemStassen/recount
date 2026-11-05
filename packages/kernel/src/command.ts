@@ -104,29 +104,17 @@ export interface CommandOperation<Command extends CommandSchema, A> {
   readonly [CommandOperationTypeId]: Command;
 }
 
-export function makeCommandOperation<
-  Command extends CommandSchema & { readonly permission: null },
-  A,
-  E,
->(
+export function makeCommandOperation<Command extends CommandSchema, A>(
   command: Command,
   actor: WorkspaceActorShape,
-  run: (command: Command["Type"]) => Effect.Effect<A, E>
-): CommandOperationOf<Command, A, E>;
-export function makeCommandOperation<
-  Command extends CommandSchema & { readonly permission: WorkspacePermission },
-  A,
-  E,
->(
-  command: Command,
-  actor: WorkspaceActorShape,
-  run: (command: Command["Type"]) => Effect.Effect<A, E>
-): CommandOperationOf<Command, A, E | AuthorizationError>;
+  run: (command: Command["Type"]) => Effect.Effect<A, CommandRejection<Command>>
+): CommandOperation<Command, A>;
+// TaggedCommand lists AuthorizationError in the rejections of every Command with a permission.
 export function makeCommandOperation<Command extends CommandSchema, A, E>(
   command: Command,
   actor: WorkspaceActorShape,
   run: (command: Command["Type"]) => Effect.Effect<A, E>
-): CommandOperationOf<Command, A, E | AuthorizationError> {
+) {
   const { permission } = command;
 
   return Object.assign(
@@ -137,7 +125,3 @@ export function makeCommandOperation<Command extends CommandSchema, A, E>(
     { [CommandOperationTypeId]: command }
   );
 }
-
-type CommandOperationOf<Command extends CommandSchema, A, E> = ((
-  command: Command["Type"]
-) => Effect.Effect<A, E>) & { readonly [CommandOperationTypeId]: Command };
