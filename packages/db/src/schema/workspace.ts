@@ -1,13 +1,20 @@
+import { sql } from "drizzle-orm";
 import {
   foreignKey,
+  pgPolicy,
   pgTable,
   text,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
-import type { ForeignKeyBuilder } from "drizzle-orm/pg-core";
+import type { ForeignKeyBuilder, PgPolicy } from "drizzle-orm/pg-core";
 
-import { primaryIdColumn, metadataColumns } from "../snippets.ts";
+import { currentScopeId } from "../database-scope.ts";
+import {
+  primaryIdColumn,
+  metadataColumns,
+  workspacePolicy,
+} from "../snippets.ts";
 
 export const workspacesTable = pgTable(
   "workspaces",
@@ -19,7 +26,17 @@ export const workspacesTable = pgTable(
     ...metadataColumns(),
   },
   // Annotated because files reference workspaces, which makes inference circular.
-  (table): Array<ForeignKeyBuilder> => [
+  (table): Array<ForeignKeyBuilder | PgPolicy> => [
+    workspacePolicy("workspaces", table.id),
+    // Raw table names, because the member and invitation tables import this one.
+    pgPolicy("workspaces_user_policy", {
+      for: "select",
+      using: sql`${table.id} in (select workspace_id from workspace_members where user_id = ${currentScopeId("User")})`,
+    }),
+    pgPolicy("workspaces_workspace_invitation_policy", {
+      for: "select",
+      using: sql`${table.id} in (select workspace_id from workspace_invitations where id = ${currentScopeId("WorkspaceInvitation")})`,
+    }),
     foreignKey({
       name: "workspaces_logo_file_id_id_fkey",
       columns: [table.logoFileId, table.id],
@@ -47,6 +64,7 @@ export const filesTable = pgTable(
     ...metadataColumns(),
   },
   (table) => [
+    workspacePolicy("files", table.workspaceId),
     uniqueIndex("files_id_workspace_id_key").on(table.id, table.workspaceId),
   ]
 );

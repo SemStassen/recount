@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, projectsTable } from "@recount/db";
+import { asDatabaseOwner } from "@recount/db/tests/harness/database-owner";
 import { ArchiveClientCommand } from "@recount/domain/client";
 import {
   ProjectInUseError,
@@ -216,9 +217,11 @@ describe("project archive and delete", () => {
       );
 
       expect(
-        (yield* database.drizzle.select().from(projectsTable).execute()).map(
-          ({ id }) => id
-        )
+        (yield* database.drizzle
+          .select()
+          .from(projectsTable)
+          .execute()
+          .pipe(asDatabaseOwner)).map(({ id }) => id)
       ).toStrictEqual([project.id]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );

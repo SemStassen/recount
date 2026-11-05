@@ -1,6 +1,5 @@
 import { Database, workspaceInvitationsTable } from "@recount/db";
-import { WorkspaceActor } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -27,7 +26,6 @@ export class WorkspaceInvitationManagementQueries extends Context.Service<
     WorkspaceInvitationManagementQueries,
     Effect.gen(function* () {
       const database = yield* Database;
-      const workspaceActor = yield* WorkspaceActor;
 
       const listPending = SqlSchema.findAll({
         Request: Schema.Void,
@@ -36,15 +34,7 @@ export class WorkspaceInvitationManagementQueries extends Context.Service<
           database.drizzle
             .select()
             .from(workspaceInvitationsTable)
-            .where(
-              and(
-                eq(
-                  workspaceInvitationsTable.workspaceId,
-                  workspaceActor.workspaceId
-                ),
-                eq(workspaceInvitationsTable.status, "pending")
-              )
-            )
+            .where(eq(workspaceInvitationsTable.status, "pending"))
             .execute(),
       });
 

@@ -1,4 +1,10 @@
-import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
+import {
+  Database,
+  DatabaseScope,
+  withDatabaseScope,
+  workspaceMembersTable,
+  workspacesTable,
+} from "@recount/db";
 import { Workspace } from "@recount/domain/workspace";
 import { UserId } from "@recount/kernel";
 import { eq } from "drizzle-orm";
@@ -43,7 +49,10 @@ export class WorkspaceQueries extends Context.Service<
       return WorkspaceQueries.of({
         listForUser: Effect.fn("WorkspaceQueries.listForUser")(
           function* (userId) {
-            return yield* listWorkspacesForUser(userId).pipe(Effect.orDie);
+            return yield* listWorkspacesForUser(userId).pipe(
+              Effect.orDie,
+              withDatabaseScope(DatabaseScope.cases.User.make({ userId }))
+            );
           }
         ),
       });

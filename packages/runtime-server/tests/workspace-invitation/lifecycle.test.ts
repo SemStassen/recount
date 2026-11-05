@@ -4,6 +4,7 @@ import {
   workspaceInvitationsTable,
   workspaceMembersTable,
 } from "@recount/db";
+import { asDatabaseOwner } from "@recount/db/tests/harness/database-owner";
 import {
   WorkspaceInvitationNotFoundError,
   WorkspaceInvitationNotPendingError,
@@ -115,6 +116,7 @@ const membershipsFor = (userId: UserId) =>
         .from(workspaceMembersTable)
         .where(eq(workspaceMembersTable.userId, userId))
         .execute()
+        .pipe(asDatabaseOwner)
     )
   );
 
@@ -174,7 +176,8 @@ describe("workspace invitation lifecycle", () => {
         const invitations = yield* database.drizzle
           .select()
           .from(workspaceInvitationsTable)
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         const pending = invitations.filter((row) => row.status === "pending");
 
@@ -229,7 +232,8 @@ describe("workspace invitation lifecycle", () => {
           .select()
           .from(workspaceInvitationsTable)
           .where(eq(workspaceInvitationsTable.id, invitation.id))
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(stored[0]?.status).toBe("pending");
       }).pipe(
@@ -293,7 +297,8 @@ describe("workspace invitation lifecycle", () => {
           .update(workspaceInvitationsTable)
           .set({ expiresAt: new Date(0) })
           .where(eq(workspaceInvitationsTable.id, replacement.id))
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
         const replacementAccepted = yield* acceptInvitation(replacement.id);
         expect(replacementAccepted).toStrictEqual(accepted);
 
@@ -309,7 +314,8 @@ describe("workspace invitation lifecycle", () => {
         const stored = yield* database.drizzle
           .select()
           .from(workspaceInvitationsTable)
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(stored.find((row) => row.id === oldInvitation.id)?.status).toBe(
           "revoked"
@@ -323,7 +329,8 @@ describe("workspace invitation lifecycle", () => {
         yield* database.drizzle
           .delete(workspaceMembersTable)
           .where(eq(workspaceMembersTable.userId, seeded.invitedUser.id))
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         const acceptError = yield* acceptInvitation(replacement.id).pipe(
           Effect.flip
@@ -465,7 +472,8 @@ describe("workspace invitation lifecycle", () => {
           .update(workspaceInvitationsTable)
           .set({ expiresAt: new Date(0) })
           .where(eq(workspaceInvitationsTable.id, invitation.id))
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         const visible = yield* WorkspaceInvitationManagementQueries.pipe(
           Effect.flatMap(
@@ -595,7 +603,8 @@ describe("workspace invitation lifecycle", () => {
           .select()
           .from(workspaceInvitationsTable)
           .where(eq(workspaceInvitationsTable.id, invitation.id))
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(stored[0]?.status).toBe("pending");
       }).pipe(

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, hourlyRatesTable } from "@recount/db";
+import { asDatabaseOwner } from "@recount/db/tests/harness/database-owner";
 import {
   CurrencyCode,
   HourlyRateAmount,
@@ -171,7 +172,8 @@ describe("hourly rates", () => {
       const rows = yield* database.drizzle
         .select()
         .from(hourlyRatesTable)
-        .execute();
+        .execute()
+        .pipe(asDatabaseOwner);
 
       expect(rows).toStrictEqual([]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -205,7 +207,8 @@ describe("hourly rates", () => {
       const rows = yield* database.drizzle
         .select()
         .from(hourlyRatesTable)
-        .execute();
+        .execute()
+        .pipe(asDatabaseOwner);
 
       expect(rows).toStrictEqual([]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))

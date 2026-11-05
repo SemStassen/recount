@@ -1,5 +1,8 @@
 import * as Docker from "@alchemy.run/docker";
-import { localDatabase } from "@recount/db/local-database";
+import {
+  localApplicationRole,
+  localDatabase,
+} from "@recount/db/local-database";
 import * as Alchemy from "alchemy";
 import * as Command from "alchemy/Command";
 import * as Output from "alchemy/Output";
@@ -90,7 +93,7 @@ export const localDatabaseOrigin = Effect.gen(function* () {
           );
         }
 
-        return "vp run @recount/db#db:migrate";
+        return "vp run @recount/db#db:migrate && vp run @recount/db#db:application-role";
       })
     )
   );
@@ -103,6 +106,7 @@ export const localDatabaseOrigin = Effect.gen(function* () {
 
   return {
     ...localDatabase,
+    ...localApplicationRole,
     port: appliedMigrations.hash.pipe(Output.map(() => localDatabase.port)),
   };
 });

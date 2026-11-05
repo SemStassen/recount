@@ -1,4 +1,10 @@
-import { Database, sessionsTable, workspaceMembersTable } from "@recount/db";
+import {
+  Database,
+  DatabaseScope,
+  sessionsTable,
+  withDatabaseScope,
+  workspaceMembersTable,
+} from "@recount/db";
 import { SessionId, UserId, WorkspaceId } from "@recount/kernel";
 import { and, eq, exists } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
@@ -56,7 +62,15 @@ export class SessionRepository extends Context.Service<
         updateLastActiveWorkspace: Effect.fn(
           "SessionRepository.updateLastActiveWorkspace"
         )(function* (params) {
-          return yield* updateLastActiveWorkspace(params).pipe(Effect.orDie);
+          // The membership decides whether the Session may name the Workspace.
+          return yield* updateLastActiveWorkspace(params).pipe(
+            Effect.orDie,
+            withDatabaseScope(
+              DatabaseScope.cases.Workspace.make({
+                workspaceId: params.workspaceId,
+              })
+            )
+          );
         }),
       });
     })

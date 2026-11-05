@@ -4,8 +4,8 @@ import {
   ClientNotFoundError,
 } from "@recount/domain/client";
 import { ClientRow } from "@recount/domain/client/ports";
-import { ClientId, WorkspaceActor } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { ClientId } from "@recount/kernel";
+import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -13,7 +13,6 @@ export const clientLookupRepositoryPgLayer = Layer.effect(
   ClientLookupRepository,
   Effect.gen(function* () {
     const database = yield* Database;
-    const workspaceActor = yield* WorkspaceActor;
 
     const getClientById = SqlSchema.findOneOption({
       Request: ClientId,
@@ -22,12 +21,7 @@ export const clientLookupRepositoryPgLayer = Layer.effect(
         database.drizzle
           .select()
           .from(clientsTable)
-          .where(
-            and(
-              eq(clientsTable.id, clientId),
-              eq(clientsTable.workspaceId, workspaceActor.workspaceId)
-            )
-          )
+          .where(eq(clientsTable.id, clientId))
           .limit(1)
           .execute(),
     });

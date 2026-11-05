@@ -7,7 +7,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { metadataColumns, primaryIdColumn } from "../snippets.ts";
+import {
+  metadataColumns,
+  primaryIdColumn,
+  workspacePolicy,
+} from "../snippets.ts";
 import { workspaceMembersTable } from "./workspace-member.ts";
 import { workspacesTable } from "./workspace.ts";
 
@@ -28,6 +32,7 @@ export const integrationsTable = pgTable(
     ...metadataColumns(),
   },
   (table) => [
+    workspacePolicy("integrations", table.workspaceId),
     foreignKey({
       name: "integrations_created_by_workspace_member_id_workspace_id_fkey",
       columns: [table.createdByWorkspaceMemberId, table.workspaceId],
@@ -59,6 +64,7 @@ export const integrationCredentialsTable = pgTable(
     ...metadataColumns(),
   },
   (table) => [
+    workspacePolicy("integration_credentials", table.workspaceId),
     foreignKey({
       name: "integration_credentials_integration_id_workspace_id_fkey",
       columns: [table.integrationId, table.workspaceId],

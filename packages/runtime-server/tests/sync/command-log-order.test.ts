@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { commandLogTable, Database } from "@recount/db";
+import { asDatabaseOwner } from "@recount/db/tests/harness/database-owner";
 import { CreateClientCommand, ClientName } from "@recount/domain/client";
 import { Transaction } from "@recount/kernel";
 import { sql } from "drizzle-orm";
@@ -102,7 +103,8 @@ describe("Command Log order", () => {
           .select({ input: commandLogTable.input })
           .from(commandLogTable)
           .orderBy(commandLogTable.seq)
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(logged).toMatchObject([
           { input: { name: "Acme" } },
@@ -135,7 +137,8 @@ describe("Command Log order", () => {
         const rows = yield* database.drizzle
           .select()
           .from(commandLogTable)
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(rows).toHaveLength(1);
       }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer)),

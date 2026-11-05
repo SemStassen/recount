@@ -4,8 +4,8 @@ import {
   ActivityNotFoundError,
 } from "@recount/domain/activity";
 import { ActivityRow } from "@recount/domain/activity/ports";
-import { ActivityId, WorkspaceActor } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { ActivityId } from "@recount/kernel";
+import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -13,7 +13,6 @@ export const activityLookupRepositoryPgLayer = Layer.effect(
   ActivityLookupRepository,
   Effect.gen(function* () {
     const database = yield* Database;
-    const workspaceActor = yield* WorkspaceActor;
 
     const getActivityById = SqlSchema.findOneOption({
       Request: ActivityId,
@@ -22,12 +21,7 @@ export const activityLookupRepositoryPgLayer = Layer.effect(
         database.drizzle
           .select()
           .from(activitiesTable)
-          .where(
-            and(
-              eq(activitiesTable.id, activityId),
-              eq(activitiesTable.workspaceId, workspaceActor.workspaceId)
-            )
-          )
+          .where(eq(activitiesTable.id, activityId))
           .limit(1)
           .execute(),
     });

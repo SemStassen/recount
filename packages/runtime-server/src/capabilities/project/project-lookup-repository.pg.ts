@@ -4,8 +4,8 @@ import {
   ProjectNotFoundError,
 } from "@recount/domain/project";
 import { ProjectRow } from "@recount/domain/project/ports";
-import { ProjectId, WorkspaceActor } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { ProjectId } from "@recount/kernel";
+import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -13,7 +13,6 @@ export const projectLookupRepositoryPgLayer = Layer.effect(
   ProjectLookupRepository,
   Effect.gen(function* () {
     const database = yield* Database;
-    const workspaceActor = yield* WorkspaceActor;
 
     const getProjectById = SqlSchema.findOneOption({
       Request: ProjectId,
@@ -22,12 +21,7 @@ export const projectLookupRepositoryPgLayer = Layer.effect(
         database.drizzle
           .select()
           .from(projectsTable)
-          .where(
-            and(
-              eq(projectsTable.id, projectId),
-              eq(projectsTable.workspaceId, workspaceActor.workspaceId)
-            )
-          )
+          .where(eq(projectsTable.id, projectId))
           .limit(1)
           .execute(),
     });

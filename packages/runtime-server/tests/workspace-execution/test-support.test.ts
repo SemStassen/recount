@@ -5,6 +5,7 @@ import {
   usersTable,
   workspaceMembersTable,
 } from "@recount/db";
+import { asDatabaseOwner } from "@recount/db/tests/harness/database-owner";
 import { Transaction, WorkspaceActor } from "@recount/kernel";
 import { Cause, Effect, Exit } from "effect";
 
@@ -23,7 +24,8 @@ describe("runtime test harness", () => {
         const rows = yield* database.drizzle
           .select()
           .from(clientsTable)
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(rows).toStrictEqual([]);
 
@@ -56,7 +58,8 @@ describe("runtime test harness", () => {
             email: usersTable.email,
           })
           .from(usersTable)
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(users).toStrictEqual([
           {
@@ -73,7 +76,8 @@ describe("runtime test harness", () => {
             role: workspaceMembersTable.role,
           })
           .from(workspaceMembersTable)
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         assert.sameDeepMembers(members, [
           firstWorkspaceMembership.actor,
@@ -83,7 +87,8 @@ describe("runtime test harness", () => {
         yield* database.drizzle
           .insert(clientsTable)
           .values({ workspaceId: firstWorkspace.id, name: "Should not leak" })
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer));
 
       return Effect.gen(function* () {

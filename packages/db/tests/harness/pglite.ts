@@ -10,6 +10,7 @@ import { Context, Effect, FileSystem, Layer, Path } from "effect";
 
 import { Database } from "../../src/database.ts";
 import { transactionPgLayer } from "../../src/transaction.pg.ts";
+import { applicationRole } from "./postgres-server.ts";
 
 // Read once for each test file. Each database copies these bytes into its own filesystem.
 const migratedData = await Effect.gen(function* () {
@@ -119,11 +120,25 @@ const pgliteTransactionLayer = Layer.effect(
  */
 export const pgliteDatabaseLayer = pgliteTransactionLayer.pipe(
   Layer.provideMerge(
-    Database.layerFromDrizzle(PgliteDrizzle.makeWithDefaults())
+    Database.layerFromClient(
+      PgliteClient.PgliteClient,
+      PgliteDrizzle.makeWithDefaults()
+    )
   ),
   Layer.provide(
-    Layer.unwrap(
-      Effect.sync(() => PgliteClient.layer({ fs: new MigratedMemoryFS() }))
+    Layer.effectDiscard(
+      Effect.gen(function* () {
+        const pgliteClient = yield* PgliteClient.PgliteClient;
+
+        // PGlite connects as a superuser, which bypasses row-level security.
+        yield* pgliteClient.unsafe(`set role ${applicationRole}`);
+      }).pipe(Effect.orDie)
+    ).pipe(
+      Layer.provideMerge(
+        Layer.unwrap(
+          Effect.sync(() => PgliteClient.layer({ fs: new MigratedMemoryFS() }))
+        )
+      )
     )
   )
 );

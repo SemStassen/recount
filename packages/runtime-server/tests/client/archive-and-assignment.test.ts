@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, clientsTable, projectsTable } from "@recount/db";
+import { asDatabaseOwner } from "@recount/db/tests/harness/database-owner";
 import {
   ClientInUseError,
   ClientName,
@@ -125,7 +126,7 @@ describe("client archival and project assignment", () => {
           name: "Cross-workspace link",
         })
         .execute()
-        .pipe(Effect.exit);
+        .pipe(asDatabaseOwner, Effect.exit);
 
       expect(rejected._tag).toBe("Failure");
 
@@ -137,7 +138,8 @@ describe("client archival and project assignment", () => {
           name: "Same-workspace link",
         })
         .returning()
-        .execute();
+        .execute()
+        .pipe(asDatabaseOwner);
 
       expect(project?.clientId).toBe(workspaceClient.id);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -417,7 +419,8 @@ describe("client archival and project assignment", () => {
           .select()
           .from(clientsTable)
           .where(eq(clientsTable.id, otherWorkspaceArchivedClient.id))
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(stored?.archivedAt).not.toBeNull();
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { commandLogTable, Database } from "@recount/db";
+import { asDatabaseOwner } from "@recount/db/tests/harness/database-owner";
 import { CreateClientCommand, ClientName } from "@recount/domain/client";
 import {
   DeleteProjectCommand,
@@ -21,7 +22,11 @@ import {
 const loggedCommands = Effect.fnUntraced(function* () {
   const database = yield* Database;
 
-  return yield* database.drizzle.select().from(commandLogTable).execute();
+  return yield* database.drizzle
+    .select()
+    .from(commandLogTable)
+    .execute()
+    .pipe(asDatabaseOwner);
 });
 
 describe(CommandDispatcher, () => {

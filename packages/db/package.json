@@ -5,6 +5,7 @@
   "exports": {
     ".": "./src/index.ts",
     "./local-database": "./src/local-database.ts",
+    "./tests/harness/database-owner": "./tests/harness/database-owner.ts",
     "./tests/harness/pglite": "./tests/harness/pglite.ts",
     "./tests/harness/pglite-setup": "./tests/harness/pglite-setup.ts",
     "./tests/harness/postgres": "./tests/harness/postgres.ts",
@@ -15,7 +16,9 @@
     "db:migrate": "bun --no-env-file run --bun drizzle-kit migrate --config=drizzle-dev.config.ts",
     "db:pull": "bun --no-env-file run --bun drizzle-kit pull --config=drizzle-dev.config.ts",
     "db:push": "bun --no-env-file run --bun drizzle-kit push --config=drizzle-dev.config.ts",
-    "db:reset": "bun --no-env-file scripts/reset-database.ts"
+    "db:application-role": "bun --no-env-file scripts/create-application-role.ts",
+    "db:reset": "bun --no-env-file scripts/reset-database.ts",
+    "test": "vp test run"
   },
   "dependencies": {
     "@effect/sql-pg": "catalog:effect",

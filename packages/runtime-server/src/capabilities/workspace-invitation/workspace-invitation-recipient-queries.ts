@@ -1,5 +1,7 @@
 import {
   Database,
+  DatabaseScope,
+  withDatabaseScope,
   workspaceInvitationsTable,
   workspacesTable,
 } from "@recount/db";
@@ -67,6 +69,11 @@ export class WorkspaceInvitationRecipientQueries extends Context.Service<
           function* (id: WorkspaceInvitationId) {
             return yield* getById(id).pipe(
               Effect.orDie,
+              withDatabaseScope(
+                DatabaseScope.cases.WorkspaceInvitation.make({
+                  workspaceInvitationId: id,
+                })
+              ),
               Effect.flatMap(
                 Effect.fromOption(
                   () =>

@@ -2,7 +2,7 @@ import { Database, projectsTable, projectLinksTable } from "@recount/db";
 import { ProjectLink } from "@recount/domain/connector";
 import { ProjectNotFoundError } from "@recount/domain/project";
 import { ProjectRow } from "@recount/domain/project/ports";
-import { ProjectId, WorkspaceActor } from "@recount/kernel";
+import { ProjectId } from "@recount/kernel";
 import { and, eq, getTableColumns } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -34,8 +34,6 @@ export class ProjectQueries extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
 
-      const workspaceActor = yield* WorkspaceActor;
-
       const getProject = SqlSchema.findOneOption({
         Request: ProjectId,
         Result: ProjectView,
@@ -55,12 +53,7 @@ export class ProjectQueries extends Context.Service<
                 eq(projectLinksTable.workspaceId, projectsTable.workspaceId)
               )
             )
-            .where(
-              and(
-                eq(projectsTable.id, id),
-                eq(projectsTable.workspaceId, workspaceActor.workspaceId)
-              )
-            )
+            .where(eq(projectsTable.id, id))
             .limit(1)
             .execute(),
       });
@@ -84,7 +77,6 @@ export class ProjectQueries extends Context.Service<
                 eq(projectLinksTable.workspaceId, projectsTable.workspaceId)
               )
             )
-            .where(eq(projectsTable.workspaceId, workspaceActor.workspaceId))
             .execute(),
       });
 

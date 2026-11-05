@@ -1,14 +1,21 @@
 import { WorkspaceRole } from "@recount/kernel";
+import { sql } from "drizzle-orm";
 import {
   foreignKey,
   pgEnum,
+  pgPolicy,
   pgTable,
   text,
   uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { primaryIdColumn, metadataColumns } from "../snippets.ts";
+import { currentScopeId } from "../database-scope.ts";
+import {
+  primaryIdColumn,
+  metadataColumns,
+  workspacePolicy,
+} from "../snippets.ts";
 import { usersTable } from "./identity.ts";
 import { filesTable, workspacesTable } from "./workspace.ts";
 
@@ -39,6 +46,11 @@ export const workspaceMembersTable = pgTable(
     ...metadataColumns(),
   },
   (table) => [
+    workspacePolicy("workspace_members", table.workspaceId),
+    pgPolicy("workspace_members_user_policy", {
+      for: "select",
+      using: sql`${table.userId} = ${currentScopeId("User")}`,
+    }),
     foreignKey({
       name: "workspace_members_avatar_file_id_workspace_id_fkey",
       columns: [table.avatarFileId, table.workspaceId],

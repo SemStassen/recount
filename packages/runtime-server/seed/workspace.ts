@@ -1,4 +1,9 @@
-import { Database, workspacesTable } from "@recount/db";
+import {
+  Database,
+  workspacesTable,
+  DatabaseScope,
+  withDatabaseScope,
+} from "@recount/db";
 import { Workspace } from "@recount/domain/workspace";
 import { generateUuid, Slug, WorkspaceId } from "@recount/kernel";
 import { Effect } from "effect";
@@ -28,7 +33,12 @@ export const seedWorkspace = Effect.fnUntraced(function* ({
       slug: workspace.slug,
       logoFileId: workspace.logoFileId,
     } satisfies Workspace)
-    .execute();
+    .execute()
+    .pipe(
+      withDatabaseScope(
+        DatabaseScope.cases.Workspace.make({ workspaceId: workspace.id })
+      )
+    );
 
   return workspace;
 });

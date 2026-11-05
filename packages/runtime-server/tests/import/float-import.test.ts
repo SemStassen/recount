@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { commandLogTable, Database } from "@recount/db";
+import { asDatabaseOwner } from "@recount/db/tests/harness/database-owner";
 import { ArchiveClientCommand } from "@recount/domain/client";
 import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Cause, DateTime, Effect, Exit, Layer, Redacted } from "effect";
@@ -337,7 +338,11 @@ describe("Float project import", () => {
       const database = yield* Database;
 
       expect(
-        (yield* database.drizzle.select().from(commandLogTable).execute())
+        (yield* database.drizzle
+          .select()
+          .from(commandLogTable)
+          .execute()
+          .pipe(asDatabaseOwner))
           .map((row) => row.tag)
           .toSorted()
       ).toStrictEqual([

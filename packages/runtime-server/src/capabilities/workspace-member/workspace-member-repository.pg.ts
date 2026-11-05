@@ -2,7 +2,7 @@ import { Database, workspaceMembersTable } from "@recount/db";
 import { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
 import { WorkspaceActor, WorkspaceMemberId } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -19,12 +19,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
         database.drizzle
           .select()
           .from(workspaceMembersTable)
-          .where(
-            and(
-              eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
-              eq(workspaceMembersTable.id, workspaceActor.workspaceMemberId)
-            )
-          )
+          .where(eq(workspaceMembersTable.id, workspaceActor.workspaceMemberId))
           .limit(1)
           .for("no key update")
           .execute(),
@@ -41,12 +36,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
         database.drizzle
           .update(workspaceMembersTable)
           .set({ username, avatarFileId })
-          .where(
-            and(
-              eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
-              eq(workspaceMembersTable.id, id)
-            )
-          )
+          .where(eq(workspaceMembersTable.id, id))
           .returning()
           .execute(),
     });

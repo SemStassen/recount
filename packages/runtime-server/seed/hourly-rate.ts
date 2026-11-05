@@ -1,4 +1,9 @@
-import { Database, hourlyRatesTable } from "@recount/db";
+import {
+  Database,
+  hourlyRatesTable,
+  DatabaseScope,
+  withDatabaseScope,
+} from "@recount/db";
 import {
   HourlyRate,
   HourlyRateAmountFromString,
@@ -29,7 +34,12 @@ export const seedHourlyRate = Effect.fnUntraced(function* ({
   yield* database.drizzle
     .insert(hourlyRatesTable)
     .values({ ...row, workspaceId: workspace.id })
-    .execute();
+    .execute()
+    .pipe(
+      withDatabaseScope(
+        DatabaseScope.cases.Workspace.make({ workspaceId: workspace.id })
+      )
+    );
 
   return hourlyRate;
 });

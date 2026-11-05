@@ -1,6 +1,4 @@
 import { Database, integrationsTable } from "@recount/db";
-import { WorkspaceActor } from "@recount/kernel";
-import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -18,18 +16,11 @@ export class IntegrationQueries extends Context.Service<
     IntegrationQueries,
     Effect.gen(function* () {
       const database = yield* Database;
-      const workspaceActor = yield* WorkspaceActor;
 
       const listIntegrations = SqlSchema.findAll({
         Request: Schema.Void,
         Result: Integration,
-        execute: () =>
-          database.drizzle
-            .select()
-            .from(integrationsTable)
-            .where(
-              eq(integrationsTable.workspaceId, workspaceActor.workspaceId)
-            ),
+        execute: () => database.drizzle.select().from(integrationsTable),
       });
 
       return IntegrationQueries.of({

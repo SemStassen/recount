@@ -1,3 +1,4 @@
+import { Database, DatabaseScope } from "@recount/db";
 import { ActivityOperations } from "@recount/domain/activity";
 import { BillingOperations } from "@recount/domain/billing";
 import { ClientOperations } from "@recount/domain/client";
@@ -6,7 +7,8 @@ import { SyncCommandOperations } from "@recount/domain/sync";
 import { TimeTrackingOperations } from "@recount/domain/time-tracking";
 import { WorkspaceOperations } from "@recount/domain/workspace";
 import { WorkspaceMemberOperations } from "@recount/domain/workspace-member";
-import { Layer } from "effect";
+import { WorkspaceActor } from "@recount/kernel";
+import { Effect, Layer } from "effect";
 
 import { ActivityQueries } from "#capabilities/activity";
 import {
@@ -172,7 +174,8 @@ const importsLayer = Layer.mergeAll(
 
 /**
  * Request-scoped capability graph. Repositories capture the trusted
- * WorkspaceActor from the environment. Global infrastructure stays outside it.
+ * WorkspaceActor from the environment. Its statements run in the actor's
+ * Workspace scope. Global infrastructure stays outside it.
  */
 export const workspaceExecutionLayer = Layer.mergeAll(
   importsLayer,
@@ -187,5 +190,17 @@ export const workspaceExecutionLayer = Layer.mergeAll(
   WorkspaceInvitationManagementQueries.layer
 ).pipe(
   Layer.provideMerge(serverOnlyOperationsLayer),
-  Layer.provideMerge(userExecutionLayer)
+  Layer.provideMerge(userExecutionLayer),
+  // Merged, so that anything else in the request also reads in its Workspace.
+  Layer.provideMerge(
+    Database.scopedLayer(
+      Effect.gen(function* () {
+        const workspaceActor = yield* WorkspaceActor;
+
+        return DatabaseScope.cases.Workspace.make({
+          workspaceId: workspaceActor.workspaceId,
+        });
+      })
+    )
+  )
 );

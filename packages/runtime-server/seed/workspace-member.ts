@@ -1,4 +1,9 @@
-import { Database, workspaceMembersTable } from "@recount/db";
+import {
+  Database,
+  workspaceMembersTable,
+  DatabaseScope,
+  withDatabaseScope,
+} from "@recount/db";
 import type { User } from "@recount/domain/identity";
 import type { Workspace } from "@recount/domain/workspace";
 import {
@@ -50,7 +55,12 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
       username: member.username,
       avatarFileId: member.avatarFileId,
     } satisfies WorkspaceMember & { readonly workspaceId: WorkspaceId })
-    .execute();
+    .execute()
+    .pipe(
+      withDatabaseScope(
+        DatabaseScope.cases.Workspace.make({ workspaceId: workspace.id })
+      )
+    );
 
   return {
     user,

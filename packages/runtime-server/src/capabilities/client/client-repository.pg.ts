@@ -2,7 +2,7 @@ import { Database, clientsTable, isConstraintError } from "@recount/db";
 import { ClientInUseError, ClientNotFoundError } from "@recount/domain/client";
 import { ClientRepository, ClientRow } from "@recount/domain/client/ports";
 import { ClientId, WorkspaceActor } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -19,12 +19,7 @@ export const clientRepositoryPgLayer = Layer.effect(
         database.drizzle
           .select()
           .from(clientsTable)
-          .where(
-            and(
-              eq(clientsTable.id, clientId),
-              eq(clientsTable.workspaceId, workspaceActor.workspaceId)
-            )
-          )
+          .where(eq(clientsTable.id, clientId))
           .limit(1)
           .for("no key update")
           .execute(),
@@ -58,12 +53,7 @@ export const clientRepositoryPgLayer = Layer.effect(
         database.drizzle
           .update(clientsTable)
           .set(values)
-          .where(
-            and(
-              eq(clientsTable.id, clientId),
-              eq(clientsTable.workspaceId, workspaceActor.workspaceId)
-            )
-          )
+          .where(eq(clientsTable.id, clientId))
           .returning()
           .execute(),
     });
@@ -73,12 +63,7 @@ export const clientRepositoryPgLayer = Layer.effect(
       execute: (clientId) =>
         database.drizzle
           .delete(clientsTable)
-          .where(
-            and(
-              eq(clientsTable.id, clientId),
-              eq(clientsTable.workspaceId, workspaceActor.workspaceId)
-            )
-          )
+          .where(eq(clientsTable.id, clientId))
           .execute(),
     });
 

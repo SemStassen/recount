@@ -1,4 +1,9 @@
-import { Database, timeEntriesTable } from "@recount/db";
+import {
+  Database,
+  timeEntriesTable,
+  DatabaseScope,
+  withDatabaseScope,
+} from "@recount/db";
 import type { Activity } from "@recount/domain/activity";
 import type { Project } from "@recount/domain/project";
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
@@ -52,7 +57,14 @@ export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
     } satisfies typeof CompletedTimeEntryRow.Encoded & {
       readonly workspaceId: WorkspaceId;
     })
-    .execute();
+    .execute()
+    .pipe(
+      withDatabaseScope(
+        DatabaseScope.cases.Workspace.make({
+          workspaceId: member.actor.workspaceId,
+        })
+      )
+    );
 
   return timeEntry;
 });

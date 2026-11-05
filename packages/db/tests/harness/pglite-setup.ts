@@ -10,6 +10,7 @@ import { Effect, Exit, FileSystem, Path, Scope } from "effect";
 import type { TestProject } from "vite-plus/test/node";
 
 import { migrationsTable } from "../../src/migrations.ts";
+import { createApplicationRole } from "./postgres-server.ts";
 
 declare module "@effect/vitest" {
   interface ProvidedContext {
@@ -29,15 +30,19 @@ const writeMigratedDataFiles = Effect.fnUntraced(function* (directory: string) {
       })
   );
 
-  yield* PgliteDrizzle.makeWithDefaults().pipe(
-    Effect.flatMap((database) =>
-      migrate(database, {
-        migrationsFolder: path.join(import.meta.dirname, "../../migrations"),
-        migrationsTable,
-      })
-    ),
-    Effect.provide(PgliteClient.layer({ liveClient: pglite }))
-  );
+  yield* Effect.gen(function* () {
+    const database = yield* PgliteDrizzle.makeWithDefaults();
+    const pgliteClient = yield* PgliteClient.PgliteClient;
+
+    yield* migrate(database, {
+      migrationsFolder: path.join(import.meta.dirname, "../../migrations"),
+      migrationsTable,
+    });
+
+    for (const statement of createApplicationRole) {
+      yield* pgliteClient.unsafe(statement);
+    }
+  }).pipe(Effect.provide(PgliteClient.layer({ liveClient: pglite })));
 
   // Plain files, so each test copies them instead of unpacking a tar archive.
   const memory = pglite.Module.FS;

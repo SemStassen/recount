@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspaceMembersTable } from "@recount/db";
+import { asDatabaseOwner } from "@recount/db/tests/harness/database-owner";
 import {
   WorkspaceMemberNotFoundError,
   WorkspaceMemberUsername,
@@ -126,7 +127,8 @@ describe("updating one's own Workspace membership", () => {
       const stored = yield* database.drizzle
         .select()
         .from(workspaceMembersTable)
-        .execute();
+        .execute()
+        .pipe(asDatabaseOwner);
 
       expect(
         stored.find((row) => row.id === otherWorkspaceMembership.member.id)

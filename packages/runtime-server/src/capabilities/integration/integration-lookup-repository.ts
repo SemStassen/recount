@@ -1,6 +1,6 @@
 import { Database, integrationCredentialsTable } from "@recount/db";
-import { IntegrationId, WorkspaceActor } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { IntegrationId } from "@recount/kernel";
+import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -29,7 +29,6 @@ export class IntegrationLookupRepository extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
       const encryption = yield* Encryption;
-      const workspaceActor = yield* WorkspaceActor;
 
       const findCredentialsByIntegrationId = SqlSchema.findOneOption({
         Request: IntegrationId,
@@ -38,15 +37,7 @@ export class IntegrationLookupRepository extends Context.Service<
           database.drizzle
             .select()
             .from(integrationCredentialsTable)
-            .where(
-              and(
-                eq(integrationCredentialsTable.integrationId, integrationId),
-                eq(
-                  integrationCredentialsTable.workspaceId,
-                  workspaceActor.workspaceId
-                )
-              )
-            )
+            .where(eq(integrationCredentialsTable.integrationId, integrationId))
             .limit(1)
             .execute(),
       });

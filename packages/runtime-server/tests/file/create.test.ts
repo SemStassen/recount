@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, filesTable } from "@recount/db";
+import { asDatabaseOwner } from "@recount/db/tests/harness/database-owner";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Effect, Exit } from "effect";
 
@@ -45,7 +46,13 @@ describe("creating a File", () => {
       expect(file.signedUploadUrl).toBe(
         `https://uploads.test/${workspace.id}/${file.id}`
       );
-      const rows = yield* database.drizzle.select().from(filesTable).execute();
+
+      const rows = yield* database.drizzle
+        .select()
+        .from(filesTable)
+        .execute()
+        .pipe(asDatabaseOwner);
+
       expect(rows).toMatchObject([
         { id: file.id, workspaceId: workspace.id, contentType: "image/webp" },
       ]);

@@ -14,3 +14,12 @@ export const localDatabase = {
 export const localDatabaseUrl = Redacted.make(
   `${localDatabase.scheme}://${localDatabase.user}:${Redacted.value(localDatabase.password)}@${localDatabase.host}:${localDatabase.port}/${localDatabase.database}?sslmode=${localDatabase.sslmode}`
 );
+
+/**
+ * Local development connects as this role, so row-level security applies as
+ * in production. The local tools keep the superuser.
+ */
+export const localApplicationRole = {
+  user: "application",
+  password: Redacted.make("password"),
+} as const;

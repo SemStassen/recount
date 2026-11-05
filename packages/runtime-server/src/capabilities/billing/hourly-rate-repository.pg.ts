@@ -42,7 +42,6 @@ export const hourlyRateRepositoryPgLayer = Layer.effect(
           .delete(hourlyRatesTable)
           .where(
             and(
-              eq(hourlyRatesTable.workspaceId, workspaceActor.workspaceId),
               projectId === null
                 ? isNull(hourlyRatesTable.projectId)
                 : eq(hourlyRatesTable.projectId, projectId),

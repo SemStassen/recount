@@ -8,7 +8,7 @@ import {
   ActivityRow,
 } from "@recount/domain/activity/ports";
 import { ActivityId, WorkspaceActor } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -25,12 +25,7 @@ export const activityRepositoryPgLayer = Layer.effect(
         database.drizzle
           .select()
           .from(activitiesTable)
-          .where(
-            and(
-              eq(activitiesTable.id, activityId),
-              eq(activitiesTable.workspaceId, workspaceActor.workspaceId)
-            )
-          )
+          .where(eq(activitiesTable.id, activityId))
           .limit(1)
           .for("no key update")
           .execute(),
@@ -64,12 +59,7 @@ export const activityRepositoryPgLayer = Layer.effect(
         database.drizzle
           .update(activitiesTable)
           .set(values)
-          .where(
-            and(
-              eq(activitiesTable.id, activityId),
-              eq(activitiesTable.workspaceId, workspaceActor.workspaceId)
-            )
-          )
+          .where(eq(activitiesTable.id, activityId))
           .returning()
           .execute(),
     });
@@ -79,12 +69,7 @@ export const activityRepositoryPgLayer = Layer.effect(
       execute: (activityId) =>
         database.drizzle
           .delete(activitiesTable)
-          .where(
-            and(
-              eq(activitiesTable.id, activityId),
-              eq(activitiesTable.workspaceId, workspaceActor.workspaceId)
-            )
-          )
+          .where(eq(activitiesTable.id, activityId))
           .execute(),
     });
 

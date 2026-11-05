@@ -1,5 +1,6 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import { Database, workspaceMembersTable } from "@recount/db";
+import { asDatabaseOwner } from "@recount/db/tests/harness/database-owner";
 import {
   DeleteTimeEntryCommand,
   StartTimerCommand,
@@ -274,7 +275,7 @@ describe("time-tracking ownership in one Workspace", () => {
         .delete(workspaceMembersTable)
         .where(eq(workspaceMembersTable.id, member.member.id))
         .execute()
-        .pipe(Effect.exit);
+        .pipe(asDatabaseOwner, Effect.exit);
 
       expect(exit._tag).toBe("Failure");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))

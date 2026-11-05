@@ -1,4 +1,10 @@
-import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
+import {
+  Database,
+  DatabaseScope,
+  withDatabaseScope,
+  workspaceMembersTable,
+  workspacesTable,
+} from "@recount/db";
 import type { WorkspaceActorShape } from "@recount/kernel";
 import {
   UserId,
@@ -68,10 +74,16 @@ export class WorkspaceActorResolver extends Context.Service<
           userId,
           workspaceId,
         }) {
+          // The membership decides whether this request may enter the scope.
           const resolved = yield* findWorkspaceActor({
             userId,
             workspaceId,
-          }).pipe(Effect.orDie);
+          }).pipe(
+            Effect.orDie,
+            withDatabaseScope(
+              DatabaseScope.cases.Workspace.make({ workspaceId })
+            )
+          );
 
           if (Option.isNone(resolved)) {
             return yield* new WorkspaceAccessDeniedError({ workspaceId });

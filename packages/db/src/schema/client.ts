@@ -6,7 +6,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { metadataColumns, primaryIdColumn } from "../snippets.ts";
+import {
+  metadataColumns,
+  primaryIdColumn,
+  workspacePolicy,
+} from "../snippets.ts";
 import { workspacesTable } from "./workspace.ts";
 
 export const clientsTable = pgTable(
@@ -24,6 +28,7 @@ export const clientsTable = pgTable(
     ...metadataColumns(),
   },
   (table) => [
+    workspacePolicy("clients", table.workspaceId),
     uniqueIndex("clients_id_workspace_id_key").on(table.id, table.workspaceId),
   ]
 );

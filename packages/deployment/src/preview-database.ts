@@ -5,7 +5,10 @@ import { Resource } from "alchemy/Resource";
 import { Effect } from "effect";
 import type { Redacted } from "effect";
 
-import { databaseId } from "./planetscale-database.ts";
+import {
+  applicationRoleInheritedRoles,
+  databaseId,
+} from "./planetscale-database.ts";
 import { previewDatabaseName, productionStage } from "./stage.ts";
 
 interface PreviewDatabaseProps {
@@ -39,17 +42,23 @@ export const previewDatabaseOrigin = Effect.gen(function* () {
     stage: productionStage,
   });
 
-  const role = yield* Planetscale.PostgresRole("database-preview-role", {
+  // Creates, migrates and seeds the preview database.
+  const adminRole = yield* Planetscale.PostgresRole("database-preview-role", {
     database,
     inheritedRoles: ["postgres"],
   });
 
+  const applicationRole = yield* Planetscale.PostgresRole(
+    "database-preview-application-role",
+    { database, inheritedRoles: applicationRoleInheritedRoles }
+  );
+
   const previewDatabase = yield* PreviewDatabase("preview-database", {
-    adminConnectionUrl: role.connectionUrl,
+    adminConnectionUrl: adminRole.connectionUrl,
     name: previewDatabaseName(stack.stage),
   });
 
-  return Output.all(role.origin, previewDatabase.name).pipe(
+  return Output.all(applicationRole.origin, previewDatabase.name).pipe(
     Output.map(([origin, name]) => ({ ...origin, database: name }))
   );
 });

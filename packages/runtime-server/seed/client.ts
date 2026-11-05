@@ -1,4 +1,9 @@
-import { clientsTable, Database } from "@recount/db";
+import {
+  clientsTable,
+  Database,
+  DatabaseScope,
+  withDatabaseScope,
+} from "@recount/db";
 import { Client, ClientName } from "@recount/domain/client";
 import { ClientRow } from "@recount/domain/client/ports";
 import type { Workspace } from "@recount/domain/workspace";
@@ -37,7 +42,12 @@ export const seedClient = Effect.fnUntraced(function* ({
     } satisfies typeof ClientRow.Encoded & {
       readonly workspaceId: WorkspaceId;
     })
-    .execute();
+    .execute()
+    .pipe(
+      withDatabaseScope(
+        DatabaseScope.cases.Workspace.make({ workspaceId: workspace.id })
+      )
+    );
 
   return client;
 });

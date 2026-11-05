@@ -5,7 +5,7 @@ import {
 } from "@recount/domain/project";
 import { ProjectRepository, ProjectRow } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -22,12 +22,7 @@ export const projectRepositoryPgLayer = Layer.effect(
         database.drizzle
           .select()
           .from(projectsTable)
-          .where(
-            and(
-              eq(projectsTable.id, projectId),
-              eq(projectsTable.workspaceId, workspaceActor.workspaceId)
-            )
-          )
+          .where(eq(projectsTable.id, projectId))
           .limit(1)
           .for("no key update")
           .execute(),
@@ -65,12 +60,7 @@ export const projectRepositoryPgLayer = Layer.effect(
         database.drizzle
           .update(projectsTable)
           .set(values)
-          .where(
-            and(
-              eq(projectsTable.id, projectId),
-              eq(projectsTable.workspaceId, workspaceActor.workspaceId)
-            )
-          )
+          .where(eq(projectsTable.id, projectId))
           .returning()
           .execute(),
     });
@@ -80,12 +70,7 @@ export const projectRepositoryPgLayer = Layer.effect(
       execute: (projectId) =>
         database.drizzle
           .delete(projectsTable)
-          .where(
-            and(
-              eq(projectsTable.id, projectId),
-              eq(projectsTable.workspaceId, workspaceActor.workspaceId)
-            )
-          )
+          .where(eq(projectsTable.id, projectId))
           .execute(),
     });
 

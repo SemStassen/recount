@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
+import { asDatabaseOwner } from "@recount/db/tests/harness/database-owner";
 import { Workspace } from "@recount/domain/workspace";
 import { generateUuid, Slug, WorkspaceId } from "@recount/kernel";
 import { eq } from "drizzle-orm";
@@ -29,7 +30,8 @@ describe("creating a Workspace", () => {
         const workspacesBefore = yield* database.drizzle
           .select()
           .from(workspacesTable)
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         const error = yield* WorkspaceCreationOperations.pipe(
           Effect.flatMap((workspaceCreationOperations) =>
@@ -50,7 +52,8 @@ describe("creating a Workspace", () => {
         const rows = yield* database.drizzle
           .select()
           .from(workspacesTable)
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(rows).toStrictEqual(workspacesBefore);
 
@@ -58,7 +61,8 @@ describe("creating a Workspace", () => {
           .select()
           .from(workspaceMembersTable)
           .where(eq(workspaceMembersTable.userId, creator.id))
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(memberships).toStrictEqual([]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))

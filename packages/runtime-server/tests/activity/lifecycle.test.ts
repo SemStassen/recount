@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, activitiesTable } from "@recount/db";
+import { asDatabaseOwner } from "@recount/db/tests/harness/database-owner";
 import {
   ActivityInUseError,
   ActivityName,
@@ -253,7 +254,8 @@ describe("activity lifecycle and workspace isolation", () => {
         const rows = yield* database.drizzle
           .select()
           .from(activitiesTable)
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(rows.map((row) => row.id).toSorted()).toStrictEqual(
           [workspaceActivity.id, otherWorkspaceActivity.id].toSorted()

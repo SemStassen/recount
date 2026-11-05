@@ -2,9 +2,8 @@ import { Database, clientsTable } from "@recount/db";
 import type { Client } from "@recount/domain/client";
 import { ClientNotFoundError } from "@recount/domain/client";
 import { ClientRow } from "@recount/domain/client/ports";
-import { WorkspaceActor } from "@recount/kernel";
 import type { ClientId } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -24,8 +23,6 @@ export class ClientQueries extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
 
-      const workspaceActor = yield* WorkspaceActor;
-
       const getClient = SqlSchema.findOneOption({
         Request: ClientRow.fields.id,
         Result: ClientRow,
@@ -33,12 +30,7 @@ export class ClientQueries extends Context.Service<
           database.drizzle
             .select()
             .from(clientsTable)
-            .where(
-              and(
-                eq(clientsTable.id, id),
-                eq(clientsTable.workspaceId, workspaceActor.workspaceId)
-              )
-            )
+            .where(eq(clientsTable.id, id))
             .limit(1)
             .execute(),
       });
@@ -46,12 +38,7 @@ export class ClientQueries extends Context.Service<
       const listClients = SqlSchema.findAll({
         Request: Schema.Void,
         Result: ClientRow,
-        execute: () =>
-          database.drizzle
-            .select()
-            .from(clientsTable)
-            .where(eq(clientsTable.workspaceId, workspaceActor.workspaceId))
-            .execute(),
+        execute: () => database.drizzle.select().from(clientsTable).execute(),
       });
 
       return ClientQueries.of({

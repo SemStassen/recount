@@ -6,7 +6,11 @@ import { SqlClient } from "effect/sql";
 
 import { Database } from "../../src/database.ts";
 import { transactionPgLayer } from "../../src/transaction.pg.ts";
-import { postgresServer, postgresUrl } from "./postgres-server.ts";
+import {
+  applicationRole,
+  postgresServer,
+  postgresUrl,
+} from "./postgres-server.ts";
 
 const port = inject("postgresPort");
 
@@ -39,7 +43,9 @@ export const postgresDatabaseLayer = transactionPgLayer.pipe(
         );
 
         return Database.layer({
-          connectionString: postgresUrl(port, database),
+          connectionString: postgresUrl(port, database, {
+            role: applicationRole,
+          }),
         });
       })
     )

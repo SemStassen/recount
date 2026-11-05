@@ -16,6 +16,7 @@ Preserve numbers and superseded records. When replacing a decision, name its rep
 | [0009: Credential-independent Project identity](0009-credential-independent-project-identity.md) | Imports, External Scope, disconnection |
 | [0010: Package-owned test support](0010-package-owned-test-support-and-explicit-fidelity.md) | Test helper ownership, actor isolation, fidelity |
 | [0012: One write path through the Command Log](0012-one-write-path-through-the-command-log.md) | Client writes, Command tags and IDs, saves across owners, compositions, sync, module agnosticism |
+| [0014: Postgres enforces Workspace isolation](0014-postgres-enforces-workspace-isolation.md) | Tables, repositories, reads across Workspaces, database roles, Hyperdrive |
 
 ## Superseded
 

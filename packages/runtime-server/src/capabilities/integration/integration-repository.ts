@@ -9,7 +9,7 @@ import {
   IntegrationId,
   WorkspaceActor,
 } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -91,12 +91,7 @@ export class IntegrationRepository extends Context.Service<
         execute: (integrationId) =>
           database.drizzle
             .delete(integrationsTable)
-            .where(
-              and(
-                eq(integrationsTable.id, integrationId),
-                eq(integrationsTable.workspaceId, workspaceActor.workspaceId)
-              )
-            )
+            .where(eq(integrationsTable.id, integrationId))
             .execute(),
       });
 
@@ -107,12 +102,7 @@ export class IntegrationRepository extends Context.Service<
           database.drizzle
             .select()
             .from(integrationsTable)
-            .where(
-              and(
-                eq(integrationsTable.id, integrationId),
-                eq(integrationsTable.workspaceId, workspaceActor.workspaceId)
-              )
-            )
+            .where(eq(integrationsTable.id, integrationId))
             .limit(1)
             .for("no key update")
             .execute(),

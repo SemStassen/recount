@@ -9,21 +9,29 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { metadataColumns, primaryIdColumn } from "../snippets.ts";
+import {
+  metadataColumns,
+  primaryIdColumn,
+  workspacePolicy,
+} from "../snippets.ts";
 import { clientsTable } from "./client.ts";
 import { projectsTable } from "./project.ts";
 import { workspacesTable } from "./workspace.ts";
 
-export const billingSettingsTable = pgTable("billing_settings", {
-  workspaceId: uuid("workspace_id")
-    .primaryKey()
-    .references(() => workspacesTable.id, {
-      name: "billing_settings_workspace_id_fkey",
-      onDelete: "cascade",
-    }),
-  currency: text("currency").notNull(),
-  ...metadataColumns(),
-});
+export const billingSettingsTable = pgTable(
+  "billing_settings",
+  {
+    workspaceId: uuid("workspace_id")
+      .primaryKey()
+      .references(() => workspacesTable.id, {
+        name: "billing_settings_workspace_id_fkey",
+        onDelete: "cascade",
+      }),
+    currency: text("currency").notNull(),
+    ...metadataColumns(),
+  },
+  (table) => [workspacePolicy("billing_settings", table.workspaceId)]
+);
 
 export const hourlyRatesTable = pgTable(
   "hourly_rates",
@@ -42,6 +50,7 @@ export const hourlyRatesTable = pgTable(
     ...metadataColumns(),
   },
   (table) => [
+    workspacePolicy("hourly_rates", table.workspaceId),
     foreignKey({
       name: "hourly_rates_project_id_workspace_id_fkey",
       columns: [table.projectId, table.workspaceId],

@@ -29,12 +29,7 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
         database.drizzle
           .select()
           .from(timeEntriesTable)
-          .where(
-            and(
-              eq(timeEntriesTable.id, timeEntryId),
-              eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId)
-            )
-          )
+          .where(eq(timeEntriesTable.id, timeEntryId))
           .limit(1)
           .for("no key update")
           .execute(),
@@ -49,7 +44,6 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
           .from(timeEntriesTable)
           .where(
             and(
-              eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
               eq(timeEntriesTable.workspaceMemberId, workspaceMemberId),
               isNull(timeEntriesTable.stoppedAt)
             )
@@ -91,7 +85,6 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
           .where(
             and(
               eq(timeEntriesTable.id, id),
-              eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
               eq(timeEntriesTable.workspaceMemberId, workspaceMemberId)
             )
           )
@@ -107,7 +100,6 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
           .where(
             and(
               eq(timeEntriesTable.id, timeEntry.id),
-              eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
               eq(
                 timeEntriesTable.workspaceMemberId,
                 timeEntry.workspaceMemberId

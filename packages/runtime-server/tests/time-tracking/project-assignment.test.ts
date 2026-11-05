@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, timeEntriesTable } from "@recount/db";
+import { asDatabaseOwner } from "@recount/db/tests/harness/database-owner";
 import { ProjectNotFoundError } from "@recount/domain/project";
 import {
   CreateCompletedTimeEntryCommand,
@@ -71,7 +72,8 @@ describe("time-tracking project assignment", () => {
         const rows = yield* database.drizzle
           .select()
           .from(timeEntriesTable)
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(rows).toHaveLength(0);
 
@@ -89,7 +91,8 @@ describe("time-tracking project assignment", () => {
         const [timer] = yield* database.drizzle
           .select()
           .from(timeEntriesTable)
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(timer?.projectId).toBe(workspaceProject.id);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -133,7 +136,8 @@ describe("time-tracking project assignment", () => {
         const rows = yield* database.drizzle
           .select()
           .from(timeEntriesTable)
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(rows).toHaveLength(0);
 
@@ -207,7 +211,8 @@ describe("time-tracking project assignment", () => {
         const [persisted] = yield* database.drizzle
           .select()
           .from(timeEntriesTable)
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(persisted?.projectId).toBeNull();
 

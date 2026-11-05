@@ -1,5 +1,8 @@
 import { sql } from "drizzle-orm";
-import { uuid, timestamp } from "drizzle-orm/pg-core";
+import { pgPolicy, uuid, timestamp } from "drizzle-orm/pg-core";
+import type { AnyPgColumn } from "drizzle-orm/pg-core";
+
+import { currentScopeId } from "./database-scope.ts";
 
 export const primaryIdColumn = () => ({
   id: uuid("id")
@@ -23,3 +26,13 @@ export const metadataColumns = () => ({
     .$onUpdate(() => new Date())
     .notNull(),
 });
+
+/**
+ * Limits a Workspace-scoped table to the rows of the Workspace scope, for reads
+ * and writes. A test fails for a table without a policy.
+ */
+export const workspacePolicy = (table: string, workspaceId: AnyPgColumn) =>
+  pgPolicy(`${table}_workspace_policy`, {
+    using: sql`${workspaceId} = ${currentScopeId("Workspace")}`,
+    withCheck: sql`${workspaceId} = ${currentScopeId("Workspace")}`,
+  });

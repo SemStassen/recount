@@ -1,3 +1,4 @@
+import { DatabaseScope, withDatabaseScope } from "@recount/db";
 import { Workspace, WorkspaceSlugTakenError } from "@recount/domain/workspace";
 import { UserActor, Transaction } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
@@ -50,25 +51,33 @@ export class WorkspaceCreationOperations extends Context.Service<
               });
             }
 
-            return yield* transaction.run(
-              Effect.gen(function* () {
-                const createdWorkspace =
-                  yield* workspaceCreationRepository.insert(workspace);
+            return yield* transaction
+              .run(
+                Effect.gen(function* () {
+                  const createdWorkspace =
+                    yield* workspaceCreationRepository.insert(workspace);
 
-                yield* workspaceMemberCreationOperations.create({
-                  workspaceId: createdWorkspace.id,
-                  userId: userActor.userId,
-                  fullName: userActor.fullName,
-                  role: "owner",
-                });
+                  yield* workspaceMemberCreationOperations.create({
+                    workspaceId: createdWorkspace.id,
+                    userId: userActor.userId,
+                    fullName: userActor.fullName,
+                    role: "owner",
+                  });
 
-                yield* sessionOperations.setLastActiveWorkspace({
-                  workspaceId: createdWorkspace.id,
-                });
+                  yield* sessionOperations.setLastActiveWorkspace({
+                    workspaceId: createdWorkspace.id,
+                  });
 
-                return createdWorkspace;
-              })
-            );
+                  return createdWorkspace;
+                })
+              )
+              .pipe(
+                withDatabaseScope(
+                  DatabaseScope.cases.Workspace.make({
+                    workspaceId: workspace.id,
+                  })
+                )
+              );
           }
         ),
       });

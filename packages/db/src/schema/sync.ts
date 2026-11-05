@@ -9,6 +9,7 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
+import { workspacePolicy } from "../snippets.ts";
 import { workspaceMembersTable } from "./workspace-member.ts";
 import { workspacesTable } from "./workspace.ts";
 
@@ -33,6 +34,7 @@ export const commandLogTable = pgTable(
       .notNull(),
   },
   (table) => [
+    workspacePolicy("command_log", table.workspaceId),
     uniqueIndex("command_log_workspace_id_command_id_key").on(
       table.workspaceId,
       table.commandId

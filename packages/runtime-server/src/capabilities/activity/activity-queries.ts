@@ -2,9 +2,8 @@ import { Database, activitiesTable } from "@recount/db";
 import type { Activity } from "@recount/domain/activity";
 import { ActivityNotFoundError } from "@recount/domain/activity";
 import { ActivityRow } from "@recount/domain/activity/ports";
-import { WorkspaceActor } from "@recount/kernel";
 import type { ActivityId } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -24,8 +23,6 @@ export class ActivityQueries extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
 
-      const workspaceActor = yield* WorkspaceActor;
-
       const getActivity = SqlSchema.findOneOption({
         Request: ActivityRow.fields.id,
         Result: ActivityRow,
@@ -33,12 +30,7 @@ export class ActivityQueries extends Context.Service<
           database.drizzle
             .select()
             .from(activitiesTable)
-            .where(
-              and(
-                eq(activitiesTable.id, id),
-                eq(activitiesTable.workspaceId, workspaceActor.workspaceId)
-              )
-            )
+            .where(eq(activitiesTable.id, id))
             .limit(1)
             .execute(),
       });
@@ -47,11 +39,7 @@ export class ActivityQueries extends Context.Service<
         Request: Schema.Void,
         Result: ActivityRow,
         execute: () =>
-          database.drizzle
-            .select()
-            .from(activitiesTable)
-            .where(eq(activitiesTable.workspaceId, workspaceActor.workspaceId))
-            .execute(),
+          database.drizzle.select().from(activitiesTable).execute(),
       });
 
       return ActivityQueries.of({

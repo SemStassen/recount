@@ -8,7 +8,11 @@ import { SqlClient } from "effect/sql";
 import type { TestProject } from "vite-plus/test/node";
 
 import { migrationsTable } from "../../src/migrations.ts";
-import { postgresServer, postgresUrl } from "./postgres-server.ts";
+import {
+  createApplicationRole,
+  postgresServer,
+  postgresUrl,
+} from "./postgres-server.ts";
 
 declare module "@effect/vitest" {
   interface ProvidedContext {
@@ -79,6 +83,10 @@ const migrateTemplate = Effect.gen(function* () {
     migrationsFolder: path.join(import.meta.dirname, "../../migrations"),
     migrationsTable,
   });
+
+  for (const statement of createApplicationRole) {
+    yield* sqlClient.unsafe(statement);
+  }
 });
 
 export async function setup(project: TestProject) {

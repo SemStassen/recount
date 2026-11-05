@@ -1,4 +1,9 @@
-import { activitiesTable, Database } from "@recount/db";
+import {
+  activitiesTable,
+  Database,
+  DatabaseScope,
+  withDatabaseScope,
+} from "@recount/db";
 import { Activity, ActivityName } from "@recount/domain/activity";
 import { ActivityRow } from "@recount/domain/activity/ports";
 import type { Workspace } from "@recount/domain/workspace";
@@ -39,7 +44,12 @@ export const seedActivity = Effect.fnUntraced(function* ({
     } satisfies typeof ActivityRow.Encoded & {
       readonly workspaceId: WorkspaceId;
     })
-    .execute();
+    .execute()
+    .pipe(
+      withDatabaseScope(
+        DatabaseScope.cases.Workspace.make({ workspaceId: workspace.id })
+      )
+    );
 
   return activity;
 });

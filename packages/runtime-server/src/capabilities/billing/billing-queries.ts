@@ -42,11 +42,7 @@ export class BillingQueries extends Context.Service<
         Request: Schema.Void,
         Result: HourlyRateRow,
         execute: () =>
-          database.drizzle
-            .select()
-            .from(hourlyRatesTable)
-            .where(eq(hourlyRatesTable.workspaceId, workspaceActor.workspaceId))
-            .execute(),
+          database.drizzle.select().from(hourlyRatesTable).execute(),
       });
 
       return BillingQueries.of({

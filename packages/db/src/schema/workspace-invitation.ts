@@ -1,6 +1,7 @@
 import { sql } from "drizzle-orm";
 import {
   pgEnum,
+  pgPolicy,
   pgTable,
   text,
   timestamp,
@@ -8,7 +9,12 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { metadataColumns, primaryIdColumn } from "../snippets.ts";
+import { currentScopeId } from "../database-scope.ts";
+import {
+  metadataColumns,
+  primaryIdColumn,
+  workspacePolicy,
+} from "../snippets.ts";
 import { workspacesTable } from "./workspace.ts";
 
 export const workspaceInvitationStatusEnum = pgEnum(
@@ -37,6 +43,11 @@ export const workspaceInvitationsTable = pgTable(
     ...metadataColumns(),
   },
   (table) => [
+    workspacePolicy("workspace_invitations", table.workspaceId),
+    pgPolicy("workspace_invitations_workspace_invitation_policy", {
+      for: "select",
+      using: sql`${table.id} = ${currentScopeId("WorkspaceInvitation")}`,
+    }),
     uniqueIndex("workspace_invitations_one_pending_per_email_idx")
       .on(table.workspaceId, table.email)
       .where(sql`${table.status} = 'pending'`),

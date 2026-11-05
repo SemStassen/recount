@@ -3,8 +3,8 @@ import {
   WorkspaceMember,
   WorkspaceMemberNotFoundError,
 } from "@recount/domain/workspace-member";
-import { WorkspaceActor, WorkspaceMemberId } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { WorkspaceMemberId } from "@recount/kernel";
+import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -30,7 +30,6 @@ export class WorkspaceMemberQueries extends Context.Service<
     WorkspaceMemberQueries,
     Effect.gen(function* () {
       const database = yield* Database;
-      const workspaceActor = yield* WorkspaceActor;
 
       const getWorkspaceMember = SqlSchema.findOneOption({
         Request: WorkspaceMemberId,
@@ -39,15 +38,7 @@ export class WorkspaceMemberQueries extends Context.Service<
           database.drizzle
             .select()
             .from(workspaceMembersTable)
-            .where(
-              and(
-                eq(
-                  workspaceMembersTable.workspaceId,
-                  workspaceActor.workspaceId
-                ),
-                eq(workspaceMembersTable.id, id)
-              )
-            )
+            .where(eq(workspaceMembersTable.id, id))
             .limit(1)
             .execute(),
       });
@@ -66,9 +57,6 @@ export class WorkspaceMemberQueries extends Context.Service<
               createdAt: workspaceMembersTable.createdAt,
             })
             .from(workspaceMembersTable)
-            .where(
-              eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId)
-            )
             .execute(),
       });
 

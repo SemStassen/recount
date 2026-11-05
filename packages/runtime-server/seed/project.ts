@@ -1,4 +1,9 @@
-import { Database, projectsTable } from "@recount/db";
+import {
+  Database,
+  projectsTable,
+  DatabaseScope,
+  withDatabaseScope,
+} from "@recount/db";
 import type { Client } from "@recount/domain/client";
 import { Project, ProjectName, projectDefaults } from "@recount/domain/project";
 import { ProjectRow } from "@recount/domain/project/ports";
@@ -50,7 +55,12 @@ export const seedProject = Effect.fnUntraced(function* ({
     } satisfies typeof ProjectRow.Encoded & {
       readonly workspaceId: WorkspaceId;
     })
-    .execute();
+    .execute()
+    .pipe(
+      withDatabaseScope(
+        DatabaseScope.cases.Workspace.make({ workspaceId: workspace.id })
+      )
+    );
 
   return project;
 });

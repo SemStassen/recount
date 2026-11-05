@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, sessionsTable, workspaceMembersTable } from "@recount/db";
+import { asDatabaseOwner } from "@recount/db/tests/harness/database-owner";
 import { Workspace } from "@recount/domain/workspace";
 import {
   generateUuid,
@@ -62,7 +63,8 @@ describe(withUserExecution, () => {
               userAgent: "test",
             }))
           )
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         for (const [user, sessionId, workspace] of [
           [firstCreator, firstSessionId, firstWorkspace],
@@ -76,7 +78,8 @@ describe(withUserExecution, () => {
         const members = yield* database.drizzle
           .select()
           .from(workspaceMembersTable)
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(members).toHaveLength(2);
         expect(members).toStrictEqual(
@@ -99,7 +102,8 @@ describe(withUserExecution, () => {
         const sessions = yield* database.drizzle
           .select()
           .from(sessionsTable)
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(sessions).toStrictEqual(
           expect.arrayContaining([

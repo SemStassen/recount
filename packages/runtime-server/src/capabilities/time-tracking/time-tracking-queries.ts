@@ -46,7 +46,6 @@ export class TimeTrackingQueries extends Context.Service<
             .from(timeEntriesTable)
             .where(
               and(
-                eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
                 eq(
                   timeEntriesTable.workspaceMemberId,
                   workspaceActor.workspaceMemberId
@@ -68,7 +67,6 @@ export class TimeTrackingQueries extends Context.Service<
             .where(
               and(
                 eq(timeEntriesTable.id, id),
-                eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
                 isNotNull(timeEntriesTable.stoppedAt)
               )
             )
@@ -92,7 +90,6 @@ export class TimeTrackingQueries extends Context.Service<
             .from(timeEntriesTable)
             .where(
               and(
-                eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
                 eq(
                   timeEntriesTable.workspaceMemberId,
                   workspaceActor.workspaceMemberId

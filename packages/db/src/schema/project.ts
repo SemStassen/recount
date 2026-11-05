@@ -8,7 +8,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { metadataColumns, primaryIdColumn } from "../snippets.ts";
+import {
+  metadataColumns,
+  primaryIdColumn,
+  workspacePolicy,
+} from "../snippets.ts";
 import { clientsTable } from "./client.ts";
 import { workspacesTable } from "./workspace.ts";
 
@@ -31,6 +35,7 @@ export const projectsTable = pgTable(
     ...metadataColumns(),
   },
   (table) => [
+    workspacePolicy("projects", table.workspaceId),
     foreignKey({
       name: "projects_client_id_workspace_id_fkey",
       columns: [table.clientId, table.workspaceId],

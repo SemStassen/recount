@@ -9,7 +9,11 @@ import {
   uuid,
 } from "drizzle-orm/pg-core";
 
-import { metadataColumns, primaryIdColumn } from "../snippets.ts";
+import {
+  metadataColumns,
+  primaryIdColumn,
+  workspacePolicy,
+} from "../snippets.ts";
 import { activitiesTable } from "./activity.ts";
 import { projectsTable } from "./project.ts";
 import { workspaceMembersTable } from "./workspace-member.ts";
@@ -39,6 +43,7 @@ export const timeEntriesTable = pgTable(
     ...metadataColumns(),
   },
   (table) => [
+    workspacePolicy("time_entries", table.workspaceId),
     foreignKey({
       name: "time_entries_project_id_workspace_id_fkey",
       columns: [table.projectId, table.workspaceId],

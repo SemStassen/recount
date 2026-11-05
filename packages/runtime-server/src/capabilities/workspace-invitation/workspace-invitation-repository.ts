@@ -44,15 +44,7 @@ export class WorkspaceInvitationRepository extends Context.Service<
         database.drizzle
           .select()
           .from(workspaceInvitationsTable)
-          .where(
-            and(
-              eq(workspaceInvitationsTable.id, id),
-              eq(
-                workspaceInvitationsTable.workspaceId,
-                workspaceActor.workspaceId
-              )
-            )
-          )
+          .where(eq(workspaceInvitationsTable.id, id))
           .limit(1)
           .for("no key update")
           .execute(),
@@ -67,10 +59,6 @@ export class WorkspaceInvitationRepository extends Context.Service<
           .from(workspaceInvitationsTable)
           .where(
             and(
-              eq(
-                workspaceInvitationsTable.workspaceId,
-                workspaceActor.workspaceId
-              ),
               eq(workspaceInvitationsTable.email, params.email),
               eq(workspaceInvitationsTable.status, "pending")
             )
@@ -90,15 +78,7 @@ export class WorkspaceInvitationRepository extends Context.Service<
             status: invitation.status,
             expiresAt: invitation.expiresAt,
           })
-          .where(
-            and(
-              eq(workspaceInvitationsTable.id, invitation.id),
-              eq(
-                workspaceInvitationsTable.workspaceId,
-                workspaceActor.workspaceId
-              )
-            )
-          )
+          .where(eq(workspaceInvitationsTable.id, invitation.id))
           .returning()
           .execute(),
     });

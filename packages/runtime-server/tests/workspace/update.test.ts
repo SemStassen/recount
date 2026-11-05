@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspacesTable } from "@recount/db";
+import { asDatabaseOwner } from "@recount/db/tests/harness/database-owner";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Effect } from "effect";
 
@@ -30,7 +31,8 @@ describe("renaming a Workspace", () => {
         const stored = yield* database.drizzle
           .select()
           .from(workspacesTable)
-          .execute();
+          .execute()
+          .pipe(asDatabaseOwner);
 
         expect(stored.find((row) => row.id === workspace.id)).toMatchObject({
           ...workspace,

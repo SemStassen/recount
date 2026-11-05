@@ -4,7 +4,7 @@ import {
   IntegrationProvider,
   ProjectLink,
 } from "@recount/domain/connector";
-import { ExternalScopeId, WorkspaceActor } from "@recount/kernel";
+import { ExternalScopeId } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -32,7 +32,6 @@ export class LinkLookupRepository extends Context.Service<
     LinkLookupRepository,
     Effect.gen(function* () {
       const database = yield* Database;
-      const workspaceActor = yield* WorkspaceActor;
 
       const listClientLinksByExternalScope = SqlSchema.findAll({
         Request: ExternalScope,
@@ -43,7 +42,6 @@ export class LinkLookupRepository extends Context.Service<
             .from(clientLinksTable)
             .where(
               and(
-                eq(clientLinksTable.workspaceId, workspaceActor.workspaceId),
                 eq(clientLinksTable.provider, externalScope.provider),
                 eq(
                   clientLinksTable.externalScopeId,
@@ -63,7 +61,6 @@ export class LinkLookupRepository extends Context.Service<
             .from(projectLinksTable)
             .where(
               and(
-                eq(projectLinksTable.workspaceId, workspaceActor.workspaceId),
                 eq(projectLinksTable.provider, externalScope.provider),
                 eq(
                   projectLinksTable.externalScopeId,
