@@ -3,7 +3,7 @@ import { AtomRegistry } from "effect/reactivity";
 import { describe, expect, it, onTestFinished, vi } from "vite-plus/test";
 
 import {
-  clockOffsetMillisAtom,
+  developerClockOffsetMillisAtom,
   nowEpochSecondsAtom,
   nowUtcMinuteAtom,
 } from "./clock.ts";
@@ -30,7 +30,7 @@ describe("app clock", () => {
 
     expect(registry.get(nowEpochSecondsAtom)).toBe(epochSeconds(systemNow));
     registry.set(
-      clockOffsetMillisAtom,
+      developerClockOffsetMillisAtom,
       appNow.epochMilliseconds - systemNow.epochMilliseconds
     );
     expect(registry.get(nowEpochSecondsAtom)).toBe(epochSeconds(appNow));
@@ -42,7 +42,7 @@ describe("app clock", () => {
     expect(registry.get(nowUtcMinuteAtom)).toStrictEqual(
       DateTime.startOf(advancedNow, "minute")
     );
-    registry.set(clockOffsetMillisAtom, 0);
+    registry.set(developerClockOffsetMillisAtom, 0);
     expect(registry.get(nowEpochSecondsAtom)).toBe(
       epochSeconds(systemNow) + 60
     );

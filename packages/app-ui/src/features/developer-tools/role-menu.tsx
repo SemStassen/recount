@@ -10,10 +10,10 @@ import {
 } from "@recount/ui/menu";
 import { StatusDot } from "@recount/ui/status-dot";
 
-import { workspaceRoleOverrideAtom } from "#atoms/workspace-members.ts";
+import { developerRoleOverrideAtom } from "#atoms/workspace-members.ts";
 
 export function RoleMenu() {
-  const [roleOverride, setRoleOverride] = useAtom(workspaceRoleOverrideAtom);
+  const [roleOverride, setRoleOverride] = useAtom(developerRoleOverrideAtom);
 
   return (
     <Menu>
