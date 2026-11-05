@@ -61,8 +61,8 @@ export class ImportOperations extends Context.Service<
       const importReader = yield* ImportReader;
       const importLock = yield* ImportLock;
 
-      // Locks the External Scope, so concurrent Imports of it wait, and plans against its links.
-      const planExternalRecords = Effect.fnUntraced(function* (
+      // Concurrent Imports of one External Scope wait for each other here.
+      const lockAndPlan = Effect.fnUntraced(function* (
         externalRecords: ExternalRecords,
         externalProjectIds: ImportSelection["externalProjectIds"]
       ) {
@@ -115,7 +115,7 @@ export class ImportOperations extends Context.Service<
         };
       });
 
-      // Each Import passes its own dispatch, so this step runs only Commands that both declare.
+      // Both Imports declare Create Project, so this step takes Import all projects' dispatch.
       const importProjects = Effect.fnUntraced(function* (
         { provider, externalScopeId }: ExternalRecords,
         projects: ReadonlyArray<LinkedExternalProject>,
@@ -168,8 +168,6 @@ export class ImportOperations extends Context.Service<
           }),
           { concurrency: 1, discard: true }
         );
-
-        return projects.length;
       });
 
       return ImportOperations.of({
@@ -189,19 +187,21 @@ export class ImportOperations extends Context.Service<
             const imported = yield* commandDispatcher
               .runInCommandOrder(
                 Effect.gen(function* () {
-                  const { plan, clientIds } = yield* planExternalRecords(
+                  const { plan, clientIds } = yield* lockAndPlan(
                     externalRecords,
                     externalRecords.projects.map(
                       (project) => project.externalId
                     )
                   );
 
-                  return yield* importProjects(
+                  yield* importProjects(
                     externalRecords,
                     plan.projects,
                     clientIds,
                     commandDispatcher.dispatch
                   );
+
+                  return plan.projects.length;
                 })
               )
               .pipe(Effect.orDie);
@@ -227,7 +227,7 @@ export class ImportOperations extends Context.Service<
               Effect.gen(function* () {
                 const { provider, externalScopeId } = externalRecords;
 
-                const { plan, clientIds } = yield* planExternalRecords(
+                const { plan, clientIds } = yield* lockAndPlan(
                   externalRecords,
                   input.externalProjectIds
                 );
@@ -270,13 +270,15 @@ export class ImportOperations extends Context.Service<
                   { concurrency: 1, discard: true }
                 );
 
-                return yield* importProjects(
+                yield* importProjects(
                   externalRecords,
                   plan.projects,
                   clientIds,
-                  // Narrows this Import's dispatch to the Commands that the shared step runs.
+                  // TypeScript compares two dispatch types by their compositions, so a wrapper converts it.
                   (command) => dispatch(command)
                 );
+
+                return plan.projects.length;
               })
             );
 
