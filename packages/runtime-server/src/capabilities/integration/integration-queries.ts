@@ -34,10 +34,11 @@ export class IntegrationQueries extends Context.Service<
       });
 
       return IntegrationQueries.of({
-        list: requirePermission(workspaceActor, "manageIntegrations").pipe(
-          Effect.andThen(listIntegrations().pipe(Effect.orDie)),
-          Effect.withSpan("IntegrationQueries.list")
-        ),
+        list: Effect.gen(function* () {
+          yield* requirePermission(workspaceActor, "manageIntegrations");
+
+          return yield* listIntegrations().pipe(Effect.orDie);
+        }).pipe(Effect.withSpan("IntegrationQueries.list")),
       });
     })
   );
