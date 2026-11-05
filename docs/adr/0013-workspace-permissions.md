@@ -16,7 +16,7 @@ We rejected role checks at each call site. They spread one product rule over ser
 - Imports dispatch owner Commands, so an Import runs with the permissions of the person who started it.
 - We check writes on the Command and not at the RPC. Every synced write arrives through one `v1/sync/push` RPC, and internal callers never pass through an RPC.
 - Reads are checked where the data leaves the server. Today a Query calls `requirePermission`, as for rates, invitations, Integrations and Import previews. A read that only an admin area uses carries that area's permission. When clients hold local rows, the row feed decides which rows each role receives.
-- Rules about one record stay in the capability policy, such as "only your own Time Entries". They can combine with a permission.
+- Rules about one record stay in the capability's Operations, such as "only your own Time Entries". They can combine with a permission. A record the actor may not touch reads as not found, so a refusal never reveals that it exists.
 
 ## Client
 

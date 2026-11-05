@@ -1,5 +1,4 @@
 import {
-  AuthorizationError,
   makeCommandOperation,
   Transaction,
   WorkspaceActor,
@@ -22,7 +21,6 @@ import {
   StopTimerCommand,
   UpdateCompletedTimeEntryCommand,
 } from "./commands.ts";
-import { TimeTrackingPolicy } from "./policy.ts";
 import { TimeEntryRepository } from "./time-entry-repository.ts";
 import type { CompletedTimeEntry } from "./time-entry/completed-time-entry.ts";
 import {
@@ -41,6 +39,7 @@ import {
   CompletedTimeEntryExpectedError,
   ProjectNotAssignableError,
   TimerAlreadyRunningError,
+  TimeEntryNotFoundError,
   TimerExpectedError,
 } from "./time-tracking-errors.ts";
 
@@ -106,10 +105,23 @@ export class TimeTrackingOperations extends Context.Service<
         return yield* Effect.void;
       });
 
-      const requireCompletedTimeEntry = Effect.fnUntraced(function* (
+      const getOwnTimeEntry = Effect.fnUntraced(function* (
         timeEntryId: TimeEntryId
       ) {
         const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
+
+        // Another Member's Time Entry reads as missing, so a refusal never reveals that it exists.
+        if (timeEntry.workspaceMemberId !== workspaceActor.workspaceMemberId) {
+          return yield* new TimeEntryNotFoundError({ timeEntryId });
+        }
+
+        return timeEntry;
+      });
+
+      const requireCompletedTimeEntry = Effect.fnUntraced(function* (
+        timeEntryId: TimeEntryId
+      ) {
+        const timeEntry = yield* getOwnTimeEntry(timeEntryId);
 
         if (!isCompletedTimeEntry(timeEntry)) {
           return yield* new CompletedTimeEntryExpectedError({
@@ -123,7 +135,7 @@ export class TimeTrackingOperations extends Context.Service<
       const requireTimer = Effect.fnUntraced(function* (
         timeEntryId: TimeEntryId
       ) {
-        const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
+        const timeEntry = yield* getOwnTimeEntry(timeEntryId);
 
         if (!isTimer(timeEntry)) {
           return yield* new TimerExpectedError({
@@ -174,10 +186,6 @@ export class TimeTrackingOperations extends Context.Service<
           }) {
             const timer = yield* requireTimer(timeEntryId);
 
-            if (!TimeTrackingPolicy.canStopTimer(workspaceActor, timer)) {
-              return yield* new AuthorizationError();
-            }
-
             const completedTimeEntry = yield* stopTimer(timer, stoppedAt);
 
             return yield* timeEntryRepository.updateCompletedTimeEntry(
@@ -218,15 +226,6 @@ export class TimeTrackingOperations extends Context.Service<
               const completedTimeEntry =
                 yield* requireCompletedTimeEntry(timeEntryId);
 
-              if (
-                !TimeTrackingPolicy.canUpdateTimeEntry(
-                  workspaceActor,
-                  completedTimeEntry
-                )
-              ) {
-                return yield* new AuthorizationError();
-              }
-
               const updated = yield* updateCompletedTimeEntry(
                 completedTimeEntry,
                 patch
@@ -260,13 +259,7 @@ export class TimeTrackingOperations extends Context.Service<
           Effect.fn("TimeTrackingOperations.deleteTimeEntry")(function* ({
             input: { id: timeEntryId },
           }) {
-            const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
-
-            if (
-              !TimeTrackingPolicy.canDeleteTimeEntry(workspaceActor, timeEntry)
-            ) {
-              return yield* new AuthorizationError();
-            }
+            const timeEntry = yield* getOwnTimeEntry(timeEntryId);
 
             return yield* timeEntryRepository.delete(timeEntry);
           }, transaction.run)
