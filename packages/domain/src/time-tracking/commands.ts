@@ -1,9 +1,4 @@
-import {
-  AuthorizationError,
-  generateUuid,
-  TimeEntryId,
-  TaggedCommand,
-} from "@recount/kernel";
+import { generateUuid, TimeEntryId, TaggedCommand } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
 import { ActivityNotFoundError } from "#activity";
@@ -69,7 +64,6 @@ export const StopTimerCommand = TaggedCommand(
   {
     permission: null,
     rejects: [
-      AuthorizationError,
       TimeEntryNotFoundError,
       TimerExpectedError,
       InvalidTimeEntryIntervalError,
@@ -116,7 +110,6 @@ export const UpdateCompletedTimeEntryCommand = TaggedCommand(
   {
     permission: null,
     rejects: [
-      AuthorizationError,
       TimeEntryNotFoundError,
       CompletedTimeEntryExpectedError,
       InvalidTimeEntryIntervalError,
@@ -136,7 +129,7 @@ export const DeleteTimeEntryCommand = TaggedCommand(
   {
     id: TimeEntryId,
   },
-  { permission: null, rejects: [AuthorizationError, TimeEntryNotFoundError] }
+  { permission: null, rejects: [TimeEntryNotFoundError] }
 );
 
 export type DeleteTimeEntryCommand = typeof DeleteTimeEntryCommand.Type;
