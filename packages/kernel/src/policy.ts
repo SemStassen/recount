@@ -77,9 +77,8 @@ export const anyMember: CommandAccess<null, readonly []> = {
   authorize: () => Effect.void,
 };
 
-export const requiresPermission = <
-  const Permission extends WorkspacePermission,
->(
+/** Only Workspace Members whose role has the permission may run the Command. */
+export const membersWith = <const Permission extends WorkspacePermission>(
   permission: Permission
 ): CommandAccess<Permission, readonly [typeof AuthorizationError]> => ({
   permission,

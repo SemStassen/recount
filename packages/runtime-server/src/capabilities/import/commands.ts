@@ -3,7 +3,7 @@ import {
   ExternalClientId,
   ExternalProjectId,
   IntegrationId,
-  requiresPermission,
+  membersWith,
   TaggedCommand,
 } from "@recount/kernel";
 import { Schema } from "effect";
@@ -15,7 +15,7 @@ export const ImportAllProjectsCommand = TaggedCommand(
   "import/ImportAllProjects",
   { id: IntegrationId },
   {
-    access: requiresPermission("manageImports"),
+    access: membersWith("manageImports"),
     rejects: [IntegrationNotFoundError],
   }
 );
@@ -39,7 +39,7 @@ export type ImportSelection = typeof ImportSelection.Type;
 export const ApplyImportCommand = TaggedCommand(
   "import/ApplyImport",
   { credentials: ImportSourceCredentials, ...ImportSelection.fields },
-  { access: requiresPermission("manageImports"), rejects: [] }
+  { access: membersWith("manageImports"), rejects: [] }
 );
 
 export type ApplyImportCommand = typeof ApplyImportCommand.Type;

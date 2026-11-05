@@ -1,7 +1,7 @@
 import {
   ActivityId,
   generateUuid,
-  requiresPermission,
+  membersWith,
   TaggedCommand,
 } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
@@ -22,7 +22,7 @@ export const CreateActivityCommand = TaggedCommand(
     ),
     name: Activity.fields.name,
   },
-  { access: requiresPermission("manageActivities"), rejects: [] }
+  { access: membersWith("manageActivities"), rejects: [] }
 );
 
 export type CreateActivityCommand = typeof CreateActivityCommand.Type;
@@ -34,7 +34,7 @@ export const UpdateActivityCommand = TaggedCommand(
     patch: ActivityPatch,
   },
   {
-    access: requiresPermission("manageActivities"),
+    access: membersWith("manageActivities"),
     rejects: [ActivityNotFoundError],
   }
 );
@@ -47,7 +47,7 @@ export const DeleteActivityCommand = TaggedCommand(
     id: ActivityId,
   },
   {
-    access: requiresPermission("manageActivities"),
+    access: membersWith("manageActivities"),
     rejects: [ActivityInUseError, ActivityNotFoundError],
   }
 );
@@ -63,7 +63,7 @@ export const ArchiveActivityCommand = TaggedCommand(
     ),
   },
   {
-    access: requiresPermission("manageActivities"),
+    access: membersWith("manageActivities"),
     rejects: [ActivityNotFoundError],
   }
 );
@@ -74,7 +74,7 @@ export const UnarchiveActivityCommand = TaggedCommand(
   "activity/UnarchiveActivity",
   { id: ActivityId },
   {
-    access: requiresPermission("manageActivities"),
+    access: membersWith("manageActivities"),
     rejects: [ActivityNotFoundError],
   }
 );

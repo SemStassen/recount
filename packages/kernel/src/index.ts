@@ -17,7 +17,7 @@ export {
   AuthorizationError,
   hasPermission,
   requirePermission,
-  requiresPermission,
+  membersWith,
   WorkspacePermission,
 } from "./policy.ts";
 
