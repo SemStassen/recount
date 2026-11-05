@@ -39,7 +39,6 @@ import {
   CompletedTimeEntryExpectedError,
   ProjectNotAssignableError,
   TimerAlreadyRunningError,
-  TimeEntryNotFoundError,
   TimerExpectedError,
 } from "./time-tracking-errors.ts";
 
@@ -105,23 +104,10 @@ export class TimeTrackingOperations extends Context.Service<
         return yield* Effect.void;
       });
 
-      const getOwnTimeEntry = Effect.fnUntraced(function* (
+      const getCompletedTimeEntry = Effect.fnUntraced(function* (
         timeEntryId: TimeEntryId
       ) {
         const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
-
-        // Another Member's Time Entry reads as missing, so a refusal never reveals that it exists.
-        if (timeEntry.workspaceMemberId !== workspaceActor.workspaceMemberId) {
-          return yield* new TimeEntryNotFoundError({ timeEntryId });
-        }
-
-        return timeEntry;
-      });
-
-      const requireCompletedTimeEntry = Effect.fnUntraced(function* (
-        timeEntryId: TimeEntryId
-      ) {
-        const timeEntry = yield* getOwnTimeEntry(timeEntryId);
 
         if (!isCompletedTimeEntry(timeEntry)) {
           return yield* new CompletedTimeEntryExpectedError({
@@ -132,10 +118,8 @@ export class TimeTrackingOperations extends Context.Service<
         return timeEntry;
       });
 
-      const requireTimer = Effect.fnUntraced(function* (
-        timeEntryId: TimeEntryId
-      ) {
-        const timeEntry = yield* getOwnTimeEntry(timeEntryId);
+      const getTimer = Effect.fnUntraced(function* (timeEntryId: TimeEntryId) {
+        const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
         if (!isTimer(timeEntry)) {
           return yield* new TimerExpectedError({
@@ -151,9 +135,7 @@ export class TimeTrackingOperations extends Context.Service<
           StartTimerCommand,
           workspaceActor,
           Effect.fn("TimeTrackingOperations.startTimer")(function* ({ input }) {
-            const runningTimer = yield* timeEntryRepository.findActiveTimer(
-              workspaceActor.workspaceMemberId
-            );
+            const runningTimer = yield* timeEntryRepository.findActiveTimer;
 
             if (Option.isSome(runningTimer)) {
               return yield* new TimerAlreadyRunningError({
@@ -184,7 +166,7 @@ export class TimeTrackingOperations extends Context.Service<
           Effect.fn("TimeTrackingOperations.stopTimer")(function* ({
             input: { id: timeEntryId, stoppedAt },
           }) {
-            const timer = yield* requireTimer(timeEntryId);
+            const timer = yield* getTimer(timeEntryId);
 
             const completedTimeEntry = yield* stopTimer(timer, stoppedAt);
 
@@ -224,7 +206,7 @@ export class TimeTrackingOperations extends Context.Service<
           Effect.fn("TimeTrackingOperations.updateCompletedTimeEntry")(
             function* ({ input: { id: timeEntryId, patch } }) {
               const completedTimeEntry =
-                yield* requireCompletedTimeEntry(timeEntryId);
+                yield* getCompletedTimeEntry(timeEntryId);
 
               const updated = yield* updateCompletedTimeEntry(
                 completedTimeEntry,
@@ -259,7 +241,7 @@ export class TimeTrackingOperations extends Context.Service<
           Effect.fn("TimeTrackingOperations.deleteTimeEntry")(function* ({
             input: { id: timeEntryId },
           }) {
-            const timeEntry = yield* getOwnTimeEntry(timeEntryId);
+            const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
             return yield* timeEntryRepository.delete(timeEntry);
           }, transaction.run)
