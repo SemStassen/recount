@@ -154,13 +154,11 @@ export const TaggedComposition = <
 };
 
 /**
- * How a composition runs each of its parts, keyed by tag. Its Operation runs parts through these,
- * so running a Command that is not a part, and so not in its access, does not compile.
+ * Runs one of a composition's parts. It accepts only the parts, so running a Command that is not
+ * a part, and so not in the composition's access, does not compile.
  */
-export type CompositionParts<
+export type CompositionDispatch<
   Composition extends { readonly parts: ReadonlyArray<CommandSchema> },
-> = {
-  readonly [Part in Composition["parts"][number] as Part["Type"]["_tag"]]: (
-    command: Part["Type"]
-  ) => Effect.Effect<unknown, CommandRejection<Part>>;
-};
+> = (
+  command: Composition["parts"][number]["Type"]
+) => Effect.Effect<unknown, CommandRejection<Composition["parts"][number]>>;
