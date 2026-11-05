@@ -61,13 +61,25 @@ export function makeReportCatalog({
 
       const duration = DateTime.distance(startedAt, stoppedAt);
 
-      const hourlyRate =
-        project?.isBillable === true && Option.isSome(billing)
-          ? effectiveHourlyRate(billing.value.hourlyRates, {
-              projectId,
-              clientId: project.clientId,
-            })
-          : null;
+      const rate = Option.match(billing, {
+        onNone: () => null,
+        onSome: ({ hourlyRates, settings }) => {
+          const hourlyRate =
+            project?.isBillable === true
+              ? effectiveHourlyRate(hourlyRates, {
+                  projectId,
+                  clientId: project.clientId,
+                })
+              : null;
+
+          return hourlyRate === null
+            ? null
+            : {
+                hourlyRate,
+                amount: billableAmount(duration, hourlyRate, settings.currency),
+              };
+        },
+      });
 
       return {
         project,
@@ -76,15 +88,8 @@ export function makeReportCatalog({
           activityId === null ? undefined : activitiesById.get(activityId),
         isBillable: project?.isBillable ?? false,
         duration,
-        hourlyRate,
-        billableAmount:
-          hourlyRate === null || Option.isNone(billing)
-            ? BigDecimal.fromBigInt(0n)
-            : billableAmount(
-                duration,
-                hourlyRate,
-                billing.value.settings.currency
-              ),
+        hourlyRate: rate === null ? null : rate.hourlyRate,
+        billableAmount: rate === null ? BigDecimal.fromBigInt(0n) : rate.amount,
       };
     },
   };

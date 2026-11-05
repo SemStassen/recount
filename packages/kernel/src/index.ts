@@ -16,8 +16,8 @@ export {
   anyMember,
   AuthorizationError,
   hasPermission,
-  requirePermission,
   membersWith,
+  requirePermission,
   WorkspacePermission,
 } from "./permission.ts";
 

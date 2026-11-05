@@ -16,7 +16,7 @@ export const TaggedCommand = <
   const Tag extends string,
   const Fields extends Schema.Struct.Fields,
   const Access extends CommandAccess<
-    WorkspacePermission | null,
+    ReadonlyArray<WorkspacePermission>,
     ReadonlyArray<Schema.Top>
   >,
   const Rejects extends ReadonlyArray<Schema.Top>,
@@ -42,7 +42,10 @@ interface CommandSchema<
   Rejects extends ReadonlyArray<Schema.Top> = ReadonlyArray<Schema.Top>,
 > {
   readonly Type: { readonly _tag: string };
-  readonly access: CommandAccess<WorkspacePermission | null, AccessRejects>;
+  readonly access: CommandAccess<
+    ReadonlyArray<WorkspacePermission>,
+    AccessRejects
+  >;
   readonly rejects: Rejects;
 }
 

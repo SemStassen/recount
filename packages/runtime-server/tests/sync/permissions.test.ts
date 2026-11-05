@@ -82,7 +82,7 @@ describe("Sync Command permissions", () => {
       commandsMembersCannotPush.map((command) => command._tag).toSorted()
     ).toStrictEqual(
       SyncCommand.members
-        .filter((command) => command.access.permission !== null)
+        .filter((command) => command.access.permissions.length > 0)
         .map((command) => command.fields._tag.schema.literal)
         .toSorted()
     );
@@ -109,7 +109,7 @@ describe("Sync Command permissions", () => {
 
         expect(error).toStrictEqual(
           new AuthorizationError({
-            permission: SyncCommand.cases[command._tag].access.permission,
+            permission: SyncCommand.cases[command._tag].access.permissions[0],
           })
         );
         expect(logged).toStrictEqual([]);
