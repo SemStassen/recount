@@ -10,27 +10,15 @@ import {
 } from "@recount/kernel";
 import { Schema } from "effect";
 
-import {
-  ImportSourceCredentials,
-  LinkClientCommand,
-  LinkProjectCommand,
-} from "#capabilities/connector";
+import { ImportSourceCredentials } from "#capabilities/connector";
 import { IntegrationNotFoundError } from "#capabilities/integration";
-
-// Both Imports run the same Commands to copy external records.
-const importParts = [
-  CreateClientCommand,
-  LinkClientCommand,
-  CreateProjectCommand,
-  LinkProjectCommand,
-] as const;
 
 export const ImportAllProjectsCommand = TaggedComposition(
   "import/ImportAllProjects",
   { id: IntegrationId },
   {
     access: membersWith("manageImports"),
-    parts: importParts,
+    parts: [CreateProjectCommand],
     rejects: [IntegrationNotFoundError],
   }
 );
@@ -56,7 +44,7 @@ export const ApplyImportCommand = TaggedComposition(
   { credentials: ImportSourceCredentials, ...ImportSelection.fields },
   {
     access: membersWith("manageImports"),
-    parts: importParts,
+    parts: [CreateClientCommand, CreateProjectCommand],
     rejects: [],
   }
 );

@@ -5,7 +5,11 @@ import {
 import { planImport } from "@recount/domain/import";
 import { CreateProjectCommand, projectDefaults } from "@recount/domain/project";
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type { CommandOperation, CompositionParts } from "@recount/kernel";
+import type {
+  ClientId,
+  CommandOperation,
+  CompositionParts,
+} from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import {
@@ -24,6 +28,7 @@ import {
 } from "./commands.ts";
 import type { ImportSelection } from "./commands.ts";
 import { linkExternalRecords } from "./import-links.ts";
+import type { LinkedExternalClient } from "./import-links.ts";
 import { ImportLock } from "./import-lock.ts";
 import { ImportReader } from "./import-reader.ts";
 import type { ExternalRecords } from "./import-reader.ts";
@@ -57,14 +62,16 @@ export class ImportOperations extends Context.Service<
 
       const parts: CompositionParts<typeof ApplyImportCommand> = {
         "client/CreateClient": commandDispatcher.dispatch,
-        "connector/LinkClient": linkOperations.linkClient,
         "project/CreateProject": commandDispatcher.dispatch,
-        "connector/LinkProject": linkOperations.linkProject,
       };
 
+      // Only the import assistant can create a Client, so each Import says how a needed client becomes one.
       const importExternalRecords = Effect.fnUntraced(function* (
         externalRecords: ExternalRecords,
-        { externalProjectIds, clients }: ImportSelection
+        externalProjectIds: ImportSelection["externalProjectIds"],
+        importClient: (
+          externalClient: LinkedExternalClient
+        ) => Effect.Effect<{ readonly id: ClientId }>
       ) {
         const { provider, externalScopeId } = externalRecords;
 
@@ -124,37 +131,16 @@ export class ImportOperations extends Context.Service<
             yield* Effect.forEach(
               plan.clients,
               Effect.fnUntraced(function* (externalClient) {
-                // The import assistant asks for a choice for each needed client. A missing one means the Import Source changed after the preview.
-                const clientImport = yield* Effect.fromNullishOr(
-                  clients[externalClient.externalId]
-                );
+                const client = yield* importClient(externalClient);
 
-                const client = yield* ClientImport.match(clientImport, {
-                  Create: Effect.fnUntraced(function* () {
-                    const command = yield* CreateClientCommand.makeEffect({
-                      input: {
-                        name: externalClient.name,
-                      },
-                    });
-
-                    yield* parts["client/CreateClient"](command);
-
-                    return { id: command.input.id };
-                  }),
-                  Link: ({ clientId }) =>
-                    clientLookupRepository.getById(clientId),
-                });
-
-                const linkCommand = yield* LinkClientCommand.makeEffect({
-                  input: {
+                yield* linkOperations.linkClient(
+                  LinkClientCommand.make({
                     provider,
                     externalScopeId,
                     clientId: client.id,
                     externalClientId: externalClient.externalId,
-                  },
-                });
-
-                yield* parts["connector/LinkClient"](linkCommand);
+                  })
+                );
 
                 clientIds.set(externalClient.externalId, client.id);
               }),
@@ -194,16 +180,14 @@ export class ImportOperations extends Context.Service<
 
                 yield* parts["project/CreateProject"](command);
 
-                const linkCommand = yield* LinkProjectCommand.makeEffect({
-                  input: {
+                yield* linkOperations.linkProject(
+                  LinkProjectCommand.make({
                     provider,
                     externalScopeId,
                     projectId: command.input.id,
                     externalProjectId: externalProject.externalId,
-                  },
-                });
-
-                yield* parts["connector/LinkProject"](linkCommand);
+                  })
+                );
               }),
               { concurrency: 1, discard: true }
             );
@@ -227,12 +211,13 @@ export class ImportOperations extends Context.Service<
               .readExternalRecords(credentials)
               .pipe(Effect.orDie);
 
-            const imported = yield* importExternalRecords(externalRecords, {
-              externalProjectIds: externalRecords.projects.map(
-                (project) => project.externalId
-              ),
-              clients: {},
-            });
+            const imported = yield* importExternalRecords(
+              externalRecords,
+              externalRecords.projects.map((project) => project.externalId),
+              // A Connected Integration's provider lists no clients, so no Project needs one.
+              () =>
+                Effect.die(new Error("A Connected Integration listed a client"))
+            );
 
             return {
               imported,
@@ -250,7 +235,27 @@ export class ImportOperations extends Context.Service<
 
             const imported = yield* importExternalRecords(
               externalRecords,
-              input
+              input.externalProjectIds,
+              Effect.fnUntraced(function* (externalClient) {
+                // The import assistant asks for a choice for each needed client. A missing one means the Import Source changed after the preview.
+                const clientImport = yield* Effect.fromNullishOr(
+                  input.clients[externalClient.externalId]
+                );
+
+                return yield* ClientImport.match(clientImport, {
+                  Create: Effect.fnUntraced(function* () {
+                    const command = yield* CreateClientCommand.makeEffect({
+                      input: { name: externalClient.name },
+                    });
+
+                    yield* parts["client/CreateClient"](command);
+
+                    return { id: command.input.id };
+                  }),
+                  Link: ({ clientId }) =>
+                    clientLookupRepository.getById(clientId),
+                });
+              }, Effect.orDie)
             );
 
             return { imported };
