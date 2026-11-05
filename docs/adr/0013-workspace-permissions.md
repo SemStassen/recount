@@ -10,12 +10,11 @@ We rejected role checks at each call site. They spread one product rule over ser
 
 ## Enforcement
 
-- Every Workspace Command, synced or server-only, declares its `access` in `TaggedCommand`: `membersWith(permission)`, or `anyMember` when every Workspace Member may run it. The declaration is required, so each new Command makes the decision.
-- The Operation checks it. An Operation for a Command has the type `CommandOperation`, and only `makeCommandOperation` builds one, so an Operation that skips the check does not compile. The check runs wherever the Operation runs: through the sync dispatcher, from an RPC handler, from an Import, and later in the client's local apply.
+- Every Workspace Command, synced or server-only, declares its `access` in `TaggedCommand`: `membersWith(...permissions)`, or `anyMember` when every Workspace Member may run it. The declaration is required, so each new Command makes the decision. A Command that dispatches other Commands names their permissions too, so a refusal inside it cannot happen: an Import needs `manageImports`, `manageProjects` and `manageClients`.
+- The Operation checks it. An Operation for a Command has the type `CommandOperation`, and only `makeCommandOperation` builds one, so an Operation that skips the check does not compile. The check runs wherever the Operation runs: through the sync dispatcher, from an RPC handler, or from an Import.
 - A Command's rejections are its access's refusals plus the errors its Operation declares. `membersWith` carries `AuthorizationError`, `anyMember` carries nothing, so a Command every Member may run never declares a refusal it cannot get, and the types state this without a rule to remember.
-- Imports dispatch owner Commands, so an Import runs with the permissions of the person who started it.
 - We check writes on the Command and not at the RPC. Every synced write arrives through one `v1/sync/push` RPC, and internal callers never pass through an RPC.
-- Reads are checked where the data leaves the server. Today a Query calls `requirePermission`, as for rates, invitations, Integrations and Import previews. A read that only an admin area uses carries that area's permission. When clients hold local rows, the row feed decides which rows each role receives.
+- Reads are checked where the data leaves the server. A Query calls `requirePermission`, as for rates, invitations, Integrations and Import previews. A read that only an admin area uses carries that area's permission. Later, when clients hold local rows, the feed that sends them decides which rows each role receives.
 - Rules about which records an actor may touch live in the repository's predicate, like the Workspace partition: `TimeEntryRepository` holds only the acting Member's Time Entries. A record outside the partition reads as not found, so a refusal never reveals that it exists, and an Operation cannot forget the rule. Rules about a record's state stay in the Operation.
 
 ## Client

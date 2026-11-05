@@ -60,10 +60,10 @@ export const requirePermission = (
  * rejections follow from its access without a rule that the types cannot check.
  */
 export interface CommandAccess<
-  Permission extends WorkspacePermission | null,
+  Permissions extends ReadonlyArray<WorkspacePermission>,
   Rejects extends ReadonlyArray<Schema.Top>,
 > {
-  readonly permission: Permission;
+  readonly permissions: Permissions;
   readonly rejects: Rejects;
   readonly authorize: (
     actor: WorkspaceActorShape
@@ -71,17 +71,30 @@ export interface CommandAccess<
 }
 
 /** Every Workspace Member may run the Command, so authorization never refuses it. */
-export const anyMember: CommandAccess<null, readonly []> = {
-  permission: null,
+export const anyMember: CommandAccess<readonly [], readonly []> = {
+  permissions: [],
   rejects: [],
   authorize: () => Effect.void,
 };
 
-/** Only Workspace Members whose role has the permission may run the Command. */
-export const membersWith = <const Permission extends WorkspacePermission>(
-  permission: Permission
-): CommandAccess<Permission, readonly [typeof AuthorizationError]> => ({
-  permission,
+/**
+ * Only Workspace Members whose role has every permission may run the Command. A Command that
+ * dispatches other Commands names their permissions too, so those never refuse what it allowed.
+ */
+export const membersWith = <
+  const Permissions extends readonly [
+    WorkspacePermission,
+    ...Array<WorkspacePermission>,
+  ],
+>(
+  ...permissions: Permissions
+): CommandAccess<Permissions, readonly [typeof AuthorizationError]> => ({
+  permissions,
   rejects: [AuthorizationError],
-  authorize: (actor) => requirePermission(actor, permission),
+  authorize: (actor) =>
+    Effect.forEach(
+      permissions,
+      (permission) => requirePermission(actor, permission),
+      { concurrency: 1, discard: true }
+    ),
 });

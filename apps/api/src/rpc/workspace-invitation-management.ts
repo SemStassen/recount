@@ -27,9 +27,10 @@ export const workspaceInvitationManagementRpcHandlersLayer =
         return yield* workspaceInvitationManagementQueries.listPending;
       },
       withWorkspaceExecution,
-      Effect.catchTag("authorization/AuthorizationError", () =>
-        Effect.fail(new HttpApiError.Forbidden())
-      )
+      Effect.catchTags({
+        "authorization/AuthorizationError": () =>
+          Effect.fail(new HttpApiError.Forbidden()),
+      })
     ),
     "v1/workspace-invitation/invite": Effect.fn(
       "Rpc.WorkspaceInvitation.invite"

@@ -69,7 +69,7 @@ export const Route = createFileRoute(
             listActivitiesQuery(workspaceId),
             { suspendOnWaiting: true }
           ),
-          // Permission checks read the role, in route guards too.
+          // The sidebars read the role for their permission checks, so the first render has it.
           AtomRegistry.getResult(
             appAtomRegistry,
             getSelfWorkspaceMemberQuery(workspaceId),
