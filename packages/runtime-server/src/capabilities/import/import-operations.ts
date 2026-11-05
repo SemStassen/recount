@@ -9,6 +9,7 @@ import type {
   ClientId,
   CommandOperation,
   CompositionDispatch,
+  ExternalClientId,
 } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -28,7 +29,7 @@ import {
 } from "./commands.ts";
 import type { ImportSelection } from "./commands.ts";
 import { linkExternalRecords } from "./import-links.ts";
-import type { LinkedExternalClient } from "./import-links.ts";
+import type { LinkedExternalProject } from "./import-links.ts";
 import { ImportLock } from "./import-lock.ts";
 import { ImportReader } from "./import-reader.ts";
 import type { ExternalRecords } from "./import-reader.ts";
@@ -60,144 +61,116 @@ export class ImportOperations extends Context.Service<
       const importReader = yield* ImportReader;
       const importLock = yield* ImportLock;
 
-      const dispatch: CompositionDispatch<typeof ApplyImportCommand> =
-        commandDispatcher.dispatch;
-
-      // Only the import assistant can create a Client, so each Import says how a needed client becomes one.
-      const importExternalRecords = Effect.fnUntraced(function* (
+      // Locks the External Scope, so concurrent Imports of it wait, and plans against its links.
+      const planExternalRecords = Effect.fnUntraced(function* (
         externalRecords: ExternalRecords,
-        externalProjectIds: ImportSelection["externalProjectIds"],
-        importClient: (
-          externalClient: LinkedExternalClient
-        ) => Effect.Effect<{ readonly id: ClientId }>
+        externalProjectIds: ImportSelection["externalProjectIds"]
       ) {
         const { provider, externalScopeId } = externalRecords;
 
-        return yield* commandDispatcher.runInCommandOrder(
-          Effect.gen(function* () {
-            yield* importLock.acquire({ provider, externalScopeId });
+        yield* importLock.acquire({ provider, externalScopeId });
 
-            const [clientLinks, projectLinks] = yield* Effect.all(
-              [
-                linkLookupRepository.listClientLinks({
-                  provider,
-                  externalScopeId,
-                }),
-                linkLookupRepository.listProjectLinks({
-                  provider,
-                  externalScopeId,
-                }),
-              ],
-              { concurrency: "unbounded" }
+        const [clientLinks, projectLinks] = yield* Effect.all(
+          [
+            linkLookupRepository.listClientLinks({ provider, externalScopeId }),
+            linkLookupRepository.listProjectLinks({
+              provider,
+              externalScopeId,
+            }),
+          ],
+          { concurrency: "unbounded" }
+        );
+
+        const linkedClients = yield* Effect.forEach(
+          clientLinks,
+          Effect.fnUntraced(function* (clientLink) {
+            const client = yield* clientLookupRepository.getById(
+              clientLink.clientId
             );
 
-            const linkedClients = yield* Effect.forEach(
-              clientLinks,
-              Effect.fnUntraced(function* (clientLink) {
-                const client = yield* clientLookupRepository.getById(
-                  clientLink.clientId
-                );
+            return { externalClientId: clientLink.externalClientId, client };
+          }),
+          { concurrency: 1 }
+        );
 
-                return {
-                  externalClientId: clientLink.externalClientId,
-                  client,
-                };
-              }),
-              { concurrency: 1 }
-            );
+        const linkedRecords = linkExternalRecords(externalRecords, {
+          clients: linkedClients,
+          projects: projectLinks,
+        });
 
-            const linkedRecords = linkExternalRecords(externalRecords, {
-              clients: linkedClients,
-              projects: projectLinks,
+        return {
+          plan: planImport(linkedRecords, externalProjectIds),
+          clientIds: new Map(
+            linkedRecords.clients.flatMap((externalClient) =>
+              externalClient.clientId === null
+                ? []
+                : [
+                    [
+                      externalClient.externalId,
+                      externalClient.clientId,
+                    ] as const,
+                  ]
+            )
+          ),
+        };
+      });
+
+      // Each Import passes its own dispatch, so this step runs only Commands that both declare.
+      const importProjects = Effect.fnUntraced(function* (
+        { provider, externalScopeId }: ExternalRecords,
+        projects: ReadonlyArray<LinkedExternalProject>,
+        clientIds: ReadonlyMap<ExternalClientId, ClientId>,
+        dispatch: CompositionDispatch<typeof ImportAllProjectsCommand>
+      ) {
+        yield* Effect.forEach(
+          projects,
+          Effect.fnUntraced(function* (externalProject) {
+            const { externalClientId } = externalProject;
+
+            const clientId =
+              externalClientId === null
+                ? null
+                : (clientIds.get(externalClientId) ?? null);
+
+            // The preview also shows this Project without a client, so the Import continues.
+            if (externalClientId !== null && clientId === null) {
+              yield* Effect.logWarning(
+                "The Import Source did not list the client of an imported Project",
+                {
+                  provider,
+                  externalProjectId: externalProject.externalId,
+                  externalClientId,
+                }
+              );
+            }
+
+            const command = yield* CreateProjectCommand.makeEffect({
+              input: {
+                clientId,
+                name: externalProject.name,
+                color: externalProject.color ?? projectDefaults.color,
+                summary: externalProject.summary ?? projectDefaults.summary,
+              },
             });
 
-            const plan = planImport(linkedRecords, externalProjectIds);
+            yield* dispatch(command);
 
-            const clientIds = new Map(
-              linkedRecords.clients.flatMap((externalClient) =>
-                externalClient.clientId === null
-                  ? []
-                  : [
-                      [
-                        externalClient.externalId,
-                        externalClient.clientId,
-                      ] as const,
-                    ]
-              )
-            );
+            const linkCommand = yield* LinkProjectCommand.makeEffect({
+              input: {
+                provider,
+                externalScopeId,
+                projectId: command.input.id,
+                externalProjectId: externalProject.externalId,
+              },
+            });
 
-            yield* Effect.forEach(
-              plan.clients,
-              Effect.fnUntraced(function* (externalClient) {
-                const client = yield* importClient(externalClient);
-
-                const linkCommand = yield* LinkClientCommand.makeEffect({
-                  input: {
-                    provider,
-                    externalScopeId,
-                    clientId: client.id,
-                    externalClientId: externalClient.externalId,
-                  },
-                });
-
-                yield* linkOperations.linkClient(linkCommand);
-
-                clientIds.set(externalClient.externalId, client.id);
-              }),
-              { concurrency: 1, discard: true }
-            );
-
-            yield* Effect.forEach(
-              plan.projects,
-              Effect.fnUntraced(function* (externalProject) {
-                const { externalClientId } = externalProject;
-
-                const clientId =
-                  externalClientId === null
-                    ? null
-                    : (clientIds.get(externalClientId) ?? null);
-
-                // The preview also shows this Project without a client, so the Import continues.
-                if (externalClientId !== null && clientId === null) {
-                  yield* Effect.logWarning(
-                    "The Import Source did not list the client of an imported Project",
-                    {
-                      provider,
-                      externalProjectId: externalProject.externalId,
-                      externalClientId,
-                    }
-                  );
-                }
-
-                const command = yield* CreateProjectCommand.makeEffect({
-                  input: {
-                    clientId,
-                    name: externalProject.name,
-                    color: externalProject.color ?? projectDefaults.color,
-                    summary: externalProject.summary ?? projectDefaults.summary,
-                  },
-                });
-
-                yield* dispatch(command);
-
-                const linkCommand = yield* LinkProjectCommand.makeEffect({
-                  input: {
-                    provider,
-                    externalScopeId,
-                    projectId: command.input.id,
-                    externalProjectId: externalProject.externalId,
-                  },
-                });
-
-                yield* linkOperations.linkProject(linkCommand);
-              }),
-              { concurrency: 1, discard: true }
-            );
-
-            return plan.projects.length;
-          })
+            yield* linkOperations.linkProject(linkCommand);
+          }),
+          { concurrency: 1, discard: true }
         );
-      }, Effect.orDie);
+
+        return projects.length;
+      });
 
       return ImportOperations.of({
         importAllProjects: makeCommandOperation(
@@ -213,13 +186,25 @@ export class ImportOperations extends Context.Service<
               .readExternalRecords(credentials)
               .pipe(Effect.orDie);
 
-            const imported = yield* importExternalRecords(
-              externalRecords,
-              externalRecords.projects.map((project) => project.externalId),
-              // A Connected Integration's provider lists no clients, so no Project needs one.
-              () =>
-                Effect.die(new Error("A Connected Integration listed a client"))
-            );
+            const imported = yield* commandDispatcher
+              .runInCommandOrder(
+                Effect.gen(function* () {
+                  const { plan, clientIds } = yield* planExternalRecords(
+                    externalRecords,
+                    externalRecords.projects.map(
+                      (project) => project.externalId
+                    )
+                  );
+
+                  return yield* importProjects(
+                    externalRecords,
+                    plan.projects,
+                    clientIds,
+                    commandDispatcher.dispatch
+                  );
+                })
+              )
+              .pipe(Effect.orDie);
 
             return {
               imported,
@@ -231,37 +216,72 @@ export class ImportOperations extends Context.Service<
           ApplyImportCommand,
           workspaceActor,
           Effect.fn("ImportOperations.applyImport")(function* ({ input }) {
-            const externalRecords = yield* importReader
-              .readExternalRecords(input.credentials)
-              .pipe(Effect.orDie);
+            const externalRecords = yield* importReader.readExternalRecords(
+              input.credentials
+            );
 
-            const imported = yield* importExternalRecords(
-              externalRecords,
-              input.externalProjectIds,
-              Effect.fnUntraced(function* (externalClient) {
-                // The import assistant asks for a choice for each needed client. A missing one means the Import Source changed after the preview.
-                const clientImport = yield* Effect.fromNullishOr(
-                  input.clients[externalClient.externalId]
+            const dispatch: CompositionDispatch<typeof ApplyImportCommand> =
+              commandDispatcher.dispatch;
+
+            const imported = yield* commandDispatcher.runInCommandOrder(
+              Effect.gen(function* () {
+                const { provider, externalScopeId } = externalRecords;
+
+                const { plan, clientIds } = yield* planExternalRecords(
+                  externalRecords,
+                  input.externalProjectIds
                 );
 
-                return yield* ClientImport.match(clientImport, {
-                  Create: Effect.fnUntraced(function* () {
-                    const command = yield* CreateClientCommand.makeEffect({
-                      input: { name: externalClient.name },
+                yield* Effect.forEach(
+                  plan.clients,
+                  Effect.fnUntraced(function* (externalClient) {
+                    // The import assistant asks for a choice for each needed client. A missing one means the Import Source changed after the preview.
+                    const clientImport = yield* Effect.fromNullishOr(
+                      input.clients[externalClient.externalId]
+                    );
+
+                    const client = yield* ClientImport.match(clientImport, {
+                      Create: Effect.fnUntraced(function* () {
+                        const command = yield* CreateClientCommand.makeEffect({
+                          input: { name: externalClient.name },
+                        });
+
+                        yield* dispatch(command);
+
+                        return { id: command.input.id };
+                      }),
+                      Link: ({ clientId }) =>
+                        clientLookupRepository.getById(clientId),
                     });
 
-                    yield* dispatch(command);
+                    const linkCommand = yield* LinkClientCommand.makeEffect({
+                      input: {
+                        provider,
+                        externalScopeId,
+                        clientId: client.id,
+                        externalClientId: externalClient.externalId,
+                      },
+                    });
 
-                    return { id: command.input.id };
+                    yield* linkOperations.linkClient(linkCommand);
+
+                    clientIds.set(externalClient.externalId, client.id);
                   }),
-                  Link: ({ clientId }) =>
-                    clientLookupRepository.getById(clientId),
-                });
-              }, Effect.orDie)
+                  { concurrency: 1, discard: true }
+                );
+
+                return yield* importProjects(
+                  externalRecords,
+                  plan.projects,
+                  clientIds,
+                  // Narrows this Import's dispatch to the Commands that the shared step runs.
+                  (command) => dispatch(command)
+                );
+              })
             );
 
             return { imported };
-          })
+          }, Effect.orDie)
         ),
       });
     })
