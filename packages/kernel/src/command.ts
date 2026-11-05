@@ -2,30 +2,28 @@ import { Effect, Schema } from "effect";
 
 import type { WorkspaceActorShape } from "./actors.ts";
 import { CommandId } from "./ids.ts";
-import { AuthorizationError, hasPermission } from "./policy.ts";
-import type { WorkspacePermission } from "./policy.ts";
+import type { CommandAccess, WorkspacePermission } from "./policy.ts";
 import { generateUuid } from "./utils.ts";
 
 /**
  * A Command run in a Workspace: an envelope around an `input`. Sync Commands are pushed by a
  * client; server-only Commands are made by their RPC handler. The tag names the Command on the
  * wire and in the Command Log, so it never changes after a release. The maker sets the
- * `commandId`, so a retry is deduplicated. `permission` is what the caller's Workspace Role must
- * grant, or null when every Workspace Member may run it. `rejects` lists every error the owning
- * Operation can refuse the Command with; `AuthorizationError` is always one of them.
+ * `commandId`, so a retry is deduplicated. `access` says who may run the Command; `rejects` lists
+ * every error the owning Operation can refuse it with. Together they are the Command's rejections.
  */
 export const TaggedCommand = <
   const Tag extends string,
   const Fields extends Schema.Struct.Fields,
-  const Permission extends WorkspacePermission | null,
+  const Access extends CommandAccess<
+    WorkspacePermission | null,
+    ReadonlyArray<Schema.Top>
+  >,
   const Rejects extends ReadonlyArray<Schema.Top>,
 >(
   tag: Tag,
   fields: Fields,
-  {
-    permission,
-    rejects,
-  }: { readonly permission: Permission; readonly rejects: Rejects }
+  { access, rejects }: { readonly access: Access; readonly rejects: Rejects }
 ) =>
   Object.assign(
     Schema.TaggedStruct(tag, {
@@ -36,22 +34,29 @@ export const TaggedCommand = <
       ),
       input: Schema.Struct(fields),
     }),
-    {
-      permission,
-      rejects: [AuthorizationError, ...rejects],
-    }
+    { access, rejects }
   );
 
-/** Names `AuthorizationError` itself, so `makeCommandOperation` can refuse any Command in its types. */
-export type CommandRejection<
-  Command extends { readonly rejects: ReadonlyArray<Schema.Top> },
-> = AuthorizationError | Command["rejects"][number]["Type"];
-
-interface CommandSchema {
+interface CommandSchema<
+  AccessRejects extends ReadonlyArray<Schema.Top> = ReadonlyArray<Schema.Top>,
+  Rejects extends ReadonlyArray<Schema.Top> = ReadonlyArray<Schema.Top>,
+> {
   readonly Type: { readonly _tag: string };
-  readonly permission: WorkspacePermission | null;
-  readonly rejects: ReadonlyArray<Schema.Top>;
+  readonly access: CommandAccess<WorkspacePermission | null, AccessRejects>;
+  readonly rejects: Rejects;
 }
+
+/** Every error a Command can be refused with: by its access, or by its Operation. */
+export type CommandRejection<Command extends CommandSchema> =
+  | Command["access"]["rejects"][number]["Type"]
+  | Command["rejects"][number]["Type"];
+
+/** The schemas behind `CommandRejection`, for the wire. */
+export const commandRejections = <Command extends CommandSchema>(
+  command: Command
+): ReadonlyArray<
+  Command["access"]["rejects"][number] | Command["rejects"][number]
+> => [...command.access.rejects, ...command.rejects];
 
 const CommandOperationTypeId: unique symbol = Symbol.for(
   "@recount/kernel/CommandOperation"
@@ -59,25 +64,33 @@ const CommandOperationTypeId: unique symbol = Symbol.for(
 
 /**
  * The Operation that runs one Command. Only `makeCommandOperation` builds one, so an Operation
- * typed with it always checks the Command's permission, whoever calls it.
+ * typed with it always checks the Command's access, whoever calls it.
  */
 export interface CommandOperation<Command extends CommandSchema, A> {
   (command: Command["Type"]): Effect.Effect<A, CommandRejection<Command>>;
   readonly [CommandOperationTypeId]: Command;
 }
 
-export const makeCommandOperation = <Command extends CommandSchema, A>(
-  command: Command,
+/**
+ * `AccessRejects` and `Rejects` are inferred next to `Command`, so the two sources of a rejection
+ * keep their exact types inside the body; indexing `Command` alone would widen them to `unknown`.
+ */
+export const makeCommandOperation = <
+  Command extends CommandSchema<AccessRejects, Rejects>,
+  AccessRejects extends ReadonlyArray<Schema.Top>,
+  Rejects extends ReadonlyArray<Schema.Top>,
+  A,
+>(
+  command: Command & CommandSchema<AccessRejects, Rejects>,
   actor: WorkspaceActorShape,
-  run: (command: Command["Type"]) => Effect.Effect<A, CommandRejection<Command>>
+  run: (command: Command["Type"]) => Effect.Effect<A, Rejects[number]["Type"]>
 ): CommandOperation<Command, A> =>
   Object.assign(
-    (input: Command["Type"]) =>
-      command.permission === null ||
-      hasPermission(actor.role, command.permission)
-        ? run(input)
-        : Effect.fail(
-            new AuthorizationError({ permission: command.permission })
-          ),
+    (
+      input: Command["Type"]
+    ): Effect.Effect<
+      A,
+      AccessRejects[number]["Type"] | Rejects[number]["Type"]
+    > => command.access.authorize(actor).pipe(Effect.andThen(() => run(input))),
     { [CommandOperationTypeId]: command }
   );
