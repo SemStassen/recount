@@ -126,10 +126,13 @@ export class ImportQueries extends Context.Service<
       });
 
       return ImportQueries.of({
-        listExternalScopes: (credentials) =>
-          requirePermission(workspaceActor, "manageImports").pipe(
-            Effect.andThen(connectors.listExternalScopes(credentials))
-          ),
+        listExternalScopes: Effect.fn("ImportQueries.listExternalScopes")(
+          function* (credentials) {
+            yield* requirePermission(workspaceActor, "manageImports");
+
+            return yield* connectors.listExternalScopes(credentials);
+          }
+        ),
         previewImport: Effect.fn("ImportQueries.previewImport")(
           function* (credentials) {
             yield* requirePermission(workspaceActor, "manageImports");
