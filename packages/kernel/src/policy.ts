@@ -54,3 +54,35 @@ export const requirePermission = (
   hasPermission(actor.role, permission)
     ? Effect.void
     : Effect.fail(new AuthorizationError({ permission }));
+
+/**
+ * Who may run a Command. `rejects` lists the refusals `authorize` can produce, so a Command's
+ * rejections follow from its access without a rule that the types cannot check.
+ */
+export interface CommandAccess<
+  Permission extends WorkspacePermission | null,
+  Rejects extends ReadonlyArray<Schema.Top>,
+> {
+  readonly permission: Permission;
+  readonly rejects: Rejects;
+  readonly authorize: (
+    actor: WorkspaceActorShape
+  ) => Effect.Effect<void, Rejects[number]["Type"]>;
+}
+
+/** Every Workspace Member may run the Command, so authorization never refuses it. */
+export const anyMember: CommandAccess<null, readonly []> = {
+  permission: null,
+  rejects: [],
+  authorize: () => Effect.void,
+};
+
+export const requiresPermission = <
+  const Permission extends WorkspacePermission,
+>(
+  permission: Permission
+): CommandAccess<Permission, readonly [typeof AuthorizationError]> => ({
+  permission,
+  rejects: [AuthorizationError],
+  authorize: (actor) => requirePermission(actor, permission),
+});

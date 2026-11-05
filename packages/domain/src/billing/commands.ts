@@ -1,4 +1,4 @@
-import { TaggedCommand } from "@recount/kernel";
+import { requiresPermission, TaggedCommand } from "@recount/kernel";
 import { Schema } from "effect";
 
 import { ClientNotFoundError } from "#client";
@@ -15,7 +15,7 @@ export const SetHourlyRateCommand = TaggedCommand(
     amount: Schema.NullOr(HourlyRateAmount),
   },
   {
-    permission: "manageBilling",
+    access: requiresPermission("manageBilling"),
     rejects: [ClientNotFoundError, ProjectNotFoundError],
   }
 );
@@ -27,7 +27,7 @@ export const UpdateBillingSettingsCommand = TaggedCommand(
   {
     patch: BillingSettingsPatch,
   },
-  { permission: "manageBilling", rejects: [] }
+  { access: requiresPermission("manageBilling"), rejects: [] }
 );
 
 export type UpdateBillingSettingsCommand =

@@ -6,6 +6,7 @@ import {
 import {
   EmailAddress,
   generateUuid,
+  requiresPermission,
   TaggedCommand,
   WorkspaceInvitationId,
 } from "@recount/kernel";
@@ -22,7 +23,7 @@ export const InviteWorkspaceMemberCommand = TaggedCommand(
     email: EmailAddress,
   },
   {
-    permission: "manageMembers",
+    access: requiresPermission("manageMembers"),
     rejects: [WorkspaceInvitationAlreadyMemberError],
   }
 );
@@ -34,7 +35,7 @@ export const RevokeWorkspaceInvitationCommand = TaggedCommand(
   "workspace-invitation/RevokeWorkspaceInvitation",
   { id: WorkspaceInvitationId },
   {
-    permission: "manageMembers",
+    access: requiresPermission("manageMembers"),
     rejects: [
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,

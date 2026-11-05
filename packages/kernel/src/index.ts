@@ -4,15 +4,21 @@ export { UserActor, WorkspaceActor } from "./actors.ts";
 
 export { Transaction } from "./transaction.ts";
 
-export { makeCommandOperation, TaggedCommand } from "./command.ts";
+export {
+  commandRejections,
+  makeCommandOperation,
+  TaggedCommand,
+} from "./command.ts";
 
 export type { CommandOperation, CommandRejection } from "./command.ts";
 
 export {
+  anyMember,
   AuthorizationError,
-  WorkspacePermission,
   hasPermission,
   requirePermission,
+  requiresPermission,
+  WorkspacePermission,
 } from "./policy.ts";
 
 export * from "./ids.ts";

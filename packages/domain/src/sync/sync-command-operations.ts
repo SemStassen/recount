@@ -16,7 +16,7 @@ export type SyncCommandRejection<Command extends SyncCommand> =
 
 /**
  * One Operation for each Sync Command. Each is a `CommandOperation`, so it checks the Command's
- * permission and fails only with the rejections its Command declares.
+ * access and fails only with the rejections its Command declares.
  */
 type CommandHandlers = {
   readonly [Tag in SyncCommand["_tag"]]: CommandOperation<
