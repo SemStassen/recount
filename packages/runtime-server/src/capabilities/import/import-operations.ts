@@ -5,7 +5,7 @@ import {
 import { planImport } from "@recount/domain/import";
 import { CreateProjectCommand, projectDefaults } from "@recount/domain/project";
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type { CommandOperation } from "@recount/kernel";
+import type { CommandOperation, CompositionParts } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import {
@@ -54,6 +54,13 @@ export class ImportOperations extends Context.Service<
       const clientLookupRepository = yield* ClientLookupRepository;
       const importReader = yield* ImportReader;
       const importLock = yield* ImportLock;
+
+      const parts: CompositionParts<typeof ApplyImportCommand> = {
+        "client/CreateClient": commandDispatcher.dispatch,
+        "connector/LinkClient": linkOperations.linkClient,
+        "project/CreateProject": commandDispatcher.dispatch,
+        "connector/LinkProject": linkOperations.linkProject,
+      };
 
       const importExternalRecords = Effect.fnUntraced(function* (
         externalRecords: ExternalRecords,
@@ -130,7 +137,7 @@ export class ImportOperations extends Context.Service<
                       },
                     });
 
-                    yield* commandDispatcher.dispatch(command);
+                    yield* parts["client/CreateClient"](command);
 
                     return { id: command.input.id };
                   }),
@@ -138,14 +145,16 @@ export class ImportOperations extends Context.Service<
                     clientLookupRepository.getById(clientId),
                 });
 
-                yield* linkOperations.linkClient(
-                  LinkClientCommand.make({
+                const linkCommand = yield* LinkClientCommand.makeEffect({
+                  input: {
                     provider,
                     externalScopeId,
                     clientId: client.id,
                     externalClientId: externalClient.externalId,
-                  })
-                );
+                  },
+                });
+
+                yield* parts["connector/LinkClient"](linkCommand);
 
                 clientIds.set(externalClient.externalId, client.id);
               }),
@@ -183,16 +192,18 @@ export class ImportOperations extends Context.Service<
                   },
                 });
 
-                yield* commandDispatcher.dispatch(command);
+                yield* parts["project/CreateProject"](command);
 
-                yield* linkOperations.linkProject(
-                  LinkProjectCommand.make({
+                const linkCommand = yield* LinkProjectCommand.makeEffect({
+                  input: {
                     provider,
                     externalScopeId,
                     projectId: command.input.id,
                     externalProjectId: externalProject.externalId,
-                  })
-                );
+                  },
+                });
+
+                yield* parts["connector/LinkProject"](linkCommand);
               }),
               { concurrency: 1, discard: true }
             );
