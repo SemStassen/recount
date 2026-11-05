@@ -1,3 +1,5 @@
+import { CreateClientCommand } from "@recount/domain/client";
+import { CreateProjectCommand } from "@recount/domain/project";
 import {
   ClientId,
   ExternalClientId,
@@ -11,11 +13,11 @@ import { Schema } from "effect";
 import { ImportSourceCredentials } from "#capabilities/connector";
 import { IntegrationNotFoundError } from "#capabilities/integration";
 
-// An Import creates Projects and Clients through their Commands.
+// An Import dispatches these Commands, so it needs their permissions as well as its own.
 const importAccess = membersWith(
   "manageImports",
-  "manageProjects",
-  "manageClients"
+  ...CreateProjectCommand.access.permissions,
+  ...CreateClientCommand.access.permissions
 );
 
 export const ImportAllProjectsCommand = TaggedCommand(
