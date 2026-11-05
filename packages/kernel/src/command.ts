@@ -2,7 +2,12 @@ import { Effect, Schema } from "effect";
 
 import type { WorkspaceActorShape } from "./actors.ts";
 import { CommandId } from "./ids.ts";
-import type { CommandAccess, WorkspacePermission } from "./permission.ts";
+import { membersWith } from "./permission.ts";
+import type {
+  AuthorizationError,
+  CommandAccess,
+  WorkspacePermission,
+} from "./permission.ts";
 import { generateUuid } from "./utils.ts";
 
 /**
@@ -97,3 +102,65 @@ export const makeCommandOperation = <
     > => command.access.authorize(actor).pipe(Effect.andThen(() => run(input))),
     { [CommandOperationTypeId]: command }
   );
+
+// A composition is not a part, so compositions never nest.
+type PartSchema = CommandSchema & { readonly parts?: never };
+
+/**
+ * A Command whose Operation runs other Commands, its parts. Its access needs its own permissions
+ * and those of every part, so a caller cannot do through it what they cannot do directly.
+ */
+export const TaggedComposition = <
+  const Tag extends string,
+  const Fields extends Schema.Struct.Fields,
+  const Permissions extends readonly [
+    WorkspacePermission,
+    ...Array<WorkspacePermission>,
+  ],
+  const Parts extends readonly [PartSchema, ...Array<PartSchema>],
+  const Rejects extends ReadonlyArray<Schema.Top>,
+>(
+  tag: Tag,
+  fields: Fields,
+  {
+    access,
+    parts,
+    rejects,
+  }: {
+    readonly access: CommandAccess<
+      Permissions,
+      readonly [typeof AuthorizationError]
+    >;
+    readonly parts: Parts;
+    readonly rejects: Rejects;
+  }
+) => {
+  const ownPermissions = new Set<WorkspacePermission>(access.permissions);
+
+  // Parts often share a permission with each other or with the composition, so each is named once.
+  const partPermissions = new Set(
+    parts
+      .flatMap((part) => part.access.permissions)
+      .filter((permission) => !ownPermissions.has(permission))
+  );
+
+  return Object.assign(
+    TaggedCommand(tag, fields, {
+      access: membersWith(...access.permissions, ...partPermissions),
+      rejects,
+    }),
+    { parts }
+  );
+};
+
+/**
+ * How a composition runs each of its parts, keyed by tag. Its Operation runs parts through these,
+ * so running a Command that is not a part, and so not in its access, does not compile.
+ */
+export type CompositionParts<
+  Composition extends { readonly parts: ReadonlyArray<CommandSchema> },
+> = {
+  readonly [Part in Composition["parts"][number] as Part["Type"]["_tag"]]: (
+    command: Part["Type"]
+  ) => Effect.Effect<unknown, CommandRejection<Part>>;
+};

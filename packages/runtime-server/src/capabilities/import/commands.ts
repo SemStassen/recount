@@ -6,25 +6,31 @@ import {
   ExternalProjectId,
   IntegrationId,
   membersWith,
-  TaggedCommand,
+  TaggedComposition,
 } from "@recount/kernel";
 import { Schema } from "effect";
 
-import { ImportSourceCredentials } from "#capabilities/connector";
+import {
+  ImportSourceCredentials,
+  LinkClientCommand,
+  LinkProjectCommand,
+} from "#capabilities/connector";
 import { IntegrationNotFoundError } from "#capabilities/integration";
 
-// An Import dispatches these Commands, so it needs their permissions as well as its own.
-const importAccess = membersWith(
-  "manageImports",
-  ...CreateProjectCommand.access.permissions,
-  ...CreateClientCommand.access.permissions
-);
+// Both Imports run the same Commands to copy external records.
+const importParts = [
+  CreateClientCommand,
+  LinkClientCommand,
+  CreateProjectCommand,
+  LinkProjectCommand,
+] as const;
 
-export const ImportAllProjectsCommand = TaggedCommand(
+export const ImportAllProjectsCommand = TaggedComposition(
   "import/ImportAllProjects",
   { id: IntegrationId },
   {
-    access: importAccess,
+    access: membersWith("manageImports"),
+    parts: importParts,
     rejects: [IntegrationNotFoundError],
   }
 );
@@ -45,10 +51,14 @@ export const ImportSelection = Schema.Struct({
 
 export type ImportSelection = typeof ImportSelection.Type;
 
-export const ApplyImportCommand = TaggedCommand(
+export const ApplyImportCommand = TaggedComposition(
   "import/ApplyImport",
   { credentials: ImportSourceCredentials, ...ImportSelection.fields },
-  { access: importAccess, rejects: [] }
+  {
+    access: membersWith("manageImports"),
+    parts: importParts,
+    rejects: [],
+  }
 );
 
 export type ApplyImportCommand = typeof ApplyImportCommand.Type;

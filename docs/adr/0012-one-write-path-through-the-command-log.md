@@ -41,8 +41,10 @@ Each desktop build sends its version. Raising the server's minimum retires unsup
 
 Before the first desktop release, add compatibility tests against JSON Schemas for the oldest supported build. Reject removed RPCs, narrower inputs and success or error responses that the build cannot decode. Until a build is installed, this snapshot adds no protection.
 
-## Deferred work
+## Compositions
 
-A composition is for an intent with a rule that spans owners. A form save has no such rule, so it is not a composition. No composition exists yet. The proposed design uses one Command and a pure planner returning owner Commands, without nested compositions. Execute that plan atomically and log the composition, not its expansion. Implement this with the first composition, not in advance.
+A composition is for an intent with a rule that spans owners. A form save has no such rule, so it is not a composition. The Imports are the first compositions. A `TaggedComposition` declares the Commands it runs as its parts, and runs them in one transaction. The log holds the parts, not the composition, because the row feed and the history of each record read the parts. An Import's input also holds Import Source credentials, which the log must not store. A pure planner that returns the parts can come when a composition must run on the client. Compositions do not run other compositions.
+
+## Deferred work
 
 Future clients hold local rows rather than replaying the log. Row changes carrying a Command ID can confirm optimistic results. The server's `seq` orders the log, not client reads. The row feed, `v1/sync/pull`, persistent outbox, optimistic apply and log retention remain outside this decision.
