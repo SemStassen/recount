@@ -1,7 +1,7 @@
 import {
   ClientId,
   generateUuid,
-  requiresPermission,
+  membersWith,
   TaggedCommand,
 } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
@@ -19,7 +19,7 @@ export const CreateClientCommand = TaggedCommand(
     ),
     name: Client.fields.name,
   },
-  { access: requiresPermission("manageClients"), rejects: [] }
+  { access: membersWith("manageClients"), rejects: [] }
 );
 
 export type CreateClientCommand = typeof CreateClientCommand.Type;
@@ -31,7 +31,7 @@ export const UpdateClientCommand = TaggedCommand(
     patch: ClientPatch,
   },
   {
-    access: requiresPermission("manageClients"),
+    access: membersWith("manageClients"),
     rejects: [ClientNotFoundError],
   }
 );
@@ -44,7 +44,7 @@ export const DeleteClientCommand = TaggedCommand(
     id: ClientId,
   },
   {
-    access: requiresPermission("manageClients"),
+    access: membersWith("manageClients"),
     rejects: [ClientInUseError, ClientNotFoundError],
   }
 );
@@ -60,7 +60,7 @@ export const ArchiveClientCommand = TaggedCommand(
     ),
   },
   {
-    access: requiresPermission("manageClients"),
+    access: membersWith("manageClients"),
     rejects: [ClientNotFoundError],
   }
 );
@@ -73,7 +73,7 @@ export const UnarchiveClientCommand = TaggedCommand(
     id: ClientId,
   },
   {
-    access: requiresPermission("manageClients"),
+    access: membersWith("manageClients"),
     rejects: [ClientNotFoundError],
   }
 );
