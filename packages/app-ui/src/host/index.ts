@@ -2,6 +2,7 @@ export type { AppHost } from "./app-host.tsx";
 
 export {
   CaptureStatus,
+  canRetryCapture,
   RecordedActivityStatus,
   RecordedActivitySummaryQuery,
   RecordedActivitySummary,

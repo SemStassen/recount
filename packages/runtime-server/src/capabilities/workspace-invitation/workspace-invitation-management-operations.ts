@@ -1,9 +1,12 @@
 import { WorkspaceLookupRepository } from "@recount/domain/workspace";
-import type { WorkspaceInvitationNotFoundError } from "@recount/domain/workspace-invitation";
+import type {
+  WorkspaceInvitationNotFoundError,
+  WorkspaceInvitationNotPendingError,
+} from "@recount/domain/workspace-invitation";
 import {
+  revokeWorkspaceInvitation,
   WorkspaceInvitation,
   WorkspaceInvitationAlreadyMemberError,
-  WorkspaceInvitationNotPendingError,
 } from "@recount/domain/workspace-invitation";
 import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
 import { UserActor, Transaction, WorkspaceActor } from "@recount/kernel";
@@ -86,11 +89,9 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                 yield* Effect.forEach(
                   pendingInvitations,
                   (pendingInvitation) =>
-                    workspaceInvitationRepository.update(
-                      WorkspaceInvitation.make({
-                        ...pendingInvitation,
-                        status: "revoked",
-                      })
+                    revokeWorkspaceInvitation(pendingInvitation).pipe(
+                      Effect.orDie,
+                      Effect.flatMap(workspaceInvitationRepository.update)
                     ),
                   { concurrency: 1, discard: true }
                 );
@@ -139,18 +140,11 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                 const invitation =
                   yield* workspaceInvitationRepository.getById(id);
 
-                if (invitation.status !== "pending") {
-                  return yield* new WorkspaceInvitationNotPendingError({
-                    invitationId: id,
-                    status: invitation.status,
-                  });
-                }
+                const revokedInvitation =
+                  yield* revokeWorkspaceInvitation(invitation);
 
                 return yield* workspaceInvitationRepository.update(
-                  WorkspaceInvitation.make({
-                    ...invitation,
-                    status: "revoked",
-                  })
+                  revokedInvitation
                 );
               })
             );

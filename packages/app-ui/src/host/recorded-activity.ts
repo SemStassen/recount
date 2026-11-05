@@ -28,6 +28,14 @@ export const RecordedActivityStatus = Schema.Struct({
 
 export type RecordedActivityStatus = typeof RecordedActivityStatus.Type;
 
+/** Retry restarts a failed capture or an unavailable recording engine. */
+export function canRetryCapture(status: RecordedActivityStatus): boolean {
+  return (
+    status.capture.phase === "failed" ||
+    status.historyAvailability !== "available"
+  );
+}
+
 export const RecordedActivitySummaryQuery = Schema.Struct({
   start: Schema.DateTimeUtcFromString,
   end: Schema.DateTimeUtcFromString,

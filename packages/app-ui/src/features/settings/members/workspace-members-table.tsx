@@ -1,9 +1,12 @@
+import { useAtomValue } from "@effect/atom-react";
+import { workspaceInvitationStatusAt } from "@recount/domain/workspace-invitation";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
+import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
 import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
@@ -18,7 +21,12 @@ const roleLabels = {
   member: "Member",
 };
 
-type WorkspaceMemberRow = WorkspaceMemberView | WorkspaceInvitationView;
+type WorkspaceMemberRow =
+  | ({ readonly kind: "member" } & WorkspaceMemberView)
+  | ({
+      readonly kind: "invitation";
+      readonly isExpired: boolean;
+    } & WorkspaceInvitationView);
 
 const columnHelper = createAppColumnHelper<WorkspaceMemberRow>();
 
@@ -32,7 +40,7 @@ const styles = stylex.create({
 
 const columns = columnHelper.columns([
   columnHelper.accessor(
-    (row) => ("username" in row ? row.username : row.email),
+    (row) => (row.kind === "member" ? row.username : row.email),
     {
       id: "name",
       header: "Name",
@@ -41,7 +49,7 @@ const columns = columnHelper.columns([
         <div {...stylex.props(styles.nameCell)}>
           <AppAvatar
             imageUrl={
-              "avatarUrl" in row.original ? row.original.avatarUrl : null
+              row.original.kind === "member" ? row.original.avatarUrl : null
             }
             name={getValue()}
           />
@@ -50,16 +58,19 @@ const columns = columnHelper.columns([
       ),
     }
   ),
-  columnHelper.accessor((row) => ("role" in row ? row.role : undefined), {
-    id: "role",
-    header: "Role",
-    sortFn: "text",
-    cell: ({ getValue }) => {
-      const role = getValue();
+  columnHelper.accessor(
+    (row) => (row.kind === "member" ? row.role : undefined),
+    {
+      id: "role",
+      header: "Role",
+      sortFn: "text",
+      cell: ({ getValue }) => {
+        const role = getValue();
 
-      return role === undefined ? "—" : roleLabels[role];
-    },
-  }),
+        return role === undefined ? "—" : roleLabels[role];
+      },
+    }
+  ),
   columnHelper.accessor((row) => row.createdAt.epochMilliseconds, {
     id: "date",
     header: "Joined",
@@ -78,7 +89,7 @@ const columns = columnHelper.columns([
     id: "actions",
     header: "",
     cell: ({ row }) =>
-      "email" in row.original ? (
+      row.original.kind === "invitation" ? (
         <WorkspaceInvitationMenu invitation={row.original} />
       ) : null,
   }),
@@ -97,9 +108,18 @@ export function WorkspaceMembersTable({
   search,
   onSearchChange,
 }: WorkspaceMembersTableProps) {
+  const now = useAtomValue(nowUtcMinuteAtom);
+
   const data = useMemo<ReadonlyArray<WorkspaceMemberRow>>(
-    () => [...members, ...invitations],
-    [members, invitations]
+    () => [
+      ...members.map((member) => ({ kind: "member" as const, ...member })),
+      ...invitations.map((invitation) => ({
+        kind: "invitation" as const,
+        isExpired: workspaceInvitationStatusAt(invitation, now) === "expired",
+        ...invitation,
+      })),
+    ],
+    [members, invitations, now]
   );
 
   const table = useAppTable(
@@ -111,8 +131,7 @@ export function WorkspaceMembersTable({
       globalFilterFn: "includesString",
       getColumnCanGlobalFilter: (column) =>
         column.id === "name" || column.id === "role",
-      getRowId: (row) =>
-        `${"username" in row ? "member" : "invitation"}:${row.id}`,
+      getRowId: (row) => `${row.kind}:${row.id}`,
     },
     () => null
   );
@@ -131,8 +150,14 @@ export function WorkspaceMembersTable({
               <table.Header />
               <table.Body
                 rows={() => table.getRowModel().rows}
-                groups={["Active", "Invited"]}
-                groupBy={(row) => ("username" in row ? "Active" : "Invited")}
+                groups={["Active", "Invited", "Expired"]}
+                groupBy={(row) => {
+                  if (row.kind === "member") {
+                    return "Active";
+                  }
+
+                  return row.isExpired ? "Expired" : "Invited";
+                }}
               >
                 {(row) => <table.Row key={row.id} row={row} />}
               </table.Body>

@@ -3,6 +3,7 @@ import { Effect } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 import { useAppHost } from "#host/app-host.tsx";
+import { canRetryCapture } from "#host/recorded-activity.ts";
 import type { RecordedActivity } from "#host/recorded-activity.ts";
 
 /** Each host gets its own status and mutation state, owned by atom subscribers. */
@@ -65,8 +66,7 @@ export function useCaptureControls() {
     isActionPending: updateCaptureResult.waiting || retryStartupResult.waiting,
     showRetryCapture:
       (AsyncResult.isSuccess(captureStatusResult) &&
-        (captureStatusResult.value.capture.phase === "failed" ||
-          captureStatusResult.value.historyAvailability !== "available")) ||
+        canRetryCapture(captureStatusResult.value)) ||
       AsyncResult.isFailure(retryStartupResult) ||
       retryStartupResult.waiting,
     setCaptureEnabled: (isEnabled: boolean) => {
