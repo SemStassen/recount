@@ -1,7 +1,10 @@
 export {
   WorkspaceInvitation,
-  workspaceInvitationStatusAt,
+  acceptWorkspaceInvitation,
+  revokeWorkspaceInvitation,
 } from "./workspace-invitation.ts";
+
+export { workspaceInvitationStatusAt } from "./workspace-invitation-status.ts";
 
 export {
   WorkspaceInvitationNotFoundError,

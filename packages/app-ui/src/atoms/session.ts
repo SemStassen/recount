@@ -22,3 +22,8 @@ export const sessionAtom = betterAuthAtomRuntime
     })
   )
   .pipe(withRevalidation, Atom.keepAlive);
+
+/** A new account has an empty name until user setup saves one. */
+export function isProfileComplete(user: { readonly name: string }): boolean {
+  return user.name !== "";
+}

@@ -1,3 +1,4 @@
+import { canRetryCapture } from "@recount/app-ui/host";
 import type { RecordedActivityStatus } from "@recount/app-ui/host";
 import { Effect, FiberSet, Layer, Stream } from "effect";
 import { app, Menu, nativeImage, Tray } from "electron";
@@ -72,9 +73,7 @@ export const trayLayer = Layer.effectDiscard(
         },
         {
           label: "Retry startup",
-          enabled:
-            status.capture.phase === "failed" ||
-            status.historyAvailability !== "available",
+          enabled: canRetryCapture(status),
           click: () => {
             run(recorder.retryCapture);
           },

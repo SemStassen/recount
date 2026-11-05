@@ -1,12 +1,11 @@
 import type { WorkspaceNotFoundError } from "@recount/domain/workspace";
 import { WorkspaceLookupRepository } from "@recount/domain/workspace";
-import type { WorkspaceInvitationNotFoundError } from "@recount/domain/workspace-invitation";
-import {
-  WorkspaceInvitation,
+import type {
+  WorkspaceInvitationNotFoundError,
   WorkspaceInvitationNotPendingError,
   WorkspaceInvitationExpiredError,
-  workspaceInvitationStatusAt,
 } from "@recount/domain/workspace-invitation";
+import { acceptWorkspaceInvitation } from "@recount/domain/workspace-invitation";
 import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
 import type { WorkspaceId } from "@recount/kernel";
 import { AuthorizationError, UserActor, Transaction } from "@recount/kernel";
@@ -77,28 +76,26 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
                 userId: userActor.userId,
               });
 
-            const now = yield* DateTime.now;
-            const status = workspaceInvitationStatusAt(invitation, now);
-
-            if (status === "accepted" && Option.isSome(existingMember)) {
+            if (
+              invitation.status === "accepted" &&
+              Option.isSome(existingMember)
+            ) {
               return {
                 workspaceId: invitation.workspaceId,
                 workspaceSlug: workspace.slug,
               };
             }
 
-            if (status === "expired") {
-              return yield* new WorkspaceInvitationExpiredError({
-                invitationId: id,
-              });
-            }
+            const now = yield* DateTime.now;
 
-            if (status !== "pending") {
-              return yield* new WorkspaceInvitationNotPendingError({
-                invitationId: id,
-                status,
-              });
-            }
+            const acceptedInvitation = yield* acceptWorkspaceInvitation(
+              invitation,
+              now
+            );
+
+            yield* workspaceInvitationRecipientRepository.update(
+              acceptedInvitation
+            );
 
             if (Option.isNone(existingMember)) {
               yield* workspaceMemberCreationOperations.create({
@@ -108,14 +105,6 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
                 role: "member",
               });
             }
-
-            const acceptedInvitation =
-              yield* workspaceInvitationRecipientRepository.update(
-                WorkspaceInvitation.make({
-                  ...invitation,
-                  status: "accepted",
-                })
-              );
 
             return {
               workspaceId: acceptedInvitation.workspaceId,

@@ -47,9 +47,8 @@ const styles = stylex.create({
 export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
   const { form, selection } = editor;
 
-  const submitLabel = selection?.entry
-    ? "Update time entry"
-    : "Create time entry";
+  const submitLabel =
+    selection?.kind === "edit" ? "Update time entry" : "Create time entry";
 
   return (
     <AnimatePresence initial={false}>
@@ -65,7 +64,9 @@ export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
           <div {...stylex.props(styles.root)}>
             <div {...stylex.props(styles.header)}>
               <h2 {...stylex.props(styles.heading)}>
-                {selection.entry ? "Update time entry" : "New time entry"}
+                {selection.kind === "edit"
+                  ? "Update time entry"
+                  : "New time entry"}
               </h2>
               <Menu>
                 <MenuTrigger
@@ -80,7 +81,7 @@ export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
                     <Icons.Close />
                     Close
                   </MenuItem>
-                  {selection.entry && (
+                  {selection.kind === "edit" && (
                     <MenuItem
                       onClick={() => {
                         void editor.handleDelete();
@@ -89,7 +90,7 @@ export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
                       <Icons.Delete /> Delete
                     </MenuItem>
                   )}
-                  {selection.suggestion && (
+                  {selection.kind === "new" && selection.suggestion && (
                     <MenuItem
                       onClick={() => {
                         void editor.handleDismissSuggestion();

@@ -3,15 +3,17 @@ import {
   WorkspaceId,
   WorkspaceInvitationId,
 } from "@recount/kernel";
-import { DateTime, Schema } from "effect";
+import type { DateTime } from "effect";
+import { Effect, Schema } from "effect";
 
-export const WorkspaceInvitationStatus = Schema.Literals([
-  "pending",
-  "accepted",
-  "revoked",
-]);
-
-export type WorkspaceInvitationStatus = typeof WorkspaceInvitationStatus.Type;
+import {
+  WorkspaceInvitationExpiredError,
+  WorkspaceInvitationNotPendingError,
+} from "./workspace-invitation-errors.ts";
+import {
+  WorkspaceInvitationStatus,
+  workspaceInvitationStatusAt,
+} from "./workspace-invitation-status.ts";
 
 export const WorkspaceInvitation = Schema.Struct({
   id: WorkspaceInvitationId,
@@ -23,13 +25,42 @@ export const WorkspaceInvitation = Schema.Struct({
 
 export type WorkspaceInvitation = typeof WorkspaceInvitation.Type;
 
-/** The stored status does not change at expiry, so a pending invitation reads as expired from `expiresAt` on. */
-export function workspaceInvitationStatusAt(
-  invitation: Pick<WorkspaceInvitation, "status" | "expiresAt">,
+/** Only a pending invitation that has not expired can be accepted. */
+export const acceptWorkspaceInvitation = Effect.fnUntraced(function* (
+  invitation: WorkspaceInvitation,
   now: DateTime.Utc
-): WorkspaceInvitationStatus | "expired" {
-  return invitation.status === "pending" &&
-    DateTime.isLessThanOrEqualTo(invitation.expiresAt, now)
-    ? "expired"
-    : invitation.status;
-}
+): Effect.fn.Return<
+  WorkspaceInvitation,
+  WorkspaceInvitationExpiredError | WorkspaceInvitationNotPendingError
+> {
+  const status = workspaceInvitationStatusAt(invitation, now);
+
+  if (status === "expired") {
+    return yield* new WorkspaceInvitationExpiredError({
+      invitationId: invitation.id,
+    });
+  }
+
+  if (status !== "pending") {
+    return yield* new WorkspaceInvitationNotPendingError({
+      invitationId: invitation.id,
+      status,
+    });
+  }
+
+  return WorkspaceInvitation.make({ ...invitation, status: "accepted" });
+});
+
+/** A pending invitation can be revoked, also after it expired. */
+export const revokeWorkspaceInvitation = Effect.fnUntraced(function* (
+  invitation: WorkspaceInvitation
+): Effect.fn.Return<WorkspaceInvitation, WorkspaceInvitationNotPendingError> {
+  if (invitation.status !== "pending") {
+    return yield* new WorkspaceInvitationNotPendingError({
+      invitationId: invitation.id,
+      status: invitation.status,
+    });
+  }
+
+  return WorkspaceInvitation.make({ ...invitation, status: "revoked" });
+});

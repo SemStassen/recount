@@ -8,6 +8,7 @@ import { getRouteApi, Link, useLocation } from "@tanstack/react-router";
 import { Cause, Option, Predicate } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
+import { isProfileComplete } from "#atoms/session.ts";
 import { getWorkspaceInvitationQuery } from "#atoms/workspace-invitations.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 
@@ -82,7 +83,7 @@ export function AcceptInvitationPage() {
                     });
                   }}
                   onBeforeAccept={() => {
-                    if (auth.user.name !== "") {
+                    if (isProfileComplete(auth.user)) {
                       return true;
                     }
 
