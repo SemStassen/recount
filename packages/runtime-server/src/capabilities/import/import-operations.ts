@@ -8,7 +8,7 @@ import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type {
   ClientId,
   CommandOperation,
-  CompositionParts,
+  CompositionDispatch,
 } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -60,10 +60,8 @@ export class ImportOperations extends Context.Service<
       const importReader = yield* ImportReader;
       const importLock = yield* ImportLock;
 
-      const parts: CompositionParts<typeof ApplyImportCommand> = {
-        "client/CreateClient": commandDispatcher.dispatch,
-        "project/CreateProject": commandDispatcher.dispatch,
-      };
+      const dispatch: CompositionDispatch<typeof ApplyImportCommand> =
+        commandDispatcher.dispatch;
 
       // Only the import assistant can create a Client, so each Import says how a needed client becomes one.
       const importExternalRecords = Effect.fnUntraced(function* (
@@ -133,14 +131,16 @@ export class ImportOperations extends Context.Service<
               Effect.fnUntraced(function* (externalClient) {
                 const client = yield* importClient(externalClient);
 
-                yield* linkOperations.linkClient(
-                  LinkClientCommand.make({
+                const linkCommand = yield* LinkClientCommand.makeEffect({
+                  input: {
                     provider,
                     externalScopeId,
                     clientId: client.id,
                     externalClientId: externalClient.externalId,
-                  })
-                );
+                  },
+                });
+
+                yield* linkOperations.linkClient(linkCommand);
 
                 clientIds.set(externalClient.externalId, client.id);
               }),
@@ -178,16 +178,18 @@ export class ImportOperations extends Context.Service<
                   },
                 });
 
-                yield* parts["project/CreateProject"](command);
+                yield* dispatch(command);
 
-                yield* linkOperations.linkProject(
-                  LinkProjectCommand.make({
+                const linkCommand = yield* LinkProjectCommand.makeEffect({
+                  input: {
                     provider,
                     externalScopeId,
                     projectId: command.input.id,
                     externalProjectId: externalProject.externalId,
-                  })
-                );
+                  },
+                });
+
+                yield* linkOperations.linkProject(linkCommand);
               }),
               { concurrency: 1, discard: true }
             );
@@ -248,7 +250,7 @@ export class ImportOperations extends Context.Service<
                       input: { name: externalClient.name },
                     });
 
-                    yield* parts["client/CreateClient"](command);
+                    yield* dispatch(command);
 
                     return { id: command.input.id };
                   }),
