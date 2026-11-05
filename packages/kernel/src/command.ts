@@ -121,7 +121,7 @@ export function makeCommandOperation<Command extends CommandSchema, A, E>(
     (input: Command["Type"]) =>
       permission === null || hasPermission(actor.role, permission)
         ? run(input)
-        : Effect.fail(new AuthorizationError()),
+        : Effect.fail(new AuthorizationError({ permission })),
     { [CommandOperationTypeId]: command }
   );
 }

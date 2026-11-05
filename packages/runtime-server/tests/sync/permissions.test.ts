@@ -31,7 +31,13 @@ import {
 } from "@recount/domain/project";
 import { SyncCommand } from "@recount/domain/sync";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
-import { ActivityId, ClientId, generateUuid, ProjectId } from "@recount/kernel";
+import {
+  ActivityId,
+  AuthorizationError,
+  ClientId,
+  generateUuid,
+  ProjectId,
+} from "@recount/kernel";
 import { Effect } from "effect";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
@@ -101,7 +107,11 @@ describe("Sync Command permissions", () => {
           .from(commandLogTable)
           .execute();
 
-        expect(error._tag).toBe("authorization/AuthorizationError");
+        expect(error).toStrictEqual(
+          new AuthorizationError({
+            permission: SyncCommand.cases[command._tag].permission,
+          })
+        );
         expect(logged).toStrictEqual([]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
