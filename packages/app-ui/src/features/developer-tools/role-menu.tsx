@@ -9,11 +9,13 @@ import {
   MenuTrigger,
 } from "@recount/ui/menu";
 import { StatusDot } from "@recount/ui/status-dot";
+import { useRouter } from "@tanstack/react-router";
 
 import { developerRoleOverrideAtom } from "#atoms/workspace-members.ts";
 
 export function RoleMenu() {
   const [roleOverride, setRoleOverride] = useAtom(developerRoleOverrideAtom);
+  const router = useRouter();
 
   return (
     <Menu>
@@ -31,6 +33,8 @@ export function RoleMenu() {
           value={roleOverride ?? "real"}
           onValueChange={(value: WorkspaceRole | "real") => {
             setRoleOverride(value === "real" ? null : value);
+            // Route guards read the role in beforeLoad, so the current page must load again.
+            void router.invalidate();
           }}
         >
           <MenuRadioItem value="real">Real role</MenuRadioItem>
