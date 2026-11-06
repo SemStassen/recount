@@ -6,7 +6,7 @@ status: accepted
 
 Clients change Workspace data only through `v1/sync/push`. Apply each Command and append its log row in one transaction. Server-only coordinators dispatch owner Commands too, so no synced write escapes the log. This replaces per-action write RPCs and duplicate protocol Command schemas.
 
-The log records intent, not previous state. It is neither the current-data source of truth nor sufficient for undo or field history. Every Workspace Member can read its Workspace's log. Never include data that another member must not see.
+The log records intent, not previous state. It is neither the current-data source of truth nor sufficient for undo or field history. The log holds every Command's input, including data some roles must not see, such as rates. A reader of the log shows each entry only to roles that may see its data ([ADR-0013](0013-workspace-permissions.md)).
 
 ## Command identity and execution
 

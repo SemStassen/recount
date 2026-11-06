@@ -121,7 +121,7 @@ describe("time-tracking ownership in one Workspace", () => {
   );
 
   it.effect(
-    "denies other Members and admins writes while letting the owning Member stop, edit, and delete",
+    "hides the entry from other Members and admins, refuses their writes, and lets the owning Member stop, edit, and delete",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -194,6 +194,13 @@ describe("time-tracking ownership in one Workspace", () => {
         for (const nonOwner of [otherMember, adminMember]) {
           yield* Effect.gen(function* () {
             const commandDispatcher = yield* CommandDispatcher;
+            const timeTrackingQueries = yield* TimeTrackingQueries;
+
+            const readError = yield* timeTrackingQueries
+              .getTimeEntry(completed.id)
+              .pipe(Effect.flip);
+
+            expect(readError).toBeInstanceOf(TimeEntryNotFoundError);
 
             const updateError = yield* commandDispatcher
               .dispatch(
