@@ -5,7 +5,7 @@ import { membersWith, TaggedCommand } from "@recount/kernel";
 export const LinkClientCommand = TaggedCommand(
   "connector/LinkClient",
   ClientLink.fields,
-  { access: membersWith("manageImports"), rejects: [] }
+  { access: membersWith("manageImports", "manageClients"), rejects: [] }
 );
 
 export type LinkClientCommand = typeof LinkClientCommand.Type;
@@ -14,7 +14,7 @@ export type LinkClientCommand = typeof LinkClientCommand.Type;
 export const LinkProjectCommand = TaggedCommand(
   "connector/LinkProject",
   ProjectLink.fields,
-  { access: membersWith("manageImports"), rejects: [] }
+  { access: membersWith("manageImports", "manageProjects"), rejects: [] }
 );
 
 export type LinkProjectCommand = typeof LinkProjectCommand.Type;
