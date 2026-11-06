@@ -1,4 +1,3 @@
-import { WorkspaceInvitationStatus } from "@recount/kernel";
 import { sql } from "drizzle-orm";
 import {
   pgEnum,
@@ -14,7 +13,7 @@ import { workspacesTable } from "./workspace.ts";
 
 export const workspaceInvitationStatusEnum = pgEnum(
   "workspace_invitation_status",
-  WorkspaceInvitationStatus.literals
+  ["pending", "accepted", "revoked"]
 );
 
 export const workspaceInvitationsTable = pgTable(

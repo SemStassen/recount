@@ -1,5 +1,7 @@
-import { IntegrationId, WorkspaceInvitationStatus } from "@recount/kernel";
+import { IntegrationId } from "@recount/kernel";
 import { Schema } from "effect";
+
+import { WorkspaceInvitationStatus } from "./workspace-invitation.ts";
 
 export class TooManyRequestsError extends Schema.TaggedError<TooManyRequestsError>()(
   "rpc/v1/TooManyRequestsError",

@@ -4,8 +4,9 @@ export {
   requirePendingWorkspaceInvitation,
   acceptWorkspaceInvitation,
   revokeWorkspaceInvitation,
-  workspaceInvitationStatusAt,
 } from "./workspace-invitation.ts";
+
+export { workspaceInvitationStatusAt } from "./workspace-invitation-status.ts";
 
 export {
   WorkspaceInvitationNotFoundError,

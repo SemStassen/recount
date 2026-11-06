@@ -32,8 +32,6 @@ export {
   Slug,
   HexColor,
   WorkspaceRole,
-  WorkspaceInvitationStatus,
-  FileContentType,
   Weekday,
   ClockFormat,
   HttpUrlString,
