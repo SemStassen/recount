@@ -31,6 +31,11 @@ const styles = stylex.create({
 });
 
 const variantStyles = stylex.create({
+  primary: {
+    borderColor: $color.primary,
+    backgroundColor: $color.primary,
+    color: $color.primaryForeground,
+  },
   secondary: {
     borderColor: $color.border,
     backgroundColor: $color.secondary,
