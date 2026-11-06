@@ -3,13 +3,13 @@ import type { HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
 import { MenuItem } from "@recount/ui/menu";
 import { Link } from "@tanstack/react-router";
-import { BigDecimal } from "effect";
+import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";
 
-import { getBillingQuery } from "#atoms/billing.ts";
+import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { useMoneyFormat } from "#hooks/use-money-format.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
 import { deleteClientDialogHandle } from "./delete-client-dialog.tsx";
 import { useClientArchive } from "./use-client-archive.ts";
@@ -27,8 +27,7 @@ interface ClientsTableProps {
 }
 
 export function ClientsTable({ clients }: ClientsTableProps) {
-  const billing = useWorkspaceAtomSuspense(getBillingQuery);
-  const moneyFormat = useMoneyFormat();
+  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
   const clientArchive = useClientArchive();
 
   const columns = columnHelper.columns([
@@ -36,22 +35,31 @@ export function ClientsTable({ clients }: ClientsTableProps) {
       header: "Client",
       sortFn: "text",
     }),
-    columnHelper.accessor(
-      (client) =>
-        client.hourlyRate === null
-          ? undefined
-          : BigDecimal.toNumberUnsafe(client.hourlyRate),
-      {
-        id: "hourlyRate",
-        header: "Hourly rate",
-        sortFn: "number",
-        sortUndefined: "last",
-        cell: ({ row }) =>
-          row.original.hourlyRate === null
-            ? "—"
-            : moneyFormat.formatHourlyRate(row.original.hourlyRate),
-      }
-    ),
+    ...Option.match(billing, {
+      onNone: () => [],
+      onSome: ({ settings }) => {
+        const moneyFormat = makeMoneyFormat(settings.currency);
+
+        return [
+          columnHelper.accessor(
+            (client) =>
+              client.hourlyRate === null
+                ? undefined
+                : BigDecimal.toNumberUnsafe(client.hourlyRate),
+            {
+              id: "hourlyRate",
+              header: "Hourly rate",
+              sortFn: "number",
+              sortUndefined: "last",
+              cell: ({ row }) =>
+                row.original.hourlyRate === null
+                  ? "—"
+                  : moneyFormat.formatHourlyRate(row.original.hourlyRate),
+            }
+          ),
+        ];
+      },
+    }),
     columnHelper.display({
       id: "actions",
       header: "Actions",
@@ -93,9 +101,13 @@ export function ClientsTable({ clients }: ClientsTableProps) {
       columns,
       data: clients.map((client) => ({
         ...client,
-        hourlyRate: effectiveHourlyRate(billing.hourlyRates, {
-          projectId: null,
-          clientId: client.id,
+        hourlyRate: Option.match(billing, {
+          onNone: () => null,
+          onSome: ({ hourlyRates }) =>
+            effectiveHourlyRate(hourlyRates, {
+              projectId: null,
+              clientId: client.id,
+            }),
         }),
       })),
       getRowId: (client) => client.id,

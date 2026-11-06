@@ -1,10 +1,14 @@
-import type { CommandRejection } from "@recount/kernel";
-import { Transaction } from "@recount/kernel";
+import {
+  makeCommandOperation,
+  Transaction,
+  WorkspaceActor,
+} from "@recount/kernel";
+import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ClientRepository } from "./client-repository.ts";
 import { archiveClient, Client, unarchiveClient } from "./client.ts";
-import type {
+import {
   ArchiveClientCommand,
   CreateClientCommand,
   DeleteClientCommand,
@@ -13,19 +17,11 @@ import type {
 } from "./commands.ts";
 
 interface ClientOperationsShape {
-  readonly create: (command: CreateClientCommand) => Effect.Effect<Client>;
-  readonly update: (
-    command: UpdateClientCommand
-  ) => Effect.Effect<Client, CommandRejection<typeof UpdateClientCommand>>;
-  readonly archive: (
-    command: ArchiveClientCommand
-  ) => Effect.Effect<Client, CommandRejection<typeof ArchiveClientCommand>>;
-  readonly unarchive: (
-    command: UnarchiveClientCommand
-  ) => Effect.Effect<Client, CommandRejection<typeof UnarchiveClientCommand>>;
-  readonly delete: (
-    command: DeleteClientCommand
-  ) => Effect.Effect<void, CommandRejection<typeof DeleteClientCommand>>;
+  readonly create: CommandOperation<typeof CreateClientCommand, Client>;
+  readonly update: CommandOperation<typeof UpdateClientCommand, Client>;
+  readonly archive: CommandOperation<typeof ArchiveClientCommand, Client>;
+  readonly unarchive: CommandOperation<typeof UnarchiveClientCommand, Client>;
+  readonly delete: CommandOperation<typeof DeleteClientCommand, void>;
 }
 
 export class ClientOperations extends Context.Service<
@@ -37,45 +33,66 @@ export class ClientOperations extends Context.Service<
     Effect.gen(function* () {
       const clientRepository = yield* ClientRepository;
       const transaction = yield* Transaction;
+      const workspaceActor = yield* WorkspaceActor;
 
       return ClientOperations.of({
-        create: Effect.fn("ClientOperations.create")(function* ({ input }) {
-          return yield* clientRepository.insert(Client.make(input));
-        }, transaction.run),
-        update: Effect.fn("ClientOperations.update")(function* ({
-          input: { id: clientId, patch },
-        }) {
-          const client = yield* clientRepository.getById(clientId);
+        create: makeCommandOperation(
+          CreateClientCommand,
+          workspaceActor,
+          Effect.fn("ClientOperations.create")(function* ({ input }) {
+            return yield* clientRepository.insert(Client.make(input));
+          }, transaction.run)
+        ),
+        update: makeCommandOperation(
+          UpdateClientCommand,
+          workspaceActor,
+          Effect.fn("ClientOperations.update")(function* ({
+            input: { id: clientId, patch },
+          }) {
+            const client = yield* clientRepository.getById(clientId);
 
-          const updated = Client.make({ ...client, ...patch });
+            const updated = Client.make({ ...client, ...patch });
 
-          return yield* clientRepository.update(updated);
-        }, transaction.run),
-        archive: Effect.fn("ClientOperations.archive")(function* ({
-          input: { id: clientId, archivedAt },
-        }) {
-          const client = yield* clientRepository.getById(clientId);
+            return yield* clientRepository.update(updated);
+          }, transaction.run)
+        ),
+        archive: makeCommandOperation(
+          ArchiveClientCommand,
+          workspaceActor,
+          Effect.fn("ClientOperations.archive")(function* ({
+            input: { id: clientId, archivedAt },
+          }) {
+            const client = yield* clientRepository.getById(clientId);
 
-          const archived = archiveClient(client, archivedAt);
+            const archived = archiveClient(client, archivedAt);
 
-          return yield* clientRepository.update(archived);
-        }, transaction.run),
-        unarchive: Effect.fn("ClientOperations.unarchive")(function* ({
-          input: { id: clientId },
-        }) {
-          const client = yield* clientRepository.getById(clientId);
+            return yield* clientRepository.update(archived);
+          }, transaction.run)
+        ),
+        unarchive: makeCommandOperation(
+          UnarchiveClientCommand,
+          workspaceActor,
+          Effect.fn("ClientOperations.unarchive")(function* ({
+            input: { id: clientId },
+          }) {
+            const client = yield* clientRepository.getById(clientId);
 
-          const unarchived = unarchiveClient(client);
+            const unarchived = unarchiveClient(client);
 
-          return yield* clientRepository.update(unarchived);
-        }, transaction.run),
-        delete: Effect.fn("ClientOperations.delete")(function* ({
-          input: { id: clientId },
-        }) {
-          const client = yield* clientRepository.getById(clientId);
+            return yield* clientRepository.update(unarchived);
+          }, transaction.run)
+        ),
+        delete: makeCommandOperation(
+          DeleteClientCommand,
+          workspaceActor,
+          Effect.fn("ClientOperations.delete")(function* ({
+            input: { id: clientId },
+          }) {
+            const client = yield* clientRepository.getById(clientId);
 
-          return yield* clientRepository.delete(client);
-        }, transaction.run),
+            return yield* clientRepository.delete(client);
+          }, transaction.run)
+        ),
       });
     })
   );

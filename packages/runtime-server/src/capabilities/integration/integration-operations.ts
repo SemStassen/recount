@@ -1,24 +1,29 @@
-import { Transaction } from "@recount/kernel";
+import {
+  makeCommandOperation,
+  Transaction,
+  WorkspaceActor,
+} from "@recount/kernel";
+import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { Connectors } from "#capabilities/connector";
-import type { ProviderCredentialsRejectedError } from "#capabilities/connector";
 
-import type {
+import {
   CreateIntegrationCommand,
   DeleteIntegrationCommand,
 } from "./commands.ts";
-import type { IntegrationNotFoundError } from "./integration-errors.ts";
 import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
 
 interface IntegrationOperationsShape {
-  createIntegration: (
-    command: CreateIntegrationCommand
-  ) => Effect.Effect<Integration, ProviderCredentialsRejectedError>;
-  deleteIntegration: (
-    command: DeleteIntegrationCommand
-  ) => Effect.Effect<void, IntegrationNotFoundError>;
+  readonly createIntegration: CommandOperation<
+    typeof CreateIntegrationCommand,
+    Integration
+  >;
+  readonly deleteIntegration: CommandOperation<
+    typeof DeleteIntegrationCommand,
+    void
+  >;
 }
 
 export class IntegrationOperations extends Context.Service<
@@ -28,13 +33,18 @@ export class IntegrationOperations extends Context.Service<
   static readonly layer = Layer.effect(
     IntegrationOperations,
     Effect.gen(function* () {
+      const workspaceActor = yield* WorkspaceActor;
       const transaction = yield* Transaction;
       const integrationRepository = yield* IntegrationRepository;
       const connectors = yield* Connectors;
 
       return IntegrationOperations.of({
-        createIntegration: Effect.fn("IntegrationOperations.createIntegration")(
-          function* ({ id, credentials }) {
+        createIntegration: makeCommandOperation(
+          CreateIntegrationCommand,
+          workspaceActor,
+          Effect.fn("IntegrationOperations.createIntegration")(function* ({
+            input: { id, credentials },
+          }) {
             yield* Effect.scoped(
               Effect.gen(function* () {
                 const connectorApi = yield* connectors.open(credentials);
@@ -61,15 +71,18 @@ export class IntegrationOperations extends Context.Service<
                 return integration;
               })
             );
-          }
+          })
         ),
-        deleteIntegration: Effect.fn("IntegrationOperations.deleteIntegration")(
-          function* ({ id }) {
+        deleteIntegration: makeCommandOperation(
+          DeleteIntegrationCommand,
+          workspaceActor,
+          Effect.fn("IntegrationOperations.deleteIntegration")(function* ({
+            input: { id },
+          }) {
             const integration = yield* integrationRepository.getById(id);
 
             yield* integrationRepository.delete(integration);
-          },
-          transaction.run
+          }, transaction.run)
         ),
       });
     })

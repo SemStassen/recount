@@ -1,6 +1,10 @@
 import { Database, clientsTable, isConstraintError } from "@recount/db";
 import { ClientInUseError, ClientNotFoundError } from "@recount/domain/client";
-import { ClientRepository, ClientRow } from "@recount/domain/client/ports";
+import {
+  ClientRepository,
+  ClientRow,
+  ClientValues,
+} from "@recount/domain/client/ports";
 import { ClientId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
@@ -48,10 +52,7 @@ export const clientRepositoryPgLayer = Layer.effect(
     const updateClient = SqlSchema.findOne({
       Request: Schema.Struct({
         clientId: ClientRow.fields.id,
-        values: Schema.Struct({
-          name: ClientRow.fields.name,
-          archivedAt: ClientRow.fields.archivedAt,
-        }),
+        values: ClientValues,
       }),
       Result: ClientRow,
       execute: ({ clientId, values }) =>

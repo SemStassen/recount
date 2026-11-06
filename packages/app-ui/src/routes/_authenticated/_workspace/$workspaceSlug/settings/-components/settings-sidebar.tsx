@@ -9,8 +9,15 @@ import {
   SidebarHeader,
   SidebarLink,
 } from "#components/app-shell/sidebar.tsx";
+import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 
 export function SettingsSidebar() {
+  const canManageWorkspace = useWorkspacePermission("manageWorkspace");
+  const canManageBilling = useWorkspacePermission("manageBilling");
+  const canManageIntegrations = useWorkspacePermission("manageIntegrations");
+  const canManageImports = useWorkspacePermission("manageImports");
+  const canManageMembers = useWorkspacePermission("manageMembers");
+
   return (
     <Sidebar>
       <SidebarHeader>
@@ -46,38 +53,54 @@ export function SettingsSidebar() {
             Recorder
           </SidebarLink>
         </SidebarGroup>
-        <SidebarGroup label="Workspace">
-          <SidebarLink
-            from="/$workspaceSlug"
-            to="/$workspaceSlug/settings/workspace"
-          >
-            General
-          </SidebarLink>
-          <SidebarLink
-            from="/$workspaceSlug"
-            to="/$workspaceSlug/settings/members"
-          >
-            Members
-          </SidebarLink>
-          <SidebarLink
-            from="/$workspaceSlug"
-            to="/$workspaceSlug/settings/billing"
-          >
-            Billing
-          </SidebarLink>
-          <SidebarLink
-            from="/$workspaceSlug"
-            to="/$workspaceSlug/settings/integrations"
-          >
-            Integrations
-          </SidebarLink>
-          <SidebarLink
-            from="/$workspaceSlug"
-            to="/$workspaceSlug/settings/imports"
-          >
-            Imports
-          </SidebarLink>
-        </SidebarGroup>
+        {(canManageWorkspace ||
+          canManageMembers ||
+          canManageBilling ||
+          canManageIntegrations ||
+          canManageImports) && (
+          <SidebarGroup label="Workspace">
+            {canManageWorkspace && (
+              <SidebarLink
+                from="/$workspaceSlug"
+                to="/$workspaceSlug/settings/workspace"
+              >
+                General
+              </SidebarLink>
+            )}
+            {canManageMembers && (
+              <SidebarLink
+                from="/$workspaceSlug"
+                to="/$workspaceSlug/settings/members"
+              >
+                Members
+              </SidebarLink>
+            )}
+            {canManageBilling && (
+              <SidebarLink
+                from="/$workspaceSlug"
+                to="/$workspaceSlug/settings/billing"
+              >
+                Billing
+              </SidebarLink>
+            )}
+            {canManageIntegrations && (
+              <SidebarLink
+                from="/$workspaceSlug"
+                to="/$workspaceSlug/settings/integrations"
+              >
+                Integrations
+              </SidebarLink>
+            )}
+            {canManageImports && (
+              <SidebarLink
+                from="/$workspaceSlug"
+                to="/$workspaceSlug/settings/imports"
+              >
+                Imports
+              </SidebarLink>
+            )}
+          </SidebarGroup>
+        )}
       </SidebarContent>
     </Sidebar>
   );

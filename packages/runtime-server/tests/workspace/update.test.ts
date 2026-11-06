@@ -8,7 +8,7 @@ import { seedWorkspace } from "../../seed/workspace.ts";
 import { dispatchAs, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 describe("renaming a Workspace", () => {
-  it.effect.each(["owner", "admin", "member"] as const)(
+  it.effect.each(["owner", "admin"] as const)(
     "as %s preserves Workspace scope",
     (role) =>
       Effect.gen(function* () {
@@ -40,5 +40,29 @@ describe("renaming a Workspace", () => {
           stored.find((row) => row.id === otherWorkspace.id)
         ).toMatchObject(otherWorkspace);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("as member is refused", () =>
+    Effect.gen(function* () {
+      const database = yield* Database;
+      const workspace = yield* seedWorkspace();
+
+      const member = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "member",
+      });
+
+      const error = yield* dispatchAs(member)(
+        UpdateWorkspaceCommand.make({ input: { patch: { name: "Renamed" } } })
+      ).pipe(Effect.flip);
+
+      const stored = yield* database.drizzle
+        .select()
+        .from(workspacesTable)
+        .execute();
+
+      expect(error._tag).toBe("authorization/AuthorizationError");
+      expect(stored).toMatchObject([workspace]);
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });
