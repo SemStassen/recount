@@ -19,25 +19,25 @@ interface CommandDispatcherShape {
     command: Command
   ) => Effect.Effect<CommandReceipt, SyncCommandRejection<Command>>;
   /**
-   * The dispatch for a Command that runs other Commands, such as an Import. It accepts only the
-   * Sync Commands that the Command's own permissions cover.
+   * Runs a Command that runs other Commands, such as an Import, in one transaction, all or
+   * nothing. Its work dispatches only the Sync Commands that the Command's permissions cover. It
+   * takes the Workspace's write order before the work takes any row lock, so it cannot deadlock
+   * with a push that holds the write order and waits for one of those rows.
    */
-  readonly within: <
+  readonly runWithin: <
     Command extends {
       readonly access: {
         readonly permissions: ReadonlyArray<WorkspacePermission>;
       };
     },
+    A,
+    E,
+    R,
   >(
-    command: Command
-  ) => DispatchWithin<Command["access"]["permissions"][number]>;
-  /**
-   * Runs work that dispatches several Commands in one transaction, all or nothing. It takes the
-   * Workspace's write order before the work takes any row lock, so it cannot deadlock with a
-   * push that holds the write order and waits for one of those rows.
-   */
-  readonly runInCommandOrder: <A, E, R>(
-    work: Effect.Effect<A, E, R>
+    command: Command,
+    work: (
+      dispatch: DispatchWithin<Command["access"]["permissions"][number]>
+    ) => Effect.Effect<A, E, R>
   ) => Effect.Effect<A, E, R>;
 }
 
@@ -100,10 +100,11 @@ export class CommandDispatcher extends Context.Service<
       }, transaction.run);
 
       return CommandDispatcher.of({
-        runInCommandOrder: (work) =>
-          transaction.run(acquireCommandOrder.pipe(Effect.andThen(work))),
         dispatch,
-        within: () => dispatch,
+        runWithin: (_command, work) =>
+          transaction.run(
+            acquireCommandOrder.pipe(Effect.andThen(work(dispatch)))
+          ),
       });
     })
   );
