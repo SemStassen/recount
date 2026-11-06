@@ -1,5 +1,7 @@
+import { Badge } from "@recount/ui/badge";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { getRouteApi } from "@tanstack/react-router";
 import { DateTime } from "effect";
 import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
@@ -11,12 +13,6 @@ import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 
 import { WorkspaceInvitationMenu } from "./workspace-invitation-menu.tsx";
-
-const roleLabels = {
-  owner: "Owner",
-  admin: "Admin",
-  member: "Member",
-};
 
 type WorkspaceMemberRow = WorkspaceMemberView | WorkspaceInvitationView;
 
@@ -30,59 +26,7 @@ const styles = stylex.create({
   },
 });
 
-const columns = columnHelper.columns([
-  columnHelper.accessor(
-    (row) => ("username" in row ? row.username : row.email),
-    {
-      id: "name",
-      header: "Name",
-      sortFn: "text",
-      cell: ({ getValue, row }) => (
-        <div {...stylex.props(styles.nameCell)}>
-          <AppAvatar
-            imageUrl={
-              "avatarUrl" in row.original ? row.original.avatarUrl : null
-            }
-            name={getValue()}
-          />
-          {getValue()}
-        </div>
-      ),
-    }
-  ),
-  columnHelper.accessor((row) => ("role" in row ? row.role : undefined), {
-    id: "role",
-    header: "Role",
-    sortFn: "text",
-    cell: ({ getValue }) => {
-      const role = getValue();
-
-      return role === undefined ? "—" : roleLabels[role];
-    },
-  }),
-  columnHelper.accessor((row) => row.createdAt.epochMilliseconds, {
-    id: "date",
-    header: "Joined",
-    enableGlobalFilter: false,
-    cell: ({ row }) => {
-      const date = row.original.createdAt;
-
-      return (
-        <time dateTime={DateTime.formatIso(date)}>
-          {DateTime.formatLocal(date, { dateStyle: "medium" })}
-        </time>
-      );
-    },
-  }),
-  columnHelper.display({
-    id: "actions",
-    header: "",
-    cell: ({ row }) =>
-      "email" in row.original ? (
-        <WorkspaceInvitationMenu invitation={row.original} />
-      ) : null,
-  }),
-]);
+const authenticatedRoute = getRouteApi("/_authenticated");
 
 interface WorkspaceMembersTableProps {
   members: ReadonlyArray<WorkspaceMemberView>;
@@ -97,6 +41,73 @@ export function WorkspaceMembersTable({
   search,
   onSearchChange,
 }: WorkspaceMembersTableProps) {
+  const userId = authenticatedRoute.useRouteContext({
+    select: ({ auth }) => auth.user.id,
+  });
+
+  const columns = columnHelper.columns([
+    columnHelper.accessor(
+      (row) => ("username" in row ? row.username : row.email),
+      {
+        id: "name",
+        header: "Name",
+        sortFn: "text",
+        cell: ({ getValue, row }) => (
+          <div {...stylex.props(styles.nameCell)}>
+            <AppAvatar
+              imageUrl={
+                "avatarUrl" in row.original ? row.original.avatarUrl : null
+              }
+              name={getValue()}
+            />
+            {getValue()}
+            {"userId" in row.original && row.original.userId === userId ? (
+              <Badge>me</Badge>
+            ) : null}
+          </div>
+        ),
+      }
+    ),
+    columnHelper.accessor((row) => ("role" in row ? row.role : undefined), {
+      id: "role",
+      header: "Role",
+      sortFn: "text",
+      cell: ({ getValue }) => {
+        const role = getValue();
+
+        return role === undefined
+          ? "—"
+          : {
+              owner: "Owner",
+              admin: "Admin",
+              member: "Member",
+            }[role];
+      },
+    }),
+    columnHelper.accessor((row) => row.createdAt.epochMilliseconds, {
+      id: "date",
+      header: "Joined",
+      enableGlobalFilter: false,
+      cell: ({ row }) => {
+        const date = row.original.createdAt;
+
+        return (
+          <time dateTime={DateTime.formatIso(date)}>
+            {DateTime.formatLocal(date, { dateStyle: "medium" })}
+          </time>
+        );
+      },
+    }),
+    columnHelper.display({
+      id: "actions",
+      header: "",
+      cell: ({ row }) =>
+        "email" in row.original ? (
+          <WorkspaceInvitationMenu invitation={row.original} />
+        ) : null,
+    }),
+  ]);
+
   const data = useMemo<ReadonlyArray<WorkspaceMemberRow>>(
     () => [...members, ...invitations],
     [members, invitations]
