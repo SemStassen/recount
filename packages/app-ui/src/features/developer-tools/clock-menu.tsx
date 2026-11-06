@@ -4,7 +4,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 import { StatusDot } from "@recount/ui/status-dot";
 import { DateTime, Duration } from "effect";
 
-import { clockOffsetMillisAtom } from "#atoms/clock.ts";
+import { developerClockOffsetMillisAtom } from "#atoms/clock.ts";
 import { calendarSelectionAtom } from "#features/time-tracking/calendar/calendar-state.ts";
 import {
   getOffsetTransitions,
@@ -54,7 +54,10 @@ function getNextOffsetTransitionPreset(
 }
 
 export function ClockMenu() {
-  const [offsetMillis, setOffsetMillis] = useAtom(clockOffsetMillisAtom);
+  const [offsetMillis, setOffsetMillis] = useAtom(
+    developerClockOffsetMillisAtom
+  );
+
   const [{ focusedDay }, setSelection] = useAtom(calendarSelectionAtom);
 
   const isLive = offsetMillis === 0;

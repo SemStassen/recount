@@ -285,4 +285,23 @@ describe("billing settings", () => {
       expect(currency).toBe("USD");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
+
+  it.effect("are hidden from Members", () =>
+    Effect.gen(function* () {
+      const workspace = yield* seedWorkspace();
+
+      const member = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "member",
+      });
+
+      const error = yield* BillingQueries.pipe(
+        Effect.flatMap((billingQueries) => billingQueries.get),
+        asMember(member),
+        Effect.flip
+      );
+
+      expect(error._tag).toBe("authorization/AuthorizationError");
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
 });

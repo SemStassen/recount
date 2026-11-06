@@ -1,3 +1,3 @@
 export { ProjectRepository } from "./project-repository.ts";
 
-export { ProjectRow } from "./project-row.ts";
+export { ProjectRow, ProjectValues } from "./project-row.ts";

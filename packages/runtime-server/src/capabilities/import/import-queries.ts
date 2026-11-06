@@ -6,6 +6,8 @@ import {
 } from "@recount/db";
 import { ClientRow } from "@recount/domain/client/ports";
 import { ClientLink, ProjectLink } from "@recount/domain/connector";
+import { requirePermission, WorkspaceActor } from "@recount/kernel";
+import type { AuthorizationError } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -43,11 +45,14 @@ interface ImportQueriesShape {
     credentials: ExternalScopeListCredentials
   ) => Effect.Effect<
     ReadonlyArray<ExternalScope>,
-    ProviderCredentialsRejectedError
+    AuthorizationError | ProviderCredentialsRejectedError
   >;
   readonly previewImport: (
     credentials: ImportSourceCredentials
-  ) => Effect.Effect<ImportPreview, ProviderCredentialsRejectedError>;
+  ) => Effect.Effect<
+    ImportPreview,
+    AuthorizationError | ProviderCredentialsRejectedError
+  >;
 }
 
 export class ImportQueries extends Context.Service<
@@ -58,6 +63,7 @@ export class ImportQueries extends Context.Service<
     ImportQueries,
     Effect.gen(function* () {
       const database = yield* Database;
+      const workspaceActor = yield* WorkspaceActor;
       const importReader = yield* ImportReader;
       const connectors = yield* Connectors;
 
@@ -118,9 +124,17 @@ export class ImportQueries extends Context.Service<
       });
 
       return ImportQueries.of({
-        listExternalScopes: connectors.listExternalScopes,
+        listExternalScopes: Effect.fn("ImportQueries.listExternalScopes")(
+          function* (credentials) {
+            yield* requirePermission(workspaceActor, "manageImports");
+
+            return yield* connectors.listExternalScopes(credentials);
+          }
+        ),
         previewImport: Effect.fn("ImportQueries.previewImport")(
           function* (credentials) {
+            yield* requirePermission(workspaceActor, "manageImports");
+
             const externalRecords =
               yield* importReader.readExternalRecords(credentials);
 

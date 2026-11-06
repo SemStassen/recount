@@ -1,12 +1,12 @@
 import { DateTime } from "effect";
 import { Atom } from "effect/reactivity";
 
-/** Session-local adjustment; by default app time follows the system clock. */
-export const clockOffsetMillisAtom = Atom.make(0).pipe(Atom.keepAlive);
+/** Set from the developer tools; by default app time follows the system clock. */
+export const developerClockOffsetMillisAtom = Atom.make(0).pipe(Atom.keepAlive);
 
 /** Current app time, refreshed every second without rounding the instant. */
 const nowUtcAtom = Atom.make((get) => {
-  const offsetMillis = get(clockOffsetMillisAtom);
+  const offsetMillis = get(developerClockOffsetMillisAtom);
 
   return DateTime.makeUnsafe(
     DateTime.nowUnsafe().epochMilliseconds + offsetMillis

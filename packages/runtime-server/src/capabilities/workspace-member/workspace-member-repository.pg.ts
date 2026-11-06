@@ -1,8 +1,11 @@
 import { Database, workspaceMembersTable } from "@recount/db";
 import { WorkspaceMember } from "@recount/domain/workspace-member";
-import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
+import {
+  WorkspaceMemberRepository,
+  WorkspaceMemberValues,
+} from "@recount/domain/workspace-member/ports";
 import { WorkspaceActor, WorkspaceMemberId } from "@recount/kernel";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -27,16 +30,21 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
 
     const update = SqlSchema.findOne({
       Request: Schema.Struct({
-        id: WorkspaceMemberId,
-        username: WorkspaceMember.fields.username,
-        avatarFileId: WorkspaceMember.fields.avatarFileId,
+        workspaceMemberId: WorkspaceMemberId,
+        values: WorkspaceMemberValues,
       }),
       Result: WorkspaceMember,
-      execute: ({ id, username, avatarFileId }) =>
+      // The repository holds only the acting Member, so any other id updates nothing.
+      execute: ({ workspaceMemberId, values }) =>
         database.drizzle
           .update(workspaceMembersTable)
-          .set({ username, avatarFileId })
-          .where(eq(workspaceMembersTable.id, id))
+          .set(values)
+          .where(
+            and(
+              eq(workspaceMembersTable.id, workspaceActor.workspaceMemberId),
+              eq(workspaceMembersTable.id, workspaceMemberId)
+            )
+          )
           .returning()
           .execute(),
     });
@@ -45,7 +53,10 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
       // The Workspace middleware verified the acting membership, so a missing row is a defect.
       getActingMember: getActingMember().pipe(Effect.orDie),
       update: Effect.fn("WorkspaceMemberRepository.update")(function* (member) {
-        return yield* update(member).pipe(Effect.orDie);
+        return yield* update({
+          workspaceMemberId: member.id,
+          values: member,
+        }).pipe(Effect.orDie);
       }),
     });
   })

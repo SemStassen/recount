@@ -25,6 +25,8 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceInvitationRecipientRepository } from "../../src/capabilities/workspace-invitation/adapters.ts";
 import {
+  InviteWorkspaceMemberCommand,
+  RevokeWorkspaceInvitationCommand,
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationRecipientOperations,
   WorkspaceInvitationManagementQueries,
@@ -82,14 +84,18 @@ const newId = () => WorkspaceInvitationId.make(generateUuid());
 const invite = (email: EmailAddress) =>
   WorkspaceInvitationManagementOperations.pipe(
     Effect.flatMap((workspaceInvitationManagementOperations) =>
-      workspaceInvitationManagementOperations.invite({ id: newId(), email })
+      workspaceInvitationManagementOperations.invite(
+        InviteWorkspaceMemberCommand.make({ input: { id: newId(), email } })
+      )
     )
   );
 
 const revoke = (id: WorkspaceInvitationId) =>
   WorkspaceInvitationManagementOperations.pipe(
     Effect.flatMap((workspaceInvitationManagementOperations) =>
-      workspaceInvitationManagementOperations.revoke({ id })
+      workspaceInvitationManagementOperations.revoke(
+        RevokeWorkspaceInvitationCommand.make({ input: { id } })
+      )
     )
   );
 
@@ -254,12 +260,13 @@ describe("workspace invitation lifecycle", () => {
           const workspaceInvitationManagementOperations =
             yield* WorkspaceInvitationManagementOperations;
 
-          return yield* workspaceInvitationManagementOperations.invite({
-            id: newId(),
-            email: yield* Schema.decodeEffect(EmailAddress)(
-              `  ${seeded.invitedUser.email}  `
-            ),
-          });
+          const email = yield* Schema.decodeEffect(EmailAddress)(
+            `  ${seeded.invitedUser.email}  `
+          );
+
+          return yield* workspaceInvitationManagementOperations.invite(
+            InviteWorkspaceMemberCommand.make({ input: { id: newId(), email } })
+          );
         }).pipe(asMember(seeded.inviter));
 
         const oldInvitation = yield* invitationRequest;
@@ -348,58 +355,64 @@ describe("workspace invitation lifecycle", () => {
       )
   );
 
-  it.effect("Members can manage invitations and list memberships", () =>
-    Effect.gen(function* () {
-      const seeded = yield* setup({ inviterRole: "owner" });
+  it.effect(
+    "Members cannot manage or list invitations but can list members",
+    () =>
+      Effect.gen(function* () {
+        const seeded = yield* setup({ inviterRole: "owner" });
 
-      const invitation = yield* invite(seeded.invitedUser.email).pipe(
-        asMember(seeded.inviter)
-      );
+        const invitation = yield* invite(seeded.invitedUser.email).pipe(
+          asMember(seeded.inviter)
+        );
 
-      yield* Effect.gen(function* () {
-        const workspaceInvitationManagementOperations =
-          yield* WorkspaceInvitationManagementOperations;
+        const revokeError = yield* revoke(invitation.id).pipe(
+          asMember(seeded.existingMember),
+          Effect.flip
+        );
 
-        yield* workspaceInvitationManagementOperations.revoke({
-          id: invitation.id,
-        });
-        yield* workspaceInvitationManagementOperations.invite({
-          id: newId(),
-          email: seeded.invitedUser.email,
-        });
-      }).pipe(asMember(seeded.existingMember));
+        const inviteError = yield* invite(seeded.invitedUser.email).pipe(
+          asMember(seeded.existingMember),
+          Effect.flip
+        );
 
-      const listPendingInvitations = WorkspaceInvitationManagementQueries.pipe(
-        Effect.flatMap(
-          (workspaceInvitationManagementQueries) =>
-            workspaceInvitationManagementQueries.listPending
-        )
-      );
+        expect(revokeError._tag).toBe("authorization/AuthorizationError");
+        expect(inviteError._tag).toBe("authorization/AuthorizationError");
 
-      const pendingInvitations = yield* listPendingInvitations.pipe(
-        asMember(seeded.existingMember)
-      );
+        const listPendingInvitations =
+          WorkspaceInvitationManagementQueries.pipe(
+            Effect.flatMap(
+              (workspaceInvitationManagementQueries) =>
+                workspaceInvitationManagementQueries.listPending
+            )
+          );
 
-      expect(pendingInvitations).toHaveLength(1);
+        const listError = yield* listPendingInvitations.pipe(
+          asMember(seeded.existingMember),
+          Effect.flip
+        );
 
-      const otherWorkspacePending = yield* listPendingInvitations.pipe(
-        asMember(seeded.otherWorkspaceOwner)
-      );
+        expect(listError._tag).toBe("authorization/AuthorizationError");
 
-      expect(otherWorkspacePending).toStrictEqual([]);
+        const otherWorkspacePending = yield* listPendingInvitations.pipe(
+          asMember(seeded.otherWorkspaceOwner)
+        );
 
-      const members = yield* WorkspaceMemberQueries.pipe(
-        Effect.flatMap((workspaceMemberQueries) => workspaceMemberQueries.list),
-        asMember(seeded.existingMember)
-      );
+        expect(otherWorkspacePending).toStrictEqual([]);
 
-      expect(members.map((member) => member.id).toSorted()).toStrictEqual(
-        [seeded.inviter.member.id, seeded.existingMember.member.id].toSorted()
-      );
-    }).pipe(
-      Effect.provideService(Mailer, invitationMailer),
-      Effect.provide(pgliteRuntimeTestLayer)
-    )
+        const members = yield* WorkspaceMemberQueries.pipe(
+          Effect.flatMap(
+            (workspaceMemberQueries) => workspaceMemberQueries.list
+          ),
+          asMember(seeded.existingMember)
+        );
+
+        expect(members.map((member) => member.id).toSorted()).toStrictEqual(
+          [seeded.inviter.member.id, seeded.existingMember.member.id].toSorted()
+        );
+      }).pipe(
+        Effect.provideService(Mailer, invitationMailer),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
   );
 
   it.effect("another Workspace cannot revoke an invitation", () =>
