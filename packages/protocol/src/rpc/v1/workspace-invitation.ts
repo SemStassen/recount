@@ -2,9 +2,14 @@ import {
   WorkspaceId,
   WorkspaceInvitationId,
   EmailAddress,
-  WorkspaceInvitationStatus,
 } from "@recount/kernel";
 import { Schema } from "effect";
+
+export const WorkspaceInvitationStatus = Schema.Literals([
+  "pending",
+  "accepted",
+  "revoked",
+]);
 
 export const WorkspaceInvitation = Schema.Struct({
   id: WorkspaceInvitationId,
