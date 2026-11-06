@@ -7,6 +7,10 @@ import type { ClientId } from "@recount/kernel";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
+const clientFailureMessages = {
+  "client/ClientNotFoundError": "This client no longer exists.",
+} as const;
+
 export function useClientArchive() {
   const exitToast = useExitToast();
   const { pushCommands, isPending } = usePushCommands();
@@ -19,9 +23,7 @@ export function useClientArchive() {
     exitToast(exit, {
       success: "Client archived",
       failure: "Couldn't archive client",
-      errorMessages: {
-        "client/ClientNotFoundError": "This client no longer exists.",
-      },
+      errorMessages: clientFailureMessages,
     });
   };
 
@@ -33,9 +35,7 @@ export function useClientArchive() {
     exitToast(exit, {
       success: "Client unarchived",
       failure: "Couldn't unarchive client",
-      errorMessages: {
-        "client/ClientNotFoundError": "This client no longer exists.",
-      },
+      errorMessages: clientFailureMessages,
     });
   };
 

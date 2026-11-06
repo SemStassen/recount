@@ -40,10 +40,6 @@ export function makeWorkspaceInvitation(
   });
 }
 
-function expiresAtFrom(sentAt: DateTime.Utc): DateTime.Utc {
-  return DateTime.add(sentAt, { days: 7 });
-}
-
 export const requirePendingWorkspaceInvitation = Effect.fnUntraced(function* (
   invitation: WorkspaceInvitation
 ): Effect.fn.Return<
@@ -100,4 +96,8 @@ export function revokeWorkspaceInvitation(
   invitation: PendingWorkspaceInvitation
 ): WorkspaceInvitation {
   return WorkspaceInvitation.make({ ...invitation, status: "revoked" });
+}
+
+function expiresAtFrom(sentAt: DateTime.Utc): DateTime.Utc {
+  return DateTime.add(sentAt, { days: 7 });
 }
