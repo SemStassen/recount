@@ -1,5 +1,3 @@
-import { CreateClientCommand } from "@recount/domain/client";
-import { CreateProjectCommand } from "@recount/domain/project";
 import {
   ClientId,
   ExternalClientId,
@@ -13,18 +11,12 @@ import { Schema } from "effect";
 import { ImportSourceCredentials } from "#capabilities/connector";
 import { IntegrationNotFoundError } from "#capabilities/integration";
 
-// An Import dispatches these Commands, so it needs their permissions as well as its own.
-const importAccess = membersWith(
-  "manageImports",
-  ...CreateProjectCommand.access.permissions,
-  ...CreateClientCommand.access.permissions
-);
-
+// Each Import also needs the permissions of the Commands it dispatches.
 export const ImportAllProjectsCommand = TaggedCommand(
   "import/ImportAllProjects",
   { id: IntegrationId },
   {
-    access: importAccess,
+    access: membersWith("manageImports", "manageProjects"),
     rejects: [IntegrationNotFoundError],
   }
 );
@@ -48,7 +40,10 @@ export type ImportSelection = typeof ImportSelection.Type;
 export const ApplyImportCommand = TaggedCommand(
   "import/ApplyImport",
   { credentials: ImportSourceCredentials, ...ImportSelection.fields },
-  { access: importAccess, rejects: [] }
+  {
+    access: membersWith("manageImports", "manageClients", "manageProjects"),
+    rejects: [],
+  }
 );
 
 export type ApplyImportCommand = typeof ApplyImportCommand.Type;
