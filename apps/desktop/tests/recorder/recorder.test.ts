@@ -9,11 +9,6 @@ import { recordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
 import { makeRecorderHarness } from "../harness/recorder.ts";
 import type { RecorderHarness } from "../harness/recorder.ts";
 
-const unavailable = new RecordingEngineFailure({
-  reason: "unavailable",
-  cause: "The test engine is unavailable.",
-});
-
 describe("consent and privacy", () => {
   it.effect("capture starts only when the user enables it", () =>
     Effect.gen(function* () {
@@ -196,6 +191,11 @@ describe("consent and privacy", () => {
       expect((yield* harness.log).at(-1)).toBe("capture started (request)");
     })
   );
+});
+
+const unavailable = new RecordingEngineFailure({
+  reason: "unavailable",
+  cause: "The test engine is unavailable.",
 });
 
 describe("recovery", () => {

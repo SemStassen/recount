@@ -17,11 +17,11 @@ import { Exit } from "effect";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
+export const deleteProjectDialogHandle = createDialogHandle<ProjectId>();
+
 const projectRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/"
 );
-
-export const deleteProjectDialogHandle = createDialogHandle<ProjectId>();
 
 export function DeleteProjectDialog() {
   const navigate = projectRoute.useNavigate();

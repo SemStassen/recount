@@ -19,6 +19,8 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
+export const createClientDialogHandle = createDialogHandle();
+
 const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
@@ -26,8 +28,6 @@ const workspaceRoute = getRouteApi(
 const CreateClientForm = Schema.Struct({
   name: Client.fields.name,
 });
-
-export const createClientDialogHandle = createDialogHandle();
 
 export function CreateClientDialog() {
   const navigate = workspaceRoute.useNavigate();
