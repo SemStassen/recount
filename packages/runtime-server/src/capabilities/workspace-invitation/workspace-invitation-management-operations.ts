@@ -1,5 +1,6 @@
 import { WorkspaceLookupRepository } from "@recount/domain/workspace";
 import {
+  requirePendingWorkspaceInvitation,
   revokeWorkspaceInvitation,
   WorkspaceInvitation,
   WorkspaceInvitationAlreadyMemberError,
@@ -90,9 +91,8 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                   yield* Effect.forEach(
                     pendingInvitations,
                     (pendingInvitation) =>
-                      revokeWorkspaceInvitation(pendingInvitation).pipe(
-                        Effect.orDie,
-                        Effect.flatMap(workspaceInvitationRepository.update)
+                      workspaceInvitationRepository.update(
+                        revokeWorkspaceInvitation(pendingInvitation)
                       ),
                     { concurrency: 1, discard: true }
                   );
@@ -150,11 +150,11 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                   const invitation =
                     yield* workspaceInvitationRepository.getById(id);
 
-                  const revokedInvitation =
-                    yield* revokeWorkspaceInvitation(invitation);
+                  const pendingInvitation =
+                    yield* requirePendingWorkspaceInvitation(invitation);
 
                   return yield* workspaceInvitationRepository.update(
-                    revokedInvitation
+                    revokeWorkspaceInvitation(pendingInvitation)
                   );
                 })
               );

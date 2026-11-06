@@ -5,7 +5,10 @@ import type {
   WorkspaceInvitationNotPendingError,
   WorkspaceInvitationExpiredError,
 } from "@recount/domain/workspace-invitation";
-import { acceptWorkspaceInvitation } from "@recount/domain/workspace-invitation";
+import {
+  acceptWorkspaceInvitation,
+  requirePendingWorkspaceInvitation,
+} from "@recount/domain/workspace-invitation";
 import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
 import type { WorkspaceId } from "@recount/kernel";
 import { AuthorizationError, UserActor, Transaction } from "@recount/kernel";
@@ -88,8 +91,11 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
 
             const now = yield* DateTime.now;
 
+            const pendingInvitation =
+              yield* requirePendingWorkspaceInvitation(invitation);
+
             const acceptedInvitation = yield* acceptWorkspaceInvitation(
-              invitation,
+              pendingInvitation,
               now
             );
 
