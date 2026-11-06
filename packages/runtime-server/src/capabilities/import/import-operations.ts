@@ -62,7 +62,7 @@ export class ImportOperations extends Context.Service<
       const importLock = yield* ImportLock;
 
       // Waits for any other Import of the External Scope, so this one plans against current links.
-      const beginImport = Effect.fnUntraced(function* (
+      const lockExternalScopeAndPlanImport = Effect.fnUntraced(function* (
         externalRecords: ExternalRecords,
         externalProjectIds: ImportSelection["externalProjectIds"]
       ) {
@@ -186,12 +186,13 @@ export class ImportOperations extends Context.Service<
             const imported = yield* commandDispatcher
               .runInCommandOrder(
                 Effect.gen(function* () {
-                  const { plan, clientIds } = yield* beginImport(
-                    externalRecords,
-                    externalRecords.projects.map(
-                      (project) => project.externalId
-                    )
-                  );
+                  const { plan, clientIds } =
+                    yield* lockExternalScopeAndPlanImport(
+                      externalRecords,
+                      externalRecords.projects.map(
+                        (project) => project.externalId
+                      )
+                    );
 
                   yield* importProjects(
                     externalRecords,
@@ -225,10 +226,11 @@ export class ImportOperations extends Context.Service<
               Effect.gen(function* () {
                 const { provider, externalScopeId } = externalRecords;
 
-                const { plan, clientIds } = yield* beginImport(
-                  externalRecords,
-                  input.externalProjectIds
-                );
+                const { plan, clientIds } =
+                  yield* lockExternalScopeAndPlanImport(
+                    externalRecords,
+                    input.externalProjectIds
+                  );
 
                 yield* Effect.forEach(
                   plan.clients,
