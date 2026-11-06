@@ -2,7 +2,7 @@ import { commandLogTable, Database } from "@recount/db";
 import { SyncCommand, SyncCommandOperations } from "@recount/domain/sync";
 import type { SyncCommandRejection } from "@recount/domain/sync";
 import { Transaction, WorkspaceActor } from "@recount/kernel";
-import type { WorkspacePermission } from "@recount/kernel";
+import type { CommandSchema, WorkspacePermission } from "@recount/kernel";
 import { sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -24,16 +24,7 @@ interface CommandDispatcherShape {
    * takes the Workspace's write order before the work takes any row lock, so it cannot deadlock
    * with a push that holds the write order and waits for one of those rows.
    */
-  readonly runWithin: <
-    Command extends {
-      readonly access: {
-        readonly permissions: ReadonlyArray<WorkspacePermission>;
-      };
-    },
-    A,
-    E,
-    R,
-  >(
+  readonly runWithin: <Command extends CommandSchema, A, E, R>(
     command: Command,
     work: (
       dispatch: DispatchWithin<Command["access"]["permissions"][number]>
