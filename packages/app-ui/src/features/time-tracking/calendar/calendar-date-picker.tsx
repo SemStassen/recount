@@ -20,9 +20,6 @@ const styles = stylex.create({
     color: $color.foreground,
     fontSize: $fontSize.sm,
   },
-  popoverContent: {
-    minWidth: null,
-  },
 });
 
 export function CalendarDatePicker() {
@@ -49,7 +46,7 @@ export function CalendarDatePicker() {
           }
         />
       </h1>
-      <PopoverContent align="start" xstyle={styles.popoverContent}>
+      <PopoverContent align="start">
         <Calendar
           autoFocus
           mode="range"
