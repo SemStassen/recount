@@ -3,15 +3,11 @@ import { Database, workspaceMembersTable } from "@recount/db";
 import {
   DeleteTimeEntryCommand,
   StartTimerCommand,
+  TimeEntryNotFoundError,
   StopTimerCommand,
   UpdateCompletedTimeEntryCommand,
 } from "@recount/domain/time-tracking";
-import {
-  AuthorizationError,
-  generateUuid,
-  TimeEntryId,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { generateUuid, TimeEntryId, WorkspaceActor } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Context, DateTime, Effect, Option } from "effect";
 
@@ -125,7 +121,7 @@ describe("time-tracking ownership in one Workspace", () => {
   );
 
   it.effect(
-    "denies other Members and admins writes while letting the owning Member stop, edit, and delete",
+    "hides the entry from other Members and admins, refuses their writes, and lets the owning Member stop, edit, and delete",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -171,13 +167,13 @@ describe("time-tracking ownership in one Workspace", () => {
               )
               .pipe(Effect.flip);
 
-            expect(stopError).toBeInstanceOf(AuthorizationError);
+            expect(stopError).toBeInstanceOf(TimeEntryNotFoundError);
 
             const deleteError = yield* commandDispatcher
               .dispatch(DeleteTimeEntryCommand.make({ input: { id: timerId } }))
               .pipe(Effect.flip);
 
-            expect(deleteError).toBeInstanceOf(AuthorizationError);
+            expect(deleteError).toBeInstanceOf(TimeEntryNotFoundError);
           }).pipe(asMember(nonOwner));
         }
 
@@ -198,6 +194,13 @@ describe("time-tracking ownership in one Workspace", () => {
         for (const nonOwner of [otherMember, adminMember]) {
           yield* Effect.gen(function* () {
             const commandDispatcher = yield* CommandDispatcher;
+            const timeTrackingQueries = yield* TimeTrackingQueries;
+
+            const readError = yield* timeTrackingQueries
+              .getTimeEntry(completed.id)
+              .pipe(Effect.flip);
+
+            expect(readError).toBeInstanceOf(TimeEntryNotFoundError);
 
             const updateError = yield* commandDispatcher
               .dispatch(
@@ -212,7 +215,7 @@ describe("time-tracking ownership in one Workspace", () => {
               )
               .pipe(Effect.flip);
 
-            expect(updateError).toBeInstanceOf(AuthorizationError);
+            expect(updateError).toBeInstanceOf(TimeEntryNotFoundError);
 
             const deleteError = yield* commandDispatcher
               .dispatch(
@@ -220,7 +223,7 @@ describe("time-tracking ownership in one Workspace", () => {
               )
               .pipe(Effect.flip);
 
-            expect(deleteError).toBeInstanceOf(AuthorizationError);
+            expect(deleteError).toBeInstanceOf(TimeEntryNotFoundError);
           }).pipe(asMember(nonOwner));
         }
 

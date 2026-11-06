@@ -26,11 +26,23 @@ export const TimerRow = Schema.Struct({
   )
 );
 
-/** A stored completed Time Entry: a row with `stoppedAt`. */
-export const CompletedTimeEntryRow = Schema.Struct({
+const CompletedTimeEntryColumns = Schema.Struct({
   ...TimeEntryColumns.fields,
   stoppedAt: Schema.DateTimeUtcFromDate,
-}).pipe(
+});
+
+/** What an update may change: never the id or the owner. */
+export const CompletedTimeEntryValues = Schema.Struct(
+  Struct.pick(CompletedTimeEntryColumns.fields, [
+    "projectId",
+    "activityId",
+    "startedAt",
+    "stoppedAt",
+  ])
+);
+
+/** A stored completed Time Entry: a row with `stoppedAt`. */
+export const CompletedTimeEntryRow = CompletedTimeEntryColumns.pipe(
   Schema.decodeTo(
     Schema.toType(CompletedTimeEntry),
     SchemaTransformation.transform({

@@ -158,8 +158,9 @@ describe("Command Log order", () => {
           Effect.gen(function* () {
             const commandDispatcher = yield* CommandDispatcher;
 
-            yield* commandDispatcher.runInCommandOrder(
-              Effect.gen(function* () {
+            yield* commandDispatcher.runWithin(
+              CreateClientCommand,
+              Effect.fnUntraced(function* () {
                 yield* started.open;
                 yield* finish.await;
               })

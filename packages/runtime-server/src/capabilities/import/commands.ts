@@ -3,14 +3,23 @@ import {
   ExternalClientId,
   ExternalProjectId,
   IntegrationId,
+  membersWith,
+  TaggedCommand,
 } from "@recount/kernel";
 import { Schema } from "effect";
 
 import { ImportSourceCredentials } from "#capabilities/connector";
+import { IntegrationNotFoundError } from "#capabilities/integration";
 
-export const ImportAllProjectsCommand = Schema.Struct({
-  id: IntegrationId,
-});
+// Each Import also needs the permissions of the Commands it dispatches.
+export const ImportAllProjectsCommand = TaggedCommand(
+  "import/ImportAllProjects",
+  { id: IntegrationId },
+  {
+    access: membersWith("manageImports", "manageProjects"),
+    rejects: [IntegrationNotFoundError],
+  }
+);
 
 export type ImportAllProjectsCommand = typeof ImportAllProjectsCommand.Type;
 
@@ -28,9 +37,13 @@ export const ImportSelection = Schema.Struct({
 
 export type ImportSelection = typeof ImportSelection.Type;
 
-export const ApplyImportCommand = Schema.Struct({
-  credentials: ImportSourceCredentials,
-  ...ImportSelection.fields,
-});
+export const ApplyImportCommand = TaggedCommand(
+  "import/ApplyImport",
+  { credentials: ImportSourceCredentials, ...ImportSelection.fields },
+  {
+    access: membersWith("manageImports", "manageClients", "manageProjects"),
+    rejects: [],
+  }
+);
 
 export type ApplyImportCommand = typeof ApplyImportCommand.Type;

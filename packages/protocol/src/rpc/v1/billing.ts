@@ -31,6 +31,7 @@ export class BillingRpcs extends RpcGroup.make(
     }),
     error: Schema.Union([
       HttpApiError.BadRequest,
+      HttpApiError.Forbidden,
       HttpApiError.InternalServerError,
     ]),
   })
