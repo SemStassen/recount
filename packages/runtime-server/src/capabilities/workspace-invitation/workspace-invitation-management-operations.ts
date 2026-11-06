@@ -1,6 +1,6 @@
 import { WorkspaceLookupRepository } from "@recount/domain/workspace";
 import {
-  makePendingWorkspaceInvitation,
+  inviteWorkspaceMember,
   requirePendingWorkspaceInvitation,
   resendWorkspaceInvitation,
   revokeWorkspaceInvitation,
@@ -119,7 +119,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                   const now = yield* DateTime.now;
 
                   return yield* workspaceInvitationRepository.insert(
-                    makePendingWorkspaceInvitation(
+                    inviteWorkspaceMember(
                       {
                         id: input.id,
                         workspaceId: workspaceActor.workspaceId,

@@ -28,8 +28,8 @@ export const PendingWorkspaceInvitation = Schema.Struct({
 
 export type PendingWorkspaceInvitation = typeof PendingWorkspaceInvitation.Type;
 
-/** An invitation is valid for seven days after it is sent. */
-export function makePendingWorkspaceInvitation(
+/** A new invitation is pending and valid for seven days. */
+export function inviteWorkspaceMember(
   invitation: Pick<WorkspaceInvitation, "id" | "workspaceId" | "email">,
   now: DateTime.Utc
 ): PendingWorkspaceInvitation {
