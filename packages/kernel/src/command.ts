@@ -12,6 +12,10 @@ import { generateUuid } from "./utils.ts";
  * `commandId`, so a retry is deduplicated. `access` says who may run the Command; `rejects` lists
  * every error the owning Operation can refuse it with. Together they are the Command's rejections.
  */
+const TaggedCommandTypeId: unique symbol = Symbol.for(
+  "@recount/kernel/TaggedCommand"
+);
+
 export const TaggedCommand = <
   const Tag extends string,
   const Fields extends Schema.Struct.Fields,
@@ -34,13 +38,15 @@ export const TaggedCommand = <
       ),
       input: Schema.Struct(fields),
     }),
-    { access, rejects }
+    { [TaggedCommandTypeId]: true as const, access, rejects }
   );
 
-interface CommandSchema<
+/** A Command made by `TaggedCommand`; a hand-written object with `access` does not fit it. */
+export interface CommandSchema<
   AccessRejects extends ReadonlyArray<Schema.Top> = ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top> = ReadonlyArray<Schema.Top>,
 > {
+  readonly [TaggedCommandTypeId]: true;
   readonly Type: { readonly _tag: string };
   readonly access: CommandAccess<
     ReadonlyArray<WorkspacePermission>,
