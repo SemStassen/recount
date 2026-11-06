@@ -102,20 +102,19 @@ export function CaptureControls() {
                             Ready locally on this device.
                           </>
                         ),
-                        Failed: ({ reason }) =>
-                          reason === "permissionRequired" ? (
-                            <>
-                              <StatusDot state="destructive" />
-                              Allow screen recording for Recount in your system
-                              settings, then try again.
-                            </>
-                          ) : (
-                            <>
-                              <StatusDot state="destructive" />
-                              Capture could not start or stopped unexpectedly.
-                              Try again.
-                            </>
-                          ),
+                        Failed: ({ reason }) => (
+                          <>
+                            <StatusDot state="destructive" />
+                            {
+                              {
+                                permissionRequired:
+                                  "Allow screen recording for Recount in your system settings, then try again.",
+                                unavailable:
+                                  "Capture could not start or stopped unexpectedly. Try again.",
+                              }[reason]
+                            }
+                          </>
+                        ),
                       })}
                     </span>
                     <ActionError result={retryStartupResult} />
