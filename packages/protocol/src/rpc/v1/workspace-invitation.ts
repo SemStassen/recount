@@ -9,8 +9,7 @@ export const WorkspaceInvitation = Schema.Struct({
   id: WorkspaceInvitationId,
   workspaceId: WorkspaceId,
   email: EmailAddress,
-  // A pending invitation reads as expired from `expiresAt` on, by the server clock.
-  status: Schema.Literals(["pending", "accepted", "revoked", "expired"]),
+  status: Schema.Literals(["pending", "accepted", "revoked"]),
   expiresAt: Schema.DateTimeUtc,
 });
 
