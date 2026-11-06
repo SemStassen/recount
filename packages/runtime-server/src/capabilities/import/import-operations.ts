@@ -184,8 +184,9 @@ export class ImportOperations extends Context.Service<
               .pipe(Effect.orDie);
 
             const imported = yield* commandDispatcher
-              .runInCommandOrder(
-                Effect.gen(function* () {
+              .runWithin(
+                ImportAllProjectsCommand,
+                Effect.fnUntraced(function* (dispatch) {
                   const { plan, clientIds } =
                     yield* lockExternalScopeAndPlanImport(
                       externalRecords,
@@ -198,7 +199,7 @@ export class ImportOperations extends Context.Service<
                     externalRecords,
                     plan.projects,
                     clientIds,
-                    commandDispatcher.within(ImportAllProjectsCommand)
+                    dispatch
                   );
 
                   return plan.projects.length;
@@ -220,10 +221,9 @@ export class ImportOperations extends Context.Service<
               input.credentials
             );
 
-            const dispatch = commandDispatcher.within(ApplyImportCommand);
-
-            const imported = yield* commandDispatcher.runInCommandOrder(
-              Effect.gen(function* () {
+            const imported = yield* commandDispatcher.runWithin(
+              ApplyImportCommand,
+              Effect.fnUntraced(function* (dispatch) {
                 const { provider, externalScopeId } = externalRecords;
 
                 const { plan, clientIds } =
