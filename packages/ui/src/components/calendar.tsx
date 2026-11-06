@@ -9,15 +9,11 @@ import * as stylex from "@stylexjs/stylex";
 import type { ComponentProps } from "react";
 import { useEffect, useRef } from "react";
 
-import { focusStyles } from "../mixins.stylex.ts";
 import {
   $color,
   $controlHeight,
-  $duration,
-  $easing,
   $fontSize,
   $fontWeight,
-  $radius,
   $spacing,
 } from "../tokens.stylex.ts";
 import { Button } from "./button.tsx";
@@ -118,25 +114,14 @@ function CalendarNavButton({
 
 const dayButtonStyles = stylex.create({
   base: {
-    borderRadius: $radius.md,
-    backgroundColor: {
-      default: "transparent",
-      ":hover": $color.muted,
-    },
     color: $color.foreground,
-    cursor: "pointer",
-    fontFamily: "inherit",
-    fontSize: $fontSize.sm,
-    position: "relative",
-    transitionDuration: $duration.fast,
-    transitionProperty: "background-color, color",
-    transitionTimingFunction: $easing.standard,
+    fontWeight: $fontWeight.regular,
     zIndex: {
       default: null,
       ":focus-visible": 1,
     },
     height: cellSize,
-    width: cellSize,
+    minWidth: cellSize,
   },
   today: {
     color: $color.primary,
@@ -187,13 +172,13 @@ function CalendarDayButton({
   }, [modifiers.focused]);
 
   return (
-    <button
+    <Button
       {...props}
       ref={ref}
-      type="button"
-      {...stylex.props(
+      size="icon-sm"
+      variant="ghost"
+      xstyle={[
         dayButtonStyles.base,
-        focusStyles.ring,
         modifiers.today === true && dayButtonStyles.today,
         modifiers.outside === true && dayButtonStyles.outside,
         modifiers.selected === true && dayButtonStyles.selected,
@@ -203,8 +188,8 @@ function CalendarDayButton({
           dayButtonStyles.rangeStart,
         modifiers.range_end === true &&
           modifiers.range_start !== true &&
-          dayButtonStyles.rangeEnd
-      )}
+          dayButtonStyles.rangeEnd,
+      ]}
     />
   );
 }
