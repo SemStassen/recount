@@ -28,18 +28,6 @@ export const PendingWorkspaceInvitation = Schema.Struct({
 
 export type PendingWorkspaceInvitation = typeof PendingWorkspaceInvitation.Type;
 
-/** A new invitation is pending and valid for seven days. */
-export function inviteWorkspaceMember(
-  invitation: Pick<WorkspaceInvitation, "id" | "workspaceId" | "email">,
-  now: DateTime.Utc
-): PendingWorkspaceInvitation {
-  return PendingWorkspaceInvitation.make({
-    ...invitation,
-    status: "pending",
-    expiresAt: expiresAtFrom(now),
-  });
-}
-
 export const requirePendingWorkspaceInvitation = Effect.fnUntraced(function* (
   invitation: WorkspaceInvitation
 ): Effect.fn.Return<
@@ -67,6 +55,13 @@ export function workspaceInvitationStatusAt(
     : invitation.status;
 }
 
+/** An invitation is valid for seven days after it was last sent. */
+export function workspaceInvitationExpiresAt(
+  sentAt: DateTime.Utc
+): DateTime.Utc {
+  return DateTime.add(sentAt, { days: 7 });
+}
+
 export const acceptWorkspaceInvitation = Effect.fnUntraced(function* (
   invitation: PendingWorkspaceInvitation,
   now: DateTime.Utc
@@ -80,24 +75,9 @@ export const acceptWorkspaceInvitation = Effect.fnUntraced(function* (
   return WorkspaceInvitation.make({ ...invitation, status: "accepted" });
 });
 
-/** Resending keeps the link and restarts its seven days, also after it expired. */
-export function resendWorkspaceInvitation(
-  invitation: PendingWorkspaceInvitation,
-  now: DateTime.Utc
-): PendingWorkspaceInvitation {
-  return PendingWorkspaceInvitation.make({
-    ...invitation,
-    expiresAt: expiresAtFrom(now),
-  });
-}
-
 /** A pending invitation can be revoked, also after it expired. */
 export function revokeWorkspaceInvitation(
   invitation: PendingWorkspaceInvitation
 ): WorkspaceInvitation {
   return WorkspaceInvitation.make({ ...invitation, status: "revoked" });
-}
-
-function expiresAtFrom(sentAt: DateTime.Utc): DateTime.Utc {
-  return DateTime.add(sentAt, { days: 7 });
 }
