@@ -38,6 +38,18 @@ export const WorkspaceRole = Schema.Literals(["owner", "admin", "member"]);
 
 export type WorkspaceRole = typeof WorkspaceRole.Type;
 
+export const WorkspaceInvitationStatus = Schema.Literals([
+  "pending",
+  "accepted",
+  "revoked",
+]);
+
+export type WorkspaceInvitationStatus = typeof WorkspaceInvitationStatus.Type;
+
+export const FileContentType = Schema.Literals(["image/png", "image/webp"]);
+
+export type FileContentType = typeof FileContentType.Type;
+
 export const Weekday = Schema.Literals([
   "sunday",
   "monday",

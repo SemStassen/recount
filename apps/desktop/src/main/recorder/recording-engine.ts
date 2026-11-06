@@ -2,6 +2,7 @@ import type {
   RecordedActivitySummary,
   RecordedActivitySummaryQuery,
 } from "@recount/app-ui/host";
+import { WorkSuggestionError } from "@recount/app-ui/host";
 import type { Scope, Effect } from "effect";
 import { Context, Schema } from "effect";
 
@@ -33,7 +34,7 @@ export interface RecordedActivityEvidence {
 export class RecordedActivityEvidenceError extends Schema.TaggedError<RecordedActivityEvidenceError>()(
   "desktop/RecordedActivityEvidenceError",
   {
-    reason: Schema.Literals([
+    reason: WorkSuggestionError.fields.reason.pick([
       "evidenceChanged",
       "limitExceeded",
       "invalidResult",

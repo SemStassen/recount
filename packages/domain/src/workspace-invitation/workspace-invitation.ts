@@ -2,18 +2,14 @@ import {
   EmailAddress,
   WorkspaceId,
   WorkspaceInvitationId,
+  WorkspaceInvitationStatus,
 } from "@recount/kernel";
-import type { DateTime } from "effect";
-import { Effect, Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 
 import {
   WorkspaceInvitationExpiredError,
   WorkspaceInvitationNotPendingError,
 } from "./workspace-invitation-errors.ts";
-import {
-  WorkspaceInvitationStatus,
-  workspaceInvitationStatusAt,
-} from "./workspace-invitation-status.ts";
 
 export const WorkspaceInvitation = Schema.Struct({
   id: WorkspaceInvitationId,
@@ -50,6 +46,20 @@ export const requirePendingWorkspaceInvitation = Effect.fnUntraced(function* (
     status: invitation.status,
   });
 });
+
+/** The stored status does not change at expiry, so a pending invitation reads as expired from `expiresAt` on. */
+export function workspaceInvitationStatusAt(
+  invitation: {
+    readonly status: WorkspaceInvitationStatus;
+    readonly expiresAt: DateTime.Utc;
+  },
+  now: DateTime.Utc
+): WorkspaceInvitationStatus | "expired" {
+  return invitation.status === "pending" &&
+    DateTime.isLessThanOrEqualTo(invitation.expiresAt, now)
+    ? "expired"
+    : invitation.status;
+}
 
 /** A pending invitation can be accepted until it expires. */
 export const acceptWorkspaceInvitation = Effect.fnUntraced(function* (
