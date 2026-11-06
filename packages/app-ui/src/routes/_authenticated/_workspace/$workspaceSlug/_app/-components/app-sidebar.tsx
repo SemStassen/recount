@@ -21,6 +21,25 @@ import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 
 import { WorkspaceMenu } from "./workspace-menu.tsx";
 
+const styles = stylex.create({
+  // Starts the title after the pinned sidebar toggle. The mobile sheet does not
+  // show the toggle. The sidebar's own padding already covers the shell margin.
+  header: {
+    paddingInlineStart: {
+      default: `calc(${$appPageHeader.paddingInline} + ${$controlHeight.sm} + ${$spacing[2]})`,
+      [$breakpoint.mobile]: "0px",
+    },
+  },
+  title: {
+    fontSize: $fontSize.lg,
+    fontWeight: $fontWeight.medium,
+  },
+  version: {
+    color: $color.mutedForeground,
+    fontSize: $fontSize.sm,
+  },
+});
+
 export function AppSidebar() {
   const canManageProjects = useWorkspacePermission("manageProjects");
   const canManageClients = useWorkspacePermission("manageClients");
@@ -70,22 +89,3 @@ export function AppSidebar() {
     </Sidebar>
   );
 }
-
-const styles = stylex.create({
-  // Starts the title after the pinned sidebar toggle. The mobile sheet does not
-  // show the toggle. The sidebar's own padding already covers the shell margin.
-  header: {
-    paddingInlineStart: {
-      default: `calc(${$appPageHeader.paddingInline} + ${$controlHeight.sm} + ${$spacing[2]})`,
-      [$breakpoint.mobile]: "0px",
-    },
-  },
-  title: {
-    fontSize: $fontSize.lg,
-    fontWeight: $fontWeight.medium,
-  },
-  version: {
-    color: $color.mutedForeground,
-    fontSize: $fontSize.sm,
-  },
-});

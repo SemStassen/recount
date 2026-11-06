@@ -23,6 +23,8 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
+export const createProjectDialogHandle = createDialogHandle();
+
 const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
@@ -31,8 +33,6 @@ const CreateProjectForm = Schema.Struct({
   name: Project.fields.name,
   isBillable: Project.fields.isBillable,
 });
-
-export const createProjectDialogHandle = createDialogHandle();
 
 export function CreateProjectDialog() {
   const navigate = workspaceRoute.useNavigate();
