@@ -2,8 +2,7 @@ import { Database, clientsTable } from "@recount/db";
 import type { Client } from "@recount/domain/client";
 import { ClientNotFoundError } from "@recount/domain/client";
 import { ClientRow } from "@recount/domain/client/ports";
-import { WorkspaceActor } from "@recount/kernel";
-import type { ClientId } from "@recount/kernel";
+import { ClientId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -27,7 +26,7 @@ export class ClientQueries extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
 
       const getClient = SqlSchema.findOneOption({
-        Request: ClientRow.fields.id,
+        Request: ClientId,
         Result: ClientRow,
         execute: (id) =>
           database.drizzle
