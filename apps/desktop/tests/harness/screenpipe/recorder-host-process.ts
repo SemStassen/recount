@@ -3,6 +3,7 @@
 // capture runs. The Electron singleton and OS integration are not used.
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { CaptureStatus } from "@recount/app-ui/host";
 import { Config, Effect, Layer, Stream } from "effect";
 import { FetchHttpClient } from "effect/http";
 
@@ -14,7 +15,7 @@ const program = Effect.gen(function* () {
   const recorder = yield* Recorder;
 
   yield* recorder.captureStatusChanges.pipe(
-    Stream.filter((status) => status.capture.phase === "ready"),
+    Stream.filter((status) => CaptureStatus.guards.Ready(status.capture)),
     Stream.runHead,
     Effect.andThen(
       Effect.sync(() => {

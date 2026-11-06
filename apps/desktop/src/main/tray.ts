@@ -1,4 +1,4 @@
-import { canRetryCapture } from "@recount/app-ui/host";
+import { canRetryCapture, CaptureStatus } from "@recount/app-ui/host";
 import type { RecordedActivityStatus } from "@recount/app-ui/host";
 import { Effect, FiberSet, Layer, Stream } from "effect";
 import { app, Menu, nativeImage, Tray } from "electron";
@@ -26,13 +26,15 @@ const captureStatusLabel = ({
     return "Screen capture disabled";
   }
 
-  if (capture.phase !== "failed") {
-    return `Screen capture ${capture.phase}`;
-  }
-
-  return capture.reason === "permissionRequired"
-    ? "Screen recording permission required"
-    : "Screen capture failed";
+  return CaptureStatus.match(capture, {
+    Stopped: () => "Screen capture stopped",
+    Starting: () => "Screen capture starting",
+    Ready: () => "Screen capture ready",
+    Failed: ({ reason }) =>
+      reason === "permissionRequired"
+        ? "Screen recording permission required"
+        : "Screen capture failed",
+  });
 };
 
 /** Menu-bar controls that stay available while the dashboard is closed. */

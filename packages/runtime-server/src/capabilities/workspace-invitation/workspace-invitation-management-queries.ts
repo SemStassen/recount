@@ -1,14 +1,19 @@
 import { Database, workspaceInvitationsTable } from "@recount/db";
+import {
+  CurrentWorkspaceInvitationStatus,
+  workspaceInvitationStatusAt,
+} from "@recount/domain/workspace-invitation";
 import { requirePermission, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { WorkspaceInvitationRow } from "./workspace-invitation-row.ts";
 
 const WorkspaceInvitationView = Schema.Struct({
   ...WorkspaceInvitationRow.fields,
+  status: CurrentWorkspaceInvitationStatus,
   createdAt: Schema.DateTimeUtcFromDate,
 });
 
@@ -35,7 +40,10 @@ export class WorkspaceInvitationManagementQueries extends Context.Service<
 
       const listPending = SqlSchema.findAll({
         Request: Schema.Void,
-        Result: WorkspaceInvitationView,
+        Result: Schema.Struct({
+          ...WorkspaceInvitationRow.fields,
+          createdAt: Schema.DateTimeUtcFromDate,
+        }),
         execute: () =>
           database.drizzle
             .select()
@@ -56,7 +64,13 @@ export class WorkspaceInvitationManagementQueries extends Context.Service<
         listPending: Effect.gen(function* () {
           yield* requirePermission(workspaceActor, "manageMembers");
 
-          return yield* listPending().pipe(Effect.orDie);
+          const invitations = yield* listPending().pipe(Effect.orDie);
+          const now = yield* DateTime.now;
+
+          return invitations.map((invitation) => ({
+            ...invitation,
+            status: workspaceInvitationStatusAt(invitation, now),
+          }));
         }).pipe(
           Effect.withSpan("WorkspaceInvitationManagementQueries.listPending")
         ),

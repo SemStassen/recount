@@ -3,16 +3,21 @@ import {
   workspaceInvitationsTable,
   workspacesTable,
 } from "@recount/db";
-import { WorkspaceInvitationNotFoundError } from "@recount/domain/workspace-invitation";
+import {
+  CurrentWorkspaceInvitationStatus,
+  WorkspaceInvitationNotFoundError,
+  workspaceInvitationStatusAt,
+} from "@recount/domain/workspace-invitation";
 import { WorkspaceInvitationId } from "@recount/kernel";
 import { eq } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { WorkspaceInvitationRow } from "./workspace-invitation-row.ts";
 
 const WorkspaceInvitationRecipientView = Schema.Struct({
   ...WorkspaceInvitationRow.fields,
+  status: CurrentWorkspaceInvitationStatus,
   workspaceName: Schema.String,
 });
 
@@ -41,7 +46,10 @@ export class WorkspaceInvitationRecipientQueries extends Context.Service<
 
       const getById = SqlSchema.findOneOption({
         Request: WorkspaceInvitationId,
-        Result: WorkspaceInvitationRecipientView,
+        Result: Schema.Struct({
+          ...WorkspaceInvitationRow.fields,
+          workspaceName: Schema.String,
+        }),
         execute: (id) =>
           database.drizzle
             .select({
@@ -65,7 +73,7 @@ export class WorkspaceInvitationRecipientQueries extends Context.Service<
       return WorkspaceInvitationRecipientQueries.of({
         getById: Effect.fn("WorkspaceInvitationRecipientQueries.getById")(
           function* (id: WorkspaceInvitationId) {
-            return yield* getById(id).pipe(
+            const invitation = yield* getById(id).pipe(
               Effect.orDie,
               Effect.flatMap(
                 Effect.fromOption(
@@ -74,6 +82,13 @@ export class WorkspaceInvitationRecipientQueries extends Context.Service<
                 )
               )
             );
+
+            const now = yield* DateTime.now;
+
+            return {
+              ...invitation,
+              status: workspaceInvitationStatusAt(invitation, now),
+            };
           }
         ),
       });

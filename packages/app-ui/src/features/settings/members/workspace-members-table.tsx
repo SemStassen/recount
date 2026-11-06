@@ -1,12 +1,9 @@
-import { useAtomValue } from "@effect/atom-react";
-import { workspaceInvitationStatusAt } from "@recount/domain/workspace-invitation";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
-import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
 import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
@@ -23,10 +20,7 @@ const roleLabels = {
 
 type WorkspaceMemberRow =
   | ({ readonly kind: "member" } & WorkspaceMemberView)
-  | ({
-      readonly kind: "invitation";
-      readonly isExpired: boolean;
-    } & WorkspaceInvitationView);
+  | ({ readonly kind: "invitation" } & WorkspaceInvitationView);
 
 const columnHelper = createAppColumnHelper<WorkspaceMemberRow>();
 
@@ -108,18 +102,15 @@ export function WorkspaceMembersTable({
   search,
   onSearchChange,
 }: WorkspaceMembersTableProps) {
-  const now = useAtomValue(nowUtcMinuteAtom);
-
   const data = useMemo<ReadonlyArray<WorkspaceMemberRow>>(
     () => [
       ...members.map((member) => ({ kind: "member" as const, ...member })),
       ...invitations.map((invitation) => ({
         kind: "invitation" as const,
-        isExpired: workspaceInvitationStatusAt(invitation, now) === "expired",
         ...invitation,
       })),
     ],
-    [members, invitations, now]
+    [members, invitations]
   );
 
   const table = useAppTable(
@@ -156,7 +147,7 @@ export function WorkspaceMembersTable({
                     return "Active";
                   }
 
-                  return row.isExpired ? "Expired" : "Invited";
+                  return row.status === "expired" ? "Expired" : "Invited";
                 }}
               >
                 {(row) => <table.Row key={row.id} row={row} />}

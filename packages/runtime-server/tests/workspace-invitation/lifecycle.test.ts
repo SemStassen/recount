@@ -490,6 +490,8 @@ describe("workspace invitation lifecycle", () => {
 
         expect(visible).toHaveLength(1);
         expect(visible[0]?.expiresAt.epochMilliseconds).toBe(0);
+        expect(visible[0]?.status).toBe("expired");
+        expect((yield* inspect(invitation.id)).status).toBe("expired");
 
         const acceptanceRequest = accept(invitation.id).pipe(
           asUser(seeded.invitedUser)
