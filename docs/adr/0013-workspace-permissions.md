@@ -17,13 +17,14 @@ We rejected role checks at each call site. They spread one product rule over ser
 - A Command's rejections are its access's refusals plus the errors its Operation declares. `membersWith` carries `AuthorizationError`, `anyMember` carries nothing, so a Command every Member may run never declares a refusal it cannot get, and the types state this without a rule to remember.
 - We check writes on the Command and not at the RPC. Every synced write arrives through one `v1/sync/push` RPC, and internal callers never pass through an RPC.
 - Reads are checked where the data leaves the server. A Query calls `requirePermission`, as for rates, invitations, Integrations and Import previews. A read that only an admin area uses carries that area's permission. Later, when clients hold local rows, the feed that sends them decides which rows each role receives.
-- Rules about which records an actor may touch live in the repository's predicate, like the Workspace partition: `TimeEntryRepository` holds only the acting Member's Time Entries. A record outside the partition reads as not found, so a refusal never reveals that it exists, and an Operation cannot forget the rule. Rules about a record's state stay in the Operation.
+- An ownership rule that holds for every read and write lives in the repository's predicate, like the Workspace partition: `TimeEntryRepository` holds only the acting Member's Time Entries. A record outside the partition reads as not found, so a refusal never reveals that it exists, and an Operation cannot forget the rule. A rule that depends on a record's state stays in the Operation, also when it decides who may touch the record, such as a later locked period or approver.
 
 ## Client
 
 - `useWorkspacePermission` reads the role from the signed-in Workspace Member. Routes set `beforeLoad: requireWorkspacePermission(permission)`, which sends everyone else to the Workspace home.
 - The UI hides what a role cannot use. It does not disable it.
 - When a role may not manage an area, the whole area is hidden. A Member sees no Projects, Clients or Activities pages and no Workspace settings, because a read-only list gives them nothing to do. They still pick those records when tracking time. A layout `route.tsx` guards the area, so the pages inside need no checks.
+- Hiding concerns navigation only. A Member can still read the member list and the Project, Client and Activity catalogues through the API, because tracking time needs them. Writes are refused by each Command's access. Confidential reads are refused by their Query: rates, invitations, Integrations and Import previews.
 - `getViewableBillingQuery` returns none when the role cannot see rates, so screens never request data that the server refuses.
 
 ## Consequences
