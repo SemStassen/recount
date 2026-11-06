@@ -17,7 +17,7 @@ import { DateTime, Effect, Option, Schema } from "effect";
 import { Atom, AsyncResult } from "effect/reactivity";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
-import { getBillingQuery } from "#atoms/billing.ts";
+import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
@@ -106,7 +106,7 @@ export function ReportsPage() {
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
-  const billing = useWorkspaceAtomSuspense(getBillingQuery);
+  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
 
   const catalog = makeReportCatalog({
     billing,

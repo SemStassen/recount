@@ -8,6 +8,7 @@ import { listClientsQuery } from "#atoms/clients.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import { listWorkspacesQuery } from "#atoms/workspaces.ts";
 import { CreateActivityDialog } from "#features/activities/create-activity-dialog.tsx";
 import { DeleteActivityDialog } from "#features/activities/delete-activity-dialog.tsx";
@@ -68,6 +69,12 @@ export const Route = createFileRoute(
             listActivitiesQuery(workspaceId),
             { suspendOnWaiting: true }
           ),
+          // The sidebars read the role for their permission checks, so the first render has it.
+          AtomRegistry.getResult(
+            appAtomRegistry,
+            getSelfWorkspaceMemberQuery(workspaceId),
+            { suspendOnWaiting: true }
+          ),
           // The calendar's week start reads it, so the first render is already right.
           AtomRegistry.getResult(appAtomRegistry, getUserPreferencesQuery, {
             suspendOnWaiting: true,
@@ -89,6 +96,7 @@ function RouteComponent() {
   useWorkspaceAtomSuspense(listProjectsQuery);
   useWorkspaceAtomSuspense(listClientsQuery);
   useWorkspaceAtomSuspense(listActivitiesQuery);
+  useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
   useShareActiveWorkspaceWithHost(workspace);
   useRequestedReviewDay(workspaces);
 

@@ -1,4 +1,4 @@
-import { TaggedCommand } from "@recount/kernel";
+import { membersWith, TaggedCommand } from "@recount/kernel";
 import { Schema } from "effect";
 
 import { ClientNotFoundError } from "#client";
@@ -14,7 +14,10 @@ export const SetHourlyRateCommand = TaggedCommand(
     target: HourlyRateTarget,
     amount: Schema.NullOr(HourlyRateAmount),
   },
-  { rejects: [ClientNotFoundError, ProjectNotFoundError] }
+  {
+    access: membersWith("manageBilling"),
+    rejects: [ClientNotFoundError, ProjectNotFoundError],
+  }
 );
 
 export type SetHourlyRateCommand = typeof SetHourlyRateCommand.Type;
@@ -24,7 +27,7 @@ export const UpdateBillingSettingsCommand = TaggedCommand(
   {
     patch: BillingSettingsPatch,
   },
-  { rejects: [] }
+  { access: membersWith("manageBilling"), rejects: [] }
 );
 
 export type UpdateBillingSettingsCommand =

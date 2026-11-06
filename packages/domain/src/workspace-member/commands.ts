@@ -1,4 +1,4 @@
-import { TaggedCommand } from "@recount/kernel";
+import { anyMember, TaggedCommand } from "@recount/kernel";
 
 import { WorkspaceMemberPatch } from "./workspace-member.ts";
 
@@ -7,7 +7,7 @@ export const UpdateSelfWorkspaceMemberCommand = TaggedCommand(
   {
     patch: WorkspaceMemberPatch,
   },
-  { rejects: [] }
+  { access: anyMember, rejects: [] }
 );
 
 export type UpdateSelfWorkspaceMemberCommand =

@@ -16,7 +16,9 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
     function* (payload) {
       const importOperations = yield* ImportOperations;
 
-      const command = yield* ImportAllProjectsCommand.makeEffect(payload);
+      const command = yield* ImportAllProjectsCommand.makeEffect({
+        input: payload,
+      });
 
       return yield* importOperations.importAllProjects(command);
     },
@@ -25,6 +27,8 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
       Effect.fail(new HttpApiError.BadRequest())
     ),
     Effect.catchTags({
+      "authorization/AuthorizationError": () =>
+        Effect.fail(new HttpApiError.Forbidden()),
       "integration/IntegrationNotFoundError": (error) =>
         Effect.fail(
           new IntegrationNotFoundError({ integrationId: error.integrationId })
@@ -39,6 +43,8 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
     },
     withWorkspaceExecution,
     Effect.catchTags({
+      "authorization/AuthorizationError": () =>
+        Effect.fail(new HttpApiError.Forbidden()),
       "connector/ProviderCredentialsRejectedError": () =>
         Effect.fail(new HttpApiError.BadRequest()),
     })
@@ -51,6 +57,8 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
     },
     withWorkspaceExecution,
     Effect.catchTags({
+      "authorization/AuthorizationError": () =>
+        Effect.fail(new HttpApiError.Forbidden()),
       "connector/ProviderCredentialsRejectedError": () =>
         Effect.fail(new HttpApiError.BadRequest()),
     })
@@ -59,13 +67,17 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
     function* (payload) {
       const importOperations = yield* ImportOperations;
 
-      const command = yield* ApplyImportCommand.makeEffect(payload);
+      const command = yield* ApplyImportCommand.makeEffect({ input: payload });
 
       return yield* importOperations.applyImport(command);
     },
     withWorkspaceExecution,
     Effect.catchIf(SchemaIssue.isIssue, () =>
       Effect.fail(new HttpApiError.BadRequest())
-    )
+    ),
+    Effect.catchTags({
+      "authorization/AuthorizationError": () =>
+        Effect.fail(new HttpApiError.Forbidden()),
+    })
   ),
 });

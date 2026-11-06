@@ -15,7 +15,13 @@ import {
   ProjectName,
   UpdateProjectCommand,
 } from "@recount/domain/project";
-import { ClientId, HexColor, ProjectId, generateUuid } from "@recount/kernel";
+import {
+  ClientId,
+  HexColor,
+  ProjectId,
+  generateUuid,
+  Transaction,
+} from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
 
@@ -67,6 +73,8 @@ describe("client archival and project assignment", () => {
         projectWithoutClient,
       } = yield* setup;
 
+      const transaction = yield* Transaction;
+
       const commandDispatcher = yield* CommandDispatcher.pipe(
         asMember(ownerMember)
       );
@@ -74,8 +82,8 @@ describe("client archival and project assignment", () => {
       const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
-      const error = yield* commandDispatcher
-        .runInCommandOrder(
+      const error = yield* transaction
+        .run(
           Effect.gen(function* () {
             const createClient = CreateClientCommand.make({
               input: {

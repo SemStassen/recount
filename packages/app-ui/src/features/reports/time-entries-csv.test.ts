@@ -17,7 +17,7 @@ import {
   TimeEntryId,
   WorkspaceMemberId,
 } from "@recount/kernel";
-import { BigDecimal, DateTime, Schema } from "effect";
+import { BigDecimal, DateTime, Option, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeReportCatalog } from "./report-catalog.ts";
@@ -47,7 +47,7 @@ const activity = Activity.make({
 
 const catalogIn = (currency: string, rate: string) =>
   makeReportCatalog({
-    billing: {
+    billing: Option.some({
       settings: { currency: CurrencyCode.make(currency) },
       hourlyRates: [
         HourlyRate.make({
@@ -59,7 +59,7 @@ const catalogIn = (currency: string, rate: string) =>
           ),
         }),
       ],
-    },
+    }),
     projects: [project],
     clients: [client],
     activities: [activity],
@@ -79,6 +79,29 @@ const entry = (
   });
 
 describe("time entries CSV", () => {
+  it("leaves out rates and amounts when they are hidden", () => {
+    const csv = formatTimeEntriesCsv(
+      [
+        entry("2026-10-12T07:00:00Z", "2026-10-12T08:30:00Z", {
+          projectId: project.id,
+          activityId: activity.id,
+        }),
+      ],
+      makeReportCatalog({
+        billing: Option.none(),
+        projects: [project],
+        clients: [client],
+        activities: [activity],
+      }),
+      DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam")
+    );
+
+    expect(csv.split("\r\n")).toStrictEqual([
+      "Start,Stop,Hours,Project,Client,Activity,Billable",
+      `2026-10-12 09:00,2026-10-12 10:30,1.50,'=HYPERLINK(1),"Acme, ""West""",Design,Yes`,
+    ]);
+  });
+
   it("writes local times, decimal hours, amounts, and escaped, formula-safe names in start order", () => {
     const csv = formatTimeEntriesCsv(
       [

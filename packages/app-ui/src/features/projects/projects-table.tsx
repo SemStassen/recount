@@ -5,14 +5,14 @@ import { textStyles } from "@recount/ui/mixins.stylex";
 import { $radius, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
-import { BigDecimal } from "effect";
+import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";
 
-import { getBillingQuery } from "#atoms/billing.ts";
+import { getViewableBillingQuery } from "#atoms/billing.ts";
 import type { ProjectView } from "#atoms/projects.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { useMoneyFormat } from "#hooks/use-money-format.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
 import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
 import { useProjectArchive } from "./use-project-archive.ts";
@@ -45,8 +45,7 @@ const styles = stylex.create({
 });
 
 export function ProjectsTable({ projects }: ProjectsTableProps) {
-  const billing = useWorkspaceAtomSuspense(getBillingQuery);
-  const moneyFormat = useMoneyFormat();
+  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
   const projectArchive = useProjectArchive();
 
   const columns = columnHelper.columns([
@@ -67,22 +66,31 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
       sortFn: "boolean",
       cell: ({ row }) => (row.original.isBillable ? "Yes" : "No"),
     }),
-    columnHelper.accessor(
-      (project) =>
-        project.hourlyRate === null
-          ? undefined
-          : BigDecimal.toNumberUnsafe(project.hourlyRate),
-      {
-        id: "hourlyRate",
-        header: "Hourly rate",
-        sortFn: "number",
-        sortUndefined: "last",
-        cell: ({ row }) =>
-          row.original.hourlyRate === null
-            ? "—"
-            : moneyFormat.formatHourlyRate(row.original.hourlyRate),
-      }
-    ),
+    ...Option.match(billing, {
+      onNone: () => [],
+      onSome: ({ settings }) => {
+        const moneyFormat = makeMoneyFormat(settings.currency);
+
+        return [
+          columnHelper.accessor(
+            (project) =>
+              project.hourlyRate === null
+                ? undefined
+                : BigDecimal.toNumberUnsafe(project.hourlyRate),
+            {
+              id: "hourlyRate",
+              header: "Hourly rate",
+              sortFn: "number",
+              sortUndefined: "last",
+              cell: ({ row }) =>
+                row.original.hourlyRate === null
+                  ? "—"
+                  : moneyFormat.formatHourlyRate(row.original.hourlyRate),
+            }
+          ),
+        ];
+      },
+    }),
     columnHelper.accessor((project) => project.externalProject?.provider, {
       id: "source",
       header: "Source",
@@ -134,9 +142,13 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
       columns,
       data: projects.map((project) => ({
         ...project,
-        hourlyRate: effectiveHourlyRate(billing.hourlyRates, {
-          projectId: project.id,
-          clientId: project.clientId,
+        hourlyRate: Option.match(billing, {
+          onNone: () => null,
+          onSome: ({ hourlyRates }) =>
+            effectiveHourlyRate(hourlyRates, {
+              projectId: project.id,
+              clientId: project.clientId,
+            }),
         }),
       })),
       getRowId: (project) => project.id,

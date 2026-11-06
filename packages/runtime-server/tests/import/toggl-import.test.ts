@@ -76,17 +76,19 @@ describe("Toggl project import", () => {
 
       const result = yield* importOperations.applyImport(
         ApplyImportCommand.make({
-          credentials: {
-            provider: "toggl",
-            secrets: { apiKey: Redacted.make("toggl-token") },
-            externalScopeId: ExternalScopeId.make("42"),
-          },
-          externalProjectIds: [
-            ExternalProjectId.make("201"),
-            ExternalProjectId.make("202"),
-          ],
-          clients: {
-            [ExternalClientId.make("11")]: ClientImport.cases.Create.make({}),
+          input: {
+            credentials: {
+              provider: "toggl",
+              secrets: { apiKey: Redacted.make("toggl-token") },
+              externalScopeId: ExternalScopeId.make("42"),
+            },
+            externalProjectIds: [
+              ExternalProjectId.make("201"),
+              ExternalProjectId.make("202"),
+            ],
+            clients: {
+              [ExternalClientId.make("11")]: ClientImport.cases.Create.make({}),
+            },
           },
         })
       );

@@ -1,5 +1,5 @@
 import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
-import { Array, BigDecimal, DateTime, Duration, Order } from "effect";
+import { Array, BigDecimal, DateTime, Duration, Option, Order } from "effect";
 
 import { formatMoneyDecimal } from "#lib/utils/money-format.ts";
 
@@ -40,10 +40,15 @@ export function formatTimeEntriesCsv(
       client?.name ?? "",
       activity?.name ?? "",
       isBillable ? "Yes" : "No",
-      hourlyRate === null ? "" : BigDecimal.format(hourlyRate),
-      hourlyRate === null
-        ? ""
-        : formatMoneyDecimal(billableAmount, catalog.currency),
+      ...Option.match(catalog.currency, {
+        onNone: () => [],
+        onSome: (currency) => [
+          hourlyRate === null ? "" : BigDecimal.format(hourlyRate),
+          hourlyRate === null
+            ? ""
+            : formatMoneyDecimal(billableAmount, currency),
+        ],
+      }),
     ];
   });
 
@@ -56,8 +61,10 @@ export function formatTimeEntriesCsv(
       "Client",
       "Activity",
       "Billable",
-      `Rate (${catalog.currency})`,
-      `Amount (${catalog.currency})`,
+      ...Option.match(catalog.currency, {
+        onNone: () => [],
+        onSome: (currency) => [`Rate (${currency})`, `Amount (${currency})`],
+      }),
     ],
     ...rows,
   ]
