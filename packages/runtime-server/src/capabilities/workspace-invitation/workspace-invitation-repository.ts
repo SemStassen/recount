@@ -1,5 +1,8 @@
 import { Database, workspaceInvitationsTable } from "@recount/db";
-import type { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
+import type {
+  PendingWorkspaceInvitation,
+  WorkspaceInvitation,
+} from "@recount/domain/workspace-invitation";
 import { WorkspaceInvitationNotFoundError } from "@recount/domain/workspace-invitation";
 import {
   EmailAddress,
@@ -18,7 +21,7 @@ interface WorkspaceInvitationRepositoryShape {
   ) => Effect.Effect<WorkspaceInvitation, WorkspaceInvitationNotFoundError>;
   readonly listPending: (params: {
     email: EmailAddress;
-  }) => Effect.Effect<ReadonlyArray<WorkspaceInvitation>>;
+  }) => Effect.Effect<ReadonlyArray<PendingWorkspaceInvitation>>;
   readonly insert: (
     invitation: WorkspaceInvitation
   ) => Effect.Effect<WorkspaceInvitation>;
@@ -60,7 +63,10 @@ export class WorkspaceInvitationRepository extends Context.Service<
 
     const listPending = SqlSchema.findAll({
       Request: Schema.Struct({ email: EmailAddress }),
-      Result: WorkspaceInvitationRow,
+      Result: Schema.Struct({
+        ...WorkspaceInvitationRow.fields,
+        status: Schema.Literal("pending"),
+      }),
       execute: (params) =>
         database.drizzle
           .select()
