@@ -4,10 +4,7 @@ export {
   revokeWorkspaceInvitation,
 } from "./workspace-invitation.ts";
 
-export {
-  CurrentWorkspaceInvitationStatus,
-  workspaceInvitationStatusAt,
-} from "./workspace-invitation-status.ts";
+export { workspaceInvitationStatusAt } from "./workspace-invitation-status.ts";
 
 export {
   WorkspaceInvitationNotFoundError,

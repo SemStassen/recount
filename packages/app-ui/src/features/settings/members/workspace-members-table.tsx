@@ -1,3 +1,5 @@
+import { useAtomValue } from "@effect/atom-react";
+import { workspaceInvitationStatusAt } from "@recount/domain/workspace-invitation";
 import { Badge } from "@recount/ui/badge";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -6,6 +8,7 @@ import { DateTime } from "effect";
 import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
+import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
 import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
@@ -16,7 +19,10 @@ import { WorkspaceInvitationMenu } from "./workspace-invitation-menu.tsx";
 
 type WorkspaceMemberRow =
   | ({ readonly kind: "member" } & WorkspaceMemberView)
-  | ({ readonly kind: "invitation" } & WorkspaceInvitationView);
+  | ({
+      readonly kind: "invitation";
+      readonly isExpired: boolean;
+    } & WorkspaceInvitationView);
 
 const columnHelper = createAppColumnHelper<WorkspaceMemberRow>();
 
@@ -114,15 +120,18 @@ export function WorkspaceMembersTable({
     }),
   ]);
 
+  const now = useAtomValue(nowUtcMinuteAtom);
+
   const data = useMemo<ReadonlyArray<WorkspaceMemberRow>>(
     () => [
       ...members.map((member) => ({ kind: "member" as const, ...member })),
       ...invitations.map((invitation) => ({
         kind: "invitation" as const,
+        isExpired: workspaceInvitationStatusAt(invitation, now) === "expired",
         ...invitation,
       })),
     ],
-    [members, invitations]
+    [members, invitations, now]
   );
 
   const table = useAppTable(
@@ -159,7 +168,7 @@ export function WorkspaceMembersTable({
                     return "Active";
                   }
 
-                  return row.status === "expired" ? "Expired" : "Invited";
+                  return row.isExpired ? "Expired" : "Invited";
                 }}
               >
                 {(row) => <table.Row key={row.id} row={row} />}
