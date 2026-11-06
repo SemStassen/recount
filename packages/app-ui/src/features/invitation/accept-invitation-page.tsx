@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import { User } from "@recount/domain/identity";
+import { UserFullName } from "@recount/domain/identity";
 import { Button } from "@recount/ui/button";
 import { Logo } from "@recount/ui/logo";
 import { Spinner } from "@recount/ui/spinner";
@@ -82,7 +82,7 @@ export function AcceptInvitationPage() {
                     });
                   }}
                   onBeforeAccept={() => {
-                    if (Schema.is(User.fields.fullName)(auth.user.name)) {
+                    if (Schema.is(UserFullName)(auth.user.name)) {
                       return true;
                     }
 
