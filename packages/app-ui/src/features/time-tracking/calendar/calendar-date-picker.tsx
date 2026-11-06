@@ -1,4 +1,4 @@
-import { useAtom } from "@effect/atom-react";
+import { useAtom, useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Calendar } from "@recount/ui/calendar";
 import { Popover, PopoverContent, PopoverTrigger } from "@recount/ui/popover";
@@ -7,11 +7,13 @@ import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 import { useState } from "react";
 
+import { calendarDayCountAtom } from "#atoms/settings.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { startOfDayInZone, weekdayIndex } from "#lib/utils/date-time.ts";
 
 import { calendarSelectionAtom } from "./calendar-state.ts";
+import { getCalendarDays } from "./layout/calendar-time-scale.ts";
 
 const styles = stylex.create({
   trigger: {
@@ -26,7 +28,12 @@ const styles = stylex.create({
 export function CalendarDatePicker() {
   const [{ focusedDay }, setSelection] = useAtom(calendarSelectionAtom);
   const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
+  const dayCount = useAtomValue(calendarDayCountAtom);
   const [isOpen, setIsOpen] = useState(false);
+
+  const visibleDates = getCalendarDays(focusedDay, dayCount, weekStartsOn).map(
+    DateTime.toDate
+  );
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
@@ -45,13 +52,12 @@ export function CalendarDatePicker() {
       <PopoverContent align="start" xstyle={styles.popoverContent}>
         <Calendar
           autoFocus
-          mode="single"
-          required
-          selected={DateTime.toDate(focusedDay)}
+          mode="range"
+          selected={{ from: visibleDates[0], to: visibleDates.at(-1) }}
           defaultMonth={DateTime.toDate(focusedDay)}
           timeZone={DateTime.zoneToString(focusedDay.zone)}
           weekStartsOn={weekdayIndex[weekStartsOn]}
-          onSelect={(date) => {
+          onSelect={(_range, date) => {
             setSelection((current) => ({
               ...current,
               focusedDay: startOfDayInZone(
