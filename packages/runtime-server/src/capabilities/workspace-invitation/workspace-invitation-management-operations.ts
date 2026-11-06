@@ -1,36 +1,34 @@
 import { WorkspaceLookupRepository } from "@recount/domain/workspace";
-import type {
-  WorkspaceInvitationNotFoundError,
-  WorkspaceInvitationNotPendingError,
-} from "@recount/domain/workspace-invitation";
 import {
   revokeWorkspaceInvitation,
   WorkspaceInvitation,
   WorkspaceInvitationAlreadyMemberError,
 } from "@recount/domain/workspace-invitation";
 import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
-import { UserActor, Transaction, WorkspaceActor } from "@recount/kernel";
+import {
+  makeCommandOperation,
+  Transaction,
+  UserActor,
+  WorkspaceActor,
+} from "@recount/kernel";
+import type { CommandOperation } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
-import type {
+import {
   InviteWorkspaceMemberCommand,
   RevokeWorkspaceInvitationCommand,
 } from "./commands.ts";
 import { WorkspaceInvitationRepository } from "./workspace-invitation-repository.ts";
 
 interface WorkspaceInvitationManagementOperationsShape {
-  readonly invite: (
-    command: InviteWorkspaceMemberCommand
-  ) => Effect.Effect<
-    WorkspaceInvitation,
-    WorkspaceInvitationAlreadyMemberError
+  readonly invite: CommandOperation<
+    typeof InviteWorkspaceMemberCommand,
+    WorkspaceInvitation
   >;
-  readonly revoke: (
-    command: RevokeWorkspaceInvitationCommand
-  ) => Effect.Effect<
-    void,
-    WorkspaceInvitationNotFoundError | WorkspaceInvitationNotPendingError
+  readonly revoke: CommandOperation<
+    typeof RevokeWorkspaceInvitationCommand,
+    void
   >;
 }
 
@@ -58,97 +56,110 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
       const mailer = yield* Mailer;
 
       return WorkspaceInvitationManagementOperations.of({
-        invite: Effect.fn("WorkspaceInvitationManagementOperations.invite")(
-          function* (command) {
-            const { invitation, workspace } = yield* transaction.run(
-              Effect.gen(function* () {
-                const targetWorkspace = yield* workspaceLookupRepository
-                  .getById(workspaceActor.workspaceId)
-                  .pipe(
-                    Effect.catchTag(
-                      "workspace/WorkspaceNotFoundError",
-                      Effect.die
-                    )
+        invite: makeCommandOperation(
+          InviteWorkspaceMemberCommand,
+          workspaceActor,
+          Effect.fn("WorkspaceInvitationManagementOperations.invite")(
+            function* ({ input }) {
+              const { invitation, workspace } = yield* transaction.run(
+                Effect.gen(function* () {
+                  const targetWorkspace = yield* workspaceLookupRepository
+                    .getById(workspaceActor.workspaceId)
+                    .pipe(
+                      Effect.catchTag(
+                        "workspace/WorkspaceNotFoundError",
+                        Effect.die
+                      )
+                    );
+
+                  const member =
+                    yield* workspaceMemberLookupRepository.findByEmail({
+                      workspaceId: workspaceActor.workspaceId,
+                      email: input.email,
+                    });
+
+                  if (Option.isSome(member)) {
+                    return yield* new WorkspaceInvitationAlreadyMemberError();
+                  }
+
+                  const pendingInvitations =
+                    yield* workspaceInvitationRepository.listPending({
+                      email: input.email,
+                    });
+
+                  yield* Effect.forEach(
+                    pendingInvitations,
+                    (pendingInvitation) =>
+                      revokeWorkspaceInvitation(pendingInvitation).pipe(
+                        Effect.orDie,
+                        Effect.flatMap(workspaceInvitationRepository.update)
+                      ),
+                    { concurrency: 1, discard: true }
                   );
 
-                const member =
-                  yield* workspaceMemberLookupRepository.findByEmail({
+                  const now = yield* DateTime.now;
+
+                  const freshInvitation = WorkspaceInvitation.make({
+                    id: input.id,
                     workspaceId: workspaceActor.workspaceId,
-                    email: command.email,
+                    email: input.email,
+                    status: "pending",
+                    expiresAt: DateTime.add(now, { days: 7 }),
                   });
 
-                if (Option.isSome(member)) {
-                  return yield* new WorkspaceInvitationAlreadyMemberError();
-                }
+                  const persistedInvitation =
+                    yield* workspaceInvitationRepository.insert(
+                      freshInvitation
+                    );
 
-                const pendingInvitations =
-                  yield* workspaceInvitationRepository.listPending({
-                    email: command.email,
-                  });
-
-                yield* Effect.forEach(
-                  pendingInvitations,
-                  (pendingInvitation) =>
-                    revokeWorkspaceInvitation(pendingInvitation).pipe(
-                      Effect.orDie,
-                      Effect.flatMap(workspaceInvitationRepository.update)
-                    ),
-                  { concurrency: 1, discard: true }
-                );
-
-                const now = yield* DateTime.now;
-
-                const freshInvitation = WorkspaceInvitation.make({
-                  id: command.id,
-                  workspaceId: workspaceActor.workspaceId,
-                  email: command.email,
-                  status: "pending",
-                  expiresAt: DateTime.add(now, { days: 7 }),
-                });
-
-                const persistedInvitation =
-                  yield* workspaceInvitationRepository.insert(freshInvitation);
-
-                return {
-                  invitation: persistedInvitation,
-                  workspace: targetWorkspace,
-                };
-              })
-            );
-
-            // Delivery is best-effort until durable email delivery is introduced.
-            yield* mailer
-              .sendWorkspaceInvitation({
-                email: invitation.email,
-                workspace,
-                inviterName: userActor.fullName,
-                invitationId: invitation.id,
-              })
-              .pipe(
-                Effect.catchCause((cause) =>
-                  Effect.logError("Workspace invitation delivery failed", cause)
-                )
+                  return {
+                    invitation: persistedInvitation,
+                    workspace: targetWorkspace,
+                  };
+                })
               );
 
-            return invitation;
-          }
-        ),
-        revoke: Effect.fn("WorkspaceInvitationManagementOperations.revoke")(
-          function* ({ id }) {
-            yield* transaction.run(
-              Effect.gen(function* () {
-                const invitation =
-                  yield* workspaceInvitationRepository.getById(id);
-
-                const revokedInvitation =
-                  yield* revokeWorkspaceInvitation(invitation);
-
-                return yield* workspaceInvitationRepository.update(
-                  revokedInvitation
+              // Delivery is best-effort until durable email delivery is introduced.
+              yield* mailer
+                .sendWorkspaceInvitation({
+                  email: invitation.email,
+                  workspace,
+                  inviterName: userActor.fullName,
+                  invitationId: invitation.id,
+                })
+                .pipe(
+                  Effect.catchCause((cause) =>
+                    Effect.logError(
+                      "Workspace invitation delivery failed",
+                      cause
+                    )
+                  )
                 );
-              })
-            );
-          }
+
+              return invitation;
+            }
+          )
+        ),
+        revoke: makeCommandOperation(
+          RevokeWorkspaceInvitationCommand,
+          workspaceActor,
+          Effect.fn("WorkspaceInvitationManagementOperations.revoke")(
+            function* ({ input: { id } }) {
+              yield* transaction.run(
+                Effect.gen(function* () {
+                  const invitation =
+                    yield* workspaceInvitationRepository.getById(id);
+
+                  const revokedInvitation =
+                    yield* revokeWorkspaceInvitation(invitation);
+
+                  return yield* workspaceInvitationRepository.update(
+                    revokedInvitation
+                  );
+                })
+              );
+            }
+          )
         ),
       });
     })

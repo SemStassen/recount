@@ -1,4 +1,4 @@
-import type { TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
+import type { TimeEntryId } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect, Option } from "effect";
 
@@ -7,13 +7,15 @@ import type { TimeEntry } from "./time-entry/time-entry.ts";
 import type { Timer } from "./time-entry/timer.ts";
 import type { TimeEntryNotFoundError } from "./time-tracking-errors.ts";
 
+/**
+ * The acting Member's Time Entries. Another Member's entry reads as missing, so a refusal never
+ * reveals that it exists.
+ */
 interface TimeEntryRepositoryShape {
   readonly getById: (
     timeEntryId: TimeEntryId
   ) => Effect.Effect<TimeEntry, TimeEntryNotFoundError>;
-  readonly findActiveTimer: (
-    workspaceMemberId: WorkspaceMemberId
-  ) => Effect.Effect<Option.Option<Timer>>;
+  readonly findActiveTimer: Effect.Effect<Option.Option<Timer>>;
   readonly insertTimer: (timer: Timer) => Effect.Effect<Timer>;
   readonly insertCompletedTimeEntry: (
     timeEntry: CompletedTimeEntry

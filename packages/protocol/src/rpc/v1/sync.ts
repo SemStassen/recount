@@ -1,16 +1,12 @@
 import { SyncCommand } from "@recount/domain/sync";
-import { CommandId } from "@recount/kernel";
+import { CommandId, commandRejections } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-type Rejection = (typeof SyncCommand.members)[number]["rejects"][number];
-
-const rejections = SyncCommand.members.flatMap(
-  (command): ReadonlyArray<Rejection> => command.rejects
-);
+const rejections = SyncCommand.members.flatMap(commandRejections);
 
 export const CommandOutcome = Schema.Union([
   Schema.TaggedStruct("Applied", { commandId: CommandId }),

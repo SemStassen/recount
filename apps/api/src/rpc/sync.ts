@@ -14,6 +14,7 @@ export const syncRpcHandlersLayer = SyncRpcs.toLayer({
         const { commandId } = command;
 
         const result = yield* Effect.result(
+          // oxlint-disable-next-line recount/no-raw-command-dispatch -- The push handler applies each pushed Command on its own.
           commandDispatcher.dispatch(command)
         );
 

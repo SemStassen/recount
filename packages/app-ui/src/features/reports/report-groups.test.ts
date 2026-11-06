@@ -17,7 +17,7 @@ import {
   TimeEntryId,
   WorkspaceMemberId,
 } from "@recount/kernel";
-import { BigDecimal, DateTime, Duration, Schema } from "effect";
+import { BigDecimal, DateTime, Duration, Option, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeReportCatalog } from "./report-catalog.ts";
@@ -65,7 +65,7 @@ const development = Activity.make({
 });
 
 const catalog = makeReportCatalog({
-  billing,
+  billing: Option.some(billing),
   projects: [billableProject],
   clients: [client],
   activities: [design, development],
@@ -202,7 +202,7 @@ describe("report groups", () => {
       ),
       "project",
       makeReportCatalog({
-        billing: {
+        billing: Option.some({
           ...billing,
           hourlyRates: [
             ...billing.hourlyRates,
@@ -211,7 +211,7 @@ describe("report groups", () => {
               "80"
             ),
           ],
-        },
+        }),
         projects,
         clients: [client],
         activities: [],

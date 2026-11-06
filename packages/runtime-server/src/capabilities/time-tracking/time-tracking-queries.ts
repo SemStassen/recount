@@ -69,6 +69,10 @@ export class TimeTrackingQueries extends Context.Service<
               and(
                 eq(timeEntriesTable.id, id),
                 eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
+                eq(
+                  timeEntriesTable.workspaceMemberId,
+                  workspaceActor.workspaceMemberId
+                ),
                 isNotNull(timeEntriesTable.stoppedAt)
               )
             )

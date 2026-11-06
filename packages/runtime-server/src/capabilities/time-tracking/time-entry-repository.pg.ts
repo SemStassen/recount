@@ -2,17 +2,14 @@ import { Database, timeEntriesTable } from "@recount/db";
 import { TimeEntryNotFoundError } from "@recount/domain/time-tracking";
 import {
   CompletedTimeEntryRow,
+  CompletedTimeEntryValues,
   TimeEntryRepository,
   TimeEntryRow,
   TimerRow,
 } from "@recount/domain/time-tracking/ports";
-import {
-  TimeEntryId,
-  WorkspaceActor,
-  WorkspaceMemberId,
-} from "@recount/kernel";
+import { TimeEntryId, WorkspaceActor } from "@recount/kernel";
 import { and, eq, isNull } from "drizzle-orm";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 export const timeEntryRepositoryPgLayer = Layer.effect(
@@ -32,7 +29,11 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
           .where(
             and(
               eq(timeEntriesTable.id, timeEntryId),
-              eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId)
+              eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
+              eq(
+                timeEntriesTable.workspaceMemberId,
+                workspaceActor.workspaceMemberId
+              )
             )
           )
           .limit(1)
@@ -41,16 +42,19 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
     });
 
     const findActiveTimer = SqlSchema.findOneOption({
-      Request: WorkspaceMemberId,
+      Request: Schema.Void,
       Result: TimerRow,
-      execute: (workspaceMemberId) =>
+      execute: () =>
         database.drizzle
           .select()
           .from(timeEntriesTable)
           .where(
             and(
               eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
-              eq(timeEntriesTable.workspaceMemberId, workspaceMemberId),
+              eq(
+                timeEntriesTable.workspaceMemberId,
+                workspaceActor.workspaceMemberId
+              ),
               isNull(timeEntriesTable.stoppedAt)
             )
           )
@@ -82,17 +86,23 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
     });
 
     const updateCompletedTimeEntry = SqlSchema.findOne({
-      Request: CompletedTimeEntryRow,
+      Request: Schema.Struct({
+        timeEntryId: TimeEntryId,
+        values: CompletedTimeEntryValues,
+      }),
       Result: CompletedTimeEntryRow,
-      execute: ({ id, workspaceMemberId, ...values }) =>
+      execute: ({ timeEntryId, values }) =>
         database.drizzle
           .update(timeEntriesTable)
           .set(values)
           .where(
             and(
-              eq(timeEntriesTable.id, id),
+              eq(timeEntriesTable.id, timeEntryId),
               eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
-              eq(timeEntriesTable.workspaceMemberId, workspaceMemberId)
+              eq(
+                timeEntriesTable.workspaceMemberId,
+                workspaceActor.workspaceMemberId
+              )
             )
           )
           .returning()
@@ -110,7 +120,7 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
               eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
               eq(
                 timeEntriesTable.workspaceMemberId,
-                timeEntry.workspaceMemberId
+                workspaceActor.workspaceMemberId
               )
             )
           )
@@ -130,10 +140,9 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
           );
         }
       ),
-      findActiveTimer: Effect.fn("TimeEntryRepository.findActiveTimer")(
-        function* (workspaceMemberId) {
-          return yield* findActiveTimer(workspaceMemberId).pipe(Effect.orDie);
-        }
+      findActiveTimer: findActiveTimer().pipe(
+        Effect.orDie,
+        Effect.withSpan("TimeEntryRepository.findActiveTimer")
       ),
       insertTimer: Effect.fn("TimeEntryRepository.insertTimer")(
         function* (timer) {
@@ -148,7 +157,10 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
       updateCompletedTimeEntry: Effect.fn(
         "TimeEntryRepository.updateCompletedTimeEntry"
       )(function* (timeEntry) {
-        return yield* updateCompletedTimeEntry(timeEntry).pipe(Effect.orDie);
+        return yield* updateCompletedTimeEntry({
+          timeEntryId: timeEntry.id,
+          values: timeEntry,
+        }).pipe(Effect.orDie);
       }),
       delete: Effect.fn("TimeEntryRepository.delete")(function* (timeEntry) {
         return yield* deleteTimeEntry(timeEntry).pipe(Effect.orDie);

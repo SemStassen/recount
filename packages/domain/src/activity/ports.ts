@@ -1,3 +1,3 @@
 export { ActivityRepository } from "./activity-repository.ts";
 
-export { ActivityRow } from "./activity-row.ts";
+export { ActivityRow, ActivityValues } from "./activity-row.ts";

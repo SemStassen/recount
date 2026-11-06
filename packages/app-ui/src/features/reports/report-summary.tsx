@@ -10,12 +10,12 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Array, BigDecimal, Duration } from "effect";
+import { Array, BigDecimal, Duration, Option } from "effect";
 
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { useMoneyFormat } from "#hooks/use-money-format.ts";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
+import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
 import type { ReportCatalog } from "./report-catalog.ts";
 import { groupTimeEntries } from "./report-groups.ts";
@@ -73,7 +73,7 @@ export function ReportSummary({
   grouping,
   catalog,
 }: ReportSummaryProps) {
-  const moneyFormat = useMoneyFormat();
+  const moneyFormat = Option.map(catalog.currency, makeMoneyFormat);
 
   const { groups, duration, billableDuration, billableAmount, timeEntryCount } =
     groupTimeEntries(timeEntries, grouping, catalog);
@@ -112,18 +112,23 @@ export function ReportSummary({
             : formatDuration(row.original.billableDuration),
       }
     ),
-    columnHelper.accessor(
-      (group) => BigDecimal.toNumberUnsafe(group.billableAmount),
-      {
-        id: "amount",
-        header: "Amount",
-        sortFn: "number",
-        cell: ({ row }) =>
-          BigDecimal.isZero(row.original.billableAmount)
-            ? "—"
-            : moneyFormat.format(row.original.billableAmount),
-      }
-    ),
+    ...Option.match(moneyFormat, {
+      onNone: () => [],
+      onSome: ({ format }) => [
+        columnHelper.accessor(
+          (group) => BigDecimal.toNumberUnsafe(group.billableAmount),
+          {
+            id: "amount",
+            header: "Amount",
+            sortFn: "number",
+            cell: ({ row }) =>
+              BigDecimal.isZero(row.original.billableAmount)
+                ? "—"
+                : format(row.original.billableAmount),
+          }
+        ),
+      ],
+    }),
     columnHelper.accessor((group) => Duration.toMillis(group.duration), {
       id: "share",
       header: "Share",
@@ -173,12 +178,14 @@ export function ReportSummary({
             {formatDuration(billableDuration)}
           </dd>
         </div>
-        <div>
-          <dt {...stylex.props(styles.figureLabel)}>Amount</dt>
-          <dd {...stylex.props(styles.figureValue)}>
-            {moneyFormat.format(billableAmount)}
-          </dd>
-        </div>
+        {Option.isSome(moneyFormat) && (
+          <div>
+            <dt {...stylex.props(styles.figureLabel)}>Amount</dt>
+            <dd {...stylex.props(styles.figureValue)}>
+              {moneyFormat.value.format(billableAmount)}
+            </dd>
+          </div>
+        )}
         <div>
           <dt {...stylex.props(styles.figureLabel)}>Time entries</dt>
           <dd {...stylex.props(styles.figureValue)}>{timeEntryCount}</dd>
