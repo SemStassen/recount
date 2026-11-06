@@ -27,7 +27,7 @@ export type WorkspaceInvitation = typeof WorkspaceInvitation.Type;
 
 export const PendingWorkspaceInvitation = Schema.Struct({
   ...WorkspaceInvitation.fields,
-  status: Schema.Literal("pending"),
+  status: WorkspaceInvitationStatus.pick(["pending"]),
 });
 
 export type PendingWorkspaceInvitation = typeof PendingWorkspaceInvitation.Type;
