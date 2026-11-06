@@ -2,6 +2,7 @@ import { commandLogTable, Database } from "@recount/db";
 import { SyncCommand, SyncCommandOperations } from "@recount/domain/sync";
 import type { SyncCommandRejection } from "@recount/domain/sync";
 import { Transaction, WorkspaceActor } from "@recount/kernel";
+import type { WorkspacePermission } from "@recount/kernel";
 import { sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -89,3 +90,28 @@ export class CommandDispatcher extends Context.Service<
     })
   );
 }
+
+/**
+ * The dispatch of a Command that runs other Commands, such as an Import. It accepts only the Sync
+ * Commands that the Command's own permissions cover, so a Command that dispatches more than it
+ * declares does not compile.
+ */
+export type DispatchWithin<
+  Command extends {
+    readonly access: {
+      readonly permissions: ReadonlyArray<WorkspacePermission>;
+    };
+  },
+> = <
+  Part extends PermittedSyncCommand<Command["access"]["permissions"][number]>,
+>(
+  command: Part
+) => Effect.Effect<CommandReceipt, SyncCommandRejection<Part>>;
+
+type PermittedSyncCommand<Permission extends WorkspacePermission> = {
+  [
+    Tag in keyof typeof SyncCommand.cases
+  ]: (typeof SyncCommand.cases)[Tag]["access"]["permissions"][number] extends Permission
+    ? (typeof SyncCommand.cases)[Tag]["Type"]
+    : never;
+}[keyof typeof SyncCommand.cases];
