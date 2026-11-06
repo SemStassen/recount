@@ -1,7 +1,7 @@
 export {
   WorkspaceInvitation,
   PendingWorkspaceInvitation,
-  makeWorkspaceInvitation,
+  makePendingWorkspaceInvitation,
   requirePendingWorkspaceInvitation,
   acceptWorkspaceInvitation,
   resendWorkspaceInvitation,
