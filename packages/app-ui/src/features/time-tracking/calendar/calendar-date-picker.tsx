@@ -34,18 +34,16 @@ export function CalendarDatePicker() {
 
   return (
     <Popover open={isOpen} onOpenChange={setIsOpen}>
-      <h1>
-        <PopoverTrigger
-          render={
-            <Button size="sm" variant="ghost" xstyle={styles.trigger}>
-              {DateTime.format(focusedDay, {
-                month: "short",
-                year: "2-digit",
-              })}
-            </Button>
-          }
-        />
-      </h1>
+      <PopoverTrigger
+        render={
+          <Button size="sm" variant="ghost" xstyle={styles.trigger}>
+            {DateTime.format(focusedDay, {
+              month: "short",
+              year: "2-digit",
+            })}
+          </Button>
+        }
+      />
       <PopoverContent align="start">
         <Calendar
           autoFocus
