@@ -22,7 +22,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Workspace Permission**: Something a Workspace Role allows, such as managing Projects or seeing rates. Each permission has a lowest Workspace Role that grants it. A Member tracks time but does not manage Clients, Projects, Activities, members, billing, Imports or Integrations, and does not see rates or amounts. _Avoid_: Capability, Scope
 
-**Workspace Invitation**: A Workspace Member's offer to the person who owns an email address to join a Workspace as a Member. It gives no access until a User with that verified email address accepts it. An invitation can be accepted or revoked. It expires after seven days. A new invitation to the same email replaces its link.
+**Workspace Invitation**: A Workspace Member's offer to the person who owns an email address to join a Workspace as a Member. It gives no access until a User with that verified email address accepts it. An invitation can be accepted or revoked. It expires seven days after it was last sent, and a pending one can be resent. A new invitation to the same email replaces its link.
 
 **File**: Something a Workspace Member uploaded, such as a Workspace logo or a Workspace Member avatar. It belongs to one Workspace. _Avoid_: Upload, Attachment
 

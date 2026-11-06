@@ -1,6 +1,7 @@
 export {
   AcceptWorkspaceInvitationCommand,
   InviteWorkspaceMemberCommand,
+  ResendWorkspaceInvitationCommand,
   RevokeWorkspaceInvitationCommand,
 } from "./commands.ts";
 

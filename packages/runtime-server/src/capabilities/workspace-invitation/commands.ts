@@ -46,6 +46,21 @@ export const RevokeWorkspaceInvitationCommand = TaggedCommand(
 export type RevokeWorkspaceInvitationCommand =
   typeof RevokeWorkspaceInvitationCommand.Type;
 
+export const ResendWorkspaceInvitationCommand = TaggedCommand(
+  "workspace-invitation/ResendWorkspaceInvitation",
+  { id: WorkspaceInvitationId },
+  {
+    access: membersWith("manageMembers"),
+    rejects: [
+      WorkspaceInvitationNotFoundError,
+      WorkspaceInvitationNotPendingError,
+    ],
+  }
+);
+
+export type ResendWorkspaceInvitationCommand =
+  typeof ResendWorkspaceInvitationCommand.Type;
+
 export const AcceptWorkspaceInvitationCommand = Schema.Struct({
   id: WorkspaceInvitationId,
 });
