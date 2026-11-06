@@ -31,10 +31,6 @@ const styles = stylex.create({
     position: "relative",
     width: "fit-content",
   },
-  months: {
-    gap: $spacing[4],
-    display: "flex",
-  },
   month: {
     gap: $spacing[2],
     display: "flex",
@@ -59,28 +55,12 @@ const styles = stylex.create({
   captionLabel: {
     fontSize: $fontSize.sm,
     fontWeight: $fontWeight.medium,
-    userSelect: "none",
-  },
-  monthGrid: {
-    borderCollapse: "collapse",
   },
   weekday: {
-    padding: 0,
     color: $color.mutedForeground,
     fontSize: $fontSize.xs,
-    fontWeight: $fontWeight.regular,
-    userSelect: "none",
     height: $spacing[6],
     width: cellSize,
-  },
-  day: {
-    padding: 0,
-    textAlign: "center",
-    height: cellSize,
-    width: cellSize,
-  },
-  hidden: {
-    visibility: "hidden",
   },
 });
 
@@ -93,15 +73,11 @@ export function Calendar(props: CalendarProps) {
       {...props}
       classNames={{
         root: classNameOf(styles.root),
-        months: classNameOf(styles.months),
         month: classNameOf(styles.month),
         nav: classNameOf(styles.nav),
         month_caption: classNameOf(styles.monthCaption),
         caption_label: classNameOf(styles.captionLabel),
-        month_grid: classNameOf(styles.monthGrid),
         weekday: classNameOf(styles.weekday),
-        day: classNameOf(styles.day),
-        hidden: classNameOf(styles.hidden),
       }}
       components={{
         Chevron: CalendarChevron,
@@ -142,18 +118,13 @@ function CalendarNavButton({
 
 const dayButtonStyles = stylex.create({
   base: {
-    padding: 0,
     borderRadius: $radius.md,
-    borderWidth: 0,
     backgroundColor: {
       default: "transparent",
       ":hover": $color.muted,
     },
     color: $color.foreground,
-    cursor: {
-      default: "pointer",
-      ":disabled": "not-allowed",
-    },
+    cursor: "pointer",
     fontFamily: "inherit",
     fontSize: $fontSize.sm,
     position: "relative",
@@ -173,9 +144,6 @@ const dayButtonStyles = stylex.create({
   },
   outside: {
     color: $color.mutedForeground,
-  },
-  disabled: {
-    opacity: 0.5,
   },
   selected: {
     backgroundColor: {
@@ -228,7 +196,6 @@ function CalendarDayButton({
         focusStyles.ring,
         modifiers.today === true && dayButtonStyles.today,
         modifiers.outside === true && dayButtonStyles.outside,
-        modifiers.disabled === true && dayButtonStyles.disabled,
         modifiers.selected === true && dayButtonStyles.selected,
         modifiers.range_middle === true && dayButtonStyles.rangeMiddle,
         modifiers.range_start === true &&
