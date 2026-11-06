@@ -26,10 +26,6 @@ import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
-const UpdateWorkspaceMemberSchema = Schema.Struct({
-  username: WorkspaceMember.fields.username,
-});
-
 export function ProfileSettingsPage() {
   const member = useWorkspaceAtomValue(getSelfWorkspaceMemberQuery);
 
@@ -61,20 +57,9 @@ export function ProfileSettingsPage() {
   );
 }
 
-function SignOutButton() {
-  const signOut = useSignOut();
-
-  return (
-    <Button
-      variant="outline"
-      onClick={() => {
-        void signOut();
-      }}
-    >
-      Sign out
-    </Button>
-  );
-}
+const UpdateWorkspaceMemberSchema = Schema.Struct({
+  username: WorkspaceMember.fields.username,
+});
 
 interface UpdateWorkspaceMemberFormProps {
   member: WorkspaceMemberView;
@@ -160,5 +145,20 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
         </SettingsGroup>
       </form.Form>
     </form.AppForm>
+  );
+}
+
+function SignOutButton() {
+  const signOut = useSignOut();
+
+  return (
+    <Button
+      variant="outline"
+      onClick={() => {
+        void signOut();
+      }}
+    >
+      Sign out
+    </Button>
   );
 }

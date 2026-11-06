@@ -25,10 +25,6 @@ import type {
 } from "../../src/main/recorder/recording-engine.ts";
 import { emptyRecordedActivitySummary } from "../fixtures/recorded-activity-summary.ts";
 
-interface RecorderPreferences {
-  readonly isCaptureEnabled: boolean;
-}
-
 /** What ran, what stopped and what never started, in order: the outcomes a user depends on. */
 export type RecorderEvent =
   | "engine opened"
@@ -43,6 +39,10 @@ export interface StatusMatch {
   readonly isCaptureEnabled?: boolean;
   readonly historyAvailability?: RecordedActivityStatus["historyAvailability"];
   readonly capture?: CaptureStatus;
+}
+
+interface RecorderPreferences {
+  readonly isCaptureEnabled: boolean;
 }
 
 export interface RecorderHarnessOptions {

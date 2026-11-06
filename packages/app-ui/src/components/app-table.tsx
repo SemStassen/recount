@@ -46,6 +46,24 @@ const appTableFeatures = tableFeatures({
 const { tableContext, cellContext, useTableContext, useCellContext } =
   createTableHookContexts<typeof appTableFeatures>();
 
+// Headers assemble from column definitions; rows render their cells.
+// Table state stays in TanStack Store; remote data remains owned by query atoms.
+const appTableHook = createTableHook({
+  features: appTableFeatures,
+  tableContext,
+  cellContext,
+  enableMultiSort: false,
+  tableComponents: {
+    Content: TableContent,
+    Header: TableHeader,
+    Body: TableBody,
+    Row: TableRow,
+  },
+  cellComponents: { MenuCell, ExpandableCell },
+});
+
+export const { useAppTable, createAppColumnHelper } = appTableHook;
+
 type TableContentProps = React.ComponentProps<typeof List> & {
   label: string;
   columns: string;
@@ -188,22 +206,6 @@ type TableRowProps<TData extends RowData> = Omit<
   row: Row<typeof appTableFeatures, TData>;
 };
 
-// Headers assemble from column definitions; rows render their cells.
-// Table state stays in TanStack Store; remote data remains owned by query atoms.
-const appTableHook = createTableHook({
-  features: appTableFeatures,
-  tableContext,
-  cellContext,
-  enableMultiSort: false,
-  tableComponents: {
-    Content: TableContent,
-    Header: TableHeader,
-    Body: TableBody,
-    Row: TableRow,
-  },
-  cellComponents: { MenuCell, ExpandableCell },
-});
-
 function TableRow<TData extends RowData>({
   row,
   ...props
@@ -222,6 +224,39 @@ function TableRow<TData extends RowData>({
         </table.AppCell>
       ))}
     </ListRow>
+  );
+}
+
+const stopRowClick = (event: React.MouseEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
+};
+
+interface MenuCellProps {
+  label: string;
+  children: React.ReactNode;
+}
+
+function MenuCell({ label, children }: MenuCellProps) {
+  return (
+    <Menu>
+      <MenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={label}
+            onClick={stopRowClick}
+          >
+            <Icons.DotsVertical aria-hidden="true" />
+          </Button>
+        }
+      />
+      <MenuContent align="end" onClick={stopRowClick}>
+        {children}
+      </MenuContent>
+    </Menu>
   );
 }
 
@@ -283,38 +318,3 @@ function ExpandableCell({ children }: ExpandableCellProps) {
     </span>
   );
 }
-
-const stopRowClick = (event: React.MouseEvent) => {
-  event.preventDefault();
-  event.stopPropagation();
-};
-
-interface MenuCellProps {
-  label: string;
-  children: React.ReactNode;
-}
-
-function MenuCell({ label, children }: MenuCellProps) {
-  return (
-    <Menu>
-      <MenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={label}
-            onClick={stopRowClick}
-          >
-            <Icons.DotsVertical aria-hidden="true" />
-          </Button>
-        }
-      />
-      <MenuContent align="end" onClick={stopRowClick}>
-        {children}
-      </MenuContent>
-    </Menu>
-  );
-}
-
-export const { useAppTable, createAppColumnHelper } = appTableHook;
