@@ -66,6 +66,22 @@ import type { TimeComboboxProps } from "./time-combobox.tsx";
 const { fieldContext, formContext, useFieldContext, useFormContext } =
   createFormHookContexts();
 
+export const { useAppForm, withForm } = createFormHook({
+  fieldComponents: {
+    Input: FormInput,
+    InputGroup: FormInputGroup,
+    Textarea: FormTextarea,
+    Select: FormSelect,
+    Combobox: FormCombobox,
+    TimeCombobox: FormTimeCombobox,
+    Switch: FormSwitch,
+    ColorPicker: FormColorPicker,
+  },
+  formComponents: { Form: FormRoot, SubmitButton: FormSubmitButton },
+  fieldContext,
+  formContext,
+});
+
 const ValidationError = Schema.Struct({ message: Schema.String });
 
 interface FormFieldProps extends PropsWithChildren {
@@ -315,10 +331,6 @@ function FormSelect<
   );
 }
 
-interface FormSwitchProps extends FormFieldProps {
-  switch?: Omit<SwitchProps, "name" | "checked" | "onCheckedChange" | "onBlur">;
-}
-
 type FormComboboxValue = string | number | bigint | null;
 
 interface FormComboboxItem<Value extends FormComboboxValue> {
@@ -419,6 +431,10 @@ function FormTimeCombobox({
   );
 }
 
+interface FormSwitchProps extends FormFieldProps {
+  switch?: Omit<SwitchProps, "name" | "checked" | "onCheckedChange" | "onBlur">;
+}
+
 function FormSwitch({ switch: switchProps, ...props }: FormSwitchProps) {
   const field = useFieldContext<boolean>();
 
@@ -506,19 +522,3 @@ function FormSubmitButton({
     </form.Subscribe>
   );
 }
-
-export const { useAppForm, withForm } = createFormHook({
-  fieldComponents: {
-    Input: FormInput,
-    InputGroup: FormInputGroup,
-    Textarea: FormTextarea,
-    Select: FormSelect,
-    Combobox: FormCombobox,
-    TimeCombobox: FormTimeCombobox,
-    Switch: FormSwitch,
-    ColorPicker: FormColorPicker,
-  },
-  formComponents: { Form: FormRoot, SubmitButton: FormSubmitButton },
-  fieldContext,
-  formContext,
-});

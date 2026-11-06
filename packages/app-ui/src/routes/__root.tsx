@@ -27,16 +27,6 @@ if (hasDeveloperTools) {
   await import("react-scan");
 }
 
-const DeveloperTools = hasDeveloperTools
-  ? lazy(async () => {
-      const module =
-        // oxlint-disable-next-line recount/no-dynamic-import -- Lazy-load the developer tools.
-        await import("#features/developer-tools/developer-tools.tsx");
-
-      return { default: module.DeveloperTools };
-    })
-  : null;
-
 export const Route = createRootRoute({
   validateSearch: (search: { redirect?: unknown }): { redirect?: string } =>
     Schema.decodeUnknownOption(
@@ -54,6 +44,27 @@ export const Route = createRootRoute({
   }),
   component: RootLayout,
 });
+
+const styles = stylex.create({
+  content: {
+    display: "flex",
+    flexDirection: "column",
+    scrollbarColor: `${$color.borderStrong} transparent`,
+    scrollbarWidth: "thin",
+    height: "100%",
+    width: "100%",
+  },
+});
+
+const DeveloperTools = hasDeveloperTools
+  ? lazy(async () => {
+      const module =
+        // oxlint-disable-next-line recount/no-dynamic-import -- Lazy-load the developer tools.
+        await import("#features/developer-tools/developer-tools.tsx");
+
+      return { default: module.DeveloperTools };
+    })
+  : null;
 
 function RootLayout() {
   const userId = Route.useRouteContext({ select: ({ auth }) => auth?.user.id });
@@ -95,14 +106,3 @@ function RootLayout() {
     </>
   );
 }
-
-const styles = stylex.create({
-  content: {
-    display: "flex",
-    flexDirection: "column",
-    scrollbarColor: `${$color.borderStrong} transparent`,
-    scrollbarWidth: "thin",
-    height: "100%",
-    width: "100%",
-  },
-});

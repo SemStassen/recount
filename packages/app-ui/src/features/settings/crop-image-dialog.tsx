@@ -19,12 +19,6 @@ import type { Area, Point } from "react-easy-crop";
 
 import type { ImageCrop } from "#lib/crop-image.ts";
 
-const minZoom = 1;
-
-const maxZoom = 3;
-
-const zoomStep = 0.1;
-
 interface CropImageDialogProps {
   /** The picked image; the dialog is open while it is set. */
   imageUrl: string | null;
@@ -74,6 +68,12 @@ interface ImageCropperProps {
   isSaving: boolean;
   onSave: (crop: ImageCrop) => void;
 }
+
+const minZoom = 1;
+
+const maxZoom = 3;
+
+const zoomStep = 0.1;
 
 const styles = stylex.create({
   stage: {

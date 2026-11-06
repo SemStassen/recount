@@ -27,8 +27,6 @@ import {
 } from "#runtime/better-auth-client.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-const authRoute = getRouteApi("/_auth");
-
 /**
  * Log in and sign up are one flow. Better Auth's email code sign-in creates the account
  * if it does not exist. The intent changes only the text and the link to the other flow.
@@ -144,6 +142,8 @@ interface ChooseMethodStepProps {
   intent: EmailCodeIntent;
   onChooseEmail: () => void;
 }
+
+const authRoute = getRouteApi("/_auth");
 
 function ChooseMethodStep({ intent, onChooseEmail }: ChooseMethodStepProps) {
   const search = authRoute.useSearch();
