@@ -20,7 +20,7 @@ import {
   HexColor,
   ProjectId,
   generateUuid,
-  membersWith,
+  Transaction,
 } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
@@ -73,6 +73,8 @@ describe("client archival and project assignment", () => {
         projectWithoutClient,
       } = yield* setup;
 
+      const transaction = yield* Transaction;
+
       const commandDispatcher = yield* CommandDispatcher.pipe(
         asMember(ownerMember)
       );
@@ -80,10 +82,9 @@ describe("client archival and project assignment", () => {
       const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
-      const error = yield* commandDispatcher
-        .runWithin(
-          { access: membersWith("manageClients", "manageProjects") },
-          Effect.fnUntraced(function* (dispatch) {
+      const error = yield* transaction
+        .run(
+          Effect.gen(function* () {
             const createClient = CreateClientCommand.make({
               input: {
                 id: ClientId.make(generateUuid()),
@@ -91,7 +92,7 @@ describe("client archival and project assignment", () => {
               },
             });
 
-            yield* dispatch(createClient);
+            yield* commandDispatcher.dispatch(createClient);
 
             const input = yield* CreateProjectCommand.makeEffect({
               input: {
@@ -100,7 +101,7 @@ describe("client archival and project assignment", () => {
               },
             });
 
-            yield* dispatch(input);
+            yield* commandDispatcher.dispatch(input);
 
             return yield* Effect.fail("abort outer workflow");
           })

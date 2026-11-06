@@ -10,7 +10,11 @@ export {
   TaggedCommand,
 } from "./command.ts";
 
-export type { CommandOperation, CommandRejection } from "./command.ts";
+export type {
+  CommandOperation,
+  CommandRejection,
+  CommandSchema,
+} from "./command.ts";
 
 export {
   anyMember,
