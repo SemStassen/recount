@@ -31,9 +31,10 @@ const captureStatusLabel = ({
     Starting: () => "Screen capture starting",
     Ready: () => "Screen capture ready",
     Failed: ({ reason }) =>
-      reason === "permissionRequired"
-        ? "Screen recording permission required"
-        : "Screen capture failed",
+      ({
+        permissionRequired: "Screen recording permission required",
+        unavailable: "Screen capture failed",
+      })[reason],
   });
 };
 

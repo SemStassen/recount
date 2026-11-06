@@ -99,10 +99,6 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               now
             );
 
-            yield* workspaceInvitationRecipientRepository.update(
-              acceptedInvitation
-            );
-
             if (Option.isNone(existingMember)) {
               yield* workspaceMemberCreationOperations.create({
                 workspaceId: invitation.workspaceId,
@@ -112,8 +108,13 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               });
             }
 
+            const persistedInvitation =
+              yield* workspaceInvitationRecipientRepository.update(
+                acceptedInvitation
+              );
+
             return {
-              workspaceId: acceptedInvitation.workspaceId,
+              workspaceId: persistedInvitation.workspaceId,
               workspaceSlug: workspace.slug,
             };
           },
