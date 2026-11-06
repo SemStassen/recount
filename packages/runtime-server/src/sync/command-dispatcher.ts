@@ -19,6 +19,19 @@ interface CommandDispatcherShape {
     command: Command
   ) => Effect.Effect<CommandReceipt, SyncCommandRejection<Command>>;
   /**
+   * The dispatch for a Command that runs other Commands, such as an Import. It accepts only the
+   * Sync Commands that the Command's own permissions cover.
+   */
+  readonly within: <
+    Command extends {
+      readonly access: {
+        readonly permissions: ReadonlyArray<WorkspacePermission>;
+      };
+    },
+  >(
+    command: Command
+  ) => DispatchWithin<Command["access"]["permissions"][number]>;
+  /**
    * Runs work that dispatches several Commands in one transaction, all or nothing. It takes the
    * Workspace's write order before the work takes any row lock, so it cannot deadlock with a
    * push that holds the write order and waits for one of those rows.
@@ -70,43 +83,41 @@ export class CommandDispatcher extends Context.Service<
             .execute(),
       });
 
+      const dispatch = Effect.fn("CommandDispatcher.dispatch")(function* <
+        Command extends SyncCommand,
+      >(command: Command) {
+        yield* acquireCommandOrder;
+
+        const logEntry = yield* insertLogEntry(command).pipe(Effect.orDie);
+
+        if (Option.isNone(logEntry)) {
+          return "Duplicate";
+        }
+
+        yield* syncCommandOperations.apply(command);
+
+        return "Applied";
+      }, transaction.run);
+
       return CommandDispatcher.of({
         runInCommandOrder: (work) =>
           transaction.run(acquireCommandOrder.pipe(Effect.andThen(work))),
-        dispatch: Effect.fn("CommandDispatcher.dispatch")(function* (command) {
-          yield* acquireCommandOrder;
-
-          const logEntry = yield* insertLogEntry(command).pipe(Effect.orDie);
-
-          if (Option.isNone(logEntry)) {
-            return "Duplicate";
-          }
-
-          yield* syncCommandOperations.apply(command);
-
-          return "Applied";
-        }, transaction.run),
+        dispatch,
+        within: () => dispatch,
       });
     })
   );
 }
 
 /**
- * The dispatch of a Command that runs other Commands, such as an Import. It accepts only the Sync
- * Commands that the Command's own permissions cover, so a Command that dispatches more than it
- * declares does not compile.
+ * Dispatches only the Sync Commands that these permissions cover, so code that holds it and
+ * dispatches more does not compile.
  */
-export type DispatchWithin<
-  Command extends {
-    readonly access: {
-      readonly permissions: ReadonlyArray<WorkspacePermission>;
-    };
-  },
-> = <
-  Part extends PermittedSyncCommand<Command["access"]["permissions"][number]>,
+export type DispatchWithin<Permission extends WorkspacePermission> = <
+  Command extends PermittedSyncCommand<Permission>,
 >(
-  command: Part
-) => Effect.Effect<CommandReceipt, SyncCommandRejection<Part>>;
+  command: Command
+) => Effect.Effect<CommandReceipt, SyncCommandRejection<Command>>;
 
 type PermittedSyncCommand<Permission extends WorkspacePermission> = {
   [
