@@ -16,6 +16,13 @@ interface WorkspaceInvitationMenuProps {
   invitation: WorkspaceInvitationView;
 }
 
+const invitationFailureMessages = {
+  "rpc/v1/WorkspaceInvitationNotFoundError":
+    "This invitation no longer exists.",
+  "rpc/v1/WorkspaceInvitationNotPendingError":
+    "This invitation was already accepted or revoked.",
+} as const;
+
 export function WorkspaceInvitationMenu({
   invitation,
 }: WorkspaceInvitationMenuProps) {
@@ -41,12 +48,7 @@ export function WorkspaceInvitationMenu({
 
     exitToast(exit, {
       failure: "Couldn't resend invitation",
-      errorMessages: {
-        "rpc/v1/WorkspaceInvitationNotFoundError":
-          "This invitation no longer exists.",
-        "rpc/v1/WorkspaceInvitationNotPendingError":
-          "This invitation was already accepted or revoked.",
-      },
+      errorMessages: invitationFailureMessages,
     });
 
     if (Exit.isSuccess(exit)) {
@@ -63,12 +65,7 @@ export function WorkspaceInvitationMenu({
 
     exitToast(exit, {
       failure: "Couldn't revoke invitation",
-      errorMessages: {
-        "rpc/v1/WorkspaceInvitationNotFoundError":
-          "This invitation no longer exists.",
-        "rpc/v1/WorkspaceInvitationNotPendingError":
-          "This invitation was already accepted or revoked.",
-      },
+      errorMessages: invitationFailureMessages,
     });
 
     if (Exit.isSuccess(exit)) {
