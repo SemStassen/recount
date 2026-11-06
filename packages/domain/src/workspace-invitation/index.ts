@@ -1,12 +1,11 @@
 export {
   WorkspaceInvitation,
   PendingWorkspaceInvitation,
-  inviteWorkspaceMember,
   requirePendingWorkspaceInvitation,
   acceptWorkspaceInvitation,
-  resendWorkspaceInvitation,
   revokeWorkspaceInvitation,
   workspaceInvitationStatusAt,
+  workspaceInvitationExpiresAt,
 } from "./workspace-invitation.ts";
 
 export {

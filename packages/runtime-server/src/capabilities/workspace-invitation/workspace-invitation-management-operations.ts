@@ -1,10 +1,10 @@
 import { WorkspaceLookupRepository } from "@recount/domain/workspace";
 import {
-  inviteWorkspaceMember,
+  PendingWorkspaceInvitation,
   requirePendingWorkspaceInvitation,
-  resendWorkspaceInvitation,
   revokeWorkspaceInvitation,
   WorkspaceInvitationAlreadyMemberError,
+  workspaceInvitationExpiresAt,
 } from "@recount/domain/workspace-invitation";
 import type { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
 import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
@@ -119,14 +119,13 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                   const now = yield* DateTime.now;
 
                   return yield* workspaceInvitationRepository.insert(
-                    inviteWorkspaceMember(
-                      {
-                        id: input.id,
-                        workspaceId: workspaceActor.workspaceId,
-                        email: input.email,
-                      },
-                      now
-                    )
+                    PendingWorkspaceInvitation.make({
+                      id: input.id,
+                      workspaceId: workspaceActor.workspaceId,
+                      email: input.email,
+                      status: "pending",
+                      expiresAt: workspaceInvitationExpiresAt(now),
+                    })
                   );
                 })
               );
@@ -153,7 +152,10 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                   const now = yield* DateTime.now;
 
                   return yield* workspaceInvitationRepository.update(
-                    resendWorkspaceInvitation(pendingInvitation, now)
+                    PendingWorkspaceInvitation.make({
+                      ...pendingInvitation,
+                      expiresAt: workspaceInvitationExpiresAt(now),
+                    })
                   );
                 })
               );
