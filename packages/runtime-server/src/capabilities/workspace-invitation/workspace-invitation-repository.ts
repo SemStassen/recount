@@ -13,7 +13,10 @@ import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { WorkspaceInvitationRow } from "./workspace-invitation-row.ts";
+import {
+  PendingWorkspaceInvitationRow,
+  WorkspaceInvitationRow,
+} from "./workspace-invitation-row.ts";
 
 interface WorkspaceInvitationRepositoryShape {
   readonly getById: (
@@ -63,10 +66,7 @@ export class WorkspaceInvitationRepository extends Context.Service<
 
     const listPending = SqlSchema.findAll({
       Request: Schema.Struct({ email: EmailAddress }),
-      Result: Schema.Struct({
-        ...WorkspaceInvitationRow.fields,
-        status: Schema.Literal("pending"),
-      }),
+      Result: PendingWorkspaceInvitationRow,
       execute: (params) =>
         database.drizzle
           .select()
