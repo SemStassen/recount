@@ -2,7 +2,7 @@ import { WorkspaceLookupRepository } from "@recount/domain/workspace";
 import {
   PendingWorkspaceInvitation,
   requirePendingWorkspaceInvitation,
-  revokeWorkspaceInvitation,
+  markWorkspaceInvitationRevoked,
   WorkspaceInvitationAlreadyMemberError,
   workspaceInvitationExpiresAt,
 } from "@recount/domain/workspace-invitation";
@@ -111,7 +111,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                     pendingInvitations,
                     (pendingInvitation) =>
                       workspaceInvitationRepository.update(
-                        revokeWorkspaceInvitation(pendingInvitation)
+                        markWorkspaceInvitationRevoked(pendingInvitation)
                       ),
                     { concurrency: 1, discard: true }
                   );
@@ -178,7 +178,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                     yield* requirePendingWorkspaceInvitation(invitation);
 
                   return yield* workspaceInvitationRepository.update(
-                    revokeWorkspaceInvitation(pendingInvitation)
+                    markWorkspaceInvitationRevoked(pendingInvitation)
                   );
                 })
               );

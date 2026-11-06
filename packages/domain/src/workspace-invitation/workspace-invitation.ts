@@ -62,7 +62,7 @@ export function workspaceInvitationExpiresAt(
   return DateTime.add(sentAt, { days: 7 });
 }
 
-export const acceptWorkspaceInvitation = Effect.fnUntraced(function* (
+export const markWorkspaceInvitationAccepted = Effect.fnUntraced(function* (
   invitation: PendingWorkspaceInvitation,
   now: DateTime.Utc
 ): Effect.fn.Return<WorkspaceInvitation, WorkspaceInvitationExpiredError> {
@@ -76,7 +76,7 @@ export const acceptWorkspaceInvitation = Effect.fnUntraced(function* (
 });
 
 /** A pending invitation can be revoked, also after it expired. */
-export function revokeWorkspaceInvitation(
+export function markWorkspaceInvitationRevoked(
   invitation: PendingWorkspaceInvitation
 ): WorkspaceInvitation {
   return WorkspaceInvitation.make({ ...invitation, status: "revoked" });
