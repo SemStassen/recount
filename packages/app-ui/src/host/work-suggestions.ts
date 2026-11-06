@@ -101,7 +101,7 @@ export type ReviewedWorkSuggestion = typeof ReviewedWorkSuggestion.Type;
  * the day does not change. Thus a repeated or late decision does no harm.
  */
 export const WorkSuggestionDecision = Schema.Struct({
-  kind: Schema.Literals(["accepted", "dismissed"]),
+  kind: WorkSuggestionStatus.fields.kind.pick(["accepted", "dismissed"]),
   suggestionId: Schema.String,
 });
 

@@ -3,7 +3,6 @@ import { Spinner } from "@recount/ui/spinner";
 import { StatusDot } from "@recount/ui/status-dot";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Match } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import {
@@ -11,6 +10,7 @@ import {
   SettingsGroupRow,
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
+import { CaptureStatus } from "#host/recorded-activity.ts";
 import type { RecordedActivityStatus } from "#host/recorded-activity.ts";
 
 import { useCaptureControls } from "./use-capture-controls.ts";
@@ -83,47 +83,39 @@ export function CaptureControls() {
                 description={
                   <>
                     <span {...stylex.props(styles.statusLine)}>
-                      {Match.value(captureStatus.capture).pipe(
-                        Match.when({ phase: "stopped" }, () => (
+                      {CaptureStatus.match(captureStatus.capture, {
+                        Stopped: () => (
                           <>
                             <StatusDot state="neutral" />
                             Capture is stopped.
                           </>
-                        )),
-                        Match.when({ phase: "starting" }, () => (
+                        ),
+                        Starting: () => (
                           <>
                             <StatusDot state="warning" />
                             Starting...
                           </>
-                        )),
-                        Match.when({ phase: "ready" }, () => (
+                        ),
+                        Ready: () => (
                           <>
                             <StatusDot state="success" />
                             Ready locally on this device.
                           </>
-                        )),
-                        Match.when(
-                          { phase: "failed", reason: "permissionRequired" },
-                          () => (
-                            <>
-                              <StatusDot state="destructive" />
-                              Allow screen recording for Recount in your system
-                              settings, then try again.
-                            </>
-                          )
                         ),
-                        Match.when(
-                          { phase: "failed", reason: "unavailable" },
-                          () => (
-                            <>
-                              <StatusDot state="destructive" />
-                              Capture could not start or stopped unexpectedly.
-                              Try again.
-                            </>
-                          )
+                        Failed: ({ reason }) => (
+                          <>
+                            <StatusDot state="destructive" />
+                            {
+                              {
+                                permissionRequired:
+                                  "Allow screen recording for Recount in your system settings, then try again.",
+                                unavailable:
+                                  "Capture could not start or stopped unexpectedly. Try again.",
+                              }[reason]
+                            }
+                          </>
                         ),
-                        Match.exhaustive
-                      )}
+                      })}
                     </span>
                     <ActionError result={retryStartupResult} />
                   </>

@@ -1,5 +1,6 @@
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import { describe, expect, it } from "@effect/vitest";
+import { CaptureStatus } from "@recount/app-ui/host";
 import {
   ConfigProvider,
   Context,
@@ -47,7 +48,7 @@ describe("desktop startup and quit", () => {
           Effect.forkIn(app, { startImmediately: true })
         );
         yield* Context.get(desktop, Recorder).captureStatusChanges.pipe(
-          Stream.filter((status) => status.capture.phase === "ready"),
+          Stream.filter((status) => CaptureStatus.guards.Ready(status.capture)),
           Stream.runHead
         );
         expect(fakeElectron.state.errorBoxes).toStrictEqual([]);

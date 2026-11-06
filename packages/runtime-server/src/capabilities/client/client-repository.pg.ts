@@ -51,7 +51,7 @@ export const clientRepositoryPgLayer = Layer.effect(
 
     const updateClient = SqlSchema.findOne({
       Request: Schema.Struct({
-        clientId: ClientRow.fields.id,
+        clientId: ClientId,
         values: ClientValues,
       }),
       Result: ClientRow,
@@ -70,7 +70,7 @@ export const clientRepositoryPgLayer = Layer.effect(
     });
 
     const deleteClient = SqlSchema.void({
-      Request: ClientRow.fields.id,
+      Request: ClientId,
       execute: (clientId) =>
         database.drizzle
           .delete(clientsTable)

@@ -54,7 +54,7 @@ export const activityRepositoryPgLayer = Layer.effect(
 
     const updateActivity = SqlSchema.findOne({
       Request: Schema.Struct({
-        activityId: ActivityRow.fields.id,
+        activityId: ActivityId,
         values: ActivityValues,
       }),
       Result: ActivityRow,
@@ -73,7 +73,7 @@ export const activityRepositoryPgLayer = Layer.effect(
     });
 
     const deleteActivity = SqlSchema.void({
-      Request: ActivityRow.fields.id,
+      Request: ActivityId,
       execute: (activityId) =>
         database.drizzle
           .delete(activitiesTable)
