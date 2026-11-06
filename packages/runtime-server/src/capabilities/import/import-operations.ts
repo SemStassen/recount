@@ -8,7 +8,6 @@ import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type {
   ClientId,
   CommandOperation,
-  CompositionDispatch,
   ExternalClientId,
 } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
@@ -21,6 +20,7 @@ import {
 } from "#capabilities/connector";
 import { IntegrationLookupRepository } from "#capabilities/integration";
 import { CommandDispatcher } from "#sync";
+import type { DispatchWithin } from "#sync";
 
 import {
   ApplyImportCommand,
@@ -115,12 +115,11 @@ export class ImportOperations extends Context.Service<
         };
       });
 
-      // Both Imports declare Create Project, so this step takes Import all projects' dispatch.
       const importProjects = Effect.fnUntraced(function* (
         { provider, externalScopeId }: ExternalRecords,
         projects: ReadonlyArray<LinkedExternalProject>,
         clientIds: ReadonlyMap<ExternalClientId, ClientId>,
-        dispatch: CompositionDispatch<typeof ImportAllProjectsCommand>
+        dispatch: DispatchWithin<typeof ImportAllProjectsCommand>
       ) {
         yield* Effect.forEach(
           projects,
@@ -220,7 +219,7 @@ export class ImportOperations extends Context.Service<
               input.credentials
             );
 
-            const dispatch: CompositionDispatch<typeof ApplyImportCommand> =
+            const dispatch: DispatchWithin<typeof ApplyImportCommand> =
               commandDispatcher.dispatch;
 
             const imported = yield* commandDispatcher.runInCommandOrder(
@@ -274,8 +273,7 @@ export class ImportOperations extends Context.Service<
                   externalRecords,
                   plan.projects,
                   clientIds,
-                  // TypeScript compares two dispatch types by their compositions, so a wrapper converts it.
-                  (command) => dispatch(command)
+                  dispatch
                 );
 
                 return plan.projects.length;

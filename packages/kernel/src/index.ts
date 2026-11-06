@@ -8,14 +8,9 @@ export {
   commandRejections,
   makeCommandOperation,
   TaggedCommand,
-  TaggedComposition,
 } from "./command.ts";
 
-export type {
-  CommandOperation,
-  CommandRejection,
-  CompositionDispatch,
-} from "./command.ts";
+export type { CommandOperation, CommandRejection } from "./command.ts";
 
 export {
   anyMember,
