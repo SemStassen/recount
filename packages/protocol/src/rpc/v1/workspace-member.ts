@@ -1,11 +1,14 @@
-import { HttpUrlString, UserId, WorkspaceMemberId } from "@recount/kernel";
+import {
+  HttpUrlString,
+  UserId,
+  WorkspaceMemberId,
+  WorkspaceRole,
+} from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
-
-const WorkspaceRole = Schema.Literals(["owner", "admin", "member"]);
 
 const WorkspaceMember = Schema.Struct({
   id: WorkspaceMemberId,

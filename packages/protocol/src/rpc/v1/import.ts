@@ -11,32 +11,33 @@ import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { IntegrationNotFoundError } from "./errors.ts";
+import type { IntegrationProvider } from "./integration.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 /** What each Import Source needs to read an account, keyed by the source. */
 export const ImportSourceCredentials = Schema.Union([
   Schema.Struct({
-    provider: Schema.Literal("float"),
+    provider: Schema.Literal("float" satisfies IntegrationProvider),
     secrets: Schema.Struct({
       apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
     }),
   }),
   Schema.Struct({
-    provider: Schema.Literal("early"),
+    provider: Schema.Literal("early" satisfies IntegrationProvider),
     secrets: Schema.Struct({
       apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
       apiSecret: Schema.RedactedFromValue(Schema.NonEmptyString),
     }),
   }),
   Schema.Struct({
-    provider: Schema.Literal("toggl"),
+    provider: Schema.Literal("toggl" satisfies IntegrationProvider),
     secrets: Schema.Struct({
       apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
     }),
     externalScopeId: ExternalScopeId,
   }),
   Schema.Struct({
-    provider: Schema.Literal("harvest"),
+    provider: Schema.Literal("harvest" satisfies IntegrationProvider),
     secrets: Schema.Struct({
       accessToken: Schema.RedactedFromValue(Schema.NonEmptyString),
     }),

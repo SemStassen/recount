@@ -1,10 +1,10 @@
 import type { WorkspaceId } from "@recount/kernel";
-import { FileId } from "@recount/kernel";
+import { FileContentType, FileId } from "@recount/kernel";
 import { Schema } from "effect";
 
 export const File = Schema.Struct({
   id: FileId,
-  contentType: Schema.Literals(["image/png", "image/webp"]),
+  contentType: FileContentType,
 });
 
 export type File = typeof File.Type;
