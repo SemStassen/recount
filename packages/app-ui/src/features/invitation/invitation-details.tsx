@@ -1,14 +1,14 @@
+import { useAtomValue } from "@effect/atom-react";
 import { workspaceInvitationStatusAt } from "@recount/domain/workspace-invitation";
 import type { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
 import { $fontSize, $fontWeight } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime } from "effect";
 
+import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 
 interface InvitationDetailsProps {
   invitation: WorkspaceInvitation & { readonly workspaceName: string };
-  checkedAt: number;
   user: { readonly email: string; readonly emailVerified: boolean } | null;
   children: React.ReactNode;
 }
@@ -22,14 +22,11 @@ const styles = stylex.create({
 
 export function InvitationDetails({
   invitation,
-  checkedAt,
   user,
   children,
 }: InvitationDetailsProps) {
-  const status = workspaceInvitationStatusAt(
-    invitation,
-    DateTime.makeUnsafe(checkedAt)
-  );
+  const now = useAtomValue(nowUtcMinuteAtom);
+  const status = workspaceInvitationStatusAt(invitation, now);
 
   if (status === "revoked") {
     return (

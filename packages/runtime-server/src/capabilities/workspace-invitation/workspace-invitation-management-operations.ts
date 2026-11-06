@@ -1,8 +1,9 @@
 import { WorkspaceLookupRepository } from "@recount/domain/workspace";
 import {
+  requirePendingWorkspaceInvitation,
+  revokeWorkspaceInvitation,
   WorkspaceInvitation,
   WorkspaceInvitationAlreadyMemberError,
-  WorkspaceInvitationNotPendingError,
 } from "@recount/domain/workspace-invitation";
 import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
 import {
@@ -91,10 +92,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                     pendingInvitations,
                     (pendingInvitation) =>
                       workspaceInvitationRepository.update(
-                        WorkspaceInvitation.make({
-                          ...pendingInvitation,
-                          status: "revoked",
-                        })
+                        revokeWorkspaceInvitation(pendingInvitation)
                       ),
                     { concurrency: 1, discard: true }
                   );
@@ -152,18 +150,11 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                   const invitation =
                     yield* workspaceInvitationRepository.getById(id);
 
-                  if (invitation.status !== "pending") {
-                    return yield* new WorkspaceInvitationNotPendingError({
-                      invitationId: id,
-                      status: invitation.status,
-                    });
-                  }
+                  const pendingInvitation =
+                    yield* requirePendingWorkspaceInvitation(invitation);
 
                   return yield* workspaceInvitationRepository.update(
-                    WorkspaceInvitation.make({
-                      ...invitation,
-                      status: "revoked",
-                    })
+                    revokeWorkspaceInvitation(pendingInvitation)
                   );
                 })
               );

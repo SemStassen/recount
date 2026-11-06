@@ -338,7 +338,7 @@ describe("form-owned calendar editing", () => {
     expect(c.editor.form.state.values).toMatchObject(
       encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z")
     );
-    expect(c.editor.selection?.entry).toBe(entry);
+    expect(c.editor.selection).toMatchObject({ kind: "edit", entry });
     expect(mutations.update).not.toHaveBeenCalled();
     await act(async () => {
       await c.editor.form.handleSubmit();
@@ -462,7 +462,7 @@ describe("form-owned calendar editing", () => {
         stoppedAt: utc("2026-10-16T15:00:00Z"),
       }),
     ]);
-    expect(c.editor.selection?.entry).toBe(entry);
+    expect(c.editor.selection).toMatchObject({ kind: "edit", entry });
     expect(c.editor.form.state.values).toMatchObject(
       encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z")
     );
@@ -484,7 +484,7 @@ describe("form-owned calendar editing", () => {
     c.pointer("pointerdown", 61, 50, true);
     c.pointer("pointermove", 120);
     c.pointer("pointerup", 120);
-    expect(c.editor.selection?.entry).toBeNull();
+    expect(c.editor.selection?.kind).toBe("new");
     expect(c.editor.form.state.values).toMatchObject(
       encoded("2026-10-16T01:00:00Z", "2026-10-16T02:00:00Z")
     );

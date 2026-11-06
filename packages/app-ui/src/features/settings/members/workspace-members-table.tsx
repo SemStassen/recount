@@ -1,3 +1,5 @@
+import { useAtomValue } from "@effect/atom-react";
+import { workspaceInvitationStatusAt } from "@recount/domain/workspace-invitation";
 import { Badge } from "@recount/ui/badge";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -6,6 +8,7 @@ import { DateTime } from "effect";
 import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
+import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
 import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
@@ -14,7 +17,9 @@ import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 
 import { WorkspaceInvitationMenu } from "./workspace-invitation-menu.tsx";
 
-type WorkspaceMemberRow = WorkspaceMemberView | WorkspaceInvitationView;
+type WorkspaceMemberRow =
+  | ({ readonly kind: "member" } & WorkspaceMemberView)
+  | ({ readonly kind: "invitation" } & WorkspaceInvitationView);
 
 const columnHelper = createAppColumnHelper<WorkspaceMemberRow>();
 
@@ -45,9 +50,11 @@ export function WorkspaceMembersTable({
     select: ({ auth }) => auth.user.id,
   });
 
+  const now = useAtomValue(nowUtcMinuteAtom);
+
   const columns = columnHelper.columns([
     columnHelper.accessor(
-      (row) => ("username" in row ? row.username : row.email),
+      (row) => (row.kind === "member" ? row.username : row.email),
       {
         id: "name",
         header: "Name",
@@ -56,34 +63,42 @@ export function WorkspaceMembersTable({
           <div {...stylex.props(styles.nameCell)}>
             <AppAvatar
               imageUrl={
-                "avatarUrl" in row.original ? row.original.avatarUrl : null
+                row.original.kind === "member" ? row.original.avatarUrl : null
               }
               name={getValue()}
             />
             {getValue()}
-            {"userId" in row.original && row.original.userId === userId ? (
-              <Badge>me</Badge>
+            {row.original.kind === "member" &&
+            row.original.userId === userId ? (
+              <Badge variant="primary">me</Badge>
+            ) : null}
+            {row.original.kind === "invitation" &&
+            workspaceInvitationStatusAt(row.original, now) === "expired" ? (
+              <Badge>expired</Badge>
             ) : null}
           </div>
         ),
       }
     ),
-    columnHelper.accessor((row) => ("role" in row ? row.role : undefined), {
-      id: "role",
-      header: "Role",
-      sortFn: "text",
-      cell: ({ getValue }) => {
-        const role = getValue();
+    columnHelper.accessor(
+      (row) => (row.kind === "member" ? row.role : undefined),
+      {
+        id: "role",
+        header: "Role",
+        sortFn: "text",
+        cell: ({ getValue }) => {
+          const role = getValue();
 
-        return role === undefined
-          ? "—"
-          : {
-              owner: "Owner",
-              admin: "Admin",
-              member: "Member",
-            }[role];
-      },
-    }),
+          return role === undefined
+            ? "—"
+            : {
+                owner: "Owner",
+                admin: "Admin",
+                member: "Member",
+              }[role];
+        },
+      }
+    ),
     columnHelper.accessor((row) => row.createdAt.epochMilliseconds, {
       id: "date",
       header: "Joined",
@@ -102,14 +117,20 @@ export function WorkspaceMembersTable({
       id: "actions",
       header: "",
       cell: ({ row }) =>
-        "email" in row.original ? (
+        row.original.kind === "invitation" ? (
           <WorkspaceInvitationMenu invitation={row.original} />
         ) : null,
     }),
   ]);
 
   const data = useMemo<ReadonlyArray<WorkspaceMemberRow>>(
-    () => [...members, ...invitations],
+    () => [
+      ...members.map((member) => ({ kind: "member" as const, ...member })),
+      ...invitations.map((invitation) => ({
+        kind: "invitation" as const,
+        ...invitation,
+      })),
+    ],
     [members, invitations]
   );
 
@@ -122,8 +143,7 @@ export function WorkspaceMembersTable({
       globalFilterFn: "includesString",
       getColumnCanGlobalFilter: (column) =>
         column.id === "name" || column.id === "role",
-      getRowId: (row) =>
-        `${"username" in row ? "member" : "invitation"}:${row.id}`,
+      getRowId: (row) => `${row.kind}:${row.id}`,
     },
     () => null
   );
@@ -143,7 +163,9 @@ export function WorkspaceMembersTable({
               <table.Body
                 rows={() => table.getRowModel().rows}
                 groups={["Active", "Invited"]}
-                groupBy={(row) => ("username" in row ? "Active" : "Invited")}
+                groupBy={(row) =>
+                  row.kind === "member" ? "Active" : "Invited"
+                }
               >
                 {(row) => <table.Row key={row.id} row={row} />}
               </table.Body>

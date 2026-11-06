@@ -1,5 +1,6 @@
 import * as NodePath from "@effect/platform-node/NodePath";
 import { describe, expect, it } from "@effect/vitest";
+import { CaptureStatus } from "@recount/app-ui/host";
 import { Effect, Layer } from "effect";
 
 import { desktopLifecycle } from "../../src/main/lifecycle.ts";
@@ -18,7 +19,7 @@ const startDesktop = Effect.gen(function* () {
     ),
     Effect.forkScoped
   );
-  yield* harness.awaitStatus({ capture: { phase: "ready" } });
+  yield* harness.awaitStatus({ capture: CaptureStatus.cases.Ready.make({}) });
 
   return harness;
 });

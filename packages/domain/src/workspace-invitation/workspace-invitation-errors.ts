@@ -1,7 +1,7 @@
 import { WorkspaceInvitationId } from "@recount/kernel";
 import { Schema } from "effect";
 
-import { WorkspaceInvitationStatus } from "./workspace-invitation.ts";
+import { WorkspaceInvitationStatus } from "./workspace-invitation-status.ts";
 
 export class WorkspaceInvitationNotFoundError extends Schema.TaggedError<WorkspaceInvitationNotFoundError>()(
   "workspace-invitation/WorkspaceInvitationNotFoundError",

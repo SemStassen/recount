@@ -1,5 +1,6 @@
 import * as NodePath from "@effect/platform-node/NodePath";
 import { assert, describe, expect, it } from "@effect/vitest";
+import { CaptureStatus } from "@recount/app-ui/host";
 import { Context, Deferred, Effect, Fiber, Layer, Result } from "effect";
 import type { Schema } from "effect";
 
@@ -181,7 +182,9 @@ describe("IPC security", () => {
         yield* Deferred.succeed(release, true);
         const enablingResult = yield* Fiber.join(enabling);
         assert.isTrue(Result.isSuccess(enablingResult));
-        yield* ipc.harness.awaitStatus({ capture: { phase: "ready" } });
+        yield* ipc.harness.awaitStatus({
+          capture: CaptureStatus.cases.Ready.make({}),
+        });
       })
   );
 });
