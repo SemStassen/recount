@@ -19,10 +19,7 @@ import { WorkspaceInvitationMenu } from "./workspace-invitation-menu.tsx";
 
 type WorkspaceMemberRow =
   | ({ readonly kind: "member" } & WorkspaceMemberView)
-  | ({
-      readonly kind: "invitation";
-      readonly isExpired: boolean;
-    } & WorkspaceInvitationView);
+  | ({ readonly kind: "invitation" } & WorkspaceInvitationView);
 
 const columnHelper = createAppColumnHelper<WorkspaceMemberRow>();
 
@@ -53,6 +50,8 @@ export function WorkspaceMembersTable({
     select: ({ auth }) => auth.user.id,
   });
 
+  const now = useAtomValue(nowUtcMinuteAtom);
+
   const columns = columnHelper.columns([
     columnHelper.accessor(
       (row) => (row.kind === "member" ? row.username : row.email),
@@ -73,7 +72,8 @@ export function WorkspaceMembersTable({
             row.original.userId === userId ? (
               <Badge variant="primary">me</Badge>
             ) : null}
-            {row.original.kind === "invitation" && row.original.isExpired ? (
+            {row.original.kind === "invitation" &&
+            workspaceInvitationStatusAt(row.original, now) === "expired" ? (
               <Badge>expired</Badge>
             ) : null}
           </div>
@@ -123,18 +123,15 @@ export function WorkspaceMembersTable({
     }),
   ]);
 
-  const now = useAtomValue(nowUtcMinuteAtom);
-
   const data = useMemo<ReadonlyArray<WorkspaceMemberRow>>(
     () => [
       ...members.map((member) => ({ kind: "member" as const, ...member })),
       ...invitations.map((invitation) => ({
         kind: "invitation" as const,
-        isExpired: workspaceInvitationStatusAt(invitation, now) === "expired",
         ...invitation,
       })),
     ],
-    [members, invitations, now]
+    [members, invitations]
   );
 
   const table = useAppTable(
