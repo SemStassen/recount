@@ -119,7 +119,7 @@ export class ImportOperations extends Context.Service<
         { provider, externalScopeId }: ExternalRecords,
         projects: ReadonlyArray<LinkedExternalProject>,
         clientIds: ReadonlyMap<ExternalClientId, ClientId>,
-        dispatch: DispatchWithin<typeof ImportAllProjectsCommand>
+        dispatch: DispatchWithin<"manageProjects">
       ) {
         yield* Effect.forEach(
           projects,
@@ -197,7 +197,7 @@ export class ImportOperations extends Context.Service<
                     externalRecords,
                     plan.projects,
                     clientIds,
-                    commandDispatcher.dispatch
+                    commandDispatcher.within(ImportAllProjectsCommand)
                   );
 
                   return plan.projects.length;
@@ -219,8 +219,7 @@ export class ImportOperations extends Context.Service<
               input.credentials
             );
 
-            const dispatch: DispatchWithin<typeof ApplyImportCommand> =
-              commandDispatcher.dispatch;
+            const dispatch = commandDispatcher.within(ApplyImportCommand);
 
             const imported = yield* commandDispatcher.runInCommandOrder(
               Effect.gen(function* () {
