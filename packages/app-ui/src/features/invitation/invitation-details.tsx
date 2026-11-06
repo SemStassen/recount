@@ -1,14 +1,17 @@
-import { workspaceInvitationStatusAt } from "@recount/domain/workspace-invitation";
-import type { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
+import type {
+  CurrentWorkspaceInvitationStatus,
+  WorkspaceInvitation,
+} from "@recount/domain/workspace-invitation";
 import { $fontSize, $fontWeight } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime } from "effect";
 
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 
 interface InvitationDetailsProps {
-  invitation: WorkspaceInvitation & { readonly workspaceName: string };
-  checkedAt: number;
+  invitation: Pick<WorkspaceInvitation, "email"> & {
+    readonly status: CurrentWorkspaceInvitationStatus;
+    readonly workspaceName: string;
+  };
   user: { readonly email: string; readonly emailVerified: boolean } | null;
   children: React.ReactNode;
 }
@@ -22,14 +25,10 @@ const styles = stylex.create({
 
 export function InvitationDetails({
   invitation,
-  checkedAt,
   user,
   children,
 }: InvitationDetailsProps) {
-  const status = workspaceInvitationStatusAt(
-    invitation,
-    DateTime.makeUnsafe(checkedAt)
-  );
+  const { status } = invitation;
 
   if (status === "revoked") {
     return (

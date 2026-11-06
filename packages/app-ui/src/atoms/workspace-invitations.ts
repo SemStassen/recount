@@ -1,4 +1,7 @@
-import { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
+import {
+  CurrentWorkspaceInvitationStatus,
+  WorkspaceInvitation,
+} from "@recount/domain/workspace-invitation";
 import { WorkspaceId } from "@recount/kernel";
 import { Schema } from "effect";
 
@@ -15,6 +18,7 @@ const invitationsReactivityKeys = workspaceReactivityKeys("invitations");
 
 const WorkspaceInvitationView = Schema.Struct({
   ...WorkspaceInvitation.fields,
+  status: CurrentWorkspaceInvitationStatus,
   createdAt: Schema.DateTimeUtc,
 });
 
@@ -43,6 +47,7 @@ export const getWorkspaceInvitationQuery = rpcQuery(
   {
     schema: Schema.Struct({
       ...WorkspaceInvitation.fields,
+      status: CurrentWorkspaceInvitationStatus,
       workspaceName: Schema.String,
     }),
   }

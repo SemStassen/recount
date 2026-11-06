@@ -1,14 +1,14 @@
 import { useAtomValue } from "@effect/atom-react";
+import { User } from "@recount/domain/identity";
 import { Button } from "@recount/ui/button";
 import { Logo } from "@recount/ui/logo";
 import { Spinner } from "@recount/ui/spinner";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { getRouteApi, Link, useLocation } from "@tanstack/react-router";
-import { Cause, Option, Predicate } from "effect";
+import { Cause, Option, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
-import { isProfileComplete } from "#atoms/session.ts";
 import { getWorkspaceInvitationQuery } from "#atoms/workspace-invitations.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 
@@ -67,10 +67,9 @@ export function AcceptInvitationPage() {
               )}
             />
           ),
-          onSuccess: ({ value: invitation, timestamp }) => (
+          onSuccess: ({ value: invitation }) => (
             <InvitationDetails
               invitation={invitation}
-              checkedAt={timestamp}
               user={auth?.user ?? null}
             >
               {auth ? (
@@ -83,7 +82,7 @@ export function AcceptInvitationPage() {
                     });
                   }}
                   onBeforeAccept={() => {
-                    if (isProfileComplete(auth.user)) {
+                    if (Schema.is(User.fields.fullName)(auth.user.name)) {
                       return true;
                     }
 
