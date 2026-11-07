@@ -14,10 +14,6 @@ import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 import { deleteClientDialogHandle } from "./delete-client-dialog.tsx";
 import { useClientArchive } from "./use-client-archive.ts";
 
-const handleOpenDeleteClientDialog = (id: Client["id"]) => {
-  deleteClientDialogHandle.openWithPayload(id);
-};
-
 const columnHelper = createAppColumnHelper<
   Client & { hourlyRate: HourlyRateAmount | null }
 >();
@@ -86,7 +82,7 @@ export function ClientsTable({ clients }: ClientsTableProps) {
           )}
           <MenuItem
             onClick={() => {
-              handleOpenDeleteClientDialog(row.original.id);
+              deleteClientDialogHandle.openWithPayload(row.original.id);
             }}
           >
             Delete

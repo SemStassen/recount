@@ -17,10 +17,6 @@ import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { createProjectDialogHandle } from "./create-project-dialog.tsx";
 import { ProjectsTable } from "./projects-table.tsx";
 
-const handleOpenCreateProjectDialog = () => {
-  createProjectDialogHandle.open(null);
-};
-
 export function ProjectsPage() {
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
 
@@ -31,7 +27,11 @@ export function ProjectsPage() {
           <AppBreadcrumbs page="Projects" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <Button onClick={handleOpenCreateProjectDialog}>
+          <Button
+            onClick={() => {
+              createProjectDialogHandle.open(null);
+            }}
+          >
             <Icons.Plus />
             New project
           </Button>
