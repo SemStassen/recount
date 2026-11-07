@@ -50,7 +50,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Billing Settings**: The billing configuration of one Workspace, such as its currency.
 
-**Time Entry**: A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Completed Time Entry. It retains its identity when it changes from Timer to Completed Time Entry. _Avoid_: Tracked Time
+**Time Entry**: A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Completed Time Entry. It retains its identity when it changes from Timer to Completed Time Entry. It can have Notes, free text about the work, which stay when a Timer stops. _Avoid_: Tracked Time
 
 **Timer**: The live form of a Time Entry. It has a start and no stop. At any given time, a Workspace Member may have at most one Timer. Stopping a Timer changes it into a Completed Time Entry without changing its identity. Continuing the same work later starts a new Timer with a new identity rather than resuming the stopped Time Entry.
 

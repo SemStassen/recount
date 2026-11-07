@@ -119,6 +119,7 @@ const entry = CompletedTimeEntry.make({
   stoppedAt: utc("2026-10-16T09:00:00Z"),
   projectId: null,
   activityId: null,
+  notes: "",
 });
 
 const interval = (start: string, stop: string) => ({
@@ -212,6 +213,7 @@ describe("form-owned calendar editing", () => {
         ...encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
         projectId: chosenProjectId,
         activityId: null,
+        notes: "",
       });
       expect(c.editor.selection?.id).toBe(entry.id);
       expect(mutations.update).not.toHaveBeenCalled();
@@ -267,6 +269,7 @@ describe("form-owned calendar editing", () => {
       ...encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
       projectId: chosenProjectId,
       activityId: null,
+      notes: "",
     });
   });
 
@@ -345,6 +348,7 @@ describe("form-owned calendar editing", () => {
       ...encoded("2026-10-16T08:00:00Z", "2026-10-16T09:00:00Z"),
       projectId: null,
       activityId: null,
+      notes: "",
     });
     act(() => {
       c.editor.handleClose();

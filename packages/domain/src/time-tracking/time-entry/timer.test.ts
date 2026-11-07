@@ -17,11 +17,12 @@ const timer = Timer.make({
   projectId: ProjectId.make(generateUuid()),
   activityId: ActivityId.make(generateUuid()),
   startedAt: DateTime.makeUnsafe("2026-10-19T09:00:00Z"),
+  notes: "Homepage hero",
 });
 
 describe("stopping a Timer", () => {
   it.effect(
-    "completes the same entry with its owner, project and activity",
+    "completes the same entry with its owner, project, activity and notes",
     () =>
       Effect.gen(function* () {
         const stoppedAt = DateTime.makeUnsafe("2026-10-19T10:00:00Z");
@@ -35,6 +36,7 @@ describe("stopping a Timer", () => {
             activityId: timer.activityId,
             startedAt: timer.startedAt,
             stoppedAt,
+            notes: timer.notes,
           })
         );
       })

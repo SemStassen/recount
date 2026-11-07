@@ -125,6 +125,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
         startedAt: DateTime.makeUnsafe(part.start),
         stoppedAt: DateTime.makeUnsafe(part.end),
         ...knownClassification(suggestion),
+        notes: "",
       });
 
       if (!isCreated) {

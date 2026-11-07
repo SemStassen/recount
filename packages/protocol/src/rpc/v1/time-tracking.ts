@@ -17,6 +17,7 @@ const Timer = Schema.TaggedStruct("Timer", {
   projectId: Schema.NullOr(ProjectId),
   activityId: Schema.NullOr(ActivityId),
   startedAt: Schema.DateTimeUtc,
+  notes: Schema.String,
 }).annotate({ identifier: "RpcV1Timer" });
 
 const CompletedTimeEntry = Schema.TaggedStruct("CompletedTimeEntry", {
@@ -26,6 +27,7 @@ const CompletedTimeEntry = Schema.TaggedStruct("CompletedTimeEntry", {
   activityId: Schema.NullOr(ActivityId),
   startedAt: Schema.DateTimeUtc,
   stoppedAt: Schema.DateTimeUtc,
+  notes: Schema.String,
 }).annotate({ identifier: "RpcV1CompletedTimeEntry" });
 
 export class TimeTrackingRpcs extends RpcGroup.make(
