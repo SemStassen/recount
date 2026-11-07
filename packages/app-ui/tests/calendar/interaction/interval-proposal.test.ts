@@ -1,8 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
-import { DateTime, Schema } from "effect";
+import { DateTime, Duration, Schema } from "effect";
 
 import {
-  calendarTimeStepMinutes,
   getCalendarResizePieces,
   proposeCalendarInterval,
 } from "../../../src/features/time-tracking/calendar/interaction/calendar-interval-proposal.ts";
@@ -11,6 +10,7 @@ import type {
   CalendarProposalIntent,
 } from "../../../src/features/time-tracking/calendar/interaction/calendar-interval-proposal.ts";
 import { makeCalendarScale } from "../../../src/features/time-tracking/calendar/layout/calendar-time-scale.ts";
+import { timeEntryStep } from "../../../src/features/time-tracking/time-entry-interval.ts";
 import { startOfDayInZone } from "../../../src/lib/utils/date-time.ts";
 
 const utc = DateTime.makeUnsafe;
@@ -205,7 +205,7 @@ describe("real resize endpoints", () => {
   });
 });
 
-const stepMillis = calendarTimeStepMinutes * 60_000;
+const stepMillis = Duration.toMillis(timeEntryStep);
 
 const rangeStart = utc("2026-10-19T00:00:00Z").epochMilliseconds;
 

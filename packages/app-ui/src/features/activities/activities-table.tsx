@@ -8,10 +8,6 @@ import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { deleteActivityDialogHandle } from "./delete-activity-dialog.tsx";
 import { useActivityArchive } from "./use-activity-archive.ts";
 
-const handleOpenDeleteActivityDialog = (id: Activity["id"]) => {
-  deleteActivityDialogHandle.openWithPayload(id);
-};
-
 const columnHelper = createAppColumnHelper<Activity>();
 
 interface ActivitiesTableProps {
@@ -52,7 +48,7 @@ export function ActivitiesTable({ activities }: ActivitiesTableProps) {
           )}
           <MenuItem
             onClick={() => {
-              handleOpenDeleteActivityDialog(row.original.id);
+              deleteActivityDialogHandle.openWithPayload(row.original.id);
             }}
           >
             Delete

@@ -2,9 +2,10 @@ import { DateTime, Duration } from "effect";
 
 import { zonedDayBounds } from "#lib/utils/date-time.ts";
 
+import { timeEntryStep } from "../time-entry-interval.ts";
 import type { TimeEntryInterval } from "../time-entry-interval.ts";
 
-const stepMillis = Duration.toMillis(Duration.minutes(15));
+const stepMillis = Duration.toMillis(timeEntryStep);
 
 const defaultLengthMillis = Duration.toMillis(Duration.hours(1));
 
