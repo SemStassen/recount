@@ -1,5 +1,6 @@
 import {
   makeCommandOperation,
+  requirePermission,
   Transaction,
   WorkspaceActor,
 } from "@recount/kernel";
@@ -180,10 +181,13 @@ export class TimeTrackingOperations extends Context.Service<
           workspaceActor,
           Effect.fn("TimeTrackingOperations.createCompletedTimeEntry")(
             function* ({ input }) {
-              const completedTimeEntry = yield* makeCompletedTimeEntry({
-                ...input,
-                workspaceMemberId: workspaceActor.workspaceMemberId,
-              });
+              if (
+                input.workspaceMemberId !== workspaceActor.workspaceMemberId
+              ) {
+                yield* requirePermission(workspaceActor, "manageTimeEntries");
+              }
+
+              const completedTimeEntry = yield* makeCompletedTimeEntry(input);
 
               if (completedTimeEntry.projectId !== null) {
                 yield* checkProjectAssignment(completedTimeEntry.projectId);

@@ -8,13 +8,15 @@ import type { Timer } from "./time-entry/timer.ts";
 import type { TimeEntryNotFoundError } from "./time-tracking-errors.ts";
 
 /**
- * The acting Member's Time Entries. Another Member's entry reads as missing, so a refusal never
- * reveals that it exists.
+ * The Time Entries the acting Member manages: their own, or every Time Entry of the Workspace when
+ * their role has `manageTimeEntries`. Any other entry reads as missing, so a refusal never reveals
+ * that it exists.
  */
 interface TimeEntryRepositoryShape {
   readonly getById: (
     timeEntryId: TimeEntryId
   ) => Effect.Effect<TimeEntry, TimeEntryNotFoundError>;
+  /** The acting Member's own running Timer, whatever their role. */
   readonly findActiveTimer: Effect.Effect<Option.Option<Timer>>;
   readonly insertTimer: (timer: Timer) => Effect.Effect<Timer>;
   readonly insertCompletedTimeEntry: (

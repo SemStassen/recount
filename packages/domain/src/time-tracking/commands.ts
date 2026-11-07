@@ -1,5 +1,6 @@
 import {
   anyMember,
+  AuthorizationError,
   generateUuid,
   TaggedCommand,
   TimeEntryId,
@@ -82,6 +83,7 @@ export const CreateCompletedTimeEntryCommand = TaggedCommand(
   "time-tracking/CreateCompletedTimeEntry",
   {
     id: GeneratedTimeEntryId,
+    workspaceMemberId: CompletedTimeEntry.fields.workspaceMemberId,
     projectId: CompletedTimeEntry.fields.projectId.pipe(
       Schema.withConstructorDefault(Effect.succeed(null))
     ),
@@ -93,7 +95,9 @@ export const CreateCompletedTimeEntryCommand = TaggedCommand(
   },
   {
     access: anyMember,
+    // Another Member's entry needs `manageTimeEntries`, which only the input can tell.
     rejects: [
+      AuthorizationError,
       InvalidTimeEntryIntervalError,
       ActivityNotFoundError,
       ActivityNotAssignableError,
