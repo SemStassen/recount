@@ -5,11 +5,6 @@ import type { TimeEntryPreview } from "../time-entry-interval.ts";
 import { TimeEntryFields } from "./time-entry-form-schema.ts";
 import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
 
-/** The fields a calendar card shows. Notes stay out, so typing them does not re-render the calendar. */
-const TimeEntryPreviewFields = TimeEntryFields.mapFields(
-  Struct.pick(["startedAt", "stoppedAt", "projectId"])
-);
-
 /**
  * The open draft as a calendar card. The calendar calls this hook, not the editor, so a
  * drag of the draft re-renders only the calendar, not the page around it.
@@ -27,7 +22,12 @@ export function useTimeEntryPreview({
     return null;
   }
 
-  return Schema.decodeOption(TimeEntryPreviewFields)({
+  // Only the fields the card shows, so typing notes does not re-render the calendar.
+  return Schema.decodeOption(
+    TimeEntryFields.mapFields(
+      Struct.pick(["startedAt", "stoppedAt", "projectId"])
+    )
+  )({
     startedAt,
     stoppedAt,
     projectId,
