@@ -42,6 +42,7 @@ export class TimeTrackingQueries extends Context.Service<
               activityId: timeEntriesTable.activityId,
               startedAt: timeEntriesTable.startedAt,
               stoppedAt: timeEntriesTable.stoppedAt,
+              notes: timeEntriesTable.notes,
             })
             .from(timeEntriesTable)
             .where(
@@ -92,6 +93,7 @@ export class TimeTrackingQueries extends Context.Service<
               activityId: timeEntriesTable.activityId,
               startedAt: timeEntriesTable.startedAt,
               stoppedAt: timeEntriesTable.stoppedAt,
+              notes: timeEntriesTable.notes,
             })
             .from(timeEntriesTable)
             .where(

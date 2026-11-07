@@ -33,6 +33,7 @@ export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
     activityId: activity?.id ?? null,
     startedAt,
     stoppedAt,
+    notes: "",
   });
 
   const row = yield* Schema.encodeEffect(CompletedTimeEntryRow)(timeEntry).pipe(
@@ -49,6 +50,7 @@ export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
       activityId: row.activityId,
       startedAt: row.startedAt,
       stoppedAt: row.stoppedAt,
+      notes: row.notes,
     } satisfies typeof CompletedTimeEntryRow.Encoded & {
       readonly workspaceId: WorkspaceId;
     })

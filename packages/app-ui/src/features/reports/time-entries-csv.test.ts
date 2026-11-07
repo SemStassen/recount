@@ -75,6 +75,7 @@ const entry = (
     workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
     startedAt: DateTime.makeUnsafe(startedAt),
     stoppedAt: DateTime.makeUnsafe(stoppedAt),
+    notes: "",
     ...assignment,
   });
 

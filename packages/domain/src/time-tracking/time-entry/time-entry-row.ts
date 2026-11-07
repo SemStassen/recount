@@ -38,6 +38,7 @@ export const CompletedTimeEntryValues = Schema.Struct(
     "activityId",
     "startedAt",
     "stoppedAt",
+    "notes",
   ])
 );
 

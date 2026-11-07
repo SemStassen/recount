@@ -24,5 +24,6 @@ export function stopTimer(
     activityId: timer.activityId,
     startedAt: timer.startedAt,
     stoppedAt,
+    notes: timer.notes,
   });
 }

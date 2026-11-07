@@ -82,6 +82,7 @@ const entry = (
     workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
     startedAt,
     stoppedAt: DateTime.add(startedAt, { minutes }),
+    notes: "",
     ...assignment,
   });
 };
