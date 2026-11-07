@@ -1,6 +1,5 @@
 import {
   makeCommandOperation,
-  requirePermission,
   Transaction,
   WorkspaceActor,
 } from "@recount/kernel";
@@ -17,6 +16,7 @@ import { ProjectLookupRepository } from "#project";
 
 import {
   CreateCompletedTimeEntryCommand,
+  CreateCompletedTimeEntryForMemberCommand,
   DeleteTimeEntryCommand,
   StartTimerCommand,
   StopTimerCommand,
@@ -51,6 +51,10 @@ interface TimeTrackingOperationsShape {
   >;
   readonly createCompletedTimeEntry: CommandOperation<
     typeof CreateCompletedTimeEntryCommand,
+    CompletedTimeEntry
+  >;
+  readonly createCompletedTimeEntryForMember: CommandOperation<
+    typeof CreateCompletedTimeEntryForMemberCommand,
     CompletedTimeEntry
   >;
   readonly updateCompletedTimeEntry: CommandOperation<
@@ -131,6 +135,24 @@ export class TimeTrackingOperations extends Context.Service<
         return timeEntry;
       });
 
+      const makeCheckAndInsertCompletedTimeEntry = Effect.fnUntraced(function* (
+        timeEntry: Parameters<typeof makeCompletedTimeEntry>[0]
+      ) {
+        const completedTimeEntry = yield* makeCompletedTimeEntry(timeEntry);
+
+        if (completedTimeEntry.projectId !== null) {
+          yield* checkProjectAssignment(completedTimeEntry.projectId);
+        }
+
+        if (completedTimeEntry.activityId !== null) {
+          yield* checkActivityAssignment(completedTimeEntry.activityId);
+        }
+
+        return yield* timeEntryRepository.insertCompletedTimeEntry(
+          completedTimeEntry
+        );
+      });
+
       return TimeTrackingOperations.of({
         startTimer: makeCommandOperation(
           StartTimerCommand,
@@ -181,25 +203,20 @@ export class TimeTrackingOperations extends Context.Service<
           workspaceActor,
           Effect.fn("TimeTrackingOperations.createCompletedTimeEntry")(
             function* ({ input }) {
-              if (
-                input.workspaceMemberId !== workspaceActor.workspaceMemberId
-              ) {
-                yield* requirePermission(workspaceActor, "manageTimeEntries");
-              }
-
-              const completedTimeEntry = yield* makeCompletedTimeEntry(input);
-
-              if (completedTimeEntry.projectId !== null) {
-                yield* checkProjectAssignment(completedTimeEntry.projectId);
-              }
-
-              if (completedTimeEntry.activityId !== null) {
-                yield* checkActivityAssignment(completedTimeEntry.activityId);
-              }
-
-              return yield* timeEntryRepository.insertCompletedTimeEntry(
-                completedTimeEntry
-              );
+              return yield* makeCheckAndInsertCompletedTimeEntry({
+                ...input,
+                workspaceMemberId: workspaceActor.workspaceMemberId,
+              });
+            },
+            transaction.run
+          )
+        ),
+        createCompletedTimeEntryForMember: makeCommandOperation(
+          CreateCompletedTimeEntryForMemberCommand,
+          workspaceActor,
+          Effect.fn("TimeTrackingOperations.createCompletedTimeEntryForMember")(
+            function* ({ input }) {
+              return yield* makeCheckAndInsertCompletedTimeEntry(input);
             },
             transaction.run
           )

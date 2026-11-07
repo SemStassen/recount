@@ -1,19 +1,14 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import { Database, workspaceMembersTable } from "@recount/db";
 import {
-  CreateCompletedTimeEntryCommand,
+  CreateCompletedTimeEntryForMemberCommand,
   DeleteTimeEntryCommand,
   StartTimerCommand,
   TimeEntryNotFoundError,
   StopTimerCommand,
   UpdateCompletedTimeEntryCommand,
 } from "@recount/domain/time-tracking";
-import {
-  AuthorizationError,
-  generateUuid,
-  TimeEntryId,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { generateUuid, TimeEntryId, WorkspaceActor } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Context, DateTime, Effect, Option } from "effect";
 
@@ -323,7 +318,7 @@ describe("time-tracking ownership in one Workspace", () => {
           );
 
           yield* commandDispatcher.dispatch(
-            CreateCompletedTimeEntryCommand.make({
+            CreateCompletedTimeEntryForMemberCommand.make({
               input: {
                 id: createdId,
                 workspaceMemberId: member.member.id,
@@ -349,45 +344,6 @@ describe("time-tracking ownership in one Workspace", () => {
           createdId,
         ]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
-  );
-
-  it.effect("refuses a Member creating an entry for another Member", () =>
-    Effect.gen(function* () {
-      const workspace = yield* seedWorkspace();
-
-      const member = yield* seedUserWithWorkspaceMembership({
-        workspace,
-        role: "member",
-      });
-
-      const otherMember = yield* seedUserWithWorkspaceMembership({
-        workspace,
-        role: "member",
-      });
-
-      const error = yield* dispatchAs(member)(
-        CreateCompletedTimeEntryCommand.make({
-          input: {
-            workspaceMemberId: otherMember.member.id,
-            startedAt,
-            stoppedAt,
-          },
-        })
-      ).pipe(Effect.flip);
-
-      expect(error).toStrictEqual(
-        new AuthorizationError({ permission: "manageTimeEntries" })
-      );
-
-      const otherEntries = yield* TimeTrackingQueries.pipe(
-        Effect.flatMap(
-          (timeTrackingQueries) => timeTrackingQueries.listTimeEntries
-        ),
-        asMember(otherMember)
-      );
-
-      expect(otherEntries).toStrictEqual([]);
-    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("refuses to delete a member who has time entries", () =>

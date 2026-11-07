@@ -2,6 +2,7 @@ export {
   StartTimerCommand,
   StopTimerCommand,
   CreateCompletedTimeEntryCommand,
+  CreateCompletedTimeEntryForMemberCommand,
   UpdateCompletedTimeEntryCommand,
   DeleteTimeEntryCommand,
 } from "./commands.ts";

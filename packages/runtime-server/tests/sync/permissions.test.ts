@@ -30,6 +30,7 @@ import {
   UpdateProjectCommand,
 } from "@recount/domain/project";
 import { SyncCommand } from "@recount/domain/sync";
+import { CreateCompletedTimeEntryForMemberCommand } from "@recount/domain/time-tracking";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import {
   ActivityId,
@@ -37,8 +38,9 @@ import {
   ClientId,
   generateUuid,
   ProjectId,
+  WorkspaceMemberId,
 } from "@recount/kernel";
-import { Effect } from "effect";
+import { DateTime, Effect } from "effect";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -73,6 +75,13 @@ const commandsMembersCannotPush = [
   ArchiveProjectCommand.make({ input: { id: projectId } }),
   UnarchiveProjectCommand.make({ input: { id: projectId } }),
   DeleteProjectCommand.make({ input: { id: projectId } }),
+  CreateCompletedTimeEntryForMemberCommand.make({
+    input: {
+      workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
+      startedAt: DateTime.makeUnsafe("2026-10-09T09:00:00Z"),
+      stoppedAt: DateTime.makeUnsafe("2026-10-09T10:00:00Z"),
+    },
+  }),
   UpdateWorkspaceCommand.make({ input: { patch: {} } }),
 ];
 

@@ -6,9 +6,7 @@ import {
 import type { TimeEntryId } from "@recount/kernel";
 import { Exit } from "effect";
 
-import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { track } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
@@ -35,17 +33,11 @@ const notFoundMessage = "This time entry no longer exists.";
 export function useTimeEntryWrites() {
   const exitToast = useExitToast();
 
-  const selfWorkspaceMember = useWorkspaceAtomSuspense(
-    getSelfWorkspaceMemberQuery
-  );
-
   const { pushCommands, isPending } = usePushCommands();
 
   async function create(input: TimeEntryFields) {
     const exit = await pushCommands([
-      CreateCompletedTimeEntryCommand.make({
-        input: { ...input, workspaceMemberId: selfWorkspaceMember.id },
-      }),
+      CreateCompletedTimeEntryCommand.make({ input }),
     ]);
 
     exitToast(exit, {
