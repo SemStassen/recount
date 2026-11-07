@@ -35,6 +35,17 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
+  Rpc.make("v1/workspace-invitation/resend", {
+    payload: Schema.Struct({ id: WorkspaceInvitationId }),
+    success: Schema.Void,
+    error: Schema.Union([
+      HttpApiError.BadRequest,
+      WorkspaceInvitationNotFoundError,
+      WorkspaceInvitationNotPendingError,
+      HttpApiError.Forbidden,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
   Rpc.make("v1/workspace-invitation/revoke", {
     payload: Schema.Struct({ id: WorkspaceInvitationId }),
     success: Schema.Void,

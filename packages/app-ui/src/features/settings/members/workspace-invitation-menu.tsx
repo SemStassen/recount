@@ -4,7 +4,10 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
-import { revokeWorkspaceInvitationMutation } from "#atoms/workspace-invitations.ts";
+import {
+  resendWorkspaceInvitationMutation,
+  revokeWorkspaceInvitationMutation,
+} from "#atoms/workspace-invitations.ts";
 import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
@@ -13,11 +16,25 @@ interface WorkspaceInvitationMenuProps {
   invitation: WorkspaceInvitationView;
 }
 
+const invitationFailureMessages = {
+  "rpc/v1/WorkspaceInvitationNotFoundError":
+    "This invitation no longer exists.",
+  "rpc/v1/WorkspaceInvitationNotPendingError":
+    "This invitation was already accepted or revoked.",
+} as const;
+
 export function WorkspaceInvitationMenu({
   invitation,
 }: WorkspaceInvitationMenuProps) {
   const toastManager = useToastManager();
   const exitToast = useExitToast();
+
+  const resendInvitation = useWorkspaceAtomSet(
+    resendWorkspaceInvitationMutation,
+    {
+      mode: "promiseExit",
+    }
+  );
 
   const revokeInvitation = useWorkspaceAtomSet(
     revokeWorkspaceInvitationMutation,
@@ -26,17 +43,29 @@ export function WorkspaceInvitationMenu({
     }
   );
 
+  const handleResend = async () => {
+    const exit = await resendInvitation({ id: invitation.id });
+
+    exitToast(exit, {
+      failure: "Couldn't resend invitation",
+      errorMessages: invitationFailureMessages,
+    });
+
+    if (Exit.isSuccess(exit)) {
+      toastManager.add({
+        type: "success",
+        title: "Invitation resent",
+        description: `The invitation was sent to ${invitation.email} again.`,
+      });
+    }
+  };
+
   const handleRevoke = async () => {
     const exit = await revokeInvitation({ id: invitation.id });
 
     exitToast(exit, {
       failure: "Couldn't revoke invitation",
-      errorMessages: {
-        "rpc/v1/WorkspaceInvitationNotFoundError":
-          "This invitation no longer exists.",
-        "rpc/v1/WorkspaceInvitationNotPendingError":
-          "This invitation was already accepted or revoked.",
-      },
+      errorMessages: invitationFailureMessages,
     });
 
     if (Exit.isSuccess(exit)) {
@@ -63,6 +92,13 @@ export function WorkspaceInvitationMenu({
         }
       />
       <MenuContent align="end">
+        <MenuItem
+          onClick={() => {
+            void handleResend();
+          }}
+        >
+          Resend invitation
+        </MenuItem>
         <MenuItem
           onClick={() => {
             void handleRevoke();
