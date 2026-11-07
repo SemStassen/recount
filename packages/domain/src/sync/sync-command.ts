@@ -24,6 +24,7 @@ import {
 } from "#project";
 import {
   CreateCompletedTimeEntryCommand,
+  CreateCompletedTimeEntryForMemberCommand,
   DeleteTimeEntryCommand,
   StartTimerCommand,
   StopTimerCommand,
@@ -57,6 +58,7 @@ export const SyncCommand = Schema.Union([
   StartTimerCommand,
   StopTimerCommand,
   CreateCompletedTimeEntryCommand,
+  CreateCompletedTimeEntryForMemberCommand,
   UpdateCompletedTimeEntryCommand,
   DeleteTimeEntryCommand,
   UpdateWorkspaceCommand,

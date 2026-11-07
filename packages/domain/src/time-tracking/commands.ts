@@ -1,7 +1,7 @@
 import {
   anyMember,
-  AuthorizationError,
   generateUuid,
+  membersWith,
   TaggedCommand,
   TimeEntryId,
 } from "@recount/kernel";
@@ -79,36 +79,51 @@ export const StopTimerCommand = TaggedCommand(
 
 export type StopTimerCommand = typeof StopTimerCommand.Type;
 
+const completedTimeEntryFields = {
+  id: GeneratedTimeEntryId,
+  projectId: CompletedTimeEntry.fields.projectId.pipe(
+    Schema.withConstructorDefault(Effect.succeed(null))
+  ),
+  activityId: CompletedTimeEntry.fields.activityId.pipe(
+    Schema.withConstructorDefault(Effect.succeed(null))
+  ),
+  startedAt: CompletedTimeEntry.fields.startedAt,
+  stoppedAt: CompletedTimeEntry.fields.stoppedAt,
+};
+
+const completedTimeEntryRejects = [
+  InvalidTimeEntryIntervalError,
+  ActivityNotFoundError,
+  ActivityNotAssignableError,
+  ProjectNotFoundError,
+  ProjectNotAssignableError,
+] as const;
+
+/** Creates a Completed Time Entry of the acting Member. */
 export const CreateCompletedTimeEntryCommand = TaggedCommand(
   "time-tracking/CreateCompletedTimeEntry",
-  {
-    id: GeneratedTimeEntryId,
-    workspaceMemberId: CompletedTimeEntry.fields.workspaceMemberId,
-    projectId: CompletedTimeEntry.fields.projectId.pipe(
-      Schema.withConstructorDefault(Effect.succeed(null))
-    ),
-    activityId: CompletedTimeEntry.fields.activityId.pipe(
-      Schema.withConstructorDefault(Effect.succeed(null))
-    ),
-    startedAt: CompletedTimeEntry.fields.startedAt,
-    stoppedAt: CompletedTimeEntry.fields.stoppedAt,
-  },
-  {
-    access: anyMember,
-    // Another Member's entry needs `manageTimeEntries`, which only the input can tell.
-    rejects: [
-      AuthorizationError,
-      InvalidTimeEntryIntervalError,
-      ActivityNotFoundError,
-      ActivityNotAssignableError,
-      ProjectNotFoundError,
-      ProjectNotAssignableError,
-    ],
-  }
+  completedTimeEntryFields,
+  { access: anyMember, rejects: completedTimeEntryRejects }
 );
 
 export type CreateCompletedTimeEntryCommand =
   typeof CreateCompletedTimeEntryCommand.Type;
+
+/** Creates a Completed Time Entry of any Member of the Workspace. */
+export const CreateCompletedTimeEntryForMemberCommand = TaggedCommand(
+  "time-tracking/CreateCompletedTimeEntryForMember",
+  {
+    ...completedTimeEntryFields,
+    workspaceMemberId: CompletedTimeEntry.fields.workspaceMemberId,
+  },
+  {
+    access: membersWith("manageTimeEntries"),
+    rejects: completedTimeEntryRejects,
+  }
+);
+
+export type CreateCompletedTimeEntryForMemberCommand =
+  typeof CreateCompletedTimeEntryForMemberCommand.Type;
 
 export const UpdateCompletedTimeEntryCommand = TaggedCommand(
   "time-tracking/UpdateCompletedTimeEntry",
