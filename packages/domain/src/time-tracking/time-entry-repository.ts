@@ -7,11 +7,7 @@ import type { TimeEntry } from "./time-entry/time-entry.ts";
 import type { Timer } from "./time-entry/timer.ts";
 import type { TimeEntryNotFoundError } from "./time-tracking-errors.ts";
 
-/**
- * The Time Entries the acting Member manages: their own, or every Time Entry of the Workspace when
- * their role has `manageTimeEntries`. Any other entry reads as missing, so a refusal never reveals
- * that it exists.
- */
+/** Every Time Entry of the acting Workspace. Who may change one is `canManageTimeEntry`. */
 interface TimeEntryRepositoryShape {
   readonly getById: (
     timeEntryId: TimeEntryId

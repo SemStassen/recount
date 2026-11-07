@@ -31,6 +31,7 @@ import {
 import {
   canAssignActivity,
   canAssignProject,
+  canManageTimeEntry,
   isCompletedTimeEntry,
   isTimer,
 } from "./time-entry/time-entry.ts";
@@ -40,6 +41,7 @@ import {
   CompletedTimeEntryExpectedError,
   ProjectNotAssignableError,
   TimerAlreadyRunningError,
+  TimeEntryNotFoundError,
   TimerExpectedError,
 } from "./time-tracking-errors.ts";
 
@@ -109,10 +111,23 @@ export class TimeTrackingOperations extends Context.Service<
         return yield* Effect.void;
       });
 
-      const getCompletedTimeEntry = Effect.fnUntraced(function* (
+      // An entry the actor does not manage reads as missing, so a refusal never reveals it exists.
+      const getManagedTimeEntry = Effect.fnUntraced(function* (
         timeEntryId: TimeEntryId
       ) {
         const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
+
+        if (!canManageTimeEntry(workspaceActor, timeEntry)) {
+          return yield* new TimeEntryNotFoundError({ timeEntryId });
+        }
+
+        return timeEntry;
+      });
+
+      const getCompletedTimeEntry = Effect.fnUntraced(function* (
+        timeEntryId: TimeEntryId
+      ) {
+        const timeEntry = yield* getManagedTimeEntry(timeEntryId);
 
         if (!isCompletedTimeEntry(timeEntry)) {
           return yield* new CompletedTimeEntryExpectedError({
@@ -124,7 +139,7 @@ export class TimeTrackingOperations extends Context.Service<
       });
 
       const getTimer = Effect.fnUntraced(function* (timeEntryId: TimeEntryId) {
-        const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
+        const timeEntry = yield* getManagedTimeEntry(timeEntryId);
 
         if (!isTimer(timeEntry)) {
           return yield* new TimerExpectedError({
@@ -262,7 +277,7 @@ export class TimeTrackingOperations extends Context.Service<
           Effect.fn("TimeTrackingOperations.deleteTimeEntry")(function* ({
             input: { id: timeEntryId },
           }) {
-            const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
+            const timeEntry = yield* getManagedTimeEntry(timeEntryId);
 
             return yield* timeEntryRepository.delete(timeEntry);
           }, transaction.run)
