@@ -10,7 +10,7 @@ import {
   WorkspaceInvitationId,
 } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Schema, Struct } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import {
@@ -91,11 +91,7 @@ export class WorkspaceInvitationRepository extends Context.Service<
       execute: (invitation) =>
         database.drizzle
           .update(workspaceInvitationsTable)
-          .set({
-            email: invitation.email,
-            status: invitation.status,
-            expiresAt: invitation.expiresAt,
-          })
+          .set(Struct.omit(invitation, ["id", "workspaceId"]))
           .where(
             and(
               eq(workspaceInvitationsTable.id, invitation.id),
