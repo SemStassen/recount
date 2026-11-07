@@ -6,6 +6,7 @@ import {
 } from "@recount/protocol/rpc/v1/errors";
 import {
   InviteWorkspaceMemberCommand,
+  ResendWorkspaceInvitationCommand,
   RevokeWorkspaceInvitationCommand,
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationManagementQueries,
@@ -54,6 +55,34 @@ export const workspaceInvitationManagementRpcHandlersLayer =
           Effect.fail(new HttpApiError.Forbidden()),
         "workspace-invitation/AlreadyMember": () =>
           Effect.fail(new WorkspaceInvitationAlreadyMemberError()),
+      })
+    ),
+    "v1/workspace-invitation/resend": Effect.fn(
+      "Rpc.WorkspaceInvitation.resend"
+    )(
+      function* (payload) {
+        const workspaceInvitationManagementOperations =
+          yield* WorkspaceInvitationManagementOperations;
+
+        const command = yield* ResendWorkspaceInvitationCommand.makeEffect({
+          input: payload,
+        });
+
+        return yield* workspaceInvitationManagementOperations.resend(command);
+      },
+      withWorkspaceExecution,
+      Effect.catchIf(SchemaIssue.isIssue, () =>
+        Effect.fail(new HttpApiError.BadRequest())
+      ),
+      Effect.catchTags({
+        "authorization/AuthorizationError": () =>
+          Effect.fail(new HttpApiError.Forbidden()),
+        "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
+          Effect.fail(new WorkspaceInvitationNotFoundError()),
+        "workspace-invitation/WorkspaceInvitationNotPendingError": (error) =>
+          Effect.fail(
+            new WorkspaceInvitationNotPendingError({ status: error.status })
+          ),
       })
     ),
     "v1/workspace-invitation/revoke": Effect.fn(
