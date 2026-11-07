@@ -33,13 +33,7 @@ const CompletedTimeEntryColumns = Schema.Struct({
 
 /** What an update may change: never the id or the owner. */
 export const CompletedTimeEntryValues = Schema.Struct(
-  Struct.pick(CompletedTimeEntryColumns.fields, [
-    "projectId",
-    "activityId",
-    "startedAt",
-    "stoppedAt",
-    "notes",
-  ])
+  Struct.omit(CompletedTimeEntryColumns.fields, ["id", "workspaceMemberId"])
 );
 
 /** A stored completed Time Entry: a row with `stoppedAt`. */

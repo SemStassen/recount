@@ -35,15 +35,7 @@ export class TimeTrackingQueries extends Context.Service<
         Result: TimerRow,
         execute: () =>
           database.drizzle
-            .select({
-              id: timeEntriesTable.id,
-              workspaceMemberId: timeEntriesTable.workspaceMemberId,
-              projectId: timeEntriesTable.projectId,
-              activityId: timeEntriesTable.activityId,
-              startedAt: timeEntriesTable.startedAt,
-              stoppedAt: timeEntriesTable.stoppedAt,
-              notes: timeEntriesTable.notes,
-            })
+            .select()
             .from(timeEntriesTable)
             .where(
               and(
@@ -86,15 +78,7 @@ export class TimeTrackingQueries extends Context.Service<
         Result: CompletedTimeEntryRow,
         execute: () =>
           database.drizzle
-            .select({
-              id: timeEntriesTable.id,
-              workspaceMemberId: timeEntriesTable.workspaceMemberId,
-              projectId: timeEntriesTable.projectId,
-              activityId: timeEntriesTable.activityId,
-              startedAt: timeEntriesTable.startedAt,
-              stoppedAt: timeEntriesTable.stoppedAt,
-              notes: timeEntriesTable.notes,
-            })
+            .select()
             .from(timeEntriesTable)
             .where(
               and(
