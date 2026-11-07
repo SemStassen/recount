@@ -79,46 +79,44 @@ export const StopTimerCommand = TaggedCommand(
 
 export type StopTimerCommand = typeof StopTimerCommand.Type;
 
-const completedTimeEntryFields = {
-  id: GeneratedTimeEntryId,
-  projectId: CompletedTimeEntry.fields.projectId.pipe(
-    Schema.withConstructorDefault(Effect.succeed(null))
-  ),
-  activityId: CompletedTimeEntry.fields.activityId.pipe(
-    Schema.withConstructorDefault(Effect.succeed(null))
-  ),
-  startedAt: CompletedTimeEntry.fields.startedAt,
-  stoppedAt: CompletedTimeEntry.fields.stoppedAt,
-};
-
-const completedTimeEntryRejects = [
-  InvalidTimeEntryIntervalError,
-  ActivityNotFoundError,
-  ActivityNotAssignableError,
-  ProjectNotFoundError,
-  ProjectNotAssignableError,
-] as const;
-
 /** Creates a Completed Time Entry of the acting Member. */
 export const CreateCompletedTimeEntryCommand = TaggedCommand(
   "time-tracking/CreateCompletedTimeEntry",
-  completedTimeEntryFields,
-  { access: anyMember, rejects: completedTimeEntryRejects }
+  {
+    id: GeneratedTimeEntryId,
+    projectId: CompletedTimeEntry.fields.projectId.pipe(
+      Schema.withConstructorDefault(Effect.succeed(null))
+    ),
+    activityId: CompletedTimeEntry.fields.activityId.pipe(
+      Schema.withConstructorDefault(Effect.succeed(null))
+    ),
+    startedAt: CompletedTimeEntry.fields.startedAt,
+    stoppedAt: CompletedTimeEntry.fields.stoppedAt,
+  },
+  {
+    access: anyMember,
+    rejects: [
+      InvalidTimeEntryIntervalError,
+      ActivityNotFoundError,
+      ActivityNotAssignableError,
+      ProjectNotFoundError,
+      ProjectNotAssignableError,
+    ],
+  }
 );
 
 export type CreateCompletedTimeEntryCommand =
   typeof CreateCompletedTimeEntryCommand.Type;
 
-/** Creates a Completed Time Entry of any Member of the Workspace. */
 export const CreateCompletedTimeEntryForMemberCommand = TaggedCommand(
   "time-tracking/CreateCompletedTimeEntryForMember",
   {
-    ...completedTimeEntryFields,
+    ...CreateCompletedTimeEntryCommand.fields.input.fields,
     workspaceMemberId: CompletedTimeEntry.fields.workspaceMemberId,
   },
   {
     access: membersWith("manageTimeEntries"),
-    rejects: completedTimeEntryRejects,
+    rejects: CreateCompletedTimeEntryCommand.rejects,
   }
 );
 
