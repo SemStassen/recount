@@ -1,13 +1,19 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import { Database, workspaceMembersTable } from "@recount/db";
 import {
+  CreateCompletedTimeEntryCommand,
   DeleteTimeEntryCommand,
   StartTimerCommand,
   TimeEntryNotFoundError,
   StopTimerCommand,
   UpdateCompletedTimeEntryCommand,
 } from "@recount/domain/time-tracking";
-import { generateUuid, TimeEntryId, WorkspaceActor } from "@recount/kernel";
+import {
+  AuthorizationError,
+  generateUuid,
+  TimeEntryId,
+  WorkspaceActor,
+} from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Context, DateTime, Effect, Option } from "effect";
 
@@ -121,7 +127,7 @@ describe("time-tracking ownership in one Workspace", () => {
   );
 
   it.effect(
-    "hides the entry from other Members and admins, refuses their writes, and lets the owning Member stop, edit, and delete",
+    "hides the entry from other Members, refuses their writes, and lets the owning Member stop, edit, and delete",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -134,11 +140,6 @@ describe("time-tracking ownership in one Workspace", () => {
         const otherMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
-        });
-
-        const adminMember = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "admin",
         });
 
         const timerId = TimeEntryId.make(generateUuid());
@@ -154,7 +155,7 @@ describe("time-tracking ownership in one Workspace", () => {
           })
         );
 
-        for (const nonOwner of [otherMember, adminMember]) {
+        for (const nonOwner of [otherMember]) {
           yield* Effect.gen(function* () {
             const commandDispatcher = yield* CommandDispatcher;
             const timeTrackingQueries = yield* TimeTrackingQueries;
@@ -191,7 +192,7 @@ describe("time-tracking ownership in one Workspace", () => {
         expect(completed.id).toBe(timerId);
         expect(completed.workspaceMemberId).toBe(timerOwner.member.id);
 
-        for (const nonOwner of [otherMember, adminMember]) {
+        for (const nonOwner of [otherMember]) {
           yield* Effect.gen(function* () {
             const commandDispatcher = yield* CommandDispatcher;
             const timeTrackingQueries = yield* TimeTrackingQueries;
@@ -259,6 +260,134 @@ describe("time-tracking ownership in one Workspace", () => {
           expect(entriesAfterDelete).toStrictEqual([]);
         }).pipe(asMember(timerOwner));
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "lets an admin read, stop, edit, and delete another Member's entries, and create one for them",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const member = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const admin = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "admin",
+        });
+
+        const timerId = TimeEntryId.make(generateUuid());
+
+        yield* dispatchAs(member)(
+          StartTimerCommand.make({
+            input: {
+              id: timerId,
+              projectId: null,
+              activityId: null,
+              startedAt,
+            },
+          })
+        );
+
+        const createdId = TimeEntryId.make(generateUuid());
+
+        yield* Effect.gen(function* () {
+          const commandDispatcher = yield* CommandDispatcher;
+          const timeTrackingQueries = yield* TimeTrackingQueries;
+
+          // The admin's own running Timer stays theirs alone.
+          const activeTimer = yield* timeTrackingQueries.findActiveTimer;
+          expect(activeTimer).toStrictEqual(Option.none());
+
+          yield* commandDispatcher.dispatch(
+            StopTimerCommand.make({ input: { id: timerId, stoppedAt } })
+          );
+
+          const stopped = yield* timeTrackingQueries.getTimeEntry(timerId);
+          expect(stopped.workspaceMemberId).toBe(member.member.id);
+
+          yield* commandDispatcher.dispatch(
+            UpdateCompletedTimeEntryCommand.make({
+              input: { id: timerId, patch: { stoppedAt: startedAt } },
+            })
+          );
+
+          const updated = yield* timeTrackingQueries.getTimeEntry(timerId);
+          expect(updated.stoppedAt).toStrictEqual(startedAt);
+          expect(updated.workspaceMemberId).toBe(member.member.id);
+
+          yield* commandDispatcher.dispatch(
+            DeleteTimeEntryCommand.make({ input: { id: timerId } })
+          );
+
+          yield* commandDispatcher.dispatch(
+            CreateCompletedTimeEntryCommand.make({
+              input: {
+                id: createdId,
+                workspaceMemberId: member.member.id,
+                startedAt,
+                stoppedAt,
+              },
+            })
+          );
+
+          // An admin's own timesheet lists only their own entries.
+          const adminEntries = yield* timeTrackingQueries.listTimeEntries;
+          expect(adminEntries).toStrictEqual([]);
+        }).pipe(asMember(admin));
+
+        const memberEntries = yield* TimeTrackingQueries.pipe(
+          Effect.flatMap(
+            (timeTrackingQueries) => timeTrackingQueries.listTimeEntries
+          ),
+          asMember(member)
+        );
+
+        expect(memberEntries.map((entry) => entry.id)).toStrictEqual([
+          createdId,
+        ]);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("refuses a Member creating an entry for another Member", () =>
+    Effect.gen(function* () {
+      const workspace = yield* seedWorkspace();
+
+      const member = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "member",
+      });
+
+      const otherMember = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "member",
+      });
+
+      const error = yield* dispatchAs(member)(
+        CreateCompletedTimeEntryCommand.make({
+          input: {
+            workspaceMemberId: otherMember.member.id,
+            startedAt,
+            stoppedAt,
+          },
+        })
+      ).pipe(Effect.flip);
+
+      expect(error).toStrictEqual(
+        new AuthorizationError({ permission: "manageTimeEntries" })
+      );
+
+      const otherEntries = yield* TimeTrackingQueries.pipe(
+        Effect.flatMap(
+          (timeTrackingQueries) => timeTrackingQueries.listTimeEntries
+        ),
+        asMember(otherMember)
+      );
+
+      expect(otherEntries).toStrictEqual([]);
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("refuses to delete a member who has time entries", () =>

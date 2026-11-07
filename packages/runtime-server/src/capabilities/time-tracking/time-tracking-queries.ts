@@ -11,6 +11,8 @@ import type { Option } from "effect";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
+import { managedTimeEntries } from "./managed-time-entries.ts";
+
 interface TimeTrackingQueriesShape {
   readonly findActiveTimer: Effect.Effect<Option.Option<Timer>>;
   readonly getTimeEntry: (
@@ -68,11 +70,7 @@ export class TimeTrackingQueries extends Context.Service<
             .where(
               and(
                 eq(timeEntriesTable.id, id),
-                eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
-                eq(
-                  timeEntriesTable.workspaceMemberId,
-                  workspaceActor.workspaceMemberId
-                ),
+                managedTimeEntries(workspaceActor),
                 isNotNull(timeEntriesTable.stoppedAt)
               )
             )
