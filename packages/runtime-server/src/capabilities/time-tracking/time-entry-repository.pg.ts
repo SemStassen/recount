@@ -12,8 +12,6 @@ import { and, eq, isNull } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { managedTimeEntries } from "./managed-time-entries.ts";
-
 export const timeEntryRepositoryPgLayer = Layer.effect(
   TimeEntryRepository,
   Effect.gen(function* () {
@@ -31,7 +29,7 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
           .where(
             and(
               eq(timeEntriesTable.id, timeEntryId),
-              managedTimeEntries(workspaceActor)
+              eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId)
             )
           )
           .limit(1)
@@ -96,7 +94,7 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
           .where(
             and(
               eq(timeEntriesTable.id, timeEntryId),
-              managedTimeEntries(workspaceActor)
+              eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId)
             )
           )
           .returning()
@@ -111,7 +109,7 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
           .where(
             and(
               eq(timeEntriesTable.id, timeEntry.id),
-              managedTimeEntries(workspaceActor)
+              eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId)
             )
           )
           .execute(),

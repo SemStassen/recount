@@ -1,3 +1,5 @@
+import { hasPermission } from "@recount/kernel";
+import type { WorkspaceActorShape } from "@recount/kernel";
 import { Schema } from "effect";
 
 import type { Activity } from "#activity";
@@ -20,6 +22,20 @@ export function isCompletedTimeEntry(
   timeEntry: TimeEntry
 ): timeEntry is CompletedTimeEntry {
   return TimeEntry.guards.CompletedTimeEntry(timeEntry);
+}
+
+/**
+ * A Member manages their own Time Entries; a role with `manageTimeEntries` manages everyone's in the
+ * Workspace.
+ */
+export function canManageTimeEntry(
+  actor: WorkspaceActorShape,
+  timeEntry: TimeEntry
+): boolean {
+  return (
+    timeEntry.workspaceMemberId === actor.workspaceMemberId ||
+    hasPermission(actor.role, "manageTimeEntries")
+  );
 }
 
 /** An archived Project gets no new Time Entries. */
