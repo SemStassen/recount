@@ -1,24 +1,47 @@
 import {
+  EmailAddress,
   FileId,
   UserId,
   WorkspaceMemberId,
   WorkspaceRole,
 } from "@recount/kernel";
-import { Effect, Schema } from "effect";
+import { Effect, Schema, Struct } from "effect";
 
 export const WorkspaceMemberUsername = Schema.Trim.check(
   Schema.isMinLength(1)
 ).pipe(Schema.brand("WorkspaceMemberUsername"));
 
-export const WorkspaceMember = Schema.Struct({
+const workspaceMemberFields = {
   id: WorkspaceMemberId,
-  userId: UserId,
   role: WorkspaceRole,
   username: WorkspaceMemberUsername,
   avatarFileId: Schema.NullOr(FileId).pipe(
     Schema.withConstructorDefault(Effect.succeed(null))
   ),
+};
+
+/** A Workspace Member that a User signs in as. */
+export const ActiveWorkspaceMember = Schema.Struct({
+  status: Schema.Literal("active"),
+  ...workspaceMemberFields,
+  userId: UserId,
 });
+
+export type ActiveWorkspaceMember = typeof ActiveWorkspaceMember.Type;
+
+/** Holds imported work for a person who has not joined. Nobody signs in as it until a User with its email claims it. */
+export const ImportedWorkspaceMember = Schema.Struct({
+  status: Schema.Literal("imported"),
+  ...workspaceMemberFields,
+  email: EmailAddress,
+});
+
+export type ImportedWorkspaceMember = typeof ImportedWorkspaceMember.Type;
+
+export const WorkspaceMember = Schema.Union([
+  ActiveWorkspaceMember,
+  ImportedWorkspaceMember,
+]).pipe(Schema.toTaggedUnion("status"));
 
 export type WorkspaceMember = typeof WorkspaceMember.Type;
 
@@ -28,3 +51,15 @@ export const WorkspaceMemberPatch = Schema.Struct({
 });
 
 export type WorkspaceMemberPatch = typeof WorkspaceMemberPatch.Type;
+
+/** The User keeps the Member's id, role and history. The email now comes from the User. */
+export function claimImportedWorkspaceMember(
+  member: ImportedWorkspaceMember,
+  userId: UserId
+): ActiveWorkspaceMember {
+  return ActiveWorkspaceMember.make({
+    ...Struct.omit(member, ["email"]),
+    status: "active",
+    userId,
+  });
+}

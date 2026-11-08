@@ -1,17 +1,14 @@
-import type { EmailAddress, UserId, WorkspaceId } from "@recount/kernel";
+import type { EmailAddress, WorkspaceId } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect, Option } from "effect";
 
 import type { WorkspaceMember } from "./workspace-member.ts";
 
 interface WorkspaceMemberLookupRepositoryShape {
+  /** Matches an Active Member by its User's email and an Imported Member by its own email. */
   readonly findByEmail: (params: {
     workspaceId: WorkspaceId;
     email: EmailAddress;
-  }) => Effect.Effect<Option.Option<WorkspaceMember>>;
-  readonly findByUser: (params: {
-    workspaceId: WorkspaceId;
-    userId: UserId;
   }) => Effect.Effect<Option.Option<WorkspaceMember>>;
 }
 

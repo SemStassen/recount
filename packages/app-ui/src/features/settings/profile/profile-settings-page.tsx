@@ -1,5 +1,5 @@
 import {
-  WorkspaceMember,
+  WorkspaceMemberUsername,
   UpdateSelfWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
 import type { FileId } from "@recount/kernel";
@@ -58,7 +58,7 @@ export function ProfileSettingsPage() {
 }
 
 const UpdateWorkspaceMemberSchema = Schema.Struct({
-  username: WorkspaceMember.fields.username,
+  username: WorkspaceMemberUsername,
 });
 
 interface UpdateWorkspaceMemberFormProps {

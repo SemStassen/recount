@@ -1,4 +1,7 @@
-import { WorkspaceMember } from "@recount/domain/workspace-member";
+import {
+  ActiveWorkspaceMember,
+  ImportedWorkspaceMember,
+} from "@recount/domain/workspace-member";
 import { HttpUrlString } from "@recount/kernel";
 import type { WorkspaceId, WorkspaceRole } from "@recount/kernel";
 import { Effect, Schema, Struct } from "effect";
@@ -9,11 +12,21 @@ import { workspaceQuery } from "./workspace-rpc.ts";
 
 const membersReactivityKeys = workspaceReactivityKeys("members");
 
-const WorkspaceMemberView = Schema.Struct({
-  ...Struct.omit(WorkspaceMember.fields, ["avatarFileId"]),
+const workspaceMemberViewFields = {
   avatarUrl: Schema.NullOr(HttpUrlString),
   createdAt: Schema.DateTimeUtc,
-});
+};
+
+const WorkspaceMemberView = Schema.Union([
+  Schema.Struct({
+    ...Struct.omit(ActiveWorkspaceMember.fields, ["avatarFileId"]),
+    ...workspaceMemberViewFields,
+  }),
+  Schema.Struct({
+    ...Struct.omit(ImportedWorkspaceMember.fields, ["avatarFileId", "email"]),
+    ...workspaceMemberViewFields,
+  }),
+]);
 
 export type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 

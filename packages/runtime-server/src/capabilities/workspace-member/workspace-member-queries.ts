@@ -1,6 +1,7 @@
 import { Database, workspaceMembersTable } from "@recount/db";
 import {
-  WorkspaceMember,
+  ActiveWorkspaceMember,
+  ImportedWorkspaceMember,
   WorkspaceMemberNotFoundError,
 } from "@recount/domain/workspace-member";
 import { WorkspaceActor, WorkspaceMemberId } from "@recount/kernel";
@@ -8,10 +9,16 @@ import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-const WorkspaceMemberView = Schema.Struct({
-  ...WorkspaceMember.fields,
-  createdAt: Schema.DateTimeUtcFromDate,
-});
+const WorkspaceMemberView = Schema.Union([
+  Schema.Struct({
+    ...ActiveWorkspaceMember.fields,
+    createdAt: Schema.DateTimeUtcFromDate,
+  }),
+  Schema.Struct({
+    ...ImportedWorkspaceMember.fields,
+    createdAt: Schema.DateTimeUtcFromDate,
+  }),
+]);
 
 type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 
@@ -57,14 +64,7 @@ export class WorkspaceMemberQueries extends Context.Service<
         Result: WorkspaceMemberView,
         execute: () =>
           database.drizzle
-            .select({
-              id: workspaceMembersTable.id,
-              userId: workspaceMembersTable.userId,
-              role: workspaceMembersTable.role,
-              username: workspaceMembersTable.username,
-              avatarFileId: workspaceMembersTable.avatarFileId,
-              createdAt: workspaceMembersTable.createdAt,
-            })
+            .select()
             .from(workspaceMembersTable)
             .where(
               eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId)

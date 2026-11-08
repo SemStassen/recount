@@ -1,5 +1,7 @@
 import { WorkspaceRole } from "@recount/kernel";
+import { sql } from "drizzle-orm";
 import {
+  check,
   foreignKey,
   pgEnum,
   pgTable,
@@ -17,16 +19,20 @@ export const workspaceMemberRoleEnum = pgEnum(
   WorkspaceRole.literals
 );
 
+export const workspaceMemberStatusEnum = pgEnum("workspace_member_status", [
+  "active",
+  "imported",
+]);
+
 export const workspaceMembersTable = pgTable(
   "workspace_members",
   {
     ...primaryIdColumn(),
-    userId: uuid("user_id")
-      .references(() => usersTable.id, {
-        name: "workspace_members_user_id_fkey",
-        onDelete: "cascade",
-      })
-      .notNull(),
+    status: workspaceMemberStatusEnum("status").notNull(),
+    userId: uuid("user_id").references(() => usersTable.id, {
+      name: "workspace_members_user_id_fkey",
+      onDelete: "cascade",
+    }),
     workspaceId: uuid("workspace_id")
       .references(() => workspacesTable.id, {
         name: "workspace_members_workspace_id_fkey",
@@ -36,6 +42,8 @@ export const workspaceMembersTable = pgTable(
     role: workspaceMemberRoleEnum("role").default("member").notNull(),
     username: text("username").notNull(),
     avatarFileId: uuid("avatar_file_id"),
+    // An Imported Member keeps the email that a User claims it with.
+    email: text("email"),
     ...metadataColumns(),
   },
   (table) => [
@@ -51,6 +59,14 @@ export const workspaceMembersTable = pgTable(
     uniqueIndex("workspace_members_workspace_id_user_id_key").on(
       table.workspaceId,
       table.userId
+    ),
+    uniqueIndex("workspace_members_workspace_id_email_key").on(
+      table.workspaceId,
+      table.email
+    ),
+    check(
+      "workspace_members_status_identity_check",
+      sql`(${table.status} = 'active' and ${table.userId} is not null and ${table.email} is null) or (${table.status} = 'imported' and ${table.userId} is null and ${table.email} is not null)`
     ),
   ]
 );

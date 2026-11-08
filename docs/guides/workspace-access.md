@@ -45,11 +45,13 @@ Management repositories capture Workspace authority. Recipient persistence has a
 Acceptance uses the verified email facts that `UserActor` captured. It does not load the identity again inside the operation. The next request gets a new snapshot. Acceptance does these steps:
 
 1. Authorizes the explicit Workspace of the invitation.
-2. Calls the server-owned `WorkspaceMemberCreationOperations.create` with the recipient and the Member role.
+2. Looks up the Member with the invited email.
+3. If an Imported Member has that email, calls `WorkspaceMemberCreationOperations.claimImported`. The User then owns that Member, with its ID, role, username and history.
+4. If no Member has that email, calls `WorkspaceMemberCreationOperations.create` with the recipient and the Member role.
 
 Bootstrap calls the same operation with the Owner role. That operation generates the ID and validates the default username. The caller chooses the role, authorizes admission, and owns the outer transaction. Its creation repository stays private.
 
-Membership creation and the acceptance mark are atomic. A second acceptance succeeds only if the invitation is accepted and the recipient is still in that Workspace. It keeps the existing role.
+Membership creation or claim and the acceptance mark are atomic. A second acceptance succeeds only if the invitation is accepted and the recipient is still an Active Member of that Workspace. It keeps the existing role.
 
 ## Delivery and concurrency limits
 

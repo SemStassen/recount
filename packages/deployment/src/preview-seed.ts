@@ -11,7 +11,10 @@ import { seedProject } from "@recount/runtime-server/seed/project";
 import { seedCompletedTimeEntry } from "@recount/runtime-server/seed/time-entry";
 import { seedUser } from "@recount/runtime-server/seed/user";
 import { seedWorkspace } from "@recount/runtime-server/seed/workspace";
-import { seedWorkspaceMember } from "@recount/runtime-server/seed/workspace-member";
+import {
+  seedImportedWorkspaceMember,
+  seedWorkspaceMember,
+} from "@recount/runtime-server/seed/workspace-member";
 import type { WorkspaceMemberSeed } from "@recount/runtime-server/seed/workspace-member";
 import type { Array } from "effect";
 import { DateTime, Duration, Effect, Random } from "effect";
@@ -112,7 +115,7 @@ const seedWorkStretch = Effect.fnUntraced(function* ({
 
 /**
  * Fills a new preview database with a demo Workspace. The Workspace has:
- * - the preview viewers as owners, and three other members
+ * - the preview viewers as owners, three other members and one Imported Member
  * - Clients, Projects and Activities
  * - completed Time Entries on each workday of the past weeks, up to now
  */
@@ -207,6 +210,12 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       { project: dataMigration, activity: development },
       { project: dataMigration, activity: projectManagement },
     ];
+
+    yield* seedImportedWorkspaceMember({
+      workspace,
+      email: "sam@example.com",
+      username: "Sam Visser",
+    });
 
     const today = DateTime.startOf(DateTime.setZone(now, workdayZone), "day");
 

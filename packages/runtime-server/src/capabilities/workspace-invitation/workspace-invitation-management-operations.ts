@@ -98,7 +98,10 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                       email: input.email,
                     });
 
-                  if (Option.isSome(member)) {
+                  if (
+                    Option.isSome(member) &&
+                    member.value.status === "active"
+                  ) {
                     return yield* new WorkspaceInvitationAlreadyMemberError();
                   }
 

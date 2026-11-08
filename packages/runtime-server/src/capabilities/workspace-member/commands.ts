@@ -1,3 +1,4 @@
+import { ImportedWorkspaceMember } from "@recount/domain/workspace-member";
 import { UserId, WorkspaceId, WorkspaceRole } from "@recount/kernel";
 import { Schema } from "effect";
 
@@ -10,3 +11,12 @@ export const CreateWorkspaceMemberCommand = Schema.Struct({
 
 export type CreateWorkspaceMemberCommand =
   typeof CreateWorkspaceMemberCommand.Type;
+
+export const ClaimImportedWorkspaceMemberCommand = Schema.Struct({
+  workspaceId: WorkspaceId,
+  workspaceMember: ImportedWorkspaceMember,
+  userId: UserId,
+});
+
+export type ClaimImportedWorkspaceMemberCommand =
+  typeof ClaimImportedWorkspaceMemberCommand.Type;
