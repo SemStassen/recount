@@ -7,14 +7,26 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const WorkspaceRole = Schema.Literals(["owner", "admin", "member"]);
 
-const WorkspaceMember = Schema.Struct({
+const workspaceMemberFields = {
   id: WorkspaceMemberId,
-  userId: UserId,
   role: WorkspaceRole,
   username: Schema.String,
   avatarUrl: Schema.NullOr(HttpUrlString),
   createdAt: Schema.DateTimeUtc,
-}).annotate({ identifier: "RpcV1WorkspaceMember" });
+};
+
+// An Imported Member's email stays on the server: Members do not see each other's emails.
+const WorkspaceMember = Schema.Union([
+  Schema.Struct({
+    status: Schema.Literal("active"),
+    ...workspaceMemberFields,
+    userId: UserId,
+  }),
+  Schema.Struct({
+    status: Schema.Literal("imported"),
+    ...workspaceMemberFields,
+  }),
+]).annotate({ identifier: "RpcV1WorkspaceMember" });
 
 export class WorkspaceMemberRpcs extends RpcGroup.make(
   Rpc.make("v1/workspace-member/get-self", {

@@ -8,12 +8,12 @@ import { Context, Effect, Layer } from "effect";
 
 import { UpdateSelfWorkspaceMemberCommand } from "./commands.ts";
 import { WorkspaceMemberRepository } from "./workspace-member-repository.ts";
-import { WorkspaceMember } from "./workspace-member.ts";
+import { ActiveWorkspaceMember } from "./workspace-member.ts";
 
 interface WorkspaceMemberOperationsShape {
   readonly updateSelf: CommandOperation<
     typeof UpdateSelfWorkspaceMemberCommand,
-    WorkspaceMember
+    ActiveWorkspaceMember
   >;
 }
 
@@ -38,7 +38,7 @@ export class WorkspaceMemberOperations extends Context.Service<
             const member = yield* workspaceMemberRepository.getActingMember;
 
             return yield* workspaceMemberRepository.update(
-              WorkspaceMember.make({ ...member, ...patch })
+              ActiveWorkspaceMember.make({ ...member, ...patch })
             );
           }, transaction.run)
         ),

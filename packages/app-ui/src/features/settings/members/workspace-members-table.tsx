@@ -69,6 +69,7 @@ export function WorkspaceMembersTable({
             />
             {getValue()}
             {row.original.kind === "member" &&
+            row.original.status === "active" &&
             row.original.userId === userId ? (
               <Badge variant="primary">me</Badge>
             ) : null}
@@ -162,10 +163,14 @@ export function WorkspaceMembersTable({
               <table.Header />
               <table.Body
                 rows={() => table.getRowModel().rows}
-                groups={["Active", "Invited"]}
-                groupBy={(row) =>
-                  row.kind === "member" ? "Active" : "Invited"
-                }
+                groups={["Active", "Invited", "Imported"]}
+                groupBy={(row) => {
+                  if (row.kind === "invitation") {
+                    return "Invited";
+                  }
+
+                  return row.status === "active" ? "Active" : "Imported";
+                }}
               >
                 {(row) => <table.Row key={row.id} row={row} />}
               </table.Body>

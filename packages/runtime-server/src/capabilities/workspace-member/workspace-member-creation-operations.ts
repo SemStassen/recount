@@ -1,18 +1,25 @@
 import {
-  WorkspaceMember,
+  ActiveWorkspaceMember,
+  claimImportedWorkspaceMember,
   WorkspaceMemberUsername,
 } from "@recount/domain/workspace-member";
 import { generateUuid, WorkspaceMemberId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import type { CreateWorkspaceMemberCommand } from "./commands.ts";
+import type {
+  ClaimImportedWorkspaceMemberCommand,
+  CreateWorkspaceMemberCommand,
+} from "./commands.ts";
 import { WorkspaceMemberCreationRepository } from "./workspace-member-creation-repository.ts";
 
 /** The calling workflow authorizes admission and chooses the granted role. */
 interface WorkspaceMemberCreationOperationsShape {
   readonly create: (
     command: CreateWorkspaceMemberCommand
-  ) => Effect.Effect<WorkspaceMember>;
+  ) => Effect.Effect<ActiveWorkspaceMember>;
+  readonly claimImported: (
+    command: ClaimImportedWorkspaceMemberCommand
+  ) => Effect.Effect<ActiveWorkspaceMember>;
 }
 
 export class WorkspaceMemberCreationOperations extends Context.Service<
@@ -34,7 +41,8 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
               command.fullName.trim().split(/\s+/u)[0] ?? command.fullName
             );
 
-            const workspaceMember = WorkspaceMember.make({
+            const workspaceMember = ActiveWorkspaceMember.make({
+              status: "active",
               id: WorkspaceMemberId.make(generateUuid()),
               userId: command.userId,
               role: command.role,
@@ -47,6 +55,17 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
             });
           }
         ),
+        claimImported: Effect.fn(
+          "WorkspaceMemberCreationOperations.claimImported"
+        )(function* (command) {
+          return yield* workspaceMemberCreationRepository.update({
+            workspaceId: command.workspaceId,
+            workspaceMember: claimImportedWorkspaceMember(
+              command.workspaceMember,
+              command.userId
+            ),
+          });
+        }),
       });
     })
   );

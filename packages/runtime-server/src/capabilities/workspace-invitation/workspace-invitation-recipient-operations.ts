@@ -73,15 +73,15 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               invitation.workspaceId
             );
 
-            const existingMember =
-              yield* workspaceMemberLookupRepository.findByUser({
-                workspaceId: invitation.workspaceId,
-                userId: userActor.userId,
-              });
+            const member = yield* workspaceMemberLookupRepository.findByEmail({
+              workspaceId: invitation.workspaceId,
+              email: userActor.email,
+            });
 
             if (
               invitation.status === "accepted" &&
-              Option.isSome(existingMember)
+              Option.isSome(member) &&
+              member.value.status === "active"
             ) {
               return {
                 workspaceId: invitation.workspaceId,
@@ -99,12 +99,18 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               now
             );
 
-            if (Option.isNone(existingMember)) {
+            if (Option.isNone(member)) {
               yield* workspaceMemberCreationOperations.create({
                 workspaceId: invitation.workspaceId,
                 userId: userActor.userId,
                 fullName: userActor.fullName,
                 role: "member",
+              });
+            } else if (member.value.status === "imported") {
+              yield* workspaceMemberCreationOperations.claimImported({
+                workspaceId: invitation.workspaceId,
+                workspaceMember: member.value,
+                userId: userActor.userId,
               });
             }
 

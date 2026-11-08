@@ -1,5 +1,5 @@
 import { Database, workspaceMembersTable } from "@recount/db";
-import { WorkspaceMember } from "@recount/domain/workspace-member";
+import { ActiveWorkspaceMember } from "@recount/domain/workspace-member";
 import {
   WorkspaceMemberRepository,
   WorkspaceMemberValues,
@@ -17,7 +17,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
 
     const getActingMember = SqlSchema.findOne({
       Request: Schema.Void,
-      Result: WorkspaceMember,
+      Result: ActiveWorkspaceMember,
       execute: () =>
         database.drizzle
           .select()
@@ -38,7 +38,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
         workspaceMemberId: WorkspaceMemberId,
         values: WorkspaceMemberValues,
       }),
-      Result: WorkspaceMember,
+      Result: ActiveWorkspaceMember,
       // The repository holds only the acting Member, so any other id updates nothing.
       execute: ({ workspaceMemberId, values }) =>
         database.drizzle

@@ -2,10 +2,12 @@ import { Database, workspaceMembersTable } from "@recount/db";
 import type { User } from "@recount/domain/identity";
 import type { Workspace } from "@recount/domain/workspace";
 import {
-  WorkspaceMember,
+  ActiveWorkspaceMember,
+  ImportedWorkspaceMember,
   WorkspaceMemberUsername,
 } from "@recount/domain/workspace-member";
 import {
+  EmailAddress,
   generateUuid,
   WorkspaceActor,
   WorkspaceMemberId,
@@ -33,7 +35,8 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
 }) {
   const database = yield* Database;
 
-  const member = WorkspaceMember.make({
+  const member = ActiveWorkspaceMember.make({
+    status: "active",
     id: WorkspaceMemberId.make(generateUuid()),
     userId: user.id,
     role,
@@ -43,13 +46,14 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
   yield* database.drizzle
     .insert(workspaceMembersTable)
     .values({
+      status: member.status,
       id: member.id,
       workspaceId: workspace.id,
       userId: member.userId,
       role: member.role,
       username: member.username,
       avatarFileId: member.avatarFileId,
-    } satisfies WorkspaceMember & { readonly workspaceId: WorkspaceId })
+    } satisfies ActiveWorkspaceMember & { readonly workspaceId: WorkspaceId })
     .execute();
 
   return {
@@ -76,4 +80,40 @@ export const seedUserWithWorkspaceMembership = Effect.fnUntraced(function* ({
     workspace,
     role,
   });
+});
+
+/** Store a Member that holds imported work for a person who has not joined. */
+export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
+  workspace,
+  email = `imported-${generateUuid()}@example.com`,
+  username = "Imported",
+}: {
+  readonly workspace: Workspace;
+  readonly email?: string;
+  readonly username?: string;
+}) {
+  const database = yield* Database;
+
+  const member = ImportedWorkspaceMember.make({
+    status: "imported",
+    id: WorkspaceMemberId.make(generateUuid()),
+    email: EmailAddress.make(email),
+    role: "member",
+    username: WorkspaceMemberUsername.make(username),
+  });
+
+  yield* database.drizzle
+    .insert(workspaceMembersTable)
+    .values({
+      status: member.status,
+      id: member.id,
+      workspaceId: workspace.id,
+      email: member.email,
+      role: member.role,
+      username: member.username,
+      avatarFileId: member.avatarFileId,
+    } satisfies ImportedWorkspaceMember & { readonly workspaceId: WorkspaceId })
+    .execute();
+
+  return member;
 });
