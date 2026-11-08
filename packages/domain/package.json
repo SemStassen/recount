@@ -32,7 +32,8 @@
     "./workspace-invitation": "./src/workspace-invitation/index.ts",
     "./workspace-member": "./src/workspace-member/index.ts",
     "./workspace-member/ports": "./src/workspace-member/ports.ts",
-    "./workspace/ports": "./src/workspace/ports.ts"
+    "./workspace/ports": "./src/workspace/ports.ts",
+    "./tests/fixtures/time-entry": "./tests/fixtures/time-entry.ts"
   },
   "scripts": {
     "test": "vp test run"
