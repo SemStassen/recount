@@ -17,10 +17,6 @@ import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { ActivitiesTable } from "./activities-table.tsx";
 import { createActivityDialogHandle } from "./create-activity-dialog.tsx";
 
-const handleOpenCreateActivityDialog = () => {
-  createActivityDialogHandle.open(null);
-};
-
 export function ActivitiesPage() {
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
 
@@ -31,7 +27,11 @@ export function ActivitiesPage() {
           <AppBreadcrumbs page="Activities" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <Button onClick={handleOpenCreateActivityDialog}>
+          <Button
+            onClick={() => {
+              createActivityDialogHandle.open(null);
+            }}
+          >
             <Icons.Plus />
             New activity
           </Button>

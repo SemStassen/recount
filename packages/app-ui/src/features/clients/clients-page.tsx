@@ -17,10 +17,6 @@ import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { ClientsTable } from "./clients-table.tsx";
 import { createClientDialogHandle } from "./create-client-dialog.tsx";
 
-const handleOpenCreateClientDialog = () => {
-  createClientDialogHandle.open(null);
-};
-
 export function ClientsPage() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
@@ -31,7 +27,11 @@ export function ClientsPage() {
           <AppBreadcrumbs page="Clients" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <Button onClick={handleOpenCreateClientDialog}>
+          <Button
+            onClick={() => {
+              createClientDialogHandle.open(null);
+            }}
+          >
             <Icons.Plus />
             New client
           </Button>
