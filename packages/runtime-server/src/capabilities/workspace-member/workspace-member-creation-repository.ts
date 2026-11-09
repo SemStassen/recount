@@ -2,6 +2,7 @@ import { Database, workspaceMembersTable } from "@recount/db";
 import { ActiveWorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceId } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
+import type { Option } from "effect";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -10,10 +11,11 @@ interface WorkspaceMemberCreationRepositoryShape {
     workspaceId: WorkspaceId;
     workspaceMember: ActiveWorkspaceMember;
   }) => Effect.Effect<ActiveWorkspaceMember>;
-  readonly update: (params: {
+  /** None when the Member is no longer Imported, because another User claimed it first. */
+  readonly updateImported: (params: {
     workspaceId: WorkspaceId;
     workspaceMember: ActiveWorkspaceMember;
-  }) => Effect.Effect<ActiveWorkspaceMember>;
+  }) => Effect.Effect<Option.Option<ActiveWorkspaceMember>>;
 }
 
 export class WorkspaceMemberCreationRepository extends Context.Service<
@@ -45,7 +47,7 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
             .execute(),
       });
 
-      const updateWorkspaceMember = SqlSchema.findOne({
+      const updateImportedWorkspaceMember = SqlSchema.findOneOption({
         Request: Schema.Struct({
           workspaceId: WorkspaceId,
           workspaceMember: ActiveWorkspaceMember,
@@ -58,7 +60,9 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
             .where(
               and(
                 eq(workspaceMembersTable.workspaceId, workspaceId),
-                eq(workspaceMembersTable.id, workspaceMember.id)
+                eq(workspaceMembersTable.id, workspaceMember.id),
+                // A concurrent claim waits on this row and then matches nothing.
+                eq(workspaceMembersTable.status, "imported")
               )
             )
             .returning()
@@ -71,11 +75,13 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
             return yield* insertWorkspaceMember(params).pipe(Effect.orDie);
           }
         ),
-        update: Effect.fn("WorkspaceMemberCreationRepository.update")(
-          function* (params) {
-            return yield* updateWorkspaceMember(params).pipe(Effect.orDie);
-          }
-        ),
+        updateImported: Effect.fn(
+          "WorkspaceMemberCreationRepository.updateImported"
+        )(function* (params) {
+          return yield* updateImportedWorkspaceMember(params).pipe(
+            Effect.orDie
+          );
+        }),
       });
     })
   );

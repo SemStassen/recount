@@ -101,20 +101,29 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               now
             );
 
-            if (Option.isNone(member)) {
-              yield* workspaceMemberCreationOperations.create({
+            const createWorkspaceMember =
+              workspaceMemberCreationOperations.create({
                 workspaceId: invitation.workspaceId,
                 userId: userActor.userId,
                 fullName: userActor.fullName,
                 role: "member",
               });
+
+            if (Option.isNone(member)) {
+              yield* createWorkspaceMember;
             } else if (WorkspaceMember.guards.imported(member.value)) {
-              yield* workspaceMemberCreationOperations.claimImported({
-                workspaceId: invitation.workspaceId,
-                workspaceMember: member.value,
-                userId: userActor.userId,
-                role: "member",
-              });
+              const claimedMember =
+                yield* workspaceMemberCreationOperations.claimImported({
+                  workspaceId: invitation.workspaceId,
+                  workspaceMember: member.value,
+                  userId: userActor.userId,
+                  role: "member",
+                });
+
+              // Another User claimed it first: join as a new Member, the same as accepting after that claim.
+              if (Option.isNone(claimedMember)) {
+                yield* createWorkspaceMember;
+              }
             }
 
             const persistedInvitation =
