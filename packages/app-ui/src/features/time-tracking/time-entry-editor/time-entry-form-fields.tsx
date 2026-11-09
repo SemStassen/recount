@@ -223,6 +223,18 @@ export const TimeEntryFormFields = withForm({
             />
           )}
         />
+        <form.AppField
+          name="notes"
+          children={(field) => (
+            <field.Textarea
+              label={{
+                children: "Notes",
+                xstyle: a11yStyles.visuallyHidden,
+              }}
+              textarea={{ placeholder: "Add notes..." }}
+            />
+          )}
+        />
       </div>
     );
   },

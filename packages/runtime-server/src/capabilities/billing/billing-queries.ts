@@ -33,7 +33,7 @@ export class BillingQueries extends Context.Service<
         Result: BillingSettings,
         execute: () =>
           database.drizzle
-            .select({ currency: billingSettingsTable.currency })
+            .select()
             .from(billingSettingsTable)
             .where(
               eq(billingSettingsTable.workspaceId, workspaceActor.workspaceId)

@@ -13,6 +13,7 @@ export const TimeEntryFields = Schema.Struct({
   activityId: Schema.NullOr(ActivityId),
   startedAt: Schema.DateTimeUtc,
   stoppedAt: Schema.NullOr(Schema.DateTimeUtc),
+  notes: Schema.String,
 });
 
 export type TimeEntryFields = typeof TimeEntryFields.Type;

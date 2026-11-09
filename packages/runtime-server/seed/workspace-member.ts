@@ -10,7 +10,7 @@ import {
   WorkspaceActor,
   WorkspaceMemberId,
 } from "@recount/kernel";
-import type { WorkspaceId, WorkspaceRole } from "@recount/kernel";
+import type { WorkspaceRole } from "@recount/kernel";
 import { Effect } from "effect";
 
 import { seedUser } from "./user.ts";
@@ -42,14 +42,7 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
 
   yield* database.drizzle
     .insert(workspaceMembersTable)
-    .values({
-      id: member.id,
-      workspaceId: workspace.id,
-      userId: member.userId,
-      role: member.role,
-      username: member.username,
-      avatarFileId: member.avatarFileId,
-    } satisfies WorkspaceMember & { readonly workspaceId: WorkspaceId })
+    .values({ ...member, workspaceId: workspace.id })
     .execute();
 
   return {

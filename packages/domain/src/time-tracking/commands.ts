@@ -43,6 +43,9 @@ export const StartTimerCommand = TaggedCommand(
     startedAt: Timer.fields.startedAt.pipe(
       Schema.withConstructorDefault(DateTime.now)
     ),
+    notes: Timer.fields.notes.pipe(
+      Schema.withConstructorDefault(Effect.succeed(""))
+    ),
   },
   {
     access: anyMember,
@@ -90,6 +93,9 @@ export const CreateCompletedTimeEntryCommand = TaggedCommand(
     ),
     startedAt: CompletedTimeEntry.fields.startedAt,
     stoppedAt: CompletedTimeEntry.fields.stoppedAt,
+    notes: CompletedTimeEntry.fields.notes.pipe(
+      Schema.withConstructorDefault(Effect.succeed(""))
+    ),
   },
   {
     access: anyMember,
