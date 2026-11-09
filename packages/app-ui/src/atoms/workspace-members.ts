@@ -33,6 +33,11 @@ const WorkspaceMemberView = Schema.Union([
   ImportedWorkspaceMemberView,
 ]);
 
+export type ActiveWorkspaceMemberView = typeof ActiveWorkspaceMemberView.Type;
+
+export type ImportedWorkspaceMemberView =
+  typeof ImportedWorkspaceMemberView.Type;
+
 export type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 
 export const getSelfWorkspaceMemberQuery = workspaceQuery(

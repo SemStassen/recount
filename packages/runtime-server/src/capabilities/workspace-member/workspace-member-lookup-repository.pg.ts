@@ -31,6 +31,8 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
               eq(workspaceMembersTable.workspaceId, workspaceId),
               or(
                 sql`lower(${usersTable.email}) = ${email}`,
+                // A claimed Member keeps its links, so without the status check an old link
+                // email would still find it after its User changed email.
                 and(
                   eq(workspaceMembersTable.status, "imported"),
                   inArray(
