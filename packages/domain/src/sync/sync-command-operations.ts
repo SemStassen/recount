@@ -68,8 +68,6 @@ export class SyncCommandOperations extends Context.Service<
         "time-tracking/StopTimer": timeTrackingOperations.stopTimer,
         "time-tracking/CreateCompletedTimeEntry":
           timeTrackingOperations.createCompletedTimeEntry,
-        "time-tracking/CreateCompletedTimeEntryForMember":
-          timeTrackingOperations.createCompletedTimeEntryForMember,
         "time-tracking/UpdateCompletedTimeEntry":
           timeTrackingOperations.updateCompletedTimeEntry,
         "time-tracking/DeleteTimeEntry": timeTrackingOperations.deleteTimeEntry,

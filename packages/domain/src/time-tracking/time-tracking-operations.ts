@@ -16,7 +16,6 @@ import { ProjectLookupRepository } from "#project";
 
 import {
   CreateCompletedTimeEntryCommand,
-  CreateCompletedTimeEntryForMemberCommand,
   DeleteTimeEntryCommand,
   StartTimerCommand,
   StopTimerCommand,
@@ -31,7 +30,6 @@ import {
 import {
   canAssignActivity,
   canAssignProject,
-  canManageTimeEntry,
   isCompletedTimeEntry,
   isTimer,
 } from "./time-entry/time-entry.ts";
@@ -41,7 +39,6 @@ import {
   CompletedTimeEntryExpectedError,
   ProjectNotAssignableError,
   TimerAlreadyRunningError,
-  TimeEntryNotFoundError,
   TimerExpectedError,
 } from "./time-tracking-errors.ts";
 
@@ -53,10 +50,6 @@ interface TimeTrackingOperationsShape {
   >;
   readonly createCompletedTimeEntry: CommandOperation<
     typeof CreateCompletedTimeEntryCommand,
-    CompletedTimeEntry
-  >;
-  readonly createCompletedTimeEntryForMember: CommandOperation<
-    typeof CreateCompletedTimeEntryForMemberCommand,
     CompletedTimeEntry
   >;
   readonly updateCompletedTimeEntry: CommandOperation<
@@ -111,23 +104,10 @@ export class TimeTrackingOperations extends Context.Service<
         return yield* Effect.void;
       });
 
-      // An entry the actor does not manage reads as missing, so a refusal never reveals it exists.
-      const getManagedTimeEntry = Effect.fnUntraced(function* (
-        timeEntryId: TimeEntryId
-      ) {
-        const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
-
-        if (!canManageTimeEntry(workspaceActor, timeEntry)) {
-          return yield* new TimeEntryNotFoundError({ timeEntryId });
-        }
-
-        return timeEntry;
-      });
-
       const getCompletedTimeEntry = Effect.fnUntraced(function* (
         timeEntryId: TimeEntryId
       ) {
-        const timeEntry = yield* getManagedTimeEntry(timeEntryId);
+        const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
         if (!isCompletedTimeEntry(timeEntry)) {
           return yield* new CompletedTimeEntryExpectedError({
@@ -139,7 +119,7 @@ export class TimeTrackingOperations extends Context.Service<
       });
 
       const getTimer = Effect.fnUntraced(function* (timeEntryId: TimeEntryId) {
-        const timeEntry = yield* getManagedTimeEntry(timeEntryId);
+        const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
         if (!isTimer(timeEntry)) {
           return yield* new TimerExpectedError({
@@ -148,24 +128,6 @@ export class TimeTrackingOperations extends Context.Service<
         }
 
         return timeEntry;
-      });
-
-      const makeCheckAndInsertCompletedTimeEntry = Effect.fnUntraced(function* (
-        timeEntry: Parameters<typeof makeCompletedTimeEntry>[0]
-      ) {
-        const completedTimeEntry = yield* makeCompletedTimeEntry(timeEntry);
-
-        if (completedTimeEntry.projectId !== null) {
-          yield* checkProjectAssignment(completedTimeEntry.projectId);
-        }
-
-        if (completedTimeEntry.activityId !== null) {
-          yield* checkActivityAssignment(completedTimeEntry.activityId);
-        }
-
-        return yield* timeEntryRepository.insertCompletedTimeEntry(
-          completedTimeEntry
-        );
       });
 
       return TimeTrackingOperations.of({
@@ -218,20 +180,19 @@ export class TimeTrackingOperations extends Context.Service<
           workspaceActor,
           Effect.fn("TimeTrackingOperations.createCompletedTimeEntry")(
             function* ({ input }) {
-              return yield* makeCheckAndInsertCompletedTimeEntry({
-                ...input,
-                workspaceMemberId: workspaceActor.workspaceMemberId,
-              });
-            },
-            transaction.run
-          )
-        ),
-        createCompletedTimeEntryForMember: makeCommandOperation(
-          CreateCompletedTimeEntryForMemberCommand,
-          workspaceActor,
-          Effect.fn("TimeTrackingOperations.createCompletedTimeEntryForMember")(
-            function* ({ input }) {
-              return yield* makeCheckAndInsertCompletedTimeEntry(input);
+              const completedTimeEntry = yield* makeCompletedTimeEntry(input);
+
+              if (completedTimeEntry.projectId !== null) {
+                yield* checkProjectAssignment(completedTimeEntry.projectId);
+              }
+
+              if (completedTimeEntry.activityId !== null) {
+                yield* checkActivityAssignment(completedTimeEntry.activityId);
+              }
+
+              return yield* timeEntryRepository.insertCompletedTimeEntry(
+                completedTimeEntry
+              );
             },
             transaction.run
           )
@@ -277,7 +238,7 @@ export class TimeTrackingOperations extends Context.Service<
           Effect.fn("TimeTrackingOperations.deleteTimeEntry")(function* ({
             input: { id: timeEntryId },
           }) {
-            const timeEntry = yield* getManagedTimeEntry(timeEntryId);
+            const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
             return yield* timeEntryRepository.delete(timeEntry);
           }, transaction.run)

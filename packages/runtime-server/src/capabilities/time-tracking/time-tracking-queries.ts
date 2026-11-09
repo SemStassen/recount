@@ -1,7 +1,8 @@
 import { Database, timeEntriesTable } from "@recount/db";
 import {
-  canManageTimeEntry,
+  isInTimeEntryScope,
   TimeEntryNotFoundError,
+  timeEntryScope,
 } from "@recount/domain/time-tracking";
 import type { CompletedTimeEntry, Timer } from "@recount/domain/time-tracking";
 import {
@@ -116,7 +117,7 @@ export class TimeTrackingQueries extends Context.Service<
               Effect.orDie,
               Effect.map(
                 Option.filter((timeEntry) =>
-                  canManageTimeEntry(workspaceActor, timeEntry)
+                  isInTimeEntryScope(timeEntryScope(workspaceActor), timeEntry)
                 )
               ),
               Effect.flatMap(

@@ -85,6 +85,17 @@ vi.mock("#sync/use-push-commands.ts", () => ({
   },
 }));
 
+// The signed-in Member owns new entries; the real query needs the RPC client.
+vi.mock("#atoms/workspace-members.ts", () => ({
+  getSelfWorkspaceMemberQuery: {},
+}));
+
+vi.mock("#hooks/workspace-atoms.ts", () => ({
+  useWorkspaceAtomSuspense: () => ({
+    id: "00000000-0000-7000-8000-000000000003",
+  }),
+}));
+
 vi.mock("@recount/ui/toast", () => ({
   useToastManager: () => ({ add: mutations.toast }),
 }));
