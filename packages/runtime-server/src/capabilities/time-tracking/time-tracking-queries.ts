@@ -1,9 +1,5 @@
 import { Database, timeEntriesTable } from "@recount/db";
-import {
-  isInTimeEntryScope,
-  TimeEntryNotFoundError,
-  timeEntryScope,
-} from "@recount/domain/time-tracking";
+import { TimeEntryNotFoundError } from "@recount/domain/time-tracking";
 import type { CompletedTimeEntry, Timer } from "@recount/domain/time-tracking";
 import {
   CompletedTimeEntryRow,
@@ -11,8 +7,11 @@ import {
 } from "@recount/domain/time-tracking/ports";
 import { TimeEntryId, WorkspaceActor } from "@recount/kernel";
 import { and, eq, isNull, isNotNull } from "drizzle-orm";
-import { Context, Effect, Layer, Option, Schema } from "effect";
+import type { Option } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { timeEntriesInScope } from "./time-entry-scope.sql.ts";
 
 interface TimeTrackingQueriesShape {
   readonly findActiveTimer: Effect.Effect<Option.Option<Timer>>;
@@ -71,7 +70,7 @@ export class TimeTrackingQueries extends Context.Service<
             .where(
               and(
                 eq(timeEntriesTable.id, id),
-                eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
+                timeEntriesInScope(workspaceActor),
                 isNotNull(timeEntriesTable.stoppedAt)
               )
             )
@@ -115,11 +114,6 @@ export class TimeTrackingQueries extends Context.Service<
           function* (id) {
             return yield* getCompletedTimeEntry(id).pipe(
               Effect.orDie,
-              Effect.map(
-                Option.filter((timeEntry) =>
-                  isInTimeEntryScope(timeEntryScope(workspaceActor), timeEntry)
-                )
-              ),
               Effect.flatMap(
                 Effect.fromOption(
                   () => new TimeEntryNotFoundError({ timeEntryId: id })
