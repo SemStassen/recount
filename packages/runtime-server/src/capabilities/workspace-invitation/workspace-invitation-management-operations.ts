@@ -7,7 +7,10 @@ import {
   workspaceInvitationExpiresAt,
 } from "@recount/domain/workspace-invitation";
 import type { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
-import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
+import {
+  WorkspaceMember,
+  WorkspaceMemberLookupRepository,
+} from "@recount/domain/workspace-member";
 import {
   makeCommandOperation,
   Transaction,
@@ -98,10 +101,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                       email: input.email,
                     });
 
-                  if (
-                    Option.isSome(member) &&
-                    member.value.status === "active"
-                  ) {
+                  if (Option.exists(member, WorkspaceMember.guards.active)) {
                     return yield* new WorkspaceInvitationAlreadyMemberError();
                   }
 
