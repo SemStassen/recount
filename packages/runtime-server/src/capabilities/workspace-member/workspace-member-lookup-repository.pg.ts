@@ -13,7 +13,7 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
   Effect.gen(function* () {
     const database = yield* Database;
 
-    const findByEmail = SqlSchema.findOneOption({
+    const findWorkspaceMemberByEmail = SqlSchema.findOneOption({
       Request: Schema.Struct({ workspaceId: WorkspaceId, email: EmailAddress }),
       Result: WorkspaceMember,
       execute: ({ workspaceId, email }) =>
@@ -34,7 +34,7 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const findByUser = SqlSchema.findOneOption({
+    const findWorkspaceMemberByUser = SqlSchema.findOneOption({
       Request: Schema.Struct({ workspaceId: WorkspaceId, userId: UserId }),
       Result: WorkspaceMember,
       execute: ({ workspaceId, userId }) =>
@@ -54,12 +54,12 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
     return WorkspaceMemberLookupRepository.of({
       findByEmail: Effect.fn("WorkspaceMemberLookupRepository.findByEmail")(
         function* (params) {
-          return yield* findByEmail(params).pipe(Effect.orDie);
+          return yield* findWorkspaceMemberByEmail(params).pipe(Effect.orDie);
         }
       ),
       findByUser: Effect.fn("WorkspaceMemberLookupRepository.findByUser")(
         function* (params) {
-          return yield* findByUser(params).pipe(Effect.orDie);
+          return yield* findWorkspaceMemberByUser(params).pipe(Effect.orDie);
         }
       ),
     });

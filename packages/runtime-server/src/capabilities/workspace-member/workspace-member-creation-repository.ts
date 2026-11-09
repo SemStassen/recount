@@ -35,7 +35,6 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
               ...workspaceMember,
               workspaceId,
             })
-            .onConflictDoNothing({ target: workspaceMembersTable.id })
             .returning()
             .execute(),
       });

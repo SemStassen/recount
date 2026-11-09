@@ -335,7 +335,7 @@ describe("workspace invitation lifecycle", () => {
           "accepted"
         );
         expect((yield* invitationRequest.pipe(Effect.flip))._tag).toBe(
-          "workspace-invitation/AlreadyMember"
+          "workspace-invitation/WorkspaceInvitationAlreadyMemberError"
         );
         yield* database.drizzle
           .delete(workspaceMembersTable)
@@ -348,7 +348,7 @@ describe("workspace invitation lifecycle", () => {
 
         expect(acceptError).toMatchObject(
           new WorkspaceInvitationNotPendingError({
-            invitationId: replacement.id,
+            workspaceInvitationId: replacement.id,
             status: "accepted",
           })
         );
@@ -535,7 +535,7 @@ describe("workspace invitation lifecycle", () => {
 
         expect(resendError).toMatchObject(
           new WorkspaceInvitationNotPendingError({
-            invitationId: invitation.id,
+            workspaceInvitationId: invitation.id,
             status: "accepted",
           })
         );
@@ -585,7 +585,7 @@ describe("workspace invitation lifecycle", () => {
         const acceptanceError = yield* acceptanceRequest.pipe(Effect.flip);
         expect(acceptanceError).toMatchObject(
           new WorkspaceInvitationNotPendingError({
-            invitationId: invitation.id,
+            workspaceInvitationId: invitation.id,
             status: "revoked",
           })
         );
@@ -607,23 +607,16 @@ describe("workspace invitation lifecycle", () => {
       return Effect.gen(function* () {
         const seeded = yield* setup({ inviterRole: "owner" });
 
-        const inspectionRequest = inspect(id);
+        const requestErrors = yield* Effect.all([
+          inspect(id).pipe(Effect.flip),
+          accept(id).pipe(asUser(seeded.invitedUser), Effect.flip),
+          resend(id).pipe(asMember(seeded.inviter), Effect.flip),
+          revoke(id).pipe(asMember(seeded.inviter), Effect.flip),
+        ]);
 
-        const acceptanceRequest = accept(id).pipe(asUser(seeded.invitedUser));
-
-        const resendRequest = resend(id).pipe(asMember(seeded.inviter));
-
-        const revocationRequest = revoke(id).pipe(asMember(seeded.inviter));
-
-        for (const request of [
-          inspectionRequest,
-          acceptanceRequest,
-          resendRequest,
-          revocationRequest,
-        ]) {
-          const requestError = yield* request.pipe(Effect.flip);
+        for (const requestError of requestErrors) {
           expect(requestError).toMatchObject(
-            new WorkspaceInvitationNotFoundError({ invitationId: id })
+            new WorkspaceInvitationNotFoundError({ workspaceInvitationId: id })
           );
         }
       }).pipe(
@@ -651,14 +644,14 @@ describe("workspace invitation lifecycle", () => {
           WorkspaceInvitationRecipientRepository,
           Effect.gen(function* () {
             const workspaceInvitationRecipientRepository =
-              yield* WorkspaceInvitationRecipientRepository.make;
+              yield* WorkspaceInvitationRecipientRepository;
 
             return WorkspaceInvitationRecipientRepository.of({
               ...workspaceInvitationRecipientRepository,
               update: () => Effect.die(defect),
             });
           })
-        );
+        ).pipe(Layer.provide(WorkspaceInvitationRecipientRepository.layer));
 
         // Substitutes one repository, so the operations are assembled here.
         const failingOperations =
