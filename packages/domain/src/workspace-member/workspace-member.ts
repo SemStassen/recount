@@ -11,19 +11,19 @@ export const WorkspaceMemberUsername = Schema.Trim.check(
   Schema.isMinLength(1)
 ).pipe(Schema.brand("WorkspaceMemberUsername"));
 
-const workspaceMemberFields = {
+const WorkspaceMemberFields = Schema.Struct({
   id: WorkspaceMemberId,
   role: WorkspaceRole,
   username: WorkspaceMemberUsername,
   avatarFileId: Schema.NullOr(FileId).pipe(
     Schema.withConstructorDefault(Effect.succeed(null))
   ),
-};
+});
 
 /** A Workspace Member that a User signs in as. */
 export const ActiveWorkspaceMember = Schema.Struct({
   status: Schema.Literal("active"),
-  ...workspaceMemberFields,
+  ...WorkspaceMemberFields.fields,
   userId: UserId,
 });
 
@@ -32,7 +32,7 @@ export type ActiveWorkspaceMember = typeof ActiveWorkspaceMember.Type;
 /** Holds imported work for a person who has not joined. Nobody signs in as it until a User with its email claims it. */
 export const ImportedWorkspaceMember = Schema.Struct({
   status: Schema.Literal("imported"),
-  ...workspaceMemberFields,
+  ...WorkspaceMemberFields.fields,
   email: EmailAddress,
 });
 
