@@ -22,18 +22,20 @@ const ActiveWorkspaceMemberView = Schema.Struct({
   createdAt: Schema.DateTimeUtcFromDate,
 });
 
+const ImportedWorkspaceMemberView = Schema.Struct({
+  ...ImportedWorkspaceMember.fields,
+  email: Schema.NullOr(EmailAddress),
+  createdAt: Schema.DateTimeUtcFromDate,
+});
+
 const WorkspaceMemberView = Schema.Union([
   ActiveWorkspaceMemberView,
-  Schema.Struct({
-    ...ImportedWorkspaceMember.fields,
-    email: Schema.NullOr(EmailAddress),
-    createdAt: Schema.DateTimeUtcFromDate,
-  }),
+  ImportedWorkspaceMemberView,
 ]);
 
 type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 
-// An Imported Member's email lives on its Workspace Member Link.
+// A subquery, not a join: a Member can have several Workspace Member Links, which would repeat its row.
 const workspaceMemberViewColumns = {
   ...getTableColumns(workspaceMembersTable),
   email: sql<
@@ -42,7 +44,6 @@ const workspaceMemberViewColumns = {
 };
 
 interface WorkspaceMemberQueriesShape {
-  /** The acting Member, which is always Active. */
   readonly getSelf: Effect.Effect<typeof ActiveWorkspaceMemberView.Type>;
   readonly getById: (
     id: WorkspaceMemberId

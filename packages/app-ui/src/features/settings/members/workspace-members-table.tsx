@@ -10,7 +10,11 @@ import type { Dispatch, SetStateAction } from "react";
 
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
-import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
+import type {
+  ActiveWorkspaceMemberView,
+  ImportedWorkspaceMemberView,
+  WorkspaceMemberView,
+} from "#atoms/workspace-members.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
@@ -19,7 +23,8 @@ import { ImportedMemberMenu } from "./imported-member-menu.tsx";
 import { WorkspaceInvitationMenu } from "./workspace-invitation-menu.tsx";
 
 type WorkspaceMemberRow =
-  | ({ readonly kind: "member" } & WorkspaceMemberView)
+  | ({ readonly kind: "active" } & ActiveWorkspaceMemberView)
+  | ({ readonly kind: "imported" } & ImportedWorkspaceMemberView)
   | ({ readonly kind: "invitation" } & WorkspaceInvitationView);
 
 const columnHelper = createAppColumnHelper<WorkspaceMemberRow>();
@@ -55,7 +60,7 @@ export function WorkspaceMembersTable({
 
   const columns = columnHelper.columns([
     columnHelper.accessor(
-      (row) => (row.kind === "member" ? row.username : row.email),
+      (row) => (row.kind === "invitation" ? row.email : row.username),
       {
         id: "name",
         header: "Name",
@@ -64,13 +69,14 @@ export function WorkspaceMembersTable({
           <div {...stylex.props(styles.nameCell)}>
             <AppAvatar
               imageUrl={
-                row.original.kind === "member" ? row.original.avatarUrl : null
+                row.original.kind === "invitation"
+                  ? null
+                  : row.original.avatarUrl
               }
               name={getValue()}
             />
             {getValue()}
-            {row.original.kind === "member" &&
-            row.original.status === "active" &&
+            {row.original.kind === "active" &&
             row.original.userId === userId ? (
               <Badge variant="primary">me</Badge>
             ) : null}
@@ -83,8 +89,7 @@ export function WorkspaceMembersTable({
       }
     ),
     columnHelper.accessor(
-      (row) =>
-        row.kind === "member" && row.status === "active" ? row.role : undefined,
+      (row) => (row.kind === "active" ? row.role : undefined),
       {
         id: "role",
         header: "Role",
@@ -107,10 +112,7 @@ export function WorkspaceMembersTable({
       header: "Joined",
       enableGlobalFilter: false,
       cell: ({ row }) => {
-        if (
-          row.original.kind === "member" &&
-          row.original.status === "imported"
-        ) {
+        if (row.original.kind === "imported") {
           return "—";
         }
 
@@ -131,7 +133,7 @@ export function WorkspaceMembersTable({
           return <WorkspaceInvitationMenu invitation={row.original} />;
         }
 
-        return row.original.status === "imported" &&
+        return row.original.kind === "imported" &&
           row.original.email != null ? (
           <ImportedMemberMenu
             username={row.original.username}
@@ -144,7 +146,11 @@ export function WorkspaceMembersTable({
 
   const data = useMemo<ReadonlyArray<WorkspaceMemberRow>>(
     () => [
-      ...members.map((member) => ({ kind: "member" as const, ...member })),
+      ...members.map((member) =>
+        member.status === "active"
+          ? { kind: "active" as const, ...member }
+          : { kind: "imported" as const, ...member }
+      ),
       ...invitations.map((invitation) => ({
         kind: "invitation" as const,
         ...invitation,
@@ -187,7 +193,7 @@ export function WorkspaceMembersTable({
                     return "Invited";
                   }
 
-                  return row.status === "active" ? "Active" : "Imported";
+                  return row.kind === "active" ? "Active" : "Imported";
                 }}
               >
                 {(row) => <table.Row key={row.id} row={row} />}

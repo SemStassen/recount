@@ -41,7 +41,7 @@ export function ImportedMemberMenu({
       toastManager.add({
         type: "success",
         title: "Invitation created",
-        description: `An invitation for ${email} has been created. Accepting it gives ${username} their imported time.`,
+        description: `An invitation for ${email} has been created.`,
       });
     }
   };

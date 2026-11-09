@@ -26,13 +26,15 @@ const ActiveWorkspaceMember = Schema.Struct({
   role: WorkspaceRole,
 }).annotate({ identifier: "RpcV1ActiveWorkspaceMember" });
 
+const ImportedWorkspaceMember = Schema.Struct({
+  status: Schema.Literal("imported"),
+  ...workspaceMemberFields,
+  email: Schema.NullOr(EmailAddress),
+}).annotate({ identifier: "RpcV1ImportedWorkspaceMember" });
+
 const WorkspaceMember = Schema.Union([
   ActiveWorkspaceMember,
-  Schema.Struct({
-    status: Schema.Literal("imported"),
-    ...workspaceMemberFields,
-    email: Schema.NullOr(EmailAddress),
-  }),
+  ImportedWorkspaceMember,
 ]).annotate({ identifier: "RpcV1WorkspaceMember" });
 
 export class WorkspaceMemberRpcs extends RpcGroup.make(

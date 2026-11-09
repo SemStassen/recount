@@ -18,7 +18,6 @@ const WorkspaceMemberFields = Schema.Struct({
   ),
 });
 
-/** A Workspace Member that a User signs in as. */
 export const ActiveWorkspaceMember = Schema.Struct({
   status: Schema.Literal("active"),
   ...WorkspaceMemberFields.fields,
@@ -28,7 +27,7 @@ export const ActiveWorkspaceMember = Schema.Struct({
 
 export type ActiveWorkspaceMember = typeof ActiveWorkspaceMember.Type;
 
-/** Holds imported work for a person who has not joined. Nobody signs in as it until a User with the email on its Workspace Member Link claims it. */
+/** Claimed by a User whose verified email matches one on its Workspace Member Links. */
 export const ImportedWorkspaceMember = Schema.Struct({
   status: Schema.Literal("imported"),
   ...WorkspaceMemberFields.fields,
@@ -50,7 +49,6 @@ export const WorkspaceMemberPatch = Schema.Struct({
 
 export type WorkspaceMemberPatch = typeof WorkspaceMemberPatch.Type;
 
-/** The User keeps the Member's id and history and gets the role the invitation grants. */
 export function claimImportedWorkspaceMember(
   member: ImportedWorkspaceMember,
   userId: UserId,
