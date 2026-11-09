@@ -42,8 +42,6 @@ export const workspaceMembersTable = pgTable(
     role: workspaceMemberRoleEnum("role"),
     username: text("username").notNull(),
     avatarFileId: uuid("avatar_file_id"),
-    // An Imported Member keeps the email that a User claims it with.
-    email: text("email"),
     ...metadataColumns(),
   },
   (table) => [
@@ -60,13 +58,9 @@ export const workspaceMembersTable = pgTable(
       table.workspaceId,
       table.userId
     ),
-    uniqueIndex("workspace_members_workspace_id_email_key").on(
-      table.workspaceId,
-      table.email
-    ),
     check(
       "workspace_members_status_identity_check",
-      sql`(${table.status} = 'active' and ${table.userId} is not null and ${table.role} is not null and ${table.email} is null) or (${table.status} = 'imported' and ${table.userId} is null and ${table.role} is null and ${table.email} is not null)`
+      sql`(${table.status} = 'active' and ${table.userId} is not null and ${table.role} is not null) or (${table.status} = 'imported' and ${table.userId} is null and ${table.role} is null)`
     ),
   ]
 );

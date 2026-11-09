@@ -131,8 +131,12 @@ export function WorkspaceMembersTable({
           return <WorkspaceInvitationMenu invitation={row.original} />;
         }
 
-        return row.original.status === "imported" ? (
-          <ImportedMemberMenu member={row.original} />
+        return row.original.status === "imported" &&
+          row.original.email != null ? (
+          <ImportedMemberMenu
+            username={row.original.username}
+            email={row.original.email}
+          />
         ) : null;
       },
     }),

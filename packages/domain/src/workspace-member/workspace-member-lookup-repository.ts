@@ -5,7 +5,7 @@ import type { Effect, Option } from "effect";
 import type { WorkspaceMember } from "./workspace-member.ts";
 
 interface WorkspaceMemberLookupRepositoryShape {
-  /** Matches an Active Member by its User's email and an Imported Member by its own email. */
+  /** Matches an Active Member by its User's email and an Imported Member by the email on its Workspace Member Link. */
   readonly findByEmail: (params: {
     workspaceId: WorkspaceId;
     email: EmailAddress;

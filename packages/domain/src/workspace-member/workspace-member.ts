@@ -1,11 +1,10 @@
 import {
-  EmailAddress,
   FileId,
   UserId,
   WorkspaceMemberId,
   WorkspaceRole,
 } from "@recount/kernel";
-import { Effect, Schema, Struct } from "effect";
+import { Effect, Schema } from "effect";
 
 export const WorkspaceMemberUsername = Schema.Trim.check(
   Schema.isMinLength(1)
@@ -29,11 +28,10 @@ export const ActiveWorkspaceMember = Schema.Struct({
 
 export type ActiveWorkspaceMember = typeof ActiveWorkspaceMember.Type;
 
-/** Holds imported work for a person who has not joined. Nobody signs in as it until a User with its email claims it. */
+/** Holds imported work for a person who has not joined. Nobody signs in as it until a User with the email on its Workspace Member Link claims it. */
 export const ImportedWorkspaceMember = Schema.Struct({
   status: Schema.Literal("imported"),
   ...WorkspaceMemberFields.fields,
-  email: EmailAddress,
 });
 
 export type ImportedWorkspaceMember = typeof ImportedWorkspaceMember.Type;
@@ -52,14 +50,14 @@ export const WorkspaceMemberPatch = Schema.Struct({
 
 export type WorkspaceMemberPatch = typeof WorkspaceMemberPatch.Type;
 
-/** The User keeps the Member's id and history and gets the role the invitation grants. The email now comes from the User. */
+/** The User keeps the Member's id and history and gets the role the invitation grants. */
 export function claimImportedWorkspaceMember(
   member: ImportedWorkspaceMember,
   userId: UserId,
   role: WorkspaceRole
 ): ActiveWorkspaceMember {
   return ActiveWorkspaceMember.make({
-    ...Struct.omit(member, ["email"]),
+    ...member,
     status: "active",
     userId,
     role,

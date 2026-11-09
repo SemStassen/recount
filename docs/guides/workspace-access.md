@@ -45,7 +45,7 @@ Management repositories capture Workspace authority. Recipient persistence has a
 Acceptance uses the verified email facts that `UserActor` captured. It does not load the identity again inside the operation. The next request gets a new snapshot. Acceptance does these steps:
 
 1. Authorizes the explicit Workspace of the invitation.
-2. Looks up the Member with the invited email.
+2. Looks up the Member with the invited email: an Active Member by its User's email, an Imported Member by the email on its Workspace Member Link.
 3. If an Imported Member has that email, calls `WorkspaceMemberCreationOperations.claimImported`. The User then owns that Member, with its ID, username and history, and gets the Member role the invitation grants.
 4. If no Member has that email, calls `WorkspaceMemberCreationOperations.create` with the recipient and the Member role.
 

@@ -1,10 +1,15 @@
-import { Database, usersTable, workspaceMembersTable } from "@recount/db";
+import {
+  Database,
+  usersTable,
+  workspaceMemberLinksTable,
+  workspaceMembersTable,
+} from "@recount/db";
 import {
   WorkspaceMember,
   WorkspaceMemberLookupRepository,
 } from "@recount/domain/workspace-member";
 import { EmailAddress, WorkspaceId } from "@recount/kernel";
-import { and, eq, getTableColumns, or, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, inArray, or, sql } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -26,7 +31,26 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
               eq(workspaceMembersTable.workspaceId, workspaceId),
               or(
                 sql`lower(${usersTable.email}) = ${email}`,
-                eq(workspaceMembersTable.email, email)
+                and(
+                  eq(workspaceMembersTable.status, "imported"),
+                  inArray(
+                    workspaceMembersTable.id,
+                    database.drizzle
+                      .select({
+                        id: workspaceMemberLinksTable.workspaceMemberId,
+                      })
+                      .from(workspaceMemberLinksTable)
+                      .where(
+                        and(
+                          eq(
+                            workspaceMemberLinksTable.workspaceId,
+                            workspaceId
+                          ),
+                          eq(workspaceMemberLinksTable.email, email)
+                        )
+                      )
+                  )
+                )
               )
             )
           )
