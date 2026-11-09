@@ -1,4 +1,9 @@
-import { HttpUrlString, UserId, WorkspaceMemberId } from "@recount/kernel";
+import {
+  EmailAddress,
+  HttpUrlString,
+  UserId,
+  WorkspaceMemberId,
+} from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -15,7 +20,6 @@ const workspaceMemberFields = {
   createdAt: Schema.DateTimeUtc,
 };
 
-// An Imported Member's email stays on the server: Members do not see each other's emails.
 const WorkspaceMember = Schema.Union([
   Schema.Struct({
     status: Schema.Literal("active"),
@@ -25,6 +29,7 @@ const WorkspaceMember = Schema.Union([
   Schema.Struct({
     status: Schema.Literal("imported"),
     ...workspaceMemberFields,
+    email: EmailAddress,
   }),
 ]).annotate({ identifier: "RpcV1WorkspaceMember" });
 

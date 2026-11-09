@@ -23,7 +23,7 @@ const WorkspaceMemberView = Schema.Union([
     ...workspaceMemberViewFields,
   }),
   Schema.Struct({
-    ...Struct.omit(ImportedWorkspaceMember.fields, ["avatarFileId", "email"]),
+    ...Struct.omit(ImportedWorkspaceMember.fields, ["avatarFileId"]),
     ...workspaceMemberViewFields,
   }),
 ]);
