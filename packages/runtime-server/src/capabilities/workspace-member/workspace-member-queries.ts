@@ -1,11 +1,19 @@
-import { Database, workspaceMembersTable } from "@recount/db";
+import {
+  Database,
+  workspaceMemberLinksTable,
+  workspaceMembersTable,
+} from "@recount/db";
 import {
   ActiveWorkspaceMember,
   ImportedWorkspaceMember,
   WorkspaceMemberNotFoundError,
 } from "@recount/domain/workspace-member";
-import { WorkspaceActor, WorkspaceMemberId } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import {
+  EmailAddress,
+  WorkspaceActor,
+  WorkspaceMemberId,
+} from "@recount/kernel";
+import { and, eq, getTableColumns, isNotNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -18,11 +26,20 @@ const WorkspaceMemberView = Schema.Union([
   ActiveWorkspaceMemberView,
   Schema.Struct({
     ...ImportedWorkspaceMember.fields,
+    email: Schema.NullOr(EmailAddress),
     createdAt: Schema.DateTimeUtcFromDate,
   }),
 ]);
 
 type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
+
+// An Imported Member's email lives on its Workspace Member Link.
+const workspaceMemberViewColumns = {
+  ...getTableColumns(workspaceMembersTable),
+  email: sql<
+    string | null
+  >`(${sql`select ${workspaceMemberLinksTable.email} from ${workspaceMemberLinksTable} where ${and(eq(workspaceMemberLinksTable.workspaceMemberId, workspaceMembersTable.id), isNotNull(workspaceMemberLinksTable.email))} limit 1`})`,
+};
 
 interface WorkspaceMemberQueriesShape {
   /** The acting Member, which is always Active. */
@@ -68,7 +85,7 @@ export class WorkspaceMemberQueries extends Context.Service<
         Result: WorkspaceMemberView,
         execute: (id) =>
           database.drizzle
-            .select()
+            .select(workspaceMemberViewColumns)
             .from(workspaceMembersTable)
             .where(
               and(
@@ -88,7 +105,7 @@ export class WorkspaceMemberQueries extends Context.Service<
         Result: WorkspaceMemberView,
         execute: () =>
           database.drizzle
-            .select()
+            .select(workspaceMemberViewColumns)
             .from(workspaceMembersTable)
             .where(
               eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId)

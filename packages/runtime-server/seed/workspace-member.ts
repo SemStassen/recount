@@ -1,4 +1,8 @@
-import { Database, workspaceMembersTable } from "@recount/db";
+import {
+  Database,
+  workspaceMemberLinksTable,
+  workspaceMembersTable,
+} from "@recount/db";
 import type { User } from "@recount/domain/identity";
 import type { Workspace } from "@recount/domain/workspace";
 import {
@@ -74,7 +78,7 @@ export const seedUserWithWorkspaceMembership = Effect.fnUntraced(function* ({
   });
 });
 
-/** Store a Member that holds imported work for a person who has not joined. */
+/** Store a Member that holds work imported from Float for a person who has not joined, with its Workspace Member Link. */
 export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
   workspace,
   email,
@@ -89,13 +93,24 @@ export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
   const member = ImportedWorkspaceMember.make({
     status: "imported",
     id: WorkspaceMemberId.make(generateUuid()),
-    email: EmailAddress.make(email),
     username: WorkspaceMemberUsername.make(username),
   });
 
   yield* database.drizzle
     .insert(workspaceMembersTable)
     .values({ ...member, workspaceId: workspace.id })
+    .execute();
+
+  yield* database.drizzle
+    .insert(workspaceMemberLinksTable)
+    .values({
+      workspaceId: workspace.id,
+      workspaceMemberId: member.id,
+      provider: "float",
+      externalScopeId: "float",
+      externalPersonId: generateUuid(),
+      email: EmailAddress.make(email),
+    })
     .execute();
 
   return member;

@@ -2,7 +2,7 @@ import {
   ActiveWorkspaceMember,
   ImportedWorkspaceMember,
 } from "@recount/domain/workspace-member";
-import { HttpUrlString } from "@recount/kernel";
+import { EmailAddress, HttpUrlString } from "@recount/kernel";
 import type { WorkspaceId, WorkspaceRole } from "@recount/kernel";
 import { Effect, Schema, Struct } from "effect";
 import { Atom } from "effect/reactivity";
@@ -26,6 +26,7 @@ const WorkspaceMemberView = Schema.Union([
   ActiveWorkspaceMemberView,
   Schema.Struct({
     ...Struct.omit(ImportedWorkspaceMember.fields, ["avatarFileId"]),
+    email: Schema.NullOr(EmailAddress),
     ...workspaceMemberViewFields,
   }),
 ]);

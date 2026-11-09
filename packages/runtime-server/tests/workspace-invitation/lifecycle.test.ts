@@ -242,7 +242,6 @@ describe("workspace invitation lifecycle", () => {
         expect(memberships[0]).toMatchObject({
           id: importedMember.id,
           status: "active",
-          email: null,
           role: "member",
           username: importedMember.username,
         });

@@ -54,8 +54,7 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
         execute: ({ workspaceId, workspaceMember }) =>
           database.drizzle
             .update(workspaceMembersTable)
-            // An Active Member's email comes from its User, so a claimed Member drops its own.
-            .set({ ...workspaceMember, email: null })
+            .set(workspaceMember)
             .where(
               and(
                 eq(workspaceMembersTable.workspaceId, workspaceId),

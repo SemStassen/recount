@@ -31,7 +31,7 @@ const WorkspaceMember = Schema.Union([
   Schema.Struct({
     status: Schema.Literal("imported"),
     ...workspaceMemberFields,
-    email: EmailAddress,
+    email: Schema.NullOr(EmailAddress),
   }),
 ]).annotate({ identifier: "RpcV1WorkspaceMember" });
 
