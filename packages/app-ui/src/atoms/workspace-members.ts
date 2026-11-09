@@ -22,13 +22,15 @@ const ActiveWorkspaceMemberView = Schema.Struct({
   ...workspaceMemberViewFields,
 });
 
+const ImportedWorkspaceMemberView = Schema.Struct({
+  ...Struct.omit(ImportedWorkspaceMember.fields, ["avatarFileId"]),
+  email: Schema.NullOr(EmailAddress),
+  ...workspaceMemberViewFields,
+});
+
 const WorkspaceMemberView = Schema.Union([
   ActiveWorkspaceMemberView,
-  Schema.Struct({
-    ...Struct.omit(ImportedWorkspaceMember.fields, ["avatarFileId"]),
-    email: Schema.NullOr(EmailAddress),
-    ...workspaceMemberViewFields,
-  }),
+  ImportedWorkspaceMemberView,
 ]);
 
 export type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
