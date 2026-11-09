@@ -4,7 +4,6 @@ import type { Project } from "@recount/domain/project";
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { CompletedTimeEntryRow } from "@recount/domain/time-tracking/ports";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
-import type { WorkspaceId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
@@ -33,6 +32,7 @@ export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
     activityId: activity?.id ?? null,
     startedAt,
     stoppedAt,
+    notes: "",
   });
 
   const row = yield* Schema.encodeEffect(CompletedTimeEntryRow)(timeEntry).pipe(
@@ -41,17 +41,7 @@ export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
 
   yield* database.drizzle
     .insert(timeEntriesTable)
-    .values({
-      id: row.id,
-      workspaceId: member.actor.workspaceId,
-      workspaceMemberId: row.workspaceMemberId,
-      projectId: row.projectId,
-      activityId: row.activityId,
-      startedAt: row.startedAt,
-      stoppedAt: row.stoppedAt,
-    } satisfies typeof CompletedTimeEntryRow.Encoded & {
-      readonly workspaceId: WorkspaceId;
-    })
+    .values({ ...row, workspaceId: member.actor.workspaceId })
     .execute();
 
   return timeEntry;

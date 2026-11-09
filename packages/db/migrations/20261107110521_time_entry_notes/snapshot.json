@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "07ce20be-a039-47f9-8389-954c618abbf7",
+  "id": "e212fe57-6ab8-4e33-bff0-14fed462d8ba",
   "prevIds": ["0cd41753-9a48-4244-a431-29d6520dc43f"],
   "ddl": [
     {
@@ -33,12 +33,6 @@
     {
       "values": ["owner", "admin", "member"],
       "name": "workspace_member_role",
-      "entityType": "enums",
-      "schema": "public"
-    },
-    {
-      "values": ["active", "imported"],
-      "name": "workspace_member_status",
       "entityType": "enums",
       "schema": "public"
     },
@@ -1498,6 +1492,19 @@
       "table": "time_entries"
     },
     {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "''",
+      "generated": null,
+      "identity": null,
+      "name": "notes",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "time_entries"
+    },
+    {
       "type": "timestamp(0) with time zone",
       "typeSchema": null,
       "notNull": true,
@@ -1862,22 +1869,9 @@
       "table": "workspace_members"
     },
     {
-      "type": "workspace_member_status",
-      "typeSchema": "public",
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "status",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "workspace_members"
-    },
-    {
       "type": "uuid",
       "typeSchema": null,
-      "notNull": false,
+      "notNull": true,
       "dimensions": 0,
       "default": null,
       "generated": null,
@@ -1935,19 +1929,6 @@
       "generated": null,
       "identity": null,
       "name": "avatar_file_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "workspace_members"
-    },
-    {
-      "type": "text",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "email",
       "entityType": "columns",
       "schema": "public",
       "table": "workspace_members"
@@ -2521,34 +2502,6 @@
       "method": "btree",
       "concurrently": false,
       "name": "workspace_members_workspace_id_user_id_key",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "workspace_members"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "workspace_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "email",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": true,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "workspace_members_workspace_id_email_key",
       "entityType": "indexes",
       "schema": "public",
       "table": "workspace_members"
@@ -3160,13 +3113,6 @@
       "entityType": "checks",
       "schema": "public",
       "table": "time_entries"
-    },
-    {
-      "value": "(\"status\" = 'active' and \"user_id\" is not null and \"email\" is null) or (\"status\" = 'imported' and \"user_id\" is null and \"email\" is not null)",
-      "name": "workspace_members_status_identity_check",
-      "entityType": "checks",
-      "schema": "public",
-      "table": "workspace_members"
     }
   ],
   "renames": []

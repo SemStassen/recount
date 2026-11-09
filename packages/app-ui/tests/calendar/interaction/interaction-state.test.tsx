@@ -2,8 +2,10 @@
 /* oxlint-disable vitest/prefer-import-in-mock -- These mocks deliberately replace UI and runtime adapters with smaller test implementations. */
 import { RegistryContext } from "@effect/atom-react";
 import { SyncCommand } from "@recount/domain/sync";
+import { makeCompletedTimeEntryFixture } from "@recount/domain/tests/fixtures/time-entry";
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
-import { ProjectId, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
+import type { TimeEntryId } from "@recount/kernel";
+import { ProjectId } from "@recount/kernel";
 import { DateTime, Deferred, Effect, Exit } from "effect";
 import type { Array } from "effect";
 import { AtomRegistry } from "effect/reactivity";
@@ -85,6 +87,17 @@ vi.mock("#sync/use-push-commands.ts", () => ({
   },
 }));
 
+// The signed-in Member owns new entries; the real query needs the RPC client.
+vi.mock("#atoms/workspace-members.ts", () => ({
+  getSelfWorkspaceMemberQuery: {},
+}));
+
+vi.mock("#hooks/workspace-atoms.ts", () => ({
+  useWorkspaceAtomSuspense: () => ({
+    id: "00000000-0000-7000-8000-000000000003",
+  }),
+}));
+
 vi.mock("@recount/ui/toast", () => ({
   useToastManager: () => ({ add: mutations.toast }),
 }));
@@ -110,15 +123,9 @@ const zone = DateTime.zoneMakeNamedUnsafe("UTC");
 
 const day = DateTime.setZone(utc("2026-10-16T00:00:00Z"), zone);
 
-const entry = CompletedTimeEntry.make({
-  id: TimeEntryId.make("00000000-0000-7000-8000-000000000002"),
-  workspaceMemberId: WorkspaceMemberId.make(
-    "00000000-0000-7000-8000-000000000003"
-  ),
+const entry = makeCompletedTimeEntryFixture({
   startedAt: utc("2026-10-16T08:00:00Z"),
   stoppedAt: utc("2026-10-16T09:00:00Z"),
-  projectId: null,
-  activityId: null,
 });
 
 const interval = (start: string, stop: string) => ({
@@ -212,6 +219,7 @@ describe("form-owned calendar editing", () => {
         ...encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
         projectId: chosenProjectId,
         activityId: null,
+        notes: "",
       });
       expect(c.editor.selection?.id).toBe(entry.id);
       expect(mutations.update).not.toHaveBeenCalled();
@@ -267,6 +275,7 @@ describe("form-owned calendar editing", () => {
       ...encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
       projectId: chosenProjectId,
       activityId: null,
+      notes: "",
     });
   });
 
@@ -345,6 +354,7 @@ describe("form-owned calendar editing", () => {
       ...encoded("2026-10-16T08:00:00Z", "2026-10-16T09:00:00Z"),
       projectId: null,
       activityId: null,
+      notes: "",
     });
     act(() => {
       c.editor.handleClose();

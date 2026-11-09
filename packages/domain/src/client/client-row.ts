@@ -9,5 +9,5 @@ export const ClientRow = Schema.Struct({
 
 /** What an update may change: never the id. */
 export const ClientValues = Schema.Struct(
-  Struct.pick(ClientRow.fields, ["name", "archivedAt"])
+  Struct.omit(ClientRow.fields, ["id"])
 );

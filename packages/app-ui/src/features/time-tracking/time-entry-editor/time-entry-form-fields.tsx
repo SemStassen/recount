@@ -26,9 +26,8 @@ import {
   zonedFromMillis,
 } from "#lib/utils/date-time.ts";
 
+import { timeEntryStep } from "../time-entry-interval.ts";
 import { emptyTimeEntryFormValues } from "./time-entry-form-schema.ts";
-
-const timeStep = Duration.minutes(15);
 
 const stopChoicesWindow = Duration.hours(24);
 
@@ -112,7 +111,7 @@ export const TimeEntryFormFields = withForm({
                   items: instantsEvery(
                     zonedDayBounds(start).start,
                     zonedDayBounds(start).end,
-                    timeStep
+                    timeEntryStep
                   ),
                   itemsForQuery: (query) => clockTimesOnDay(query, start),
                   trigger: {
@@ -142,7 +141,7 @@ export const TimeEntryFormFields = withForm({
                   items: instantsEvery(
                     DateTime.startOf(start, "day"),
                     DateTime.addDuration(start, stopChoicesWindow),
-                    timeStep
+                    timeEntryStep
                   ).filter((time) => DateTime.isGreaterThan(time, start)),
                   itemsForQuery: (query) => [
                     ...timesAfterDuration(query, start),
@@ -221,6 +220,18 @@ export const TimeEntryFormFields = withForm({
                     })),
                 ],
               }}
+            />
+          )}
+        />
+        <form.AppField
+          name="notes"
+          children={(field) => (
+            <field.Textarea
+              label={{
+                children: "Notes",
+                xstyle: a11yStyles.visuallyHidden,
+              }}
+              textarea={{ placeholder: "Add notes..." }}
             />
           )}
         />

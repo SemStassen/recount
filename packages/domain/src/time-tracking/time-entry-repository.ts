@@ -1,4 +1,4 @@
-import type { TimeEntryId } from "@recount/kernel";
+import type { AuthorizationError, TimeEntryId } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect, Option } from "effect";
 
@@ -8,18 +8,19 @@ import type { Timer } from "./time-entry/timer.ts";
 import type { TimeEntryNotFoundError } from "./time-tracking-errors.ts";
 
 /**
- * The acting Member's Time Entries. Another Member's entry reads as missing, so a refusal never
- * reveals that it exists.
+ * The Time Entries in the actor's `timeEntryScope`. Any other entry reads as missing, so a refusal never
+ * reveals that it exists, and a new entry outside the scope fails with `AuthorizationError`.
  */
 interface TimeEntryRepositoryShape {
   readonly getById: (
     timeEntryId: TimeEntryId
   ) => Effect.Effect<TimeEntry, TimeEntryNotFoundError>;
+  /** The acting Member's own running Timer, whatever their role. */
   readonly findActiveTimer: Effect.Effect<Option.Option<Timer>>;
   readonly insertTimer: (timer: Timer) => Effect.Effect<Timer>;
   readonly insertCompletedTimeEntry: (
     timeEntry: CompletedTimeEntry
-  ) => Effect.Effect<CompletedTimeEntry>;
+  ) => Effect.Effect<CompletedTimeEntry, AuthorizationError>;
   /** Also stores a stopped Timer, because a stopped Timer is a completed Time Entry. */
   readonly updateCompletedTimeEntry: (
     timeEntry: CompletedTimeEntry

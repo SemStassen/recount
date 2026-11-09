@@ -23,15 +23,7 @@ export const seedUser = Effect.fnUntraced(function* ({
     emailVerified,
   });
 
-  yield* database.drizzle
-    .insert(usersTable)
-    .values({
-      id: user.id,
-      fullName: user.fullName,
-      email: user.email,
-      emailVerified: user.emailVerified,
-    } satisfies User)
-    .execute();
+  yield* database.drizzle.insert(usersTable).values(user).execute();
 
   return user;
 });

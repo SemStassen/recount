@@ -1,11 +1,10 @@
-import { DateTime } from "effect";
+import { DateTime, Duration } from "effect";
 
+import { timeEntryStep } from "../../time-entry-interval.ts";
 import type { TimeEntryInterval } from "../../time-entry-interval.ts";
 import type { CalendarIntervalLayoutPiece } from "../layout/calendar-interval-layout.ts";
 
-export const calendarTimeStepMinutes = 15;
-
-const stepMillis = calendarTimeStepMinutes * 60_000;
+const stepMillis = Duration.toMillis(timeEntryStep);
 
 export type CalendarProposalMode = "create" | "move" | "start" | "stop";
 

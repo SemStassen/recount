@@ -18,11 +18,7 @@ export function stopTimer(
   stoppedAt: CompletedTimeEntry["stoppedAt"]
 ): Effect.Effect<CompletedTimeEntry, InvalidTimeEntryIntervalError> {
   return makeCompletedTimeEntry({
-    id: timer.id,
-    workspaceMemberId: timer.workspaceMemberId,
-    projectId: timer.projectId,
-    activityId: timer.activityId,
-    startedAt: timer.startedAt,
+    ...Struct.omit(timer, ["_tag"]),
     stoppedAt,
   });
 }

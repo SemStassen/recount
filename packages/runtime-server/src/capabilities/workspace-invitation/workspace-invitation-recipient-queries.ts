@@ -5,7 +5,7 @@ import {
 } from "@recount/db";
 import { WorkspaceInvitationNotFoundError } from "@recount/domain/workspace-invitation";
 import { WorkspaceInvitationId } from "@recount/kernel";
-import { eq } from "drizzle-orm";
+import { eq, getTableColumns } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -45,11 +45,7 @@ export class WorkspaceInvitationRecipientQueries extends Context.Service<
         execute: (id) =>
           database.drizzle
             .select({
-              id: workspaceInvitationsTable.id,
-              workspaceId: workspaceInvitationsTable.workspaceId,
-              email: workspaceInvitationsTable.email,
-              status: workspaceInvitationsTable.status,
-              expiresAt: workspaceInvitationsTable.expiresAt,
+              ...getTableColumns(workspaceInvitationsTable),
               workspaceName: workspacesTable.name,
             })
             .from(workspaceInvitationsTable)
