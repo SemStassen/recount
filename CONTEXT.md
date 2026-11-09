@@ -16,7 +16,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Capture Enabled**: The on/off setting for Screen Capture belonging to the local OS user on this device, remembered across application launches and independent of the selected Workspace. It expresses whether capture is wanted rather than whether capture is currently running.
 
-**Workspace Member**: A User's participation in one Workspace and the ownership scope for that User's tracked work. A User may have a separate Workspace Member in another Workspace. In the minimum product, Time Entry lists, the running Timer, and every change are limited to the owning Workspace Member, while any Workspace Member may read a Completed Time Entry in the same Workspace by its ID. Each Workspace Member belongs to exactly one User. _Avoid_: Workspace User, Member
+**Workspace Member**: A User's participation in one Workspace and the ownership scope for that User's tracked work. A User may have a separate Workspace Member in another Workspace. A Workspace Member manages their own Time Entries. A role with the Manage Time Entries permission also reads, creates, changes and deletes those of every Workspace Member in the Workspace. Time Entry lists and the running Timer stay the Workspace Member's own. Each Workspace Member belongs to exactly one User. _Avoid_: Workspace User, Member
 
 **Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Workspace Member has exactly one built-in Workspace Role: Member, Admin or Owner, each with more authority than the one before. Team-specific roles are separate.
 
@@ -58,7 +58,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Work Suggestion**: A proposed, bounded interval of work, read from recorded activity. It suggests a Project and an Activity from the existing ones, or leaves them unknown when the evidence is not sufficient. It covers only work that is finished. After it is proposed, only the user's review or a regenerated day changes it. It is not a Time Entry. It becomes recorded time only after the user approves it.
 
-**Correction**: A traceable change to a Time Entry made by an authorized Workspace Member other than its owner. It records a reason and is distinct from an owner’s Update. _Avoid_: Manager Update
+**Correction**: A change to a Time Entry made by an authorized Workspace Member other than its owner. It runs the same Command as the owner's change, and the Command Log records who made it. _Avoid_: Manager Update
 
 **Sync Command**: A Command that a client pushes to change the data of a Workspace. The server applies it once and records it in the Command Log. Server-only Commands, such as invitations and Workspace creation, are not Sync Commands. _Avoid_: Workspace Command, Mutation
 
