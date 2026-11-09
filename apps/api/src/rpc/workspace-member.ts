@@ -1,4 +1,4 @@
-import type { WorkspaceMember } from "@recount/domain/workspace-member";
+import { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
 import { WorkspaceMemberRpcs } from "@recount/protocol/rpc/v1";
 import { FileUrls } from "@recount/runtime-server/file";
@@ -35,6 +35,11 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
       const member = yield* workspaceMemberQueries.getById(
         workspaceActor.workspaceMemberId
       );
+
+      // Only an Active Member can act, so an Imported one reads as not being in the Workspace.
+      if (!WorkspaceMember.guards.active(member)) {
+        return yield* new HttpApiError.Forbidden();
+      }
 
       return yield* toWorkspaceMemberResponse(member);
     },

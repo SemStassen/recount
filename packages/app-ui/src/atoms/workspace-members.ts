@@ -17,11 +17,13 @@ const workspaceMemberViewFields = {
   createdAt: Schema.DateTimeUtc,
 };
 
+const ActiveWorkspaceMemberView = Schema.Struct({
+  ...Struct.omit(ActiveWorkspaceMember.fields, ["avatarFileId"]),
+  ...workspaceMemberViewFields,
+});
+
 const WorkspaceMemberView = Schema.Union([
-  Schema.Struct({
-    ...Struct.omit(ActiveWorkspaceMember.fields, ["avatarFileId"]),
-    ...workspaceMemberViewFields,
-  }),
+  ActiveWorkspaceMemberView,
   Schema.Struct({
     ...Struct.omit(ImportedWorkspaceMember.fields, ["avatarFileId"]),
     ...workspaceMemberViewFields,
@@ -32,7 +34,7 @@ export type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 
 export const getSelfWorkspaceMemberQuery = workspaceQuery(
   "v1/workspace-member/get-self",
-  { schema: WorkspaceMemberView, reactivityKeys: membersReactivityKeys }
+  { schema: ActiveWorkspaceMemberView, reactivityKeys: membersReactivityKeys }
 );
 
 export const listWorkspaceMembersQuery = workspaceQuery(
