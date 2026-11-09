@@ -2,8 +2,8 @@
 /* oxlint-disable vitest/prefer-import-in-mock -- These mocks deliberately replace UI and runtime adapters with smaller test implementations. */
 import { RegistryContext } from "@effect/atom-react";
 import { SyncCommand } from "@recount/domain/sync";
-import { makeCompletedTimeEntryFixture } from "@recount/domain/tests/fixtures/time-entry";
-import { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import { makeTimeEntryFixture } from "@recount/domain/tests/fixtures/time-entry";
+import { TimeEntry } from "@recount/domain/time-tracking";
 import type { TimeEntryId } from "@recount/kernel";
 import { ProjectId } from "@recount/kernel";
 import { DateTime, Deferred, Effect, Exit } from "effect";
@@ -39,23 +39,19 @@ vi.mock("#components/app-form.tsx", async () => {
 });
 
 type EditableFields = Pick<
-  CompletedTimeEntry,
+  TimeEntry,
   "startedAt" | "stoppedAt" | "projectId" | "activityId"
 >;
 
 const mutations = vi.hoisted(() => ({
   create:
-    vi.fn<
-      (
-        payload: EditableFields
-      ) => Promise<Exit.Exit<CompletedTimeEntry, string>>
-    >(),
+    vi.fn<(payload: EditableFields) => Promise<Exit.Exit<TimeEntry, string>>>(),
   update:
     vi.fn<
       (payload: {
         id: TimeEntryId;
         patch: Partial<EditableFields>;
-      }) => Promise<Exit.Exit<CompletedTimeEntry, string>>
+      }) => Promise<Exit.Exit<TimeEntry, string>>
     >(),
   delete:
     vi.fn<(payload: { id: TimeEntryId }) => Promise<Exit.Exit<null, string>>>(),
@@ -123,7 +119,7 @@ const zone = DateTime.zoneMakeNamedUnsafe("UTC");
 
 const day = DateTime.setZone(utc("2026-10-16T00:00:00Z"), zone);
 
-const entry = makeCompletedTimeEntryFixture({
+const entry = makeTimeEntryFixture({
   startedAt: utc("2026-10-16T08:00:00Z"),
   stoppedAt: utc("2026-10-16T09:00:00Z"),
 });
@@ -290,7 +286,7 @@ describe("form-owned calendar editing", () => {
       );
     });
     c.render([
-      CompletedTimeEntry.make({
+      TimeEntry.make({
         ...entry,
         stoppedAt: utc("2026-10-16T15:00:00Z"),
       }),
@@ -419,7 +415,7 @@ describe("form-owned calendar editing", () => {
 
 // Sends a Command to the fake mutation that matches it.
 async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
-  if (SyncCommand.guards["time-tracking/CreateCompletedTimeEntry"](command)) {
+  if (SyncCommand.guards["time-tracking/CreateTimeEntry"](command)) {
     const { startedAt, stoppedAt, projectId, activityId } = command.input;
 
     return await mutations.create({
@@ -430,7 +426,7 @@ async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
     });
   }
 
-  if (SyncCommand.guards["time-tracking/UpdateCompletedTimeEntry"](command)) {
+  if (SyncCommand.guards["time-tracking/UpdateTimeEntry"](command)) {
     return await mutations.update(command.input);
   }
 
@@ -458,7 +454,7 @@ function setup() {
     rendered = next;
   };
 
-  function render(entries: ReadonlyArray<CompletedTimeEntry> = [entry]) {
+  function render(entries: ReadonlyArray<TimeEntry> = [entry]) {
     act(() => {
       root.render(
         <RegistryContext value={registry}>
@@ -560,7 +556,7 @@ function setup() {
 }
 
 interface HarnessProps {
-  readonly entries: ReadonlyArray<CompletedTimeEntry>;
+  readonly entries: ReadonlyArray<TimeEntry>;
   readonly onRender: (rendered: Rendered) => void;
 }
 

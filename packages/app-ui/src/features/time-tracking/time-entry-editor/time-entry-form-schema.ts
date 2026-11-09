@@ -1,12 +1,12 @@
-import { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import { TimeEntry } from "@recount/domain/time-tracking";
 import { Schema } from "effect";
 
 export const TimeEntryFields = Schema.Struct({
   startedAt: Schema.DateTimeUtcFromMillis,
   stoppedAt: Schema.DateTimeUtcFromMillis,
-  projectId: CompletedTimeEntry.fields.projectId,
-  activityId: CompletedTimeEntry.fields.activityId,
-  notes: CompletedTimeEntry.fields.notes,
+  projectId: TimeEntry.fields.projectId,
+  activityId: TimeEntry.fields.activityId,
+  notes: TimeEntry.fields.notes,
 });
 
 /** Decoded editor values, as sent to create and patched into update. */

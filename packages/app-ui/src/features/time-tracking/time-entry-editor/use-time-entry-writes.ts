@@ -1,7 +1,7 @@
 import {
-  CreateCompletedTimeEntryCommand,
+  CreateTimeEntryCommand,
   DeleteTimeEntryCommand,
-  UpdateCompletedTimeEntryCommand,
+  UpdateTimeEntryCommand,
 } from "@recount/domain/time-tracking";
 import type { TimeEntryId } from "@recount/kernel";
 import { Exit } from "effect";
@@ -43,7 +43,7 @@ export function useTimeEntryWrites() {
 
   async function create(input: TimeEntryFields) {
     const exit = await pushCommands([
-      CreateCompletedTimeEntryCommand.make({
+      CreateTimeEntryCommand.make({
         input: { ...input, workspaceMemberId: selfWorkspaceMember.id },
       }),
     ]);
@@ -62,7 +62,7 @@ export function useTimeEntryWrites() {
 
   async function update(id: TimeEntryId, patch: Partial<TimeEntryFields>) {
     const exit = await pushCommands([
-      UpdateCompletedTimeEntryCommand.make({ input: { id, patch } }),
+      UpdateTimeEntryCommand.make({ input: { id, patch } }),
     ]);
 
     exitToast(exit, {
@@ -70,8 +70,6 @@ export function useTimeEntryWrites() {
       errorMessages: {
         ...fieldFailureMessages,
         "time-tracking/TimeEntryNotFoundError": notFoundMessage,
-        "time-tracking/CompletedTimeEntryExpectedError":
-          "This time entry is a running timer. Stop the timer to edit it.",
       },
     });
 

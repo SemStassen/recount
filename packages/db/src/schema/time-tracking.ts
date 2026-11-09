@@ -1,4 +1,4 @@
-import { isNull, sql } from "drizzle-orm";
+import { sql } from "drizzle-orm";
 import {
   check,
   foreignKey,
@@ -6,7 +6,6 @@ import {
   pgTable,
   text,
   timestamp,
-  uniqueIndex,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -36,7 +35,7 @@ export const timeEntriesTable = pgTable(
     stoppedAt: timestamp("stopped_at", {
       withTimezone: true,
       precision: 0,
-    }),
+    }).notNull(),
     notes: text("notes").default("").notNull(),
     ...metadataColumns(),
   },
@@ -59,16 +58,13 @@ export const timeEntriesTable = pgTable(
         workspaceMembersTable.workspaceId,
       ],
     }).onDelete("restrict"),
-    uniqueIndex("time_entries_one_running_per_member_idx")
-      .on(table.workspaceMemberId)
-      .where(isNull(table.stoppedAt)),
     index("time_entries_workspace_member_id_started_at_idx").on(
       table.workspaceMemberId,
       table.startedAt
     ),
     check(
       "time_entries_valid_range_check",
-      sql`${table.stoppedAt} is null or ${table.stoppedAt} >= ${table.startedAt}`
+      sql`${table.stoppedAt} >= ${table.startedAt}`
     ),
   ]
 );

@@ -64,12 +64,8 @@ export class SyncCommandOperations extends Context.Service<
         "project/ArchiveProject": projectOperations.archive,
         "project/UnarchiveProject": projectOperations.unarchive,
         "project/DeleteProject": projectOperations.delete,
-        "time-tracking/StartTimer": timeTrackingOperations.startTimer,
-        "time-tracking/StopTimer": timeTrackingOperations.stopTimer,
-        "time-tracking/CreateCompletedTimeEntry":
-          timeTrackingOperations.createCompletedTimeEntry,
-        "time-tracking/UpdateCompletedTimeEntry":
-          timeTrackingOperations.updateCompletedTimeEntry,
+        "time-tracking/CreateTimeEntry": timeTrackingOperations.createTimeEntry,
+        "time-tracking/UpdateTimeEntry": timeTrackingOperations.updateTimeEntry,
         "time-tracking/DeleteTimeEntry": timeTrackingOperations.deleteTimeEntry,
         "workspace/UpdateWorkspace": workspaceOperations.update,
         "workspace-member/UpdateSelfWorkspaceMember":

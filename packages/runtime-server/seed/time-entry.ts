@@ -1,16 +1,16 @@
 import { Database, timeEntriesTable } from "@recount/db";
 import type { Activity } from "@recount/domain/activity";
 import type { Project } from "@recount/domain/project";
-import { CompletedTimeEntry } from "@recount/domain/time-tracking";
-import { CompletedTimeEntryRow } from "@recount/domain/time-tracking/ports";
+import { TimeEntry } from "@recount/domain/time-tracking";
+import { TimeEntryRow } from "@recount/domain/time-tracking/ports";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
 import type { WorkspaceMemberSeed } from "./workspace-member.ts";
 
-/** Store a completed Time Entry owned by a seeded member, in that member's Workspace. */
-export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
+/** Store a Time Entry owned by a seeded member, in that member's Workspace. */
+export const seedTimeEntry = Effect.fnUntraced(function* ({
   member,
   project,
   activity,
@@ -25,7 +25,7 @@ export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
 }) {
   const database = yield* Database;
 
-  const timeEntry = CompletedTimeEntry.make({
+  const timeEntry = TimeEntry.make({
     id: TimeEntryId.make(generateUuid()),
     workspaceMemberId: member.member.id,
     projectId: project?.id ?? null,
@@ -35,7 +35,7 @@ export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
     notes: "",
   });
 
-  const row = yield* Schema.encodeEffect(CompletedTimeEntryRow)(timeEntry).pipe(
+  const row = yield* Schema.encodeEffect(TimeEntryRow)(timeEntry).pipe(
     Effect.orDie
   );
 

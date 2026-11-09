@@ -74,7 +74,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   };
 
   function unloggedParts(suggestion: ReviewedWorkSuggestion) {
-    // A sliver is not an entry, for example a timer that stopped a few seconds after the suggestion
+    // A sliver is not an entry, for example where a Time Entry ends a few seconds after the suggestion
     // ended.
     return subtractIntervals(suggestion, logged).filter(
       ({ start, end }) => end - start >= 60_000

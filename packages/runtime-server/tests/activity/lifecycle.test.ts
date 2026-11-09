@@ -12,15 +12,15 @@ import {
 } from "@recount/domain/activity";
 import {
   ActivityNotAssignableError,
-  StartTimerCommand,
+  CreateTimeEntryCommand,
 } from "@recount/domain/time-tracking";
-import { ActivityId, generateUuid, TimeEntryId } from "@recount/kernel";
+import { ActivityId, generateUuid } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 
 import { CommandDispatcher } from "#sync";
 
 import { seedActivity } from "../../seed/activity.ts";
-import { seedCompletedTimeEntry } from "../../seed/time-entry.ts";
+import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ActivityQueries } from "../../src/capabilities/activity/activity-queries.ts";
@@ -281,7 +281,7 @@ describe("activity lifecycle and workspace isolation", () => {
 
       const unusedActivity = yield* seedActivity({ workspace, name: "Unused" });
 
-      yield* seedCompletedTimeEntry({
+      yield* seedTimeEntry({
         member: ownerMember,
         activity: workspaceActivity,
         startedAt: DateTime.makeUnsafe("2026-10-08T09:00:00Z"),
@@ -325,20 +325,20 @@ describe("activity lifecycle and workspace isolation", () => {
         })
       );
 
-      const startError = yield* commandDispatcher
+      const createError = yield* commandDispatcher
         .dispatch(
-          StartTimerCommand.make({
+          CreateTimeEntryCommand.make({
             input: {
-              id: TimeEntryId.make(generateUuid()),
-              projectId: null,
+              workspaceMemberId: ownerMember.member.id,
               activityId: workspaceActivity.id,
               startedAt: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
+              stoppedAt: DateTime.makeUnsafe("2026-10-02T10:00:00Z"),
             },
           })
         )
         .pipe(Effect.flip);
 
-      expect(startError).toStrictEqual(
+      expect(createError).toStrictEqual(
         new ActivityNotAssignableError({ activityId: workspaceActivity.id })
       );
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))

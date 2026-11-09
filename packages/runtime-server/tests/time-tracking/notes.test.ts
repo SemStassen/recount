@@ -1,11 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
-  CreateCompletedTimeEntryCommand,
-  StartTimerCommand,
-  StopTimerCommand,
-  UpdateCompletedTimeEntryCommand,
+  CreateTimeEntryCommand,
+  UpdateTimeEntryCommand,
 } from "@recount/domain/time-tracking";
-import { DateTime, Effect, Option } from "effect";
+import { DateTime, Effect } from "effect";
 
 import { CommandDispatcher } from "#sync";
 
@@ -27,42 +25,19 @@ const setup = Effect.gen(function* () {
   });
 
   return {
+    member,
     commandDispatcher: yield* CommandDispatcher.pipe(asMember(member)),
     timeTrackingQueries: yield* TimeTrackingQueries.pipe(asMember(member)),
   };
 });
 
 describe("time entry notes", () => {
-  it.effect("a Timer keeps its notes when it stops", () =>
-    Effect.gen(function* () {
-      const { commandDispatcher, timeTrackingQueries } = yield* setup;
-
-      const start = StartTimerCommand.make({
-        input: { startedAt, notes: "Homepage hero" },
-      });
-
-      yield* commandDispatcher.dispatch(start);
-
-      const timer = yield* timeTrackingQueries.findActiveTimer;
-
-      expect(Option.getOrNull(timer)?.notes).toBe("Homepage hero");
-
-      yield* commandDispatcher.dispatch(
-        StopTimerCommand.make({ input: { id: start.input.id, stoppedAt } })
-      );
-
-      const stopped = yield* timeTrackingQueries.getTimeEntry(start.input.id);
-
-      expect(stopped.notes).toBe("Homepage hero");
-    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
-  );
-
   it.effect("an update changes the notes and keeps them in the list", () =>
     Effect.gen(function* () {
-      const { commandDispatcher, timeTrackingQueries } = yield* setup;
+      const { member, commandDispatcher, timeTrackingQueries } = yield* setup;
 
-      const create = CreateCompletedTimeEntryCommand.make({
-        input: { startedAt, stoppedAt },
+      const create = CreateTimeEntryCommand.make({
+        input: { workspaceMemberId: member.member.id, startedAt, stoppedAt },
       });
 
       yield* commandDispatcher.dispatch(create);
@@ -72,7 +47,7 @@ describe("time entry notes", () => {
       expect(created.notes).toBe("");
 
       yield* commandDispatcher.dispatch(
-        UpdateCompletedTimeEntryCommand.make({
+        UpdateTimeEntryCommand.make({
           input: { id: create.input.id, patch: { notes: "Client call" } },
         })
       );

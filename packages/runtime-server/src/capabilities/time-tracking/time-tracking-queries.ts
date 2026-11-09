@@ -3,25 +3,20 @@ import {
   TimeEntryNotFoundError,
   timeEntryScope,
 } from "@recount/domain/time-tracking";
-import type { CompletedTimeEntry, Timer } from "@recount/domain/time-tracking";
-import {
-  CompletedTimeEntryRow,
-  TimerRow,
-} from "@recount/domain/time-tracking/ports";
+import type { TimeEntry } from "@recount/domain/time-tracking";
+import { TimeEntryRow } from "@recount/domain/time-tracking/ports";
 import { TimeEntryId, WorkspaceActor } from "@recount/kernel";
-import { and, eq, isNull, isNotNull } from "drizzle-orm";
-import type { Option } from "effect";
+import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { timeEntriesInScope } from "./time-entry-scope.sql.ts";
 
 interface TimeTrackingQueriesShape {
-  readonly findActiveTimer: Effect.Effect<Option.Option<Timer>>;
   readonly getTimeEntry: (
     id: TimeEntryId
-  ) => Effect.Effect<CompletedTimeEntry, TimeEntryNotFoundError>;
-  readonly listTimeEntries: Effect.Effect<ReadonlyArray<CompletedTimeEntry>>;
+  ) => Effect.Effect<TimeEntry, TimeEntryNotFoundError>;
+  readonly listTimeEntries: Effect.Effect<ReadonlyArray<TimeEntry>>;
 }
 
 /** Caller-facing time-tracking reads for one trusted workspace actor. */
@@ -37,30 +32,9 @@ export class TimeTrackingQueries extends Context.Service<
 
       const scope = timeEntryScope(workspaceActor);
 
-      const findActiveTimer = SqlSchema.findOneOption({
-        Request: Schema.Void,
-        Result: TimerRow,
-        execute: () =>
-          database.drizzle
-            .select()
-            .from(timeEntriesTable)
-            .where(
-              and(
-                eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
-                eq(
-                  timeEntriesTable.workspaceMemberId,
-                  workspaceActor.workspaceMemberId
-                ),
-                isNull(timeEntriesTable.stoppedAt)
-              )
-            )
-            .limit(1)
-            .execute(),
-      });
-
-      const getCompletedTimeEntry = SqlSchema.findOneOption({
+      const getTimeEntryById = SqlSchema.findOneOption({
         Request: TimeEntryId,
-        Result: CompletedTimeEntryRow,
+        Result: TimeEntryRow,
         execute: (id) =>
           database.drizzle
             .select()
@@ -69,17 +43,16 @@ export class TimeTrackingQueries extends Context.Service<
               and(
                 eq(timeEntriesTable.id, id),
                 eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
-                timeEntriesInScope(scope),
-                isNotNull(timeEntriesTable.stoppedAt)
+                timeEntriesInScope(scope)
               )
             )
             .limit(1)
             .execute(),
       });
 
-      const listCompletedTimeEntries = SqlSchema.findAll({
+      const listTimeEntries = SqlSchema.findAll({
         Request: Schema.Void,
-        Result: CompletedTimeEntryRow,
+        Result: TimeEntryRow,
         execute: () =>
           database.drizzle
             .select()
@@ -90,21 +63,16 @@ export class TimeTrackingQueries extends Context.Service<
                 eq(
                   timeEntriesTable.workspaceMemberId,
                   workspaceActor.workspaceMemberId
-                ),
-                isNotNull(timeEntriesTable.stoppedAt)
+                )
               )
             )
             .execute(),
       });
 
       return TimeTrackingQueries.of({
-        findActiveTimer: findActiveTimer().pipe(
-          Effect.orDie,
-          Effect.withSpan("TimeTrackingQueries.findActiveTimer")
-        ),
         getTimeEntry: Effect.fn("TimeTrackingQueries.getTimeEntry")(
           function* (id) {
-            return yield* getCompletedTimeEntry(id).pipe(
+            return yield* getTimeEntryById(id).pipe(
               Effect.orDie,
               Effect.flatMap(
                 Effect.fromOption(
@@ -114,7 +82,7 @@ export class TimeTrackingQueries extends Context.Service<
             );
           }
         ),
-        listTimeEntries: listCompletedTimeEntries().pipe(
+        listTimeEntries: listTimeEntries().pipe(
           Effect.orDie,
           Effect.withSpan("TimeTrackingQueries.listTimeEntries")
         ),

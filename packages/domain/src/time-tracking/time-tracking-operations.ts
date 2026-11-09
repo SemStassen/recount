@@ -3,58 +3,38 @@ import {
   Transaction,
   WorkspaceActor,
 } from "@recount/kernel";
-import type {
-  ActivityId,
-  CommandOperation,
-  ProjectId,
-  TimeEntryId,
-} from "@recount/kernel";
-import { Context, Effect, Layer, Option } from "effect";
+import type { ActivityId, CommandOperation, ProjectId } from "@recount/kernel";
+import { Context, Effect, Layer } from "effect";
 
 import { ActivityLookupRepository } from "#activity";
 import { ProjectLookupRepository } from "#project";
 
 import {
-  CreateCompletedTimeEntryCommand,
+  CreateTimeEntryCommand,
   DeleteTimeEntryCommand,
-  StartTimerCommand,
-  StopTimerCommand,
-  UpdateCompletedTimeEntryCommand,
+  UpdateTimeEntryCommand,
 } from "./commands.ts";
 import { TimeEntryRepository } from "./time-entry-repository.ts";
-import type { CompletedTimeEntry } from "./time-entry/completed-time-entry.ts";
-import {
-  makeCompletedTimeEntry,
-  updateCompletedTimeEntry,
-} from "./time-entry/completed-time-entry.ts";
+import type { TimeEntry } from "./time-entry/time-entry.ts";
 import {
   canAssignActivity,
   canAssignProject,
-  isCompletedTimeEntry,
-  isTimer,
+  makeTimeEntry,
+  updateTimeEntry,
 } from "./time-entry/time-entry.ts";
-import { stopTimer, Timer } from "./time-entry/timer.ts";
 import {
   ActivityNotAssignableError,
-  CompletedTimeEntryExpectedError,
   ProjectNotAssignableError,
-  TimerAlreadyRunningError,
-  TimerExpectedError,
 } from "./time-tracking-errors.ts";
 
 interface TimeTrackingOperationsShape {
-  readonly startTimer: CommandOperation<typeof StartTimerCommand, Timer>;
-  readonly stopTimer: CommandOperation<
-    typeof StopTimerCommand,
-    CompletedTimeEntry
+  readonly createTimeEntry: CommandOperation<
+    typeof CreateTimeEntryCommand,
+    TimeEntry
   >;
-  readonly createCompletedTimeEntry: CommandOperation<
-    typeof CreateCompletedTimeEntryCommand,
-    CompletedTimeEntry
-  >;
-  readonly updateCompletedTimeEntry: CommandOperation<
-    typeof UpdateCompletedTimeEntryCommand,
-    CompletedTimeEntry
+  readonly updateTimeEntry: CommandOperation<
+    typeof UpdateTimeEntryCommand,
+    TimeEntry
   >;
   readonly deleteTimeEntry: CommandOperation<
     typeof DeleteTimeEntryCommand,
@@ -104,133 +84,53 @@ export class TimeTrackingOperations extends Context.Service<
         return yield* Effect.void;
       });
 
-      const getCompletedTimeEntry = Effect.fnUntraced(function* (
-        timeEntryId: TimeEntryId
-      ) {
-        const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
-
-        if (!isCompletedTimeEntry(timeEntry)) {
-          return yield* new CompletedTimeEntryExpectedError({
-            timeEntryId,
-          });
-        }
-
-        return timeEntry;
-      });
-
-      const getTimer = Effect.fnUntraced(function* (timeEntryId: TimeEntryId) {
-        const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
-
-        if (!isTimer(timeEntry)) {
-          return yield* new TimerExpectedError({
-            timeEntryId,
-          });
-        }
-
-        return timeEntry;
-      });
-
       return TimeTrackingOperations.of({
-        startTimer: makeCommandOperation(
-          StartTimerCommand,
+        createTimeEntry: makeCommandOperation(
+          CreateTimeEntryCommand,
           workspaceActor,
-          Effect.fn("TimeTrackingOperations.startTimer")(function* ({ input }) {
-            const runningTimer = yield* timeEntryRepository.findActiveTimer;
-
-            if (Option.isSome(runningTimer)) {
-              return yield* new TimerAlreadyRunningError({
-                workspaceMemberId: workspaceActor.workspaceMemberId,
-                timerId: runningTimer.value.id,
-              });
-            }
-
-            if (input.projectId !== null) {
-              yield* checkProjectAssignment(input.projectId);
-            }
-
-            if (input.activityId !== null) {
-              yield* checkActivityAssignment(input.activityId);
-            }
-
-            const timer = Timer.make({
-              ...input,
-              workspaceMemberId: workspaceActor.workspaceMemberId,
-            });
-
-            return yield* timeEntryRepository.insertTimer(timer);
-          }, transaction.run)
-        ),
-        stopTimer: makeCommandOperation(
-          StopTimerCommand,
-          workspaceActor,
-          Effect.fn("TimeTrackingOperations.stopTimer")(function* ({
-            input: { id: timeEntryId, stoppedAt },
+          Effect.fn("TimeTrackingOperations.createTimeEntry")(function* ({
+            input,
           }) {
-            const timer = yield* getTimer(timeEntryId);
+            const timeEntry = yield* makeTimeEntry(input);
 
-            const completedTimeEntry = yield* stopTimer(timer, stoppedAt);
+            if (timeEntry.projectId !== null) {
+              yield* checkProjectAssignment(timeEntry.projectId);
+            }
 
-            return yield* timeEntryRepository.updateCompletedTimeEntry(
-              completedTimeEntry
-            );
+            if (timeEntry.activityId !== null) {
+              yield* checkActivityAssignment(timeEntry.activityId);
+            }
+
+            return yield* timeEntryRepository.insert(timeEntry);
           }, transaction.run)
         ),
-        createCompletedTimeEntry: makeCommandOperation(
-          CreateCompletedTimeEntryCommand,
+        updateTimeEntry: makeCommandOperation(
+          UpdateTimeEntryCommand,
           workspaceActor,
-          Effect.fn("TimeTrackingOperations.createCompletedTimeEntry")(
-            function* ({ input }) {
-              const completedTimeEntry = yield* makeCompletedTimeEntry(input);
+          Effect.fn("TimeTrackingOperations.updateTimeEntry")(function* ({
+            input: { id: timeEntryId, patch },
+          }) {
+            const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
-              if (completedTimeEntry.projectId !== null) {
-                yield* checkProjectAssignment(completedTimeEntry.projectId);
-              }
+            const updated = yield* updateTimeEntry(timeEntry, patch);
 
-              if (completedTimeEntry.activityId !== null) {
-                yield* checkActivityAssignment(completedTimeEntry.activityId);
-              }
+            // Existing links stay valid after a Project or Activity is archived.
+            if (
+              updated.projectId !== null &&
+              updated.projectId !== timeEntry.projectId
+            ) {
+              yield* checkProjectAssignment(updated.projectId);
+            }
 
-              return yield* timeEntryRepository.insertCompletedTimeEntry(
-                completedTimeEntry
-              );
-            },
-            transaction.run
-          )
-        ),
-        updateCompletedTimeEntry: makeCommandOperation(
-          UpdateCompletedTimeEntryCommand,
-          workspaceActor,
-          Effect.fn("TimeTrackingOperations.updateCompletedTimeEntry")(
-            function* ({ input: { id: timeEntryId, patch } }) {
-              const completedTimeEntry =
-                yield* getCompletedTimeEntry(timeEntryId);
+            if (
+              updated.activityId !== null &&
+              updated.activityId !== timeEntry.activityId
+            ) {
+              yield* checkActivityAssignment(updated.activityId);
+            }
 
-              const updated = yield* updateCompletedTimeEntry(
-                completedTimeEntry,
-                patch
-              );
-
-              // Existing links stay valid after a Project or Activity is archived.
-              if (
-                updated.projectId !== null &&
-                updated.projectId !== completedTimeEntry.projectId
-              ) {
-                yield* checkProjectAssignment(updated.projectId);
-              }
-
-              if (
-                updated.activityId !== null &&
-                updated.activityId !== completedTimeEntry.activityId
-              ) {
-                yield* checkActivityAssignment(updated.activityId);
-              }
-
-              return yield* timeEntryRepository.updateCompletedTimeEntry(
-                updated
-              );
-            },
-            transaction.run
-          )
+            return yield* timeEntryRepository.update(updated);
+          }, transaction.run)
         ),
         deleteTimeEntry: makeCommandOperation(
           DeleteTimeEntryCommand,

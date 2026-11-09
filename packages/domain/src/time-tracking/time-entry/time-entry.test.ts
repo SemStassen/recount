@@ -7,11 +7,7 @@ import {
 } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 
-import {
-  CompletedTimeEntry,
-  makeCompletedTimeEntry,
-  updateCompletedTimeEntry,
-} from "./completed-time-entry.ts";
+import { TimeEntry, makeTimeEntry, updateTimeEntry } from "./time-entry.ts";
 
 const nine = DateTime.makeUnsafe("2026-10-19T09:00:00Z");
 
@@ -25,27 +21,27 @@ const fields = {
   notes: "",
 };
 
-describe("completed Time Entry intervals", () => {
+describe("Time Entry intervals", () => {
   it.effect.each([
     ["a stop after the start", nine, ten],
     ["a zero-length interval", nine, nine],
   ] as const)("creating accepts %s", ([, startedAt, stoppedAt]) =>
     Effect.gen(function* () {
-      const completedTimeEntry = yield* makeCompletedTimeEntry({
+      const timeEntry = yield* makeTimeEntry({
         ...fields,
         startedAt,
         stoppedAt,
       });
 
-      expect(completedTimeEntry).toStrictEqual(
-        CompletedTimeEntry.make({ ...fields, startedAt, stoppedAt })
+      expect(timeEntry).toStrictEqual(
+        TimeEntry.make({ ...fields, startedAt, stoppedAt })
       );
     })
   );
 
   it.effect("creating rejects a stop before the start", () =>
     Effect.gen(function* () {
-      const error = yield* makeCompletedTimeEntry({
+      const error = yield* makeTimeEntry({
         ...fields,
         startedAt: ten,
         stoppedAt: nine,
@@ -57,7 +53,7 @@ describe("completed Time Entry intervals", () => {
 
   it.effect("updating applies only the patched fields", () =>
     Effect.gen(function* () {
-      const entry = CompletedTimeEntry.make({
+      const entry = TimeEntry.make({
         ...fields,
         startedAt: nine,
         stoppedAt: ten,
@@ -65,7 +61,7 @@ describe("completed Time Entry intervals", () => {
 
       const projectId = ProjectId.make(generateUuid());
 
-      const updated = yield* updateCompletedTimeEntry(entry, {
+      const updated = yield* updateTimeEntry(entry, {
         projectId,
       });
 
@@ -75,13 +71,13 @@ describe("completed Time Entry intervals", () => {
 
   it.effect("updating rejects a patch that moves the start past the stop", () =>
     Effect.gen(function* () {
-      const entry = CompletedTimeEntry.make({
+      const entry = TimeEntry.make({
         ...fields,
         startedAt: nine,
         stoppedAt: ten,
       });
 
-      const error = yield* updateCompletedTimeEntry(entry, {
+      const error = yield* updateTimeEntry(entry, {
         startedAt: DateTime.makeUnsafe("2026-10-19T11:00:00Z"),
       }).pipe(Effect.flip);
 

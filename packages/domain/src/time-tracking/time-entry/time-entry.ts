@@ -1,27 +1,64 @@
-import { hasPermission, WorkspaceMemberId } from "@recount/kernel";
+import {
+  ActivityId,
+  hasPermission,
+  ProjectId,
+  TimeEntryId,
+  WorkspaceMemberId,
+} from "@recount/kernel";
 import type { WorkspaceActorShape } from "@recount/kernel";
-import { Schema } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 
 import type { Activity } from "#activity";
 import type { Project } from "#project";
 
-import { CompletedTimeEntry } from "./completed-time-entry.ts";
-import { Timer } from "./timer.ts";
+import { InvalidTimeEntryIntervalError } from "../time-tracking-errors.ts";
 
-export const TimeEntry = Schema.Union([Timer, CompletedTimeEntry]).pipe(
-  Schema.toTaggedUnion("_tag")
+export const TimeEntry = Schema.Struct({
+  id: TimeEntryId,
+  workspaceMemberId: WorkspaceMemberId,
+  projectId: Schema.NullOr(ProjectId),
+  activityId: Schema.NullOr(ActivityId),
+  startedAt: Schema.DateTimeUtc,
+  stoppedAt: Schema.DateTimeUtc,
+  notes: Schema.String,
+}).check(
+  Schema.makeFilter((timeEntry) =>
+    hasValidInterval(timeEntry)
+      ? true
+      : {
+          path: ["stoppedAt"],
+          issue: "stoppedAt must not be before startedAt",
+        }
+  )
 );
 
 export type TimeEntry = typeof TimeEntry.Type;
 
-export function isTimer(timeEntry: TimeEntry): timeEntry is Timer {
-  return TimeEntry.guards.Timer(timeEntry);
-}
+export const makeTimeEntry = Effect.fnUntraced(function* (
+  timeEntry: Parameters<typeof TimeEntry.make>[0]
+): Effect.fn.Return<TimeEntry, InvalidTimeEntryIntervalError> {
+  if (!hasValidInterval(timeEntry)) {
+    return yield* new InvalidTimeEntryIntervalError();
+  }
 
-export function isCompletedTimeEntry(
-  timeEntry: TimeEntry
-): timeEntry is CompletedTimeEntry {
-  return TimeEntry.guards.CompletedTimeEntry(timeEntry);
+  return TimeEntry.make(timeEntry, { disableChecks: true });
+});
+
+export const TimeEntryPatch = Schema.Struct({
+  projectId: Schema.optionalKey(TimeEntry.fields.projectId),
+  activityId: Schema.optionalKey(TimeEntry.fields.activityId),
+  startedAt: Schema.optionalKey(TimeEntry.fields.startedAt),
+  stoppedAt: Schema.optionalKey(TimeEntry.fields.stoppedAt),
+  notes: Schema.optionalKey(TimeEntry.fields.notes),
+});
+
+export type TimeEntryPatch = typeof TimeEntryPatch.Type;
+
+export function updateTimeEntry(
+  timeEntry: TimeEntry,
+  patch: TimeEntryPatch
+): Effect.Effect<TimeEntry, InvalidTimeEntryIntervalError> {
+  return makeTimeEntry({ ...timeEntry, ...patch });
 }
 
 /** The Time Entries an actor may read and change. Repositories apply it to every read and write. */
@@ -62,4 +99,13 @@ export function canAssignProject(project: Project): boolean {
 /** An archived Activity gets no new Time Entries. */
 export function canAssignActivity(activity: Activity): boolean {
   return activity.archivedAt === null;
+}
+
+function hasValidInterval(
+  timeEntry: Pick<TimeEntry, "startedAt" | "stoppedAt">
+): boolean {
+  return DateTime.isGreaterThanOrEqualTo(
+    timeEntry.stoppedAt,
+    timeEntry.startedAt
+  );
 }
