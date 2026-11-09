@@ -5,6 +5,7 @@ import {
 } from "@recount/domain/workspace-member";
 import { generateUuid, WorkspaceMemberId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
+import type { Option } from "effect";
 
 import type {
   ClaimImportedWorkspaceMemberCommand,
@@ -17,9 +18,10 @@ interface WorkspaceMemberCreationOperationsShape {
   readonly create: (
     command: CreateWorkspaceMemberCommand
   ) => Effect.Effect<ActiveWorkspaceMember>;
+  /** None when another User claimed the Member first. */
   readonly claimImported: (
     command: ClaimImportedWorkspaceMemberCommand
-  ) => Effect.Effect<ActiveWorkspaceMember>;
+  ) => Effect.Effect<Option.Option<ActiveWorkspaceMember>>;
 }
 
 export class WorkspaceMemberCreationOperations extends Context.Service<
@@ -58,7 +60,7 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
         claimImported: Effect.fn(
           "WorkspaceMemberCreationOperations.claimImported"
         )(function* (command) {
-          return yield* workspaceMemberCreationRepository.update({
+          return yield* workspaceMemberCreationRepository.updateImported({
             workspaceId: command.workspaceId,
             workspaceMember: claimImportedWorkspaceMember(
               command.workspaceMember,

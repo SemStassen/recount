@@ -5,12 +5,13 @@ import {
   workspaceMembersTable,
 } from "@recount/db";
 import {
-  WorkspaceMember,
+  ActiveWorkspaceMember,
+  ImportedWorkspaceMember,
   WorkspaceMemberLookupRepository,
 } from "@recount/domain/workspace-member";
 import { EmailAddress, WorkspaceId } from "@recount/kernel";
-import { and, eq, getTableColumns, inArray, or, sql } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { and, eq, getTableColumns, inArray, sql } from "drizzle-orm";
+import { Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
@@ -18,41 +19,51 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
   Effect.gen(function* () {
     const database = yield* Database;
 
-    const findByEmail = SqlSchema.findOneOption({
+    const findActiveByEmail = SqlSchema.findOneOption({
       Request: Schema.Struct({ workspaceId: WorkspaceId, email: EmailAddress }),
-      Result: WorkspaceMember,
+      Result: ActiveWorkspaceMember,
       execute: ({ workspaceId, email }) =>
         database.drizzle
           .select(getTableColumns(workspaceMembersTable))
           .from(workspaceMembersTable)
-          .leftJoin(usersTable, eq(usersTable.id, workspaceMembersTable.userId))
+          .innerJoin(
+            usersTable,
+            eq(usersTable.id, workspaceMembersTable.userId)
+          )
           .where(
             and(
               eq(workspaceMembersTable.workspaceId, workspaceId),
-              or(
-                sql`lower(${usersTable.email}) = ${email}`,
-                // A claimed Member keeps its links, so without the status check an old link
-                // email would still find it after its User changed email.
-                and(
-                  eq(workspaceMembersTable.status, "imported"),
-                  inArray(
-                    workspaceMembersTable.id,
-                    database.drizzle
-                      .select({
-                        id: workspaceMemberLinksTable.workspaceMemberId,
-                      })
-                      .from(workspaceMemberLinksTable)
-                      .where(
-                        and(
-                          eq(
-                            workspaceMemberLinksTable.workspaceId,
-                            workspaceId
-                          ),
-                          eq(workspaceMemberLinksTable.email, email)
-                        )
-                      )
+              sql`lower(${usersTable.email}) = ${email}`
+            )
+          )
+          .limit(1)
+          .execute(),
+    });
+
+    const findImportedByEmail = SqlSchema.findOneOption({
+      Request: Schema.Struct({ workspaceId: WorkspaceId, email: EmailAddress }),
+      Result: ImportedWorkspaceMember,
+      execute: ({ workspaceId, email }) =>
+        database.drizzle
+          .select()
+          .from(workspaceMembersTable)
+          .where(
+            and(
+              eq(workspaceMembersTable.workspaceId, workspaceId),
+              // A claimed Member keeps its links, so without the status check an old link
+              // email would still find it after its User changed email.
+              eq(workspaceMembersTable.status, "imported"),
+              inArray(
+                workspaceMembersTable.id,
+                database.drizzle
+                  .select({ id: workspaceMemberLinksTable.workspaceMemberId })
+                  .from(workspaceMemberLinksTable)
+                  .where(
+                    and(
+                      eq(workspaceMemberLinksTable.workspaceId, workspaceId),
+                      eq(workspaceMemberLinksTable.email, email)
+                    )
                   )
-                )
               )
             )
           )
@@ -63,8 +74,15 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
     return WorkspaceMemberLookupRepository.of({
       findByEmail: Effect.fn("WorkspaceMemberLookupRepository.findByEmail")(
         function* (params) {
-          return yield* findByEmail(params).pipe(Effect.orDie);
-        }
+          const activeMember = yield* findActiveByEmail(params);
+
+          if (Option.isSome(activeMember)) {
+            return activeMember;
+          }
+
+          return yield* findImportedByEmail(params);
+        },
+        Effect.orDie
       ),
     });
   })

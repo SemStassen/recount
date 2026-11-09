@@ -266,6 +266,30 @@ describe("workspace invitation lifecycle", () => {
   );
 
   it.effect(
+    "an Active Member is found first when an Imported Member's link holds the same email",
+    () =>
+      Effect.gen(function* () {
+        const seeded = yield* setup({ inviterRole: "admin" });
+
+        yield* seedImportedWorkspaceMember({
+          workspace: seeded.workspace,
+          email: seeded.existingMember.user.email,
+          username: "Imported Person",
+        });
+
+        expect(
+          (yield* invite(seeded.existingMember.user.email).pipe(
+            asMember(seeded.inviter),
+            Effect.flip
+          ))._tag
+        ).toBe("workspace-invitation/AlreadyMember");
+      }).pipe(
+        Effect.provideService(Mailer, invitationMailer),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
+  );
+
+  it.effect(
     "Admins can invite and email-delivery failure does not discard the committed invitation",
     () =>
       Effect.gen(function* () {
