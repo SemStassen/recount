@@ -1,5 +1,9 @@
 import { Database, timeEntriesTable } from "@recount/db";
-import { TimeEntryNotFoundError } from "@recount/domain/time-tracking";
+import {
+  isInTimeEntryScope,
+  TimeEntryNotFoundError,
+  timeEntryScope,
+} from "@recount/domain/time-tracking";
 import {
   CompletedTimeEntryRow,
   CompletedTimeEntryValues,
@@ -7,10 +11,16 @@ import {
   TimeEntryRow,
   TimerRow,
 } from "@recount/domain/time-tracking/ports";
-import { TimeEntryId, WorkspaceActor } from "@recount/kernel";
+import {
+  AuthorizationError,
+  TimeEntryId,
+  WorkspaceActor,
+} from "@recount/kernel";
 import { and, eq, isNull } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { timeEntriesInScope } from "./time-entry-scope.sql.ts";
 
 export const timeEntryRepositoryPgLayer = Layer.effect(
   TimeEntryRepository,
@@ -18,6 +28,8 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
     const database = yield* Database;
 
     const workspaceActor = yield* WorkspaceActor;
+
+    const scope = timeEntryScope(workspaceActor);
 
     const getTimeEntryById = SqlSchema.findOneOption({
       Request: TimeEntryId,
@@ -30,10 +42,7 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
             and(
               eq(timeEntriesTable.id, timeEntryId),
               eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
-              eq(
-                timeEntriesTable.workspaceMemberId,
-                workspaceActor.workspaceMemberId
-              )
+              timeEntriesInScope(scope)
             )
           )
           .limit(1)
@@ -99,10 +108,7 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
             and(
               eq(timeEntriesTable.id, timeEntryId),
               eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
-              eq(
-                timeEntriesTable.workspaceMemberId,
-                workspaceActor.workspaceMemberId
-              )
+              timeEntriesInScope(scope)
             )
           )
           .returning()
@@ -118,10 +124,7 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
             and(
               eq(timeEntriesTable.id, timeEntry.id),
               eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
-              eq(
-                timeEntriesTable.workspaceMemberId,
-                workspaceActor.workspaceMemberId
-              )
+              timeEntriesInScope(scope)
             )
           )
           .execute(),
@@ -152,6 +155,12 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
       insertCompletedTimeEntry: Effect.fn(
         "TimeEntryRepository.insertCompletedTimeEntry"
       )(function* (timeEntry) {
+        if (!isInTimeEntryScope(scope, timeEntry)) {
+          return yield* new AuthorizationError({
+            permission: "manageTimeEntries",
+          });
+        }
+
         return yield* insertCompletedTimeEntry(timeEntry).pipe(Effect.orDie);
       }),
       updateCompletedTimeEntry: Effect.fn(

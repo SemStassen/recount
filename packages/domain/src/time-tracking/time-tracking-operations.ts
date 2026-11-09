@@ -180,10 +180,7 @@ export class TimeTrackingOperations extends Context.Service<
           workspaceActor,
           Effect.fn("TimeTrackingOperations.createCompletedTimeEntry")(
             function* ({ input }) {
-              const completedTimeEntry = yield* makeCompletedTimeEntry({
-                ...input,
-                workspaceMemberId: workspaceActor.workspaceMemberId,
-              });
+              const completedTimeEntry = yield* makeCompletedTimeEntry(input);
 
               if (completedTimeEntry.projectId !== null) {
                 yield* checkProjectAssignment(completedTimeEntry.projectId);
