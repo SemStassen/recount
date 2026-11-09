@@ -27,7 +27,9 @@ export function isCompletedTimeEntry(
 /** The Time Entries an actor may read and change. Repositories apply it to every read and write. */
 export const TimeEntryScope = Schema.Union([
   Schema.TaggedStruct("Workspace", {}),
-  Schema.TaggedStruct("Member", { workspaceMemberId: WorkspaceMemberId }),
+  Schema.TaggedStruct("WorkspaceMember", {
+    workspaceMemberId: WorkspaceMemberId,
+  }),
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
 export type TimeEntryScope = typeof TimeEntryScope.Type;
@@ -36,7 +38,7 @@ export type TimeEntryScope = typeof TimeEntryScope.Type;
 export function timeEntryScope(actor: WorkspaceActorShape): TimeEntryScope {
   return hasPermission(actor.role, "manageTimeEntries")
     ? TimeEntryScope.cases.Workspace.make({})
-    : TimeEntryScope.cases.Member.make({
+    : TimeEntryScope.cases.WorkspaceMember.make({
         workspaceMemberId: actor.workspaceMemberId,
       });
 }
@@ -47,7 +49,7 @@ export function isInTimeEntryScope(
 ): boolean {
   return TimeEntryScope.match(scope, {
     Workspace: () => true,
-    Member: ({ workspaceMemberId }) =>
+    WorkspaceMember: ({ workspaceMemberId }) =>
       timeEntry.workspaceMemberId === workspaceMemberId,
   });
 }
