@@ -9,7 +9,10 @@ import {
   markWorkspaceInvitationAccepted,
   requirePendingWorkspaceInvitation,
 } from "@recount/domain/workspace-invitation";
-import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
+import {
+  WorkspaceMember,
+  WorkspaceMemberLookupRepository,
+} from "@recount/domain/workspace-member";
 import type { WorkspaceId } from "@recount/kernel";
 import { AuthorizationError, UserActor, Transaction } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
@@ -80,8 +83,7 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
 
             if (
               invitation.status === "accepted" &&
-              Option.isSome(member) &&
-              member.value.status === "active"
+              Option.exists(member, WorkspaceMember.guards.active)
             ) {
               return {
                 workspaceId: invitation.workspaceId,
@@ -106,7 +108,7 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
                 fullName: userActor.fullName,
                 role: "member",
               });
-            } else if (member.value.status === "imported") {
+            } else if (WorkspaceMember.guards.imported(member.value)) {
               yield* workspaceMemberCreationOperations.claimImported({
                 workspaceId: invitation.workspaceId,
                 workspaceMember: member.value,
