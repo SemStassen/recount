@@ -14,18 +14,20 @@ const WorkspaceRole = Schema.Literals(["owner", "admin", "member"]);
 
 const workspaceMemberFields = {
   id: WorkspaceMemberId,
-  role: WorkspaceRole,
   username: Schema.String,
   avatarUrl: Schema.NullOr(HttpUrlString),
   createdAt: Schema.DateTimeUtc,
 };
 
+const ActiveWorkspaceMember = Schema.Struct({
+  status: Schema.Literal("active"),
+  ...workspaceMemberFields,
+  userId: UserId,
+  role: WorkspaceRole,
+}).annotate({ identifier: "RpcV1ActiveWorkspaceMember" });
+
 const WorkspaceMember = Schema.Union([
-  Schema.Struct({
-    status: Schema.Literal("active"),
-    ...workspaceMemberFields,
-    userId: UserId,
-  }),
+  ActiveWorkspaceMember,
   Schema.Struct({
     status: Schema.Literal("imported"),
     ...workspaceMemberFields,
@@ -36,7 +38,7 @@ const WorkspaceMember = Schema.Union([
 export class WorkspaceMemberRpcs extends RpcGroup.make(
   Rpc.make("v1/workspace-member/get-self", {
     payload: Schema.Void,
-    success: WorkspaceMember,
+    success: ActiveWorkspaceMember,
     error: Schema.Union([
       HttpApiError.Forbidden,
       HttpApiError.InternalServerError,

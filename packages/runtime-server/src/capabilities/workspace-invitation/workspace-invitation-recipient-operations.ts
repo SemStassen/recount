@@ -113,6 +113,7 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
                 workspaceId: invitation.workspaceId,
                 workspaceMember: member.value,
                 userId: userActor.userId,
+                role: "member",
               });
             }
 

@@ -243,7 +243,7 @@ describe("workspace invitation lifecycle", () => {
           id: importedMember.id,
           status: "active",
           email: null,
-          role: importedMember.role,
+          role: "member",
           username: importedMember.username,
         });
 

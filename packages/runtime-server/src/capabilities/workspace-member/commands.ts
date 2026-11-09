@@ -16,6 +16,7 @@ export const ClaimImportedWorkspaceMemberCommand = Schema.Struct({
   workspaceId: WorkspaceId,
   workspaceMember: ImportedWorkspaceMember,
   userId: UserId,
+  role: WorkspaceRole,
 });
 
 export type ClaimImportedWorkspaceMemberCommand =

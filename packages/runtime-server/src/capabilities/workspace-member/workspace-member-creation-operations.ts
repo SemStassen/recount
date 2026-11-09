@@ -62,7 +62,8 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
             workspaceId: command.workspaceId,
             workspaceMember: claimImportedWorkspaceMember(
               command.workspaceMember,
-              command.userId
+              command.userId,
+              command.role
             ),
           });
         }),

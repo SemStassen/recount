@@ -90,7 +90,6 @@ export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
     status: "imported",
     id: WorkspaceMemberId.make(generateUuid()),
     email: EmailAddress.make(email),
-    role: "member",
     username: WorkspaceMemberUsername.make(username),
   });
 

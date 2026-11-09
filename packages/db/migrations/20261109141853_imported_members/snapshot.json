@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "bacff74b-1336-4754-906a-1f131ef828a9",
+  "id": "94cc931f-1aca-4fde-ba66-5db6776636ed",
   "prevIds": ["e212fe57-6ab8-4e33-bff0-14fed462d8ba"],
   "ddl": [
     {
@@ -1916,9 +1916,9 @@
     {
       "type": "workspace_member_role",
       "typeSchema": "public",
-      "notNull": true,
+      "notNull": false,
       "dimensions": 0,
-      "default": "'member'",
+      "default": null,
       "generated": null,
       "identity": null,
       "name": "role",
@@ -3175,7 +3175,7 @@
       "table": "time_entries"
     },
     {
-      "value": "(\"status\" = 'active' and \"user_id\" is not null and \"email\" is null) or (\"status\" = 'imported' and \"user_id\" is null and \"email\" is not null)",
+      "value": "(\"status\" = 'active' and \"user_id\" is not null and \"role\" is not null and \"email\" is null) or (\"status\" = 'imported' and \"user_id\" is null and \"role\" is null and \"email\" is not null)",
       "name": "workspace_members_status_identity_check",
       "entityType": "checks",
       "schema": "public",

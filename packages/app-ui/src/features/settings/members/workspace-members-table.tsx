@@ -83,7 +83,8 @@ export function WorkspaceMembersTable({
       }
     ),
     columnHelper.accessor(
-      (row) => (row.kind === "member" ? row.role : undefined),
+      (row) =>
+        row.kind === "member" && row.status === "active" ? row.role : undefined,
       {
         id: "role",
         header: "Role",

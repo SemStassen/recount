@@ -18,9 +18,9 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Workspace Member**: A person's participation in one Workspace and the ownership scope for that person's tracked work. A User may have a separate Workspace Member in another Workspace. A Workspace Member manages their own Time Entries. A role with the Manage Time Entries permission also reads, creates, changes and deletes those of every Workspace Member in the Workspace. Time Entry lists and the running Timer stay the Workspace Member's own. An Active Workspace Member belongs to exactly one User. An Imported Workspace Member belongs to no User. _Avoid_: Workspace User, Member
 
-**Imported Workspace Member**: A Workspace Member that holds work copied from another app for a person who has not joined. Nobody can sign in as it. It keeps that person's email. When a User with that verified email accepts an invitation, that User claims it and it becomes an Active Workspace Member with the same history. _Avoid_: Guest, Placeholder User
+**Imported Workspace Member**: A Workspace Member that holds work copied from another app for a person who has not joined. Nobody can sign in as it. It keeps that person's email and has no Workspace Role. When a User with that verified email accepts an invitation, that User claims it and it becomes an Active Workspace Member with the same history. _Avoid_: Guest, Placeholder User
 
-**Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Workspace Member has exactly one built-in Workspace Role: Member, Admin or Owner, each with more authority than the one before. Team-specific roles are separate.
+**Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Active Workspace Member has exactly one built-in Workspace Role: Member, Admin or Owner, each with more authority than the one before. Team-specific roles are separate.
 
 **Workspace Permission**: Something a Workspace Role allows, such as managing Projects or seeing rates. Each permission has a lowest Workspace Role that grants it. A Member tracks time but does not manage Clients, Projects, Activities, members, billing, Imports or Integrations, and does not see rates or amounts. _Avoid_: Capability, Scope
 

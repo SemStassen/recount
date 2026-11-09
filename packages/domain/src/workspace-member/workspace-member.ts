@@ -13,7 +13,6 @@ export const WorkspaceMemberUsername = Schema.Trim.check(
 
 const WorkspaceMemberFields = Schema.Struct({
   id: WorkspaceMemberId,
-  role: WorkspaceRole,
   username: WorkspaceMemberUsername,
   avatarFileId: Schema.NullOr(FileId).pipe(
     Schema.withConstructorDefault(Effect.succeed(null))
@@ -25,6 +24,7 @@ export const ActiveWorkspaceMember = Schema.Struct({
   status: Schema.Literal("active"),
   ...WorkspaceMemberFields.fields,
   userId: UserId,
+  role: WorkspaceRole,
 });
 
 export type ActiveWorkspaceMember = typeof ActiveWorkspaceMember.Type;
@@ -52,14 +52,16 @@ export const WorkspaceMemberPatch = Schema.Struct({
 
 export type WorkspaceMemberPatch = typeof WorkspaceMemberPatch.Type;
 
-/** The User keeps the Member's id, role and history. The email now comes from the User. */
+/** The User keeps the Member's id and history and gets the role the invitation grants. The email now comes from the User. */
 export function claimImportedWorkspaceMember(
   member: ImportedWorkspaceMember,
-  userId: UserId
+  userId: UserId,
+  role: WorkspaceRole
 ): ActiveWorkspaceMember {
   return ActiveWorkspaceMember.make({
     ...Struct.omit(member, ["email"]),
     status: "active",
     userId,
+    role,
   });
 }
