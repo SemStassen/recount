@@ -35,6 +35,8 @@ export class TimeTrackingQueries extends Context.Service<
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
 
+      const scope = timeEntryScope(workspaceActor);
+
       const findActiveTimer = SqlSchema.findOneOption({
         Request: Schema.Void,
         Result: TimerRow,
@@ -74,7 +76,7 @@ export class TimeTrackingQueries extends Context.Service<
               and(
                 eq(timeEntriesTable.id, id),
                 eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
-                timeEntriesInScope(timeEntryScope(workspaceActor)),
+                timeEntriesInScope(scope),
                 isNotNull(timeEntriesTable.stoppedAt)
               )
             )
