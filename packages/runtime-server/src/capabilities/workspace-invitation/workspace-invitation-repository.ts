@@ -10,12 +10,13 @@ import {
   WorkspaceInvitationId,
 } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
-import { Context, Effect, Layer, Schema, Struct } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import {
   PendingWorkspaceInvitationRow,
   WorkspaceInvitationRow,
+  WorkspaceInvitationValues,
 } from "./workspace-invitation-row.ts";
 
 interface WorkspaceInvitationRepositoryShape {
@@ -86,15 +87,18 @@ export class WorkspaceInvitationRepository extends Context.Service<
     });
 
     const update = SqlSchema.findOne({
-      Request: WorkspaceInvitationRow,
+      Request: Schema.Struct({
+        invitationId: WorkspaceInvitationId,
+        values: WorkspaceInvitationValues,
+      }),
       Result: WorkspaceInvitationRow,
-      execute: (invitation) =>
+      execute: ({ invitationId, values }) =>
         database.drizzle
           .update(workspaceInvitationsTable)
-          .set(Struct.omit(invitation, ["id", "workspaceId"]))
+          .set(values)
           .where(
             and(
-              eq(workspaceInvitationsTable.id, invitation.id),
+              eq(workspaceInvitationsTable.id, invitationId),
               eq(
                 workspaceInvitationsTable.workspaceId,
                 workspaceActor.workspaceId
@@ -131,7 +135,10 @@ export class WorkspaceInvitationRepository extends Context.Service<
       ),
       listPending: (params) => listPending(params).pipe(Effect.orDie),
       insert: (invitation) => insert(invitation).pipe(Effect.orDie),
-      update: (invitation) => update(invitation).pipe(Effect.orDie),
+      update: (invitation) =>
+        update({ invitationId: invitation.id, values: invitation }).pipe(
+          Effect.orDie
+        ),
     });
   });
 
