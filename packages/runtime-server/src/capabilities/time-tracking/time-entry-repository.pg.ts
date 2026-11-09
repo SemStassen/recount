@@ -2,7 +2,6 @@ import { Database, timeEntriesTable } from "@recount/db";
 import {
   isInTimeEntryScope,
   TimeEntryNotFoundError,
-  TimeEntryScope,
   timeEntryScope,
 } from "@recount/domain/time-tracking";
 import {
@@ -21,6 +20,8 @@ import { and, eq, isNull } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
+import { timeEntriesInScope } from "./time-entry-scope.sql.ts";
+
 export const timeEntryRepositoryPgLayer = Layer.effect(
   TimeEntryRepository,
   Effect.gen(function* () {
@@ -30,12 +31,7 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
 
     const scope = timeEntryScope(workspaceActor);
 
-    const inScope = and(
-      eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
-      TimeEntryScope.guards.Member(scope)
-        ? eq(timeEntriesTable.workspaceMemberId, scope.workspaceMemberId)
-        : undefined
-    );
+    const inScope = timeEntriesInScope(workspaceActor);
 
     const getTimeEntryById = SqlSchema.findOneOption({
       Request: TimeEntryId,
