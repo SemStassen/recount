@@ -1,6 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspacesTable } from "@recount/db";
-import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
+import {
+  UpdateWorkspaceCommand,
+  WorkspaceName,
+} from "@recount/domain/workspace";
 import { Effect } from "effect";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
@@ -21,7 +24,7 @@ describe("renaming a Workspace", () => {
           role,
         });
 
-        for (const patch of [{ name: "Renamed" }, {}]) {
+        for (const patch of [{ name: WorkspaceName.make("Renamed") }, {}]) {
           yield* dispatchAs(actingMember)(
             UpdateWorkspaceCommand.make({ input: { patch } })
           );
@@ -53,7 +56,9 @@ describe("renaming a Workspace", () => {
       });
 
       const error = yield* dispatchAs(member)(
-        UpdateWorkspaceCommand.make({ input: { patch: { name: "Renamed" } } })
+        UpdateWorkspaceCommand.make({
+          input: { patch: { name: WorkspaceName.make("Renamed") } },
+        })
       ).pipe(Effect.flip);
 
       const stored = yield* database.drizzle

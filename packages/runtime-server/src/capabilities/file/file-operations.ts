@@ -1,17 +1,18 @@
-import { WorkspaceActor } from "@recount/kernel";
-import type { FileId } from "@recount/kernel";
+import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
+import type { CommandOperation, FileId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { FileStorage } from "../../file-storage/file-storage.ts";
-import type { CreateFileCommand } from "./commands.ts";
+import { CreateFileCommand } from "./commands.ts";
 import { FileRepository } from "./file-repository.ts";
 import { fileKey } from "./file.ts";
 
 interface FileOperationsShape {
   /** Records the file and returns a URL that accepts its upload. */
-  readonly create: (
-    command: CreateFileCommand
-  ) => Effect.Effect<{ id: FileId; signedUploadUrl: string }>;
+  readonly create: CommandOperation<
+    typeof CreateFileCommand,
+    { id: FileId; signedUploadUrl: string }
+  >;
 }
 
 export class FileOperations extends Context.Service<
@@ -26,19 +27,23 @@ export class FileOperations extends Context.Service<
       const fileStorage = yield* FileStorage;
 
       return FileOperations.of({
-        create: Effect.fn("FileOperations.create")(function* (command) {
-          const file = yield* fileRepository.insert(command);
+        create: makeCommandOperation(
+          CreateFileCommand,
+          workspaceActor,
+          Effect.fn("FileOperations.create")(function* ({ input }) {
+            const file = yield* fileRepository.insert(input);
 
-          const signedUploadUrl = yield* fileStorage.createSignedUploadUrl({
-            key: fileKey({
-              workspaceId: workspaceActor.workspaceId,
-              fileId: file.id,
-            }),
-            contentType: file.contentType,
-          });
+            const signedUploadUrl = yield* fileStorage.createSignedUploadUrl({
+              key: fileKey({
+                workspaceId: workspaceActor.workspaceId,
+                fileId: file.id,
+              }),
+              contentType: file.contentType,
+            });
 
-          return { id: file.id, signedUploadUrl };
-        }),
+            return { id: file.id, signedUploadUrl };
+          })
+        ),
       });
     })
   );

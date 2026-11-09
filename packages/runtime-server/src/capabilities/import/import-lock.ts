@@ -1,15 +1,13 @@
 import { Database } from "@recount/db";
-import type { IntegrationProvider } from "@recount/domain/connector";
-import type { ExternalScopeId } from "@recount/kernel";
+import type { ProviderExternalScope } from "@recount/domain/connector";
 import { WorkspaceActor } from "@recount/kernel";
 import { sql } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 
 interface ImportLockShape {
-  readonly acquire: (externalScope: {
-    provider: IntegrationProvider;
-    externalScopeId: ExternalScopeId;
-  }) => Effect.Effect<void>;
+  readonly acquire: (
+    externalScope: ProviderExternalScope
+  ) => Effect.Effect<void>;
 }
 
 /**

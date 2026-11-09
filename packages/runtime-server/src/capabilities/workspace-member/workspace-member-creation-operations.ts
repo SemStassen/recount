@@ -8,13 +8,13 @@ import { Context, Effect, Layer } from "effect";
 import type { CreateWorkspaceMemberCommand } from "./commands.ts";
 import { WorkspaceMemberCreationRepository } from "./workspace-member-creation-repository.ts";
 
-/** The calling workflow authorizes admission and chooses the granted role. */
 interface WorkspaceMemberCreationOperationsShape {
   readonly create: (
     command: CreateWorkspaceMemberCommand
   ) => Effect.Effect<WorkspaceMember>;
 }
 
+/** The calling workflow authorizes admission and chooses the granted role. */
 export class WorkspaceMemberCreationOperations extends Context.Service<
   WorkspaceMemberCreationOperations,
   WorkspaceMemberCreationOperationsShape
