@@ -1,8 +1,9 @@
 import type { ExternalScopeId } from "@recount/kernel";
 import type {
+  ExternalScope,
+  ExternalScopeListCredentials,
   ImportPreview,
   ImportSourceCredentials,
-  ExternalScope,
 } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Field, FieldLabel } from "@recount/ui/field";
@@ -24,37 +25,34 @@ import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 
 import { AssistantStep } from "./assistant-step.tsx";
 
-/** The credentials that name the chosen external scope, with what it holds. */
-export interface ExternalScopePreview<
-  Credentials extends ImportSourceCredentials,
-> {
-  readonly credentials: Credentials;
-  readonly preview: ImportPreview;
-}
-
-interface ExternalScopeStepProps<Credentials extends ImportSourceCredentials> {
+interface ExternalScopeStepProps {
   sourceLabel: string;
   /** The source's own word for its external scope, such as "Workspace". */
   scopeLabel: string;
+  credentials: ExternalScopeListCredentials;
   externalScopes: ReadonlyArray<ExternalScope>;
   /** The external scope chosen before going back to this step. */
   externalScopeId: ExternalScopeId | null;
-  /** Names the chosen external scope in the source's credentials. */
-  credentialsFor: (externalScopeId: ExternalScopeId) => Credentials;
   onBack: () => void;
-  onContinue: (externalScopePreview: ExternalScopePreview<Credentials>) => void;
+  /** Gets the credentials that name the chosen external scope, with what it holds. */
+  onContinue: (
+    credentials: ImportSourceCredentials & {
+      readonly externalScopeId: ExternalScopeId;
+    },
+    preview: ImportPreview
+  ) => void;
 }
 
 /** Chooses the external scope to import, for sources whose credentials reach several. */
-export function ExternalScopeStep<Credentials extends ImportSourceCredentials>({
+export function ExternalScopeStep({
   sourceLabel,
   scopeLabel,
+  credentials: externalScopeListCredentials,
   externalScopes,
   externalScopeId: chosenExternalScopeId,
-  credentialsFor,
   onBack,
   onContinue,
-}: ExternalScopeStepProps<Credentials>) {
+}: ExternalScopeStepProps) {
   const exitToast = useExitToast();
 
   const [previewImportResult, previewImport] = useWorkspaceAtom(
@@ -97,14 +95,17 @@ export function ExternalScopeStep<Credentials extends ImportSourceCredentials>({
                 return;
               }
 
-              const credentials = credentialsFor(externalScopeId);
+              const credentials = {
+                ...externalScopeListCredentials,
+                externalScopeId,
+              };
 
               const exit = await previewImport({ credentials });
 
               exitToast(exit, { failure: `Couldn't read ${sourceLabel}` });
 
               if (Exit.isSuccess(exit)) {
-                onContinue({ credentials, preview: exit.value });
+                onContinue(credentials, exit.value);
               }
             }}
           >

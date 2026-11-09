@@ -1,16 +1,12 @@
 import { getRouteApi } from "@tanstack/react-router";
-import { Match } from "effect";
 
 import {
   AppPage,
   AppPageBackLink,
   AppPageContent,
 } from "#components/app-page.tsx";
-import { EarlyImportAssistant } from "#features/settings/imports/import-assistant/early-import-assistant.tsx";
-import { FloatImportAssistant } from "#features/settings/imports/import-assistant/float-import-assistant.tsx";
-import { HarvestImportAssistant } from "#features/settings/imports/import-assistant/harvest-import-assistant.tsx";
-import { importSourceDisplay } from "#features/settings/imports/import-assistant/import-source-display.ts";
-import { TogglImportAssistant } from "#features/settings/imports/import-assistant/toggl-import-assistant.tsx";
+import { ImportAssistant } from "#features/settings/imports/import-assistant/import-assistant.tsx";
+import { importSources } from "#features/settings/imports/import-assistant/import-sources.ts";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 
 const importSourceRoute = getRouteApi(
@@ -24,16 +20,8 @@ export function ImportSourcePage() {
     <AppPage>
       <AppPageBackLink>Imports</AppPageBackLink>
       <AppPageContent width="narrow">
-        <SettingsContent
-          title={`Import from ${importSourceDisplay[source].label}`}
-        >
-          {Match.value(source).pipe(
-            Match.when("float", () => <FloatImportAssistant />),
-            Match.when("early", () => <EarlyImportAssistant />),
-            Match.when("toggl", () => <TogglImportAssistant />),
-            Match.when("harvest", () => <HarvestImportAssistant />),
-            Match.exhaustive
-          )}
+        <SettingsContent title={`Import from ${importSources[source].label}`}>
+          <ImportAssistant source={source} />
         </SettingsContent>
       </AppPageContent>
     </AppPage>

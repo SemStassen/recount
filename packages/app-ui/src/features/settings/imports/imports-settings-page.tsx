@@ -4,7 +4,7 @@ import { Button } from "@recount/ui/button";
 import { Link } from "@tanstack/react-router";
 
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { importSourceDisplay } from "#features/settings/imports/import-assistant/import-source-display.ts";
+import { importSources } from "#features/settings/imports/import-assistant/import-sources.ts";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,
@@ -24,12 +24,12 @@ export function ImportsSettingsPage() {
                   <Avatar shape="square" size="md">
                     <AvatarImage
                       fit="contain"
-                      src={importSourceDisplay[source].icon}
+                      src={importSources[source].icon}
                       alt=""
                     />
                   </Avatar>
                 }
-                label={importSourceDisplay[source].label}
+                label={importSources[source].label}
               >
                 <Button
                   nativeButton={false}
