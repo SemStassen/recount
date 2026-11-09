@@ -50,8 +50,12 @@ export class TimeTrackingRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
+  /** Lists the Completed Time Entries that overlap [start, end). */
   Rpc.make("v1/time-tracking/list-time-entries", {
-    payload: Schema.Void,
+    payload: Schema.Struct({
+      start: Schema.DateTimeUtc,
+      end: Schema.DateTimeUtc,
+    }),
     success: Schema.Array(CompletedTimeEntry),
     error: Schema.Union([
       HttpApiError.BadRequest,

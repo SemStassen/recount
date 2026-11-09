@@ -9,7 +9,6 @@ import { use } from "react";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
-import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { subtractIntervals } from "#host/work-suggestions.ts";
 import type {
@@ -21,6 +20,7 @@ import { track } from "#runtime/runtime.ts";
 
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
 import { useTimeEntryWrites } from "../time-entry-editor/use-time-entry-writes.ts";
+import { useCalendarTimeEntriesQuery } from "../use-calendar-time-entries-query.ts";
 import { useWorkSuggestionsHost } from "./use-work-suggestions.ts";
 import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 
@@ -38,7 +38,8 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   const writes = useTimeEntryWrites();
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
-  const timeEntries = useWorkspaceAtomSuspense(listTimeEntriesQuery);
+  const timeEntriesQuery = useCalendarTimeEntriesQuery();
+  const timeEntries = useWorkspaceAtomSuspense(timeEntriesQuery);
 
   const projectIds = new Set(
     projects.filter(canAssignProject).map(({ id }) => id)

@@ -1,5 +1,5 @@
 import type { Weekday } from "@recount/kernel";
-import { DateTime, Duration } from "effect";
+import { Array, DateTime, Duration } from "effect";
 
 import type { CalendarDayCount } from "#atoms/settings.ts";
 import {
@@ -33,9 +33,7 @@ export function getCalendarDays(
         })
       : DateTime.startOf(day, "day");
 
-  return Array.from({ length: dayCount }, (_, index) =>
-    addCalendarDays(start, index)
-  );
+  return Array.makeBy(dayCount, (index) => addCalendarDays(start, index));
 }
 
 interface CalendarInstantPosition {
@@ -278,7 +276,7 @@ function getCalendarTicks(
   getScaleMinute: (instant: DateTime.Utc) => number
 ): Array<CalendarTick> {
   if (isMultiDay) {
-    return Array.from({ length: 23 }, (_, index) => ({
+    return Array.makeBy(23, (index) => ({
       minute: (index + 1) * 60,
       hour: index + 1,
       clockMinute: 0,
