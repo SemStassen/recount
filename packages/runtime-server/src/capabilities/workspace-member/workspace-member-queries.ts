@@ -9,11 +9,13 @@ import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
+const ActiveWorkspaceMemberView = Schema.Struct({
+  ...ActiveWorkspaceMember.fields,
+  createdAt: Schema.DateTimeUtcFromDate,
+});
+
 const WorkspaceMemberView = Schema.Union([
-  Schema.Struct({
-    ...ActiveWorkspaceMember.fields,
-    createdAt: Schema.DateTimeUtcFromDate,
-  }),
+  ActiveWorkspaceMemberView,
   Schema.Struct({
     ...ImportedWorkspaceMember.fields,
     createdAt: Schema.DateTimeUtcFromDate,
@@ -23,6 +25,8 @@ const WorkspaceMemberView = Schema.Union([
 type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 
 interface WorkspaceMemberQueriesShape {
+  /** The acting Member, which is always Active. */
+  readonly getSelf: Effect.Effect<typeof ActiveWorkspaceMemberView.Type>;
   readonly getById: (
     id: WorkspaceMemberId
   ) => Effect.Effect<WorkspaceMemberView, WorkspaceMemberNotFoundError>;
@@ -38,6 +42,26 @@ export class WorkspaceMemberQueries extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
+
+      const getSelfWorkspaceMember = SqlSchema.findOne({
+        Request: Schema.Void,
+        Result: ActiveWorkspaceMemberView,
+        execute: () =>
+          database.drizzle
+            .select()
+            .from(workspaceMembersTable)
+            .where(
+              and(
+                eq(
+                  workspaceMembersTable.workspaceId,
+                  workspaceActor.workspaceId
+                ),
+                eq(workspaceMembersTable.id, workspaceActor.workspaceMemberId)
+              )
+            )
+            .limit(1)
+            .execute(),
+      });
 
       const getWorkspaceMember = SqlSchema.findOneOption({
         Request: WorkspaceMemberId,
@@ -73,6 +97,10 @@ export class WorkspaceMemberQueries extends Context.Service<
       });
 
       return WorkspaceMemberQueries.of({
+        getSelf: getSelfWorkspaceMember().pipe(
+          Effect.orDie,
+          Effect.withSpan("WorkspaceMemberQueries.getSelf")
+        ),
         getById: Effect.fn("WorkspaceMemberQueries.getById")(function* (id) {
           return yield* getWorkspaceMember(id).pipe(
             Effect.orDie,

@@ -1,10 +1,9 @@
-import { WorkspaceMember } from "@recount/domain/workspace-member";
+import type { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
 import { WorkspaceMemberRpcs } from "@recount/protocol/rpc/v1";
 import { FileUrls } from "@recount/runtime-server/file";
 import { WorkspaceMemberQueries } from "@recount/runtime-server/workspace-member";
 import { Effect } from "effect";
-import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
@@ -30,24 +29,12 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
   "v1/workspace-member/get-self": Effect.fn("Rpc.WorkspaceMember.getSelf")(
     function* () {
       const workspaceMemberQueries = yield* WorkspaceMemberQueries;
-      const workspaceActor = yield* WorkspaceActor;
 
-      const member = yield* workspaceMemberQueries.getById(
-        workspaceActor.workspaceMemberId
-      );
-
-      // Only an Active Member can act, so an Imported one reads as not being in the Workspace.
-      if (!WorkspaceMember.guards.active(member)) {
-        return yield* new HttpApiError.Forbidden();
-      }
+      const member = yield* workspaceMemberQueries.getSelf;
 
       return yield* toWorkspaceMemberResponse(member);
     },
-    withWorkspaceExecution,
-    Effect.catchTags({
-      "workspace-member/WorkspaceMemberNotFoundError": () =>
-        Effect.fail(new HttpApiError.Forbidden()),
-    })
+    withWorkspaceExecution
   ),
   "v1/workspace-member/list": Effect.fn("Rpc.WorkspaceMember.list")(
     function* () {
