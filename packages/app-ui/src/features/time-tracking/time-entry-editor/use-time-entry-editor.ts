@@ -152,6 +152,7 @@ export function useTimeEntryEditor() {
         stoppedAt: draft.stoppedAt,
         projectId: draft.projectId,
         activityId: draft.activityId,
+        notes: "",
       }),
     });
   }
@@ -176,6 +177,7 @@ export function useTimeEntryEditor() {
         stoppedAt: interval.stoppedAt,
         projectId: entry.projectId,
         activityId: entry.activityId,
+        notes: entry.notes,
       }),
     });
   }

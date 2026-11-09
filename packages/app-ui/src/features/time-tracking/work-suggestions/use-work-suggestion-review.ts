@@ -124,6 +124,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
       const isCreated = await writes.create({
         startedAt: DateTime.makeUnsafe(part.start),
         stoppedAt: DateTime.makeUnsafe(part.end),
+        notes: "",
         ...knownClassification(suggestion),
       });
 

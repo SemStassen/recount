@@ -1,5 +1,7 @@
+import { Duration } from "effect";
 import type { DateTime } from "effect";
 
+import { timeEntryStep } from "../../time-entry-interval.ts";
 import type { makeCalendarScale } from "../layout/calendar-time-scale.ts";
 import type { CalendarEntryAction } from "./calendar-dom.ts";
 import {
@@ -8,7 +10,6 @@ import {
   findCalendarDays,
   findCalendarScroller,
 } from "./calendar-dom.ts";
-import { calendarTimeStepMinutes } from "./calendar-interval-proposal.ts";
 import type { CalendarHit } from "./calendar-interval-proposal.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
 
@@ -120,14 +121,14 @@ export function readCalendarHit(
     const floor = projection.scale.getInstantAtPosition(
       top,
       left,
-      calendarTimeStepMinutes,
+      Duration.toMinutes(timeEntryStep),
       "floor"
     );
 
     const nearest = projection.scale.getInstantAtPosition(
       top,
       left,
-      calendarTimeStepMinutes
+      Duration.toMinutes(timeEntryStep)
     );
 
     if (!instant || !floor || !nearest) {

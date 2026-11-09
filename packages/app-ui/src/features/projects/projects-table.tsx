@@ -17,10 +17,6 @@ import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
 import { useProjectArchive } from "./use-project-archive.ts";
 
-const handleOpenDeleteProjectDialog = (id: ProjectView["id"]) => {
-  deleteProjectDialogHandle.openWithPayload(id);
-};
-
 const columnHelper = createAppColumnHelper<
   ProjectView & { hourlyRate: HourlyRateAmount | null }
 >();
@@ -127,7 +123,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
           )}
           <MenuItem
             onClick={() => {
-              handleOpenDeleteProjectDialog(row.original.id);
+              deleteProjectDialogHandle.openWithPayload(row.original.id);
             }}
           >
             Delete

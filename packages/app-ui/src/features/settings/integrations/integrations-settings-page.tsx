@@ -1,4 +1,3 @@
-import type { IntegrationId } from "@recount/kernel";
 import type { IntegrationSummary } from "@recount/protocol/rpc/v1";
 import { IntegrationCredentials } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
@@ -34,10 +33,6 @@ import { deleteIntegrationDialogHandle } from "./delete-integration-dialog.tsx";
 const providerLabels = {
   linear: "Linear",
 } satisfies Record<IntegrationSummary["provider"], string>;
-
-const handleOpenDeleteIntegrationDialog = (id: IntegrationId) => {
-  deleteIntegrationDialogHandle.openWithPayload(id);
-};
 
 export function IntegrationsSettingsPage() {
   const integrations = useWorkspaceAtomValue(listIntegrationsQuery);
@@ -81,7 +76,9 @@ export function IntegrationsSettingsPage() {
                           <Button
                             aria-label={`Disconnect ${providerLabels[integration.provider]}`}
                             onClick={() => {
-                              handleOpenDeleteIntegrationDialog(integration.id);
+                              deleteIntegrationDialogHandle.openWithPayload(
+                                integration.id
+                              );
                             }}
                           >
                             <Icons.Close />

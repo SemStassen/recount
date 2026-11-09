@@ -9,5 +9,5 @@ export const ActivityRow = Schema.Struct({
 
 /** What an update may change: never the id. */
 export const ActivityValues = Schema.Struct(
-  Struct.pick(ActivityRow.fields, ["name", "archivedAt"])
+  Struct.omit(ActivityRow.fields, ["id"])
 );

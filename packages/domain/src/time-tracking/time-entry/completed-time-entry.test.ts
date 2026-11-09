@@ -22,6 +22,7 @@ const fields = {
   workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
   projectId: null,
   activityId: null,
+  notes: "",
 };
 
 describe("completed Time Entry intervals", () => {
