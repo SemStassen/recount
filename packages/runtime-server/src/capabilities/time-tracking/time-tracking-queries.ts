@@ -1,5 +1,8 @@
 import { Database, timeEntriesTable } from "@recount/db";
-import { TimeEntryNotFoundError } from "@recount/domain/time-tracking";
+import {
+  TimeEntryNotFoundError,
+  timeEntryScope,
+} from "@recount/domain/time-tracking";
 import type { CompletedTimeEntry, Timer } from "@recount/domain/time-tracking";
 import {
   CompletedTimeEntryRow,
@@ -70,7 +73,8 @@ export class TimeTrackingQueries extends Context.Service<
             .where(
               and(
                 eq(timeEntriesTable.id, id),
-                timeEntriesInScope(workspaceActor),
+                eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
+                timeEntriesInScope(timeEntryScope(workspaceActor)),
                 isNotNull(timeEntriesTable.stoppedAt)
               )
             )
