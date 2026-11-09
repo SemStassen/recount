@@ -15,6 +15,7 @@ import { AppAvatar } from "#components/app-avatar.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 
+import { ImportedMemberMenu } from "./imported-member-menu.tsx";
 import { WorkspaceInvitationMenu } from "./workspace-invitation-menu.tsx";
 
 type WorkspaceMemberRow =
@@ -105,6 +106,13 @@ export function WorkspaceMembersTable({
       header: "Joined",
       enableGlobalFilter: false,
       cell: ({ row }) => {
+        if (
+          row.original.kind === "member" &&
+          row.original.status === "imported"
+        ) {
+          return "—";
+        }
+
         const date = row.original.createdAt;
 
         return (
@@ -117,10 +125,15 @@ export function WorkspaceMembersTable({
     columnHelper.display({
       id: "actions",
       header: "",
-      cell: ({ row }) =>
-        row.original.kind === "invitation" ? (
-          <WorkspaceInvitationMenu invitation={row.original} />
-        ) : null,
+      cell: ({ row }) => {
+        if (row.original.kind === "invitation") {
+          return <WorkspaceInvitationMenu invitation={row.original} />;
+        }
+
+        return row.original.status === "imported" ? (
+          <ImportedMemberMenu member={row.original} />
+        ) : null;
+      },
     }),
   ]);
 
