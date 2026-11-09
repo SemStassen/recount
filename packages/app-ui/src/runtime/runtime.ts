@@ -1,4 +1,5 @@
 import { Effect, Layer, ManagedRuntime } from "effect";
+import type { Cause } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/registry.ts";
@@ -10,7 +11,6 @@ import { Analytics } from "./analytics.ts";
 import { appMemoMap } from "./atom-runtime.ts";
 import { BetterAuthClient } from "./better-auth-client.ts";
 import { AppRpcClient } from "./rpc-client.ts";
-import { tracerLayer } from "./telemetry.ts";
 
 const appRuntimeLayer = Layer.mergeAll(
   CommandOutbox.layer.pipe(Layer.provideMerge(AppRpcClient.layer)),
@@ -20,8 +20,7 @@ const appRuntimeLayer = Layer.mergeAll(
     : Analytics.posthogLayer({
         key: env.VITE_POSTHOG_KEY,
         host: env.VITE_POSTHOG_HOST,
-      }),
-  tracerLayer
+      })
 ).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
@@ -40,6 +39,15 @@ export const appRuntime = ManagedRuntime.make(appRuntimeLayer, {
 export const track = (event: AnalyticsEvent): void => {
   appRuntime.runFork(
     Analytics.pipe(Effect.flatMap((analytics) => analytics.track(event)))
+  );
+};
+
+/** Sends a failure the app did not expect to error tracking, in the background. */
+export const reportUnexpectedFailure = (cause: Cause.Cause<unknown>): void => {
+  appRuntime.runFork(
+    Analytics.pipe(
+      Effect.flatMap((analytics) => analytics.reportUnexpectedFailure(cause))
+    )
   );
 };
 

@@ -1,15 +1,9 @@
 import { Button } from "@recount/ui/button";
-import type { ErrorComponentProps } from "@tanstack/react-router";
-import { useEffect } from "react";
 
 import { AppEmptyState } from "../app-empty-state.tsx";
 import { RouteFallback } from "./route-fallback.tsx";
 
-export function RouteError({ error }: ErrorComponentProps) {
-  useEffect(() => {
-    console.error(error);
-  }, [error]);
-
+export function RouteError() {
   return (
     <RouteFallback>
       <AppEmptyState
