@@ -1,6 +1,8 @@
 import { Cause, Option, Predicate, Schema } from "effect";
 import { RpcClientError } from "effect/rpc";
 
+import { reportUnexpectedFailure } from "#runtime/runtime.ts";
+
 type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }
   ? Tag
   : never;
@@ -42,7 +44,10 @@ export function failureMessage<E, const M extends PartialFailureMessages<E>>(
   return domainMessage ?? sharedFailureMessage(cause);
 }
 
-/** Explains a failure every operation shares, such as being offline or signed out. */
+/**
+ * Explains a failure every operation shares, such as being offline or signed out. A failure
+ * that only gets the generic text was not expected, so it is also sent to error tracking.
+ */
 export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
   const error = Cause.findErrorOption(cause);
 
@@ -57,10 +62,16 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
 
   const tag = failureTag(cause);
 
-  return (
-    (tag === undefined ? undefined : sharedMessagesByTag.get(tag)) ??
-    sharedMessages.unexpected
-  );
+  const sharedMessage =
+    tag === undefined ? undefined : sharedMessagesByTag.get(tag);
+
+  if (sharedMessage !== undefined) {
+    return sharedMessage;
+  }
+
+  reportUnexpectedFailureOnce(cause);
+
+  return sharedMessages.unexpected;
 }
 
 const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
@@ -71,6 +82,16 @@ const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["TimeoutError", sharedMessages.offline],
   ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
 ]);
+
+// QueryResult reads the message on every render, so each failure is remembered and reported once.
+const reportedFailures = new WeakSet<Cause.Cause<unknown>>();
+
+const reportUnexpectedFailureOnce = (cause: Cause.Cause<unknown>) => {
+  if (!reportedFailures.has(cause)) {
+    reportedFailures.add(cause);
+    reportUnexpectedFailure(cause);
+  }
+};
 
 const failureTag = (cause: Cause.Cause<unknown>) => {
   const error = Cause.findErrorOption(cause);

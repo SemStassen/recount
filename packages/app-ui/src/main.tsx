@@ -3,7 +3,7 @@ import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { Toaster, ToastProvider } from "@recount/ui/toast";
 import { TooltipProvider } from "@recount/ui/tooltip";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
-import { Effect } from "effect";
+import { Cause, Effect } from "effect";
 import { MotionConfig } from "motion/react";
 import { useLayoutEffect } from "react";
 
@@ -16,7 +16,7 @@ import { AppHostProvider } from "./host/app-host.tsx";
 import type { AppHost } from "./host/app-host.tsx";
 import { routeTree } from "./routeTree.gen.ts";
 import { Analytics } from "./runtime/analytics.ts";
-import { appRuntime } from "./runtime/runtime.ts";
+import { appRuntime, reportUnexpectedFailure } from "./runtime/runtime.ts";
 
 const router = createRouter({
   routeTree,
@@ -24,6 +24,9 @@ const router = createRouter({
   defaultPreload: "intent",
   defaultPreloadStaleTime: 0,
   defaultErrorComponent: RouteError,
+  defaultOnCatch: (error) => {
+    reportUnexpectedFailure(Cause.die(error));
+  },
   defaultNotFoundComponent: RouteNotFound,
   defaultPendingComponent: RoutePending,
 });
