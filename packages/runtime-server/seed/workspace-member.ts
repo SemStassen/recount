@@ -77,12 +77,12 @@ export const seedUserWithWorkspaceMembership = Effect.fnUntraced(function* ({
 /** Store a Member that holds imported work for a person who has not joined. */
 export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
   workspace,
-  email = `imported-${generateUuid()}@example.com`,
-  username = "Imported",
+  email,
+  username,
 }: {
   readonly workspace: Workspace;
-  readonly email?: string;
-  readonly username?: string;
+  readonly email: string;
+  readonly username: string;
 }) {
   const database = yield* Database;
 

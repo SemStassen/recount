@@ -25,7 +25,12 @@ export function ImportedMemberMenu({ member }: ImportedMemberMenuProps) {
   const handleInvite = async () => {
     const exit = await inviteMember({ email: member.email });
 
-    exitToast(exit, { failure: "Couldn't invite member" });
+    exitToast(exit, {
+      failure: "Couldn't invite member",
+      errorMessages: {
+        "rpc/v1/WorkspaceInvitationAlreadyMemberError": `${member.username} has already joined the workspace.`,
+      },
+    });
 
     if (Exit.isSuccess(exit)) {
       track({ name: "member_invited" });
