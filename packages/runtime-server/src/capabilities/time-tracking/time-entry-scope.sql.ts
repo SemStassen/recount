@@ -9,7 +9,7 @@ export function timeEntriesInScope(actor: WorkspaceActorShape) {
 
   return and(
     eq(timeEntriesTable.workspaceId, actor.workspaceId),
-    TimeEntryScope.guards.Member(scope)
+    TimeEntryScope.guards.WorkspaceMember(scope)
       ? eq(timeEntriesTable.workspaceMemberId, scope.workspaceMemberId)
       : undefined
   );
