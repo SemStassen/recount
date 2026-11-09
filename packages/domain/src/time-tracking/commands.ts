@@ -1,7 +1,7 @@
 import {
   anyMember,
+  AuthorizationError,
   generateUuid,
-  membersWith,
   TaggedCommand,
   TimeEntryId,
 } from "@recount/kernel";
@@ -79,11 +79,12 @@ export const StopTimerCommand = TaggedCommand(
 
 export type StopTimerCommand = typeof StopTimerCommand.Type;
 
-/** Creates a Completed Time Entry of the acting Member. */
+/** Creates a Completed Time Entry of the named Member: the acting Member's own, or any with `manageTimeEntries`. */
 export const CreateCompletedTimeEntryCommand = TaggedCommand(
   "time-tracking/CreateCompletedTimeEntry",
   {
     id: GeneratedTimeEntryId,
+    workspaceMemberId: CompletedTimeEntry.fields.workspaceMemberId,
     projectId: CompletedTimeEntry.fields.projectId.pipe(
       Schema.withConstructorDefault(Effect.succeed(null))
     ),
@@ -96,6 +97,7 @@ export const CreateCompletedTimeEntryCommand = TaggedCommand(
   {
     access: anyMember,
     rejects: [
+      AuthorizationError,
       InvalidTimeEntryIntervalError,
       ActivityNotFoundError,
       ActivityNotAssignableError,
@@ -107,21 +109,6 @@ export const CreateCompletedTimeEntryCommand = TaggedCommand(
 
 export type CreateCompletedTimeEntryCommand =
   typeof CreateCompletedTimeEntryCommand.Type;
-
-export const CreateCompletedTimeEntryForMemberCommand = TaggedCommand(
-  "time-tracking/CreateCompletedTimeEntryForMember",
-  {
-    ...CreateCompletedTimeEntryCommand.fields.input.fields,
-    workspaceMemberId: CompletedTimeEntry.fields.workspaceMemberId,
-  },
-  {
-    access: membersWith("manageTimeEntries"),
-    rejects: CreateCompletedTimeEntryCommand.rejects,
-  }
-);
-
-export type CreateCompletedTimeEntryForMemberCommand =
-  typeof CreateCompletedTimeEntryForMemberCommand.Type;
 
 export const UpdateCompletedTimeEntryCommand = TaggedCommand(
   "time-tracking/UpdateCompletedTimeEntry",

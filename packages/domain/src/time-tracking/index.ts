@@ -2,7 +2,6 @@ export {
   StartTimerCommand,
   StopTimerCommand,
   CreateCompletedTimeEntryCommand,
-  CreateCompletedTimeEntryForMemberCommand,
   UpdateCompletedTimeEntryCommand,
   DeleteTimeEntryCommand,
 } from "./commands.ts";
@@ -14,7 +13,9 @@ export { CompletedTimeEntry } from "./time-entry/completed-time-entry.ts";
 export {
   canAssignActivity,
   canAssignProject,
-  canManageTimeEntry,
+  isInTimeEntryScope,
+  TimeEntryScope,
+  timeEntryScope,
 } from "./time-entry/time-entry.ts";
 
 export { Timer } from "./time-entry/timer.ts";

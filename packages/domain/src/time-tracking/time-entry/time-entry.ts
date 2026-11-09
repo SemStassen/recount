@@ -1,4 +1,4 @@
-import { hasPermission } from "@recount/kernel";
+import { hasPermission, WorkspaceMemberId } from "@recount/kernel";
 import type { WorkspaceActorShape } from "@recount/kernel";
 import { Schema } from "effect";
 
@@ -24,18 +24,32 @@ export function isCompletedTimeEntry(
   return TimeEntry.guards.CompletedTimeEntry(timeEntry);
 }
 
-/**
- * A Member manages their own Time Entries; a role with `manageTimeEntries` manages everyone's in the
- * Workspace.
- */
-export function canManageTimeEntry(
-  actor: WorkspaceActorShape,
+/** The Time Entries an actor may read and change. Repositories apply it to every read and write. */
+export const TimeEntryScope = Schema.Union([
+  Schema.TaggedStruct("Workspace", {}),
+  Schema.TaggedStruct("Member", { workspaceMemberId: WorkspaceMemberId }),
+]).pipe(Schema.toTaggedUnion("_tag"));
+
+export type TimeEntryScope = typeof TimeEntryScope.Type;
+
+/** A Member manages their own Time Entries; a role with `manageTimeEntries` manages the Workspace's. */
+export function timeEntryScope(actor: WorkspaceActorShape): TimeEntryScope {
+  return hasPermission(actor.role, "manageTimeEntries")
+    ? TimeEntryScope.cases.Workspace.make({})
+    : TimeEntryScope.cases.Member.make({
+        workspaceMemberId: actor.workspaceMemberId,
+      });
+}
+
+export function isInTimeEntryScope(
+  scope: TimeEntryScope,
   timeEntry: TimeEntry
 ): boolean {
-  return (
-    timeEntry.workspaceMemberId === actor.workspaceMemberId ||
-    hasPermission(actor.role, "manageTimeEntries")
-  );
+  return TimeEntryScope.match(scope, {
+    Workspace: () => true,
+    Member: ({ workspaceMemberId }) =>
+      timeEntry.workspaceMemberId === workspaceMemberId,
+  });
 }
 
 /** An archived Project gets no new Time Entries. */

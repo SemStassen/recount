@@ -1,4 +1,4 @@
-import type { TimeEntryId } from "@recount/kernel";
+import type { AuthorizationError, TimeEntryId } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect, Option } from "effect";
 
@@ -7,7 +7,10 @@ import type { TimeEntry } from "./time-entry/time-entry.ts";
 import type { Timer } from "./time-entry/timer.ts";
 import type { TimeEntryNotFoundError } from "./time-tracking-errors.ts";
 
-/** Every Time Entry of the acting Workspace. Who may change one is `canManageTimeEntry`. */
+/**
+ * The Time Entries in the actor's `timeEntryScope`. Any other entry reads as missing, so a refusal never
+ * reveals that it exists, and a new entry outside the scope fails with `AuthorizationError`.
+ */
 interface TimeEntryRepositoryShape {
   readonly getById: (
     timeEntryId: TimeEntryId
@@ -17,7 +20,7 @@ interface TimeEntryRepositoryShape {
   readonly insertTimer: (timer: Timer) => Effect.Effect<Timer>;
   readonly insertCompletedTimeEntry: (
     timeEntry: CompletedTimeEntry
-  ) => Effect.Effect<CompletedTimeEntry>;
+  ) => Effect.Effect<CompletedTimeEntry, AuthorizationError>;
   /** Also stores a stopped Timer, because a stopped Timer is a completed Time Entry. */
   readonly updateCompletedTimeEntry: (
     timeEntry: CompletedTimeEntry
