@@ -1,4 +1,9 @@
-import { generateUuid, ProjectId, TaggedCommand } from "@recount/kernel";
+import {
+  generateUuid,
+  membersWith,
+  ProjectId,
+  TaggedCommand,
+} from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
 import { ClientNotFoundError } from "#client";
@@ -32,7 +37,10 @@ export const CreateProjectCommand = TaggedCommand(
       Schema.withConstructorDefault(Effect.succeed(projectDefaults.summary))
     ),
   },
-  { rejects: [ClientNotFoundError, ClientNotAssignableError] }
+  {
+    access: membersWith("manageProjects"),
+    rejects: [ClientNotFoundError, ClientNotAssignableError],
+  }
 );
 
 export type CreateProjectCommand = typeof CreateProjectCommand.Type;
@@ -44,6 +52,7 @@ export const UpdateProjectCommand = TaggedCommand(
     patch: ProjectPatch,
   },
   {
+    access: membersWith("manageProjects"),
     rejects: [
       ClientNotFoundError,
       ClientNotAssignableError,
@@ -59,7 +68,10 @@ export const DeleteProjectCommand = TaggedCommand(
   {
     id: ProjectId,
   },
-  { rejects: [ProjectInUseError, ProjectNotFoundError] }
+  {
+    access: membersWith("manageProjects"),
+    rejects: [ProjectInUseError, ProjectNotFoundError],
+  }
 );
 
 export type DeleteProjectCommand = typeof DeleteProjectCommand.Type;
@@ -72,7 +84,10 @@ export const ArchiveProjectCommand = TaggedCommand(
       Schema.withConstructorDefault(DateTime.now)
     ),
   },
-  { rejects: [ProjectNotFoundError] }
+  {
+    access: membersWith("manageProjects"),
+    rejects: [ProjectNotFoundError],
+  }
 );
 
 export type ArchiveProjectCommand = typeof ArchiveProjectCommand.Type;
@@ -80,7 +95,10 @@ export type ArchiveProjectCommand = typeof ArchiveProjectCommand.Type;
 export const UnarchiveProjectCommand = TaggedCommand(
   "project/UnarchiveProject",
   { id: ProjectId },
-  { rejects: [ProjectNotFoundError] }
+  {
+    access: membersWith("manageProjects"),
+    rejects: [ProjectNotFoundError],
+  }
 );
 
 export type UnarchiveProjectCommand = typeof UnarchiveProjectCommand.Type;

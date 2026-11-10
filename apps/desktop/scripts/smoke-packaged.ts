@@ -3,6 +3,7 @@ import assert from "node:assert/strict";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
 import * as NodeSocket from "@effect/platform-node/NodeSocket";
+import { CaptureStatus } from "@recount/app-ui/host";
 import {
   Console,
   Deferred,
@@ -91,18 +92,17 @@ const program = Effect.gen(function* () {
 
   const engine = path.join(resources, "screenpipe/darwin");
 
-  assert.match(
-    yield* run(path.join(engine, "screenpipe"), ["--version"]),
-    /screenpipe/iu
-  );
+  const screenpipeVersion = yield* run(path.join(engine, "screenpipe"), [
+    "--version",
+  ]);
+
+  assert.match(screenpipeVersion, /screenpipe/iu);
 
   // Exercise the same H.265 encoding and frame extraction dependencies as
   // snapshot compaction, using synthetic pixels.
   for (const name of ["ffmpeg", "ffprobe"]) {
-    assert.match(
-      yield* run(path.join(engine, name), ["-version"]),
-      new RegExp(`^${name} version 8\\.0 `, "u")
-    );
+    const toolVersion = yield* run(path.join(engine, name), ["-version"]);
+    assert.match(toolVersion, new RegExp(`^${name} version 8\\.0 `, "u"));
   }
 
   const video = path.join(data, "synthetic.mp4");
@@ -126,21 +126,21 @@ const program = Effect.gen(function* () {
     "hvc1",
     video,
   ]);
-  assert.match(
-    yield* run(path.join(engine, "ffprobe"), [
-      "-v",
-      "error",
-      "-select_streams",
-      "v:0",
-      "-count_frames",
-      "-show_entries",
-      "stream=width,height,nb_read_frames",
-      "-of",
-      "csv=p=0",
-      video,
-    ]),
-    /^64,64,2\s*$/u
-  );
+
+  const probeOutput = yield* run(path.join(engine, "ffprobe"), [
+    "-v",
+    "error",
+    "-select_streams",
+    "v:0",
+    "-count_frames",
+    "-show_entries",
+    "stream=width,height,nb_read_frames",
+    "-of",
+    "csv=p=0",
+    video,
+  ]);
+
+  assert.match(probeOutput, /^64,64,2\s*$/u);
   const frame = path.join(data, "synthetic.jpg");
   yield* run(path.join(engine, "ffmpeg"), [
     "-hide_banner",
@@ -358,7 +358,7 @@ const program = Effect.gen(function* () {
   );
 
   assert.equal(status.isCaptureEnabled, false);
-  assert.equal(status.capture.phase, "stopped");
+  assert.ok(CaptureStatus.guards.Stopped(status.capture));
 
   // Closing the dashboard leaves the process, tray, and recording engine running.
   yield* send("Target.closeTarget", { targetId: dashboard.targetId });

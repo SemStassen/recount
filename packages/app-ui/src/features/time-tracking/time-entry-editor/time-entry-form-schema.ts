@@ -6,6 +6,7 @@ export const TimeEntryFields = Schema.Struct({
   stoppedAt: Schema.DateTimeUtcFromMillis,
   projectId: CompletedTimeEntry.fields.projectId,
   activityId: CompletedTimeEntry.fields.activityId,
+  notes: CompletedTimeEntry.fields.notes,
 });
 
 /** Decoded editor values, as sent to create and patched into update. */
@@ -19,4 +20,5 @@ export const emptyTimeEntryFormValues: TimeEntryFormValues = {
   stoppedAt: 0,
   projectId: null,
   activityId: null,
+  notes: "",
 };

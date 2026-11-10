@@ -48,6 +48,7 @@ export default WebWorker.make(
         VITE_BACKEND_URL: apiWorker.url.as<string>(),
         VITE_POSTHOG_KEY: posthog.key,
         VITE_POSTHOG_HOST: posthog.host,
+        VITE_DEVELOPER_TOOLS: isPreviewStage(stack.stage) ? "true" : "",
       },
     } satisfies Cloudflare.WorkerProps;
   }).pipe(Effect.orDie),

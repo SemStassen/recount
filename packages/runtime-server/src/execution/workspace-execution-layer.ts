@@ -9,6 +9,10 @@ import { WorkspaceMemberOperations } from "@recount/domain/workspace-member";
 import { Layer } from "effect";
 
 import { ActivityQueries } from "#capabilities/activity";
+import {
+  activityLookupRepositoryPgLayer,
+  activityRepositoryPgLayer,
+} from "#capabilities/activity/adapters";
 import { BillingQueries } from "#capabilities/billing";
 import {
   billingSettingsRepositoryPgLayer,
@@ -16,17 +20,55 @@ import {
 } from "#capabilities/billing/adapters";
 import { ClientQueries } from "#capabilities/client";
 import {
+  clientLookupRepositoryPgLayer,
+  clientRepositoryPgLayer,
+} from "#capabilities/client/adapters";
+import {
+  Connectors,
+  LinkLookupRepository,
+  LinkOperations,
+} from "#capabilities/connector";
+import {
+  ClientLinkRepository,
+  EarlyApiClient,
+  EarlyConnector,
+  FloatApiClient,
+  FloatConnector,
+  HarvestApiClient,
+  HarvestConnector,
+  LinearApiClient,
+  LinearConnector,
+  ProjectLinkRepository,
+  TogglApiClient,
+  TogglConnector,
+} from "#capabilities/connector/adapters";
+import { FileOperations } from "#capabilities/file";
+import { FileRepository } from "#capabilities/file/adapters";
+import {
+  ImportOperations,
+  ImportQueries,
   ImportReader,
+} from "#capabilities/import";
+import { ImportLock } from "#capabilities/import/adapters";
+import {
+  IntegrationLookupRepository,
   IntegrationOperations,
   IntegrationQueries,
-} from "#capabilities/integrations";
+} from "#capabilities/integration";
+import { IntegrationRepository } from "#capabilities/integration/adapters";
 import { ProjectQueries } from "#capabilities/project";
+import {
+  projectLookupRepositoryPgLayer,
+  projectRepositoryPgLayer,
+} from "#capabilities/project/adapters";
 import { SupportOperations } from "#capabilities/support";
 import { TimeTrackingQueries } from "#capabilities/time-tracking";
+import { timeEntryRepositoryPgLayer } from "#capabilities/time-tracking/adapters";
 import {
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationManagementQueries,
 } from "#capabilities/workspace-invitation";
+import { WorkspaceInvitationRepository } from "#capabilities/workspace-invitation/adapters";
 import { WorkspaceMemberQueries } from "#capabilities/workspace-member";
 import {
   workspaceMemberLookupRepositoryPgLayer,
@@ -38,31 +80,6 @@ import {
 } from "#capabilities/workspace/adapters";
 import { CommandDispatcher } from "#sync";
 
-import {
-  activityLookupRepositoryPgLayer,
-  activityRepositoryPgLayer,
-} from "../capabilities/activity/adapters.ts";
-import {
-  clientLookupRepositoryPgLayer,
-  clientRepositoryPgLayer,
-} from "../capabilities/client/adapters.ts";
-import {
-  ClientIntegrationRepository,
-  FloatApiClient,
-  ImportLock,
-  FloatProvider,
-  IntegrationProviders,
-  IntegrationRepository,
-  ProjectIntegrationRepository,
-  LinearApiClient,
-  LinearProvider,
-} from "../capabilities/integrations/adapters.ts";
-import {
-  projectLookupRepositoryPgLayer,
-  projectRepositoryPgLayer,
-} from "../capabilities/project/adapters.ts";
-import { timeEntryRepositoryPgLayer } from "../capabilities/time-tracking/adapters.ts";
-import { WorkspaceInvitationRepository } from "../capabilities/workspace-invitation/adapters.ts";
 import { userExecutionLayer } from "./user-execution-layer.ts";
 
 const repositoriesLayer = Layer.mergeAll(
@@ -72,6 +89,7 @@ const repositoriesLayer = Layer.mergeAll(
   hourlyRateRepositoryPgLayer,
   clientRepositoryPgLayer,
   clientLookupRepositoryPgLayer,
+  FileRepository.layer,
   projectRepositoryPgLayer,
   projectLookupRepositoryPgLayer,
   timeEntryRepositoryPgLayer,
@@ -105,30 +123,51 @@ const syncLayer = CommandDispatcher.layer.pipe(
 
 const serverOnlyOperationsLayer = Layer.mergeAll(
   WorkspaceInvitationManagementOperations.layer,
-  SupportOperations.layer
+  SupportOperations.layer,
+  FileOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
 
-const integrationSourcesLayer = Layer.mergeAll(
-  ClientIntegrationRepository.layer,
-  ProjectIntegrationRepository.layer,
-  IntegrationProviders.layer.pipe(
-    Layer.provide(
-      LinearProvider.layer.pipe(Layer.provide(LinearApiClient.layer))
-    ),
-    Layer.provide(FloatProvider.layer.pipe(Layer.provide(FloatApiClient.layer)))
+const connectorLayer = Connectors.layer.pipe(
+  Layer.provide(
+    LinearConnector.layer.pipe(Layer.provide(LinearApiClient.layer))
+  ),
+  Layer.provide(FloatConnector.layer.pipe(Layer.provide(FloatApiClient.layer))),
+  Layer.provide(EarlyConnector.layer.pipe(Layer.provide(EarlyApiClient.layer))),
+  Layer.provide(TogglConnector.layer.pipe(Layer.provide(TogglApiClient.layer))),
+  Layer.provide(
+    HarvestConnector.layer.pipe(Layer.provide(HarvestApiClient.layer))
   )
 );
 
 const integrationsLayer = Layer.mergeAll(
-  IntegrationOperations.layer.pipe(
-    Layer.provide(Layer.mergeAll(IntegrationRepository.layer, ImportLock.layer))
-  ),
+  IntegrationOperations.layer.pipe(Layer.provide(IntegrationRepository.layer)),
   IntegrationQueries.layer
+).pipe(Layer.provide(connectorLayer));
+
+const importsLayer = Layer.mergeAll(
+  ImportOperations.layer.pipe(
+    Layer.provide(
+      Layer.mergeAll(
+        IntegrationLookupRepository.layer,
+        ImportLock.layer,
+        LinkLookupRepository.layer,
+        LinkOperations.layer.pipe(
+          Layer.provide(
+            Layer.mergeAll(
+              ClientLinkRepository.layer,
+              ProjectLinkRepository.layer
+            )
+          )
+        )
+      )
+    )
+  ),
+  ImportQueries.layer
 ).pipe(
   Layer.provide(ImportReader.layer),
   Layer.provide(syncLayer),
   Layer.provide(clientLookupRepositoryPgLayer),
-  Layer.provide(integrationSourcesLayer)
+  Layer.provide(connectorLayer)
 );
 
 /**
@@ -136,6 +175,7 @@ const integrationsLayer = Layer.mergeAll(
  * WorkspaceActor from the environment. Global infrastructure stays outside it.
  */
 export const workspaceExecutionLayer = Layer.mergeAll(
+  importsLayer,
   integrationsLayer,
   syncLayer,
   ActivityQueries.layer,

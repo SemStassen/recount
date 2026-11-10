@@ -1,5 +1,8 @@
 import { WorkspaceMember } from "@recount/domain/workspace-member";
-import { Schema } from "effect";
+import { HttpUrlString } from "@recount/kernel";
+import type { WorkspaceId, WorkspaceRole } from "@recount/kernel";
+import { Effect, Schema, Struct } from "effect";
+import { Atom } from "effect/reactivity";
 
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceQuery } from "./workspace-rpc.ts";
@@ -7,7 +10,8 @@ import { workspaceQuery } from "./workspace-rpc.ts";
 const membersReactivityKeys = workspaceReactivityKeys("members");
 
 const WorkspaceMemberView = Schema.Struct({
-  ...WorkspaceMember.fields,
+  ...Struct.omit(WorkspaceMember.fields, ["avatarFileId"]),
+  avatarUrl: Schema.NullOr(HttpUrlString),
   createdAt: Schema.DateTimeUtc,
 });
 
@@ -24,4 +28,28 @@ export const listWorkspaceMembersQuery = workspaceQuery(
     schema: Schema.Array(WorkspaceMemberView),
     reactivityKeys: membersReactivityKeys,
   }
+);
+
+/** Set from the developer tools; by default the UI follows the real role. */
+export const developerRoleOverrideAtom = Atom.make<WorkspaceRole | null>(
+  null
+).pipe(Atom.keepAlive);
+
+/** The role the UI decides by. The server always checks the real role. */
+export const getWorkspaceRoleQuery = Atom.family((workspaceId: WorkspaceId) =>
+  Atom.make(
+    Effect.fnUntraced(function* (get) {
+      const roleOverride = get(developerRoleOverrideAtom);
+
+      if (roleOverride !== null) {
+        return roleOverride;
+      }
+
+      const { role } = yield* get.result(
+        getSelfWorkspaceMemberQuery(workspaceId)
+      );
+
+      return role;
+    })
+  )
 );

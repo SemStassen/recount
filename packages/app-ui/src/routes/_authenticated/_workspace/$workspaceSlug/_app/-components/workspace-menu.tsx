@@ -11,17 +11,18 @@ import {
   MenuTrigger,
 } from "@recount/ui/menu";
 import * as stylex from "@stylexjs/stylex";
-import { getRouteApi, Link } from "@tanstack/react-router";
+import { Link } from "@tanstack/react-router";
 
+import { listWorkspacesQuery } from "#atoms/workspaces.ts";
+import { AppAvatar } from "#components/app-avatar.tsx";
 import { supportDialogHandle } from "#features/support/support-dialog.tsx";
+import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
-
-const routeApi = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
-);
+import { useWorkspace } from "#hooks/workspace-atoms.ts";
 
 export function WorkspaceMenu() {
-  const { workspace, workspaces } = routeApi.useRouteContext();
+  const workspace = useWorkspace();
+  const workspaces = useQuerySuspense(listWorkspacesQuery);
   const signOut = useSignOut();
 
   return (
@@ -29,6 +30,11 @@ export function WorkspaceMenu() {
       <MenuTrigger
         render={({ children, ...props }) => (
           <Button variant="ghost" xstyle={styles.trigger} {...props}>
+            <AppAvatar
+              imageUrl={workspace.logoUrl}
+              name={workspace.name}
+              shape="square"
+            />
             {workspace.name}
             {children}
           </Button>
@@ -48,6 +54,11 @@ export function WorkspaceMenu() {
                       workspaceSlug: w.slug,
                     }}
                   >
+                    <AppAvatar
+                      imageUrl={w.logoUrl}
+                      name={w.name}
+                      shape="square"
+                    />
                     {w.name}
                   </Link>
                 }

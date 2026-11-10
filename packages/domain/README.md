@@ -2,6 +2,6 @@
 
 Runtime-agnostic schemas, policy, Commands, capability operations and repository ports ([architecture](../../docs/architecture.md)). Do not add the database, transport, Electron, provider SDKs or browser state.
 
-The `index.ts` of each capability is its public interface. Its `ports.ts` holds the executor-facing contracts and row codecs. [Project](src/project/index.ts) is the reference capability. Its operations serve RPC and Linear imports. [Workspace](src/workspace/index.ts) shares update operations. The server owns creation. [Workspace Invitations](src/workspace-invitation/index.ts) share only entities and pure rules. [Integrations](src/integrations/index.ts) holds browser-safe provider and relationship schemas.
+The `index.ts` of each capability is its public interface. Its `ports.ts` holds the executor-facing contracts and row codecs. [Project](src/project/index.ts) is the reference capability. Its operations serve RPC and Linear imports. [Workspace](src/workspace/index.ts) shares update operations. The server owns creation. [Workspace Invitations](src/workspace-invitation/index.ts) share only entities and pure rules. [Connector](src/connector/index.ts) holds the browser-safe provider vocabulary and the link schemas. [Import](src/import/index.ts) holds the import plan.
 
 [Runtime-server tests](../runtime-server/tests) test workflows with real adapters. Entity rules have tests next to their files.

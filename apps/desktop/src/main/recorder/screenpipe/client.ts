@@ -87,9 +87,9 @@ export class ScreenpipeClient extends Context.Service<
             });
           }
 
-          return yield* Schema.decodeUnknownEffect(ScreenpipeHealth)(
-            yield* response.json
-          );
+          const body = yield* response.json;
+
+          return yield* Schema.decodeUnknownEffect(ScreenpipeHealth)(body);
         }).pipe(
           Effect.catchTag(["HttpClientError", "SchemaError"], (cause) =>
             Effect.fail(new ScreenpipeError({ cause }))
@@ -108,9 +108,11 @@ export class ScreenpipeClient extends Context.Service<
                 })
                 .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
 
+              const body = yield* response.json;
+
               const status = yield* Schema.decodeUnknownEffect(
                 ScreenpipeCaptureStatus
-              )(yield* response.json);
+              )(body);
 
               if (status.enabled !== isEnabled) {
                 return yield* new ScreenpipeError({
@@ -138,9 +140,8 @@ export class ScreenpipeClient extends Context.Service<
               .get("/capture")
               .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
 
-            yield* Schema.decodeUnknownEffect(ScreenpipeCaptureStatus)(
-              yield* response.json
-            );
+            const body = yield* response.json;
+            yield* Schema.decodeUnknownEffect(ScreenpipeCaptureStatus)(body);
           }).pipe(Effect.mapError((cause) => new ScreenpipeError({ cause }))),
           checkCaptureReady: getHealth.pipe(
             Effect.flatMap((health) =>
@@ -204,9 +205,11 @@ export class ScreenpipeClient extends Context.Service<
                 })
                 .pipe(Effect.flatMap(HttpClientResponse.filterStatusOk));
 
+              const body = yield* response.json;
+
               const summary = yield* Schema.decodeUnknownEffect(
                 ScreenpipeActivitySummary
-              )(yield* response.json);
+              )(body);
 
               return toRecordedActivitySummary(summary);
             },

@@ -15,11 +15,13 @@ import {
 import { Button } from "./button.tsx";
 import { Icons } from "./icons.tsx";
 
+export { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
+
 const styles = stylex.create({
   backdrop: {
     inset: "0px",
     backdropFilter: "blur(1px)",
-    backgroundColor: "rgb(7 11 18 / 0.4)",
+    backgroundColor: $color.backdrop,
     position: "fixed",
     zIndex: $zIndex.overlay,
   },
@@ -161,5 +163,3 @@ type DialogFooterProps = BaseProps<React.ComponentProps<"div">>;
 export function DialogFooter(props: DialogFooterProps) {
   return <div {...props} {...stylex.props(styles.footer)} />;
 }
-
-export { Dialog as DialogPrimitive } from "@base-ui/react/dialog";

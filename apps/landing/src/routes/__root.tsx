@@ -1,3 +1,4 @@
+import geistLatin from "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2?url";
 import { Button } from "@recount/ui/button";
 import {
   $breakpoint,
@@ -32,6 +33,14 @@ export const Route = createRootRoute({
     ],
     links: [
       ...(isDev ? [{ rel: "stylesheet", href: "/virtual:stylex.css" }] : []),
+      // Fetch the font with the HTML, not after the CSS, so text paints in Geist right away.
+      {
+        rel: "preload",
+        href: geistLatin,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+      },
       { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
       { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
       { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },

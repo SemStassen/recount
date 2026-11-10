@@ -1,3 +1,3 @@
 export { ClientRepository } from "./client-repository.ts";
 
-export { ClientRow } from "./client-row.ts";
+export { ClientRow, ClientValues } from "./client-row.ts";

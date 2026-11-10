@@ -2,7 +2,6 @@
   "$schema": "https://unpkg.com/knip@6/schema.json",
   "tags": ["-lintignore"],
   "ignore": ["apps/desktop/native/screenpipe/**"],
-  "ignoreBinaries": ["vpx"],
   "ignoreDependencies": [
     "@ast-grep/cli",
     "@effect/language-service",
@@ -12,12 +11,13 @@
   "ignoreIssues": {
     "alchemy.run.ts": ["exports"],
     "stacks/github.ts": ["exports"],
-    "packages/app-ui/src/routes/_authenticated/_workspace/$workspaceSlug/_app/-components/timer-controls.tsx": [
+    "packages/app-ui/src/features/time-tracking/timer-controls.tsx": [
       "exports"
     ],
     "packages/db/drizzle-dev.config.ts": ["exports"],
     "packages/db/src/schema/**": ["exports"],
-    "tools/oxlint/anti-slop/**": ["exports", "types"]
+    "tools/oxlint/anti-slop/**": ["exports", "types"],
+    "tools/oxlint/recount/index.ts": ["exports"]
   },
   "workspaces": {
     ".": {
@@ -50,9 +50,7 @@
       "project": ["src/**/*.{ts,tsx}!", "*.ts"]
     },
     "packages/app-ui": {
-      "entry": [
-        "src/routes/_authenticated/_workspace/$workspaceSlug/_app/-components/timer-controls.tsx!"
-      ],
+      "entry": ["src/features/time-tracking/timer-controls.tsx!"],
       "project": ["src/**/*.{ts,tsx}!", "*.ts", "tests/**/*.{ts,tsx}"]
     },
     "packages/db": {
@@ -63,7 +61,7 @@
       "includeEntryExports": false
     },
     "tools/oxlint": {
-      "entry": ["anti-slop/effect/index.ts"],
+      "entry": ["anti-slop/effect/index.ts", "recount/index.ts"],
       "project": ["**/*.ts"]
     },
     "tools/scripts": {

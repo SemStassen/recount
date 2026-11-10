@@ -1,6 +1,8 @@
 import { ActivityRpcs } from "./activity.ts";
 import { BillingRpcs } from "./billing.ts";
 import { ClientRpcs } from "./client.ts";
+import { FileRpcs } from "./file.ts";
+import { ImportRpcs } from "./import.ts";
 import { IntegrationRpcs } from "./integration.ts";
 import { RpcErrorBoundaryMiddleware } from "./middleware.ts";
 import { ProjectRpcs } from "./project.ts";
@@ -26,11 +28,22 @@ export {
 
 export { ClientRpcs } from "./client.ts";
 
+export { FileRpcs } from "./file.ts";
+
 export {
   ImportResult,
   ClientImport,
   ImportPreview,
+  ExternalScope,
+  ImportSourceCredentials,
+  type ImportSelection,
   ImportProjectsResult,
+  ImportRpcs,
+  ExternalScopeListCredentials,
+} from "./import.ts";
+
+export {
+  IntegrationCredentials,
   IntegrationRpcs,
   IntegrationSummary,
 } from "./integration.ts";
@@ -57,8 +70,10 @@ export { WorkspaceInvitationRecipientRpcs } from "./workspace-invitation-recipie
 
 export class AppRpcs extends ClientRpcs.merge(
   ActivityRpcs,
+  FileRpcs,
   BillingRpcs,
   ProjectRpcs,
+  ImportRpcs,
   IntegrationRpcs,
   SupportRpcs,
   SyncRpcs,

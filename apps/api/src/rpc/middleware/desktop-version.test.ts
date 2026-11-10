@@ -41,7 +41,6 @@ describe("Desktop version floor", () => {
     Effect.gen(function* () {
       const versions = ["0.4.10", "0.4.11", "0.10.0", "1.0.0"];
 
-      // oxlint-disable-next-line unicorn/no-array-method-this-argument -- Effect.forEach takes a function, not a thisArg.
       const statuses = yield* Effect.forEach(versions, (version) =>
         statusFor({ [desktopVersionHeader]: version })
       );
@@ -62,7 +61,6 @@ describe("Desktop version floor", () => {
     Effect.gen(function* () {
       const versions = ["0.5.0-beta.1", "9007199254740992.1.0"];
 
-      // oxlint-disable-next-line unicorn/no-array-method-this-argument -- Effect.forEach takes a function, not a thisArg.
       const statuses = yield* Effect.forEach(versions, (version) =>
         statusFor({ [desktopVersionHeader]: version })
       );

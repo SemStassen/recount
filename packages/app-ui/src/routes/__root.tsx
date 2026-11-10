@@ -15,22 +15,17 @@ import { Analytics } from "#runtime/analytics.ts";
 import { isDesktopOutdatedAtom } from "#runtime/desktop-version.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
+// Local development and pull request previews get the developer tools. Vite replaces both flags at
+// build time, so production builds eliminate them.
+const hasDeveloperTools =
+  // oxlint-disable-next-line recount/no-direct-env -- Keep Vite's compile-time flags for dead code elimination.
+  import.meta.env.DEV || import.meta.env.VITE_DEVELOPER_TOOLS === "true";
+
 // React Scan hooks into React on import, so it loads before the app renders.
-// oxlint-disable-next-line recount/no-direct-env -- Keep Vite's compile-time flag so production builds eliminate React Scan.
-if (import.meta.env.DEV) {
+if (hasDeveloperTools) {
   // oxlint-disable-next-line recount/no-dynamic-import -- Keep React Scan out of production bundles.
   await import("react-scan");
 }
-
-// oxlint-disable-next-line recount/no-direct-env -- Keep Vite's compile-time flag so production builds eliminate development tools.
-const DeveloperTools = import.meta.env.DEV
-  ? lazy(async () => {
-      // oxlint-disable-next-line recount/no-dynamic-import -- Lazy-load development-only tools.
-      const module = await import("#components/developer-tools/index.tsx");
-
-      return { default: module.DeveloperTools };
-    })
-  : null;
 
 export const Route = createRootRoute({
   validateSearch: (search: { redirect?: unknown }): { redirect?: string } =>
@@ -49,6 +44,27 @@ export const Route = createRootRoute({
   }),
   component: RootLayout,
 });
+
+const styles = stylex.create({
+  content: {
+    display: "flex",
+    flexDirection: "column",
+    scrollbarColor: `${$color.borderStrong} transparent`,
+    scrollbarWidth: "thin",
+    height: "100%",
+    width: "100%",
+  },
+});
+
+const DeveloperTools = hasDeveloperTools
+  ? lazy(async () => {
+      const module =
+        // oxlint-disable-next-line recount/no-dynamic-import -- Lazy-load the developer tools.
+        await import("#features/developer-tools/developer-tools.tsx");
+
+      return { default: module.DeveloperTools };
+    })
+  : null;
 
 function RootLayout() {
   const userId = Route.useRouteContext({ select: ({ auth }) => auth?.user.id });
@@ -90,14 +106,3 @@ function RootLayout() {
     </>
   );
 }
-
-const styles = stylex.create({
-  content: {
-    display: "flex",
-    flexDirection: "column",
-    scrollbarColor: `${$color.borderStrong} transparent`,
-    scrollbarWidth: "thin",
-    height: "100%",
-    width: "100%",
-  },
-});

@@ -1,4 +1,8 @@
 import { RegistryContext } from "@effect/atom-react";
+import {
+  canAssignActivity,
+  canAssignProject,
+} from "@recount/domain/time-tracking";
 import { useToastManager } from "@recount/ui/toast";
 import { DateTime, Effect, Exit, Struct } from "effect";
 import { use } from "react";
@@ -37,13 +41,11 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   const timeEntries = useWorkspaceAtomSuspense(listTimeEntriesQuery);
 
   const projectIds = new Set(
-    projects.filter(({ archivedAt }) => archivedAt === null).map(({ id }) => id)
+    projects.filter(canAssignProject).map(({ id }) => id)
   );
 
   const activityIds = new Set(
-    activities
-      .filter(({ archivedAt }) => archivedAt === null)
-      .map(({ id }) => id)
+    activities.filter(canAssignActivity).map(({ id }) => id)
   );
 
   const logged = timeEntries.map(({ startedAt, stoppedAt }) => ({
@@ -122,6 +124,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
       const isCreated = await writes.create({
         startedAt: DateTime.makeUnsafe(part.start),
         stoppedAt: DateTime.makeUnsafe(part.end),
+        notes: "",
         ...knownClassification(suggestion),
       });
 

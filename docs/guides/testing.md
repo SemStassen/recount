@@ -31,7 +31,7 @@ Share a helper when repeated setup has the same meaning. Keep these visible in t
   - Types do not tie a parent to a Workspace. A Client from a different Workspace type-checks. Only the Workspace-scoped foreign keys reject it.
   - Add a seed only when a test must start from that entity.
 - [`pgliteRuntimeTestLayer`](../../packages/runtime-server/tests/harness/runtime.ts) provides fresh, migrated PGlite storage on each provide. Its `Mailer` and `Encryption` die when called. A test that sends mail or encrypts provides its own before the layer. A test that expects one kind of mail spreads the exported `unexpectedMailer` and replaces that one method.
-- `asMember(member)` runs an effect through the production `workspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` of a seeded member. `asUser(user)` does the same with `userExecutionLayer`, for a person without Workspace authority, such as an invitation recipient. A test that provides an actor itself builds it with [`makeUserActor`](../../packages/runtime-server/tests/fixtures/user-actor.ts).
+- `asMember(member)` runs an effect through the production `workspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` of a seeded member. `asUser(user)` does the same with `userExecutionLayer`, for a person without Workspace authority, such as an invitation recipient. A test that provides an actor itself builds it with [`makeUserActor`](../../packages/runtime-server/tests/fixtures/user-actor.ts). A test that needs a Completed Time Entry as input builds it with [`makeCompletedTimeEntryFixture`](../../packages/domain/tests/fixtures/time-entry.ts) and sets only the fields it asserts on.
 
 Seed the world, act as one person, then assert:
 
@@ -80,7 +80,7 @@ PGlite runs the real PostgreSQL engine, but it has one connection. Thus it canno
 A race test must not depend on timing. Two forked operations can still run one after the other. Hold the lock in the test, start the operations, and check in `pg_locks` that all of them wait before you release it.
 
 - [`postgres-setup.ts`](../../packages/db/tests/harness/postgres-setup.ts) starts a temporary PostgreSQL 18 container in Docker for each run, and migrates a template database once. Each test copies the template into a new database.
-- The `runtime-server` tests need a running Docker daemon. Use native PostgreSQL only for behavior that PGlite cannot show. Refer to [the concurrent import test](../../packages/runtime-server/tests/integrations/concurrent-import.test.ts).
+- The `runtime-server` tests need a running Docker daemon. Use native PostgreSQL only for behavior that PGlite cannot show. Refer to [the concurrent import test](../../packages/runtime-server/tests/import/concurrent-import.test.ts).
 
 ## Desktop: a harness for failure conditions
 
@@ -124,6 +124,8 @@ it.effect("capture starts only when the user enables it", () =>
 ## Lifetime and runner rules
 
 - Limit PGlite suites to two workers. Concurrent WASM database startup can exceed the five-second test budget, even when packages run sequentially.
+- Server suites and lint rule tests run with `isolate: false`, so test files in one worker share imported modules. This is safe because lint forbids module-level mutable state. Frontend and desktop suites keep isolation, because their `vi.mock` calls and the fake Electron would leak between files.
+- Test a lint rule with [`ruleTester`](../../tools/oxlint/recount/tests/rule-tester.ts). It runs the rule in process. It does not apply `oxlint-disable` comments, so do not test them there.
 - Use `it.effect` for controlled Effect time and test services. Use `it.live` only when real scheduling is the subject. Native `Date`, Vitest timers and the Effect clock are not interchangeable.
 - In Effect 4, `it.effect` scopes each test. **`layer(...)` and `it.layer(...)` share acquired services across their block**, although each inner test has its own scope. Do not move stateful tests to those blocks without an explicit reset or isolation strategy.
 - Pair acquisition with cleanup before assertions. Close runtimes, fibers, servers or child processes before you remove their files. Do not use arbitrary sleeps as readiness signals.

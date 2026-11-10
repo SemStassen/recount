@@ -1,6 +1,6 @@
 // The Logo drawing in a 32-unit grid. Logo renders it, and `vp run generate-icons`
-// builds the favicons and the tray icon from it. Every block has a 2-unit corner radius;
-// the tile radius is that radius plus the 6-unit padding, so the corners share a center.
+// builds the favicons, the tray icon and the desktop app icon from it. Every block has
+// a 2-unit corner radius; the tile radius is that radius plus the 6-unit padding, so the corners share a center.
 export const logoMark = {
   size: 32,
   tileRadius: 8,

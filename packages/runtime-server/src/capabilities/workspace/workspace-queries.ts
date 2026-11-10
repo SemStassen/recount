@@ -1,7 +1,7 @@
 import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
 import { Workspace } from "@recount/domain/workspace";
 import { UserId } from "@recount/kernel";
-import { eq } from "drizzle-orm";
+import { eq, getTableColumns } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -25,11 +25,7 @@ export class WorkspaceQueries extends Context.Service<
         Result: Workspace,
         execute: (userId) =>
           database.drizzle
-            .select({
-              id: workspacesTable.id,
-              name: workspacesTable.name,
-              slug: workspacesTable.slug,
-            })
+            .select(getTableColumns(workspacesTable))
             .from(workspacesTable)
             .innerJoin(
               workspaceMembersTable,

@@ -1,14 +1,17 @@
-import { Transaction } from "@recount/kernel";
+import {
+  makeCommandOperation,
+  Transaction,
+  WorkspaceActor,
+} from "@recount/kernel";
+import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import type { UpdateWorkspaceCommand } from "./commands.ts";
+import { UpdateWorkspaceCommand } from "./commands.ts";
 import { WorkspaceRepository } from "./workspace-repository.ts";
 import { Workspace } from "./workspace.ts";
 
 interface WorkspaceOperationsShape {
-  readonly update: (
-    command: UpdateWorkspaceCommand
-  ) => Effect.Effect<Workspace>;
+  readonly update: CommandOperation<typeof UpdateWorkspaceCommand, Workspace>;
 }
 
 export class WorkspaceOperations extends Context.Service<
@@ -20,17 +23,22 @@ export class WorkspaceOperations extends Context.Service<
     Effect.gen(function* () {
       const workspaceRepository = yield* WorkspaceRepository;
       const transaction = yield* Transaction;
+      const workspaceActor = yield* WorkspaceActor;
 
       return WorkspaceOperations.of({
-        update: Effect.fn("WorkspaceOperations.update")(function* ({
-          input: { patch },
-        }) {
-          const workspace = yield* workspaceRepository.getActingWorkspace;
+        update: makeCommandOperation(
+          UpdateWorkspaceCommand,
+          workspaceActor,
+          Effect.fn("WorkspaceOperations.update")(function* ({
+            input: { patch },
+          }) {
+            const workspace = yield* workspaceRepository.getActingWorkspace;
 
-          return yield* workspaceRepository.update(
-            Workspace.make({ ...workspace, ...patch })
-          );
-        }, transaction.run),
+            return yield* workspaceRepository.update(
+              Workspace.make({ ...workspace, ...patch })
+            );
+          }, transaction.run)
+        ),
       });
     })
   );

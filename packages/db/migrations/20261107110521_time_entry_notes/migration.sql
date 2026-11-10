@@ -1,0 +1,1 @@
+ALTER TABLE "time_entries" ADD COLUMN "notes" text DEFAULT '' NOT NULL;

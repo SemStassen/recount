@@ -1,37 +1,23 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as GitHub from "@alchemy.run/github";
-import { productionWebDomain } from "@recount/deployment/domains";
 import * as Alchemy from "alchemy";
 import * as Secrets from "alchemy/Secrets";
 import { Config, Effect, Layer, Redacted } from "effect";
 
-// Creates the Cloudflare credentials for the preview workflow. Stores them as
-// GitHub Actions secrets, with the PlanetScale service token from
-// `.env.production`. Deploy this stack from a profile that can create
-// Cloudflare API tokens. Deploy again to rotate the Cloudflare token. Destroy
-// the stack to revoke it.
+// Stores the credentials for the preview workflow as GitHub Actions secrets.
+// The Cloudflare and PlanetScale tokens come from `.env.production`.
 
 const repository = { owner: "SemStassen", repository: "recount" };
 
 export default Alchemy.Stack(
   "RecountGitHub",
   {
-    providers: Layer.mergeAll(
-      Cloudflare.providers(),
-      // oxlint-disable-next-line effecttsgo/layer-merge-all-with-dependencies -- Alchemy Stack supplies the shared HttpClient to provider layers.
-      GitHub.providers()
-    ),
+    providers: Layer.mergeAll(Cloudflare.providers(), GitHub.providers()),
     secrets: Secrets.DotEnv({ path: ".env.production" }),
     state: Cloudflare.state(),
   },
   Effect.gen(function* () {
     const { accountId } = yield* yield* Cloudflare.CloudflareEnvironment;
-
-    const zoneId = yield* Cloudflare.Zone.resolveZoneId({
-      accountId,
-      zone: undefined,
-      hostname: productionWebDomain,
-    });
 
     // Zero Trust applies to the whole account. Previews add Access applications to it.
     yield* Cloudflare.Access.Organization("access-organization", {
@@ -39,42 +25,10 @@ export default Alchemy.Stack(
       name: "Recount",
     });
 
-    const account = `com.cloudflare.api.account.${accountId}` as const;
-
-    const cloudflareToken = yield* Cloudflare.ApiToken.AccountApiToken(
-      "preview-deploy-token",
-      {
-        name: "recount-github-previews",
-        accountId,
-        policies: [
-          {
-            effect: "allow",
-            permissionGroups: [
-              "Account Settings Read",
-              "Workers Scripts Write",
-              "Hyperdrive Write",
-              // Alchemy's state store reads its own token from Secrets Store.
-              "Secrets Store Write",
-              // The account group "Access: Apps and Policies Write". A zone
-              // group has the same name, and Alchemy selects the zone group.
-              { id: "1e13c5124ca64b72b1969a67e8829049" },
-            ],
-            resources: { [account]: "*" },
-          },
-          {
-            effect: "allow",
-            permissionGroups: [
-              "Zone Read",
-              "DNS Write",
-              "Workers Routes Write",
-            ],
-            resources: {
-              [account]: { [`com.cloudflare.api.account.zone.${zoneId}`]: "*" },
-            },
-          },
-        ],
-      }
-    );
+    // Cloudflare refuses to let a token that Alchemy mints manage other tokens,
+    // and presigned uploads mint their own R2 token. So create the Cloudflare
+    // token by hand too.
+    const cloudflareToken = yield* Config.Redacted("CI_CLOUDFLARE_API_TOKEN");
 
     // Create the PlanetScale token by hand in its dashboard. Give it access to
     // the `recount` database.
@@ -87,7 +41,7 @@ export default Alchemy.Stack(
     yield* GitHub.Secret("cloudflare-api-token", {
       ...repository,
       name: "CLOUDFLARE_API_TOKEN",
-      value: cloudflareToken.value,
+      value: cloudflareToken,
     });
 
     yield* GitHub.Secret("cloudflare-account-id", {

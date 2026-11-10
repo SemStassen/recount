@@ -1,6 +1,9 @@
 import { Database, workspacesTable } from "@recount/db";
 import { Workspace } from "@recount/domain/workspace";
-import { WorkspaceRepository } from "@recount/domain/workspace/ports";
+import {
+  WorkspaceRepository,
+  WorkspaceValues,
+} from "@recount/domain/workspace/ports";
 import { WorkspaceActor } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
@@ -27,9 +30,7 @@ export const workspaceRepositoryPgLayer = Layer.effect(
 
     const updateWorkspace = SqlSchema.findOne({
       Request: Schema.Struct({
-        values: Schema.Struct({
-          name: Workspace.fields.name,
-        }),
+        values: WorkspaceValues,
       }),
       Result: Workspace,
       execute: ({ values }) =>

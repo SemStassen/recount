@@ -6,7 +6,9 @@ Forms, query state, route loading and UI composition in [app-ui](../../packages/
 
 Report operation outcomes with `useExitToast`. Do not write an `Exit.match` that only adds toasts.
 
-Build form schemas from canonical entity fields. Form state is the schema's `Encoded` side (`const defaultValues: typeof schema.Encoded = …`), and decoding is the only way to domain values: decode on submit, and decode a live draft through the same schema when reading it as domain values, never re-brand fields by hand. The installed TanStack Form integration validates without replacing state with decoded output. Start from [create-project-dialog.tsx](../../packages/app-ui/src/features/project/create-project-dialog.tsx) and [app-form.tsx](../../packages/app-ui/src/components/app-form.tsx).
+Build form schemas from canonical entity fields. Form state is the schema's `Encoded` side (`const defaultValues: typeof schema.Encoded = …`), and decoding is the only way to domain values: decode on submit, and decode a live draft through the same schema when reading it as domain values, never re-brand fields by hand. The installed TanStack Form integration validates without replacing state with decoded output. Start from [create-project-dialog.tsx](../../packages/app-ui/src/features/projects/create-project-dialog.tsx) and [app-form.tsx](../../packages/app-ui/src/components/app-form.tsx).
+
+Render a form as `<form.AppForm><form.Form>`. `form.Form` stops the native submit, keeps it from reaching a form it renders inside, and calls `form.handleSubmit`, and `form.AppForm` gives `form.Form` and `form.SubmitButton` the form, so put it around both. When a submit button sits outside the form element, put `form.AppForm` around both and point the button at the form with `form={formId}`.
 
 For updates, validate all editable values. Then [changedValues](../../packages/app-ui/src/lib/utils/changed-values.ts) makes a sparse Patch:
 
@@ -32,8 +34,6 @@ Controls convert between widget values and form input. Option values are stable 
 
 Declare `interface <Component>Props` above each component. Do not use inline props shapes or share one interface between components. A component can use a library props type or generic derivation such as `BaseProps<ComponentProps<"div">>` directly. `recount/component-props-interface` enforces this rule.
 
-Routes own routing and persistent shells. `features/` owns capability screens and their supporting UI. For example, Time Tracking keeps the page, calendar, editor and suggestions together. Extract shared UI only for a real second caller.
-
 `@recount/ui` owns generic accessibility, positioning and control anatomy. Features own text, actions and outcomes. A repeated complete product pattern becomes an `App…` component in app-ui. Wrappers keep the props and children of the wrapped primitive through `BaseProps`. `StyleXProps` is the separate styling contract. Use Base UI `render` to substitute an element. When you change interactive rows, verify keyboard, focus and roles.
 
 Compose with children before you add config props. Pass state and handlers as props before you use context. Context is for values that many unrelated descendants read, such as the app host. State lives in the component whose behavior it controls. Name props after state that the caller already has (`isSidebarOpen`), not after layout outcomes. Follow the documented composition of the library. If you do not follow it, say why.
@@ -43,3 +43,12 @@ Effect atom values belong to the registry: remounting does not reset them and id
 Behavior without UI is a hook. The component that owns the behavior calls it. Use a component that renders nothing only in two cases: the effect needs a provider that the same parent renders, or the effect needs its own lifetime (conditional mounting, a separate Suspense boundary). An example is `DocumentTheme` inside the registry provider of the app.
 
 Styling follows [StyleX](stylex.md): neutral hover and selection surfaces, orange for primary actions and emphasis, status colors always with text.
+
+## Folder structure
+
+- A route file holds only routing: `createFileRoute`, params, `beforeLoad`, the loader and `component: ProjectDetailPage`. The page reads its params with `getRouteApi`. A route `-components/` folder holds only the shell that its layout route renders, such as the app sidebar.
+- `features/` holds product areas, named as the user sees them in the sidebar and the URL: `time-tracking`, `reports`, `projects`, `clients`, `activities`, `settings`. Areas outside the sidebar use names that a user knows, such as `auth`, `onboarding` and `invitation`. Do not match a feature to a domain module only because the names are the same.
+- `settings/` has one folder for each section, the same as `/settings/<section>`, also for a section with one file. The settings page parts are at the root of `settings/`.
+- Put code in the lowest folder that contains all its users. Code for one file stays in that file. Code for one area goes in that area. Code for two or more areas goes in `components/` (React components), `hooks/` (React hooks) or `lib/` (everything without React, such as codecs, parsers and helpers). `lib/utils/` holds only generic code that knows nothing about Recount, such as `slugify`.
+- `atoms/` is the exception: all server queries and mutations stay there, one file for each kind of data. The screens that read data change frequently, but the data does not. Features keep only atoms for screen state, such as `calendar-state.ts`.
+- Name files for what they are: `projects-page.tsx`, `project-detail-page.tsx`, `projects-table.tsx`, `create-project-dialog.tsx`, `billing-settings-page.tsx`. Make a subfolder for a part of an area with several files, such as `time-tracking/calendar/`. Do not make folders for file kinds (`components/`, `hooks/`) in a feature, and do not add `index.ts` barrels.

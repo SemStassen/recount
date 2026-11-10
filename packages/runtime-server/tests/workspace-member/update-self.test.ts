@@ -81,12 +81,18 @@ describe("updating one's own Workspace membership", () => {
         role: "member",
         userId: actingUser.id,
       });
-      expect(
-        yield* workspaceMemberQueries.getById(actingMember.member.id)
-      ).toMatchObject(updated);
-      expect(
-        yield* workspaceMemberQueries.getById(sameWorkspaceMember.member.id)
-      ).toMatchObject({
+
+      const member = yield* workspaceMemberQueries.getById(
+        actingMember.member.id
+      );
+
+      expect(member).toMatchObject(updated);
+
+      const sameWorkspaceRead = yield* workspaceMemberQueries.getById(
+        sameWorkspaceMember.member.id
+      );
+
+      expect(sameWorkspaceRead).toMatchObject({
         username: "Same workspace member",
       });
       yield* commandDispatcher.dispatch(
@@ -96,9 +102,8 @@ describe("updating one's own Workspace membership", () => {
           },
         })
       );
-      expect(yield* workspaceMemberRepository.getActingMember).toStrictEqual(
-        updated
-      );
+      const storedMember = yield* workspaceMemberRepository.getActingMember;
+      expect(storedMember).toStrictEqual(updated);
 
       const queryError = yield* workspaceMemberQueries
         .getById(otherWorkspaceMembership.member.id)

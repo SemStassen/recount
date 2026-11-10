@@ -12,6 +12,51 @@ interface SidebarProps {
   readonly children: React.ReactNode;
 }
 
+const styles = stylex.create({
+  // The page's left margin provides the gap on the right.
+  root: {
+    gap: $spacing[3],
+    paddingBlock: $appShell.margin,
+    display: "flex",
+    flexDirection: "column",
+    flexShrink: 0,
+    paddingInlineStart: $appShell.margin,
+    width: 244,
+  },
+  header: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+    justifyContent: "space-between",
+    minHeight: $appPageHeader.height,
+  },
+  content: {
+    gap: $spacing[3],
+    display: "flex",
+    flexDirection: "column",
+    flexGrow: 1,
+  },
+  groupLabel: {
+    color: $color.mutedForeground,
+    fontSize: $fontSize.sm,
+  },
+  // The router marks the link to the current page with aria-current.
+  link: {
+    backgroundColor: {
+      "[aria-current='page']": $color.muted,
+      default: "transparent",
+      ":hover": $color.muted,
+    },
+    color: {
+      "[aria-current='page']": $color.foreground,
+      default: $color.mutedForeground,
+      ":hover": $color.foreground,
+    },
+    justifyContent: "start",
+    width: "100%",
+  },
+});
+
 export function Sidebar({ children }: SidebarProps) {
   return <aside {...stylex.props(styles.root)}>{children}</aside>;
 }
@@ -63,48 +108,3 @@ export function SidebarLink({ children, ...linkProps }: SidebarLinkProps) {
     </li>
   );
 }
-
-const styles = stylex.create({
-  // The page's left margin provides the gap on the right.
-  root: {
-    gap: $spacing[3],
-    paddingBlock: $appShell.margin,
-    display: "flex",
-    flexDirection: "column",
-    flexShrink: 0,
-    paddingInlineStart: $appShell.margin,
-    width: 244,
-  },
-  header: {
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-    justifyContent: "space-between",
-    minHeight: $appPageHeader.height,
-  },
-  content: {
-    gap: $spacing[3],
-    display: "flex",
-    flexDirection: "column",
-    flexGrow: 1,
-  },
-  groupLabel: {
-    color: $color.mutedForeground,
-    fontSize: $fontSize.sm,
-  },
-  // The router marks the link to the current page with aria-current.
-  link: {
-    backgroundColor: {
-      "[aria-current='page']": $color.muted,
-      default: "transparent",
-      ":hover": $color.muted,
-    },
-    color: {
-      "[aria-current='page']": $color.foreground,
-      default: $color.mutedForeground,
-      ":hover": $color.foreground,
-    },
-    justifyContent: "start",
-    width: "100%",
-  },
-});

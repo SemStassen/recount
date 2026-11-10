@@ -10,6 +10,8 @@ export const productionApiDomain = `client-api.${zone}`;
 
 export const productionEmailDomain = zone;
 
+export const productionUploadsDomain = `uploads.${zone}`;
+
 // Previews stay one level under recount.dev so the web app and API share a
 // site for auth cookies and fit the zone's wildcard certificate.
 const previewDomain = (stage: string, service: string) =>
@@ -37,4 +39,12 @@ export const landingDomainForStage = (stage: string) => {
   }
 
   return isPreviewStage(stage) ? previewDomain(stage, "landing") : undefined;
+};
+
+export const uploadsDomainForStage = (stage: string) => {
+  if (stage === productionStage) {
+    return productionUploadsDomain;
+  }
+
+  return isPreviewStage(stage) ? previewDomain(stage, "uploads") : undefined;
 };

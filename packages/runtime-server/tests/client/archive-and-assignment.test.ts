@@ -15,7 +15,13 @@ import {
   ProjectName,
   UpdateProjectCommand,
 } from "@recount/domain/project";
-import { ClientId, HexColor, ProjectId, generateUuid } from "@recount/kernel";
+import {
+  ClientId,
+  HexColor,
+  ProjectId,
+  generateUuid,
+  Transaction,
+} from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
 
@@ -67,6 +73,8 @@ describe("client archival and project assignment", () => {
         projectWithoutClient,
       } = yield* setup;
 
+      const transaction = yield* Transaction;
+
       const commandDispatcher = yield* CommandDispatcher.pipe(
         asMember(ownerMember)
       );
@@ -74,8 +82,8 @@ describe("client archival and project assignment", () => {
       const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
-      const error = yield* commandDispatcher
-        .runInCommandOrder(
+      const error = yield* transaction
+        .run(
           Effect.gen(function* () {
             const createClient = CreateClientCommand.make({
               input: {
@@ -86,14 +94,14 @@ describe("client archival and project assignment", () => {
 
             yield* commandDispatcher.dispatch(createClient);
 
-            yield* commandDispatcher.dispatch(
-              yield* CreateProjectCommand.makeEffect({
-                input: {
-                  name: ProjectName.make("Rolled back"),
-                  clientId: createClient.input.id,
-                },
-              })
-            );
+            const input = yield* CreateProjectCommand.makeEffect({
+              input: {
+                name: ProjectName.make("Rolled back"),
+                clientId: createClient.input.id,
+              },
+            });
+
+            yield* commandDispatcher.dispatch(input);
 
             return yield* Effect.fail("abort outer workflow");
           })
@@ -236,17 +244,15 @@ describe("client archival and project assignment", () => {
           })
         );
 
+        const input = yield* CreateProjectCommand.makeEffect({
+          input: {
+            name: ProjectName.make("Rejected"),
+            clientId: workspaceClient.id,
+          },
+        });
+
         const rejectedCreate = yield* commandDispatcher
-          .dispatch(
-            CreateProjectCommand.make(
-              yield* CreateProjectCommand.makeEffect({
-                input: {
-                  name: ProjectName.make("Rejected"),
-                  clientId: workspaceClient.id,
-                },
-              })
-            )
-          )
+          .dispatch(CreateProjectCommand.make(input))
           .pipe(Effect.flip);
 
         expect(rejectedCreate).toStrictEqual(
@@ -289,7 +295,8 @@ describe("client archival and project assignment", () => {
         expect(rejectedUpdate).toStrictEqual(
           new ClientNotAssignableError({ clientId: workspaceClient.id })
         );
-        expect(yield* projectQueries.list).toHaveLength(2);
+        const projects = yield* projectQueries.list;
+        expect(projects).toHaveLength(2);
         expect(
           (yield* projectQueries.getById(projectWithoutClient.id)).clientId
         ).toBeNull();
@@ -308,9 +315,11 @@ describe("client archival and project assignment", () => {
           })
         );
 
-        expect(
-          yield* projectQueries.getById(projectWithClient.id)
-        ).toMatchObject({ name: "Renamed", clientId: workspaceClient.id });
+        const project = yield* projectQueries.getById(projectWithClient.id);
+        expect(project).toMatchObject({
+          name: "Renamed",
+          clientId: workspaceClient.id,
+        });
 
         yield* commandDispatcher.dispatch(
           UpdateProjectCommand.make({
@@ -373,37 +382,43 @@ describe("client archival and project assignment", () => {
         const missingId = ClientId.make(generateUuid());
 
         for (const id of [otherWorkspaceArchivedClient.id, missingId]) {
-          expect(
-            yield* commandDispatcher
-              .dispatch(
-                ArchiveClientCommand.make({
-                  input: {
-                    id,
-                    archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
-                  },
-                })
-              )
-              .pipe(Effect.flip)
-          ).toStrictEqual(new ClientNotFoundError({ clientId: id }));
-          expect(
-            yield* commandDispatcher
-              .dispatch(UnarchiveClientCommand.make({ input: { id } }))
-              .pipe(Effect.flip)
-          ).toStrictEqual(new ClientNotFoundError({ clientId: id }));
-          expect(
-            yield* commandDispatcher
-              .dispatch(
-                CreateProjectCommand.make(
-                  yield* CreateProjectCommand.makeEffect({
-                    input: {
-                      name: ProjectName.make("Invalid"),
-                      clientId: id,
-                    },
-                  })
-                )
-              )
-              .pipe(Effect.flip)
-          ).toStrictEqual(new ClientNotFoundError({ clientId: id }));
+          const archiveError = yield* commandDispatcher
+            .dispatch(
+              ArchiveClientCommand.make({
+                input: {
+                  id,
+                  archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
+                },
+              })
+            )
+            .pipe(Effect.flip);
+
+          expect(archiveError).toStrictEqual(
+            new ClientNotFoundError({ clientId: id })
+          );
+
+          const unarchiveError = yield* commandDispatcher
+            .dispatch(UnarchiveClientCommand.make({ input: { id } }))
+            .pipe(Effect.flip);
+
+          expect(unarchiveError).toStrictEqual(
+            new ClientNotFoundError({ clientId: id })
+          );
+
+          const input = yield* CreateProjectCommand.makeEffect({
+            input: {
+              name: ProjectName.make("Invalid"),
+              clientId: id,
+            },
+          });
+
+          const createError = yield* commandDispatcher
+            .dispatch(CreateProjectCommand.make(input))
+            .pipe(Effect.flip);
+
+          expect(createError).toStrictEqual(
+            new ClientNotFoundError({ clientId: id })
+          );
         }
 
         const [stored] = yield* database.drizzle
@@ -427,13 +442,15 @@ describe("client archival and project assignment", () => {
       const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
       const unusedClient = yield* seedClient({ workspace, name: "Unused" });
 
-      expect(
-        yield* commandDispatcher
-          .dispatch(
-            DeleteClientCommand.make({ input: { id: workspaceClient.id } })
-          )
-          .pipe(Effect.flip)
-      ).toStrictEqual(new ClientInUseError({ clientId: workspaceClient.id }));
+      const deleteError = yield* commandDispatcher
+        .dispatch(
+          DeleteClientCommand.make({ input: { id: workspaceClient.id } })
+        )
+        .pipe(Effect.flip);
+
+      expect(deleteError).toStrictEqual(
+        new ClientInUseError({ clientId: workspaceClient.id })
+      );
 
       yield* commandDispatcher.dispatch(
         DeleteClientCommand.make({ input: { id: unusedClient.id } })

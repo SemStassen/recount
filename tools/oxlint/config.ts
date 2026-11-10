@@ -45,7 +45,12 @@ export const lintConfig = {
     "tools/oxlint/anti-slop/**",
     "apps/desktop/native/screenpipe/**",
   ],
-  options: { typeAware: true, typeCheck: true },
+  options: {
+    typeAware: true,
+    typeCheck: true,
+    denyWarnings: true,
+    reportUnusedDisableDirectives: "error",
+  },
   jsPlugins: [
     { name: "recount", specifier: "./tools/oxlint/recount/index.ts" },
     { name: "vite-plus", specifier: "vite-plus/oxlint-plugin" },
@@ -82,10 +87,12 @@ export const lintConfig = {
     "effecttsgo/prefer-barrel-import": "error",
     "effecttsgo/prefer-schema-tagged-error": "error",
     "effecttsgo/prefer-schema-type-property": "error",
+    "effecttsgo/provide-merge-all-to-array": "error",
     "effecttsgo/schema-union-of-literals": "error",
     "effecttsgo/service-not-as-class": "error",
     "effecttsgo/unnecessary-arrow-block": "error",
     "effecttsgo/unsafe-effect-type-assertion": "error",
+    "effecttsgo/yield-in-call-argument": "error",
     // Callback-name heuristics misclassify Effect combinators such as tapError.
     "promise/prefer-await-to-callbacks": "off",
     "recount/boolean-naming": "error",
@@ -115,6 +122,7 @@ export const lintConfig = {
     "recount/prefer-nullish-jsx-guard": "error",
     "recount/repository-verbs": "error",
     "recount/service-binding-name": "error",
+    "recount/rpc-tag-case": "error",
     "recount/service-key": "error",
     "recount/service-layer-of": "error",
     "recount/service-shape-interface": "error",
@@ -170,10 +178,19 @@ export const lintConfig = {
         allowAny: false,
       },
     ],
-    "eslint/func-style": "off",
+    "eslint/func-style": [
+      "error",
+      "declaration",
+      { allowArrowFunctions: true },
+    ],
     "eslint/max-classes-per-file": "off",
     "eslint/no-inline-comments": "off",
-    "eslint/no-use-before-define": "off",
+    // Function declarations hoist. Values are defined above their first use.
+    "eslint/no-use-before-define": [
+      "error",
+      { functions: false, classes: true, variables: true },
+    ],
+    "import/no-default-export": "error",
     "eslint/sort-keys": "off",
     "import/extensions": [
       "error",
@@ -183,6 +200,8 @@ export const lintConfig = {
     "oxc/no-accumulating-spread": "error",
     // Disabled because: Effect's Schema.TaggedError superclass is a factory, not an error throw.
     "unicorn/throw-new-error": "off",
+    // Disabled because: Effect's data-first APIs (Effect.forEach, Array.map) take the callback second, which the rule reads as a thisArg.
+    "unicorn/no-array-method-this-argument": "off",
     "typescript/array-type": ["error", { default: "generic" }],
   },
   overrides: [
@@ -191,7 +210,13 @@ export const lintConfig = {
       rules: {
         "recount/effect-requires-concurrency": "error",
         "recount/effect-die-requires-error": "error",
+        "recount/no-raw-command-dispatch": "error",
       },
+    },
+    {
+      // Tests and their harness dispatch single Commands the way a push does.
+      files: ["**/tests/**"],
+      rules: { "recount/no-raw-command-dispatch": "off" },
     },
     {
       files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
@@ -237,6 +262,18 @@ export const lintConfig = {
         "packages/*/src/**/adapters.ts",
       ],
       rules: { "oxc/no-barrel-file": "off" },
+    },
+    {
+      // These tools load the module's default export.
+      files: [
+        "**/vite.config.ts",
+        "**/drizzle*.config.ts",
+        "**/worker.ts",
+        "alchemy.run.ts",
+        "stacks/*.ts",
+        "tools/oxlint/recount/index.ts",
+      ],
+      rules: { "import/no-default-export": "off" },
     },
     {
       // Oxlint runs plugin rules synchronously, outside an Effect runtime.

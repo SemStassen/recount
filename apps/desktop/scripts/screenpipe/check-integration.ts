@@ -55,10 +55,13 @@ const check = Effect.gen(function* () {
   // The engine acknowledges repeated stops, and the database and query server keep running.
   yield* client.setCaptureEnabled(false);
   yield* client.setCaptureEnabled(false);
-  assert.deepEqual(
-    yield* client.getRecordedActivitySummary({ start, end }),
-    summary
-  );
+
+  const recordedActivitySummary = yield* client.getRecordedActivitySummary({
+    start,
+    end,
+  });
+
+  assert.deepEqual(recordedActivitySummary, summary);
   const control = yield* HttpClient.get(new URL("/capture", baseUrl));
   assert.equal(control.status, 403);
 

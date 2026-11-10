@@ -17,7 +17,7 @@ export const billingSettingsRepositoryPgLayer = Layer.effect(
       Result: BillingSettings,
       execute: () =>
         database.drizzle
-          .select({ currency: billingSettingsTable.currency })
+          .select()
           .from(billingSettingsTable)
           .where(
             eq(billingSettingsTable.workspaceId, workspaceActor.workspaceId)
@@ -41,7 +41,7 @@ export const billingSettingsRepositoryPgLayer = Layer.effect(
             target: billingSettingsTable.workspaceId,
             set: billingSettings,
           })
-          .returning({ currency: billingSettingsTable.currency })
+          .returning()
           .execute(),
     });
 

@@ -1,0 +1,78 @@
+import { describe } from "@effect/vitest";
+
+import { capabilityRolesRule } from "../rules/capability-roles.ts";
+import { ruleTester } from "./rule-tester.ts";
+
+describe("capability-roles", () => {
+  ruleTester.run(
+    "keeps Operations off Queries and off other capabilities' repositories",
+    capabilityRolesRule,
+    {
+      valid: [
+        {
+          code: `import { ProjectRepository } from "./project-repository.ts";`,
+          filename: "packages/domain/src/project/project-operations.ts",
+        },
+        {
+          code: `import { ClientLookupRepository } from "#client";`,
+          filename: "packages/domain/src/project/project-operations.ts",
+        },
+        {
+          code: `import { ClientOperations } from "../client/index.ts";`,
+          filename: "packages/domain/src/project/project-operations.ts",
+        },
+      ],
+      invalid: [
+        {
+          code: `import { ClientRepository } from "#client/ports";`,
+          errors: 1,
+          filename: "packages/domain/src/project/project-operations.ts",
+        },
+        {
+          code: `import { ClientQueries } from "@recount/runtime-server/client";`,
+          errors: 1,
+          filename: "packages/domain/src/project/project-operations.ts",
+        },
+      ],
+    }
+  );
+
+  ruleTester.run(
+    "keeps Queries off repositories, lookups and Operations",
+    capabilityRolesRule,
+    {
+      valid: [
+        {
+          code: `import { Database } from "@recount/db";`,
+          filename:
+            "packages/runtime-server/src/capabilities/import/import-queries.ts",
+        },
+        {
+          code: `import { ClientRow } from "@recount/domain/client/ports";`,
+          filename:
+            "packages/runtime-server/src/capabilities/import/import-queries.ts",
+        },
+      ],
+      invalid: [
+        {
+          code: `import { ClientLinkRepository } from "./client/client-link-repository.ts";`,
+          errors: 1,
+          filename:
+            "packages/runtime-server/src/capabilities/import/import-queries.ts",
+        },
+        {
+          code: `import { ClientLookupRepository } from "@recount/domain/client";`,
+          errors: 1,
+          filename:
+            "packages/runtime-server/src/capabilities/import/import-queries.ts",
+        },
+        {
+          code: `import { ImportOperations } from "./import-operations.ts";`,
+          errors: 1,
+          filename:
+            "packages/runtime-server/src/capabilities/import/import-queries.ts",
+        },
+      ],
+    }
+  );
+});

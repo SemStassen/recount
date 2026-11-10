@@ -15,6 +15,33 @@ interface CalendarDayHeaderProps {
   readonly day: DateTime.Zoned;
 }
 
+const styles = stylex.create({
+  root: {
+    flex: 1,
+    alignItems: "center",
+    display: "flex",
+    justifyContent: "center",
+  },
+  heading: {
+    gap: $spacing[1],
+    alignItems: "center",
+    color: $color.mutedForeground,
+    display: "flex",
+    fontSize: $fontSize.sm,
+    fontVariantNumeric: "tabular-nums",
+    fontWeight: $fontWeight.medium,
+  },
+  weekdayIsToday: { color: $color.foreground },
+  dayNumber: {
+    borderRadius: "4px",
+    paddingInline: $spacing[0.5],
+  },
+  dayNumberIsToday: {
+    backgroundColor: $color.primary,
+    color: $color.primaryForeground,
+  },
+});
+
 export function CalendarDayHeader({ day }: CalendarDayHeaderProps) {
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
   const isToday = isSameDayInZone(nowUtc, day, day.zone);
@@ -37,31 +64,3 @@ export function CalendarDayHeader({ day }: CalendarDayHeaderProps) {
     </div>
   );
 }
-
-const styles = stylex.create({
-  root: {
-    flex: 1,
-    alignItems: "center",
-    display: "flex",
-    justifyContent: "center",
-    minHeight: 36,
-  },
-  heading: {
-    gap: $spacing[1],
-    alignItems: "center",
-    color: $color.mutedForeground,
-    display: "flex",
-    fontSize: $fontSize.sm,
-    fontVariantNumeric: "tabular-nums",
-    fontWeight: $fontWeight.medium,
-  },
-  weekdayIsToday: { color: $color.foreground },
-  dayNumber: {
-    borderRadius: "4px",
-    paddingInline: $spacing[0.5],
-  },
-  dayNumberIsToday: {
-    backgroundColor: $color.primary,
-    color: $color.primaryForeground,
-  },
-});

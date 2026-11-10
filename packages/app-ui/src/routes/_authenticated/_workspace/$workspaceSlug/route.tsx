@@ -8,23 +8,35 @@ import { listClientsQuery } from "#atoms/clients.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
-import { CreateActivityDialog } from "#features/activity/create-activity-dialog.tsx";
-import { DeleteActivityDialog } from "#features/activity/delete-activity-dialog.tsx";
-import { CreateClientDialog } from "#features/client/create-client-dialog.tsx";
-import { DeleteClientDialog } from "#features/client/delete-client-dialog.tsx";
-import { DeleteIntegrationDialog } from "#features/integration/delete-integration-dialog.tsx";
-import { CreateProjectDialog } from "#features/project/create-project-dialog.tsx";
-import { DeleteProjectDialog } from "#features/project/delete-project-dialog.tsx";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
+import { listWorkspacesQuery } from "#atoms/workspaces.ts";
+import { CreateActivityDialog } from "#features/activities/create-activity-dialog.tsx";
+import { DeleteActivityDialog } from "#features/activities/delete-activity-dialog.tsx";
+import { CreateClientDialog } from "#features/clients/create-client-dialog.tsx";
+import { DeleteClientDialog } from "#features/clients/delete-client-dialog.tsx";
+import { CreateProjectDialog } from "#features/projects/create-project-dialog.tsx";
+import { DeleteProjectDialog } from "#features/projects/delete-project-dialog.tsx";
+import { DeleteIntegrationDialog } from "#features/settings/integrations/delete-integration-dialog.tsx";
 import { SupportDialog } from "#features/support/support-dialog.tsx";
 import { useRequestedReviewDay } from "#features/time-tracking/work-suggestions/use-requested-review-day.ts";
 import { useShareActiveWorkspaceWithHost } from "#features/time-tracking/work-suggestions/use-share-active-workspace-with-host.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
+import {
+  useWorkspace,
+  useWorkspaceAtomSuspense,
+} from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 export const Route = createFileRoute(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 )({
-  beforeLoad: ({ context: { workspaces }, params }) => {
+  beforeLoad: async ({ params }) => {
+    const workspaces = await appRuntime.runPromise(
+      AtomRegistry.getResult(appAtomRegistry, listWorkspacesQuery, {
+        suspendOnWaiting: true,
+      })
+    );
+
     const activeWorkspace = workspaces.find(
       (workspace) => workspace.slug === params.workspaceSlug
     );
@@ -35,26 +47,32 @@ export const Route = createFileRoute(
     }
 
     return {
-      workspace: activeWorkspace,
+      workspaceId: activeWorkspace.id,
     };
   },
-  loader: async ({ context: { workspace } }) => {
+  loader: async ({ context: { workspaceId } }) => {
     await appRuntime.runPromise(
       Effect.all(
         [
           AtomRegistry.getResult(
             appAtomRegistry,
-            listProjectsQuery(workspace.id),
+            listProjectsQuery(workspaceId),
             { suspendOnWaiting: true }
           ),
           AtomRegistry.getResult(
             appAtomRegistry,
-            listClientsQuery(workspace.id),
+            listClientsQuery(workspaceId),
             { suspendOnWaiting: true }
           ),
           AtomRegistry.getResult(
             appAtomRegistry,
-            listActivitiesQuery(workspace.id),
+            listActivitiesQuery(workspaceId),
+            { suspendOnWaiting: true }
+          ),
+          // The sidebars read the role for their permission checks, so the first render has it.
+          AtomRegistry.getResult(
+            appAtomRegistry,
+            getSelfWorkspaceMemberQuery(workspaceId),
             { suspendOnWaiting: true }
           ),
           // The calendar's week start reads it, so the first render is already right.
@@ -70,12 +88,15 @@ export const Route = createFileRoute(
 });
 
 function RouteComponent() {
-  const { workspace, workspaces } = Route.useRouteContext();
+  const workspace = useWorkspace();
 
-  // Keep preloaded catalogs subscribed while this Workspace is open; surface query errors.
+  // Keep preloaded queries subscribed while this Workspace is open, so route preloads read the
+  // cache instead of fetching again; surface query errors.
+  const workspaces = useQuerySuspense(listWorkspacesQuery);
   useWorkspaceAtomSuspense(listProjectsQuery);
   useWorkspaceAtomSuspense(listClientsQuery);
   useWorkspaceAtomSuspense(listActivitiesQuery);
+  useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
   useShareActiveWorkspaceWithHost(workspace);
   useRequestedReviewDay(workspaces);
 

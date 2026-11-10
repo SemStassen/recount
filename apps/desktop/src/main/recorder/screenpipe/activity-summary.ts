@@ -30,9 +30,11 @@ export const ScreenpipeActivitySummary = Schema.Struct({
   ),
 });
 
+export type ScreenpipeActivitySummary = typeof ScreenpipeActivitySummary.Type;
+
 /** Select explicitly so captured text, audio, and provider metadata never cross IPC. */
 export const toRecordedActivitySummary = (
-  summary: typeof ScreenpipeActivitySummary.Type
+  summary: ScreenpipeActivitySummary
 ): RecordedActivitySummary =>
   RecordedActivitySummary.make({
     apps: summary.apps.map((app) => ({

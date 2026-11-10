@@ -1,5 +1,5 @@
+import { CaptureStatus } from "@recount/app-ui/host";
 import type {
-  CaptureStatus,
   RecordedActivitySummary,
   RecordedActivitySummaryQuery,
   RecordedActivityStatus,
@@ -14,6 +14,7 @@ import {
   Fiber,
   Layer,
   Latch,
+  Match,
   Option,
   Result,
   Semaphore,
@@ -186,17 +187,26 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
         const getCaptureSnapshot = (): CaptureStatus => {
           const { state } = captureLifetime;
 
-          if (state.phase !== "failed") {
-            return state;
-          }
-
-          return {
-            phase: "failed",
-            reason:
-              state.reason === "permissionDenied"
-                ? "permissionRequired"
-                : "unavailable",
-          };
+          return Match.value(state).pipe(
+            Match.when({ phase: "stopped" }, () =>
+              CaptureStatus.cases.Stopped.make({})
+            ),
+            Match.when({ phase: "starting" }, () =>
+              CaptureStatus.cases.Starting.make({})
+            ),
+            Match.when({ phase: "ready" }, () =>
+              CaptureStatus.cases.Ready.make({})
+            ),
+            Match.when({ phase: "failed" }, ({ reason }) =>
+              CaptureStatus.cases.Failed.make({
+                reason:
+                  reason === "permissionDenied"
+                    ? "permissionRequired"
+                    : "unavailable",
+              })
+            ),
+            Match.exhaustive
+          );
         };
 
         const getStatusSnapshot = (): RecordedActivityStatus => ({

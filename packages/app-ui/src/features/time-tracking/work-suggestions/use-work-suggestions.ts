@@ -1,6 +1,10 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import type { Activity } from "@recount/domain/activity";
 import type { Project } from "@recount/domain/project";
+import {
+  canAssignActivity,
+  canAssignProject,
+} from "@recount/domain/time-tracking";
 import { getRouteApi } from "@tanstack/react-router";
 import { use } from "react";
 
@@ -42,7 +46,7 @@ export function useWorkSuggestionDay() {
   const host = useWorkSuggestionsHost();
 
   const workspaceId = workspaceRoute.useRouteContext({
-    select: ({ workspace }) => workspace.id,
+    select: (context) => context.workspaceId,
   });
 
   const dayRange = workSuggestionDayRange(workspaceId, focusedDay);
@@ -54,6 +58,30 @@ export function useWorkSuggestionDay() {
     dayResult: useAtomValue(workSuggestionDayAtom(host, dayRange)),
   };
 }
+
+const workSuggestionFailureMessages: Record<
+  WorkSuggestionError["reason"],
+  string
+> = {
+  unavailable:
+    "This Mac can't run Apple Intelligence, which suggestions need. You can still add time entries by hand.",
+  appleIntelligenceOff:
+    "Turn on Apple Intelligence in System Settings, then generate again.",
+  modelNotReady:
+    "Apple Intelligence is still getting ready on this Mac. Try again in a few minutes.",
+  historyUnavailable:
+    "Recorded activity is unavailable. Check Screen Capture in Settings › Recorder, then try again.",
+  evidenceChanged:
+    "Recorded activity changed while it was being read. Generate again.",
+  limitExceeded:
+    "This day has more recorded activity than suggestions can process at once.",
+  invalidResult:
+    "The suggestions could not be checked, so none were kept. Generate again.",
+  cancelled: "Suggestion generation was cancelled.",
+  busy: "Another suggestion run is still finishing. Try again shortly.",
+  failed:
+    "Could not generate suggestions. Generate again; if it keeps failing, restart Recount.",
+};
 
 /** Generate and cancel for `dayRange`. A run for a different day shows only as busy. */
 export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
@@ -103,35 +131,13 @@ export function catalogOf(
   activities: ReadonlyArray<Activity>
 ): WorkSuggestionCatalog {
   return {
-    projects: projects.flatMap(({ id, name, archivedAt }) =>
-      archivedAt === null ? [{ id, name }] : []
+    projects: projects.flatMap((project) =>
+      canAssignProject(project) ? [{ id: project.id, name: project.name }] : []
     ),
-    activities: activities.flatMap(({ id, name, archivedAt }) =>
-      archivedAt === null ? [{ id, name }] : []
+    activities: activities.flatMap((activity) =>
+      canAssignActivity(activity)
+        ? [{ id: activity.id, name: activity.name }]
+        : []
     ),
   };
 }
-
-const workSuggestionFailureMessages: Record<
-  WorkSuggestionError["reason"],
-  string
-> = {
-  unavailable:
-    "This Mac can't run Apple Intelligence, which suggestions need. You can still add time entries by hand.",
-  appleIntelligenceOff:
-    "Turn on Apple Intelligence in System Settings, then generate again.",
-  modelNotReady:
-    "Apple Intelligence is still getting ready on this Mac. Try again in a few minutes.",
-  historyUnavailable:
-    "Recorded activity is unavailable. Check Screen Capture in Settings › Recorder, then try again.",
-  evidenceChanged:
-    "Recorded activity changed while it was being read. Generate again.",
-  limitExceeded:
-    "This day has more recorded activity than suggestions can process at once.",
-  invalidResult:
-    "The suggestions could not be checked, so none were kept. Generate again.",
-  cancelled: "Suggestion generation was cancelled.",
-  busy: "Another suggestion run is still finishing. Try again shortly.",
-  failed:
-    "Could not generate suggestions. Generate again; if it keeps failing, restart Recount.",
-};

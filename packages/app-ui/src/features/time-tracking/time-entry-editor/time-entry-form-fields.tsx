@@ -1,3 +1,7 @@
+import {
+  canAssignActivity,
+  canAssignProject,
+} from "@recount/domain/time-tracking";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
@@ -22,9 +26,8 @@ import {
   zonedFromMillis,
 } from "#lib/utils/date-time.ts";
 
+import { timeEntryStep } from "../time-entry-interval.ts";
 import { emptyTimeEntryFormValues } from "./time-entry-form-schema.ts";
-
-const timeStep = Duration.minutes(15);
 
 const stopChoicesWindow = Duration.hours(24);
 
@@ -33,10 +36,38 @@ function anyZone(): DateTime.TimeZone {
   return DateTime.zoneMakeLocal();
 }
 
+const styles = stylex.create({
+  root: {
+    gap: $spacing[2],
+    display: "flex",
+    flexDirection: "column",
+  },
+  timeProperties: {
+    gap: $spacing[2],
+    display: "flex",
+  },
+  timePropertiesField: {
+    flex: 1,
+  },
+  timePropertiesTrigger: {
+    justifyContent: "start",
+  },
+  stoppedAtLabel: {
+    gap: $spacing[1],
+    display: "flex",
+  },
+  stoppedAtLabelTime: {
+    color: $color.foreground,
+  },
+  stoppedAtLabelDuration: {
+    color: $color.mutedForeground,
+  },
+});
+
 export const TimeEntryFormFields = withForm({
   defaultValues: emptyTimeEntryFormValues,
   props: { zone: anyZone() },
-  // eslint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
+  // oxlint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
   render: function Render({ form, zone }) {
     const projects = useWorkspaceAtomSuspense(listProjectsQuery);
 
@@ -80,7 +111,7 @@ export const TimeEntryFormFields = withForm({
                   items: instantsEvery(
                     zonedDayBounds(start).start,
                     zonedDayBounds(start).end,
-                    timeStep
+                    timeEntryStep
                   ),
                   itemsForQuery: (query) => clockTimesOnDay(query, start),
                   trigger: {
@@ -110,7 +141,7 @@ export const TimeEntryFormFields = withForm({
                   items: instantsEvery(
                     DateTime.startOf(start, "day"),
                     DateTime.addDuration(start, stopChoicesWindow),
-                    timeStep
+                    timeEntryStep
                   ).filter((time) => DateTime.isGreaterThan(time, start)),
                   itemsForQuery: (query) => [
                     ...timesAfterDuration(query, start),
@@ -154,7 +185,7 @@ export const TimeEntryFormFields = withForm({
                   ...projects
                     .filter(
                       (project) =>
-                        project.archivedAt === null ||
+                        canAssignProject(project) ||
                         project.id === field.state.value
                     )
                     .map((project) => ({
@@ -180,7 +211,7 @@ export const TimeEntryFormFields = withForm({
                   ...activities
                     .filter(
                       (activity) =>
-                        activity.archivedAt === null ||
+                        canAssignActivity(activity) ||
                         activity.id === field.state.value
                     )
                     .map((activity) => ({
@@ -192,35 +223,19 @@ export const TimeEntryFormFields = withForm({
             />
           )}
         />
+        <form.AppField
+          name="notes"
+          children={(field) => (
+            <field.Textarea
+              label={{
+                children: "Notes",
+                xstyle: a11yStyles.visuallyHidden,
+              }}
+              textarea={{ placeholder: "Add notes..." }}
+            />
+          )}
+        />
       </div>
     );
-  },
-});
-
-const styles = stylex.create({
-  root: {
-    gap: $spacing[2],
-    display: "flex",
-    flexDirection: "column",
-  },
-  timeProperties: {
-    gap: $spacing[2],
-    display: "flex",
-  },
-  timePropertiesField: {
-    flex: 1,
-  },
-  timePropertiesTrigger: {
-    justifyContent: "start",
-  },
-  stoppedAtLabel: {
-    gap: $spacing[1],
-    display: "flex",
-  },
-  stoppedAtLabelTime: {
-    color: $color.foreground,
-  },
-  stoppedAtLabelDuration: {
-    color: $color.mutedForeground,
   },
 });

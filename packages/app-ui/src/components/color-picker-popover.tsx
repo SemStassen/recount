@@ -30,6 +30,77 @@ export interface ColorPickerPopoverProps {
   onValueChange: (value: HexColor) => void;
 }
 
+const styles = stylex.create({
+  valueSwatch: (color: string) => ({
+    borderRadius: $radius.full,
+    backgroundColor: color,
+    height: 24,
+    width: 24,
+  }),
+  popoverContent: {
+    gap: $spacing[2],
+    display: "flex",
+    flexDirection: "column",
+  },
+  swatchGroup: {
+    gap: $spacing[2],
+    display: "flex",
+    justifyContent: "space-between",
+  },
+  swatchTrigger: (color: HexColor) => ({
+    borderRadius: $radius.full,
+    outline: { default: "none", ":focus-visible": `2px solid ${color}` },
+    alignItems: "center",
+    backgroundColor: color,
+    color: "white",
+    display: "flex",
+    justifyContent: "center",
+    outlineOffset: 1,
+    height: 24,
+    width: 24,
+  }),
+  controlsLayout: {
+    gap: $spacing[4],
+    display: "flex",
+    height: 100,
+  },
+  area: {
+    flex: 1,
+  },
+  areaBackground: {
+    borderRadius: $radius.md,
+    height: "100%",
+    width: "100%",
+  },
+  channelSlider: {
+    width: 8,
+  },
+  channelSliderTrack: {
+    borderRadius: $radius.full,
+    height: "100%",
+    width: "100%",
+  },
+  thumbBase: {
+    borderColor: "white",
+    borderStyle: "solid",
+    borderWidth: 1,
+    outline: { default: "none", ":focus-visible": "2px solid currentColor" },
+    boxShadow: $boxShadow.md,
+    outlineOffset: 1,
+  },
+  areaThumb: {
+    borderRadius: $radius.full,
+    height: 14,
+    width: 14,
+  },
+  channelSliderThumb: {
+    borderRadius: $radius.sm,
+    transform: "translate(-50%, -50%)",
+    height: 10,
+    width: 20,
+  },
+});
+
 export function ColorPickerPopover({
   value,
   onValueChange,
@@ -163,74 +234,3 @@ function allowPopoverEscape(
     },
   };
 }
-
-const styles = stylex.create({
-  valueSwatch: (color: string) => ({
-    borderRadius: $radius.full,
-    backgroundColor: color,
-    height: 24,
-    width: 24,
-  }),
-  popoverContent: {
-    gap: $spacing[2],
-    display: "flex",
-    flexDirection: "column",
-  },
-  swatchGroup: {
-    gap: $spacing[2],
-    display: "flex",
-    justifyContent: "space-between",
-  },
-  swatchTrigger: (color: HexColor) => ({
-    borderRadius: $radius.full,
-    outline: { default: "none", ":focus-visible": `2px solid ${color}` },
-    alignItems: "center",
-    backgroundColor: color,
-    color: "white",
-    display: "flex",
-    justifyContent: "center",
-    outlineOffset: 1,
-    height: 24,
-    width: 24,
-  }),
-  controlsLayout: {
-    gap: $spacing[4],
-    display: "flex",
-    height: 100,
-  },
-  area: {
-    flex: 1,
-  },
-  areaBackground: {
-    borderRadius: $radius.md,
-    height: "100%",
-    width: "100%",
-  },
-  channelSlider: {
-    width: 8,
-  },
-  channelSliderTrack: {
-    borderRadius: $radius.full,
-    height: "100%",
-    width: "100%",
-  },
-  thumbBase: {
-    borderColor: "white",
-    borderStyle: "solid",
-    borderWidth: 1,
-    outline: { default: "none", ":focus-visible": "2px solid currentColor" },
-    boxShadow: $boxShadow.md,
-    outlineOffset: 1,
-  },
-  areaThumb: {
-    borderRadius: $radius.full,
-    height: 14,
-    width: 14,
-  },
-  channelSliderThumb: {
-    borderRadius: $radius.sm,
-    transform: "translate(-50%, -50%)",
-    height: 10,
-    width: 20,
-  },
-});

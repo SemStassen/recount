@@ -16,11 +16,15 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Capture Enabled**: The on/off setting for Screen Capture belonging to the local OS user on this device, remembered across application launches and independent of the selected Workspace. It expresses whether capture is wanted rather than whether capture is currently running.
 
-**Workspace Member**: A User's participation in one Workspace and the ownership scope for that User's tracked work. A User may have a separate Workspace Member in another Workspace. In the minimum product, Time Entry lists, the running Timer, and every change are limited to the owning Workspace Member, while any Workspace Member may read a Completed Time Entry in the same Workspace by its ID. Each Workspace Member belongs to exactly one User. _Avoid_: Workspace User, Member
+**Workspace Member**: A User's participation in one Workspace and the ownership scope for that User's tracked work. A User may have a separate Workspace Member in another Workspace. A Workspace Member manages their own Time Entries. A role with the Manage Time Entries permission also reads, creates, changes and deletes those of every Workspace Member in the Workspace. Time Entry lists and the running Timer stay the Workspace Member's own. Each Workspace Member belongs to exactly one User. _Avoid_: Workspace User, Member
 
-**Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Workspace Member has exactly one built-in Workspace Role: Owner, Admin, or Member. Team-specific roles are separate.
+**Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Workspace Member has exactly one built-in Workspace Role: Member, Admin or Owner, each with more authority than the one before. Team-specific roles are separate.
 
-**Workspace Invitation**: A Workspace Member's offer to the person who owns an email address to join a Workspace as a Member. It gives no access until a User with that verified email address accepts it. An invitation can be accepted or revoked. It expires after seven days. A new invitation to the same email replaces its link.
+**Workspace Permission**: Something a Workspace Role allows, such as managing Projects or seeing rates. Each permission has a lowest Workspace Role that grants it. A Member tracks time but does not manage Clients, Projects, Activities, members, billing, Imports or Integrations, and does not see rates or amounts. _Avoid_: Capability, Scope
+
+**Workspace Invitation**: A Workspace Member's offer to the person who owns an email address to join a Workspace as a Member. It gives no access until a User with that verified email address accepts it. An invitation can be accepted or revoked. It expires seven days after it was last sent, and a pending one can be resent. A new invitation to the same email replaces its link.
+
+**File**: Something a Workspace Member uploaded, such as a Workspace logo or a Workspace Member avatar. It belongs to one Workspace. _Avoid_: Upload, Attachment
 
 **Project**: A permanent classification for related work that belongs to exactly one Workspace. Once created, a Project remains available and its metadata may be corrected. A Time Entry may be assigned to one Project in the same Workspace, and a Project may define defaults such as billability.
 
@@ -30,11 +34,15 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Integration Provider**: An external system that Recount can connect to, such as Linear or Float. A Provider defines API behavior but is not Workspace data.
 
-**Connected Integration**: One Workspace's authenticated connection to an account in an Integration Provider that the Workspace uses next to Recount, such as Linear. It owns the secret credentials needed to access that provider account. An Import Source is never a Connected Integration.
+**Connected Integration**: One Workspace's saved, authenticated access to an account in an Integration Provider that the Workspace uses next to Recount, such as Linear. It owns the secret credentials needed to access that provider account. An Import Source is never a Connected Integration.
 
-**Integration Project**: An external project identified by its Provider, source scope, and external project ID. Within a Workspace, it corresponds to a maximum of one Project, and a Project has a maximum of one Integration Project. This upstream relationship stays after a Connected Integration is removed. It does not enable synchronization or allocate recorded time. Future billing or time exports are separate downstream relationships.
+**Project Link**: The link from a Project to the external project it came from, identified by its Provider, External Scope, and external project ID. Within a Workspace, an external project links to at most one Project, and a Project has at most one Project Link. The link stays after a Connected Integration is removed. It does not enable synchronization or allocate recorded time. Future billing or time exports are separate downstream relationships. _Avoid_: Integration Project
 
-**Import**: A one-time copy of Projects and Clients from an Integration Provider into a Workspace. From an Import Source, the user picks the records, and the API key is used only for that Import. A Connected Integration imports all its Projects with its saved credentials. An Import links each record by its external ID, so a second Import skips records that are already linked. Many external clients can link to one Client. It does not synchronize later changes. _Avoid_: Sync
+**Client Link**: The link from an external client, identified by its Provider, External Scope, and external client ID, to one Client in a Workspace. Many Client Links can point to the same Client. Like a Project Link, it stays after a Connected Integration is removed and does not enable synchronization. _Avoid_: Integration Client
+
+**External Scope**: The part of an Integration Provider that its external IDs are unique in, such as a Linear organization or a Toggl workspace. The Provider decides it. Float and Early each use one fixed External Scope, because their IDs are unique across accounts. When credentials reach several, such as a Toggl API token, the user chooses one for an Import. _Avoid_: Workspace, Scope, Account
+
+**Import**: A one-time copy of Projects and Clients from an Integration Provider into a Workspace. From an Import Source, the user picks the records, and its credentials are used only for that Import. A Connected Integration imports all its Projects with its saved credentials. An Import links each record by its external ID, so a second Import skips records that are already linked. Many external clients can link to one Client. It does not synchronize later changes. _Avoid_: Sync
 
 **Import Source**: An Integration Provider that a Workspace moves away from, such as Float. The user starts an Import from it once and does not connect it. Every Import Source is an Integration Provider, but not every Integration Provider is an Import Source.
 
@@ -42,7 +50,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Billing Settings**: The billing configuration of one Workspace, such as its currency.
 
-**Time Entry**: A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Completed Time Entry. It retains its identity when it changes from Timer to Completed Time Entry. _Avoid_: Tracked Time
+**Time Entry**: A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Completed Time Entry. It retains its identity when it changes from Timer to Completed Time Entry. It can have Notes, free text about the work, which stay when a Timer stops. _Avoid_: Tracked Time
 
 **Timer**: The live form of a Time Entry. It has a start and no stop. At any given time, a Workspace Member may have at most one Timer. Stopping a Timer changes it into a Completed Time Entry without changing its identity. Continuing the same work later starts a new Timer with a new identity rather than resuming the stopped Time Entry.
 
@@ -50,7 +58,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Work Suggestion**: A proposed, bounded interval of work, read from recorded activity. It suggests a Project and an Activity from the existing ones, or leaves them unknown when the evidence is not sufficient. It covers only work that is finished. After it is proposed, only the user's review or a regenerated day changes it. It is not a Time Entry. It becomes recorded time only after the user approves it.
 
-**Correction**: A traceable change to a Time Entry made by an authorized Workspace Member other than its owner. It records a reason and is distinct from an owner’s Update. _Avoid_: Manager Update
+**Correction**: A change to a Time Entry made by an authorized Workspace Member other than its owner. It runs the same Command as the owner's change, and the Command Log records who made it. _Avoid_: Manager Update
 
 **Sync Command**: A Command that a client pushes to change the data of a Workspace. The server applies it once and records it in the Command Log. Server-only Commands, such as invitations and Workspace creation, are not Sync Commands. _Avoid_: Workspace Command, Mutation
 

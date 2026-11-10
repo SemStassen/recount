@@ -29,6 +29,8 @@ const styles = stylex.create({
   addon: {
     alignItems: "center",
     display: "flex",
+    flexShrink: 0,
+    whiteSpace: "nowrap",
   },
   text: {
     color: $color.mutedForeground,
