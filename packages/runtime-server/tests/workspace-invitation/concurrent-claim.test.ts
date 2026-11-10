@@ -85,7 +85,7 @@ describe("Concurrent invitation acceptance", () => {
         const memberLocked = yield* Latch.make();
         const releaseMember = yield* Latch.make();
 
-        // Hold the Member row, so that both acceptances read it as Imported before either one claims it.
+        // Hold the Member row, so that both acceptances wait on it in the lookup.
         const memberHolder = yield* Effect.forkScoped(
           transaction.run(
             Effect.gen(function* () {

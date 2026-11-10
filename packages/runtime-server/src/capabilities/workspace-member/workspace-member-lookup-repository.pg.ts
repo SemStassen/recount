@@ -11,7 +11,7 @@ import {
 } from "@recount/domain/workspace-member";
 import { EmailAddress, WorkspaceId } from "@recount/kernel";
 import { and, eq, getTableColumns, inArray, sql } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
@@ -37,6 +37,7 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
+          .for("update", { of: workspaceMembersTable })
           .execute(),
     });
 
@@ -68,24 +69,24 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
+          .for("update")
           .execute(),
     });
 
     return WorkspaceMemberLookupRepository.of({
-      findActiveByEmail: Effect.fn(
-        "WorkspaceMemberLookupRepository.findActiveByEmail"
-      )(function* (params) {
-        return yield* findActiveWorkspaceMemberByEmail(params).pipe(
-          Effect.orDie
-        );
-      }),
-      findImportedByEmail: Effect.fn(
-        "WorkspaceMemberLookupRepository.findImportedByEmail"
-      )(function* (params) {
-        return yield* findImportedWorkspaceMemberByEmail(params).pipe(
-          Effect.orDie
-        );
-      }),
+      findByEmail: Effect.fn("WorkspaceMemberLookupRepository.findByEmail")(
+        function* (params) {
+          const activeWorkspaceMember =
+            yield* findActiveWorkspaceMemberByEmail(params);
+
+          if (Option.isSome(activeWorkspaceMember)) {
+            return activeWorkspaceMember;
+          }
+
+          return yield* findImportedWorkspaceMemberByEmail(params);
+        },
+        Effect.orDie
+      ),
     });
   })
 );
