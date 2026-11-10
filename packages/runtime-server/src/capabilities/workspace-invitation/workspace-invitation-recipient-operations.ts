@@ -9,10 +9,7 @@ import {
   markWorkspaceInvitationAccepted,
   requirePendingWorkspaceInvitation,
 } from "@recount/domain/workspace-invitation";
-import {
-  WorkspaceMember,
-  WorkspaceMemberLookupRepository,
-} from "@recount/domain/workspace-member";
+import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
 import type { WorkspaceId } from "@recount/kernel";
 import { AuthorizationError, UserActor, Transaction } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
@@ -76,14 +73,15 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               invitation.workspaceId
             );
 
-            const member = yield* workspaceMemberLookupRepository.findByEmail({
-              workspaceId: invitation.workspaceId,
-              email: userActor.email,
-            });
+            const activeMember =
+              yield* workspaceMemberLookupRepository.findActiveByEmail({
+                workspaceId: invitation.workspaceId,
+                email: userActor.email,
+              });
 
             if (
               invitation.status === "accepted" &&
-              Option.exists(member, WorkspaceMember.guards.active)
+              Option.isSome(activeMember)
             ) {
               return {
                 workspaceId: invitation.workspaceId,
@@ -101,28 +99,30 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               now
             );
 
-            const createWorkspaceMember =
-              workspaceMemberCreationOperations.create({
-                workspaceId: invitation.workspaceId,
-                userId: userActor.userId,
-                fullName: userActor.fullName,
-                role: "member",
-              });
-
-            if (Option.isNone(member)) {
-              yield* createWorkspaceMember;
-            } else if (WorkspaceMember.guards.imported(member.value)) {
-              const claimedMember =
-                yield* workspaceMemberCreationOperations.claimImported({
+            if (Option.isNone(activeMember)) {
+              const importedMember =
+                yield* workspaceMemberLookupRepository.findImportedByEmail({
                   workspaceId: invitation.workspaceId,
-                  workspaceMember: member.value,
-                  userId: userActor.userId,
-                  role: "member",
+                  email: userActor.email,
                 });
 
-              // Another User claimed it first: join as a new Member, the same as accepting after that claim.
+              const claimedMember = Option.isSome(importedMember)
+                ? yield* workspaceMemberCreationOperations.claimImported({
+                    workspaceId: invitation.workspaceId,
+                    workspaceMember: importedMember.value,
+                    userId: userActor.userId,
+                    role: "member",
+                  })
+                : Option.none();
+
+              // Also None when another User claimed it first: join as a new Member, the same as accepting after that claim.
               if (Option.isNone(claimedMember)) {
-                yield* createWorkspaceMember;
+                yield* workspaceMemberCreationOperations.create({
+                  workspaceId: invitation.workspaceId,
+                  userId: userActor.userId,
+                  fullName: userActor.fullName,
+                  role: "member",
+                });
               }
             }
 
