@@ -43,7 +43,7 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
               command.fullName.trim().split(/\s+/u)[0] ?? command.fullName
             );
 
-            const workspaceMember = ActiveWorkspaceMember.make({
+            const activeWorkspaceMember = ActiveWorkspaceMember.make({
               status: "active",
               id: WorkspaceMemberId.make(generateUuid()),
               userId: command.userId,
@@ -51,9 +51,9 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
               username,
             });
 
-            return yield* workspaceMemberCreationRepository.insert({
+            return yield* workspaceMemberCreationRepository.insertActive({
               workspaceId: command.workspaceId,
-              workspaceMember,
+              activeWorkspaceMember,
             });
           }
         ),
@@ -62,8 +62,8 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
         )(function* (command) {
           return yield* workspaceMemberCreationRepository.updateImported({
             workspaceId: command.workspaceId,
-            workspaceMember: claimImportedWorkspaceMember(
-              command.workspaceMember,
+            activeWorkspaceMember: claimImportedWorkspaceMember(
+              command.importedWorkspaceMember,
               command.userId,
               command.role
             ),

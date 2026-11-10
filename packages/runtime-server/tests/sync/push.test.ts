@@ -57,7 +57,7 @@ describe(CommandDispatcher, () => {
       expect(logged).toHaveLength(1);
       expect(logged[0]).toMatchObject({
         workspaceId: workspace.id,
-        workspaceMemberId: owner.member.id,
+        workspaceMemberId: owner.activeWorkspaceMember.id,
         commandId: command.commandId,
         tag: "client/CreateClient",
         input: { id: command.input.id, name: "Acme" },

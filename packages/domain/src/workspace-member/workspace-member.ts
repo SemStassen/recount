@@ -50,12 +50,12 @@ export const WorkspaceMemberPatch = Schema.Struct({
 export type WorkspaceMemberPatch = typeof WorkspaceMemberPatch.Type;
 
 export function claimImportedWorkspaceMember(
-  member: ImportedWorkspaceMember,
+  importedWorkspaceMember: ImportedWorkspaceMember,
   userId: UserId,
   role: WorkspaceRole
 ): ActiveWorkspaceMember {
   return ActiveWorkspaceMember.make({
-    ...member,
+    ...importedWorkspaceMember,
     status: "active",
     userId,
     role,

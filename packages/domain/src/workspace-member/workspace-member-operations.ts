@@ -35,10 +35,11 @@ export class WorkspaceMemberOperations extends Context.Service<
           Effect.fn("WorkspaceMemberOperations.updateSelf")(function* ({
             input: { patch },
           }) {
-            const member = yield* workspaceMemberRepository.getActingMember;
+            const activeWorkspaceMember =
+              yield* workspaceMemberRepository.getActingActiveWorkspaceMember;
 
             return yield* workspaceMemberRepository.update(
-              ActiveWorkspaceMember.make({ ...member, ...patch })
+              ActiveWorkspaceMember.make({ ...activeWorkspaceMember, ...patch })
             );
           }, transaction.run)
         ),
