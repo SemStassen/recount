@@ -1,11 +1,11 @@
 import {
   ActiveWorkspaceMember,
   claimImportedWorkspaceMember,
+  WorkspaceMemberNotImportedError,
   WorkspaceMemberUsername,
 } from "@recount/domain/workspace-member";
 import { generateUuid, WorkspaceMemberId } from "@recount/kernel";
-import { Context, Effect, Layer } from "effect";
-import type { Option } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 
 import type {
   ClaimImportedWorkspaceMemberCommand,
@@ -18,10 +18,10 @@ interface WorkspaceMemberCreationOperationsShape {
   readonly create: (
     command: CreateWorkspaceMemberCommand
   ) => Effect.Effect<ActiveWorkspaceMember>;
-  /** None when another User claimed the Member first. */
+  /** Fails when another User claimed the Member first. */
   readonly claimImported: (
     command: ClaimImportedWorkspaceMemberCommand
-  ) => Effect.Effect<Option.Option<ActiveWorkspaceMember>>;
+  ) => Effect.Effect<ActiveWorkspaceMember, WorkspaceMemberNotImportedError>;
 }
 
 export class WorkspaceMemberCreationOperations extends Context.Service<
@@ -60,14 +60,23 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
         claimImported: Effect.fn(
           "WorkspaceMemberCreationOperations.claimImported"
         )(function* (command) {
-          return yield* workspaceMemberCreationRepository.updateImported({
-            workspaceId: command.workspaceId,
-            activeWorkspaceMember: claimImportedWorkspaceMember(
-              command.importedWorkspaceMember,
-              command.userId,
-              command.role
-            ),
-          });
+          const activeWorkspaceMember =
+            yield* workspaceMemberCreationRepository.updateImported({
+              workspaceId: command.workspaceId,
+              activeWorkspaceMember: claimImportedWorkspaceMember(
+                command.importedWorkspaceMember,
+                command.userId,
+                command.role
+              ),
+            });
+
+          if (Option.isNone(activeWorkspaceMember)) {
+            return yield* new WorkspaceMemberNotImportedError({
+              workspaceMemberId: command.importedWorkspaceMember.id,
+            });
+          }
+
+          return activeWorkspaceMember.value;
         }),
       });
     })
