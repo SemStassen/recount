@@ -5,7 +5,6 @@ import * as stylex from "@stylexjs/stylex";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
-import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";
 import {
   AppPage,
   AppPageHeader,
@@ -22,6 +21,7 @@ import { CalendarTimeline } from "./calendar/calendar-timeline.tsx";
 import { CalendarViewMenu } from "./calendar/calendar-view-menu.tsx";
 import { TimeEntryPanel } from "./time-entry-editor/time-entry-panel.tsx";
 import { useTimeEntryEditor } from "./time-entry-editor/use-time-entry-editor.ts";
+import { useCalendarTimeEntriesQuery } from "./use-calendar-time-entries-query.ts";
 
 const styles = stylex.create({
   content: {
@@ -36,7 +36,8 @@ export function TimeTrackingPage() {
   const { focusedDay } = useAtomValue(calendarSelectionAtom);
   const editor = useTimeEntryEditor();
 
-  const timeEntriesResult = useWorkspaceAtomValue(listTimeEntriesQuery);
+  const timeEntriesQuery = useCalendarTimeEntriesQuery();
+  const timeEntriesResult = useWorkspaceAtomValue(timeEntriesQuery);
 
   // The New time entry default fills the gap after the day's last entry, so it waits for them.
   const timeEntries = AsyncResult.value(timeEntriesResult);

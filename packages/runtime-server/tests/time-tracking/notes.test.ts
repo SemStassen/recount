@@ -27,6 +27,7 @@ const setup = Effect.gen(function* () {
   });
 
   return {
+    member,
     commandDispatcher: yield* CommandDispatcher.pipe(asMember(member)),
     timeTrackingQueries: yield* TimeTrackingQueries.pipe(asMember(member)),
   };
@@ -59,10 +60,10 @@ describe("time entry notes", () => {
 
   it.effect("an update changes the notes and keeps them in the list", () =>
     Effect.gen(function* () {
-      const { commandDispatcher, timeTrackingQueries } = yield* setup;
+      const { member, commandDispatcher, timeTrackingQueries } = yield* setup;
 
       const create = CreateCompletedTimeEntryCommand.make({
-        input: { startedAt, stoppedAt },
+        input: { workspaceMemberId: member.member.id, startedAt, stoppedAt },
       });
 
       yield* commandDispatcher.dispatch(create);
@@ -77,7 +78,10 @@ describe("time entry notes", () => {
         })
       );
 
-      const [timeEntry] = yield* timeTrackingQueries.listTimeEntries;
+      const [timeEntry] = yield* timeTrackingQueries.listTimeEntries({
+        start: startedAt,
+        end: stoppedAt,
+      });
 
       expect(timeEntry?.notes).toBe("Client call");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
