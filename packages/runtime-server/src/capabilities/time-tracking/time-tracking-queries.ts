@@ -9,8 +9,8 @@ import {
   TimerRow,
 } from "@recount/domain/time-tracking/ports";
 import { TimeEntryId, WorkspaceActor } from "@recount/kernel";
-import { and, eq, isNull, isNotNull } from "drizzle-orm";
-import type { Option } from "effect";
+import { and, eq, gt, isNull, isNotNull, lt } from "drizzle-orm";
+import type { DateTime, Option } from "effect";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -21,7 +21,11 @@ interface TimeTrackingQueriesShape {
   readonly getTimeEntry: (
     id: TimeEntryId
   ) => Effect.Effect<CompletedTimeEntry, TimeEntryNotFoundError>;
-  readonly listTimeEntries: Effect.Effect<ReadonlyArray<CompletedTimeEntry>>;
+  /** The actor's Completed Time Entries that overlap [start, end). */
+  readonly listTimeEntries: (range: {
+    readonly start: DateTime.Utc;
+    readonly end: DateTime.Utc;
+  }) => Effect.Effect<ReadonlyArray<CompletedTimeEntry>>;
 }
 
 /** Caller-facing time-tracking reads for one trusted workspace actor. */
@@ -78,9 +82,12 @@ export class TimeTrackingQueries extends Context.Service<
       });
 
       const listCompletedTimeEntries = SqlSchema.findAll({
-        Request: Schema.Void,
+        Request: Schema.Struct({
+          start: Schema.DateTimeUtcFromDate,
+          end: Schema.DateTimeUtcFromDate,
+        }),
         Result: CompletedTimeEntryRow,
-        execute: () =>
+        execute: ({ start, end }) =>
           database.drizzle
             .select()
             .from(timeEntriesTable)
@@ -91,7 +98,9 @@ export class TimeTrackingQueries extends Context.Service<
                   timeEntriesTable.workspaceMemberId,
                   workspaceActor.workspaceMemberId
                 ),
-                isNotNull(timeEntriesTable.stoppedAt)
+                lt(timeEntriesTable.startedAt, end),
+                // Leaves out the running Timer too: it has no stoppedAt.
+                gt(timeEntriesTable.stoppedAt, start)
               )
             )
             .execute(),
@@ -114,9 +123,10 @@ export class TimeTrackingQueries extends Context.Service<
             );
           }
         ),
-        listTimeEntries: listCompletedTimeEntries().pipe(
-          Effect.orDie,
-          Effect.withSpan("TimeTrackingQueries.listTimeEntries")
+        listTimeEntries: Effect.fn("TimeTrackingQueries.listTimeEntries")(
+          function* (range) {
+            return yield* listCompletedTimeEntries(range).pipe(Effect.orDie);
+          }
         ),
       });
     })
