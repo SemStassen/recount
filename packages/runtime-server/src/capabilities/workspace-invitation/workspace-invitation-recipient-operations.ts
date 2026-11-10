@@ -73,11 +73,6 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               invitation.workspaceId
             );
 
-            const joinedWorkspace = {
-              workspaceId: invitation.workspaceId,
-              workspaceSlug: workspace.slug,
-            };
-
             const activeWorkspaceMember =
               yield* workspaceMemberLookupRepository.findActiveByEmail({
                 workspaceId: invitation.workspaceId,
@@ -88,7 +83,10 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               invitation.status === "accepted" &&
               Option.isSome(activeWorkspaceMember)
             ) {
-              return joinedWorkspace;
+              return {
+                workspaceId: invitation.workspaceId,
+                workspaceSlug: workspace.slug,
+              };
             }
 
             const now = yield* DateTime.now;
@@ -105,46 +103,48 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               acceptedInvitation
             );
 
-            if (Option.isSome(activeWorkspaceMember)) {
-              return joinedWorkspace;
-            }
-
-            const importedWorkspaceMember =
-              yield* workspaceMemberLookupRepository.findImportedByEmail({
-                workspaceId: invitation.workspaceId,
-                email: userActor.email,
-              });
-
-            const createWorkspaceMember =
-              workspaceMemberCreationOperations.create({
-                workspaceId: invitation.workspaceId,
-                userId: userActor.userId,
-                fullName: userActor.fullName,
-                role: "member",
-              });
-
-            if (Option.isSome(importedWorkspaceMember)) {
-              yield* workspaceMemberCreationOperations
-                .claimImported({
+            if (Option.isNone(activeWorkspaceMember)) {
+              const createWorkspaceMember =
+                workspaceMemberCreationOperations.create({
                   workspaceId: invitation.workspaceId,
-                  importedWorkspaceMember: importedWorkspaceMember.value,
                   userId: userActor.userId,
+                  fullName: userActor.fullName,
                   role: "member",
+                });
+
+              yield* workspaceMemberLookupRepository
+                .findImportedByEmail({
+                  workspaceId: invitation.workspaceId,
+                  email: userActor.email,
                 })
                 .pipe(
-                  // Another User claimed it first: the same as accepting after that claim.
-                  Effect.catchTag(
-                    "workspace-member/WorkspaceMemberNotImportedError",
-                    () => createWorkspaceMember
+                  Effect.flatMap(
+                    Option.match({
+                      onNone: () => createWorkspaceMember,
+                      onSome: (importedWorkspaceMember) =>
+                        workspaceMemberCreationOperations
+                          .claimImported({
+                            workspaceId: invitation.workspaceId,
+                            importedWorkspaceMember,
+                            userId: userActor.userId,
+                            role: "member",
+                          })
+                          .pipe(
+                            // Another User claimed it first: the same as accepting after that claim.
+                            Effect.catchTag(
+                              "workspace-member/WorkspaceMemberNotImportedError",
+                              () => createWorkspaceMember
+                            )
+                          ),
+                    })
                   )
                 );
-
-              return joinedWorkspace;
             }
 
-            yield* createWorkspaceMember;
-
-            return joinedWorkspace;
+            return {
+              workspaceId: invitation.workspaceId,
+              workspaceSlug: workspace.slug,
+            };
           },
           transaction.run
         ),
