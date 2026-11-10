@@ -12,12 +12,12 @@ import { track } from "#runtime/runtime.ts";
 
 interface ImportedMemberMenuProps {
   username: string;
-  email: EmailAddress;
+  emails: ReadonlyArray<EmailAddress>;
 }
 
 export function ImportedMemberMenu({
   username,
-  email,
+  emails,
 }: ImportedMemberMenuProps) {
   const toastManager = useToastManager();
   const exitToast = useExitToast();
@@ -26,7 +26,7 @@ export function ImportedMemberMenu({
     mode: "promiseExit",
   });
 
-  const handleInvite = async () => {
+  const handleInvite = async (email: EmailAddress) => {
     const exit = await inviteMember({ email });
 
     exitToast(exit, {
@@ -61,13 +61,16 @@ export function ImportedMemberMenu({
         }
       />
       <MenuContent align="end">
-        <MenuItem
-          onClick={() => {
-            void handleInvite();
-          }}
-        >
-          Invite
-        </MenuItem>
+        {emails.map((email) => (
+          <MenuItem
+            key={email}
+            onClick={() => {
+              void handleInvite(email);
+            }}
+          >
+            Invite {email}
+          </MenuItem>
+        ))}
       </MenuContent>
     </Menu>
   );

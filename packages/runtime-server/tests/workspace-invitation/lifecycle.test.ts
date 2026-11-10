@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   Database,
   workspaceInvitationsTable,
+  workspaceMemberLinksTable,
   workspaceMembersTable,
 } from "@recount/db";
 import {
@@ -263,6 +264,41 @@ describe("workspace invitation lifecycle", () => {
         Effect.provideService(Mailer, invitationMailer),
         Effect.provide(pgliteRuntimeTestLayer)
       )
+  );
+
+  it.effect("lists every link email of an Imported Member", () =>
+    Effect.gen(function* () {
+      const seeded = yield* setup({ inviterRole: "admin" });
+
+      const database = yield* Database;
+
+      const importedWorkspaceMember = yield* seedImportedWorkspaceMember({
+        workspace: seeded.workspace,
+        email: "b@example.com",
+        username: "Imported Person",
+      });
+
+      yield* database.drizzle
+        .insert(workspaceMemberLinksTable)
+        .values({
+          workspaceId: seeded.workspace.id,
+          workspaceMemberId: importedWorkspaceMember.id,
+          provider: "harvest",
+          externalScopeId: "harvest",
+          externalPersonId: generateUuid(),
+          email: EmailAddress.make("a@example.com"),
+        })
+        .execute();
+
+      const members = yield* WorkspaceMemberQueries.pipe(
+        Effect.flatMap((workspaceMemberQueries) => workspaceMemberQueries.list),
+        asMember(seeded.inviter)
+      );
+
+      expect(
+        members.find((member) => member.id === importedWorkspaceMember.id)
+      ).toMatchObject({ emails: ["a@example.com", "b@example.com"] });
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(

@@ -134,10 +134,10 @@ export function WorkspaceMembersTable({
         }
 
         return row.original.kind === "imported" &&
-          row.original.email != null ? (
+          row.original.emails.length > 0 ? (
           <ImportedMemberMenu
             username={row.original.username}
-            email={row.original.email}
+            emails={row.original.emails}
           />
         ) : null;
       },

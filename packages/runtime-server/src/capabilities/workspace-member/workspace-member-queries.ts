@@ -13,7 +13,7 @@ import {
   WorkspaceActor,
   WorkspaceMemberId,
 } from "@recount/kernel";
-import { and, eq, getTableColumns, isNotNull, sql } from "drizzle-orm";
+import { and, eq, inArray, isNotNull } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -24,7 +24,7 @@ const ActiveWorkspaceMemberView = Schema.Struct({
 
 const ImportedWorkspaceMemberView = Schema.Struct({
   ...ImportedWorkspaceMember.fields,
-  email: Schema.NullOr(EmailAddress),
+  emails: Schema.Array(EmailAddress),
   createdAt: Schema.DateTimeUtcFromDate,
 });
 
@@ -34,14 +34,6 @@ const WorkspaceMemberView = Schema.Union([
 ]);
 
 type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
-
-// A subquery, not a join: a Member can have several Workspace Member Links, which would repeat its row.
-const workspaceMemberViewColumns = {
-  ...getTableColumns(workspaceMembersTable),
-  email: sql<
-    string | null
-  >`(${sql`select ${workspaceMemberLinksTable.email} from ${workspaceMemberLinksTable} where ${and(eq(workspaceMemberLinksTable.workspaceMemberId, workspaceMembersTable.id), isNotNull(workspaceMemberLinksTable.email))} limit 1`})`,
-};
 
 interface WorkspaceMemberQueriesShape {
   readonly getSelf: Effect.Effect<typeof ActiveWorkspaceMemberView.Type>;
@@ -60,6 +52,51 @@ export class WorkspaceMemberQueries extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
+
+      // A second query rather than a join, which would repeat a Member's row for each of its links.
+      const withLinkEmails = (
+        workspaceMembers: ReadonlyArray<
+          typeof workspaceMembersTable.$inferSelect
+        >
+      ) =>
+        database.drizzle
+          .select({
+            workspaceMemberId: workspaceMemberLinksTable.workspaceMemberId,
+            email: workspaceMemberLinksTable.email,
+          })
+          .from(workspaceMemberLinksTable)
+          .where(
+            and(
+              eq(
+                workspaceMemberLinksTable.workspaceId,
+                workspaceActor.workspaceId
+              ),
+              inArray(
+                workspaceMemberLinksTable.workspaceMemberId,
+                workspaceMembers.map((workspaceMember) => workspaceMember.id)
+              ),
+              isNotNull(workspaceMemberLinksTable.email)
+            )
+          )
+          .orderBy(workspaceMemberLinksTable.email)
+          .execute()
+          .pipe(
+            Effect.map((links) =>
+              workspaceMembers.map((workspaceMember) =>
+                workspaceMember.status === "imported"
+                  ? {
+                      ...workspaceMember,
+                      emails: links
+                        .filter(
+                          (link) =>
+                            link.workspaceMemberId === workspaceMember.id
+                        )
+                        .map((link) => link.email),
+                    }
+                  : workspaceMember
+              )
+            )
+          );
 
       const getSelfWorkspaceMember = SqlSchema.findOne({
         Request: Schema.Void,
@@ -86,7 +123,7 @@ export class WorkspaceMemberQueries extends Context.Service<
         Result: WorkspaceMemberView,
         execute: (id) =>
           database.drizzle
-            .select(workspaceMemberViewColumns)
+            .select()
             .from(workspaceMembersTable)
             .where(
               and(
@@ -98,7 +135,8 @@ export class WorkspaceMemberQueries extends Context.Service<
               )
             )
             .limit(1)
-            .execute(),
+            .execute()
+            .pipe(Effect.flatMap(withLinkEmails)),
       });
 
       const listWorkspaceMembers = SqlSchema.findAll({
@@ -106,12 +144,13 @@ export class WorkspaceMemberQueries extends Context.Service<
         Result: WorkspaceMemberView,
         execute: () =>
           database.drizzle
-            .select(workspaceMemberViewColumns)
+            .select()
             .from(workspaceMembersTable)
             .where(
               eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId)
             )
-            .execute(),
+            .execute()
+            .pipe(Effect.flatMap(withLinkEmails)),
       });
 
       return WorkspaceMemberQueries.of({
