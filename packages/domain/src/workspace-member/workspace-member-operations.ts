@@ -36,7 +36,7 @@ export class WorkspaceMemberOperations extends Context.Service<
             input: { patch },
           }) {
             const activeWorkspaceMember =
-              yield* workspaceMemberRepository.getActingActiveWorkspaceMember;
+              yield* workspaceMemberRepository.getActingWorkspaceMember;
 
             return yield* workspaceMemberRepository.update(
               ActiveWorkspaceMember.make({ ...activeWorkspaceMember, ...patch })

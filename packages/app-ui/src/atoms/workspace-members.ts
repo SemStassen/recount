@@ -40,7 +40,7 @@ export type ImportedWorkspaceMemberView =
 
 export type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 
-export const getSelfActiveWorkspaceMemberQuery = workspaceQuery(
+export const getSelfWorkspaceMemberQuery = workspaceQuery(
   "v1/workspace-member/get-self",
   { schema: ActiveWorkspaceMemberView, reactivityKeys: membersReactivityKeys }
 );
@@ -69,7 +69,7 @@ export const getWorkspaceRoleQuery = Atom.family((workspaceId: WorkspaceId) =>
       }
 
       const { role } = yield* get.result(
-        getSelfActiveWorkspaceMemberQuery(workspaceId)
+        getSelfWorkspaceMemberQuery(workspaceId)
       );
 
       return role;

@@ -73,8 +73,7 @@ describe("updating one's own Workspace membership", () => {
         })
       );
 
-      const updated =
-        yield* workspaceMemberRepository.getActingActiveWorkspaceMember;
+      const updated = yield* workspaceMemberRepository.getActingWorkspaceMember;
 
       expect(updated).toMatchObject({
         id: actingMember.activeWorkspaceMember.id,
@@ -105,7 +104,7 @@ describe("updating one's own Workspace membership", () => {
       );
 
       const storedMember =
-        yield* workspaceMemberRepository.getActingActiveWorkspaceMember;
+        yield* workspaceMemberRepository.getActingWorkspaceMember;
 
       expect(storedMember).toStrictEqual(updated);
 
