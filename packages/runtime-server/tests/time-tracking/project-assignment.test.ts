@@ -121,6 +121,7 @@ describe("time-tracking project assignment", () => {
               CreateCompletedTimeEntryCommand.make({
                 input: {
                   id: TimeEntryId.make(generateUuid()),
+                  workspaceMemberId: member.member.id,
                   projectId,
                   activityId: null,
                   startedAt,
@@ -145,6 +146,7 @@ describe("time-tracking project assignment", () => {
           const command = CreateCompletedTimeEntryCommand.make({
             input: {
               id: TimeEntryId.make(generateUuid()),
+              workspaceMemberId: member.member.id,
               projectId,
               activityId: null,
               startedAt,
@@ -185,6 +187,7 @@ describe("time-tracking project assignment", () => {
           CreateCompletedTimeEntryCommand.make({
             input: {
               id: entryId,
+              workspaceMemberId: member.member.id,
               projectId: null,
               activityId: null,
               startedAt,

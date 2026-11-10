@@ -7,7 +7,6 @@ import {
 import { Client, ClientName } from "@recount/domain/client";
 import { ClientRow } from "@recount/domain/client/ports";
 import type { Workspace } from "@recount/domain/workspace";
-import type { WorkspaceId } from "@recount/kernel";
 import { ClientId, generateUuid } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
@@ -34,14 +33,7 @@ export const seedClient = Effect.fnUntraced(function* ({
 
   yield* database.drizzle
     .insert(clientsTable)
-    .values({
-      id: row.id,
-      workspaceId: workspace.id,
-      name: row.name,
-      archivedAt: row.archivedAt,
-    } satisfies typeof ClientRow.Encoded & {
-      readonly workspaceId: WorkspaceId;
-    })
+    .values({ ...row, workspaceId: workspace.id })
     .execute()
     .pipe(
       withDatabaseScope(

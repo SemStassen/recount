@@ -9,12 +9,5 @@ export const ProjectRow = Schema.Struct({
 
 /** What an update may change: never the id. */
 export const ProjectValues = Schema.Struct(
-  Struct.pick(ProjectRow.fields, [
-    "clientId",
-    "name",
-    "isBillable",
-    "color",
-    "summary",
-    "archivedAt",
-  ])
+  Struct.omit(ProjectRow.fields, ["id"])
 );

@@ -47,17 +47,7 @@ export class WorkspaceMemberQueries extends Context.Service<
         Request: Schema.Void,
         Result: WorkspaceMemberView,
         execute: () =>
-          database.drizzle
-            .select({
-              id: workspaceMembersTable.id,
-              userId: workspaceMembersTable.userId,
-              role: workspaceMembersTable.role,
-              username: workspaceMembersTable.username,
-              avatarFileId: workspaceMembersTable.avatarFileId,
-              createdAt: workspaceMembersTable.createdAt,
-            })
-            .from(workspaceMembersTable)
-            .execute(),
+          database.drizzle.select().from(workspaceMembersTable).execute(),
       });
 
       return WorkspaceMemberQueries.of({

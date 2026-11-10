@@ -7,6 +7,10 @@ import type { ProjectId } from "@recount/kernel";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
+const projectFailureMessages = {
+  "project/ProjectNotFoundError": "This project no longer exists.",
+} as const;
+
 export function useProjectArchive() {
   const exitToast = useExitToast();
   const { pushCommands, isPending } = usePushCommands();
@@ -19,9 +23,7 @@ export function useProjectArchive() {
     exitToast(exit, {
       success: "Project archived",
       failure: "Couldn't archive project",
-      errorMessages: {
-        "project/ProjectNotFoundError": "This project no longer exists.",
-      },
+      errorMessages: projectFailureMessages,
     });
   };
 
@@ -33,9 +35,7 @@ export function useProjectArchive() {
     exitToast(exit, {
       success: "Project unarchived",
       failure: "Couldn't unarchive project",
-      errorMessages: {
-        "project/ProjectNotFoundError": "This project no longer exists.",
-      },
+      errorMessages: projectFailureMessages,
     });
   };
 

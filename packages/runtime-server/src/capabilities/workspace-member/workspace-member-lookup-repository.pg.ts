@@ -4,7 +4,7 @@ import {
   WorkspaceMemberLookupRepository,
 } from "@recount/domain/workspace-member";
 import { EmailAddress, UserId, WorkspaceId } from "@recount/kernel";
-import { and, eq, sql } from "drizzle-orm";
+import { and, eq, getTableColumns, sql } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -18,13 +18,7 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
       Result: WorkspaceMember,
       execute: ({ workspaceId, email }) =>
         database.drizzle
-          .select({
-            id: workspaceMembersTable.id,
-            userId: workspaceMembersTable.userId,
-            role: workspaceMembersTable.role,
-            username: workspaceMembersTable.username,
-            avatarFileId: workspaceMembersTable.avatarFileId,
-          })
+          .select(getTableColumns(workspaceMembersTable))
           .from(workspaceMembersTable)
           .innerJoin(
             usersTable,

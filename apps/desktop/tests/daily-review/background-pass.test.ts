@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import { CaptureStatus } from "@recount/app-ui/host";
 import type {
   RecordedActivityStatus,
   WorkSuggestionRequest,
@@ -17,7 +18,7 @@ import { dailyReviewStorageTempLayer } from "../harness/daily-review-storage.ts"
 
 const recording: RecordedActivityStatus = {
   isCaptureEnabled: true,
-  capture: { phase: "ready" },
+  capture: CaptureStatus.cases.Ready.make({}),
   historyAvailability: "available",
 };
 
@@ -104,7 +105,7 @@ describe("background pass", () => {
       status: {
         ...recording,
         isCaptureEnabled: false,
-        capture: { phase: "stopped" },
+        capture: CaptureStatus.cases.Stopped.make({}),
       } satisfies RecordedActivityStatus,
       requests: [aucklandSaturday],
     },

@@ -2,7 +2,7 @@ import { Database, activitiesTable } from "@recount/db";
 import type { Activity } from "@recount/domain/activity";
 import { ActivityNotFoundError } from "@recount/domain/activity";
 import { ActivityRow } from "@recount/domain/activity/ports";
-import type { ActivityId } from "@recount/kernel";
+import { ActivityId } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -24,7 +24,7 @@ export class ActivityQueries extends Context.Service<
       const database = yield* Database;
 
       const getActivity = SqlSchema.findOneOption({
-        Request: ActivityRow.fields.id,
+        Request: ActivityId,
         Result: ActivityRow,
         execute: (id) =>
           database.drizzle

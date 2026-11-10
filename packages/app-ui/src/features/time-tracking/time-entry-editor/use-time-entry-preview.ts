@@ -1,5 +1,5 @@
 import { useSelector } from "@tanstack/react-form";
-import { Option, Schema } from "effect";
+import { Option, Schema, Struct } from "effect";
 
 import type { TimeEntryPreview } from "../time-entry-interval.ts";
 import { TimeEntryFields } from "./time-entry-form-schema.ts";
@@ -18,20 +18,19 @@ export function useTimeEntryPreview({
   const stoppedAt = useSelector(draftState, (state) => state.values.stoppedAt);
   const projectId = useSelector(draftState, (state) => state.values.projectId);
 
-  const activityId = useSelector(
-    draftState,
-    (state) => state.values.activityId
-  );
-
   if (!selection) {
     return null;
   }
 
-  return Schema.decodeOption(TimeEntryFields)({
+  // Only the fields the card shows, so typing notes does not re-render the calendar.
+  return Schema.decodeOption(
+    TimeEntryFields.mapFields(
+      Struct.pick(["startedAt", "stoppedAt", "projectId"])
+    )
+  )({
     startedAt,
     stoppedAt,
     projectId,
-    activityId,
   }).pipe(
     Option.map((draft) => ({
       id: selection.id,

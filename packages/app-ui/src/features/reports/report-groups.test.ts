@@ -7,15 +7,14 @@ import {
 } from "@recount/domain/billing";
 import { Client } from "@recount/domain/client";
 import { Project } from "@recount/domain/project";
-import { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import { makeCompletedTimeEntryFixture } from "@recount/domain/tests/fixtures/time-entry";
+import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import {
   ActivityId,
   ClientId,
   generateUuid,
   HexColor,
   ProjectId,
-  TimeEntryId,
-  WorkspaceMemberId,
 } from "@recount/kernel";
 import { BigDecimal, DateTime, Duration, Option, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
@@ -77,9 +76,7 @@ const entry = (
 ) => {
   const startedAt = DateTime.makeUnsafe("2026-10-12T09:00:00Z");
 
-  return CompletedTimeEntry.make({
-    id: TimeEntryId.make(generateUuid()),
-    workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
+  return makeCompletedTimeEntryFixture({
     startedAt,
     stoppedAt: DateTime.add(startedAt, { minutes }),
     ...assignment,

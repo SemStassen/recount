@@ -1,4 +1,3 @@
-import type { IntegrationId } from "@recount/kernel";
 import type { IntegrationSummary } from "@recount/protocol/rpc/v1";
 import { IntegrationCredentials } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
@@ -34,6 +33,69 @@ import { deleteIntegrationDialogHandle } from "./delete-integration-dialog.tsx";
 const providerLabels = {
   linear: "Linear",
 } satisfies Record<IntegrationSummary["provider"], string>;
+
+export function IntegrationsSettingsPage() {
+  const integrations = useWorkspaceAtomValue(listIntegrationsQuery);
+
+  return (
+    <AppPage>
+      <AppPageContent width="narrow">
+        <SettingsContent title="Integrations">
+          <SettingsSection title="Connect an integration">
+            <SettingsGroup>
+              <SettingsGroupRow
+                label="Linear"
+                description="Connect Linear, then import its projects as editable copies."
+              >
+                <CreateIntegrationForm provider="linear" />
+              </SettingsGroupRow>
+            </SettingsGroup>
+          </SettingsSection>
+          <SettingsSection title="Connected integrations">
+            <QueryResult
+              result={integrations}
+              failureTitle="Couldn't load integrations"
+            >
+              {(loaded) =>
+                loaded.length === 0 ? (
+                  <AppEmptyState
+                    title="No integrations connected"
+                    description="Connect an integration above to import projects."
+                  />
+                ) : (
+                  <>
+                    {loaded.map((integration) => (
+                      <SettingsGroup key={integration.id}>
+                        <SettingsGroupRow
+                          label={providerLabels[integration.provider]}
+                          description="Import accessible, unarchived projects. Existing imports and local edits are left untouched."
+                        >
+                          <ImportAllProjectsButton
+                            integrationId={integration.id}
+                          />
+                          <Button
+                            aria-label={`Disconnect ${providerLabels[integration.provider]}`}
+                            onClick={() => {
+                              deleteIntegrationDialogHandle.openWithPayload(
+                                integration.id
+                              );
+                            }}
+                          >
+                            <Icons.Close />
+                          </Button>
+                        </SettingsGroupRow>
+                      </SettingsGroup>
+                    ))}
+                  </>
+                )
+              }
+            </QueryResult>
+          </SettingsSection>
+        </SettingsContent>
+      </AppPageContent>
+    </AppPage>
+  );
+}
 
 const CreateIntegrationSchema = IntegrationCredentials.fields.secrets;
 
@@ -101,70 +163,5 @@ function CreateIntegrationForm({ provider }: CreateIntegrationFormProps) {
         <form.SubmitButton>Create</form.SubmitButton>
       </form.Form>
     </form.AppForm>
-  );
-}
-
-const handleOpenDeleteIntegrationDialog = (id: IntegrationId) => {
-  deleteIntegrationDialogHandle.openWithPayload(id);
-};
-
-export function IntegrationsSettingsPage() {
-  const integrations = useWorkspaceAtomValue(listIntegrationsQuery);
-
-  return (
-    <AppPage>
-      <AppPageContent width="narrow">
-        <SettingsContent title="Integrations">
-          <SettingsSection title="Connect an integration">
-            <SettingsGroup>
-              <SettingsGroupRow
-                label="Linear"
-                description="Connect Linear, then import its projects as editable copies."
-              >
-                <CreateIntegrationForm provider="linear" />
-              </SettingsGroupRow>
-            </SettingsGroup>
-          </SettingsSection>
-          <SettingsSection title="Connected integrations">
-            <QueryResult
-              result={integrations}
-              failureTitle="Couldn't load integrations"
-            >
-              {(loaded) =>
-                loaded.length === 0 ? (
-                  <AppEmptyState
-                    title="No integrations connected"
-                    description="Connect an integration above to import projects."
-                  />
-                ) : (
-                  <>
-                    {loaded.map((integration) => (
-                      <SettingsGroup key={integration.id}>
-                        <SettingsGroupRow
-                          label={providerLabels[integration.provider]}
-                          description="Import accessible, unarchived projects. Existing imports and local edits are left untouched."
-                        >
-                          <ImportAllProjectsButton
-                            integrationId={integration.id}
-                          />
-                          <Button
-                            aria-label={`Disconnect ${providerLabels[integration.provider]}`}
-                            onClick={() => {
-                              handleOpenDeleteIntegrationDialog(integration.id);
-                            }}
-                          >
-                            <Icons.Close />
-                          </Button>
-                        </SettingsGroupRow>
-                      </SettingsGroup>
-                    ))}
-                  </>
-                )
-              }
-            </QueryResult>
-          </SettingsSection>
-        </SettingsContent>
-      </AppPageContent>
-    </AppPage>
   );
 }

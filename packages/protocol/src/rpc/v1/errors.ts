@@ -1,6 +1,8 @@
 import { IntegrationId } from "@recount/kernel";
 import { Schema } from "effect";
 
+import { WorkspaceInvitationStatus } from "./workspace-invitation.ts";
+
 export class TooManyRequestsError extends Schema.TaggedError<TooManyRequestsError>()(
   "rpc/v1/TooManyRequestsError",
   {},
@@ -21,7 +23,7 @@ export class WorkspaceInvitationNotFoundError extends Schema.TaggedError<Workspa
 
 export class WorkspaceInvitationNotPendingError extends Schema.TaggedError<WorkspaceInvitationNotPendingError>()(
   "rpc/v1/WorkspaceInvitationNotPendingError",
-  { status: Schema.Literals(["accepted", "revoked"]) },
+  { status: WorkspaceInvitationStatus.pick(["accepted", "revoked"]) },
   { httpApiStatus: 409 }
 ) {}
 

@@ -16,13 +16,13 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Capture Enabled**: The on/off setting for Screen Capture belonging to the local OS user on this device, remembered across application launches and independent of the selected Workspace. It expresses whether capture is wanted rather than whether capture is currently running.
 
-**Workspace Member**: A User's participation in one Workspace and the ownership scope for that User's tracked work. A User may have a separate Workspace Member in another Workspace. In the minimum product, Time Entry lists, the running Timer, and every change are limited to the owning Workspace Member, while any Workspace Member may read a Completed Time Entry in the same Workspace by its ID. Each Workspace Member belongs to exactly one User. _Avoid_: Workspace User, Member
+**Workspace Member**: A User's participation in one Workspace and the ownership scope for that User's tracked work. A User may have a separate Workspace Member in another Workspace. A Workspace Member manages their own Time Entries. A role with the Manage Time Entries permission also reads, creates, changes and deletes those of every Workspace Member in the Workspace. Time Entry lists and the running Timer stay the Workspace Member's own. Each Workspace Member belongs to exactly one User. _Avoid_: Workspace User, Member
 
 **Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Workspace Member has exactly one built-in Workspace Role: Member, Admin or Owner, each with more authority than the one before. Team-specific roles are separate.
 
 **Workspace Permission**: Something a Workspace Role allows, such as managing Projects or seeing rates. Each permission has a lowest Workspace Role that grants it. A Member tracks time but does not manage Clients, Projects, Activities, members, billing, Imports or Integrations, and does not see rates or amounts. _Avoid_: Capability, Scope
 
-**Workspace Invitation**: A Workspace Member's offer to the person who owns an email address to join a Workspace as a Member. It gives no access until a User with that verified email address accepts it. An invitation can be accepted or revoked. It expires after seven days. A new invitation to the same email replaces its link.
+**Workspace Invitation**: A Workspace Member's offer to the person who owns an email address to join a Workspace as a Member. It gives no access until a User with that verified email address accepts it. An invitation can be accepted or revoked. It expires seven days after it was last sent, and a pending one can be resent. A new invitation to the same email replaces its link.
 
 **File**: Something a Workspace Member uploaded, such as a Workspace logo or a Workspace Member avatar. It belongs to one Workspace. _Avoid_: Upload, Attachment
 
@@ -50,7 +50,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Billing Settings**: The billing configuration of one Workspace, such as its currency.
 
-**Time Entry**: A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Completed Time Entry. It retains its identity when it changes from Timer to Completed Time Entry. _Avoid_: Tracked Time
+**Time Entry**: A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Completed Time Entry. It retains its identity when it changes from Timer to Completed Time Entry. It can have Notes, free text about the work, which stay when a Timer stops. _Avoid_: Tracked Time
 
 **Timer**: The live form of a Time Entry. It has a start and no stop. At any given time, a Workspace Member may have at most one Timer. Stopping a Timer changes it into a Completed Time Entry without changing its identity. Continuing the same work later starts a new Timer with a new identity rather than resuming the stopped Time Entry.
 
@@ -58,7 +58,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Work Suggestion**: A proposed, bounded interval of work, read from recorded activity. It suggests a Project and an Activity from the existing ones, or leaves them unknown when the evidence is not sufficient. It covers only work that is finished. After it is proposed, only the user's review or a regenerated day changes it. It is not a Time Entry. It becomes recorded time only after the user approves it.
 
-**Correction**: A traceable change to a Time Entry made by an authorized Workspace Member other than its owner. It records a reason and is distinct from an owner’s Update. _Avoid_: Manager Update
+**Correction**: A change to a Time Entry made by an authorized Workspace Member other than its owner. It runs the same Command as the owner's change, and the Command Log records who made it. _Avoid_: Manager Update
 
 **Sync Command**: A Command that a client pushes to change the data of a Workspace. The server applies it once and records it in the Command Log. Server-only Commands, such as invitations and Workspace creation, are not Sync Commands. _Avoid_: Workspace Command, Mutation
 

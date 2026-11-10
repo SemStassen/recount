@@ -4,6 +4,7 @@ import {
   foreignKey,
   index,
   pgTable,
+  text,
   timestamp,
   uniqueIndex,
   uuid,
@@ -40,6 +41,7 @@ export const timeEntriesTable = pgTable(
       withTimezone: true,
       precision: 0,
     }),
+    notes: text("notes").default("").notNull(),
     ...metadataColumns(),
   },
   (table) => [

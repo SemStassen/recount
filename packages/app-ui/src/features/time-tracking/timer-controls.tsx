@@ -18,19 +18,6 @@ import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { track } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
-const formatDuration = (seconds: number) => {
-  const parts = Duration.parts(Duration.seconds(seconds));
-  const hours = parts.days * 24 + parts.hours;
-
-  return `${hours}:${String(parts.minutes).padStart(2, "0")}:${String(
-    parts.seconds
-  ).padStart(2, "0")}`;
-};
-
-interface TimerDurationProps {
-  timer: Timer | null;
-}
-
 const styles = stylex.create({
   root: {
     gap: $spacing[3],
@@ -42,24 +29,6 @@ const styles = stylex.create({
     fontSize: $fontSize.lg,
   },
 });
-
-function TimerDuration({ timer }: TimerDurationProps) {
-  const nowEpochSeconds = useAtomValue(nowEpochSecondsAtom);
-
-  return (
-    <div {...stylex.props(styles.duration)}>
-      {timer
-        ? formatDuration(
-            Math.max(
-              0,
-              nowEpochSeconds -
-                Math.floor(timer.startedAt.epochMilliseconds / 1000)
-            )
-          )
-        : formatDuration(0)}
-    </div>
-  );
-}
 
 export function TimerControls() {
   const exitToast = useExitToast();
@@ -131,6 +100,37 @@ export function TimerControls() {
           {Option.getOrNull(timer) ? <Icons.Pause /> : <Icons.Play />}
         </Button>
       </div>
+    </div>
+  );
+}
+
+interface TimerDurationProps {
+  timer: Timer | null;
+}
+
+const formatDuration = (seconds: number) => {
+  const parts = Duration.parts(Duration.seconds(seconds));
+  const hours = parts.days * 24 + parts.hours;
+
+  return `${hours}:${String(parts.minutes).padStart(2, "0")}:${String(
+    parts.seconds
+  ).padStart(2, "0")}`;
+};
+
+function TimerDuration({ timer }: TimerDurationProps) {
+  const nowEpochSeconds = useAtomValue(nowEpochSecondsAtom);
+
+  return (
+    <div {...stylex.props(styles.duration)}>
+      {timer
+        ? formatDuration(
+            Math.max(
+              0,
+              nowEpochSeconds -
+                Math.floor(timer.startedAt.epochMilliseconds / 1000)
+            )
+          )
+        : formatDuration(0)}
     </div>
   );
 }

@@ -8,7 +8,6 @@ import type { Client } from "@recount/domain/client";
 import { Project, ProjectName, projectDefaults } from "@recount/domain/project";
 import { ProjectRow } from "@recount/domain/project/ports";
 import type { Workspace } from "@recount/domain/workspace";
-import type { WorkspaceId } from "@recount/kernel";
 import { generateUuid, HexColor, ProjectId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
@@ -43,18 +42,7 @@ export const seedProject = Effect.fnUntraced(function* ({
 
   yield* database.drizzle
     .insert(projectsTable)
-    .values({
-      id: row.id,
-      workspaceId: workspace.id,
-      clientId: row.clientId,
-      name: row.name,
-      isBillable: row.isBillable,
-      color: row.color,
-      summary: row.summary,
-      archivedAt: row.archivedAt,
-    } satisfies typeof ProjectRow.Encoded & {
-      readonly workspaceId: WorkspaceId;
-    })
+    .values({ ...row, workspaceId: workspace.id })
     .execute()
     .pipe(
       withDatabaseScope(

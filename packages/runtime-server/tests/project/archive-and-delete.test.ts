@@ -73,6 +73,7 @@ describe("project archive and delete", () => {
         const command = CreateCompletedTimeEntryCommand.make({
           input: {
             id: TimeEntryId.make(generateUuid()),
+            workspaceMemberId: member.member.id,
             projectId,
             activityId: null,
             startedAt,

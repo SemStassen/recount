@@ -18,13 +18,18 @@ import {
 import type { TimeEntryFormValues } from "./time-entry-form-schema.ts";
 import { useTimeEntryWrites } from "./use-time-entry-writes.ts";
 
-export interface TimeEntryEditorSelection {
+/** A new draft, which a Work Suggestion can open, or a saved entry being edited. */
+export type TimeEntryEditorSelection = {
   readonly id: TimeEntryId;
-  readonly entry: CompletedTimeEntry | null;
   readonly zone: DateTime.TimeZone;
   readonly initialValues: TimeEntryFormValues;
-  readonly suggestion?: SuggestionDraftSteps | undefined;
-}
+} & (
+  | {
+      readonly kind: "new";
+      readonly suggestion: SuggestionDraftSteps | null;
+    }
+  | { readonly kind: "edit"; readonly entry: CompletedTimeEntry }
+);
 
 /**
  * A draft opened from a Work Suggestion. Save accepts the suggestion. The user can also dismiss it.
@@ -87,7 +92,7 @@ export function useTimeEntryEditor() {
         Schema.decodeEffect(TimeEntryFields)(value)
       );
 
-      if (!selection.entry) {
+      if (selection.kind === "new") {
         if (await writes.create(input)) {
           selection.suggestion?.onAccepted();
           closeIfStillOpen(selection);
@@ -135,11 +140,11 @@ export function useTimeEntryEditor() {
   function handleCreateFrom(
     zone: DateTime.TimeZone,
     draft: NewTimeEntryDraft,
-    suggestion?: SuggestionDraftSteps
+    suggestion: SuggestionDraftSteps | null = null
   ) {
     open({
+      kind: "new",
       id: TimeEntryId.make(generateUuid()),
-      entry: null,
       zone,
       suggestion,
       initialValues: Schema.encodeSync(TimeEntryFields)({
@@ -147,6 +152,7 @@ export function useTimeEntryEditor() {
         stoppedAt: draft.stoppedAt,
         projectId: draft.projectId,
         activityId: draft.activityId,
+        notes: "",
       }),
     });
   }
@@ -162,6 +168,7 @@ export function useTimeEntryEditor() {
     }
 
     open({
+      kind: "edit",
       id: entry.id,
       entry,
       zone,
@@ -170,6 +177,7 @@ export function useTimeEntryEditor() {
         stoppedAt: interval.stoppedAt,
         projectId: entry.projectId,
         activityId: entry.activityId,
+        notes: entry.notes,
       }),
     });
   }
@@ -188,9 +196,9 @@ export function useTimeEntryEditor() {
     );
   }
 
-  /** Creates or updates the open draft; the panel closes when the write lands. */
+  /** Deletes the open saved entry; the panel closes when the write lands. */
   async function handleDelete() {
-    if (!selection?.entry || writes.isWriting) {
+    if (selection?.kind !== "edit" || writes.isWriting) {
       return;
     }
 
@@ -200,7 +208,7 @@ export function useTimeEntryEditor() {
   }
 
   async function handleDismissSuggestion() {
-    if (!selection?.suggestion) {
+    if (selection?.kind !== "new" || selection.suggestion === null) {
       return;
     }
 

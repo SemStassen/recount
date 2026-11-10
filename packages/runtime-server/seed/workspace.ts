@@ -27,12 +27,7 @@ export const seedWorkspace = Effect.fnUntraced(function* ({
 
   yield* database.drizzle
     .insert(workspacesTable)
-    .values({
-      id: workspace.id,
-      name: workspace.name,
-      slug: workspace.slug,
-      logoFileId: workspace.logoFileId,
-    } satisfies Workspace)
+    .values(workspace)
     .execute()
     .pipe(
       withDatabaseScope(

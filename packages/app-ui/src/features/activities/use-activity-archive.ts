@@ -7,6 +7,10 @@ import type { ActivityId } from "@recount/kernel";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
+const activityFailureMessages = {
+  "activity/ActivityNotFoundError": "This activity no longer exists.",
+} as const;
+
 export function useActivityArchive() {
   const exitToast = useExitToast();
   const { pushCommands, isPending } = usePushCommands();
@@ -19,9 +23,7 @@ export function useActivityArchive() {
     exitToast(exit, {
       success: "Activity archived",
       failure: "Couldn't archive activity",
-      errorMessages: {
-        "activity/ActivityNotFoundError": "This activity no longer exists.",
-      },
+      errorMessages: activityFailureMessages,
     });
   };
 
@@ -33,9 +35,7 @@ export function useActivityArchive() {
     exitToast(exit, {
       success: "Activity unarchived",
       failure: "Couldn't unarchive activity",
-      errorMessages: {
-        "activity/ActivityNotFoundError": "This activity no longer exists.",
-      },
+      errorMessages: activityFailureMessages,
     });
   };
 
