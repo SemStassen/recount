@@ -46,31 +46,32 @@ const appTableFeatures = tableFeatures({
 const { tableContext, cellContext, useTableContext, useCellContext } =
   createTableHookContexts<typeof appTableFeatures>();
 
+// Headers assemble from column definitions; rows render their cells.
+// Table state stays in TanStack Store; remote data remains owned by query atoms.
+const appTableHook = createTableHook({
+  features: appTableFeatures,
+  tableContext,
+  cellContext,
+  enableMultiSort: false,
+  tableComponents: {
+    Content: TableContent,
+    Header: TableHeader,
+    Body: TableBody,
+    Row: TableRow,
+  },
+  cellComponents: { MenuCell, ExpandableCell },
+});
+
+export const { useAppTable, createAppColumnHelper } = appTableHook;
+
 type TableContentProps = React.ComponentProps<typeof List> & {
   label: string;
+  columns: string;
 };
 
 /** Layout container for explicitly composed table parts. */
-function TableContent({
-  label,
-  columns,
-  children,
-  ...props
-}: TableContentProps) {
-  const table = useTableContext();
-
-  return (
-    <List
-      aria-label={label}
-      columns={
-        columns ??
-        `repeat(${table.getAllLeafColumns().length}, minmax(max-content, 1fr))`
-      }
-      {...props}
-    >
-      {children}
-    </List>
-  );
+function TableContent({ label, ...props }: TableContentProps) {
+  return <List aria-label={label} {...props} />;
 }
 
 type TableHeaderProps = Omit<
@@ -129,44 +130,29 @@ function TableHeader(props: TableHeaderProps) {
   );
 }
 
-type TableBodyProps = Omit<
+type TableBodyProps<TData extends RowData, Group extends string> = Omit<
   React.ComponentProps<typeof ListBody>,
   "children"
 > & {
-  /** Called again when sorting, filtering or expansion changes; read the current row model here. */
-  children: () => React.ReactNode;
-};
-
-function TableBody({ children, ...props }: TableBodyProps) {
-  const table = useTableContext();
-
-  return (
-    <table.Subscribe
-      selector={(state) => {
-        const globalFilter: unknown = state.globalFilter;
-
-        return {
-          sorting: state.sorting,
-          columnFilters: state.columnFilters,
-          globalFilter,
-          expanded: state.expanded,
-        };
-      }}
-    >
-      {() => <ListBody {...props}>{children()}</ListBody>}
-    </table.Subscribe>
+  /** Called again when sorting, filtering or expansion changes; return the current row model here. */
+  rows: () => ReadonlyArray<Row<typeof appTableFeatures, TData>>;
+  children: (row: Row<typeof appTableFeatures, TData>) => React.ReactElement;
+} & (
+    | { groups?: undefined; groupBy?: undefined }
+    | {
+        /** Group order. The first group is the default: group labels show only when a row falls outside it. */
+        groups: readonly [Group, ...Array<Group>];
+        groupBy: (data: TData) => NoInfer<Group>;
+      }
   );
-}
 
-type TableGroupProps = Omit<
-  React.ComponentProps<typeof ListGroup>,
-  "children" | "colSpan"
-> & {
-  /** Called again when sorting, filtering or expansion changes; read the current row model here. */
-  children: () => ReadonlyArray<React.ReactElement>;
-};
-
-function TableGroup({ children, ...props }: TableGroupProps) {
+function TableBody<TData extends RowData, const Group extends string>({
+  rows,
+  children,
+  groups,
+  groupBy,
+  ...props
+}: TableBodyProps<TData, Group>) {
   const table = useTableContext();
 
   return (
@@ -183,17 +169,31 @@ function TableGroup({ children, ...props }: TableGroupProps) {
       }}
     >
       {() => {
-        const content = children();
+        const currentRows = rows();
 
-        if (content.length === 0) {
-          return null;
+        if (
+          groups === undefined ||
+          currentRows.every((row) => groupBy(row.original) === groups[0])
+        ) {
+          return <ListBody {...props}>{currentRows.map(children)}</ListBody>;
         }
 
-        return (
-          <ListGroup colSpan={table.getAllLeafColumns().length} {...props}>
-            {content}
-          </ListGroup>
-        );
+        return groups.map((group) => {
+          const groupRows = currentRows.filter(
+            (row) => groupBy(row.original) === group
+          );
+
+          return groupRows.length === 0 ? null : (
+            <ListGroup
+              key={group}
+              label={group}
+              colSpan={table.getAllLeafColumns().length}
+              {...props}
+            >
+              {groupRows.map(children)}
+            </ListGroup>
+          );
+        });
       }}
     </table.Subscribe>
   );
@@ -227,9 +227,60 @@ function TableRow<TData extends RowData>({
   );
 }
 
+const stopRowClick = (event: React.MouseEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
+};
+
+interface MenuCellProps {
+  label: string;
+  children: React.ReactNode;
+}
+
+function MenuCell({ label, children }: MenuCellProps) {
+  return (
+    <Menu>
+      <MenuTrigger
+        render={
+          <Button
+            type="button"
+            variant="ghost"
+            size="sm"
+            aria-label={label}
+            onClick={stopRowClick}
+          >
+            <Icons.DotsVertical aria-hidden="true" />
+          </Button>
+        }
+      />
+      <MenuContent align="end" onClick={stopRowClick}>
+        {children}
+      </MenuContent>
+    </Menu>
+  );
+}
+
 interface ExpandableCellProps {
   children: React.ReactNode;
 }
+
+const styles = stylex.create({
+  expandable: (depth: number) => ({
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+    paddingInlineStart: `calc(${depth} * ${$spacing[6]})`,
+  }),
+  expandableContent: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+  },
+  expanderSpace: {
+    flexShrink: 0,
+    width: $controlHeight.sm,
+  },
+});
 
 /** Indents a cell by its row's depth and toggles the row's sub-rows; the content names the toggle. */
 function ExpandableCell({ children }: ExpandableCellProps) {
@@ -267,73 +318,3 @@ function ExpandableCell({ children }: ExpandableCellProps) {
     </span>
   );
 }
-
-const stopRowClick = (event: React.MouseEvent) => {
-  event.preventDefault();
-  event.stopPropagation();
-};
-
-interface MenuCellProps {
-  label: string;
-  children: React.ReactNode;
-}
-
-function MenuCell({ label, children }: MenuCellProps) {
-  return (
-    <Menu>
-      <MenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={label}
-            onClick={stopRowClick}
-          >
-            <Icons.DotsVertical aria-hidden="true" />
-          </Button>
-        }
-      />
-      <MenuContent align="end" onClick={stopRowClick}>
-        {children}
-      </MenuContent>
-    </Menu>
-  );
-}
-
-// Headers assemble from column definitions; rows render their cells.
-// Table state stays in TanStack Store; remote data remains owned by query atoms.
-const appTableHook = createTableHook({
-  features: appTableFeatures,
-  tableContext,
-  cellContext,
-  enableMultiSort: false,
-  tableComponents: {
-    Content: TableContent,
-    Header: TableHeader,
-    Body: TableBody,
-    Group: TableGroup,
-    Row: TableRow,
-  },
-  cellComponents: { MenuCell, ExpandableCell },
-});
-
-export const { useAppTable, createAppColumnHelper } = appTableHook;
-
-const styles = stylex.create({
-  expandable: (depth: number) => ({
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-    paddingInlineStart: `calc(${depth} * ${$spacing[6]})`,
-  }),
-  expandableContent: {
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-  },
-  expanderSpace: {
-    flexShrink: 0,
-    width: $controlHeight.sm,
-  },
-});

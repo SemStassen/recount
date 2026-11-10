@@ -23,6 +23,7 @@ import {
   FieldError,
   FieldLabel,
 } from "@recount/ui/field";
+import { Form } from "@recount/ui/form";
 import { Input } from "@recount/ui/input";
 import type { InputProps } from "@recount/ui/input";
 import {
@@ -65,6 +66,22 @@ import type { TimeComboboxProps } from "./time-combobox.tsx";
 const { fieldContext, formContext, useFieldContext, useFormContext } =
   createFormHookContexts();
 
+export const { useAppForm, withForm } = createFormHook({
+  fieldComponents: {
+    Input: FormInput,
+    InputGroup: FormInputGroup,
+    Textarea: FormTextarea,
+    Select: FormSelect,
+    Combobox: FormCombobox,
+    TimeCombobox: FormTimeCombobox,
+    Switch: FormSwitch,
+    ColorPicker: FormColorPicker,
+  },
+  formComponents: { Form: FormRoot, SubmitButton: FormSubmitButton },
+  fieldContext,
+  formContext,
+});
+
 const ValidationError = Schema.Struct({ message: Schema.String });
 
 interface FormFieldProps extends PropsWithChildren {
@@ -74,6 +91,33 @@ interface FormFieldProps extends PropsWithChildren {
   description?: FieldDescriptionProps;
   error?: Omit<FieldErrorProps, "children">;
 }
+
+const styles = stylex.create({
+  submitLabel: {
+    gap: "inherit",
+    alignItems: "center",
+    display: "inline-flex",
+    justifyContent: "center",
+  },
+  hiddenSubmitLabel: {
+    opacity: 0,
+  },
+  submitSpinner: {
+    inset: 0,
+    alignItems: "center",
+    display: "flex",
+    justifyContent: "center",
+    pointerEvents: "none",
+    position: "absolute",
+  },
+  horizontalField: {
+    width: "100%",
+  },
+  horizontalContent: {
+    display: "flex",
+    flexDirection: "column",
+  },
+});
 
 export function FormField({
   layout = "vertical",
@@ -287,10 +331,6 @@ function FormSelect<
   );
 }
 
-interface FormSwitchProps extends FormFieldProps {
-  switch?: Omit<SwitchProps, "name" | "checked" | "onCheckedChange" | "onBlur">;
-}
-
 type FormComboboxValue = string | number | bigint | null;
 
 interface FormComboboxItem<Value extends FormComboboxValue> {
@@ -391,6 +431,10 @@ function FormTimeCombobox({
   );
 }
 
+interface FormSwitchProps extends FormFieldProps {
+  switch?: Omit<SwitchProps, "name" | "checked" | "onCheckedChange" | "onBlur">;
+}
+
 function FormSwitch({ switch: switchProps, ...props }: FormSwitchProps) {
   const field = useFieldContext<boolean>();
 
@@ -421,6 +465,24 @@ function FormColorPicker(props: FormColorPickerProps) {
         onValueChange={field.handleChange}
       />
     </FormField>
+  );
+}
+
+type FormRootProps = Omit<ComponentProps<typeof Form>, "onSubmit">;
+
+function FormRoot(props: FormRootProps) {
+  const form = useFormContext();
+
+  return (
+    <Form
+      {...props}
+      onSubmit={(event) => {
+        event.preventDefault();
+        // React bubbles submit through portals, so a dialog form would also submit a form it renders inside.
+        event.stopPropagation();
+        void form.handleSubmit();
+      }}
+    />
   );
 }
 
@@ -460,46 +522,3 @@ function FormSubmitButton({
     </form.Subscribe>
   );
 }
-
-export const { useAppForm, withForm } = createFormHook({
-  fieldComponents: {
-    Input: FormInput,
-    InputGroup: FormInputGroup,
-    Textarea: FormTextarea,
-    Select: FormSelect,
-    Combobox: FormCombobox,
-    TimeCombobox: FormTimeCombobox,
-    Switch: FormSwitch,
-    ColorPicker: FormColorPicker,
-  },
-  formComponents: { SubmitButton: FormSubmitButton },
-  fieldContext,
-  formContext,
-});
-
-const styles = stylex.create({
-  submitLabel: {
-    gap: "inherit",
-    alignItems: "center",
-    display: "inline-flex",
-    justifyContent: "center",
-  },
-  hiddenSubmitLabel: {
-    opacity: 0,
-  },
-  submitSpinner: {
-    inset: 0,
-    alignItems: "center",
-    display: "flex",
-    justifyContent: "center",
-    pointerEvents: "none",
-    position: "absolute",
-  },
-  horizontalField: {
-    width: "100%",
-  },
-  horizontalContent: {
-    display: "flex",
-    flexDirection: "column",
-  },
-});

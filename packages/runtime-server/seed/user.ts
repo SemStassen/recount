@@ -1,5 +1,5 @@
 import { Database, usersTable } from "@recount/db";
-import { User } from "@recount/domain/identity";
+import { User, UserFullName } from "@recount/domain/identity";
 import { EmailAddress, generateUuid, UserId } from "@recount/kernel";
 import { Effect } from "effect";
 
@@ -18,20 +18,12 @@ export const seedUser = Effect.fnUntraced(function* ({
 
   const user = User.make({
     id,
-    fullName,
+    fullName: UserFullName.make(fullName),
     email: EmailAddress.make(email ?? `${id}@example.test`),
     emailVerified,
   });
 
-  yield* database.drizzle
-    .insert(usersTable)
-    .values({
-      id: user.id,
-      fullName: user.fullName,
-      email: user.email,
-      emailVerified: user.emailVerified,
-    } satisfies User)
-    .execute();
+  yield* database.drizzle.insert(usersTable).values(user).execute();
 
   return user;
 });

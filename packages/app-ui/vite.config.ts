@@ -1,3 +1,5 @@
+// oxlint-disable-next-line effecttsgo/node-builtin-import -- Vite loads this config outside an Effect runtime.
+import path from "node:path";
 import { fileURLToPath } from "node:url";
 
 import babel from "@rolldown/plugin-babel";
@@ -42,6 +44,33 @@ const makePlugins = (): Array<PluginOption> => {
       virtualRouteConfig: routes,
       generatedRouteTree: `${import.meta.dirname}/src/routeTree.gen.ts`,
     }),
+    {
+      // The app renders text only after its scripts run, so the browser would find the
+      // fonts late and paint fallback fonts first. Preload them with the HTML instead.
+      name: "recount:preload-fonts",
+      apply: "build",
+      transformIndexHtml: {
+        order: "pre",
+        handler: (_html, { filename }) =>
+          [
+            "@fontsource-variable/geist/files/geist-latin-wght-normal.woff2",
+            "@fontsource-variable/geist-mono/files/geist-mono-latin-wght-normal.woff2",
+          ].map((font) => ({
+            tag: "link",
+            attrs: {
+              rel: "preload",
+              as: "font",
+              type: "font/woff2",
+              crossorigin: true,
+              href: path.relative(
+                path.dirname(filename),
+                fileURLToPath(import.meta.resolve(font))
+              ),
+            },
+            injectTo: "head",
+          })),
+      },
+    },
     viteReact(),
     babel({
       presets: [reactCompilerPreset()],

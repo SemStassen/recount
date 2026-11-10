@@ -47,16 +47,20 @@ describe("creating a Workspace", () => {
 
         expect(error._tag).toBe("workspace/WorkspaceSlugTakenError");
 
-        expect(
-          yield* database.drizzle.select().from(workspacesTable).execute()
-        ).toStrictEqual(workspacesBefore);
-        expect(
-          yield* database.drizzle
-            .select()
-            .from(workspaceMembersTable)
-            .where(eq(workspaceMembersTable.userId, creator.id))
-            .execute()
-        ).toStrictEqual([]);
+        const rows = yield* database.drizzle
+          .select()
+          .from(workspacesTable)
+          .execute();
+
+        expect(rows).toStrictEqual(workspacesBefore);
+
+        const memberships = yield* database.drizzle
+          .select()
+          .from(workspaceMembersTable)
+          .where(eq(workspaceMembersTable.userId, creator.id))
+          .execute();
+
+        expect(memberships).toStrictEqual([]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

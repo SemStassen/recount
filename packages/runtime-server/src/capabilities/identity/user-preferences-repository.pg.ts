@@ -17,10 +17,7 @@ export const userPreferencesRepositoryPgLayer = Layer.effect(
       Result: UserPreferences,
       execute: () =>
         database.drizzle
-          .select({
-            weekStartsOn: userPreferencesTable.weekStartsOn,
-            clockFormat: userPreferencesTable.clockFormat,
-          })
+          .select()
           .from(userPreferencesTable)
           .where(eq(userPreferencesTable.userId, userActor.userId))
           .limit(1)
@@ -39,10 +36,7 @@ export const userPreferencesRepositoryPgLayer = Layer.effect(
             target: userPreferencesTable.userId,
             set: preferences,
           })
-          .returning({
-            weekStartsOn: userPreferencesTable.weekStartsOn,
-            clockFormat: userPreferencesTable.clockFormat,
-          })
+          .returning()
           .execute(),
     });
 

@@ -43,9 +43,11 @@ export const workSuggestionGenerationLocalLayer = (classifierPath: string) =>
               // Freeze the snapshot of today when the run starts. Never infer the future end of a
               // day. Stop before now, so frames that the engine still writes cannot change the
               // read.
+              const now = yield* DateTime.now;
+
               const end = Math.min(
                 request.end,
-                DateTime.toEpochMillis(yield* DateTime.now) -
+                DateTime.toEpochMillis(now) -
                   Duration.toMillis(evidenceSettleMargin)
               );
 

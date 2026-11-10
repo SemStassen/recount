@@ -1,8 +1,9 @@
 import {
+  anyMember,
   AuthorizationError,
   generateUuid,
-  TimeEntryId,
   TaggedCommand,
+  TimeEntryId,
 } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
@@ -43,8 +44,12 @@ export const StartTimerCommand = TaggedCommand(
     startedAt: Timer.fields.startedAt.pipe(
       Schema.withConstructorDefault(DateTime.now)
     ),
+    notes: Timer.fields.notes.pipe(
+      Schema.withConstructorDefault(Effect.succeed(""))
+    ),
   },
   {
+    access: anyMember,
     rejects: [
       TimerAlreadyRunningError,
       ProjectNotFoundError,
@@ -66,8 +71,8 @@ export const StopTimerCommand = TaggedCommand(
     ),
   },
   {
+    access: anyMember,
     rejects: [
-      AuthorizationError,
       TimeEntryNotFoundError,
       TimerExpectedError,
       InvalidTimeEntryIntervalError,
@@ -77,10 +82,12 @@ export const StopTimerCommand = TaggedCommand(
 
 export type StopTimerCommand = typeof StopTimerCommand.Type;
 
+/** Creates a Completed Time Entry of the named Member: the acting Member's own, or any with `manageTimeEntries`. */
 export const CreateCompletedTimeEntryCommand = TaggedCommand(
   "time-tracking/CreateCompletedTimeEntry",
   {
     id: GeneratedTimeEntryId,
+    workspaceMemberId: CompletedTimeEntry.fields.workspaceMemberId,
     projectId: CompletedTimeEntry.fields.projectId.pipe(
       Schema.withConstructorDefault(Effect.succeed(null))
     ),
@@ -89,9 +96,14 @@ export const CreateCompletedTimeEntryCommand = TaggedCommand(
     ),
     startedAt: CompletedTimeEntry.fields.startedAt,
     stoppedAt: CompletedTimeEntry.fields.stoppedAt,
+    notes: CompletedTimeEntry.fields.notes.pipe(
+      Schema.withConstructorDefault(Effect.succeed(""))
+    ),
   },
   {
+    access: anyMember,
     rejects: [
+      AuthorizationError,
       InvalidTimeEntryIntervalError,
       ActivityNotFoundError,
       ActivityNotAssignableError,
@@ -111,8 +123,8 @@ export const UpdateCompletedTimeEntryCommand = TaggedCommand(
     patch: CompletedTimeEntryPatch,
   },
   {
+    access: anyMember,
     rejects: [
-      AuthorizationError,
       TimeEntryNotFoundError,
       CompletedTimeEntryExpectedError,
       InvalidTimeEntryIntervalError,
@@ -132,7 +144,7 @@ export const DeleteTimeEntryCommand = TaggedCommand(
   {
     id: TimeEntryId,
   },
-  { rejects: [AuthorizationError, TimeEntryNotFoundError] }
+  { access: anyMember, rejects: [TimeEntryNotFoundError] }
 );
 
 export type DeleteTimeEntryCommand = typeof DeleteTimeEntryCommand.Type;

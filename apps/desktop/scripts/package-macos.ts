@@ -3,7 +3,10 @@ import { createRequire } from "node:module";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { productionApiDomain } from "@recount/deployment/domains";
+import {
+  productionApiDomain,
+  productionUploadsDomain,
+} from "@recount/deployment/domains";
 import { Effect, FileSystem, Layer, Path, Stream } from "effect";
 import { Digest } from "effect/crypto";
 import { Hex } from "effect/encoding";
@@ -36,6 +39,7 @@ const program = Effect.gen(function* () {
   const require = createRequire(import.meta.url);
 
   const backendUrl = new URL(`https://${productionApiDomain}`);
+  const uploadsUrl = new URL(`https://${productionUploadsDomain}`);
 
   const run = (command: string, args: Array<string>, shouldCapture = false) =>
     Effect.scoped(
@@ -47,6 +51,7 @@ const program = Effect.gen(function* () {
           extendEnv: true,
           env: {
             VITE_BACKEND_URL: backendUrl.origin,
+            VITE_UPLOADS_URL: uploadsUrl.origin,
           },
         });
 
@@ -151,15 +156,14 @@ const program = Effect.gen(function* () {
           }
         }
 
+        const binaryContents = yield* fileSystem.readFile(binary);
+
+        const sha256 = yield* digest.digest(Digest.sha256, binaryContents);
+
         return {
           path: relativePath,
           architecture,
-          buildInputSha256: Hex.encode(
-            yield* digest.digest(
-              Digest.sha256,
-              yield* fileSystem.readFile(binary)
-            )
-          ),
+          buildInputSha256: Hex.encode(sha256),
         };
       }),
     { concurrency: 1 }
@@ -187,8 +191,12 @@ const program = Effect.gen(function* () {
     )
   );
 
+  const electronPackageJson = yield* fileSystem.readFileString(
+    require.resolve("electron/package.json")
+  );
+
   const electronVersion = /"version":\s*"(?<version>[^"]+)"/u.exec(
-    yield* fileSystem.readFileString(require.resolve("electron/package.json"))
+    electronPackageJson
   )?.groups?.version;
 
   if (electronVersion === undefined) {
@@ -207,16 +215,15 @@ const program = Effect.gen(function* () {
           appId: "dev.recount.desktop.local",
           productName: "Recount",
           electronVersion,
-          electronDist: path.join(
-            path.dirname(require.resolve("electron/package.json")),
-            "dist"
-          ),
           directories: { output },
           files: ["dist/electron/**", "dist/renderer/**", "package.json"],
           extraResources: [{ from: path.join(stage, "native"), to: "." }],
           asar: true,
           npmRebuild: false,
           mac: {
+            // Staging has no build/ directory, so Builder needs the icon path or uses Electron's.
+            // Builder compiles the Icon Composer icon with Xcode's actool.
+            icon: path.join(desktop, "resources/app-icon.icon"),
             identity: "-",
             hardenedRuntime: false,
             gatekeeperAssess: false,

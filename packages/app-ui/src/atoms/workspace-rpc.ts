@@ -11,6 +11,10 @@ type WorkspaceReactivityKeys = (
   workspaceId: WorkspaceId
 ) => ReadonlyArray<string>;
 
+export const workspaceHeaders = (workspaceId: WorkspaceId) => ({
+  [workspaceIdHeader]: workspaceId,
+});
+
 /** Binds a mutation to each Workspace's headers and invalidation keys. */
 export const workspaceMutation = <Payload, Success, Failure, Decoded>(
   mutation: Parameters<
@@ -53,7 +57,3 @@ export const workspaceQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
       reactivityKeys: reactivityKeys(workspaceId),
     });
 };
-
-export const workspaceHeaders = (workspaceId: WorkspaceId) => ({
-  [workspaceIdHeader]: workspaceId,
-});

@@ -6,6 +6,7 @@ import {
 } from "@recount/protocol/rpc/v1/errors";
 import {
   InviteWorkspaceMemberCommand,
+  ResendWorkspaceInvitationCommand,
   RevokeWorkspaceInvitationCommand,
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationManagementQueries,
@@ -19,12 +20,19 @@ export const workspaceInvitationManagementRpcHandlersLayer =
   WorkspaceInvitationManagementRpcs.toLayer({
     "v1/workspace-invitation/list-pending": Effect.fn(
       "Rpc.WorkspaceInvitation.listPending"
-    )(function* () {
-      const workspaceInvitationManagementQueries =
-        yield* WorkspaceInvitationManagementQueries;
+    )(
+      function* () {
+        const workspaceInvitationManagementQueries =
+          yield* WorkspaceInvitationManagementQueries;
 
-      return yield* workspaceInvitationManagementQueries.listPending;
-    }, withWorkspaceExecution),
+        return yield* workspaceInvitationManagementQueries.listPending;
+      },
+      withWorkspaceExecution,
+      Effect.catchTags({
+        "authorization/AuthorizationError": () =>
+          Effect.fail(new HttpApiError.Forbidden()),
+      })
+    ),
     "v1/workspace-invitation/invite": Effect.fn(
       "Rpc.WorkspaceInvitation.invite"
     )(
@@ -32,7 +40,9 @@ export const workspaceInvitationManagementRpcHandlersLayer =
         const workspaceInvitationManagementOperations =
           yield* WorkspaceInvitationManagementOperations;
 
-        const command = yield* InviteWorkspaceMemberCommand.makeEffect(payload);
+        const command = yield* InviteWorkspaceMemberCommand.makeEffect({
+          input: payload,
+        });
 
         return yield* workspaceInvitationManagementOperations.invite(command);
       },
@@ -41,8 +51,38 @@ export const workspaceInvitationManagementRpcHandlersLayer =
         Effect.fail(new HttpApiError.BadRequest())
       ),
       Effect.catchTags({
+        "authorization/AuthorizationError": () =>
+          Effect.fail(new HttpApiError.Forbidden()),
         "workspace-invitation/AlreadyMember": () =>
           Effect.fail(new WorkspaceInvitationAlreadyMemberError()),
+      })
+    ),
+    "v1/workspace-invitation/resend": Effect.fn(
+      "Rpc.WorkspaceInvitation.resend"
+    )(
+      function* (payload) {
+        const workspaceInvitationManagementOperations =
+          yield* WorkspaceInvitationManagementOperations;
+
+        const command = yield* ResendWorkspaceInvitationCommand.makeEffect({
+          input: payload,
+        });
+
+        return yield* workspaceInvitationManagementOperations.resend(command);
+      },
+      withWorkspaceExecution,
+      Effect.catchIf(SchemaIssue.isIssue, () =>
+        Effect.fail(new HttpApiError.BadRequest())
+      ),
+      Effect.catchTags({
+        "authorization/AuthorizationError": () =>
+          Effect.fail(new HttpApiError.Forbidden()),
+        "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
+          Effect.fail(new WorkspaceInvitationNotFoundError()),
+        "workspace-invitation/WorkspaceInvitationNotPendingError": (error) =>
+          Effect.fail(
+            new WorkspaceInvitationNotPendingError({ status: error.status })
+          ),
       })
     ),
     "v1/workspace-invitation/revoke": Effect.fn(
@@ -52,8 +92,9 @@ export const workspaceInvitationManagementRpcHandlersLayer =
         const workspaceInvitationManagementOperations =
           yield* WorkspaceInvitationManagementOperations;
 
-        const command =
-          yield* RevokeWorkspaceInvitationCommand.makeEffect(payload);
+        const command = yield* RevokeWorkspaceInvitationCommand.makeEffect({
+          input: payload,
+        });
 
         return yield* workspaceInvitationManagementOperations.revoke(command);
       },
@@ -62,6 +103,8 @@ export const workspaceInvitationManagementRpcHandlersLayer =
         Effect.fail(new HttpApiError.BadRequest())
       ),
       Effect.catchTags({
+        "authorization/AuthorizationError": () =>
+          Effect.fail(new HttpApiError.Forbidden()),
         "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
           Effect.fail(new WorkspaceInvitationNotFoundError()),
         "workspace-invitation/WorkspaceInvitationNotPendingError": (error) =>

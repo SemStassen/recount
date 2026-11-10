@@ -57,13 +57,7 @@ export class WorkspaceMemberQueries extends Context.Service<
         Result: WorkspaceMemberView,
         execute: () =>
           database.drizzle
-            .select({
-              id: workspaceMembersTable.id,
-              userId: workspaceMembersTable.userId,
-              role: workspaceMembersTable.role,
-              username: workspaceMembersTable.username,
-              createdAt: workspaceMembersTable.createdAt,
-            })
+            .select()
             .from(workspaceMembersTable)
             .where(
               eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId)

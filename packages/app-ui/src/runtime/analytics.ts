@@ -46,6 +46,7 @@ export class Analytics extends Context.Service<Analytics, AnalyticsShape>()(
         defaults: "2025-11-30",
         persistence: "memory",
         person_profiles: "identified_only",
+        reuseAnonymousId: true,
         autocapture: false,
         capture_pageview: false,
         capture_pageleave: false,

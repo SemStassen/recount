@@ -6,9 +6,8 @@ import { AtomRegistry } from "effect/reactivity";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { getWorkspaceInvitationQuery } from "#atoms/workspace-invitations.ts";
 import { listWorkspacesQuery } from "#atoms/workspaces.ts";
+import { AcceptInvitationPage } from "#features/invitation/accept-invitation-page.tsx";
 import { appRuntime } from "#runtime/runtime.ts";
-
-import { AcceptInvitationPage } from "./-components/accept-invitation-page.tsx";
 
 export const Route = createFileRoute("/invite/$invitationId/accept")({
   params: {
@@ -57,20 +56,5 @@ export const Route = createFileRoute("/invite/$invitationId/accept")({
       });
     }
   },
-  component: RouteComponent,
+  component: AcceptInvitationPage,
 });
-
-function RouteComponent() {
-  const navigate = Route.useNavigate();
-
-  return (
-    <AcceptInvitationPage
-      onAccepted={async (workspaceSlug) => {
-        await navigate({
-          to: "/$workspaceSlug",
-          params: { workspaceSlug },
-        });
-      }}
-    />
-  );
-}

@@ -1,11 +1,10 @@
-import { DateTime } from "effect";
+import { DateTime, Duration } from "effect";
 
+import { timeEntryStep } from "../../time-entry-interval.ts";
 import type { TimeEntryInterval } from "../../time-entry-interval.ts";
 import type { CalendarIntervalLayoutPiece } from "../layout/calendar-interval-layout.ts";
 
-export const calendarTimeStepMinutes = 15;
-
-const stepMillis = calendarTimeStepMinutes * 60_000;
+const stepMillis = Duration.toMillis(timeEntryStep);
 
 export type CalendarProposalMode = "create" | "move" | "start" | "stop";
 
@@ -80,6 +79,10 @@ export function proposeCalendarInterval(
   };
 }
 
+const contains = (piece: CalendarIntervalLayoutPiece, millis: number) =>
+  piece.startUtc.epochMilliseconds <= millis &&
+  piece.endUtc.epochMilliseconds > millis;
+
 /** Padded layout pieces are geometry, never the source of persisted timestamps. */
 export function getCalendarResizePieces(
   interval: TimeEntryInterval,
@@ -97,7 +100,3 @@ export function getCalendarResizePieces(
     stop: pieces.find((piece) => contains(piece, lastMillis)) ?? null,
   };
 }
-
-const contains = (piece: CalendarIntervalLayoutPiece, millis: number) =>
-  piece.startUtc.epochMilliseconds <= millis &&
-  piece.endUtc.epochMilliseconds > millis;

@@ -1,4 +1,4 @@
-export { User } from "./user.ts";
+export { UserFullName, User } from "./user.ts";
 
 export { UserPreferences, UserPreferencesPatch } from "./user-preferences.ts";
 

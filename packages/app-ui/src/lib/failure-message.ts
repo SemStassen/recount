@@ -29,6 +29,16 @@ const sharedMessages = {
   unexpected: "Something went wrong. Try again.",
 };
 
+const failureTag = (cause: Cause.Cause<unknown>) => {
+  const error = Cause.findErrorOption(cause);
+
+  return Option.isSome(error) &&
+    Predicate.hasProperty(error.value, "_tag") &&
+    Predicate.isString(error.value._tag)
+    ? error.value._tag
+    : undefined;
+};
+
 /** Explains a failed operation. It uses the feature's messages for its own errors and the shared messages for all others. */
 export function failureMessage<E, const M extends PartialFailureMessages<E>>(
   cause: Cause.Cause<E>,
@@ -43,6 +53,29 @@ export function failureMessage<E, const M extends PartialFailureMessages<E>>(
 
   return domainMessage ?? sharedFailureMessage(cause);
 }
+
+const isTransportFailure = (error: RpcClientError.RpcClientError) =>
+  Predicate.isTagged(error.reason, "HttpError") &&
+  error.reason.kind === "TransportError";
+
+const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
+  ["Unauthorized", sharedMessages.signedOut],
+  ["Forbidden", sharedMessages.forbidden],
+  ["authorization/AuthorizationError", sharedMessages.forbidden],
+  ["InternalServerError", sharedMessages.unavailable],
+  ["TimeoutError", sharedMessages.offline],
+  ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
+]);
+
+// QueryResult reads the message on every render, so each failure is remembered and reported once.
+const reportedFailures = new WeakSet<Cause.Cause<unknown>>();
+
+const reportUnexpectedFailureOnce = (cause: Cause.Cause<unknown>) => {
+  if (!reportedFailures.has(cause)) {
+    reportedFailures.add(cause);
+    reportUnexpectedFailure(cause);
+  }
+};
 
 /**
  * Explains a failure every operation shares, such as being offline or signed out. A failure
@@ -73,36 +106,3 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
 
   return sharedMessages.unexpected;
 }
-
-const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
-  ["Unauthorized", sharedMessages.signedOut],
-  ["Forbidden", sharedMessages.forbidden],
-  ["authorization/AuthorizationError", sharedMessages.forbidden],
-  ["InternalServerError", sharedMessages.unavailable],
-  ["TimeoutError", sharedMessages.offline],
-  ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
-]);
-
-// QueryResult reads the message on every render, so each failure is remembered and reported once.
-const reportedFailures = new WeakSet<Cause.Cause<unknown>>();
-
-const reportUnexpectedFailureOnce = (cause: Cause.Cause<unknown>) => {
-  if (!reportedFailures.has(cause)) {
-    reportedFailures.add(cause);
-    reportUnexpectedFailure(cause);
-  }
-};
-
-const failureTag = (cause: Cause.Cause<unknown>) => {
-  const error = Cause.findErrorOption(cause);
-
-  return Option.isSome(error) &&
-    Predicate.hasProperty(error.value, "_tag") &&
-    Predicate.isString(error.value._tag)
-    ? error.value._tag
-    : undefined;
-};
-
-const isTransportFailure = (error: RpcClientError.RpcClientError) =>
-  Predicate.isTagged(error.reason, "HttpError") &&
-  error.reason.kind === "TransportError";

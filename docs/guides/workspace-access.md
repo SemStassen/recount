@@ -7,13 +7,14 @@ This guide covers Workspace creation, membership self-updates and invitations. F
 | Action | Trusted scope | Implementation |
 | --- | --- | --- |
 | Create/list Workspaces | User, without existing membership | [Workspace runtime](../../packages/runtime-server/src/capabilities/workspace/index.ts) |
-| Rename Workspace | Workspace Member | [Shared Workspace operations](../../packages/domain/src/workspace/workspace-operations.ts) |
+| Rename Workspace | Admin or Owner (`manageWorkspace`) | [Shared Workspace operations](../../packages/domain/src/workspace/workspace-operations.ts) |
 | Update own username | Workspace Member. The actor gives the target. | [Shared membership operations](../../packages/domain/src/workspace-member/workspace-member-operations.ts) |
-| Invite, revoke, list invitations, list members | Every Workspace role | [Invitation runtime](../../packages/runtime-server/src/capabilities/workspace-invitation/index.ts), member queries |
+| Invite, resend, revoke, list invitations | Admin or Owner (`manageMembers`) | [Invitation runtime](../../packages/runtime-server/src/capabilities/workspace-invitation/index.ts) |
+| List members | Every Workspace role | Member queries |
 | Preview invitation | Public, by invitation ID | Recipient queries via the preview RPC group |
 | Accept invitation | User with a verified matching email. No membership is necessary. | Recipient operations via `withUserExecution` |
 
-Operations capture `UserActor` or `WorkspaceActor` when they are built for the request. Their methods have no actor requirements. Roles are stored, but role-based restrictions are deferred. Query services access data without action policy checks. Workspace-bound repositories and queries keep the verified partition.
+Operations capture `UserActor` or `WorkspaceActor` when they are built for the request. Their methods have no actor requirements. Workspace Permissions restrict actions by role ([ADR-0013](../adr/0013-workspace-permissions.md)). Query services access data without action policy checks, except rates (`viewRates`), pending invitations (`manageMembers`), Integrations (`manageIntegrations`) and Import previews and external scopes (`manageImports`). Workspace-bound repositories and queries keep the verified partition.
 
 ## Workspace and self-profile updates
 
@@ -34,7 +35,7 @@ Creation uses the user-scoped `WorkspaceCreationOperations` and its insert-only 
 - An invitee does not need to create a Workspace first.
 - Acceptance requires a session with the matching verified email.
 
-Browser-safe entities and pure rules are shared. The server owns Commands and execution. The state is `pending`, `accepted` or `revoked`. Expiry comes from `expiresAt`. A new invitation to the same email revokes the pending offer and creates a new seven-day link.
+Browser-safe entities and pure rules are shared. The server owns Commands and execution. The state is `pending`, `accepted` or `revoked`. Expiry comes from `expiresAt`. A new invitation to the same email revokes the pending offer and creates a new seven-day link. Resending a pending invitation, also an expired one, keeps its link, gives it seven new days and sends the email again.
 
 Management repositories capture Workspace authority. Recipient persistence has a separate narrow interface for lookup and acceptance before the membership exists. Neither owns the persistence of other capabilities. The workflow uses `WorkspaceLookupRepository` and `WorkspaceMemberLookupRepository` from the modules, with separate runtime SQL adapters.
 

@@ -1,5 +1,6 @@
 import * as NodePath from "@effect/platform-node/NodePath";
 import { describe, expect, it } from "@effect/vitest";
+import { CaptureStatus } from "@recount/app-ui/host";
 import { Effect, Layer } from "effect";
 
 import { desktopLifecycle } from "../../src/main/lifecycle.ts";
@@ -18,7 +19,7 @@ const startDesktop = Effect.gen(function* () {
     ),
     Effect.forkScoped
   );
-  yield* harness.awaitStatus({ capture: { phase: "ready" } });
+  yield* harness.awaitStatus({ capture: CaptureStatus.cases.Ready.make({}) });
 
   return harness;
 });
@@ -33,7 +34,8 @@ describe("desktop lifecycle", () => {
 
       yield* fakeElectron.waitFor(() => fakeElectron.window === undefined);
       expect(fakeElectron.state.quitRequests).toBe(0);
-      expect(yield* harness.log).not.toContain("capture stopped");
+      const log = yield* harness.log;
+      expect(log).not.toContain("capture stopped");
     })
   );
 

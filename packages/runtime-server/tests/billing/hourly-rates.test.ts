@@ -82,7 +82,8 @@ describe("hourly rates", () => {
         target: projectTarget,
         amount: amount("0.01"),
       });
-      expect(yield* getHourlyRates).toStrictEqual([
+      const hourlyRates = yield* getHourlyRates;
+      expect(hourlyRates).toStrictEqual([
         { target: projectTarget, amount: amount("0.01") },
       ]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -167,9 +168,12 @@ describe("hourly rates", () => {
       );
       yield* dispatch(DeleteClientCommand.make({ input: { id: client.id } }));
 
-      expect(
-        yield* database.drizzle.select().from(hourlyRatesTable).execute()
-      ).toStrictEqual([]);
+      const rows = yield* database.drizzle
+        .select()
+        .from(hourlyRatesTable)
+        .execute();
+
+      expect(rows).toStrictEqual([]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -198,9 +202,12 @@ describe("hourly rates", () => {
       );
       yield* dispatch(DeleteProjectCommand.make({ input: { id: project.id } }));
 
-      expect(
-        yield* database.drizzle.select().from(hourlyRatesTable).execute()
-      ).toStrictEqual([]);
+      const rows = yield* database.drizzle
+        .select()
+        .from(hourlyRatesTable)
+        .execute();
+
+      expect(rows).toStrictEqual([]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });
@@ -271,7 +278,27 @@ describe("billing settings", () => {
       );
 
       expect(initial).toBe("EUR");
-      expect(yield* getCurrency).toBe("USD");
+      const currency = yield* getCurrency;
+      expect(currency).toBe("USD");
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("are hidden from Members", () =>
+    Effect.gen(function* () {
+      const workspace = yield* seedWorkspace();
+
+      const member = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "member",
+      });
+
+      const error = yield* BillingQueries.pipe(
+        Effect.flatMap((billingQueries) => billingQueries.get),
+        asMember(member),
+        Effect.flip
+      );
+
+      expect(error._tag).toBe("authorization/AuthorizationError");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

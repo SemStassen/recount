@@ -12,23 +12,6 @@ interface CalendarLaneProps {
   readonly day: DateTime.Zoned;
 }
 
-export function CalendarLane({ children, day }: CalendarLaneProps) {
-  const scale = useAtomValue(calendarScaleAtom(day));
-
-  return (
-    <div {...stylex.props(styles.root)}>
-      <CalendarClockChangeOverlay day={day} />
-      {scale.ticks.map((tick) => (
-        <span
-          key={tick.minute}
-          {...stylex.props(styles.line, styles.position(tick.topPercent))}
-        />
-      ))}
-      {children}
-    </div>
-  );
-}
-
 const styles = stylex.create({
   root: {
     display: "flex",
@@ -51,3 +34,20 @@ const styles = stylex.create({
   },
   position: (topPercent: number) => ({ top: `${topPercent}%` }),
 });
+
+export function CalendarLane({ children, day }: CalendarLaneProps) {
+  const scale = useAtomValue(calendarScaleAtom(day));
+
+  return (
+    <div {...stylex.props(styles.root)}>
+      <CalendarClockChangeOverlay day={day} />
+      {scale.ticks.map((tick) => (
+        <span
+          key={tick.minute}
+          {...stylex.props(styles.line, styles.position(tick.topPercent))}
+        />
+      ))}
+      {children}
+    </div>
+  );
+}

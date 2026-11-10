@@ -43,7 +43,9 @@ export default NotificationsWorker.make(
 
     const emailClient = isLocalDev
       ? undefined
-      : yield* Cloudflare.Email.Send(yield* notificationEmail);
+      : yield* notificationEmail.pipe(
+          Effect.flatMap((email) => Cloudflare.Email.Send(email))
+        );
 
     const configuredMailerLayer = Layer.unwrap(
       Effect.gen(function* () {
@@ -52,9 +54,10 @@ export default NotificationsWorker.make(
         const emailDeliveryLayer =
           emailClient === undefined
             ? emailDeliveryConsoleLayer
-            : emailDeliveryCloudflareLayer(
-                yield* emailClient.raw,
-                yield* Config.String("NOTIFICATION_EMAIL_SENDER")
+            : yield* Effect.zipWith(
+                emailClient.raw,
+                Config.String("NOTIFICATION_EMAIL_SENDER"),
+                emailDeliveryCloudflareLayer
               );
 
         return mailerLayer({

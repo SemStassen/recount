@@ -1,4 +1,4 @@
-import { UserId, WorkspaceMemberId } from "@recount/kernel";
+import { HttpUrlString, UserId, WorkspaceMemberId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -12,6 +12,7 @@ const WorkspaceMember = Schema.Struct({
   userId: UserId,
   role: WorkspaceRole,
   username: Schema.String,
+  avatarUrl: Schema.NullOr(HttpUrlString),
   createdAt: Schema.DateTimeUtc,
 }).annotate({ identifier: "RpcV1WorkspaceMember" });
 

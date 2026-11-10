@@ -15,6 +15,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Write acronyms as words: `HttpUrl`, `generateUuid`, `DesktopIpcError`.
 - Name values for their contents: `timer`, not `maybeTimer` or `optionTimer`. Name boolean properties as predicates unless an external shape sets the name.
 - Put the unit in plain numeric names, such as `edgePixels` or `topPercent`. Use `Duration` for time spans where possible.
+- Write RPC tags as `v<n>/<capability>/<operation>` in kebab-case, such as `v1/time-tracking/list-time-entries`. (lint: `recount/rpc-tag-case`)
 - Name files in kebab-case. These binding and schema rules use `recount/identifier-case` where supported.
 - `TimeTracking` and `time-tracking` name the capability. `TimeEntry` and `time-entry` name the entity. `timeEntries` names collections and persistence bindings.
 - Type from schemas, library runtime exports, or a `Record` over a literal union. Narrow with schemas or guards, not casts.
@@ -50,16 +51,25 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Keep failures in the error channel. Branch with `yield* Effect.result(...)`. Do not return a caught error as success. (lint: `recount/no-error-as-success`)
 - Handle a failure on its step when only that step needs different handling, or the flow continues after recovery.
 - Handle failures at the operation's end when one handler covers the whole operation. In `Effect.fn`, use a trailing argument, such as `Effect.mapError(...)`. That argument also receives the function's inputs. Put it after the other trailing arguments, such as `withWorkspaceExecution`, so that it also covers them.
-- Check whether end handling catches failures that already have the correct type. Put the handler on the step if it would wrap an existing `ProviderError` in another `ProviderError`.
+- Check whether end handling catches failures that already have the correct type. Put the handler on the step if it would wrap an error in another error of the same type.
 - Call schema decoders, encoders and guards where used: `Schema.decodeUnknownOption(DesktopVersion)(value)`. Do not bind a codec to a name. Name a long schema instead. (lint: `recount/no-bound-schema-codec`)
 - Store settings that have defaults, such as User Preferences or Billing Settings, in an optional row. The entity schema declares the defaults with `withConstructorDefault`. Reads use `X.make({})` when no row exists, and saves upsert. Do not create the row together with its owner, and do not backfill it.
+- Take the columns of a query on a stored entity from the table or the entity, not from a hand-written list. Nothing checks a query's rows against its result schema, so a hand-written column list compiles without a new field and fails at runtime. Read with `select()` or `getTableColumns(table)`. Update through an `XValues` schema next to the row schema, the row minus what never changes (`Struct.omit(XRow.fields, ["id"])`). Insert with `{ ...row, workspaceId }`. Projections, such as one id, keep their columns.
 - Keep RPC group internals private unless a caller needs them. Wire errors expose only recovery-relevant data.
+
+## File order
+
+- Put a file in this order: imports and re-exports, then the main exported component or function, then private helpers and sub-components in the order of first use.
+- Define a value, such as StyleX `styles`, a schema or a lookup table, directly above its first use. Do not collect values at the top of the file. Function declarations hoist, so they can come after their callers. (lint: `eslint/no-use-before-define`)
+- Export at the declaration: `export function X`, `export const x`. Re-export library parts at the top, such as `export { Dialog as DialogPrimitive } from "@base-ui/react/dialog"`. Do not add `export { ... }` lists at the end of a file.
+- Use named exports. Use a default export only where a tool loads it, such as `vite.config.ts`, a Worker or an Alchemy stack. (lint: `import/no-default-export`)
+- Declare named functions with `function` or an arrow function. Do not assign a `function` expression to a constant. (lint: `eslint/func-style`)
 
 ## Implementation discipline
 
 - Comment only non-obvious behavior or choices. Do not restate a name, type or the next line.
-- Give every lint disable directive a reason that names its safe boundary or invariant. (lint: `recount/directive-reason`)
-- Bind awaited values before passing them to another call. (lint: `recount/no-await-in-arguments`)
+- Give every lint disable directive a reason that names its safe boundary or invariant, and remove it once it suppresses nothing. (lint: `recount/directive-reason`, `reportUnusedDisableDirectives`)
+- Bind awaited and yielded values before passing them to another call. (lint: `recount/no-await-in-arguments`, `effecttsgo/yield-in-call-argument`)
 - Do not test a string, number, Promise or Effect for truthiness: compare it (`!== ""`, `> 0`) or await or yield it first. A value that can be null or undefined may be tested directly or with `== null`. (lint: `typescript/strict-boolean-expressions`)
 - When two paths must agree, both call one function that owns their shared rules.
 - Pass each fact once. Do not pass a value separately when another argument already carries it.

@@ -10,7 +10,11 @@ import {
   UnarchiveActivityCommand,
   UpdateActivityCommand,
 } from "@recount/domain/activity";
-import { ActivityId, generateUuid } from "@recount/kernel";
+import {
+  ActivityNotAssignableError,
+  StartTimerCommand,
+} from "@recount/domain/time-tracking";
+import { ActivityId, generateUuid, TimeEntryId } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 
 import { CommandDispatcher } from "#sync";
@@ -157,9 +161,8 @@ describe("activity lifecycle and workspace isolation", () => {
           UpdateActivityCommand.make({ input: { id: createdId, patch: {} } })
         );
 
-        expect(yield* activityQueries.getById(createdId)).toStrictEqual(
-          renamed
-        );
+        const activity = yield* activityQueries.getById(createdId);
+        expect(activity).toStrictEqual(renamed);
 
         yield* commandDispatcher.dispatch(
           DeleteActivityCommand.make({ input: { id: createdId } })
@@ -167,9 +170,14 @@ describe("activity lifecycle and workspace isolation", () => {
         expect(
           (yield* activityQueries.list).map((entry) => entry.id)
         ).toStrictEqual([workspaceActivity.id]);
-        expect(
-          yield* activityQueries.getById(createdId).pipe(Effect.flip)
-        ).toStrictEqual(new ActivityNotFoundError({ activityId: createdId }));
+
+        const getError = yield* activityQueries
+          .getById(createdId)
+          .pipe(Effect.flip);
+
+        expect(getError).toStrictEqual(
+          new ActivityNotFoundError({ activityId: createdId })
+        );
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -198,43 +206,48 @@ describe("activity lifecycle and workspace isolation", () => {
 
         for (const id of [otherWorkspaceActivity.id, missingId]) {
           const expected = new ActivityNotFoundError({ activityId: id });
-          expect(
-            yield* activityQueries.getById(id).pipe(Effect.flip)
-          ).toStrictEqual(expected);
-          expect(
-            yield* commandDispatcher
-              .dispatch(
-                UpdateActivityCommand.make({
-                  input: {
-                    id,
-                    patch: { name: ActivityName.make("Changed") },
-                  },
-                })
-              )
-              .pipe(Effect.flip)
-          ).toStrictEqual(expected);
-          expect(
-            yield* commandDispatcher
-              .dispatch(
-                ArchiveActivityCommand.make({
-                  input: {
-                    id,
-                    archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
-                  },
-                })
-              )
-              .pipe(Effect.flip)
-          ).toStrictEqual(expected);
-          expect(
-            yield* commandDispatcher
-              .dispatch(UnarchiveActivityCommand.make({ input: { id } }))
-              .pipe(Effect.flip)
-          ).toStrictEqual(expected);
-          expect(
-            yield* commandDispatcher
-              .dispatch(DeleteActivityCommand.make({ input: { id } }))
-              .pipe(Effect.flip)
-          ).toStrictEqual(expected);
+
+          const getError = yield* activityQueries.getById(id).pipe(Effect.flip);
+
+          expect(getError).toStrictEqual(expected);
+
+          const updateError = yield* commandDispatcher
+            .dispatch(
+              UpdateActivityCommand.make({
+                input: {
+                  id,
+                  patch: { name: ActivityName.make("Changed") },
+                },
+              })
+            )
+            .pipe(Effect.flip);
+
+          expect(updateError).toStrictEqual(expected);
+
+          const archiveError = yield* commandDispatcher
+            .dispatch(
+              ArchiveActivityCommand.make({
+                input: {
+                  id,
+                  archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
+                },
+              })
+            )
+            .pipe(Effect.flip);
+
+          expect(archiveError).toStrictEqual(expected);
+
+          const unarchiveError = yield* commandDispatcher
+            .dispatch(UnarchiveActivityCommand.make({ input: { id } }))
+            .pipe(Effect.flip);
+
+          expect(unarchiveError).toStrictEqual(expected);
+
+          const deleteError = yield* commandDispatcher
+            .dispatch(DeleteActivityCommand.make({ input: { id } }))
+            .pipe(Effect.flip);
+
+          expect(deleteError).toStrictEqual(expected);
         }
 
         const rows = yield* database.drizzle
@@ -275,13 +288,13 @@ describe("activity lifecycle and workspace isolation", () => {
         stoppedAt: DateTime.makeUnsafe("2026-10-08T10:00:00Z"),
       });
 
-      expect(
-        yield* commandDispatcher
-          .dispatch(
-            DeleteActivityCommand.make({ input: { id: workspaceActivity.id } })
-          )
-          .pipe(Effect.flip)
-      ).toStrictEqual(
+      const deleteError = yield* commandDispatcher
+        .dispatch(
+          DeleteActivityCommand.make({ input: { id: workspaceActivity.id } })
+        )
+        .pipe(Effect.flip);
+
+      expect(deleteError).toStrictEqual(
         new ActivityInUseError({ activityId: workspaceActivity.id })
       );
 
@@ -292,6 +305,42 @@ describe("activity lifecycle and workspace isolation", () => {
       expect(
         (yield* activityQueries.list).map((activity) => activity.id)
       ).toStrictEqual([workspaceActivity.id]);
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("rejects new time entries for an archived activity", () =>
+    Effect.gen(function* () {
+      const { ownerMember, workspaceActivity } = yield* setup;
+
+      const commandDispatcher = yield* CommandDispatcher.pipe(
+        asMember(ownerMember)
+      );
+
+      yield* commandDispatcher.dispatch(
+        ArchiveActivityCommand.make({
+          input: {
+            id: workspaceActivity.id,
+            archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
+          },
+        })
+      );
+
+      const startError = yield* commandDispatcher
+        .dispatch(
+          StartTimerCommand.make({
+            input: {
+              id: TimeEntryId.make(generateUuid()),
+              projectId: null,
+              activityId: workspaceActivity.id,
+              startedAt: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
+            },
+          })
+        )
+        .pipe(Effect.flip);
+
+      expect(startError).toStrictEqual(
+        new ActivityNotAssignableError({ activityId: workspaceActivity.id })
+      );
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

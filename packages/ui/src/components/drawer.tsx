@@ -14,7 +14,7 @@ import {
 const styles = stylex.create({
   backdrop: {
     inset: "0px",
-    backgroundColor: "rgb(7 11 18 / 0.4)",
+    backgroundColor: $color.backdrop,
     opacity: {
       default: "calc(1 - var(--drawer-swipe-progress, 0))",
       ":is([data-starting-style], [data-ending-style])": 0,

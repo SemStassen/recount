@@ -1,3 +1,4 @@
+import { CaptureStatus } from "@recount/app-ui/host";
 import type { RecordedActivityStatus } from "@recount/app-ui/host";
 import {
   Context,
@@ -7,6 +8,7 @@ import {
   Fiber,
   Layer,
   Option,
+  Schema,
   Scope,
   Stream,
 } from "effect";
@@ -23,10 +25,6 @@ import type {
 } from "../../src/main/recorder/recording-engine.ts";
 import { emptyRecordedActivitySummary } from "../fixtures/recorded-activity-summary.ts";
 
-interface RecorderPreferences {
-  readonly isCaptureEnabled: boolean;
-}
-
 /** What ran, what stopped and what never started, in order: the outcomes a user depends on. */
 export type RecorderEvent =
   | "engine opened"
@@ -40,10 +38,11 @@ export type RecorderEvent =
 export interface StatusMatch {
   readonly isCaptureEnabled?: boolean;
   readonly historyAvailability?: RecordedActivityStatus["historyAvailability"];
-  readonly capture?: {
-    readonly phase?: RecordedActivityStatus["capture"]["phase"];
-    readonly reason?: "permissionRequired" | "unavailable";
-  };
+  readonly capture?: CaptureStatus;
+}
+
+interface RecorderPreferences {
+  readonly isCaptureEnabled: boolean;
 }
 
 export interface RecorderHarnessOptions {
@@ -76,11 +75,8 @@ const matches = (status: RecordedActivityStatus, expected: StatusMatch) =>
     status.isCaptureEnabled === expected.isCaptureEnabled) &&
   (expected.historyAvailability === undefined ||
     status.historyAvailability === expected.historyAvailability) &&
-  (expected.capture?.phase === undefined ||
-    status.capture.phase === expected.capture.phase) &&
-  (expected.capture?.reason === undefined ||
-    ("reason" in status.capture &&
-      status.capture.reason === expected.capture.reason));
+  (expected.capture === undefined ||
+    Schema.toEquivalence(CaptureStatus)(status.capture, expected.capture));
 
 /**
  * The real Recorder over a scripted engine and an in-memory preference store,
@@ -207,18 +203,18 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
       ),
   });
 
-  const recorderScope = yield* Scope.fork(yield* Effect.scope);
+  const scope = yield* Effect.scope;
+  const recorderScope = yield* Scope.fork(scope);
 
-  const recorder = Context.get(
-    yield* Layer.buildWithScope(
-      Recorder.layer(options).pipe(
-        Layer.provide(Layer.succeed(RecordingEngine, engine)),
-        Layer.provide(Layer.succeed(RecorderPreferenceStore, preferences))
-      ),
-      recorderScope
+  const context = yield* Layer.buildWithScope(
+    Recorder.layer(options).pipe(
+      Layer.provide(Layer.succeed(RecordingEngine, engine)),
+      Layer.provide(Layer.succeed(RecorderPreferenceStore, preferences))
     ),
-    Recorder
+    recorderScope
   );
+
+  const recorder = Context.get(context, Recorder);
 
   const run: Fiber.Fiber<void> = yield* recorder.run.pipe(
     Effect.forkScoped({ startImmediately: true })

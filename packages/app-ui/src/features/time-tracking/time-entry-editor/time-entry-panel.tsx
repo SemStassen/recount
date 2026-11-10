@@ -1,5 +1,4 @@
 import { Button } from "@recount/ui/button";
-import { Form } from "@recount/ui/form";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 import { motionTransitions } from "@recount/ui/motion";
@@ -17,86 +16,6 @@ import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
 
 interface TimeEntryPanelProps {
   readonly editor: TimeEntryEditor;
-}
-
-/** The open draft's fields. The panel is the only editor caller that edits the form directly. */
-export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
-  const { form, selection } = editor;
-
-  const submitLabel = selection?.entry
-    ? "Update time entry"
-    : "Create time entry";
-
-  return (
-    <AnimatePresence initial={false}>
-      {selection && (
-        <motion.div
-          key="time-entry-panel"
-          initial={{ width: 0 }}
-          animate={{ width: "auto" }}
-          exit={{ width: 0 }}
-          transition={motionTransitions.standard}
-          {...stylex.props(styles.shell)}
-        >
-          <div {...stylex.props(styles.root)}>
-            <div {...stylex.props(styles.header)}>
-              <h2 {...stylex.props(styles.heading)}>
-                {selection.entry ? "Update time entry" : "New time entry"}
-              </h2>
-              <Menu>
-                <MenuTrigger
-                  render={
-                    <Button variant="ghost">
-                      <Icons.DotsVertical />
-                    </Button>
-                  }
-                />
-                <MenuContent>
-                  <MenuItem onClick={editor.handleClose}>
-                    <Icons.Close />
-                    Close
-                  </MenuItem>
-                  {selection.entry && (
-                    <MenuItem
-                      onClick={() => {
-                        void editor.handleDelete();
-                      }}
-                    >
-                      <Icons.Delete /> Delete
-                    </MenuItem>
-                  )}
-                  {selection.suggestion && (
-                    <MenuItem
-                      onClick={() => {
-                        void editor.handleDismissSuggestion();
-                      }}
-                    >
-                      <Icons.Close /> Dismiss suggestion
-                    </MenuItem>
-                  )}
-                </MenuContent>
-              </Menu>
-            </div>
-            <Form
-              onSubmit={(event) => {
-                event.preventDefault();
-                void editor.handleSave();
-              }}
-            >
-              <TimeEntryFormFields form={form} zone={selection.zone} />
-              <form.Subscribe selector={(state) => state.isSubmitting}>
-                {(isSubmitting) => (
-                  <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting ? "Saving…" : submitLabel}
-                  </Button>
-                )}
-              </form.Subscribe>
-            </Form>
-          </div>
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
 }
 
 const styles = stylex.create({
@@ -123,3 +42,81 @@ const styles = stylex.create({
     fontWeight: $fontWeight.medium,
   },
 });
+
+/** The open draft's fields. The panel is the only editor caller that edits the form directly. */
+export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
+  const { form, selection } = editor;
+
+  const submitLabel =
+    selection?.kind === "edit" ? "Update time entry" : "Create time entry";
+
+  return (
+    <AnimatePresence initial={false}>
+      {selection && (
+        <motion.div
+          key="time-entry-panel"
+          initial={{ width: 0 }}
+          animate={{ width: "auto" }}
+          exit={{ width: 0 }}
+          transition={motionTransitions.standard}
+          {...stylex.props(styles.shell)}
+        >
+          <div {...stylex.props(styles.root)}>
+            <div {...stylex.props(styles.header)}>
+              <h2 {...stylex.props(styles.heading)}>
+                {selection.kind === "edit"
+                  ? "Update time entry"
+                  : "New time entry"}
+              </h2>
+              <Menu>
+                <MenuTrigger
+                  render={
+                    <Button variant="ghost">
+                      <Icons.DotsVertical />
+                    </Button>
+                  }
+                />
+                <MenuContent>
+                  <MenuItem onClick={editor.handleClose}>
+                    <Icons.Close />
+                    Close
+                  </MenuItem>
+                  {selection.kind === "edit" && (
+                    <MenuItem
+                      onClick={() => {
+                        void editor.handleDelete();
+                      }}
+                    >
+                      <Icons.Delete /> Delete
+                    </MenuItem>
+                  )}
+                  {selection.kind === "new" && selection.suggestion && (
+                    <MenuItem
+                      onClick={() => {
+                        void editor.handleDismissSuggestion();
+                      }}
+                    >
+                      <Icons.Close /> Dismiss suggestion
+                    </MenuItem>
+                  )}
+                </MenuContent>
+              </Menu>
+            </div>
+            <form.AppForm>
+              <form.Form>
+                <TimeEntryFormFields form={form} zone={selection.zone} />
+                <form.Subscribe selector={(state) => state.isSubmitting}>
+                  {(isSubmitting) => (
+                    <Button type="submit" disabled={isSubmitting}>
+                      {isSubmitting ? "Saving…" : submitLabel}
+                    </Button>
+                  )}
+                </form.Subscribe>
+              </form.Form>
+            </form.AppForm>
+          </div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}

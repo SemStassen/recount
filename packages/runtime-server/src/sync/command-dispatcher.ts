@@ -2,6 +2,7 @@ import { commandLogTable, Database } from "@recount/db";
 import { SyncCommand, SyncCommandOperations } from "@recount/domain/sync";
 import type { SyncCommandRejection } from "@recount/domain/sync";
 import { Transaction, WorkspaceActor } from "@recount/kernel";
+import type { CommandSchema, WorkspacePermission } from "@recount/kernel";
 import { sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -18,12 +19,16 @@ interface CommandDispatcherShape {
     command: Command
   ) => Effect.Effect<CommandReceipt, SyncCommandRejection<Command>>;
   /**
-   * Runs work that dispatches several Commands in one transaction, all or nothing. It takes the
-   * Workspace's write order before the work takes any row lock, so it cannot deadlock with a
-   * push that holds the write order and waits for one of those rows.
+   * Runs a Command that runs other Commands, such as an Import, in one transaction, all or
+   * nothing. Its work dispatches only the Sync Commands that the Command's permissions cover. It
+   * takes the Workspace's write order before the work takes any row lock, so it cannot deadlock
+   * with a push that holds the write order and waits for one of those rows.
    */
-  readonly runInCommandOrder: <A, E, R>(
-    work: Effect.Effect<A, E, R>
+  readonly runWithin: <Command extends CommandSchema, A, E, R>(
+    command: Command,
+    work: (
+      dispatch: DispatchWithin<Command["access"]["permissions"][number]>
+    ) => Effect.Effect<A, E, R>
   ) => Effect.Effect<A, E, R>;
 }
 
@@ -69,23 +74,47 @@ export class CommandDispatcher extends Context.Service<
             .execute(),
       });
 
+      const dispatch = Effect.fn("CommandDispatcher.dispatch")(function* <
+        Command extends SyncCommand,
+      >(command: Command) {
+        yield* acquireCommandOrder;
+
+        const logEntry = yield* insertLogEntry(command).pipe(Effect.orDie);
+
+        if (Option.isNone(logEntry)) {
+          return "Duplicate";
+        }
+
+        yield* syncCommandOperations.apply(command);
+
+        return "Applied";
+      }, transaction.run);
+
       return CommandDispatcher.of({
-        runInCommandOrder: (work) =>
-          transaction.run(acquireCommandOrder.pipe(Effect.andThen(work))),
-        dispatch: Effect.fn("CommandDispatcher.dispatch")(function* (command) {
-          yield* acquireCommandOrder;
-
-          const logEntry = yield* insertLogEntry(command).pipe(Effect.orDie);
-
-          if (Option.isNone(logEntry)) {
-            return "Duplicate";
-          }
-
-          yield* syncCommandOperations.apply(command);
-
-          return "Applied";
-        }, transaction.run),
+        dispatch,
+        runWithin: (_command, work) =>
+          transaction.run(
+            acquireCommandOrder.pipe(Effect.andThen(work(dispatch)))
+          ),
       });
     })
   );
 }
+
+/**
+ * Dispatches only the Sync Commands that these permissions cover, so code that holds it and
+ * dispatches more does not compile.
+ */
+export type DispatchWithin<Permission extends WorkspacePermission> = <
+  Command extends PermittedSyncCommand<Permission>,
+>(
+  command: Command
+) => Effect.Effect<CommandReceipt, SyncCommandRejection<Command>>;
+
+type PermittedSyncCommand<Permission extends WorkspacePermission> = {
+  [
+    Tag in keyof typeof SyncCommand.cases
+  ]: (typeof SyncCommand.cases)[Tag]["access"]["permissions"][number] extends Permission
+    ? (typeof SyncCommand.cases)[Tag]["Type"]
+    : never;
+}[keyof typeof SyncCommand.cases];
