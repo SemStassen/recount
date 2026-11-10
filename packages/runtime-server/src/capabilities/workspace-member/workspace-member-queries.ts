@@ -61,7 +61,7 @@ export class WorkspaceMemberQueries extends Context.Service<
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
 
-      const getSelfActiveWorkspaceMember = SqlSchema.findOne({
+      const getSelfWorkspaceMember = SqlSchema.findOne({
         Request: Schema.Void,
         Result: ActiveWorkspaceMemberView,
         execute: () =>
@@ -115,7 +115,7 @@ export class WorkspaceMemberQueries extends Context.Service<
       });
 
       return WorkspaceMemberQueries.of({
-        getSelf: getSelfActiveWorkspaceMember().pipe(
+        getSelf: getSelfWorkspaceMember().pipe(
           Effect.orDie,
           Effect.withSpan("WorkspaceMemberQueries.getSelf")
         ),

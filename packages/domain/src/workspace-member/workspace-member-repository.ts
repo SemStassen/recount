@@ -5,7 +5,7 @@ import type { ActiveWorkspaceMember } from "./workspace-member.ts";
 
 /** Reads and writes memberships only within the trusted actor's Workspace. */
 interface WorkspaceMemberRepositoryShape {
-  readonly getActingActiveWorkspaceMember: Effect.Effect<ActiveWorkspaceMember>;
+  readonly getActingWorkspaceMember: Effect.Effect<ActiveWorkspaceMember>;
   readonly update: (
     activeWorkspaceMember: ActiveWorkspaceMember
   ) => Effect.Effect<ActiveWorkspaceMember>;

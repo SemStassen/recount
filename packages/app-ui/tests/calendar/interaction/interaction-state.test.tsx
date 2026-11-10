@@ -89,7 +89,7 @@ vi.mock("#sync/use-push-commands.ts", () => ({
 
 // The signed-in Member owns new entries; the real query needs the RPC client.
 vi.mock("#atoms/workspace-members.ts", () => ({
-  getSelfActiveWorkspaceMemberQuery: {},
+  getSelfWorkspaceMemberQuery: {},
 }));
 
 vi.mock("#hooks/workspace-atoms.ts", () => ({
