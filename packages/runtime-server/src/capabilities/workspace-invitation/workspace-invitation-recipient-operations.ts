@@ -115,27 +115,34 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
                 email: userActor.email,
               });
 
+            const createWorkspaceMember =
+              workspaceMemberCreationOperations.create({
+                workspaceId: invitation.workspaceId,
+                userId: userActor.userId,
+                fullName: userActor.fullName,
+                role: "member",
+              });
+
             if (Option.isSome(importedWorkspaceMember)) {
-              const claimedWorkspaceMember =
-                yield* workspaceMemberCreationOperations.claimImported({
+              yield* workspaceMemberCreationOperations
+                .claimImported({
                   workspaceId: invitation.workspaceId,
                   importedWorkspaceMember: importedWorkspaceMember.value,
                   userId: userActor.userId,
                   role: "member",
-                });
+                })
+                .pipe(
+                  // Another User claimed it first: the same as accepting after that claim.
+                  Effect.catchTag(
+                    "workspace-member/WorkspaceMemberNotImportedError",
+                    () => createWorkspaceMember
+                  )
+                );
 
-              if (Option.isSome(claimedWorkspaceMember)) {
-                return joinedWorkspace;
-              }
+              return joinedWorkspace;
             }
 
-            // Also when another User claimed the Imported Member first: the same as accepting after that claim.
-            yield* workspaceMemberCreationOperations.create({
-              workspaceId: invitation.workspaceId,
-              userId: userActor.userId,
-              fullName: userActor.fullName,
-              role: "member",
-            });
+            yield* createWorkspaceMember;
 
             return joinedWorkspace;
           },
