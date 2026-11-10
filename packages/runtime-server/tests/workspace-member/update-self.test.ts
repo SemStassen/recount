@@ -73,23 +73,24 @@ describe("updating one's own Workspace membership", () => {
         })
       );
 
-      const updated = yield* workspaceMemberRepository.getActingMember;
+      const updated =
+        yield* workspaceMemberRepository.getActingActiveWorkspaceMember;
 
       expect(updated).toMatchObject({
-        id: actingMember.member.id,
+        id: actingMember.activeWorkspaceMember.id,
         username: "Renamed",
         role: "member",
         userId: actingUser.id,
       });
 
       const member = yield* workspaceMemberQueries.getById(
-        actingMember.member.id
+        actingMember.activeWorkspaceMember.id
       );
 
       expect(member).toMatchObject(updated);
 
       const sameWorkspaceRead = yield* workspaceMemberQueries.getById(
-        sameWorkspaceMember.member.id
+        sameWorkspaceMember.activeWorkspaceMember.id
       );
 
       expect(sameWorkspaceRead).toMatchObject({
@@ -102,17 +103,20 @@ describe("updating one's own Workspace membership", () => {
           },
         })
       );
-      const storedMember = yield* workspaceMemberRepository.getActingMember;
+
+      const storedMember =
+        yield* workspaceMemberRepository.getActingActiveWorkspaceMember;
+
       expect(storedMember).toStrictEqual(updated);
 
       const queryError = yield* workspaceMemberQueries
-        .getById(otherWorkspaceMembership.member.id)
+        .getById(otherWorkspaceMembership.activeWorkspaceMember.id)
         .pipe(Effect.flip);
 
       const updateExit = yield* workspaceMemberRepository
         .update({
           ...updated,
-          id: otherWorkspaceMembership.member.id,
+          id: otherWorkspaceMembership.activeWorkspaceMember.id,
           username: WorkspaceMemberUsername.make("Blocked"),
         })
         .pipe(Effect.exit);
@@ -129,8 +133,9 @@ describe("updating one's own Workspace membership", () => {
         .execute();
 
       expect(
-        stored.find((row) => row.id === otherWorkspaceMembership.member.id)
-          ?.username
+        stored.find(
+          (row) => row.id === otherWorkspaceMembership.activeWorkspaceMember.id
+        )?.username
       ).toBe("Other workspace membership");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );

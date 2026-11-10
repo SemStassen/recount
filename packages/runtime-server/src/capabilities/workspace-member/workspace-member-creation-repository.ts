@@ -7,14 +7,14 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 interface WorkspaceMemberCreationRepositoryShape {
-  readonly insert: (params: {
+  readonly insertActive: (params: {
     workspaceId: WorkspaceId;
-    workspaceMember: ActiveWorkspaceMember;
+    activeWorkspaceMember: ActiveWorkspaceMember;
   }) => Effect.Effect<ActiveWorkspaceMember>;
   /** None when the Member is no longer Imported, because another User claimed it first. */
   readonly updateImported: (params: {
     workspaceId: WorkspaceId;
-    workspaceMember: ActiveWorkspaceMember;
+    activeWorkspaceMember: ActiveWorkspaceMember;
   }) => Effect.Effect<Option.Option<ActiveWorkspaceMember>>;
 }
 
@@ -29,17 +29,17 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
 
-      const insertWorkspaceMember = SqlSchema.findOne({
+      const insertActiveWorkspaceMember = SqlSchema.findOne({
         Request: Schema.Struct({
           workspaceId: WorkspaceId,
-          workspaceMember: ActiveWorkspaceMember,
+          activeWorkspaceMember: ActiveWorkspaceMember,
         }),
         Result: ActiveWorkspaceMember,
-        execute: ({ workspaceId, workspaceMember }) =>
+        execute: ({ workspaceId, activeWorkspaceMember }) =>
           database.drizzle
             .insert(workspaceMembersTable)
             .values({
-              ...workspaceMember,
+              ...activeWorkspaceMember,
               workspaceId,
             })
             .onConflictDoNothing({ target: workspaceMembersTable.id })
@@ -50,17 +50,17 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
       const updateImportedWorkspaceMember = SqlSchema.findOneOption({
         Request: Schema.Struct({
           workspaceId: WorkspaceId,
-          workspaceMember: ActiveWorkspaceMember,
+          activeWorkspaceMember: ActiveWorkspaceMember,
         }),
         Result: ActiveWorkspaceMember,
-        execute: ({ workspaceId, workspaceMember }) =>
+        execute: ({ workspaceId, activeWorkspaceMember }) =>
           database.drizzle
             .update(workspaceMembersTable)
-            .set(workspaceMember)
+            .set(activeWorkspaceMember)
             .where(
               and(
                 eq(workspaceMembersTable.workspaceId, workspaceId),
-                eq(workspaceMembersTable.id, workspaceMember.id),
+                eq(workspaceMembersTable.id, activeWorkspaceMember.id),
                 // A concurrent claim waits on this row and then matches nothing.
                 eq(workspaceMembersTable.status, "imported")
               )
@@ -70,11 +70,11 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
       });
 
       return WorkspaceMemberCreationRepository.of({
-        insert: Effect.fn("WorkspaceMemberCreationRepository.insert")(
-          function* (params) {
-            return yield* insertWorkspaceMember(params).pipe(Effect.orDie);
-          }
-        ),
+        insertActive: Effect.fn(
+          "WorkspaceMemberCreationRepository.insertActive"
+        )(function* (params) {
+          return yield* insertActiveWorkspaceMember(params).pipe(Effect.orDie);
+        }),
         updateImported: Effect.fn(
           "WorkspaceMemberCreationRepository.updateImported"
         )(function* (params) {

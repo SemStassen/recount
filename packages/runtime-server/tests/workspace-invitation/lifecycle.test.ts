@@ -224,7 +224,7 @@ describe("workspace invitation lifecycle", () => {
 
         const database = yield* Database;
 
-        const importedMember = yield* seedImportedWorkspaceMember({
+        const importedWorkspaceMember = yield* seedImportedWorkspaceMember({
           workspace: seeded.workspace,
           email: seeded.invitedUser.email,
           username: "Imported Person",
@@ -240,10 +240,10 @@ describe("workspace invitation lifecycle", () => {
 
         expect(memberships).toHaveLength(1);
         expect(memberships[0]).toMatchObject({
-          id: importedMember.id,
+          id: importedWorkspaceMember.id,
           status: "active",
           role: "member",
-          username: importedMember.username,
+          username: importedWorkspaceMember.username,
         });
 
         const workspaceMembers = yield* database.drizzle
@@ -492,7 +492,10 @@ describe("workspace invitation lifecycle", () => {
         );
 
         expect(members.map((member) => member.id).toSorted()).toStrictEqual(
-          [seeded.inviter.member.id, seeded.existingMember.member.id].toSorted()
+          [
+            seeded.inviter.activeWorkspaceMember.id,
+            seeded.existingMember.activeWorkspaceMember.id,
+          ].toSorted()
         );
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),

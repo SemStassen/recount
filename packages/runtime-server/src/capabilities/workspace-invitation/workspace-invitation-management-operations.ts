@@ -92,13 +92,13 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
             function* ({ input }) {
               const invitation = yield* transaction.run(
                 Effect.gen(function* () {
-                  const activeMember =
+                  const activeWorkspaceMember =
                     yield* workspaceMemberLookupRepository.findActiveByEmail({
                       workspaceId: workspaceActor.workspaceId,
                       email: input.email,
                     });
 
-                  if (Option.isSome(activeMember)) {
+                  if (Option.isSome(activeWorkspaceMember)) {
                     return yield* new WorkspaceInvitationAlreadyMemberError();
                   }
 

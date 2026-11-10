@@ -63,7 +63,11 @@ describe("time entry notes", () => {
       const { member, commandDispatcher, timeTrackingQueries } = yield* setup;
 
       const create = CreateCompletedTimeEntryCommand.make({
-        input: { workspaceMemberId: member.member.id, startedAt, stoppedAt },
+        input: {
+          workspaceMemberId: member.activeWorkspaceMember.id,
+          startedAt,
+          stoppedAt,
+        },
       });
 
       yield* commandDispatcher.dispatch(create);

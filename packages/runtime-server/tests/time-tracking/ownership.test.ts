@@ -179,7 +179,7 @@ describe("time-tracking ownership in one Workspace", () => {
             .dispatch(
               CreateCompletedTimeEntryCommand.make({
                 input: {
-                  workspaceMemberId: timerOwner.member.id,
+                  workspaceMemberId: timerOwner.activeWorkspaceMember.id,
                   startedAt,
                   stoppedAt,
                 },
@@ -204,7 +204,9 @@ describe("time-tracking ownership in one Workspace", () => {
         );
 
         expect(completed.id).toBe(timerId);
-        expect(completed.workspaceMemberId).toBe(timerOwner.member.id);
+        expect(completed.workspaceMemberId).toBe(
+          timerOwner.activeWorkspaceMember.id
+        );
 
         yield* Effect.gen(function* () {
           const commandDispatcher = yield* CommandDispatcher;
@@ -318,7 +320,9 @@ describe("time-tracking ownership in one Workspace", () => {
           );
 
           const stopped = yield* timeTrackingQueries.getTimeEntry(timerId);
-          expect(stopped.workspaceMemberId).toBe(member.member.id);
+          expect(stopped.workspaceMemberId).toBe(
+            member.activeWorkspaceMember.id
+          );
 
           yield* commandDispatcher.dispatch(
             UpdateCompletedTimeEntryCommand.make({
@@ -328,7 +332,9 @@ describe("time-tracking ownership in one Workspace", () => {
 
           const updated = yield* timeTrackingQueries.getTimeEntry(timerId);
           expect(updated.stoppedAt).toStrictEqual(startedAt);
-          expect(updated.workspaceMemberId).toBe(member.member.id);
+          expect(updated.workspaceMemberId).toBe(
+            member.activeWorkspaceMember.id
+          );
 
           yield* commandDispatcher.dispatch(
             DeleteTimeEntryCommand.make({ input: { id: timerId } })
@@ -338,7 +344,7 @@ describe("time-tracking ownership in one Workspace", () => {
             CreateCompletedTimeEntryCommand.make({
               input: {
                 id: createdId,
-                workspaceMemberId: member.member.id,
+                workspaceMemberId: member.activeWorkspaceMember.id,
                 startedAt,
                 stoppedAt,
               },
@@ -377,7 +383,7 @@ describe("time-tracking ownership in one Workspace", () => {
 
       const exit = yield* database.drizzle
         .delete(workspaceMembersTable)
-        .where(eq(workspaceMembersTable.id, member.member.id))
+        .where(eq(workspaceMembersTable.id, member.activeWorkspaceMember.id))
         .execute()
         .pipe(Effect.exit);
 

@@ -6,7 +6,7 @@ import {
 import type { TimeEntryId } from "@recount/kernel";
 import { Exit } from "effect";
 
-import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
+import { getSelfActiveWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { track } from "#runtime/runtime.ts";
@@ -36,7 +36,7 @@ export function useTimeEntryWrites() {
   const exitToast = useExitToast();
 
   const selfWorkspaceMember = useWorkspaceAtomSuspense(
-    getSelfWorkspaceMemberQuery
+    getSelfActiveWorkspaceMemberQuery
   );
 
   const { pushCommands, isPending } = usePushCommands();

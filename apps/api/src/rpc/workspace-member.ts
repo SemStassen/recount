@@ -30,9 +30,9 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
     function* () {
       const workspaceMemberQueries = yield* WorkspaceMemberQueries;
 
-      const member = yield* workspaceMemberQueries.getSelf;
+      const activeWorkspaceMember = yield* workspaceMemberQueries.getSelf;
 
-      return yield* toWorkspaceMemberResponse(member);
+      return yield* toWorkspaceMemberResponse(activeWorkspaceMember);
     },
     withWorkspaceExecution
   ),

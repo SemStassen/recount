@@ -73,7 +73,7 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               invitation.workspaceId
             );
 
-            const activeMember =
+            const activeWorkspaceMember =
               yield* workspaceMemberLookupRepository.findActiveByEmail({
                 workspaceId: invitation.workspaceId,
                 email: userActor.email,
@@ -81,7 +81,7 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
 
             if (
               invitation.status === "accepted" &&
-              Option.isSome(activeMember)
+              Option.isSome(activeWorkspaceMember)
             ) {
               return {
                 workspaceId: invitation.workspaceId,
@@ -99,24 +99,26 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               now
             );
 
-            if (Option.isNone(activeMember)) {
-              const importedMember =
+            if (Option.isNone(activeWorkspaceMember)) {
+              const importedWorkspaceMember =
                 yield* workspaceMemberLookupRepository.findImportedByEmail({
                   workspaceId: invitation.workspaceId,
                   email: userActor.email,
                 });
 
-              const claimedMember = Option.isSome(importedMember)
+              const claimedWorkspaceMember = Option.isSome(
+                importedWorkspaceMember
+              )
                 ? yield* workspaceMemberCreationOperations.claimImported({
                     workspaceId: invitation.workspaceId,
-                    workspaceMember: importedMember.value,
+                    importedWorkspaceMember: importedWorkspaceMember.value,
                     userId: userActor.userId,
                     role: "member",
                   })
                 : Option.none();
 
               // Also None when another User claimed it first: join as a new Member, the same as accepting after that claim.
-              if (Option.isNone(claimedMember)) {
+              if (Option.isNone(claimedWorkspaceMember)) {
                 yield* workspaceMemberCreationOperations.create({
                   workspaceId: invitation.workspaceId,
                   userId: userActor.userId,

@@ -15,7 +15,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
 
-    const getActingMember = SqlSchema.findOne({
+    const getActingActiveWorkspaceMember = SqlSchema.findOne({
       Request: Schema.Void,
       Result: ActiveWorkspaceMember,
       execute: () =>
@@ -57,13 +57,17 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
 
     return WorkspaceMemberRepository.of({
       // The Workspace middleware verified the acting membership, so a missing row is a defect.
-      getActingMember: getActingMember().pipe(Effect.orDie),
-      update: Effect.fn("WorkspaceMemberRepository.update")(function* (member) {
-        return yield* update({
-          workspaceMemberId: member.id,
-          values: member,
-        }).pipe(Effect.orDie);
-      }),
+      getActingActiveWorkspaceMember: getActingActiveWorkspaceMember().pipe(
+        Effect.orDie
+      ),
+      update: Effect.fn("WorkspaceMemberRepository.update")(
+        function* (activeWorkspaceMember) {
+          return yield* update({
+            workspaceMemberId: activeWorkspaceMember.id,
+            values: activeWorkspaceMember,
+          }).pipe(Effect.orDie);
+        }
+      ),
     });
   })
 );
