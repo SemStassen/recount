@@ -1,23 +1,19 @@
 import { Database, workspaceMembersTable } from "@recount/db";
-import {
-  ActiveWorkspaceMember,
-  WorkspaceMemberNotImportedError,
-} from "@recount/domain/workspace-member";
+import { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceId } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 interface WorkspaceMemberCreationRepositoryShape {
-  readonly insertActive: (params: {
+  readonly insert: (params: {
     workspaceId: WorkspaceId;
-    activeWorkspaceMember: ActiveWorkspaceMember;
-  }) => Effect.Effect<ActiveWorkspaceMember>;
-  /** Updates the row only while it is still Imported. */
-  readonly updateImported: (params: {
+    workspaceMember: WorkspaceMember;
+  }) => Effect.Effect<WorkspaceMember>;
+  readonly update: (params: {
     workspaceId: WorkspaceId;
-    activeWorkspaceMember: ActiveWorkspaceMember;
-  }) => Effect.Effect<ActiveWorkspaceMember, WorkspaceMemberNotImportedError>;
+    workspaceMember: WorkspaceMember;
+  }) => Effect.Effect<WorkspaceMember>;
 }
 
 export class WorkspaceMemberCreationRepository extends Context.Service<
@@ -31,17 +27,17 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
 
-      const insertActiveWorkspaceMember = SqlSchema.findOne({
+      const insertWorkspaceMember = SqlSchema.findOne({
         Request: Schema.Struct({
           workspaceId: WorkspaceId,
-          activeWorkspaceMember: ActiveWorkspaceMember,
+          workspaceMember: WorkspaceMember,
         }),
-        Result: ActiveWorkspaceMember,
-        execute: ({ workspaceId, activeWorkspaceMember }) =>
+        Result: WorkspaceMember,
+        execute: ({ workspaceId, workspaceMember }) =>
           database.drizzle
             .insert(workspaceMembersTable)
             .values({
-              ...activeWorkspaceMember,
+              ...workspaceMember,
               workspaceId,
             })
             .onConflictDoNothing({ target: workspaceMembersTable.id })
@@ -49,22 +45,20 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
             .execute(),
       });
 
-      const updateImportedWorkspaceMember = SqlSchema.findOneOption({
+      const updateWorkspaceMember = SqlSchema.findOne({
         Request: Schema.Struct({
           workspaceId: WorkspaceId,
-          activeWorkspaceMember: ActiveWorkspaceMember,
+          workspaceMember: WorkspaceMember,
         }),
-        Result: ActiveWorkspaceMember,
-        execute: ({ workspaceId, activeWorkspaceMember }) =>
+        Result: WorkspaceMember,
+        execute: ({ workspaceId, workspaceMember }) =>
           database.drizzle
             .update(workspaceMembersTable)
-            .set(activeWorkspaceMember)
+            .set(workspaceMember)
             .where(
               and(
                 eq(workspaceMembersTable.workspaceId, workspaceId),
-                eq(workspaceMembersTable.id, activeWorkspaceMember.id),
-                // A concurrent claim waits on this row and then matches nothing.
-                eq(workspaceMembersTable.status, "imported")
+                eq(workspaceMembersTable.id, workspaceMember.id)
               )
             )
             .returning()
@@ -72,26 +66,16 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
       });
 
       return WorkspaceMemberCreationRepository.of({
-        insertActive: Effect.fn(
-          "WorkspaceMemberCreationRepository.insertActive"
-        )(function* (params) {
-          return yield* insertActiveWorkspaceMember(params).pipe(Effect.orDie);
-        }),
-        updateImported: Effect.fn(
-          "WorkspaceMemberCreationRepository.updateImported"
-        )(function* (params) {
-          return yield* updateImportedWorkspaceMember(params).pipe(
-            Effect.orDie,
-            Effect.flatMap(
-              Effect.fromOption(
-                () =>
-                  new WorkspaceMemberNotImportedError({
-                    workspaceMemberId: params.activeWorkspaceMember.id,
-                  })
-              )
-            )
-          );
-        }),
+        insert: Effect.fn("WorkspaceMemberCreationRepository.insert")(
+          function* (params) {
+            return yield* insertWorkspaceMember(params).pipe(Effect.orDie);
+          }
+        ),
+        update: Effect.fn("WorkspaceMemberCreationRepository.update")(
+          function* (params) {
+            return yield* updateWorkspaceMember(params).pipe(Effect.orDie);
+          }
+        ),
       });
     })
   );

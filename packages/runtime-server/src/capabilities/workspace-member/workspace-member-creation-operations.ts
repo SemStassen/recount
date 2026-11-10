@@ -1,4 +1,3 @@
-import type { WorkspaceMemberNotImportedError } from "@recount/domain/workspace-member";
 import {
   ActiveWorkspaceMember,
   claimImportedWorkspaceMember,
@@ -20,7 +19,7 @@ interface WorkspaceMemberCreationOperationsShape {
   ) => Effect.Effect<ActiveWorkspaceMember>;
   readonly claimImported: (
     command: ClaimImportedWorkspaceMemberCommand
-  ) => Effect.Effect<ActiveWorkspaceMember, WorkspaceMemberNotImportedError>;
+  ) => Effect.Effect<ActiveWorkspaceMember>;
 }
 
 export class WorkspaceMemberCreationOperations extends Context.Service<
@@ -50,23 +49,29 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
               username,
             });
 
-            return yield* workspaceMemberCreationRepository.insertActive({
+            yield* workspaceMemberCreationRepository.insert({
               workspaceId: command.workspaceId,
-              activeWorkspaceMember,
+              workspaceMember: activeWorkspaceMember,
             });
+
+            return activeWorkspaceMember;
           }
         ),
         claimImported: Effect.fn(
           "WorkspaceMemberCreationOperations.claimImported"
         )(function* (command) {
-          return yield* workspaceMemberCreationRepository.updateImported({
+          const activeWorkspaceMember = claimImportedWorkspaceMember(
+            command.importedWorkspaceMember,
+            command.userId,
+            command.role
+          );
+
+          yield* workspaceMemberCreationRepository.update({
             workspaceId: command.workspaceId,
-            activeWorkspaceMember: claimImportedWorkspaceMember(
-              command.importedWorkspaceMember,
-              command.userId,
-              command.role
-            ),
+            workspaceMember: activeWorkspaceMember,
           });
+
+          return activeWorkspaceMember;
         }),
       });
     })
