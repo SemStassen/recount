@@ -82,7 +82,10 @@ describe("time entry notes", () => {
         })
       );
 
-      const [timeEntry] = yield* timeTrackingQueries.listTimeEntries;
+      const [timeEntry] = yield* timeTrackingQueries.listTimeEntries({
+        start: startedAt,
+        end: stoppedAt,
+      });
 
       expect(timeEntry?.notes).toBe("Client call");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))

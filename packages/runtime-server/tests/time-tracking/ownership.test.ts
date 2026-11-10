@@ -37,6 +37,11 @@ const startedAt = DateTime.makeUnsafe("2026-10-09T09:00:00Z");
 
 const stoppedAt = DateTime.makeUnsafe("2026-10-09T10:00:00Z");
 
+const day = {
+  start: DateTime.makeUnsafe("2026-10-09T00:00:00Z"),
+  end: DateTime.makeUnsafe("2026-10-10T00:00:00Z"),
+};
+
 describe("time-tracking ownership in one Workspace", () => {
   it.effect(
     "rebinds the same read to each actor without losing shared storage or extra requirements",
@@ -47,7 +52,7 @@ describe("time-tracking ownership in one Workspace", () => {
         return {
           actor: yield* WorkspaceActor,
           label: yield* RequestLabel,
-          entries: yield* timeTrackingQueries.listTimeEntries,
+          entries: yield* timeTrackingQueries.listTimeEntries(day),
         };
       });
 
@@ -245,7 +250,7 @@ describe("time-tracking ownership in one Workspace", () => {
         yield* Effect.gen(function* () {
           const timeTrackingQueries = yield* TimeTrackingQueries;
           const commandDispatcher = yield* CommandDispatcher;
-          const timeEntries = yield* timeTrackingQueries.listTimeEntries;
+          const timeEntries = yield* timeTrackingQueries.listTimeEntries(day);
           expect(timeEntries).toStrictEqual([completed]);
           const activeTimer = yield* timeTrackingQueries.findActiveTimer;
           expect(activeTimer).toStrictEqual(Option.none());
@@ -265,12 +270,18 @@ describe("time-tracking ownership in one Workspace", () => {
 
           expect(updated.id).toBe(completed.id);
           expect(updated.stoppedAt).toStrictEqual(startedAt);
-          const entriesAfterUpdate = yield* timeTrackingQueries.listTimeEntries;
+
+          const entriesAfterUpdate =
+            yield* timeTrackingQueries.listTimeEntries(day);
+
           expect(entriesAfterUpdate).toStrictEqual([updated]);
           yield* commandDispatcher.dispatch(
             DeleteTimeEntryCommand.make({ input: { id: completed.id } })
           );
-          const entriesAfterDelete = yield* timeTrackingQueries.listTimeEntries;
+
+          const entriesAfterDelete =
+            yield* timeTrackingQueries.listTimeEntries(day);
+
           expect(entriesAfterDelete).toStrictEqual([]);
         }).pipe(asMember(timerOwner));
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -352,13 +363,13 @@ describe("time-tracking ownership in one Workspace", () => {
           );
 
           // An admin's own timesheet lists only their own entries.
-          const adminEntries = yield* timeTrackingQueries.listTimeEntries;
+          const adminEntries = yield* timeTrackingQueries.listTimeEntries(day);
           expect(adminEntries).toStrictEqual([]);
         }).pipe(asMember(admin));
 
         const memberEntries = yield* TimeTrackingQueries.pipe(
-          Effect.flatMap(
-            (timeTrackingQueries) => timeTrackingQueries.listTimeEntries
+          Effect.flatMap((timeTrackingQueries) =>
+            timeTrackingQueries.listTimeEntries(day)
           ),
           asMember(member)
         );

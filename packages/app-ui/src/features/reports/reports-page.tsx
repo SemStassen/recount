@@ -133,9 +133,15 @@ export function ReportsPage() {
   const includesToday =
     !DateTime.isLessThan(today, start) && DateTime.isLessThan(today, end);
 
-  // A Time Entry counts whole in the period it starts in.
+  // The list also holds entries crossing the period's edges. One counts whole in the period it
+  // starts in.
   const timeEntriesResult = AsyncResult.map(
-    useWorkspaceAtomValue(listTimeEntriesQuery),
+    useWorkspaceAtomValue((workspaceId) =>
+      listTimeEntriesQuery(workspaceId, {
+        start: DateTime.toUtc(start),
+        end: DateTime.toUtc(end),
+      })
+    ),
     (timeEntries) =>
       timeEntries.filter(
         (entry) =>
