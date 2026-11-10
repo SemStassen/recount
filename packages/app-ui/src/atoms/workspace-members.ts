@@ -24,7 +24,7 @@ const ActiveWorkspaceMemberView = Schema.Struct({
 
 const ImportedWorkspaceMemberView = Schema.Struct({
   ...Struct.omit(ImportedWorkspaceMember.fields, ["avatarFileId"]),
-  email: Schema.NullOr(EmailAddress),
+  emails: Schema.Array(EmailAddress),
   ...workspaceMemberViewFields,
 });
 

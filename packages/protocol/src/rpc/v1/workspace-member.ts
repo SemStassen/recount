@@ -29,7 +29,7 @@ const ActiveWorkspaceMember = Schema.Struct({
 const ImportedWorkspaceMember = Schema.Struct({
   status: Schema.Literal("imported"),
   ...workspaceMemberFields,
-  email: Schema.NullOr(EmailAddress),
+  emails: Schema.Array(EmailAddress),
 }).annotate({ identifier: "RpcV1ImportedWorkspaceMember" });
 
 const WorkspaceMember = Schema.Union([
