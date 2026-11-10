@@ -7,10 +7,7 @@ import {
   workspaceInvitationExpiresAt,
 } from "@recount/domain/workspace-invitation";
 import type { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
-import {
-  WorkspaceMember,
-  WorkspaceMemberLookupRepository,
-} from "@recount/domain/workspace-member";
+import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
 import {
   makeCommandOperation,
   Transaction,
@@ -95,13 +92,13 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
             function* ({ input }) {
               const invitation = yield* transaction.run(
                 Effect.gen(function* () {
-                  const member =
-                    yield* workspaceMemberLookupRepository.findByEmail({
+                  const activeMember =
+                    yield* workspaceMemberLookupRepository.findActiveByEmail({
                       workspaceId: workspaceActor.workspaceId,
                       email: input.email,
                     });
 
-                  if (Option.exists(member, WorkspaceMember.guards.active)) {
+                  if (Option.isSome(activeMember)) {
                     return yield* new WorkspaceInvitationAlreadyMemberError();
                   }
 
