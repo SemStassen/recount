@@ -1,8 +1,10 @@
 import { Database, workspaceMembersTable } from "@recount/db";
-import { ActiveWorkspaceMember } from "@recount/domain/workspace-member";
+import {
+  ActiveWorkspaceMember,
+  WorkspaceMemberNotImportedError,
+} from "@recount/domain/workspace-member";
 import { WorkspaceId } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
-import type { Option } from "effect";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -11,11 +13,11 @@ interface WorkspaceMemberCreationRepositoryShape {
     workspaceId: WorkspaceId;
     activeWorkspaceMember: ActiveWorkspaceMember;
   }) => Effect.Effect<ActiveWorkspaceMember>;
-  /** None when the Member is no longer Imported, because another User claimed it first. */
+  /** Updates the row only while it is still Imported. */
   readonly updateImported: (params: {
     workspaceId: WorkspaceId;
     activeWorkspaceMember: ActiveWorkspaceMember;
-  }) => Effect.Effect<Option.Option<ActiveWorkspaceMember>>;
+  }) => Effect.Effect<ActiveWorkspaceMember, WorkspaceMemberNotImportedError>;
 }
 
 export class WorkspaceMemberCreationRepository extends Context.Service<
@@ -79,7 +81,15 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
           "WorkspaceMemberCreationRepository.updateImported"
         )(function* (params) {
           return yield* updateImportedWorkspaceMember(params).pipe(
-            Effect.orDie
+            Effect.orDie,
+            Effect.flatMap(
+              Effect.fromOption(
+                () =>
+                  new WorkspaceMemberNotImportedError({
+                    workspaceMemberId: params.activeWorkspaceMember.id,
+                  })
+              )
+            )
           );
         }),
       });
