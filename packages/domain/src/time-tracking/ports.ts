@@ -1,8 +1,3 @@
 export { TimeEntryRepository } from "./time-entry-repository.ts";
 
-export {
-  CompletedTimeEntryRow,
-  CompletedTimeEntryValues,
-  TimeEntryRow,
-  TimerRow,
-} from "./time-entry/time-entry-row.ts";
+export { TimeEntryRow, TimeEntryValues } from "./time-entry/time-entry-row.ts";

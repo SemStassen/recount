@@ -1,19 +1,11 @@
 import { TimeTrackingRpcs } from "@recount/protocol/rpc/v1";
 import { TimeEntryNotFoundError } from "@recount/protocol/rpc/v1/errors";
 import { TimeTrackingQueries } from "@recount/runtime-server/time-tracking";
-import { Effect, Option } from "effect";
+import { Effect } from "effect";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const timeTrackingRpcHandlersLayer = TimeTrackingRpcs.toLayer({
-  "v1/time-tracking/find-active-timer": Effect.fn(
-    "Rpc.TimeTracking.findActiveTimer"
-  )(function* () {
-    const timeTrackingQueries = yield* TimeTrackingQueries;
-    const timer = yield* timeTrackingQueries.findActiveTimer;
-
-    return Option.getOrNull(timer);
-  }, withWorkspaceExecution),
   "v1/time-tracking/get-time-entry": Effect.fn("Rpc.TimeTracking.getTimeEntry")(
     function* (payload) {
       const timeTrackingQueries = yield* TimeTrackingQueries;

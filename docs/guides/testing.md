@@ -31,7 +31,7 @@ Share a helper when repeated setup has the same meaning. Keep these visible in t
   - Types do not tie a parent to a Workspace. A Client from a different Workspace type-checks. Only the Workspace-scoped foreign keys reject it.
   - Add a seed only when a test must start from that entity.
 - [`pgliteRuntimeTestLayer`](../../packages/runtime-server/tests/harness/runtime.ts) provides fresh, migrated PGlite storage on each provide. Its `Mailer` and `Encryption` die when called. A test that sends mail or encrypts provides its own before the layer. A test that expects one kind of mail spreads the exported `unexpectedMailer` and replaces that one method.
-- `asMember(member)` runs an effect through the production `workspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` of a seeded member. `asUser(user)` does the same with `userExecutionLayer`, for a person without Workspace authority, such as an invitation recipient. A test that provides an actor itself builds it with [`makeUserActor`](../../packages/runtime-server/tests/fixtures/user-actor.ts). A test that needs a Completed Time Entry as input builds it with [`makeCompletedTimeEntryFixture`](../../packages/domain/tests/fixtures/time-entry.ts) and sets only the fields it asserts on.
+- `asMember(member)` runs an effect through the production `workspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` of a seeded member. `asUser(user)` does the same with `userExecutionLayer`, for a person without Workspace authority, such as an invitation recipient. A test that provides an actor itself builds it with [`makeUserActor`](../../packages/runtime-server/tests/fixtures/user-actor.ts). A test that needs a Time Entry as input builds it with [`makeTimeEntryFixture`](../../packages/domain/tests/fixtures/time-entry.ts) and sets only the fields it asserts on.
 
 Seed the world, act as one person, then assert:
 
@@ -60,7 +60,7 @@ it.effect("a member cannot archive another Workspace's Activity", () =>
 );
 ```
 
-When several tests share a world, they share a `setup` Effect. It seeds the world and returns the values that the tests use. Each test runs it in its own fresh storage. Name seeded values by their role in the test, not with sample names. Examples are `workspaceClient`, `otherWorkspaceArchivedClient`, `projectWithClient`, `timerOwner` and `adminMember`. Thus a reader knows what each value is without a look at the setup.
+When several tests share a world, they share a `setup` Effect. It seeds the world and returns the values that the tests use. Each test runs it in its own fresh storage. Name seeded values by their role in the test, not with sample names. Examples are `workspaceClient`, `otherWorkspaceArchivedClient`, `projectWithClient`, `entryOwner` and `adminMember`. Thus a reader knows what each value is without a look at the setup.
 
 Seeds write rows directly, with no actor. They do not call operations, for these reasons:
 
@@ -129,5 +129,5 @@ it.effect("capture starts only when the user enables it", () =>
 - Use `it.effect` for controlled Effect time and test services. Use `it.live` only when real scheduling is the subject. Native `Date`, Vitest timers and the Effect clock are not interchangeable.
 - In Effect 4, `it.effect` scopes each test. **`layer(...)` and `it.layer(...)` share acquired services across their block**, although each inner test has its own scope. Do not move stateful tests to those blocks without an explicit reset or isolation strategy.
 - Pair acquisition with cleanup before assertions. Close runtimes, fibers, servers or child processes before you remove their files. Do not use arbitrary sleeps as readiness signals.
-- Pure schemas, entity functions, synchronous atoms and value utilities need no test Layers. Test a domain rule next to its file (for example [`completed-time-entry.test.ts`](../../packages/domain/src/time-tracking/time-entry/completed-time-entry.test.ts)).
+- Pure schemas, entity functions, synchronous atoms and value utilities need no test Layers. Test a domain rule next to its file (for example [`time-entry.test.ts`](../../packages/domain/src/time-tracking/time-entry/time-entry.test.ts)).
 - Use `it.prop` when a rule holds for every input, such as date and interval arithmetic. Generate inputs from Schemas. Before you trust a new property, put a bug in the code and make sure that the property fails (for example [`date-time.test.ts`](../../packages/app-ui/src/lib/utils/date-time.test.ts)).

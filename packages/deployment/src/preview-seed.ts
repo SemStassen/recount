@@ -8,7 +8,7 @@ import { seedActivity } from "@recount/runtime-server/seed/activity";
 import { seedClient } from "@recount/runtime-server/seed/client";
 import { seedHourlyRate } from "@recount/runtime-server/seed/hourly-rate";
 import { seedProject } from "@recount/runtime-server/seed/project";
-import { seedCompletedTimeEntry } from "@recount/runtime-server/seed/time-entry";
+import { seedTimeEntry } from "@recount/runtime-server/seed/time-entry";
 import { seedUser } from "@recount/runtime-server/seed/user";
 import { seedWorkspace } from "@recount/runtime-server/seed/workspace";
 import {
@@ -97,7 +97,7 @@ const seedWorkStretch = Effect.fnUntraced(function* ({
       return;
     }
 
-    yield* seedCompletedTimeEntry({
+    yield* seedTimeEntry({
       member,
       ...(yield* Random.choice(works)),
       startedAt: DateTime.toUtc(entryStart),

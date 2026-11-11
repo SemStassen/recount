@@ -5,18 +5,16 @@ import {
   timeEntryScope,
 } from "@recount/domain/time-tracking";
 import {
-  CompletedTimeEntryRow,
-  CompletedTimeEntryValues,
   TimeEntryRepository,
   TimeEntryRow,
-  TimerRow,
+  TimeEntryValues,
 } from "@recount/domain/time-tracking/ports";
 import {
   AuthorizationError,
   TimeEntryId,
   WorkspaceActor,
 } from "@recount/kernel";
-import { and, eq, isNull } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -49,41 +47,9 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const findActiveTimer = SqlSchema.findOneOption({
-      Request: Schema.Void,
-      Result: TimerRow,
-      execute: () =>
-        database.drizzle
-          .select()
-          .from(timeEntriesTable)
-          .where(
-            and(
-              eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
-              eq(
-                timeEntriesTable.workspaceMemberId,
-                workspaceActor.workspaceMemberId
-              ),
-              isNull(timeEntriesTable.stoppedAt)
-            )
-          )
-          .limit(1)
-          .execute(),
-    });
-
-    const insertTimer = SqlSchema.findOne({
-      Request: TimerRow,
-      Result: TimerRow,
-      execute: (timer) =>
-        database.drizzle
-          .insert(timeEntriesTable)
-          .values({ ...timer, workspaceId: workspaceActor.workspaceId })
-          .returning()
-          .execute(),
-    });
-
-    const insertCompletedTimeEntry = SqlSchema.findOne({
-      Request: CompletedTimeEntryRow,
-      Result: CompletedTimeEntryRow,
+    const insertTimeEntry = SqlSchema.findOne({
+      Request: TimeEntryRow,
+      Result: TimeEntryRow,
       execute: (timeEntry) =>
         database.drizzle
           .insert(timeEntriesTable)
@@ -92,12 +58,12 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const updateCompletedTimeEntry = SqlSchema.findOne({
+    const updateTimeEntry = SqlSchema.findOne({
       Request: Schema.Struct({
         id: TimeEntryId,
-        values: CompletedTimeEntryValues,
+        values: TimeEntryValues,
       }),
-      Result: CompletedTimeEntryRow,
+      Result: TimeEntryRow,
       execute: ({ id, values }) =>
         database.drizzle
           .update(timeEntriesTable)
@@ -141,30 +107,17 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
           );
         }
       ),
-      findActiveTimer: findActiveTimer().pipe(
-        Effect.orDie,
-        Effect.withSpan("TimeEntryRepository.findActiveTimer")
-      ),
-      insertTimer: Effect.fn("TimeEntryRepository.insertTimer")(
-        function* (timer) {
-          return yield* insertTimer(timer).pipe(Effect.orDie);
-        }
-      ),
-      insertCompletedTimeEntry: Effect.fn(
-        "TimeEntryRepository.insertCompletedTimeEntry"
-      )(function* (timeEntry) {
+      insert: Effect.fn("TimeEntryRepository.insert")(function* (timeEntry) {
         if (!isInTimeEntryScope(scope, timeEntry)) {
           return yield* new AuthorizationError({
             permission: "manageTimeEntries",
           });
         }
 
-        return yield* insertCompletedTimeEntry(timeEntry).pipe(Effect.orDie);
+        return yield* insertTimeEntry(timeEntry).pipe(Effect.orDie);
       }),
-      updateCompletedTimeEntry: Effect.fn(
-        "TimeEntryRepository.updateCompletedTimeEntry"
-      )(function* (timeEntry) {
-        return yield* updateCompletedTimeEntry({
+      update: Effect.fn("TimeEntryRepository.update")(function* (timeEntry) {
+        return yield* updateTimeEntry({
           id: timeEntry.id,
           values: timeEntry,
         }).pipe(Effect.orDie);

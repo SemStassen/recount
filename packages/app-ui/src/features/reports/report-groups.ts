@@ -1,4 +1,4 @@
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-tracking";
 import type { HexColor } from "@recount/kernel";
 import { Array, BigDecimal, Duration, Match, Order, Schema } from "effect";
 
@@ -34,7 +34,7 @@ const levelsByGrouping = {
 const noAmount = BigDecimal.fromBigInt(0n);
 
 export function groupTimeEntries(
-  timeEntries: ReadonlyArray<CompletedTimeEntry>,
+  timeEntries: ReadonlyArray<TimeEntry>,
   grouping: ReportGrouping,
   catalog: ReportCatalog
 ) {
