@@ -54,7 +54,15 @@ A fix changes only what it fixes. Change an API's shape separately, with its own
 
 ## Comments
 
-Explain with code first. Before you write a comment, try a better name, a type, a test or a lint rule. Write a comment only when a reader cannot see a decision from the surrounding code. Before you hand off work, read each comment that you added. Delete it if it fails these rules.
+Explain with code first. Write a comment only when a reader cannot see a decision from the surrounding code. Each time you add a comment, try to make the comment unnecessary:
+
+1. Rename the variable, function, type or file so that the name says it.
+2. Change the structure. For example, extract a named function, split a branch, or move a check to where the decision is made.
+3. Move the code to the module or path that owns the concept, so its location says it.
+4. Make the type or a test or lint rule enforce it.
+5. Delete the comment if one of these steps works. Keep it only if none of them can show the decision.
+
+Before you hand off work, read each comment that you added again with these steps.
 
 Write a comment for:
 
