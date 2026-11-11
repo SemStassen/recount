@@ -27,68 +27,71 @@ export class WorkspaceInvitationRecipientRepository extends Context.Service<
 >()(
   "@recount/runtime-server/workspace-invitation/WorkspaceInvitationRecipientRepository"
 ) {
-  static readonly make = Effect.gen(function* () {
-    const database = yield* Database;
-
-    const getById = SqlSchema.findOneOption({
-      Request: WorkspaceInvitationId,
-      Result: WorkspaceInvitationRow,
-      execute: (id) =>
-        database.drizzle
-          .select()
-          .from(workspaceInvitationsTable)
-          .where(eq(workspaceInvitationsTable.id, id))
-          .limit(1)
-          .for("no key update")
-          .execute(),
-    });
-
-    const update = SqlSchema.findOne({
-      Request: Schema.Struct({
-        invitationId: WorkspaceInvitationId,
-        workspaceId: WorkspaceId,
-        values: WorkspaceInvitationValues,
-      }),
-      Result: WorkspaceInvitationRow,
-      execute: ({ invitationId, workspaceId, values }) =>
-        database.drizzle
-          .update(workspaceInvitationsTable)
-          .set(values)
-          .where(
-            and(
-              eq(workspaceInvitationsTable.id, invitationId),
-              eq(workspaceInvitationsTable.workspaceId, workspaceId)
-            )
-          )
-          .returning()
-          .execute(),
-    });
-
-    return WorkspaceInvitationRecipientRepository.of({
-      getById: Effect.fn("WorkspaceInvitationRecipientRepository.getById")(
-        function* (id) {
-          return yield* getById(id).pipe(
-            Effect.orDie,
-            Effect.flatMap(
-              Effect.fromOption(
-                () => new WorkspaceInvitationNotFoundError({ invitationId: id })
-              )
-            )
-          );
-        }
-      ),
-      update: Effect.fn("WorkspaceInvitationRecipientRepository.update")(
-        (invitation) =>
-          update({
-            invitationId: invitation.id,
-            workspaceId: invitation.workspaceId,
-            values: invitation,
-          }).pipe(Effect.orDie)
-      ),
-    });
-  });
   static readonly layer = Layer.effect(
     WorkspaceInvitationRecipientRepository,
-    WorkspaceInvitationRecipientRepository.make
+    Effect.gen(function* () {
+      const database = yield* Database;
+
+      const getWorkspaceInvitationById = SqlSchema.findOneOption({
+        Request: WorkspaceInvitationId,
+        Result: WorkspaceInvitationRow,
+        execute: (id) =>
+          database.drizzle
+            .select()
+            .from(workspaceInvitationsTable)
+            .where(eq(workspaceInvitationsTable.id, id))
+            .limit(1)
+            .for("no key update")
+            .execute(),
+      });
+
+      const updateWorkspaceInvitation = SqlSchema.findOne({
+        Request: Schema.Struct({
+          id: WorkspaceInvitationId,
+          workspaceId: WorkspaceId,
+          values: WorkspaceInvitationValues,
+        }),
+        Result: WorkspaceInvitationRow,
+        execute: ({ id, workspaceId, values }) =>
+          database.drizzle
+            .update(workspaceInvitationsTable)
+            .set(values)
+            .where(
+              and(
+                eq(workspaceInvitationsTable.id, id),
+                eq(workspaceInvitationsTable.workspaceId, workspaceId)
+              )
+            )
+            .returning()
+            .execute(),
+      });
+
+      return WorkspaceInvitationRecipientRepository.of({
+        getById: Effect.fn("WorkspaceInvitationRecipientRepository.getById")(
+          function* (id) {
+            return yield* getWorkspaceInvitationById(id).pipe(
+              Effect.orDie,
+              Effect.flatMap(
+                Effect.fromOption(
+                  () =>
+                    new WorkspaceInvitationNotFoundError({
+                      workspaceInvitationId: id,
+                    })
+                )
+              )
+            );
+          }
+        ),
+        update: Effect.fn("WorkspaceInvitationRecipientRepository.update")(
+          function* (invitation) {
+            return yield* updateWorkspaceInvitation({
+              id: invitation.id,
+              workspaceId: invitation.workspaceId,
+              values: invitation,
+            }).pipe(Effect.orDie);
+          }
+        ),
+      });
+    })
   );
 }

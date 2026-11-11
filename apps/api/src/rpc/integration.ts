@@ -20,7 +20,7 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         input: payload,
       });
 
-      return yield* integrationOperations.createIntegration(command);
+      return yield* integrationOperations.create(command);
     },
     withWorkspaceExecution,
     Effect.catchIf(SchemaIssue.isIssue, () =>
@@ -41,7 +41,7 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         input: payload,
       });
 
-      return yield* integrationOperations.deleteIntegration(command);
+      return yield* integrationOperations.delete(command);
     },
     withWorkspaceExecution,
     Effect.catchIf(SchemaIssue.isIssue, () =>

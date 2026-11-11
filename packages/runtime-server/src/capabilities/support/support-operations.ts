@@ -1,13 +1,19 @@
-import { UserActor, WorkspaceActor } from "@recount/kernel";
+import {
+  makeCommandOperation,
+  UserActor,
+  WorkspaceActor,
+} from "@recount/kernel";
+import type { CommandOperation } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Context, Effect, Layer } from "effect";
 
-import type { SendSupportMessageCommand } from "./commands.ts";
+import { SendSupportMessageCommand } from "./commands.ts";
 
 interface SupportOperationsShape {
-  readonly sendMessage: (
-    command: SendSupportMessageCommand
-  ) => Effect.Effect<void>;
+  readonly sendMessage: CommandOperation<
+    typeof SendSupportMessageCommand,
+    void
+  >;
 }
 
 export class SupportOperations extends Context.Service<
@@ -23,19 +29,23 @@ export class SupportOperations extends Context.Service<
       const mailer = yield* Mailer;
 
       return SupportOperations.of({
-        sendMessage: Effect.fn("SupportOperations.sendMessage")(function* ({
-          message,
-        }) {
-          yield* mailer.sendSupportMessage({
-            message,
-            sender: {
-              id: userActor.userId,
-              fullName: userActor.fullName,
-              email: userActor.email,
-            },
-            workspaceId: workspaceActor.workspaceId,
-          });
-        }),
+        sendMessage: makeCommandOperation(
+          SendSupportMessageCommand,
+          workspaceActor,
+          Effect.fn("SupportOperations.sendMessage")(function* ({
+            input: { message },
+          }) {
+            yield* mailer.sendSupportMessage({
+              message,
+              sender: {
+                id: userActor.userId,
+                fullName: userActor.fullName,
+                email: userActor.email,
+              },
+              workspaceId: workspaceActor.workspaceId,
+            });
+          })
+        ),
       });
     })
   );

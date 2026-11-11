@@ -53,7 +53,7 @@ export const workspaceInvitationManagementRpcHandlersLayer =
       Effect.catchTags({
         "authorization/AuthorizationError": () =>
           Effect.fail(new HttpApiError.Forbidden()),
-        "workspace-invitation/AlreadyMember": () =>
+        "workspace-invitation/WorkspaceInvitationAlreadyMemberError": () =>
           Effect.fail(new WorkspaceInvitationAlreadyMemberError()),
       })
     ),

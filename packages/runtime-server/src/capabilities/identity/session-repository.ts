@@ -48,7 +48,6 @@ export class SessionRepository extends Context.Service<
                 )
               )
             )
-            .returning({ id: sessionsTable.id })
             .execute(),
       });
 

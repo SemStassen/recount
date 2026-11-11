@@ -36,11 +36,11 @@ interface WorkspaceInvitationManagementOperationsShape {
   >;
   readonly resend: CommandOperation<
     typeof ResendWorkspaceInvitationCommand,
-    void
+    WorkspaceInvitation
   >;
   readonly revoke: CommandOperation<
     typeof RevokeWorkspaceInvitationCommand,
-    void
+    WorkspaceInvitation
   >;
 }
 
@@ -179,6 +179,8 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
               );
 
               yield* sendInvitationEmail(invitation);
+
+              return invitation;
             }
           )
         ),
@@ -187,20 +189,17 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
           workspaceActor,
           Effect.fn("WorkspaceInvitationManagementOperations.revoke")(
             function* ({ input: { id } }) {
-              yield* transaction.run(
-                Effect.gen(function* () {
-                  const invitation =
-                    yield* workspaceInvitationRepository.getById(id);
+              const invitation =
+                yield* workspaceInvitationRepository.getById(id);
 
-                  const pendingInvitation =
-                    yield* requirePendingWorkspaceInvitation(invitation);
+              const pendingInvitation =
+                yield* requirePendingWorkspaceInvitation(invitation);
 
-                  return yield* workspaceInvitationRepository.update(
-                    markWorkspaceInvitationRevoked(pendingInvitation)
-                  );
-                })
+              return yield* workspaceInvitationRepository.update(
+                markWorkspaceInvitationRevoked(pendingInvitation)
               );
-            }
+            },
+            transaction.run
           )
         ),
       });

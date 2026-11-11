@@ -1,4 +1,8 @@
-import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
+import {
+  makeCommandOperation,
+  Transaction,
+  WorkspaceActor,
+} from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -11,7 +15,7 @@ interface LinkOperationsShape {
   readonly linkProject: CommandOperation<typeof LinkProjectCommand, void>;
 }
 
-/** Writes the links between local records and external records. The caller's transaction holds them. */
+/** Writes the links between local records and external records. */
 export class LinkOperations extends Context.Service<
   LinkOperations,
   LinkOperationsShape
@@ -22,6 +26,7 @@ export class LinkOperations extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
       const clientLinkRepository = yield* ClientLinkRepository;
       const projectLinkRepository = yield* ProjectLinkRepository;
+      const transaction = yield* Transaction;
 
       return LinkOperations.of({
         linkClient: makeCommandOperation(
@@ -29,14 +34,14 @@ export class LinkOperations extends Context.Service<
           workspaceActor,
           Effect.fn("LinkOperations.linkClient")(function* ({ input }) {
             yield* clientLinkRepository.upsert(input);
-          })
+          }, transaction.run)
         ),
         linkProject: makeCommandOperation(
           LinkProjectCommand,
           workspaceActor,
           Effect.fn("LinkOperations.linkProject")(function* ({ input }) {
             yield* projectLinkRepository.insert(input);
-          })
+          }, transaction.run)
         ),
       });
     })

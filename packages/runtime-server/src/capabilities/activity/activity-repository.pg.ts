@@ -47,24 +47,23 @@ export const activityRepositoryPgLayer = Layer.effect(
             ...activity,
             workspaceId: workspaceActor.workspaceId,
           })
-          .onConflictDoNothing({ target: activitiesTable.id })
           .returning()
           .execute(),
     });
 
     const updateActivity = SqlSchema.findOne({
       Request: Schema.Struct({
-        activityId: ActivityId,
+        id: ActivityId,
         values: ActivityValues,
       }),
       Result: ActivityRow,
-      execute: ({ activityId, values }) =>
+      execute: ({ id, values }) =>
         database.drizzle
           .update(activitiesTable)
           .set(values)
           .where(
             and(
-              eq(activitiesTable.id, activityId),
+              eq(activitiesTable.id, id),
               eq(activitiesTable.workspaceId, workspaceActor.workspaceId)
             )
           )
@@ -102,7 +101,7 @@ export const activityRepositoryPgLayer = Layer.effect(
       }),
       update: Effect.fn("ActivityRepository.update")(function* (activity) {
         return yield* updateActivity({
-          activityId: activity.id,
+          id: activity.id,
           values: activity,
         }).pipe(Effect.orDie);
       }),

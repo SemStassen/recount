@@ -31,7 +31,7 @@ export const userPreferencesRepositoryPgLayer = Layer.effect(
       execute: (preferences) =>
         database.drizzle
           .insert(userPreferencesTable)
-          .values({ userId: userActor.userId, ...preferences })
+          .values({ ...preferences, userId: userActor.userId })
           .onConflictDoUpdate({
             target: userPreferencesTable.userId,
             set: preferences,

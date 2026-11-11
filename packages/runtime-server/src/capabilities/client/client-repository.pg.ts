@@ -44,24 +44,23 @@ export const clientRepositoryPgLayer = Layer.effect(
             ...client,
             workspaceId: workspaceActor.workspaceId,
           })
-          .onConflictDoNothing({ target: clientsTable.id })
           .returning()
           .execute(),
     });
 
     const updateClient = SqlSchema.findOne({
       Request: Schema.Struct({
-        clientId: ClientId,
+        id: ClientId,
         values: ClientValues,
       }),
       Result: ClientRow,
-      execute: ({ clientId, values }) =>
+      execute: ({ id, values }) =>
         database.drizzle
           .update(clientsTable)
           .set(values)
           .where(
             and(
-              eq(clientsTable.id, clientId),
+              eq(clientsTable.id, id),
               eq(clientsTable.workspaceId, workspaceActor.workspaceId)
             )
           )
@@ -97,7 +96,7 @@ export const clientRepositoryPgLayer = Layer.effect(
       }),
       update: Effect.fn("ClientRepository.update")(function* (client) {
         return yield* updateClient({
-          clientId: client.id,
+          id: client.id,
           values: client,
         }).pipe(Effect.orDie);
       }),

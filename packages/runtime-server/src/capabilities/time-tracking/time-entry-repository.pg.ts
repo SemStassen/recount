@@ -96,17 +96,17 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
 
     const updateCompletedTimeEntry = SqlSchema.findOne({
       Request: Schema.Struct({
-        timeEntryId: TimeEntryId,
+        id: TimeEntryId,
         values: CompletedTimeEntryValues,
       }),
       Result: CompletedTimeEntryRow,
-      execute: ({ timeEntryId, values }) =>
+      execute: ({ id, values }) =>
         database.drizzle
           .update(timeEntriesTable)
           .set(values)
           .where(
             and(
-              eq(timeEntriesTable.id, timeEntryId),
+              eq(timeEntriesTable.id, id),
               eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
               timeEntriesInScope(scope)
             )
@@ -116,13 +116,13 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
     });
 
     const deleteTimeEntry = SqlSchema.void({
-      Request: TimeEntryRow,
-      execute: (timeEntry) =>
+      Request: TimeEntryId,
+      execute: (id) =>
         database.drizzle
           .delete(timeEntriesTable)
           .where(
             and(
-              eq(timeEntriesTable.id, timeEntry.id),
+              eq(timeEntriesTable.id, id),
               eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
               timeEntriesInScope(scope)
             )
@@ -167,12 +167,12 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
         "TimeEntryRepository.updateCompletedTimeEntry"
       )(function* (timeEntry) {
         return yield* updateCompletedTimeEntry({
-          timeEntryId: timeEntry.id,
+          id: timeEntry.id,
           values: timeEntry,
         }).pipe(Effect.orDie);
       }),
       delete: Effect.fn("TimeEntryRepository.delete")(function* (timeEntry) {
-        return yield* deleteTimeEntry(timeEntry).pipe(Effect.orDie);
+        return yield* deleteTimeEntry(timeEntry.id).pipe(Effect.orDie);
       }),
     });
   })

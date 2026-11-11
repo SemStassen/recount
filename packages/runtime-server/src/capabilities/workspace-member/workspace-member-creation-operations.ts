@@ -13,7 +13,6 @@ import type {
 } from "./commands.ts";
 import { WorkspaceMemberCreationRepository } from "./workspace-member-creation-repository.ts";
 
-/** The calling workflow authorizes admission and chooses the granted role. */
 interface WorkspaceMemberCreationOperationsShape {
   readonly create: (
     command: CreateWorkspaceMemberCommand
@@ -24,6 +23,7 @@ interface WorkspaceMemberCreationOperationsShape {
   ) => Effect.Effect<ActiveWorkspaceMember>;
 }
 
+/** The calling workflow authorizes admission and chooses the granted role. */
 export class WorkspaceMemberCreationOperations extends Context.Service<
   WorkspaceMemberCreationOperations,
   WorkspaceMemberCreationOperationsShape
