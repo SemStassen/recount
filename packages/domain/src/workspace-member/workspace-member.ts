@@ -1,10 +1,16 @@
 import {
+  AuthorizationError,
   FileId,
+  hasPermission,
+  hasRoleAtLeast,
   UserId,
   WorkspaceMemberId,
   WorkspaceRole,
 } from "@recount/kernel";
-import { Array, Effect, Option, Schema } from "effect";
+import type { WorkspaceActorShape } from "@recount/kernel";
+import { Array, Effect, Option, Schema, Struct } from "effect";
+
+import { LastWorkspaceOwnerError } from "./workspace-member-errors.ts";
 
 export const WorkspaceMemberUsername = Schema.Trim.check(
   Schema.isMinLength(1)
@@ -29,17 +35,23 @@ export const ActiveWorkspaceMember = Schema.Struct({
 
 export type ActiveWorkspaceMember = typeof ActiveWorkspaceMember.Type;
 
-/** Claimed by a User whose verified email matches one on its Workspace Member Links. */
-export const ImportedWorkspaceMember = Schema.Struct({
-  status: Schema.Literal("imported"),
+/**
+ * Has no access and keeps its history: imported for a person who has not joined, or removed.
+ * An invitation to an email on its links, or of its former User, claims it.
+ */
+export const InactiveWorkspaceMember = Schema.Struct({
+  status: Schema.Literal("inactive"),
   ...WorkspaceMemberFields.fields,
+  formerUserId: Schema.NullOr(UserId).pipe(
+    Schema.withConstructorDefault(Effect.succeed(null))
+  ),
 });
 
-export type ImportedWorkspaceMember = typeof ImportedWorkspaceMember.Type;
+export type InactiveWorkspaceMember = typeof InactiveWorkspaceMember.Type;
 
 export const WorkspaceMember = Schema.Union([
   ActiveWorkspaceMember,
-  ImportedWorkspaceMember,
+  InactiveWorkspaceMember,
 ]).pipe(Schema.toTaggedUnion("status"));
 
 export type WorkspaceMember = typeof WorkspaceMember.Type;
@@ -52,26 +64,70 @@ export const WorkspaceMemberPatch = Schema.Struct({
 
 export type WorkspaceMemberPatch = typeof WorkspaceMemberPatch.Type;
 
-export function claimImportedWorkspaceMember(
-  importedWorkspaceMember: ImportedWorkspaceMember,
+export function claimInactiveWorkspaceMember(
+  inactiveWorkspaceMember: InactiveWorkspaceMember,
   userId: UserId,
   role: WorkspaceRole
 ): ActiveWorkspaceMember {
   return ActiveWorkspaceMember.make({
-    ...importedWorkspaceMember,
+    ...Struct.omit(inactiveWorkspaceMember, ["formerUserId"]),
     status: "active",
     userId,
     role,
   });
 }
 
-/** The Member an email belongs to: an Active Member wins over an Imported one. */
+/** The role is dropped, so a later claim takes the invitation's role and never restores an Owner. */
+export function deactivateWorkspaceMember(
+  activeWorkspaceMember: ActiveWorkspaceMember
+): InactiveWorkspaceMember {
+  return InactiveWorkspaceMember.make({
+    ...Struct.omit(activeWorkspaceMember, ["userId", "role"]),
+    status: "inactive",
+    formerUserId: activeWorkspaceMember.userId,
+  });
+}
+
+export const requireCanRemoveWorkspaceMember = Effect.fnUntraced(function* ({
+  actor,
+  workspaceMember,
+  activeWorkspaceMembers,
+}: {
+  readonly actor: WorkspaceActorShape;
+  readonly workspaceMember: ActiveWorkspaceMember;
+  readonly activeWorkspaceMembers: ReadonlyArray<ActiveWorkspaceMember>;
+}): Effect.fn.Return<void, AuthorizationError | LastWorkspaceOwnerError> {
+  if (actor.workspaceMemberId !== workspaceMember.id) {
+    if (!hasPermission(actor.role, "manageMembers")) {
+      return yield* new AuthorizationError({ permission: "manageMembers" });
+    }
+
+    if (!hasRoleAtLeast(actor.role, workspaceMember.role)) {
+      return yield* new AuthorizationError();
+    }
+  }
+
+  if (
+    workspaceMember.role === "owner" &&
+    !activeWorkspaceMembers.some(
+      ({ id, role }) => role === "owner" && id !== workspaceMember.id
+    )
+  ) {
+    return yield* new LastWorkspaceOwnerError({
+      workspaceMemberId: workspaceMember.id,
+    });
+  }
+
+  return yield* Effect.void;
+});
+
+/** The Member an email belongs to: an Active Member wins over an Inactive one. */
 export function findWorkspaceMemberForEmail(
   workspaceMembers: ReadonlyArray<WorkspaceMember>
 ): Option.Option<WorkspaceMember> {
   return Array.findFirst(workspaceMembers, WorkspaceMember.guards.active).pipe(
     Option.orElse(() =>
-      Array.findFirst(workspaceMembers, WorkspaceMember.guards.imported)
+      Array.findFirst(workspaceMembers, WorkspaceMember.guards.inactive)
     )
   );
 }

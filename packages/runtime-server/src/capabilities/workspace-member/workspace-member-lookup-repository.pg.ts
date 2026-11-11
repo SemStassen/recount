@@ -26,19 +26,22 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
         database.drizzle
           .select(getTableColumns(workspaceMembersTable))
           .from(workspaceMembersTable)
-          .leftJoin(usersTable, eq(usersTable.id, workspaceMembersTable.userId))
+          .leftJoin(
+            usersTable,
+            or(
+              eq(usersTable.id, workspaceMembersTable.userId),
+              eq(usersTable.id, workspaceMembersTable.formerUserId)
+            )
+          )
           .where(
             and(
               eq(workspaceMembersTable.workspaceId, workspaceId),
               or(
-                and(
-                  eq(workspaceMembersTable.status, "active"),
-                  sql`lower(${usersTable.email}) = ${email}`
-                ),
+                sql`lower(${usersTable.email}) = ${email}`,
                 and(
                   // A claimed Member keeps its links, so without the status check an old link
                   // email would still find it after its User changed email.
-                  eq(workspaceMembersTable.status, "imported"),
+                  eq(workspaceMembersTable.status, "inactive"),
                   inArray(
                     workspaceMembersTable.id,
                     database.drizzle

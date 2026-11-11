@@ -30,7 +30,10 @@ import {
   UpdateCompletedTimeEntryCommand,
 } from "#time-tracking";
 import { UpdateWorkspaceCommand } from "#workspace";
-import { UpdateSelfWorkspaceMemberCommand } from "#workspace-member";
+import {
+  RemoveWorkspaceMemberCommand,
+  UpdateSelfWorkspaceMemberCommand,
+} from "#workspace-member";
 
 /**
  * The Commands that a client pushes. Server-only Commands, such as invitations, imports and
@@ -61,6 +64,7 @@ export const SyncCommand = Schema.Union([
   DeleteTimeEntryCommand,
   UpdateWorkspaceCommand,
   UpdateSelfWorkspaceMemberCommand,
+  RemoveWorkspaceMemberCommand,
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
 export type SyncCommand = typeof SyncCommand.Type;

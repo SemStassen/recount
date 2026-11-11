@@ -16,7 +16,7 @@ export const WorkspaceInvitation = Schema.Struct({
   id: WorkspaceInvitationId,
   workspaceId: WorkspaceId,
   email: EmailAddress,
-  importedWorkspaceMemberId: Schema.NullOr(WorkspaceMemberId),
+  inactiveWorkspaceMemberId: Schema.NullOr(WorkspaceMemberId),
   status: WorkspaceInvitationStatus,
   expiresAt: Schema.DateTimeUtc,
 });

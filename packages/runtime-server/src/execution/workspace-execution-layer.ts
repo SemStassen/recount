@@ -63,7 +63,10 @@ import {
 } from "#capabilities/project/adapters";
 import { SupportOperations } from "#capabilities/support";
 import { TimeTrackingQueries } from "#capabilities/time-tracking";
-import { timeEntryRepositoryPgLayer } from "#capabilities/time-tracking/adapters";
+import {
+  timeEntryLookupRepositoryPgLayer,
+  timeEntryRepositoryPgLayer,
+} from "#capabilities/time-tracking/adapters";
 import {
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationManagementQueries,
@@ -93,6 +96,7 @@ const repositoriesLayer = Layer.mergeAll(
   projectRepositoryPgLayer,
   projectLookupRepositoryPgLayer,
   timeEntryRepositoryPgLayer,
+  timeEntryLookupRepositoryPgLayer,
   workspaceRepositoryPgLayer,
   workspaceMemberRepositoryPgLayer,
   WorkspaceInvitationRepository.layer,
@@ -111,9 +115,10 @@ const syncLayer = CommandDispatcher.layer.pipe(
           BillingOperations.layer,
           ClientOperations.layer,
           ProjectOperations.layer,
-          TimeTrackingOperations.layer,
           WorkspaceOperations.layer,
-          WorkspaceMemberOperations.layer
+          WorkspaceMemberOperations.layer.pipe(
+            Layer.provideMerge(TimeTrackingOperations.layer)
+          )
         )
       )
     )

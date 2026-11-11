@@ -7,7 +7,7 @@ import type { User } from "@recount/domain/identity";
 import type { Workspace } from "@recount/domain/workspace";
 import {
   ActiveWorkspaceMember,
-  ImportedWorkspaceMember,
+  InactiveWorkspaceMember,
   WorkspaceMemberUsername,
 } from "@recount/domain/workspace-member";
 import {
@@ -90,22 +90,22 @@ export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
 }) {
   const database = yield* Database;
 
-  const importedWorkspaceMember = ImportedWorkspaceMember.make({
-    status: "imported",
+  const inactiveWorkspaceMember = InactiveWorkspaceMember.make({
+    status: "inactive",
     id: WorkspaceMemberId.make(generateUuid()),
     username: WorkspaceMemberUsername.make(username),
   });
 
   yield* database.drizzle
     .insert(workspaceMembersTable)
-    .values({ ...importedWorkspaceMember, workspaceId: workspace.id })
+    .values({ ...inactiveWorkspaceMember, workspaceId: workspace.id })
     .execute();
 
   yield* database.drizzle
     .insert(workspaceMemberLinksTable)
     .values({
       workspaceId: workspace.id,
-      workspaceMemberId: importedWorkspaceMember.id,
+      workspaceMemberId: inactiveWorkspaceMember.id,
       provider: "float",
       externalScopeId: "float",
       externalPersonId: generateUuid(),
@@ -113,5 +113,5 @@ export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
     })
     .execute();
 
-  return importedWorkspaceMember;
+  return inactiveWorkspaceMember;
 });

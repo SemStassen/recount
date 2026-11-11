@@ -29,8 +29,8 @@ export const workspaceInvitationsTable = pgTable(
         onDelete: "cascade",
       }),
     email: text("email").notNull(),
-    // The Imported Member that accepting the invitation claims, chosen when it was sent.
-    importedWorkspaceMemberId: uuid("imported_workspace_member_id"),
+    // The Inactive Member that accepting the invitation claims, chosen when it was sent.
+    inactiveWorkspaceMemberId: uuid("inactive_workspace_member_id"),
     status: workspaceInvitationStatusEnum("status")
       .default("pending")
       .notNull(),
@@ -42,8 +42,8 @@ export const workspaceInvitationsTable = pgTable(
   },
   (table) => [
     foreignKey({
-      name: "workspace_invitations_imported_workspace_member_id_workspace_id_fkey",
-      columns: [table.importedWorkspaceMemberId, table.workspaceId],
+      name: "workspace_invitations_inactive_workspace_member_id_workspace_id_fkey",
+      columns: [table.inactiveWorkspaceMemberId, table.workspaceId],
       foreignColumns: [
         workspaceMembersTable.id,
         workspaceMembersTable.workspaceId,

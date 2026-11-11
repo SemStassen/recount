@@ -1,8 +1,13 @@
 import { Database, workspaceMembersTable } from "@recount/db";
-import { ActiveWorkspaceMember } from "@recount/domain/workspace-member";
+import {
+  ActiveWorkspaceMember,
+  WorkspaceMember,
+  WorkspaceMemberNotFoundError,
+} from "@recount/domain/workspace-member";
 import {
   WorkspaceMemberRepository,
   WorkspaceMemberValues,
+  workspaceMemberValues,
 } from "@recount/domain/workspace-member/ports";
 import { WorkspaceActor, WorkspaceMemberId } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
@@ -33,13 +38,46 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
+    const findWorkspaceMember = SqlSchema.findOneOption({
+      Request: WorkspaceMemberId,
+      Result: WorkspaceMember,
+      execute: (workspaceMemberId) =>
+        database.drizzle
+          .select()
+          .from(workspaceMembersTable)
+          .where(
+            and(
+              eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
+              eq(workspaceMembersTable.id, workspaceMemberId)
+            )
+          )
+          .limit(1)
+          .for("no key update")
+          .execute(),
+    });
+
+    const listActiveWorkspaceMembers = SqlSchema.findAll({
+      Request: Schema.Void,
+      Result: ActiveWorkspaceMember,
+      execute: () =>
+        database.drizzle
+          .select()
+          .from(workspaceMembersTable)
+          .where(
+            and(
+              eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
+              eq(workspaceMembersTable.status, "active")
+            )
+          )
+          .execute(),
+    });
+
     const updateWorkspaceMember = SqlSchema.findOne({
       Request: Schema.Struct({
         id: WorkspaceMemberId,
         values: WorkspaceMemberValues,
       }),
-      Result: ActiveWorkspaceMember,
-      // The repository holds only the acting Member, so any other id updates nothing.
+      Result: WorkspaceMember,
       execute: ({ id, values }) =>
         database.drizzle
           .update(workspaceMembersTable)
@@ -47,7 +85,6 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
           .where(
             and(
               eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
-              eq(workspaceMembersTable.id, workspaceActor.workspaceMemberId),
               eq(workspaceMembersTable.id, id)
             )
           )
@@ -61,11 +98,27 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
         Effect.orDie,
         Effect.withSpan("WorkspaceMemberRepository.getActingWorkspaceMember")
       ),
+      getById: Effect.fn("WorkspaceMemberRepository.getById")(
+        function* (workspaceMemberId) {
+          return yield* findWorkspaceMember(workspaceMemberId).pipe(
+            Effect.orDie,
+            Effect.flatMap(
+              Effect.fromOption(
+                () => new WorkspaceMemberNotFoundError({ workspaceMemberId })
+              )
+            )
+          );
+        }
+      ),
+      listActive: listActiveWorkspaceMembers().pipe(
+        Effect.orDie,
+        Effect.withSpan("WorkspaceMemberRepository.listActive")
+      ),
       update: Effect.fn("WorkspaceMemberRepository.update")(
-        function* (activeWorkspaceMember) {
+        function* (workspaceMember) {
           return yield* updateWorkspaceMember({
-            id: activeWorkspaceMember.id,
-            values: activeWorkspaceMember,
+            id: workspaceMember.id,
+            values: workspaceMemberValues(workspaceMember),
           }).pipe(Effect.orDie);
         }
       ),
