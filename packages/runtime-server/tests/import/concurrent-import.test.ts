@@ -1,15 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database } from "@recount/db";
-import {
-  ExternalClientId,
-  ExternalProjectId,
-  ExternalScopeId,
-  Transaction,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { sql } from "drizzle-orm";
 import { Effect, Fiber, Latch, Layer, Redacted, Schedule } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
+
+import { CommandDispatcher } from "#sync";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -18,7 +14,6 @@ import {
   ApplyImportCommand,
   ClientImport,
 } from "../../src/capabilities/import/commands.ts";
-import { ImportLock } from "../../src/capabilities/import/import-lock.ts";
 import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import { asMember, postgresRuntimeTestLayer } from "../harness/runtime.ts";
 
@@ -81,27 +76,19 @@ describe("Concurrent Float imports", () => {
           );
 
         const database = yield* Database;
-        const transaction = yield* Transaction;
-
-        const importLock = yield* ImportLock.pipe(
-          Effect.provide(ImportLock.layer),
-          Effect.provideService(WorkspaceActor, ownerMember.actor)
-        );
 
         const lockHeld = yield* Latch.make();
         const releaseLock = yield* Latch.make();
 
-        // Hold the lock, so that both Imports must be waiting before either one reads its links.
+        // Hold the Workspace's write order, so that both Imports must be waiting before either one reads its links.
         const lockHolder = yield* Effect.forkScoped(
-          transaction.run(
-            Effect.gen(function* () {
-              yield* importLock.acquire({
-                provider: "float",
-                externalScopeId: ExternalScopeId.make("float"),
-              });
-              yield* lockHeld.open;
-              yield* releaseLock.await;
-            })
+          CommandDispatcher.pipe(
+            Effect.flatMap((commandDispatcher) =>
+              commandDispatcher.runWithin(ApplyImportCommand, () =>
+                lockHeld.open.pipe(Effect.andThen(releaseLock.await))
+              )
+            ),
+            asMember(ownerMember)
           )
         );
 
@@ -132,7 +119,7 @@ describe("Concurrent Float imports", () => {
               duration: "5 seconds",
               orElse: () =>
                 Effect.die(
-                  new Error("The Imports did not wait for the import lock.")
+                  new Error("The Imports did not wait for the write order.")
                 ),
             })
           );

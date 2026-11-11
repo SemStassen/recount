@@ -33,7 +33,6 @@ export const projectRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
-          .for("no key update")
           .execute(),
     });
 
