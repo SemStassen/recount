@@ -41,7 +41,7 @@ export const requirePendingWorkspaceInvitation = Effect.fnUntraced(function* (
 > {
   if (invitation.status !== "pending") {
     return yield* new WorkspaceInvitationNotPendingError({
-      invitationId: invitation.id,
+      workspaceInvitationId: invitation.id,
       status: invitation.status,
     });
   }
@@ -73,7 +73,7 @@ export const markWorkspaceInvitationAccepted = Effect.fnUntraced(function* (
 ): Effect.fn.Return<WorkspaceInvitation, WorkspaceInvitationExpiredError> {
   if (workspaceInvitationStatusAt(invitation, now) === "expired") {
     return yield* new WorkspaceInvitationExpiredError({
-      invitationId: invitation.id,
+      workspaceInvitationId: invitation.id,
     });
   }
 

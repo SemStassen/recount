@@ -5,7 +5,11 @@ import {
   projectLinksTable,
 } from "@recount/db";
 import { ClientRow } from "@recount/domain/client/ports";
-import { ClientLink, ProjectLink } from "@recount/domain/connector";
+import {
+  ClientLink,
+  ProjectLink,
+  ProviderExternalScope,
+} from "@recount/domain/connector";
 import { requirePermission, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
@@ -66,11 +70,6 @@ export class ImportQueries extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
       const importReader = yield* ImportReader;
       const connectors = yield* Connectors;
-
-      const ProviderExternalScope = Schema.Struct({
-        provider: ClientLink.fields.provider,
-        externalScopeId: ClientLink.fields.externalScopeId,
-      });
 
       const listClientLinks = SqlSchema.findAll({
         Request: ProviderExternalScope,

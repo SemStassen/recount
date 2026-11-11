@@ -1,5 +1,5 @@
 import { Database, workspacesTable } from "@recount/db";
-import { Workspace } from "@recount/domain/workspace";
+import { Workspace, WorkspaceName } from "@recount/domain/workspace";
 import { generateUuid, Slug, WorkspaceId } from "@recount/kernel";
 import { Effect } from "effect";
 
@@ -16,7 +16,7 @@ export const seedWorkspace = Effect.fnUntraced(function* ({
 
   const workspace = Workspace.make({
     id,
-    name,
+    name: WorkspaceName.make(name),
     slug: Slug.make(slug ?? `test-${id}`),
   });
 

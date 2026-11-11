@@ -34,7 +34,9 @@ export class FileRepository extends Context.Service<
       });
 
       return FileRepository.of({
-        insert: (file) => insertFile(file).pipe(Effect.orDie),
+        insert: Effect.fn("FileRepository.insert")(function* (file) {
+          return yield* insertFile(file).pipe(Effect.orDie);
+        }),
       });
     })
   );

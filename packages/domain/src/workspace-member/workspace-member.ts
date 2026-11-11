@@ -10,6 +10,8 @@ export const WorkspaceMemberUsername = Schema.Trim.check(
   Schema.isMinLength(1)
 ).pipe(Schema.brand("WorkspaceMemberUsername"));
 
+export type WorkspaceMemberUsername = typeof WorkspaceMemberUsername.Type;
+
 const WorkspaceMemberFields = Schema.Struct({
   id: WorkspaceMemberId,
   username: WorkspaceMemberUsername,
@@ -43,7 +45,8 @@ export const WorkspaceMember = Schema.Union([
 export type WorkspaceMember = typeof WorkspaceMember.Type;
 
 export const WorkspaceMemberPatch = Schema.Struct({
-  username: Schema.optionalKey(WorkspaceMemberUsername),
+  username: Schema.optionalKey(WorkspaceMemberFields.fields.username),
+  // Not the entity field: its constructor default would fill a Patch that leaves it out.
   avatarFileId: Schema.optionalKey(Schema.NullOr(FileId)),
 });
 

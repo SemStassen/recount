@@ -33,14 +33,14 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const update = SqlSchema.findOne({
+    const updateWorkspaceMember = SqlSchema.findOne({
       Request: Schema.Struct({
-        workspaceMemberId: WorkspaceMemberId,
+        id: WorkspaceMemberId,
         values: WorkspaceMemberValues,
       }),
       Result: ActiveWorkspaceMember,
       // The repository holds only the acting Member, so any other id updates nothing.
-      execute: ({ workspaceMemberId, values }) =>
+      execute: ({ id, values }) =>
         database.drizzle
           .update(workspaceMembersTable)
           .set(values)
@@ -48,7 +48,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
             and(
               eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
               eq(workspaceMembersTable.id, workspaceActor.workspaceMemberId),
-              eq(workspaceMembersTable.id, workspaceMemberId)
+              eq(workspaceMembersTable.id, id)
             )
           )
           .returning()
@@ -57,11 +57,14 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
 
     return WorkspaceMemberRepository.of({
       // The Workspace middleware verified the acting membership, so a missing row is a defect.
-      getActingWorkspaceMember: getActingWorkspaceMember().pipe(Effect.orDie),
+      getActingWorkspaceMember: getActingWorkspaceMember().pipe(
+        Effect.orDie,
+        Effect.withSpan("WorkspaceMemberRepository.getActingWorkspaceMember")
+      ),
       update: Effect.fn("WorkspaceMemberRepository.update")(
         function* (activeWorkspaceMember) {
-          return yield* update({
-            workspaceMemberId: activeWorkspaceMember.id,
+          return yield* updateWorkspaceMember({
+            id: activeWorkspaceMember.id,
             values: activeWorkspaceMember,
           }).pipe(Effect.orDie);
         }
