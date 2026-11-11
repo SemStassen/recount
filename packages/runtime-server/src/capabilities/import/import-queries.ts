@@ -31,7 +31,6 @@ import type {
 } from "./import-links.ts";
 import { ImportReader } from "./import-reader.ts";
 
-/** The Integration Provider's records, each with the local record an Import links it to. */
 interface ImportPreview {
   readonly clients: ReadonlyArray<
     Pick<LinkedExternalClient, "externalId" | "name" | "clientId">

@@ -9,7 +9,6 @@ export const TimeEntryFields = Schema.Struct({
   notes: CompletedTimeEntry.fields.notes,
 });
 
-/** Decoded editor values, as sent to create and patched into update. */
 export type TimeEntryFields = typeof TimeEntryFields.Type;
 
 /** Editable form state; instants are epoch milliseconds. */

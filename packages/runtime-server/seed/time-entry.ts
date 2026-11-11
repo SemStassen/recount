@@ -9,7 +9,6 @@ import type { DateTime } from "effect";
 
 import type { WorkspaceMemberSeed } from "./workspace-member.ts";
 
-/** Store a completed Time Entry owned by a seeded member, in that member's Workspace. */
 export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
   member,
   project,

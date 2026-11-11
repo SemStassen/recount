@@ -43,7 +43,6 @@ type TogglExternalScopePreview = ExternalScopePreview<
   Extract<ImportSourceCredentials, { readonly provider: "toggl" }>
 >;
 
-/** Every step carries what the steps before it chose, so it cannot run without it. */
 type TogglStep =
   | {
       readonly id: "intro" | "connect";

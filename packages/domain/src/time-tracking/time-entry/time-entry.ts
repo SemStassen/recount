@@ -34,7 +34,6 @@ export const TimeEntryScope = Schema.Union([
 
 export type TimeEntryScope = typeof TimeEntryScope.Type;
 
-/** A Member manages their own Time Entries; a role with `manageTimeEntries` manages the Workspace's. */
 export function timeEntryScope(actor: WorkspaceActorShape): TimeEntryScope {
   return hasPermission(actor.role, "manageTimeEntries")
     ? TimeEntryScope.cases.Workspace.make({})
@@ -54,12 +53,10 @@ export function isInTimeEntryScope(
   });
 }
 
-/** An archived Project gets no new Time Entries. */
 export function canAssignProject(project: Project): boolean {
   return project.archivedAt === null;
 }
 
-/** An archived Activity gets no new Time Entries. */
 export function canAssignActivity(activity: Activity): boolean {
   return activity.archivedAt === null;
 }

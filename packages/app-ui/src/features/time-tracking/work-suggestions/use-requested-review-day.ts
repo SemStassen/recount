@@ -9,7 +9,6 @@ import { startOfDayInZone } from "#lib/utils/date-time.ts";
 
 import { calendarSelectionAtom } from "../calendar/calendar-state.ts";
 
-/** Opens the day that a review notification asked for, at startup or while the window is open. */
 export function useRequestedReviewDay(
   workspaces: ReadonlyArray<WorkspaceView>
 ) {

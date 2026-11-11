@@ -417,7 +417,6 @@ describe("form-owned calendar editing", () => {
   });
 });
 
-// Sends a Command to the fake mutation that matches it.
 async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
   if (SyncCommand.guards["time-tracking/CreateCompletedTimeEntry"](command)) {
     const { startedAt, stoppedAt, projectId, activityId } = command.input;

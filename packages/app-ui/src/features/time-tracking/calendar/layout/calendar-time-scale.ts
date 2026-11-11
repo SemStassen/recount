@@ -50,7 +50,6 @@ interface CalendarClockChangeBand {
   readonly offsets: ReadonlyArray<string>;
 }
 
-/** One day's projection; all geometry uses numeric percentages, not CSS values. */
 export function makeCalendarScale(
   day: DateTime.Zoned,
   dayCount: CalendarDayCount
@@ -262,7 +261,6 @@ export function makeCalendarScale(
   };
 }
 
-/** Clock-hour boundaries in chronological order, including non-hour offset changes. */
 interface CalendarTick {
   readonly minute: number;
   readonly hour: number;
@@ -340,7 +338,6 @@ export interface CalendarWallTimeBand {
   readonly occurrences: ReadonlyArray<CalendarWallTimeOccurrence>;
 }
 
-/** Project constant-offset periods onto shared clock rows, without losing either occurrence. */
 function getCalendarWallTimeBands(
   day: DateTime.Zoned
 ): Array<CalendarWallTimeBand> {

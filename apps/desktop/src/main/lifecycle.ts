@@ -9,7 +9,6 @@ const windowAllClosed = () => {
   /* Recount stays in the menu bar so capture continues. */
 };
 
-/** Runs the ready process: dashboard on demand, capture for the process lifetime. */
 export const desktopLifecycle = Effect.gen(function* () {
   const run = yield* FiberSet.makeRuntime();
   const mainWindow = yield* MainWindow;

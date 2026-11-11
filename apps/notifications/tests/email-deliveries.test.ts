@@ -44,7 +44,6 @@ describe("notification email delivery", () => {
         yield* mailer.sendEmailVerificationOtp({ email, otp: "123456" });
         yield* mailer.sendPasswordResetOtp({ email, otp: "123456" });
 
-        // Each purpose gets its own message, whatever its copy says.
         expect(new Set(messages.map((message) => message.subject)).size).toBe(
           3
         );

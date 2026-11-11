@@ -60,7 +60,6 @@ export type CommandRejection<Command extends CommandSchema> =
   | Command["access"]["rejects"][number]["Type"]
   | Command["rejects"][number]["Type"];
 
-/** The schemas behind `CommandRejection`, for the wire. */
 export const commandRejections = <Command extends CommandSchema>(
   command: Command
 ): ReadonlyArray<

@@ -41,7 +41,6 @@ const styles = stylex.create({
   }),
 });
 
-/** Owns lane order, matching headers and bodies, and their shared grid tracks. */
 export function CalendarTimeline({
   editor,
   timeEntries,

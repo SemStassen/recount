@@ -60,7 +60,6 @@ export function workspaceInvitationStatusAt(
     : invitation.status;
 }
 
-/** An invitation is valid for seven days after it was last sent. */
 export function workspaceInvitationExpiresAt(
   sentAt: DateTime.Utc
 ): DateTime.Utc {

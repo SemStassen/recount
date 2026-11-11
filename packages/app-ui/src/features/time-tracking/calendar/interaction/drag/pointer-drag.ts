@@ -21,7 +21,6 @@ interface PointerDragOptions {
   readonly onCancel: () => void;
 }
 
-/** Runs one pointer's window-level lifetime: threshold, capture and cancellation. */
 export function startPointerDrag(options: PointerDragOptions) {
   const { target, capture, press } = options;
   const listenerOptions = { capture: true, passive: false };

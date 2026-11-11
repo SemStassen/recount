@@ -1,6 +1,5 @@
 import type { DragPoint } from "./drag-point.ts";
 
-/** Distance from the scroller's top or bottom edge where scrolling starts. */
 const edgePixels = 48;
 
 /** Scroll speed at the very edge, in pixels per millisecond. */

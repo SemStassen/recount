@@ -15,7 +15,6 @@ interface ExitToast<E, M> {
   readonly errorMessages?: FailureMessages<E, M>;
 }
 
-/** Returns a function that reports an operation's Exit in a toast. */
 export function useExitToast() {
   const toastManager = useToastManager();
 

@@ -98,7 +98,6 @@ const applicationServicesLayer = Layer.mergeAll(
   WorkspaceActorResolver.layer
 );
 
-/** Local dev serves uploads from the API, as local R2 has no public domain. */
 export const UploadsHosting = Schema.Union([
   Schema.TaggedStruct("Local", { apiUrl: Schema.String }),
   Schema.TaggedStruct("Domain", { url: Schema.String }),

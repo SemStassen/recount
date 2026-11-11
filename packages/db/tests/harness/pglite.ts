@@ -41,7 +41,6 @@ const migratedData = await Effect.gen(function* () {
   return { directories, files };
 }).pipe(Effect.provide(NodeServices.layer), Effect.runPromise);
 
-/** An in-memory filesystem of its own, starting with the migrated data files. */
 class MigratedMemoryFS extends MemoryFS {
   override async initialSyncFs() {
     if (this.pg === undefined) {

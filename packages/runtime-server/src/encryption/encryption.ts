@@ -9,7 +9,6 @@ const aesGcmIvLength = 12;
 
 const aesGcmTagLength = 16;
 
-/** An opaque authenticated ciphertext envelope. */
 export const EncryptedValue = Schema.Struct({
   iv: Schema.String,
   ciphertext: Schema.String,

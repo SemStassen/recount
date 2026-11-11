@@ -43,7 +43,6 @@ const styles = stylex.create({
   },
 });
 
-/** The open draft's fields. The panel is the only editor caller that edits the form directly. */
 export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
   const { form, selection } = editor;
 

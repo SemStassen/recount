@@ -52,6 +52,34 @@ Before adding a name, helper or page, search for the existing form. Use it, or r
 
 A fix changes only what it fixes. Change an API's shape separately, with its own reason. Verify user-facing behavior in the built page or running product, including affected states outside the target state. For example, check desktop when building mobile, and closed state when building open state.
 
+## Comments
+
+Explain with code first. Write a comment only when a reader cannot see a decision from the surrounding code. Each time you add a comment, try to make the comment unnecessary:
+
+1. Rename the variable, function, type or file so that the name says it.
+2. Change the structure. For example, extract a named function, split a branch, or move a check to where the decision is made.
+3. Move the code to the module or path that owns the concept, so its location says it.
+4. Make the type or a test or lint rule enforce it.
+5. Delete the comment if one of these steps works. Keep it only if none of them can show the decision.
+
+Before you hand off work, read each comment that you added again with these steps.
+
+Write a comment for:
+
+- An outside constraint, such as "Harvest allows 100 requests each 15 seconds".
+- A choice that looks wrong but is correct, such as "Desktop's CSP blocks blob workers, so draw on the main thread".
+- A value that has no source in the code, such as a time zone that a test date depends on.
+- An empty block that lint requires you to explain, such as a `catch` that ignores an expected failure.
+
+Do not write a comment that:
+
+- Restates a name, a signature or a type, such as `/** Sets or removes the Hourly Rate. */` on `SetHourlyRateCommand`.
+- Tells what the next lines do or what a name already says, such as "Shared entry point for running Effects" on `appRuntime`.
+- Repeats a rule from a guide or an ADR in each file that follows it. Link the guide from one place if a reader needs it.
+- Describes the change, the review or the history. That text goes in the commit or the pull request.
+
+A Claude Code hook in `.claude/hooks/flag-new-comments.ts` lists each comment that an agent writes, so that the agent checks it.
+
 ## Documentation
 
 Change docs when asked, or when code makes existing guidance incorrect. Then edit only the affected guidance. Docs explain ownership, reasons and gotchas. Manifests and source own command catalogs, exports and file lists. Give each fact one canonical home. Link to it from other places:

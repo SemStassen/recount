@@ -43,7 +43,6 @@ type HarvestExternalScopePreview = ExternalScopePreview<
   Extract<ImportSourceCredentials, { readonly provider: "harvest" }>
 >;
 
-/** Every step carries what the steps before it chose, so it cannot run without it. */
 type HarvestStep =
   | {
       readonly id: "intro" | "connect";
