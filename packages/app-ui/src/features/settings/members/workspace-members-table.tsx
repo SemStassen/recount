@@ -58,6 +58,11 @@ export function WorkspaceMembersTable({
 
   const now = useAtomValue(nowUtcMinuteAtom);
 
+  const usernamesById = useMemo(
+    () => new Map(members.map((member) => [member.id, member.username])),
+    [members]
+  );
+
   const columns = columnHelper.columns([
     columnHelper.accessor(
       (row) => (row.kind === "invitation" ? row.email : row.username),
@@ -83,6 +88,13 @@ export function WorkspaceMembersTable({
             {row.original.kind === "invitation" &&
             workspaceInvitationStatusAt(row.original, now) === "expired" ? (
               <Badge>expired</Badge>
+            ) : null}
+            {row.original.kind === "invitation" &&
+            row.original.importedWorkspaceMemberId != null ? (
+              <Badge>
+                joins as{" "}
+                {usernamesById.get(row.original.importedWorkspaceMemberId)}
+              </Badge>
             ) : null}
           </div>
         ),

@@ -10,7 +10,6 @@ import {
   requirePendingWorkspaceInvitation,
 } from "@recount/domain/workspace-invitation";
 import {
-  findWorkspaceMemberForEmail,
   WorkspaceMember,
   WorkspaceMemberLookupRepository,
 } from "@recount/domain/workspace-member";
@@ -77,19 +76,15 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               invitation.workspaceId
             );
 
-            const matchingWorkspaceMembers =
-              yield* workspaceMemberLookupRepository.listByEmail({
+            const activeWorkspaceMember =
+              yield* workspaceMemberLookupRepository.findByUser({
                 workspaceId: invitation.workspaceId,
-                email: userActor.email,
+                userId: userActor.userId,
               });
-
-            const workspaceMember = findWorkspaceMemberForEmail(
-              matchingWorkspaceMembers
-            );
 
             if (
               invitation.status === "accepted" &&
-              Option.exists(workspaceMember, WorkspaceMember.guards.active)
+              Option.isSome(activeWorkspaceMember)
             ) {
               return {
                 workspaceId: invitation.workspaceId,
@@ -111,20 +106,41 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               acceptedInvitation
             );
 
-            if (Option.isNone(workspaceMember)) {
-              yield* workspaceMemberCreationOperations.create({
-                workspaceId: invitation.workspaceId,
-                userId: userActor.userId,
-                fullName: userActor.fullName,
-                role: "member",
-              });
-            } else if (WorkspaceMember.guards.imported(workspaceMember.value)) {
-              yield* workspaceMemberCreationOperations.claimImported({
-                workspaceId: invitation.workspaceId,
-                importedWorkspaceMember: workspaceMember.value,
-                userId: userActor.userId,
-                role: "member",
-              });
+            if (Option.isNone(activeWorkspaceMember)) {
+              // Locked: another invitation for the same Member may have claimed it since this one was sent.
+              const invitedWorkspaceMember = yield* Effect.transposeOption(
+                Option.map(
+                  Option.fromNullishOr(invitation.importedWorkspaceMemberId),
+                  (workspaceMemberId) =>
+                    workspaceMemberLookupRepository.getById({
+                      workspaceId: invitation.workspaceId,
+                      workspaceMemberId,
+                    })
+                )
+              );
+
+              yield* Option.match(
+                Option.filter(
+                  invitedWorkspaceMember,
+                  WorkspaceMember.guards.imported
+                ),
+                {
+                  onNone: () =>
+                    workspaceMemberCreationOperations.create({
+                      workspaceId: invitation.workspaceId,
+                      userId: userActor.userId,
+                      fullName: userActor.fullName,
+                      role: "member",
+                    }),
+                  onSome: (importedWorkspaceMember) =>
+                    workspaceMemberCreationOperations.claimImported({
+                      workspaceId: invitation.workspaceId,
+                      importedWorkspaceMember,
+                      userId: userActor.userId,
+                      role: "member",
+                    }),
+                }
+              );
             }
 
             return {
