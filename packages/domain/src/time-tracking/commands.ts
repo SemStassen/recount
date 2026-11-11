@@ -10,7 +10,7 @@ import { Effect, Schema } from "effect";
 import { ActivityNotFoundError } from "#activity";
 import { ProjectNotFoundError } from "#project";
 
-import { TimeEntry, TimeEntryPatch } from "./time-entry/time-entry.ts";
+import { TimeEntry, TimeEntryPatch } from "./time-entry.ts";
 import {
   ActivityNotAssignableError,
   InvalidTimeEntryIntervalError,

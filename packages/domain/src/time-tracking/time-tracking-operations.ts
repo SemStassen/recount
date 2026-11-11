@@ -16,13 +16,13 @@ import {
   UpdateTimeEntryCommand,
 } from "./commands.ts";
 import { TimeEntryRepository } from "./time-entry-repository.ts";
-import type { TimeEntry } from "./time-entry/time-entry.ts";
+import type { TimeEntry } from "./time-entry.ts";
 import {
   canAssignActivity,
   canAssignProject,
   makeTimeEntry,
   updateTimeEntry,
-} from "./time-entry/time-entry.ts";
+} from "./time-entry.ts";
 import {
   ActivityNotAssignableError,
   ProjectNotAssignableError,

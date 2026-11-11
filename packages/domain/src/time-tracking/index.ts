@@ -13,6 +13,6 @@ export {
   TimeEntry,
   TimeEntryScope,
   timeEntryScope,
-} from "./time-entry/time-entry.ts";
+} from "./time-entry.ts";
 
 export * from "./time-tracking-errors.ts";
