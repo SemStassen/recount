@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspaceMembersTable } from "@recount/db";
 import {
-  WorkspaceMemberNotFoundError,
   WorkspaceMemberUsername,
   UpdateSelfWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
@@ -82,19 +81,23 @@ describe("updating one's own Workspace membership", () => {
         userId: actingUser.id,
       });
 
-      const member = yield* workspaceMemberQueries.getById(
-        actingMember.activeWorkspaceMember.id
+      const members = yield* workspaceMemberQueries.list;
+
+      expect(
+        members.find(
+          (member) => member.id === actingMember.activeWorkspaceMember.id
+        )
+      ).toMatchObject(updated);
+
+      expect(
+        members.find(
+          (member) => member.id === sameWorkspaceMember.activeWorkspaceMember.id
+        )
+      ).toMatchObject({ username: "Same workspace member" });
+
+      expect(members.map((member) => member.id)).not.toContain(
+        otherWorkspaceMembership.activeWorkspaceMember.id
       );
-
-      expect(member).toMatchObject(updated);
-
-      const sameWorkspaceRead = yield* workspaceMemberQueries.getById(
-        sameWorkspaceMember.activeWorkspaceMember.id
-      );
-
-      expect(sameWorkspaceRead).toMatchObject({
-        username: "Same workspace member",
-      });
       yield* commandDispatcher.dispatch(
         UpdateSelfWorkspaceMemberCommand.make({
           input: {
@@ -108,10 +111,6 @@ describe("updating one's own Workspace membership", () => {
 
       expect(storedMember).toStrictEqual(updated);
 
-      const queryError = yield* workspaceMemberQueries
-        .getById(otherWorkspaceMembership.activeWorkspaceMember.id)
-        .pipe(Effect.flip);
-
       const updateExit = yield* workspaceMemberRepository
         .update({
           ...updated,
@@ -119,8 +118,6 @@ describe("updating one's own Workspace membership", () => {
           username: WorkspaceMemberUsername.make("Blocked"),
         })
         .pipe(Effect.exit);
-
-      expect(queryError).toBeInstanceOf(WorkspaceMemberNotFoundError);
 
       expect(
         Exit.isFailure(updateExit) && Cause.hasDies(updateExit.cause)

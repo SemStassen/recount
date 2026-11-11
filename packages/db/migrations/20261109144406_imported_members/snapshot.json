@@ -1,8 +1,8 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "40c41e50-2386-47b3-887b-03272c5436ec",
-  "prevIds": ["e212fe57-6ab8-4e33-bff0-14fed462d8ba"],
+  "id": "ba385fc5-2db1-4abb-b87c-ce275f63d5ee",
+  "prevIds": ["f621b722-a023-4948-aaf7-ef62493f235b"],
   "ddl": [
     {
       "values": ["12h", "24h"],
@@ -1816,6 +1816,19 @@
       "table": "workspace_invitations"
     },
     {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "imported_workspace_member_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "workspace_invitations"
+    },
+    {
       "type": "workspace_invitation_status",
       "typeSchema": "public",
       "notNull": true,
@@ -2547,7 +2560,7 @@
           "opclass": null
         },
         {
-          "value": "started_at",
+          "value": "stopped_at",
           "isExpression": false,
           "asc": true,
           "nullsFirst": false,
@@ -2559,7 +2572,7 @@
       "with": "",
       "method": "btree",
       "concurrently": false,
-      "name": "time_entries_workspace_member_id_started_at_idx",
+      "name": "time_entries_workspace_member_id_stopped_at_idx",
       "entityType": "indexes",
       "schema": "public",
       "table": "time_entries"
@@ -3112,6 +3125,19 @@
     },
     {
       "nameExplicit": true,
+      "columns": ["imported_workspace_member_id", "workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspace_members",
+      "columnsTo": ["id", "workspace_id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "NO ACTION",
+      "name": "workspace_invitations_imported_workspace_member_id_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "workspace_invitations"
+    },
+    {
+      "nameExplicit": true,
       "columns": ["workspace_id"],
       "schemaTo": "public",
       "tableTo": "workspaces",
@@ -3387,6 +3413,13 @@
       "entityType": "checks",
       "schema": "public",
       "table": "time_entries"
+    },
+    {
+      "value": "\"email\" = lower(\"email\")",
+      "name": "workspace_member_links_email_lowercase_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "workspace_member_links"
     },
     {
       "value": "(\"status\" = 'active' and \"user_id\" is not null and \"role\" is not null) or (\"status\" = 'imported' and \"user_id\" is null and \"role\" is null)",

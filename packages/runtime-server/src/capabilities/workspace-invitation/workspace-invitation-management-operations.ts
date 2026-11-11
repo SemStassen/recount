@@ -136,6 +136,11 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                       id: input.id,
                       workspaceId: workspaceActor.workspaceId,
                       email: input.email,
+                      importedWorkspaceMemberId: workspaceMember.pipe(
+                        Option.filter(WorkspaceMember.guards.imported),
+                        Option.map(({ id }) => id),
+                        Option.getOrNull
+                      ),
                       status: "pending",
                       expiresAt: workspaceInvitationExpiresAt(now),
                     })

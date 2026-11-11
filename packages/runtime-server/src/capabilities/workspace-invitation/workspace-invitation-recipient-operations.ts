@@ -9,11 +9,7 @@ import {
   markWorkspaceInvitationAccepted,
   requirePendingWorkspaceInvitation,
 } from "@recount/domain/workspace-invitation";
-import {
-  findWorkspaceMemberForEmail,
-  WorkspaceMember,
-  WorkspaceMemberLookupRepository,
-} from "@recount/domain/workspace-member";
+import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
 import type { WorkspaceId } from "@recount/kernel";
 import { AuthorizationError, UserActor, Transaction } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
@@ -77,19 +73,15 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               invitation.workspaceId
             );
 
-            const matchingWorkspaceMembers =
-              yield* workspaceMemberLookupRepository.listByEmail({
+            const activeWorkspaceMember =
+              yield* workspaceMemberLookupRepository.findByUser({
                 workspaceId: invitation.workspaceId,
-                email: userActor.email,
+                userId: userActor.userId,
               });
-
-            const workspaceMember = findWorkspaceMemberForEmail(
-              matchingWorkspaceMembers
-            );
 
             if (
               invitation.status === "accepted" &&
-              Option.exists(workspaceMember, WorkspaceMember.guards.active)
+              Option.isSome(activeWorkspaceMember)
             ) {
               return {
                 workspaceId: invitation.workspaceId,
@@ -111,19 +103,13 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               acceptedInvitation
             );
 
-            if (Option.isNone(workspaceMember)) {
-              yield* workspaceMemberCreationOperations.create({
+            if (Option.isNone(activeWorkspaceMember)) {
+              yield* workspaceMemberCreationOperations.admit({
                 workspaceId: invitation.workspaceId,
                 userId: userActor.userId,
                 fullName: userActor.fullName,
                 role: "member",
-              });
-            } else if (WorkspaceMember.guards.imported(workspaceMember.value)) {
-              yield* workspaceMemberCreationOperations.claimImported({
-                workspaceId: invitation.workspaceId,
-                importedWorkspaceMember: workspaceMember.value,
-                userId: userActor.userId,
-                role: "member",
+                importedWorkspaceMemberId: invitation.importedWorkspaceMemberId,
               });
             }
 

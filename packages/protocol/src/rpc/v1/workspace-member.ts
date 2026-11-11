@@ -12,23 +12,23 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const WorkspaceRole = Schema.Literals(["owner", "admin", "member"]);
 
-const workspaceMemberFields = {
+const WorkspaceMemberFields = Schema.Struct({
   id: WorkspaceMemberId,
   username: Schema.String,
   avatarUrl: Schema.NullOr(HttpUrlString),
   createdAt: Schema.DateTimeUtc,
-};
+});
 
 const ActiveWorkspaceMember = Schema.Struct({
   status: Schema.Literal("active"),
-  ...workspaceMemberFields,
+  ...WorkspaceMemberFields.fields,
   userId: UserId,
   role: WorkspaceRole,
 }).annotate({ identifier: "RpcV1ActiveWorkspaceMember" });
 
 const ImportedWorkspaceMember = Schema.Struct({
   status: Schema.Literal("imported"),
-  ...workspaceMemberFields,
+  ...WorkspaceMemberFields.fields,
   emails: Schema.Array(EmailAddress),
 }).annotate({ identifier: "RpcV1ImportedWorkspaceMember" });
 

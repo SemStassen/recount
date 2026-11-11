@@ -235,6 +235,10 @@ describe("workspace invitation lifecycle", () => {
           asMember(seeded.inviter)
         );
 
+        expect(invitation.importedWorkspaceMemberId).toBe(
+          importedWorkspaceMember.id
+        );
+
         yield* accept(invitation.id).pipe(asUser(seeded.invitedUser));
 
         const memberships = yield* membershipsFor(seeded.invitedUser.id);
@@ -266,7 +270,35 @@ describe("workspace invitation lifecycle", () => {
       )
   );
 
-  it.effect("lists every link email of an Imported Member", () =>
+  it.effect(
+    "an invitation sent before the Imported Member existed admits a new Member",
+    () =>
+      Effect.gen(function* () {
+        const seeded = yield* setup({ inviterRole: "admin" });
+
+        const invitation = yield* invite(seeded.invitedUser.email).pipe(
+          asMember(seeded.inviter)
+        );
+
+        const importedWorkspaceMember = yield* seedImportedWorkspaceMember({
+          workspace: seeded.workspace,
+          email: seeded.invitedUser.email,
+          username: "Imported Person",
+        });
+
+        yield* accept(invitation.id).pipe(asUser(seeded.invitedUser));
+
+        const memberships = yield* membershipsFor(seeded.invitedUser.id);
+
+        expect(memberships).toHaveLength(1);
+        expect(memberships[0]?.id).not.toBe(importedWorkspaceMember.id);
+      }).pipe(
+        Effect.provideService(Mailer, invitationMailer),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
+  );
+
+  it.effect("lists every link email of an Imported Member once", () =>
     Effect.gen(function* () {
       const seeded = yield* setup({ inviterRole: "admin" });
 
@@ -285,6 +317,18 @@ describe("workspace invitation lifecycle", () => {
           workspaceMemberId: importedWorkspaceMember.id,
           provider: "harvest",
           externalScopeId: "harvest",
+          externalPersonId: generateUuid(),
+          email: EmailAddress.make("a@example.com"),
+        })
+        .execute();
+
+      yield* database.drizzle
+        .insert(workspaceMemberLinksTable)
+        .values({
+          workspaceId: seeded.workspace.id,
+          workspaceMemberId: importedWorkspaceMember.id,
+          provider: "toggl",
+          externalScopeId: "toggl-workspace",
           externalPersonId: generateUuid(),
           email: EmailAddress.make("a@example.com"),
         })
