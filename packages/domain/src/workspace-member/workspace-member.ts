@@ -35,14 +35,11 @@ export const ActiveWorkspaceMember = Schema.Struct({
 
 export type ActiveWorkspaceMember = typeof ActiveWorkspaceMember.Type;
 
-/**
- * Has no access and keeps its history: imported for a person who has not joined, or removed.
- * An invitation to an email on its links, or of its former User, claims it.
- */
+/** Keeps its history without access. A removed Member keeps its User, so rejoining finds it. */
 export const InactiveWorkspaceMember = Schema.Struct({
   status: Schema.Literal("inactive"),
   ...WorkspaceMemberFields.fields,
-  formerUserId: Schema.NullOr(UserId).pipe(
+  userId: Schema.NullOr(UserId).pipe(
     Schema.withConstructorDefault(Effect.succeed(null))
   ),
 });
@@ -64,13 +61,24 @@ export const WorkspaceMemberPatch = Schema.Struct({
 
 export type WorkspaceMemberPatch = typeof WorkspaceMemberPatch.Type;
 
+/** Another User never takes over a Member that still belongs to someone. */
+export function canClaimWorkspaceMember(
+  workspaceMember: WorkspaceMember,
+  userId: UserId
+): workspaceMember is InactiveWorkspaceMember {
+  return (
+    WorkspaceMember.guards.inactive(workspaceMember) &&
+    (workspaceMember.userId === null || workspaceMember.userId === userId)
+  );
+}
+
 export function claimInactiveWorkspaceMember(
   inactiveWorkspaceMember: InactiveWorkspaceMember,
   userId: UserId,
   role: WorkspaceRole
 ): ActiveWorkspaceMember {
   return ActiveWorkspaceMember.make({
-    ...Struct.omit(inactiveWorkspaceMember, ["formerUserId"]),
+    ...inactiveWorkspaceMember,
     status: "active",
     userId,
     role,
@@ -82,9 +90,8 @@ export function deactivateWorkspaceMember(
   activeWorkspaceMember: ActiveWorkspaceMember
 ): InactiveWorkspaceMember {
   return InactiveWorkspaceMember.make({
-    ...Struct.omit(activeWorkspaceMember, ["userId", "role"]),
+    ...Struct.omit(activeWorkspaceMember, ["role"]),
     status: "inactive",
-    formerUserId: activeWorkspaceMember.userId,
   });
 }
 

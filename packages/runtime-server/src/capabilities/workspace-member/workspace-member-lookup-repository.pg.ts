@@ -5,7 +5,6 @@ import {
   workspaceMembersTable,
 } from "@recount/db";
 import {
-  ActiveWorkspaceMember,
   WorkspaceMember,
   WorkspaceMemberLookupRepository,
 } from "@recount/domain/workspace-member";
@@ -26,13 +25,7 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
         database.drizzle
           .select(getTableColumns(workspaceMembersTable))
           .from(workspaceMembersTable)
-          .leftJoin(
-            usersTable,
-            or(
-              eq(usersTable.id, workspaceMembersTable.userId),
-              eq(usersTable.id, workspaceMembersTable.formerUserId)
-            )
-          )
+          .leftJoin(usersTable, eq(usersTable.id, workspaceMembersTable.userId))
           .where(
             and(
               eq(workspaceMembersTable.workspaceId, workspaceId),
@@ -69,7 +62,7 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
 
     const findWorkspaceMemberByUser = SqlSchema.findOneOption({
       Request: Schema.Struct({ workspaceId: WorkspaceId, userId: UserId }),
-      Result: ActiveWorkspaceMember,
+      Result: WorkspaceMember,
       execute: ({ workspaceId, userId }) =>
         database.drizzle
           .select()

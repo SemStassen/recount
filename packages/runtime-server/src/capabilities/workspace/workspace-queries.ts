@@ -1,7 +1,7 @@
 import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
 import { Workspace } from "@recount/domain/workspace";
 import { UserId } from "@recount/kernel";
-import { eq, getTableColumns } from "drizzle-orm";
+import { and, eq, getTableColumns } from "drizzle-orm";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -31,7 +31,12 @@ export class WorkspaceQueries extends Context.Service<
               workspaceMembersTable,
               eq(workspaceMembersTable.workspaceId, workspacesTable.id)
             )
-            .where(eq(workspaceMembersTable.userId, userId))
+            .where(
+              and(
+                eq(workspaceMembersTable.userId, userId),
+                eq(workspaceMembersTable.status, "active")
+              )
+            )
             .execute(),
       });
 

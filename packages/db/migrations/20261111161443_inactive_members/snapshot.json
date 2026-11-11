@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "ba8eb24f-4878-47c8-8fb5-5a181dfdf2ab",
+  "id": "eb624fe3-be93-4025-9e7e-855330be536f",
   "prevIds": ["ba385fc5-2db1-4abb-b87c-ce275f63d5ee"],
   "ddl": [
     {
@@ -2039,19 +2039,6 @@
     {
       "type": "uuid",
       "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "former_user_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "workspace_members"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
       "default": null,
@@ -3182,21 +3169,8 @@
       "tableTo": "users",
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
-      "onDelete": "RESTRICT",
-      "name": "workspace_members_user_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "workspace_members"
-    },
-    {
-      "nameExplicit": true,
-      "columns": ["former_user_id"],
-      "schemaTo": "public",
-      "tableTo": "users",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
       "onDelete": "SET NULL",
-      "name": "workspace_members_former_user_id_fkey",
+      "name": "workspace_members_user_id_fkey",
       "entityType": "fks",
       "schema": "public",
       "table": "workspace_members"
@@ -3448,7 +3422,7 @@
       "table": "workspace_member_links"
     },
     {
-      "value": "(\"status\" = 'active' and \"user_id\" is not null and \"role\" is not null and \"former_user_id\" is null) or (\"status\" = 'inactive' and \"user_id\" is null and \"role\" is null)",
+      "value": "(\"status\" = 'active' and \"user_id\" is not null and \"role\" is not null) or (\"status\" = 'inactive' and \"role\" is null)",
       "name": "workspace_members_status_identity_check",
       "entityType": "checks",
       "schema": "public",
