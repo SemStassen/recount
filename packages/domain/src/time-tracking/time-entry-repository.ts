@@ -6,7 +6,7 @@ import type {
 import { Context } from "effect";
 import type { Effect } from "effect";
 
-import type { TimeEntry } from "./time-entry/time-entry.ts";
+import type { TimeEntry } from "./time-entry.ts";
 import type { TimeEntryNotFoundError } from "./time-tracking-errors.ts";
 
 interface TimeEntryRepositoryShape {
