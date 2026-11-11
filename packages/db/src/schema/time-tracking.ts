@@ -62,9 +62,9 @@ export const timeEntriesTable = pgTable(
     uniqueIndex("time_entries_one_running_per_member_idx")
       .on(table.workspaceMemberId)
       .where(isNull(table.stoppedAt)),
-    index("time_entries_workspace_member_id_started_at_idx").on(
+    index("time_entries_workspace_member_id_stopped_at_idx").on(
       table.workspaceMemberId,
-      table.startedAt
+      table.stoppedAt
     ),
     check(
       "time_entries_valid_range_check",

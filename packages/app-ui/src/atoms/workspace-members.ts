@@ -1,5 +1,8 @@
-import { WorkspaceMember } from "@recount/domain/workspace-member";
-import { HttpUrlString } from "@recount/kernel";
+import {
+  ActiveWorkspaceMember,
+  ImportedWorkspaceMember,
+} from "@recount/domain/workspace-member";
+import { EmailAddress, HttpUrlString } from "@recount/kernel";
 import type { WorkspaceId, WorkspaceRole } from "@recount/kernel";
 import { Effect, Schema, Struct } from "effect";
 import { Atom } from "effect/reactivity";
@@ -9,17 +12,37 @@ import { workspaceQuery } from "./workspace-rpc.ts";
 
 const membersReactivityKeys = workspaceReactivityKeys("members");
 
-const WorkspaceMemberView = Schema.Struct({
-  ...Struct.omit(WorkspaceMember.fields, ["avatarFileId"]),
+const WorkspaceMemberViewFields = Schema.Struct({
   avatarUrl: Schema.NullOr(HttpUrlString),
   createdAt: Schema.DateTimeUtc,
 });
+
+const ActiveWorkspaceMemberView = Schema.Struct({
+  ...Struct.omit(ActiveWorkspaceMember.fields, ["avatarFileId"]),
+  ...WorkspaceMemberViewFields.fields,
+});
+
+const ImportedWorkspaceMemberView = Schema.Struct({
+  ...Struct.omit(ImportedWorkspaceMember.fields, ["avatarFileId"]),
+  emails: Schema.Array(EmailAddress),
+  ...WorkspaceMemberViewFields.fields,
+});
+
+const WorkspaceMemberView = Schema.Union([
+  ActiveWorkspaceMemberView,
+  ImportedWorkspaceMemberView,
+]);
+
+export type ActiveWorkspaceMemberView = typeof ActiveWorkspaceMemberView.Type;
+
+export type ImportedWorkspaceMemberView =
+  typeof ImportedWorkspaceMemberView.Type;
 
 export type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 
 export const getSelfWorkspaceMemberQuery = workspaceQuery(
   "v1/workspace-member/get-self",
-  { schema: WorkspaceMemberView, reactivityKeys: membersReactivityKeys }
+  { schema: ActiveWorkspaceMemberView, reactivityKeys: membersReactivityKeys }
 );
 
 export const listWorkspaceMembersQuery = workspaceQuery(

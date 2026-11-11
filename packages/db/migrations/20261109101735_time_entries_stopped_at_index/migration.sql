@@ -1,0 +1,2 @@
+DROP INDEX "time_entries_workspace_member_id_started_at_idx";--> statement-breakpoint
+CREATE INDEX "time_entries_workspace_member_id_stopped_at_idx" ON "time_entries" ("workspace_member_id","stopped_at");
