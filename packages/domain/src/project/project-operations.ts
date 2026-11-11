@@ -1,8 +1,4 @@
-import {
-  makeCommandOperation,
-  Transaction,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type { ClientId, CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -41,7 +37,6 @@ export class ProjectOperations extends Context.Service<
     Effect.gen(function* () {
       const projectRepository = yield* ProjectRepository;
       const clientLookupRepository = yield* ClientLookupRepository;
-      const transaction = yield* Transaction;
       const workspaceActor = yield* WorkspaceActor;
 
       const checkClientAssignment = Effect.fnUntraced(function* (
@@ -68,7 +63,7 @@ export class ProjectOperations extends Context.Service<
             }
 
             return yield* projectRepository.insert(project);
-          }, transaction.run)
+          })
         ),
         update: makeCommandOperation(
           UpdateProjectCommand,
@@ -89,7 +84,7 @@ export class ProjectOperations extends Context.Service<
             }
 
             return yield* projectRepository.update(updated);
-          }, transaction.run)
+          })
         ),
         archive: makeCommandOperation(
           ArchiveProjectCommand,
@@ -102,7 +97,7 @@ export class ProjectOperations extends Context.Service<
             const archived = archiveProject(project, archivedAt);
 
             return yield* projectRepository.update(archived);
-          }, transaction.run)
+          })
         ),
         unarchive: makeCommandOperation(
           UnarchiveProjectCommand,
@@ -115,7 +110,7 @@ export class ProjectOperations extends Context.Service<
             const unarchived = unarchiveProject(project);
 
             return yield* projectRepository.update(unarchived);
-          }, transaction.run)
+          })
         ),
         delete: makeCommandOperation(
           DeleteProjectCommand,
@@ -126,7 +121,7 @@ export class ProjectOperations extends Context.Service<
             const project = yield* projectRepository.getById(projectId);
 
             return yield* projectRepository.delete(project);
-          }, transaction.run)
+          })
         ),
       });
     })

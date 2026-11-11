@@ -1,8 +1,4 @@
-import {
-  makeCommandOperation,
-  Transaction,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type {
   ActivityId,
   CommandOperation,
@@ -74,7 +70,6 @@ export class TimeTrackingOperations extends Context.Service<
       const timeEntryRepository = yield* TimeEntryRepository;
       const activityLookupRepository = yield* ActivityLookupRepository;
       const projectLookupRepository = yield* ProjectLookupRepository;
-      const transaction = yield* Transaction;
 
       const checkProjectAssignment = Effect.fnUntraced(function* (
         projectId: ProjectId
@@ -158,7 +153,7 @@ export class TimeTrackingOperations extends Context.Service<
             });
 
             return yield* timeEntryRepository.insertTimer(timer);
-          }, transaction.run)
+          })
         ),
         stopTimer: makeCommandOperation(
           StopTimerCommand,
@@ -173,7 +168,7 @@ export class TimeTrackingOperations extends Context.Service<
             return yield* timeEntryRepository.updateCompletedTimeEntry(
               completedTimeEntry
             );
-          }, transaction.run)
+          })
         ),
         createCompletedTimeEntry: makeCommandOperation(
           CreateCompletedTimeEntryCommand,
@@ -193,8 +188,7 @@ export class TimeTrackingOperations extends Context.Service<
               return yield* timeEntryRepository.insertCompletedTimeEntry(
                 completedTimeEntry
               );
-            },
-            transaction.run
+            }
           )
         ),
         updateCompletedTimeEntry: makeCommandOperation(
@@ -228,8 +222,7 @@ export class TimeTrackingOperations extends Context.Service<
               return yield* timeEntryRepository.updateCompletedTimeEntry(
                 updated
               );
-            },
-            transaction.run
+            }
           )
         ),
         deleteTimeEntry: makeCommandOperation(
@@ -241,7 +234,7 @@ export class TimeTrackingOperations extends Context.Service<
             const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
             return yield* timeEntryRepository.delete(timeEntry);
-          }, transaction.run)
+          })
         ),
       });
     })
