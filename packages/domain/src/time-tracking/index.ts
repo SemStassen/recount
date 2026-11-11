@@ -8,6 +8,8 @@ export {
 
 export { TimeTrackingOperations } from "./time-tracking-operations.ts";
 
+export { TimeEntryLookupRepository } from "./time-entry-lookup-repository.ts";
+
 export { CompletedTimeEntry } from "./time-entry/completed-time-entry.ts";
 
 export {

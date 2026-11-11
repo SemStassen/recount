@@ -26,15 +26,15 @@ const ActiveWorkspaceMember = Schema.Struct({
   role: WorkspaceRole,
 }).annotate({ identifier: "RpcV1ActiveWorkspaceMember" });
 
-const ImportedWorkspaceMember = Schema.Struct({
-  status: Schema.Literal("imported"),
+const InactiveWorkspaceMember = Schema.Struct({
+  status: Schema.Literal("inactive"),
   ...WorkspaceMemberFields.fields,
   emails: Schema.Array(EmailAddress),
-}).annotate({ identifier: "RpcV1ImportedWorkspaceMember" });
+}).annotate({ identifier: "RpcV1InactiveWorkspaceMember" });
 
 const WorkspaceMember = Schema.Union([
   ActiveWorkspaceMember,
-  ImportedWorkspaceMember,
+  InactiveWorkspaceMember,
 ]).annotate({ identifier: "RpcV1WorkspaceMember" });
 
 export class WorkspaceMemberRpcs extends RpcGroup.make(

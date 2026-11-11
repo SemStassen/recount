@@ -1,5 +1,5 @@
-import type { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
+import type { FileId } from "@recount/kernel";
 import { WorkspaceMemberRpcs } from "@recount/protocol/rpc/v1";
 import { FileUrls } from "@recount/runtime-server/file";
 import { WorkspaceMemberQueries } from "@recount/runtime-server/workspace-member";
@@ -8,7 +8,7 @@ import { Effect } from "effect";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 const toWorkspaceMemberResponse = Effect.fnUntraced(function* <
-  Member extends WorkspaceMember,
+  Member extends { readonly avatarFileId: FileId | null },
 >(member: Member) {
   const workspaceActor = yield* WorkspaceActor;
   const fileUrls = yield* FileUrls;

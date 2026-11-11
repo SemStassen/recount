@@ -18,8 +18,7 @@ export type CreateWorkspaceMemberCommand =
 
 export const AdmitWorkspaceMemberCommand = Schema.Struct({
   ...CreateWorkspaceMemberCommand.fields,
-  /** The Imported Member that the User claims, while it is still Imported. */
-  importedWorkspaceMemberId: Schema.NullOr(WorkspaceMemberId),
+  inactiveWorkspaceMemberId: Schema.NullOr(WorkspaceMemberId),
 });
 
 export type AdmitWorkspaceMemberCommand =

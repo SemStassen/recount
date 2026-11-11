@@ -74,6 +74,8 @@ export class SyncCommandOperations extends Context.Service<
         "workspace/UpdateWorkspace": workspaceOperations.update,
         "workspace-member/UpdateSelfWorkspaceMember":
           workspaceMemberOperations.updateSelf,
+        "workspace-member/RemoveWorkspaceMember":
+          workspaceMemberOperations.remove,
       };
 
       return SyncCommandOperations.of({

@@ -21,7 +21,7 @@ export const workspaceMemberRoleEnum = pgEnum(
 
 export const workspaceMemberStatusEnum = pgEnum("workspace_member_status", [
   "active",
-  "imported",
+  "inactive",
 ]);
 
 export const workspaceMembersTable = pgTable(
@@ -31,7 +31,11 @@ export const workspaceMembersTable = pgTable(
     status: workspaceMemberStatusEnum("status").notNull(),
     userId: uuid("user_id").references(() => usersTable.id, {
       name: "workspace_members_user_id_fkey",
-      onDelete: "cascade",
+      onDelete: "restrict",
+    }),
+    formerUserId: uuid("former_user_id").references(() => usersTable.id, {
+      name: "workspace_members_former_user_id_fkey",
+      onDelete: "set null",
     }),
     workspaceId: uuid("workspace_id")
       .references(() => workspacesTable.id, {
@@ -60,7 +64,7 @@ export const workspaceMembersTable = pgTable(
     ),
     check(
       "workspace_members_status_identity_check",
-      sql`(${table.status} = 'active' and ${table.userId} is not null and ${table.role} is not null) or (${table.status} = 'imported' and ${table.userId} is null and ${table.role} is null)`
+      sql`(${table.status} = 'active' and ${table.userId} is not null and ${table.role} is not null and ${table.formerUserId} is null) or (${table.status} = 'inactive' and ${table.userId} is null and ${table.role} is null)`
     ),
   ]
 );

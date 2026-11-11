@@ -40,17 +40,27 @@ Browser-safe entities and pure rules are shared. The server owns Commands and ex
 Management repositories capture Workspace authority. Recipient persistence has a separate narrow interface for lookup and acceptance before the membership exists. Neither owns the persistence of other capabilities. The workflow uses `WorkspaceLookupRepository` and `WorkspaceMemberLookupRepository` from the modules, with separate runtime SQL adapters.
 
 - Workspace lookup reports not-found.
-- Membership lookup returns optional facts, because absence is expected during admission. When an invitation is sent, the domain picks the Member for its email with `findWorkspaceMemberForEmail` (Active before Imported). An Imported match is recorded on the invitation.
+- Membership lookup returns optional facts, because absence is expected during admission. When an invitation is sent, the domain picks the Member for its email with `findWorkspaceMemberForEmail` (Active before Inactive). An Inactive match is recorded on the invitation. Lookup finds an Inactive Member by its link emails, and a removed one also by the email of its former User.
 
 Acceptance uses the verified email facts that `UserActor` captured. It does not load the identity again inside the operation. The next request gets a new snapshot. Acceptance does these steps:
 
 1. Authorizes the explicit Workspace of the invitation.
 2. Stops if the User is already an Active Member of that Workspace. It keeps the existing role.
-3. Otherwise, calls the server-owned `WorkspaceMemberCreationOperations.admit` with the recipient, the Member role and the Imported Member that the invitation records. That operation reads and locks the Imported Member. If it is still Imported, the User claims it, with its ID, username and history. A concurrent acceptance of another invitation for the same Member waits, then finds it Active. Without a claim, the operation creates a Member.
+3. Otherwise, calls the server-owned `WorkspaceMemberCreationOperations.admit` with the recipient, the Member role and the Inactive Member that the invitation records. That operation reads and locks the Inactive Member. If it is still Inactive, the User claims it, with its ID, username and history. The claim takes the invitation's role, never an earlier one. A concurrent acceptance of another invitation for the same Member waits, then finds it Active. Without a claim, the operation creates a Member.
 
 Bootstrap calls `WorkspaceMemberCreationOperations.create` with the Owner role. A created Member gets a generated ID and a validated default username. The caller chooses the role, authorizes admission, and owns the outer transaction. Its creation repository stays private.
 
 Membership creation or claim and the acceptance mark are atomic. A second acceptance succeeds only if the invitation is accepted and the recipient is still an Active Member of that Workspace. It keeps the existing role.
+
+## Removal
+
+`RemoveWorkspaceMember` makes an Active Member Inactive. With the actor's own ID, it leaves the Workspace. It keeps the Member, its Time Entries and its Command Log rows. It stops a running Timer at the removal time. The Member keeps its former User, so a new invitation to that User's email claims it again.
+
+- Removing another Member needs `manageMembers` and a role at least as high as theirs.
+- A Workspace always keeps one Owner. The last Owner cannot be removed and cannot leave.
+- Removing an Inactive Member changes nothing.
+
+The User foreign key restricts deletion, so a User leaves every Workspace before deletion. Deleting a User clears `former_user_id`, and nobody can claim that Member again.
 
 ## Delivery and concurrency limits
 

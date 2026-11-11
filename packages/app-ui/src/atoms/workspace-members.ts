@@ -1,6 +1,6 @@
 import {
   ActiveWorkspaceMember,
-  ImportedWorkspaceMember,
+  InactiveWorkspaceMember,
 } from "@recount/domain/workspace-member";
 import { EmailAddress, HttpUrlString } from "@recount/kernel";
 import type { WorkspaceId, WorkspaceRole } from "@recount/kernel";
@@ -22,21 +22,24 @@ const ActiveWorkspaceMemberView = Schema.Struct({
   ...WorkspaceMemberViewFields.fields,
 });
 
-const ImportedWorkspaceMemberView = Schema.Struct({
-  ...Struct.omit(ImportedWorkspaceMember.fields, ["avatarFileId"]),
+const InactiveWorkspaceMemberView = Schema.Struct({
+  ...Struct.omit(InactiveWorkspaceMember.fields, [
+    "avatarFileId",
+    "formerUserId",
+  ]),
   emails: Schema.Array(EmailAddress),
   ...WorkspaceMemberViewFields.fields,
 });
 
 const WorkspaceMemberView = Schema.Union([
   ActiveWorkspaceMemberView,
-  ImportedWorkspaceMemberView,
+  InactiveWorkspaceMemberView,
 ]);
 
 export type ActiveWorkspaceMemberView = typeof ActiveWorkspaceMemberView.Type;
 
-export type ImportedWorkspaceMemberView =
-  typeof ImportedWorkspaceMemberView.Type;
+export type InactiveWorkspaceMemberView =
+  typeof InactiveWorkspaceMemberView.Type;
 
 export type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 

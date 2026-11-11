@@ -51,7 +51,7 @@ describe("Concurrent invitation acceptance", () => {
         const firstUser = yield* seedUser({ fullName: "First Person" });
         const secondUser = yield* seedUser({ fullName: "Second Person" });
 
-        const importedWorkspaceMember = yield* seedImportedWorkspaceMember({
+        const inactiveWorkspaceMember = yield* seedImportedWorkspaceMember({
           workspace,
           email: firstUser.email,
           username: "Imported Person",
@@ -61,7 +61,7 @@ describe("Concurrent invitation acceptance", () => {
           .insert(workspaceMemberLinksTable)
           .values({
             workspaceId: workspace.id,
-            workspaceMemberId: importedWorkspaceMember.id,
+            workspaceMemberId: inactiveWorkspaceMember.id,
             provider: "harvest",
             externalScopeId: "harvest",
             externalPersonId: generateUuid(),
@@ -92,7 +92,7 @@ describe("Concurrent invitation acceptance", () => {
               yield* database.drizzle
                 .select()
                 .from(workspaceMembersTable)
-                .where(eq(workspaceMembersTable.id, importedWorkspaceMember.id))
+                .where(eq(workspaceMembersTable.id, inactiveWorkspaceMember.id))
                 .for("update")
                 .execute();
               yield* memberLocked.open;
@@ -157,7 +157,7 @@ describe("Concurrent invitation acceptance", () => {
           .execute();
 
         const claimedMember = members.find(
-          (member) => member.id === importedWorkspaceMember.id
+          (member) => member.id === inactiveWorkspaceMember.id
         );
 
         expect(claimedMember?.status).toBe("active");

@@ -5,7 +5,7 @@ import { Option } from "effect";
 import {
   ActiveWorkspaceMember,
   findWorkspaceMemberForEmail,
-  ImportedWorkspaceMember,
+  InactiveWorkspaceMember,
   WorkspaceMemberUsername,
 } from "./workspace-member.ts";
 
@@ -17,26 +17,26 @@ const activeWorkspaceMember = ActiveWorkspaceMember.make({
   role: "member",
 });
 
-const importedWorkspaceMember = ImportedWorkspaceMember.make({
-  status: "imported",
+const inactiveWorkspaceMember = InactiveWorkspaceMember.make({
+  status: "inactive",
   id: WorkspaceMemberId.make(generateUuid()),
   username: WorkspaceMemberUsername.make("Imported Person"),
 });
 
 describe(findWorkspaceMemberForEmail, () => {
-  it("prefers an Active Member over an Imported one", () => {
+  it("prefers an Active Member over an Inactive one", () => {
     expect(
       findWorkspaceMemberForEmail([
-        importedWorkspaceMember,
+        inactiveWorkspaceMember,
         activeWorkspaceMember,
       ])
     ).toStrictEqual(Option.some(activeWorkspaceMember));
   });
 
-  it("falls back to an Imported Member", () => {
+  it("falls back to an Inactive Member", () => {
     expect(
-      findWorkspaceMemberForEmail([importedWorkspaceMember])
-    ).toStrictEqual(Option.some(importedWorkspaceMember));
+      findWorkspaceMemberForEmail([inactiveWorkspaceMember])
+    ).toStrictEqual(Option.some(inactiveWorkspaceMember));
   });
 
   it("finds nothing when no Member matches", () => {

@@ -1,6 +1,6 @@
 import {
   ActiveWorkspaceMember,
-  claimImportedWorkspaceMember,
+  claimInactiveWorkspaceMember,
   WorkspaceMember,
   WorkspaceMemberUsername,
 } from "@recount/domain/workspace-member";
@@ -17,7 +17,7 @@ interface WorkspaceMemberCreationOperationsShape {
   readonly create: (
     command: CreateWorkspaceMemberCommand
   ) => Effect.Effect<ActiveWorkspaceMember>;
-  /** Claims the Imported Member of the Command while it is still Imported. Otherwise creates a Member. */
+  /** Claims the Inactive Member of the Command while it is still Inactive. Otherwise creates a Member. */
   readonly admit: (
     command: AdmitWorkspaceMemberCommand
   ) => Effect.Effect<ActiveWorkspaceMember>;
@@ -63,22 +63,22 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
         create,
         admit: Effect.fn("WorkspaceMemberCreationOperations.admit")(
           function* (command) {
-            if (command.importedWorkspaceMemberId === null) {
+            if (command.inactiveWorkspaceMemberId === null) {
               return yield* create(command);
             }
 
             const workspaceMember =
               yield* workspaceMemberCreationRepository.getById({
                 workspaceId: command.workspaceId,
-                workspaceMemberId: command.importedWorkspaceMemberId,
+                workspaceMemberId: command.inactiveWorkspaceMemberId,
               });
 
             // Another invitation for the same Member claimed it first.
-            if (!WorkspaceMember.guards.imported(workspaceMember)) {
+            if (!WorkspaceMember.guards.inactive(workspaceMember)) {
               return yield* create(command);
             }
 
-            const activeWorkspaceMember = claimImportedWorkspaceMember(
+            const activeWorkspaceMember = claimInactiveWorkspaceMember(
               workspaceMember,
               command.userId,
               command.role

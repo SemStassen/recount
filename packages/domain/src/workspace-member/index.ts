@@ -1,13 +1,18 @@
 export {
   WorkspaceMember,
   ActiveWorkspaceMember,
-  ImportedWorkspaceMember,
+  InactiveWorkspaceMember,
   WorkspaceMemberUsername,
-  claimImportedWorkspaceMember,
+  claimInactiveWorkspaceMember,
   findWorkspaceMemberForEmail,
 } from "./workspace-member.ts";
 
-export { UpdateSelfWorkspaceMemberCommand } from "./commands.ts";
+export * from "./workspace-member-errors.ts";
+
+export {
+  RemoveWorkspaceMemberCommand,
+  UpdateSelfWorkspaceMemberCommand,
+} from "./commands.ts";
 
 export { WorkspaceMemberOperations } from "./workspace-member-operations.ts";
 
