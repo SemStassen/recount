@@ -1,15 +1,22 @@
-import type { EmailAddress, WorkspaceId } from "@recount/kernel";
+import type { EmailAddress, UserId, WorkspaceId } from "@recount/kernel";
 import { Context } from "effect";
-import type { Effect } from "effect";
+import type { Effect, Option } from "effect";
 
-import type { WorkspaceMember } from "./workspace-member.ts";
+import type {
+  ActiveWorkspaceMember,
+  WorkspaceMember,
+} from "./workspace-member.ts";
 
 interface WorkspaceMemberLookupRepositoryShape {
-  /** Members whose User's email or any Workspace Member Link email matches. Locks them. */
+  /** Members whose User's email or any Workspace Member Link email matches, oldest first. */
   readonly listByEmail: (params: {
     workspaceId: WorkspaceId;
     email: EmailAddress;
   }) => Effect.Effect<ReadonlyArray<WorkspaceMember>>;
+  readonly findByUser: (params: {
+    workspaceId: WorkspaceId;
+    userId: UserId;
+  }) => Effect.Effect<Option.Option<ActiveWorkspaceMember>>;
 }
 
 /** Command-side lookups. Callers authorize the explicit Workspace scope. */

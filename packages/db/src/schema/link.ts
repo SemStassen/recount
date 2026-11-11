@@ -1,4 +1,6 @@
+import { sql } from "drizzle-orm";
 import {
+  check,
   foreignKey,
   index,
   pgTable,
@@ -126,6 +128,11 @@ export const workspaceMemberLinksTable = pgTable(
       table.provider,
       table.externalScopeId,
       table.externalPersonId
+    ),
+    // Lookups compare with a lowercase EmailAddress.
+    check(
+      "workspace_member_links_email_lowercase_check",
+      sql`${table.email} = lower(${table.email})`
     ),
   ]
 );
