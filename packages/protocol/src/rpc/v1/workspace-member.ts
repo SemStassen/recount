@@ -1,4 +1,9 @@
-import { HttpUrlString, UserId, WorkspaceMemberId } from "@recount/kernel";
+import {
+  EmailAddress,
+  HttpUrlString,
+  UserId,
+  WorkspaceMemberId,
+} from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -7,19 +12,35 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const WorkspaceRole = Schema.Literals(["owner", "admin", "member"]);
 
-const WorkspaceMember = Schema.Struct({
+const WorkspaceMemberFields = Schema.Struct({
   id: WorkspaceMemberId,
-  userId: UserId,
-  role: WorkspaceRole,
   username: Schema.String,
   avatarUrl: Schema.NullOr(HttpUrlString),
   createdAt: Schema.DateTimeUtc,
-}).annotate({ identifier: "RpcV1WorkspaceMember" });
+});
+
+const ActiveWorkspaceMember = Schema.Struct({
+  status: Schema.Literal("active"),
+  ...WorkspaceMemberFields.fields,
+  userId: UserId,
+  role: WorkspaceRole,
+}).annotate({ identifier: "RpcV1ActiveWorkspaceMember" });
+
+const ImportedWorkspaceMember = Schema.Struct({
+  status: Schema.Literal("imported"),
+  ...WorkspaceMemberFields.fields,
+  emails: Schema.Array(EmailAddress),
+}).annotate({ identifier: "RpcV1ImportedWorkspaceMember" });
+
+const WorkspaceMember = Schema.Union([
+  ActiveWorkspaceMember,
+  ImportedWorkspaceMember,
+]).annotate({ identifier: "RpcV1WorkspaceMember" });
 
 export class WorkspaceMemberRpcs extends RpcGroup.make(
   Rpc.make("v1/workspace-member/get-self", {
     payload: Schema.Void,
-    success: WorkspaceMember,
+    success: ActiveWorkspaceMember,
     error: Schema.Union([
       HttpApiError.Forbidden,
       HttpApiError.InternalServerError,

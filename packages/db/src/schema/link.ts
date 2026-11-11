@@ -1,4 +1,6 @@
+import { sql } from "drizzle-orm";
 import {
+  check,
   foreignKey,
   index,
   pgTable,
@@ -10,6 +12,7 @@ import {
 import { metadataColumns, primaryIdColumn } from "../snippets.ts";
 import { clientsTable } from "./client.ts";
 import { projectsTable } from "./project.ts";
+import { workspaceMembersTable } from "./workspace-member.ts";
 import { workspacesTable } from "./workspace.ts";
 
 /** Links between Projects and provider sources. A link does not depend on credentials or Connected Integrations. */
@@ -80,6 +83,56 @@ export const clientLinksTable = pgTable(
       table.provider,
       table.externalScopeId,
       table.externalClientId
+    ),
+  ]
+);
+
+/** Links between Workspace Members and the people in provider sources. A link does not depend on credentials or Connected Integrations. */
+export const workspaceMemberLinksTable = pgTable(
+  "workspace_member_links",
+  {
+    ...primaryIdColumn(),
+    workspaceId: uuid("workspace_id")
+      .references(() => workspacesTable.id, {
+        name: "workspace_member_links_workspace_id_fkey",
+        onDelete: "cascade",
+      })
+      .notNull(),
+    workspaceMemberId: uuid("workspace_member_id").notNull(),
+    provider: text("provider").notNull(),
+    externalScopeId: text("external_scope_id").notNull(),
+    externalPersonId: text("external_person_id").notNull(),
+    // The email the source had for this person. An Imported Member is claimed with it.
+    email: text("email"),
+    ...metadataColumns(),
+  },
+  (table) => [
+    foreignKey({
+      name: "workspace_member_links_workspace_member_id_workspace_id_fkey",
+      columns: [table.workspaceMemberId, table.workspaceId],
+      foreignColumns: [
+        workspaceMembersTable.id,
+        workspaceMembersTable.workspaceId,
+      ],
+    }).onDelete("cascade"),
+    index("workspace_member_links_workspace_member_id_workspace_id_idx").on(
+      table.workspaceMemberId,
+      table.workspaceId
+    ),
+    index("workspace_member_links_workspace_id_email_idx").on(
+      table.workspaceId,
+      table.email
+    ),
+    uniqueIndex("workspace_member_links_workspace_source_key").on(
+      table.workspaceId,
+      table.provider,
+      table.externalScopeId,
+      table.externalPersonId
+    ),
+    // Lookups compare with a lowercase EmailAddress.
+    check(
+      "workspace_member_links_email_lowercase_check",
+      sql`${table.email} = lower(${table.email})`
     ),
   ]
 );

@@ -1,5 +1,5 @@
 import { Database, workspaceMembersTable } from "@recount/db";
-import { WorkspaceMember } from "@recount/domain/workspace-member";
+import { ActiveWorkspaceMember } from "@recount/domain/workspace-member";
 import {
   WorkspaceMemberRepository,
   WorkspaceMemberValues,
@@ -17,7 +17,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
 
     const getActingWorkspaceMember = SqlSchema.findOne({
       Request: Schema.Void,
-      Result: WorkspaceMember,
+      Result: ActiveWorkspaceMember,
       execute: () =>
         database.drizzle
           .select()
@@ -38,7 +38,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
         id: WorkspaceMemberId,
         values: WorkspaceMemberValues,
       }),
-      Result: WorkspaceMember,
+      Result: ActiveWorkspaceMember,
       // The repository holds only the acting Member, so any other id updates nothing.
       execute: ({ id, values }) =>
         database.drizzle
@@ -57,16 +57,18 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
 
     return WorkspaceMemberRepository.of({
       // The Workspace middleware verified the acting membership, so a missing row is a defect.
-      getActingMember: getActingWorkspaceMember().pipe(
+      getActingWorkspaceMember: getActingWorkspaceMember().pipe(
         Effect.orDie,
-        Effect.withSpan("WorkspaceMemberRepository.getActingMember")
+        Effect.withSpan("WorkspaceMemberRepository.getActingWorkspaceMember")
       ),
-      update: Effect.fn("WorkspaceMemberRepository.update")(function* (member) {
-        return yield* updateWorkspaceMember({
-          id: member.id,
-          values: member,
-        }).pipe(Effect.orDie);
-      }),
+      update: Effect.fn("WorkspaceMemberRepository.update")(
+        function* (activeWorkspaceMember) {
+          return yield* updateWorkspaceMember({
+            id: activeWorkspaceMember.id,
+            values: activeWorkspaceMember,
+          }).pipe(Effect.orDie);
+        }
+      ),
     });
   })
 );
