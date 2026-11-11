@@ -40,14 +40,14 @@ Browser-safe entities and pure rules are shared. The server owns Commands and ex
 Management repositories capture Workspace authority. Recipient persistence has a separate narrow interface for lookup and acceptance before the membership exists. Neither owns the persistence of other capabilities. The workflow uses `WorkspaceLookupRepository` and `WorkspaceMemberLookupRepository` from the modules, with separate runtime SQL adapters.
 
 - Workspace lookup reports not-found.
-- Membership lookup lists the locked Members matching an email. The domain picks one with `findWorkspaceMemberForEmail` (Active before Imported), because absence is expected during admission.
+- Membership lookup returns optional facts, because absence is expected during admission. When an invitation is sent, the domain picks the Member for its email with `findWorkspaceMemberForEmail` (Active before Imported). An Imported match is recorded on the invitation.
 
 Acceptance uses the verified email facts that `UserActor` captured. It does not load the identity again inside the operation. The next request gets a new snapshot. Acceptance does these steps:
 
 1. Authorizes the explicit Workspace of the invitation.
-2. Looks up and locks the Member with the invited email: an Active Member by its User's email, otherwise an Imported Member by the email on any of its Workspace Member Links. A concurrent acceptance for the same Imported Member waits, then finds it Active and joins as a new Member.
-3. If an Imported Member has that email, calls `WorkspaceMemberCreationOperations.claimImported`. The User then owns that Member, with its ID, username and history, and gets the Member role the invitation grants.
-4. If no Member has that email, calls `WorkspaceMemberCreationOperations.create` with the recipient and the Member role.
+2. Stops if the User is already an Active Member of that Workspace. It keeps the existing role.
+3. If the invitation records an Imported Member, reads and locks it. If it is still Imported, calls `WorkspaceMemberCreationOperations.claimImported`. The User then owns that Member, with its ID, username and history, and gets the Member role the invitation grants. A concurrent acceptance of another invitation for the same Member waits, then finds it Active.
+4. Otherwise, calls `WorkspaceMemberCreationOperations.create` with the recipient and the Member role.
 
 Bootstrap calls the same operation with the Owner role. That operation generates the ID and validates the default username. The caller chooses the role, authorizes admission, and owns the outer transaction. Its creation repository stays private.
 
