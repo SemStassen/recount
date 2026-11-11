@@ -10,7 +10,6 @@ export const LinkClientCommand = TaggedCommand(
 
 export type LinkClientCommand = typeof LinkClientCommand.Type;
 
-/** Links a Project to an external project. */
 export const LinkProjectCommand = TaggedCommand(
   "connector/LinkProject",
   ProjectLink.fields,

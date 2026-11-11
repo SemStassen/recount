@@ -31,7 +31,6 @@ const appRuntimeLayer = Layer.mergeAll(
   )
 );
 
-/** Shared entry point for running Effects from interface callbacks and handlers. */
 export const appRuntime = ManagedRuntime.make(appRuntimeLayer, {
   memoMap: appMemoMap,
 });

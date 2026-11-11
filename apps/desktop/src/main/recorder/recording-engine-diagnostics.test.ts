@@ -50,7 +50,6 @@ describe("recording engine diagnostics", () => {
             ).toBe(0o600);
           }
 
-          // A new recorder session preserves the existing bounded log.
           yield* recordingEngineDiagnostics.record({
             event: "starting",
             sessionId: "session-2",

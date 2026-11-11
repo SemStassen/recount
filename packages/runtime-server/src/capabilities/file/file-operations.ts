@@ -8,7 +8,6 @@ import { FileRepository } from "./file-repository.ts";
 import { fileKey } from "./file.ts";
 
 interface FileOperationsShape {
-  /** Records the file and returns a URL that accepts its upload. */
   readonly create: CommandOperation<
     typeof CreateFileCommand,
     { id: FileId; signedUploadUrl: string }

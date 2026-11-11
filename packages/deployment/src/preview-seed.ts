@@ -67,7 +67,6 @@ const randomQuarterHourBetween = Effect.fn("randomQuarterHourBetween")(
   }
 );
 
-/** Fills one part of a workday with back-to-back entries and some short breaks. */
 const seedWorkStretch = Effect.fnUntraced(function* ({
   member,
   works,
@@ -113,12 +112,6 @@ const seedWorkStretch = Effect.fnUntraced(function* ({
   }
 });
 
-/**
- * Fills a new preview database with a demo Workspace. The Workspace has:
- * - the preview viewers as owners, three other members and one Imported Member
- * - Clients, Projects and Activities
- * - completed Time Entries on each workday of the past weeks, up to now
- */
 export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
   function* () {
     const now = yield* DateTime.now;

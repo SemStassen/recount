@@ -32,7 +32,6 @@ interface ProjectOperationsShape {
   readonly delete: CommandOperation<typeof DeleteProjectCommand, void>;
 }
 
-/** Authoritative Project writes, independent of how their inputs were requested. */
 export class ProjectOperations extends Context.Service<
   ProjectOperations,
   ProjectOperationsShape

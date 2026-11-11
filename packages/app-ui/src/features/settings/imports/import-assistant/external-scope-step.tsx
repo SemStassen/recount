@@ -24,7 +24,6 @@ import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 
 import { AssistantStep } from "./assistant-step.tsx";
 
-/** The credentials that name the chosen external scope, with what it holds. */
 export interface ExternalScopePreview<
   Credentials extends ImportSourceCredentials,
 > {
@@ -37,9 +36,7 @@ interface ExternalScopeStepProps<Credentials extends ImportSourceCredentials> {
   /** The source's own word for its external scope, such as "Workspace". */
   scopeLabel: string;
   externalScopes: ReadonlyArray<ExternalScope>;
-  /** The external scope chosen before going back to this step. */
   externalScopeId: ExternalScopeId | null;
-  /** Names the chosen external scope in the source's credentials. */
   credentialsFor: (externalScopeId: ExternalScopeId) => Credentials;
   onBack: () => void;
   onContinue: (externalScopePreview: ExternalScopePreview<Credentials>) => void;

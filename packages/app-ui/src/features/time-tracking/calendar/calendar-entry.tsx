@@ -200,7 +200,6 @@ const styles = stylex.create({
   },
 });
 
-/** One entry identity and action, even when its visual interval has several pieces. */
 export function CalendarEntry({
   variant,
   entryId,

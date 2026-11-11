@@ -82,7 +82,6 @@ export const StopTimerCommand = TaggedCommand(
 
 export type StopTimerCommand = typeof StopTimerCommand.Type;
 
-/** Creates a Completed Time Entry of the named Member: the acting Member's own, or any with `manageTimeEntries`. */
 export const CreateCompletedTimeEntryCommand = TaggedCommand(
   "time-tracking/CreateCompletedTimeEntry",
   {

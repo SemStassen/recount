@@ -1,7 +1,6 @@
 import { DateTime } from "effect";
 import { Atom } from "effect/reactivity";
 
-/** Set from the developer tools; by default app time follows the system clock. */
 export const developerClockOffsetMillisAtom = Atom.make(0).pipe(Atom.keepAlive);
 
 /** Current app time, refreshed every second without rounding the instant. */

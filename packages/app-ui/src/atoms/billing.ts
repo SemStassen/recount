@@ -20,7 +20,6 @@ export const getBillingQuery = workspaceQuery("v1/billing/get", {
   reactivityKeys: workspaceReactivityKeys("billing"),
 });
 
-/** The Billing data, or none when the Workspace Member's role may not see rates and amounts. */
 export const getViewableBillingQuery = Atom.family((workspaceId: WorkspaceId) =>
   Atom.make(
     Effect.fnUntraced(function* (get) {
