@@ -16,7 +16,6 @@
     "#capabilities/identity": "./src/capabilities/identity/index.ts",
     "#capabilities/identity/adapters": "./src/capabilities/identity/adapters.ts",
     "#capabilities/import": "./src/capabilities/import/index.ts",
-    "#capabilities/import/adapters": "./src/capabilities/import/adapters.ts",
     "#capabilities/integration": "./src/capabilities/integration/index.ts",
     "#capabilities/integration/adapters": "./src/capabilities/integration/adapters.ts",
     "#capabilities/project": "./src/capabilities/project/index.ts",

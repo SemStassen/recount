@@ -49,7 +49,6 @@ import {
   ImportQueries,
   ImportReader,
 } from "#capabilities/import";
-import { ImportLock } from "#capabilities/import/adapters";
 import {
   IntegrationLookupRepository,
   IntegrationOperations,
@@ -149,7 +148,6 @@ const importsLayer = Layer.mergeAll(
     Layer.provide(
       Layer.mergeAll(
         IntegrationLookupRepository.layer,
-        ImportLock.layer,
         LinkLookupRepository.layer,
         LinkOperations.layer.pipe(
           Layer.provide(

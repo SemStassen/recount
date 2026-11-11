@@ -46,7 +46,6 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
-          .for("no key update")
           .execute(),
     });
 
@@ -68,7 +67,6 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
             )
           )
           .limit(1)
-          .for("no key update")
           .execute(),
     });
 
