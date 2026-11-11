@@ -4,6 +4,7 @@ export {
   ImportedWorkspaceMember,
   WorkspaceMemberUsername,
   claimImportedWorkspaceMember,
+  findWorkspaceMemberForEmail,
 } from "./workspace-member.ts";
 
 export { UpdateSelfWorkspaceMemberCommand } from "./commands.ts";
