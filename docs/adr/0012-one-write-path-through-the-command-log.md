@@ -43,7 +43,7 @@ Before the first desktop release, add compatibility tests against JSON Schemas f
 
 ## Commands that run Commands
 
-A Command may run other Commands when its intent has a rule that spans owners. A form save has no such rule, so it pushes its Commands one by one. The Imports are the first such Commands. Each runs the Commands it dispatches in one transaction. The log holds those Commands, not the Import, because the row feed and the history of each record read them. An Import's input also holds Import Source credentials, which the log must not store. A pure planner that returns the Commands can come when such a Command must run on the client. Only Sync Commands are dispatched, so these Commands do not nest.
+A Command may run other Commands when its intent has a rule that spans owners. A form save has no such rule, so it pushes its Commands one by one. The Imports are the first such Commands. Each runs the Commands it dispatches in batches of Projects, one transaction per batch, so a large Import does not hold the Workspace's write order for long. A failed Import keeps its committed batches, and running it again skips the Projects they linked. The log holds those Commands, not the Import, because the row feed and the history of each record read them. An Import's input also holds Import Source credentials, which the log must not store. A pure planner that returns the Commands can come when such a Command must run on the client. Only Sync Commands are dispatched, so these Commands do not nest.
 
 ## Deferred work
 

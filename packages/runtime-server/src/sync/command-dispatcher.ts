@@ -22,7 +22,7 @@ interface CommandDispatcherShape {
     command: Command
   ) => Effect.Effect<CommandReceipt, SyncCommandRejection<Command>>;
   /**
-   * Runs a Command that runs other Commands, such as an Import, in one transaction, all or
+   * Runs work of a Command that runs other Commands, such as one batch of an Import, in one transaction, all or
    * nothing. Its work dispatches only the Sync Commands that the Command's permissions cover.
    */
   readonly runWithin: <Command extends CommandSchema, A, E, R>(
