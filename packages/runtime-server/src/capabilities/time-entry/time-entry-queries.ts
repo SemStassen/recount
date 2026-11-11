@@ -2,9 +2,9 @@ import { Database, timeEntriesTable } from "@recount/db";
 import {
   TimeEntryNotFoundError,
   timeEntryScope,
-} from "@recount/domain/time-tracking";
-import type { TimeEntry } from "@recount/domain/time-tracking";
-import { TimeEntryRow } from "@recount/domain/time-tracking/ports";
+} from "@recount/domain/time-entry";
+import type { TimeEntry } from "@recount/domain/time-entry";
+import { TimeEntryRow } from "@recount/domain/time-entry/ports";
 import { TimeEntryId, WorkspaceActor } from "@recount/kernel";
 import { and, eq, gt, lt } from "drizzle-orm";
 import type { DateTime } from "effect";
@@ -13,23 +13,23 @@ import { SqlSchema } from "effect/sql";
 
 import { timeEntriesInScope } from "./time-entry-scope.sql.ts";
 
-interface TimeTrackingQueriesShape {
-  readonly getTimeEntry: (
+interface TimeEntryQueriesShape {
+  readonly getById: (
     id: TimeEntryId
   ) => Effect.Effect<TimeEntry, TimeEntryNotFoundError>;
   /** The actor's Time Entries that overlap [start, end). */
-  readonly listTimeEntries: (range: {
+  readonly list: (range: {
     readonly start: DateTime.Utc;
     readonly end: DateTime.Utc;
   }) => Effect.Effect<ReadonlyArray<TimeEntry>>;
 }
 
-export class TimeTrackingQueries extends Context.Service<
-  TimeTrackingQueries,
-  TimeTrackingQueriesShape
->()("@recount/runtime-server/time-tracking/TimeTrackingQueries") {
+export class TimeEntryQueries extends Context.Service<
+  TimeEntryQueries,
+  TimeEntryQueriesShape
+>()("@recount/runtime-server/time-entry/TimeEntryQueries") {
   static readonly layer = Layer.effect(
-    TimeTrackingQueries,
+    TimeEntryQueries,
     Effect.gen(function* () {
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
@@ -78,24 +78,20 @@ export class TimeTrackingQueries extends Context.Service<
             .execute(),
       });
 
-      return TimeTrackingQueries.of({
-        getTimeEntry: Effect.fn("TimeTrackingQueries.getTimeEntry")(
-          function* (id) {
-            return yield* getTimeEntryById(id).pipe(
-              Effect.orDie,
-              Effect.flatMap(
-                Effect.fromOption(
-                  () => new TimeEntryNotFoundError({ timeEntryId: id })
-                )
+      return TimeEntryQueries.of({
+        getById: Effect.fn("TimeEntryQueries.getById")(function* (id) {
+          return yield* getTimeEntryById(id).pipe(
+            Effect.orDie,
+            Effect.flatMap(
+              Effect.fromOption(
+                () => new TimeEntryNotFoundError({ timeEntryId: id })
               )
-            );
-          }
-        ),
-        listTimeEntries: Effect.fn("TimeTrackingQueries.listTimeEntries")(
-          function* (range) {
-            return yield* listTimeEntriesInRange(range).pipe(Effect.orDie);
-          }
-        ),
+            )
+          );
+        }),
+        list: Effect.fn("TimeEntryQueries.list")(function* (range) {
+          return yield* listTimeEntriesInRange(range).pipe(Effect.orDie);
+        }),
       });
     })
   );

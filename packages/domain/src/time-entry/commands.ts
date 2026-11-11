@@ -10,13 +10,13 @@ import { Effect, Schema } from "effect";
 import { ActivityNotFoundError } from "#activity";
 import { ProjectNotFoundError } from "#project";
 
-import { TimeEntry, TimeEntryPatch } from "./time-entry.ts";
 import {
   ActivityNotAssignableError,
   InvalidTimeEntryIntervalError,
   ProjectNotAssignableError,
   TimeEntryNotFoundError,
-} from "./time-tracking-errors.ts";
+} from "./time-entry-errors.ts";
+import { TimeEntry, TimeEntryPatch } from "./time-entry.ts";
 
 const GeneratedTimeEntryId = TimeEntryId.pipe(
   Schema.withConstructorDefault(
@@ -25,7 +25,7 @@ const GeneratedTimeEntryId = TimeEntryId.pipe(
 );
 
 export const CreateTimeEntryCommand = TaggedCommand(
-  "time-tracking/CreateTimeEntry",
+  "time-entry/CreateTimeEntry",
   {
     id: GeneratedTimeEntryId,
     workspaceMemberId: TimeEntry.fields.workspaceMemberId,
@@ -57,7 +57,7 @@ export const CreateTimeEntryCommand = TaggedCommand(
 export type CreateTimeEntryCommand = typeof CreateTimeEntryCommand.Type;
 
 export const UpdateTimeEntryCommand = TaggedCommand(
-  "time-tracking/UpdateTimeEntry",
+  "time-entry/UpdateTimeEntry",
   {
     id: TimeEntryId,
     patch: TimeEntryPatch,
@@ -78,7 +78,7 @@ export const UpdateTimeEntryCommand = TaggedCommand(
 export type UpdateTimeEntryCommand = typeof UpdateTimeEntryCommand.Type;
 
 export const DeleteTimeEntryCommand = TaggedCommand(
-  "time-tracking/DeleteTimeEntry",
+  "time-entry/DeleteTimeEntry",
   {
     id: TimeEntryId,
   },

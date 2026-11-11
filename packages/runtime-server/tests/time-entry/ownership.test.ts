@@ -5,7 +5,7 @@ import {
   DeleteTimeEntryCommand,
   TimeEntryNotFoundError,
   UpdateTimeEntryCommand,
-} from "@recount/domain/time-tracking";
+} from "@recount/domain/time-entry";
 import {
   AuthorizationError,
   generateUuid,
@@ -20,7 +20,7 @@ import { CommandDispatcher } from "#sync";
 import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
+import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
 import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
@@ -36,17 +36,17 @@ const day = {
   end: DateTime.makeUnsafe("2026-10-10T00:00:00Z"),
 };
 
-describe("time-tracking ownership in one Workspace", () => {
+describe("Time Entry ownership in one Workspace", () => {
   it.effect(
     "rebinds the same read to each actor without losing shared storage or extra requirements",
     () => {
       const read = Effect.gen(function* () {
-        const timeTrackingQueries = yield* TimeTrackingQueries;
+        const timeEntryQueries = yield* TimeEntryQueries;
 
         return {
           actor: yield* WorkspaceActor,
           label: yield* RequestLabel,
-          entries: yield* timeTrackingQueries.listTimeEntries(day),
+          entries: yield* timeEntryQueries.list(day),
         };
       });
 
@@ -71,7 +71,7 @@ describe("time-tracking ownership in one Workspace", () => {
         expectTypeOf<
           Extract<
             Effect.Services<typeof memberWithoutEntryRead>,
-            WorkspaceActor | TimeTrackingQueries
+            WorkspaceActor | TimeEntryQueries
           >
         >().toEqualTypeOf<never>();
         expectTypeOf<
@@ -149,10 +149,10 @@ describe("time-tracking ownership in one Workspace", () => {
 
         yield* Effect.gen(function* () {
           const commandDispatcher = yield* CommandDispatcher;
-          const timeTrackingQueries = yield* TimeTrackingQueries;
+          const timeEntryQueries = yield* TimeEntryQueries;
 
-          const readError = yield* timeTrackingQueries
-            .getTimeEntry(entry.id)
+          const readError = yield* timeEntryQueries
+            .getById(entry.id)
             .pipe(Effect.flip);
 
           expect(readError).toBeInstanceOf(TimeEntryNotFoundError);
@@ -191,9 +191,9 @@ describe("time-tracking ownership in one Workspace", () => {
         }).pipe(asMember(otherMember));
 
         yield* Effect.gen(function* () {
-          const timeTrackingQueries = yield* TimeTrackingQueries;
+          const timeEntryQueries = yield* TimeEntryQueries;
           const commandDispatcher = yield* CommandDispatcher;
-          const timeEntries = yield* timeTrackingQueries.listTimeEntries(day);
+          const timeEntries = yield* timeEntryQueries.list(day);
           expect(timeEntries).toStrictEqual([entry]);
 
           yield* commandDispatcher.dispatch(
@@ -202,21 +202,19 @@ describe("time-tracking ownership in one Workspace", () => {
             })
           );
 
-          const updated = yield* timeTrackingQueries.getTimeEntry(entry.id);
+          const updated = yield* timeEntryQueries.getById(entry.id);
 
           expect(updated.id).toBe(entry.id);
           expect(updated.stoppedAt).toStrictEqual(startedAt);
 
-          const entriesAfterUpdate =
-            yield* timeTrackingQueries.listTimeEntries(day);
+          const entriesAfterUpdate = yield* timeEntryQueries.list(day);
 
           expect(entriesAfterUpdate).toStrictEqual([updated]);
           yield* commandDispatcher.dispatch(
             DeleteTimeEntryCommand.make({ input: { id: entry.id } })
           );
 
-          const entriesAfterDelete =
-            yield* timeTrackingQueries.listTimeEntries(day);
+          const entriesAfterDelete = yield* timeEntryQueries.list(day);
 
           expect(entriesAfterDelete).toStrictEqual([]);
         }).pipe(asMember(entryOwner));
@@ -249,9 +247,9 @@ describe("time-tracking ownership in one Workspace", () => {
 
         yield* Effect.gen(function* () {
           const commandDispatcher = yield* CommandDispatcher;
-          const timeTrackingQueries = yield* TimeTrackingQueries;
+          const timeEntryQueries = yield* TimeEntryQueries;
 
-          const read = yield* timeTrackingQueries.getTimeEntry(memberEntry.id);
+          const read = yield* timeEntryQueries.getById(memberEntry.id);
           expect(read).toStrictEqual(memberEntry);
 
           yield* commandDispatcher.dispatch(
@@ -260,9 +258,7 @@ describe("time-tracking ownership in one Workspace", () => {
             })
           );
 
-          const updated = yield* timeTrackingQueries.getTimeEntry(
-            memberEntry.id
-          );
+          const updated = yield* timeEntryQueries.getById(memberEntry.id);
 
           expect(updated.stoppedAt).toStrictEqual(startedAt);
           expect(updated.workspaceMemberId).toBe(
@@ -285,14 +281,12 @@ describe("time-tracking ownership in one Workspace", () => {
           );
 
           // An admin's own timesheet lists only their own entries.
-          const adminEntries = yield* timeTrackingQueries.listTimeEntries(day);
+          const adminEntries = yield* timeEntryQueries.list(day);
           expect(adminEntries).toStrictEqual([]);
         }).pipe(asMember(admin));
 
-        const memberEntries = yield* TimeTrackingQueries.pipe(
-          Effect.flatMap((timeTrackingQueries) =>
-            timeTrackingQueries.listTimeEntries(day)
-          ),
+        const memberEntries = yield* TimeEntryQueries.pipe(
+          Effect.flatMap((timeEntryQueries) => timeEntryQueries.list(day)),
           asMember(member)
         );
 

@@ -1,4 +1,4 @@
-import type { TimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
 import type { DateTime } from "effect";
 

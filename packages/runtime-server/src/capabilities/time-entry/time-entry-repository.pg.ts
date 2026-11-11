@@ -3,12 +3,12 @@ import {
   isInTimeEntryScope,
   TimeEntryNotFoundError,
   timeEntryScope,
-} from "@recount/domain/time-tracking";
+} from "@recount/domain/time-entry";
 import {
   TimeEntryRepository,
   TimeEntryRow,
   TimeEntryValues,
-} from "@recount/domain/time-tracking/ports";
+} from "@recount/domain/time-entry/ports";
 import {
   AuthorizationError,
   TimeEntryId,

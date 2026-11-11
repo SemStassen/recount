@@ -15,6 +15,10 @@ import {
   DeleteTimeEntryCommand,
   UpdateTimeEntryCommand,
 } from "./commands.ts";
+import {
+  ActivityNotAssignableError,
+  ProjectNotAssignableError,
+} from "./time-entry-errors.ts";
 import { TimeEntryRepository } from "./time-entry-repository.ts";
 import type { TimeEntry } from "./time-entry.ts";
 import {
@@ -23,35 +27,31 @@ import {
   makeTimeEntry,
   updateTimeEntry,
 } from "./time-entry.ts";
-import {
-  ActivityNotAssignableError,
-  ProjectNotAssignableError,
-} from "./time-tracking-errors.ts";
 
-interface TimeTrackingOperationsShape {
-  readonly createTimeEntry: CommandOperation<
+interface TimeEntryOperationsShape {
+  readonly create: CommandOperation<
     typeof CreateTimeEntryCommand,
     TimeEntry,
     WorkspaceWriteOrder
   >;
-  readonly updateTimeEntry: CommandOperation<
+  readonly update: CommandOperation<
     typeof UpdateTimeEntryCommand,
     TimeEntry,
     WorkspaceWriteOrder
   >;
-  readonly deleteTimeEntry: CommandOperation<
+  readonly delete: CommandOperation<
     typeof DeleteTimeEntryCommand,
     void,
     WorkspaceWriteOrder
   >;
 }
 
-export class TimeTrackingOperations extends Context.Service<
-  TimeTrackingOperations,
-  TimeTrackingOperationsShape
->()("@recount/domain/time-tracking/TimeTrackingOperations") {
+export class TimeEntryOperations extends Context.Service<
+  TimeEntryOperations,
+  TimeEntryOperationsShape
+>()("@recount/domain/time-entry/TimeEntryOperations") {
   static readonly layer = Layer.effect(
-    TimeTrackingOperations,
+    TimeEntryOperations,
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
 
@@ -87,13 +87,11 @@ export class TimeTrackingOperations extends Context.Service<
         return yield* Effect.void;
       });
 
-      return TimeTrackingOperations.of({
-        createTimeEntry: makeCommandOperation(
+      return TimeEntryOperations.of({
+        create: makeCommandOperation(
           CreateTimeEntryCommand,
           workspaceActor,
-          Effect.fn("TimeTrackingOperations.createTimeEntry")(function* ({
-            input,
-          }) {
+          Effect.fn("TimeEntryOperations.create")(function* ({ input }) {
             const timeEntry = yield* makeTimeEntry(input);
 
             if (timeEntry.projectId !== null) {
@@ -107,10 +105,10 @@ export class TimeTrackingOperations extends Context.Service<
             return yield* timeEntryRepository.insert(timeEntry);
           })
         ),
-        updateTimeEntry: makeCommandOperation(
+        update: makeCommandOperation(
           UpdateTimeEntryCommand,
           workspaceActor,
-          Effect.fn("TimeTrackingOperations.updateTimeEntry")(function* ({
+          Effect.fn("TimeEntryOperations.update")(function* ({
             input: { id: timeEntryId, patch },
           }) {
             const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
@@ -135,10 +133,10 @@ export class TimeTrackingOperations extends Context.Service<
             return yield* timeEntryRepository.update(updated);
           })
         ),
-        deleteTimeEntry: makeCommandOperation(
+        delete: makeCommandOperation(
           DeleteTimeEntryCommand,
           workspaceActor,
-          Effect.fn("TimeTrackingOperations.deleteTimeEntry")(function* ({
+          Effect.fn("TimeEntryOperations.delete")(function* ({
             input: { id: timeEntryId },
           }) {
             const timeEntry = yield* timeEntryRepository.getById(timeEntryId);

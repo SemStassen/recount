@@ -1,4 +1,4 @@
-import type { TimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import type { HexColor } from "@recount/kernel";
 import { Meter, MeterBar, MeterLabel, MeterValue } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";

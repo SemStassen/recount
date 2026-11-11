@@ -11,7 +11,7 @@ import {
   ProjectNotAssignableError,
   CreateTimeEntryCommand,
   UpdateTimeEntryCommand,
-} from "@recount/domain/time-tracking";
+} from "@recount/domain/time-entry";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 
@@ -23,7 +23,7 @@ import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
+import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
 import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const archiveTime = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
@@ -61,9 +61,7 @@ describe("project archive and delete", () => {
 
       const projectQueries = yield* ProjectQueries.pipe(asMember(member));
 
-      const timeTrackingQueries = yield* TimeTrackingQueries.pipe(
-        asMember(member)
-      );
+      const timeEntryQueries = yield* TimeEntryQueries.pipe(asMember(member));
 
       const createEntry = Effect.fnUntraced(function* (
         projectId: typeof project.id
@@ -81,7 +79,7 @@ describe("project archive and delete", () => {
 
         yield* commandDispatcher.dispatch(command);
 
-        return yield* timeTrackingQueries.getTimeEntry(command.input.id);
+        return yield* timeEntryQueries.getById(command.input.id);
       });
 
       yield* commandDispatcher.dispatch(
@@ -132,9 +130,7 @@ describe("project archive and delete", () => {
           asMember(member)
         );
 
-        const timeTrackingQueries = yield* TimeTrackingQueries.pipe(
-          asMember(member)
-        );
+        const timeEntryQueries = yield* TimeEntryQueries.pipe(asMember(member));
 
         const entry = yield* seedTimeEntry({
           member,
@@ -163,7 +159,7 @@ describe("project archive and delete", () => {
           })
         );
 
-        const timeEntry = yield* timeTrackingQueries.getTimeEntry(entry.id);
+        const timeEntry = yield* timeEntryQueries.getById(entry.id);
         expect(timeEntry).toMatchObject({
           projectId: project.id,
           stoppedAt: updatedStoppedAt,

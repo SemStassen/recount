@@ -1,4 +1,4 @@
-import { TimeEntry } from "@recount/domain/time-tracking";
+import { TimeEntry } from "@recount/domain/time-entry";
 import { Schema } from "effect";
 
 export const TimeEntryFields = Schema.Struct({

@@ -1,4 +1,4 @@
-import type { TimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import type { HexColor } from "@recount/kernel";
 import { Array, BigDecimal, Duration, Match, Order, Schema } from "effect";
 
