@@ -27,6 +27,20 @@ const restrictedImportPatterns = [
   },
 ];
 
+const effectVitestImportPaths = [
+  { name: "vitest", message: "Import test APIs from @effect/vitest." },
+  { name: "vite-plus/test", message: "Import test APIs from @effect/vitest." },
+];
+
+// A type import cannot provide the service, so only a value import is restricted.
+const workspaceWriteOrderValueImport = {
+  name: "@recount/kernel",
+  importNames: ["WorkspaceWriteOrder"],
+  allowTypeImports: true,
+  message:
+    "Only a Transaction adapter provides WorkspaceWriteOrder. Use Transaction.runInWorkspace, and import the type only.",
+};
+
 export const lintConfig = {
   // Anti-slop follows core: it turns off core rules whose autofixes loop with its own.
   extends: [ultraciteOxlintCore, ultraciteOxlintAntiSlop, testLint, effectLint],
@@ -136,16 +150,7 @@ export const lintConfig = {
     "eslint/no-restricted-imports": [
       "error",
       {
-        paths: [
-          {
-            name: "vitest",
-            message: "Import test APIs from @effect/vitest.",
-          },
-          {
-            name: "vite-plus/test",
-            message: "Import test APIs from @effect/vitest.",
-          },
-        ],
+        paths: [...effectVitestImportPaths, workspaceWriteOrderValueImport],
         patterns: restrictedImportPatterns,
       },
     ],
@@ -219,6 +224,18 @@ export const lintConfig = {
       },
     },
     {
+      files: ["packages/db/src/transaction.*.ts"],
+      rules: {
+        "eslint/no-restricted-imports": [
+          "error",
+          {
+            paths: effectVitestImportPaths,
+            patterns: restrictedImportPatterns,
+          },
+        ],
+      },
+    },
+    {
       // Tests and their harness dispatch single Commands the way a push does.
       files: ["**/tests/**"],
       rules: { "recount/no-raw-command-dispatch": "off" },
@@ -253,6 +270,7 @@ export const lintConfig = {
                 name: "vitest",
                 message: "Import test APIs from vite-plus/test.",
               },
+              workspaceWriteOrderValueImport,
             ],
             patterns: restrictedImportPatterns,
           },
