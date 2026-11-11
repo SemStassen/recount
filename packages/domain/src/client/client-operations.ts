@@ -1,5 +1,5 @@
+import type { WorkspaceWriteOrder, CommandOperation } from "@recount/kernel";
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ClientRepository } from "./client-repository.ts";
@@ -13,11 +13,31 @@ import {
 } from "./commands.ts";
 
 interface ClientOperationsShape {
-  readonly create: CommandOperation<typeof CreateClientCommand, Client>;
-  readonly update: CommandOperation<typeof UpdateClientCommand, Client>;
-  readonly archive: CommandOperation<typeof ArchiveClientCommand, Client>;
-  readonly unarchive: CommandOperation<typeof UnarchiveClientCommand, Client>;
-  readonly delete: CommandOperation<typeof DeleteClientCommand, void>;
+  readonly create: CommandOperation<
+    typeof CreateClientCommand,
+    Client,
+    WorkspaceWriteOrder
+  >;
+  readonly update: CommandOperation<
+    typeof UpdateClientCommand,
+    Client,
+    WorkspaceWriteOrder
+  >;
+  readonly archive: CommandOperation<
+    typeof ArchiveClientCommand,
+    Client,
+    WorkspaceWriteOrder
+  >;
+  readonly unarchive: CommandOperation<
+    typeof UnarchiveClientCommand,
+    Client,
+    WorkspaceWriteOrder
+  >;
+  readonly delete: CommandOperation<
+    typeof DeleteClientCommand,
+    void,
+    WorkspaceWriteOrder
+  >;
 }
 
 export class ClientOperations extends Context.Service<

@@ -5,6 +5,7 @@ import {
   UpdateSelfWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
 import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
+import { Transaction } from "@recount/kernel";
 import { Cause, Effect, Exit, Schema } from "effect";
 
 import { CommandDispatcher } from "#sync";
@@ -58,6 +59,9 @@ describe("updating one's own Workspace membership", () => {
         asMember(actingMember)
       );
 
+      const transaction = yield* Transaction;
+      const inWorkspace = transaction.runInWorkspace(workspace.id);
+
       const database = yield* Database;
 
       yield* commandDispatcher.dispatch(
@@ -72,7 +76,10 @@ describe("updating one's own Workspace membership", () => {
         })
       );
 
-      const updated = yield* workspaceMemberRepository.getActingWorkspaceMember;
+      const updated =
+        yield* workspaceMemberRepository.getActingWorkspaceMember.pipe(
+          inWorkspace
+        );
 
       expect(updated).toMatchObject({
         id: actingMember.activeWorkspaceMember.id,
@@ -107,7 +114,9 @@ describe("updating one's own Workspace membership", () => {
       );
 
       const storedMember =
-        yield* workspaceMemberRepository.getActingWorkspaceMember;
+        yield* workspaceMemberRepository.getActingWorkspaceMember.pipe(
+          inWorkspace
+        );
 
       expect(storedMember).toStrictEqual(updated);
 
@@ -117,7 +126,7 @@ describe("updating one's own Workspace membership", () => {
           id: otherWorkspaceMembership.activeWorkspaceMember.id,
           username: WorkspaceMemberUsername.make("Blocked"),
         })
-        .pipe(Effect.exit);
+        .pipe(inWorkspace, Effect.exit);
 
       expect(
         Exit.isFailure(updateExit) && Cause.hasDies(updateExit.cause)

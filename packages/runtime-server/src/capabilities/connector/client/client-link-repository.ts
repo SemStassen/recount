@@ -1,11 +1,14 @@
 import { Database, clientLinksTable } from "@recount/db";
 import { ClientLink } from "@recount/domain/connector";
 import { WorkspaceActor } from "@recount/kernel";
+import type { WorkspaceWriteOrder } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
 interface ClientLinkRepositoryShape {
-  readonly upsert: (clientLink: ClientLink) => Effect.Effect<ClientLink>;
+  readonly upsert: (
+    clientLink: ClientLink
+  ) => Effect.Effect<ClientLink, never, WorkspaceWriteOrder>;
 }
 
 export class ClientLinkRepository extends Context.Service<

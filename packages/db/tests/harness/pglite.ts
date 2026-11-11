@@ -76,34 +76,45 @@ const pgliteTransactionLayer = Layer.effect(
 
     let hasOpenTransaction = false;
 
-    return Transaction.of({
-      run: Effect.fnUntraced(function* <A, E, R>(
-        effect: Effect.Effect<A, E, R>
-      ) {
-        if (yield* InPgliteTransaction) {
-          return yield* transaction.run(effect);
-        }
+    const oneAtATime =
+      (
+        runTransaction: <A, E, R>(
+          effect: Effect.Effect<A, E, R>
+        ) => Effect.Effect<A, E, R>
+      ) =>
+      <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+        Effect.gen(function* () {
+          if (yield* InPgliteTransaction) {
+            return yield* runTransaction(effect);
+          }
 
-        if (hasOpenTransaction) {
-          return yield* Effect.die(
-            new Error(
-              "This test runs transactions at the same time, which PGlite cannot do. Run it on postgresDatabaseLayer."
-            )
-          );
-        }
+          if (hasOpenTransaction) {
+            return yield* Effect.die(
+              new Error(
+                "This test runs transactions at the same time, which PGlite cannot do. Run it on postgresDatabaseLayer."
+              )
+            );
+          }
 
-        hasOpenTransaction = true;
+          hasOpenTransaction = true;
 
-        return yield* transaction
-          .run(Effect.provideService(effect, InPgliteTransaction, true))
-          .pipe(
+          return yield* runTransaction(
+            Effect.provideService(effect, InPgliteTransaction, true)
+          ).pipe(
             Effect.ensuring(
               Effect.sync(() => {
                 hasOpenTransaction = false;
               })
             )
           );
-      }),
+        });
+
+    return Transaction.of({
+      run: oneAtATime(transaction.run),
+      runInWorkspace: (workspaceId) => (effect) =>
+        oneAtATime(transaction.run)(
+          transaction.runInWorkspace(workspaceId)(effect)
+        ),
     });
   })
 ).pipe(Layer.provide(transactionPgLayer));

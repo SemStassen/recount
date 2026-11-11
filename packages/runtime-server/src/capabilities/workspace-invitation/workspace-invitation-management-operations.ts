@@ -94,7 +94,9 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
           workspaceActor,
           Effect.fn("WorkspaceInvitationManagementOperations.invite")(
             function* ({ input }) {
-              const invitation = yield* transaction.run(
+              const invitation = yield* transaction.runInWorkspace(
+                workspaceActor.workspaceId
+              )(
                 Effect.gen(function* () {
                   const matchingWorkspaceMembers =
                     yield* workspaceMemberLookupRepository.listByEmail({
@@ -159,7 +161,9 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
           workspaceActor,
           Effect.fn("WorkspaceInvitationManagementOperations.resend")(
             function* ({ input: { id } }) {
-              const invitation = yield* transaction.run(
+              const invitation = yield* transaction.runInWorkspace(
+                workspaceActor.workspaceId
+              )(
                 Effect.gen(function* () {
                   const storedInvitation =
                     yield* workspaceInvitationRepository.getById(id);
@@ -199,7 +203,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                 markWorkspaceInvitationRevoked(pendingInvitation)
               );
             },
-            transaction.run
+            transaction.runInWorkspace(workspaceActor.workspaceId)
           )
         ),
       });

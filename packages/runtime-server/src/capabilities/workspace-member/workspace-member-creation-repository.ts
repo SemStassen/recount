@@ -1,24 +1,24 @@
 import { Database, workspaceMembersTable } from "@recount/db";
 import { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceId, WorkspaceMemberId } from "@recount/kernel";
+import type { WorkspaceWriteOrder } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 interface WorkspaceMemberCreationRepositoryShape {
-  /** Locks the row until the transaction ends, so a concurrent claim waits and then reads it again. */
   readonly getById: (params: {
     workspaceId: WorkspaceId;
     workspaceMemberId: WorkspaceMemberId;
-  }) => Effect.Effect<WorkspaceMember>;
+  }) => Effect.Effect<WorkspaceMember, never, WorkspaceWriteOrder>;
   readonly insert: (params: {
     workspaceId: WorkspaceId;
     workspaceMember: WorkspaceMember;
-  }) => Effect.Effect<WorkspaceMember>;
+  }) => Effect.Effect<WorkspaceMember, never, WorkspaceWriteOrder>;
   readonly update: (params: {
     workspaceId: WorkspaceId;
     workspaceMember: WorkspaceMember;
-  }) => Effect.Effect<WorkspaceMember>;
+  }) => Effect.Effect<WorkspaceMember, never, WorkspaceWriteOrder>;
 }
 
 export class WorkspaceMemberCreationRepository extends Context.Service<
@@ -48,7 +48,6 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
                 eq(workspaceMembersTable.id, workspaceMemberId)
               )
             )
-            .for("update")
             .execute(),
       });
 

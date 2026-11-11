@@ -1,11 +1,14 @@
 import { Database, projectLinksTable } from "@recount/db";
 import { ProjectLink } from "@recount/domain/connector";
 import { WorkspaceActor } from "@recount/kernel";
+import type { WorkspaceWriteOrder } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
 interface ProjectLinkRepositoryShape {
-  readonly insert: (projectLink: ProjectLink) => Effect.Effect<ProjectLink>;
+  readonly insert: (
+    projectLink: ProjectLink
+  ) => Effect.Effect<ProjectLink, never, WorkspaceWriteOrder>;
 }
 
 export class ProjectLinkRepository extends Context.Service<
