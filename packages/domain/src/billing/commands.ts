@@ -7,7 +7,6 @@ import { ProjectNotFoundError } from "#project";
 import { BillingSettingsPatch } from "./billing-settings.ts";
 import { HourlyRateAmount, HourlyRateTarget } from "./hourly-rate.ts";
 
-/** Sets or, with a null amount, removes the Hourly Rate of a target. */
 export const SetHourlyRateCommand = TaggedCommand(
   "billing/SetHourlyRate",
   {

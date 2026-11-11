@@ -17,7 +17,6 @@ export class ProviderCredentialsRejectedError extends Schema.TaggedError<Provide
   { provider: IntegrationProvider }
 ) {}
 
-/** Reads the records in one external scope of an Integration Provider. */
 interface ConnectorApi {
   /** Reads the external scope of the records. Opening or reading the records checks the credentials. */
   readonly getExternalScopeId: Effect.Effect<
@@ -34,7 +33,6 @@ interface ConnectorApi {
   >;
 }
 
-/** Opens the provider's API for the lifetime of the scope. */
 export type OpenConnector<Provider extends ProviderCredentials["provider"]> = (
   credentials: Extract<ProviderCredentials, { readonly provider: Provider }>
 ) => Effect.Effect<ConnectorApi, ProviderCredentialsRejectedError, Scope.Scope>;
@@ -58,14 +56,12 @@ export interface ConnectorShape<
   readonly open: OpenConnector<Provider>;
 }
 
-/** The connector of an Integration Provider whose credentials reach several external scopes. */
 export interface ExternalScopeConnectorShape<
   Provider extends ExternalScopeListCredentials["provider"],
 > extends ConnectorShape<Provider> {
   readonly listExternalScopes: ListExternalScopes<Provider>;
 }
 
-/** An external scope that credentials reach, for sources whose credentials reach several, such as a Toggl workspace. */
 export interface ExternalScope {
   readonly externalScopeId: ExternalScopeId;
   readonly name: string;

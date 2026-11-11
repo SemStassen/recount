@@ -11,7 +11,6 @@ import { previewDatabaseName, productionStage } from "./stage.ts";
 interface PreviewDatabaseProps {
   /** Connection to the cluster's `postgres` database with CREATEDB. */
   readonly adminConnectionUrl: Redacted.Redacted;
-  /** Logical database name, unique per preview stage. */
   readonly name: string;
 }
 

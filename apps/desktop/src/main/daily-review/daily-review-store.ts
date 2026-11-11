@@ -7,7 +7,6 @@ import { makeJsonDocument } from "../json-document.ts";
 const DailyReviewState = Schema.Struct({
   settings: DailyReviewSettings,
   activeWorkspace: Schema.NullOr(ActiveWorkspace),
-  /** The start of the day that the reminder last fired for. Thus it fires one time each day. */
   lastRemindedDayStart: Schema.NullOr(Schema.Finite),
 });
 
@@ -16,7 +15,6 @@ type DailyReviewState = typeof DailyReviewState.Type;
 const initialState: DailyReviewState = {
   settings: {
     backgroundGeneration: true,
-    // The end of a usual workday.
     reminder: { enabled: false, minutesAfterMidnight: 17 * 60 + 30 },
   },
   activeWorkspace: null,

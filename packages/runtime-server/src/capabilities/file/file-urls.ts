@@ -11,7 +11,6 @@ const FileUrlsOptions = Schema.Struct({
 export type FileUrlsOptions = typeof FileUrlsOptions.Encoded;
 
 interface FileUrlsShape {
-  /** Returns the public URL that serves a File. */
   readonly make: (params: {
     workspaceId: WorkspaceId;
     fileId: FileId;

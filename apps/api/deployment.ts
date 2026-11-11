@@ -13,7 +13,6 @@ export class ApiWorker extends Cloudflare.Worker<
 /** A local bucket has no domain, so local development serves uploads from the API at this path. */
 export const localUploadsPath = "/uploads";
 
-/** Where clients read uploads: the bucket's own domain, or the API in local development. */
 export const uploadsUrl = Effect.gen(function* () {
   const stack = yield* Alchemy.Stack;
   const domain = uploadsDomainForStage(stack.stage);

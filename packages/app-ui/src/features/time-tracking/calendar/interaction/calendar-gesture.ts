@@ -30,7 +30,6 @@ export type CalendarGestureCommit =
       readonly interval: TimeEntryInterval;
     };
 
-/** What the pointer pressed: empty space, a saved entry, or the editor's open draft. */
 export type CalendarGestureSubject =
   | { readonly kind: "empty" }
   | {
@@ -56,7 +55,6 @@ export interface CalendarGestureOptions {
   readonly hit: (point: DragPoint) => CalendarHit | null;
   /** Called once the pointer passes the drag threshold. */
   readonly onActivate: () => void;
-  /** Shows or clears a temporary preview that lives only for this gesture. */
   readonly onPreview: (preview: TimeEntryPreview | null) => void;
   /** Writes times into the open draft while that draft itself is dragged. */
   readonly onDraftInterval: (interval: TimeEntryInterval) => void;

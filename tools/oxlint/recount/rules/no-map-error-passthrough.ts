@@ -37,7 +37,6 @@ function returnedExpressions(node: ESTree.Node): ReadonlyArray<ESTree.Node> {
   });
 }
 
-// The identifiers an expression can evaluate to.
 function resultIdentifiers(
   node: ESTree.Node
 ): ReadonlyArray<Extract<ESTree.Node, { type: "Identifier" }>> {

@@ -15,7 +15,6 @@ interface LinkOperationsShape {
   readonly linkProject: CommandOperation<typeof LinkProjectCommand, void>;
 }
 
-/** Writes the links between local records and external records. */
 export class LinkOperations extends Context.Service<
   LinkOperations,
   LinkOperationsShape

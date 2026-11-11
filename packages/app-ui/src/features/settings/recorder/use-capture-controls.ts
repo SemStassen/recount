@@ -6,7 +6,6 @@ import { useAppHost } from "#host/app-host.tsx";
 import { canRetryCapture } from "#host/recorded-activity.ts";
 import type { RecordedActivity } from "#host/recorded-activity.ts";
 
-/** Each host gets its own status and mutation state, owned by atom subscribers. */
 const captureControlsAtoms = Atom.family((operations: RecordedActivity) => {
   const captureStatus = Atom.make(
     operations.getCaptureStatus.pipe(Effect.tapDefect(Effect.logError))
@@ -41,7 +40,6 @@ const captureControlsAtoms = Atom.family((operations: RecordedActivity) => {
   };
 });
 
-/** Use within a host that supports recorded activity. */
 export function useCaptureControls() {
   const { recordedActivity } = useAppHost();
 

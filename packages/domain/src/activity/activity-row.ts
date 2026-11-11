@@ -7,7 +7,6 @@ export const ActivityRow = Schema.Struct({
   archivedAt: Schema.NullOr(Schema.DateTimeUtcFromDate),
 });
 
-/** What an update may change: never the id. */
 export const ActivityValues = Schema.Struct(
   Struct.omit(ActivityRow.fields, ["id"])
 );

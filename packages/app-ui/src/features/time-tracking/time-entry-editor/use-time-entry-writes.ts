@@ -14,7 +14,6 @@ import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import type { TimeEntryFields } from "./time-entry-form-schema.ts";
 
-/** Failures of the fields a create or update writes. */
 const fieldFailureMessages = {
   "time-tracking/InvalidTimeEntryIntervalError":
     "The end time must be after the start.",

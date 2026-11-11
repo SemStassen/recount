@@ -9,7 +9,6 @@ const TimeEntryColumns = Schema.Struct({
   startedAt: Schema.DateTimeUtcFromDate,
 });
 
-/** A stored Timer: a row without `stoppedAt`. */
 export const TimerRow = Schema.Struct({
   ...TimeEntryColumns.fields,
   stoppedAt: Schema.Null,
@@ -36,7 +35,6 @@ export const CompletedTimeEntryValues = Schema.Struct(
   Struct.omit(CompletedTimeEntryColumns.fields, ["id", "workspaceMemberId"])
 );
 
-/** A stored completed Time Entry: a row with `stoppedAt`. */
 export const CompletedTimeEntryRow = CompletedTimeEntryColumns.pipe(
   Schema.decodeTo(
     Schema.toType(CompletedTimeEntry),

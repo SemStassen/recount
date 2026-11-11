@@ -28,7 +28,6 @@ interface TimeTrackingQueriesShape {
   }) => Effect.Effect<ReadonlyArray<CompletedTimeEntry>>;
 }
 
-/** Caller-facing time-tracking reads for one trusted workspace actor. */
 export class TimeTrackingQueries extends Context.Service<
   TimeTrackingQueries,
   TimeTrackingQueriesShape

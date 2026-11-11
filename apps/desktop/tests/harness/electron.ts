@@ -40,7 +40,6 @@ const roleAccelerators = new Map([
   ["close", "CommandOrControl+W"],
 ]);
 
-/** Notified on every change a test may wait for. */
 const changes = new EventEmitter();
 
 // Deferred so a waiting test sees the end of a synchronous series of calls,
@@ -57,7 +56,6 @@ interface FakeElectronState {
   dockShows: number;
   quitRequests: number;
   screenAccess: "granted" | "denied" | "not-determined";
-  /** What the user answers when macOS asks for Screen Recording access. */
   consentAnswer: "granted" | "denied";
   consentPrompts: number;
   readonly errorBoxes: Array<{ title: string; content: string }>;
@@ -204,7 +202,6 @@ class FakeMenu extends EventEmitter {
     return findItem(this.template, (item) => item.id === id) ?? null;
   }
 
-  /** Opens the menu and clicks an item by its label, as a user would. */
   click(label: string) {
     this.emit("menu-will-show");
     activate(
@@ -307,7 +304,6 @@ class FakeWebContents extends EventEmitter {
     });
   }
 
-  /** A full document load, as on reload or an allowed navigation. */
   loadDocument() {
     this.emit("did-start-navigation", {
       isMainFrame: true,
@@ -317,7 +313,6 @@ class FakeWebContents extends EventEmitter {
     this.emit("did-stop-loading");
   }
 
-  /** The renderer process dies. */
   crash() {
     this.emit("render-process-gone");
   }
@@ -524,15 +519,12 @@ export const fakeElectron = {
   get state() {
     return state;
   },
-  /** The dashboard window, while one is open. */
   get window() {
     return currentWindow();
   },
-  /** The menu-bar item, while one exists. */
   get tray() {
     return state.trays.findLast((tray) => !tray.isDestroyed);
   },
-  /** Presses a keyboard shortcut against the application menu. */
   press: (accelerator: string) => {
     activate(
       findItem(
@@ -562,7 +554,6 @@ export const fakeElectron = {
     trays: state.trays.filter((tray) => !tray.isDestroyed).length,
     windows: state.windows.filter((window) => !window.isDestroyed()).length,
   }),
-  /** Waits until the fake reaches a state, re-checking after every change. */
   waitFor: Effect.fnUntraced(function* (isReached: () => boolean) {
     const reached = yield* Latch.make();
 

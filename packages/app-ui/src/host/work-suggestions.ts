@@ -196,10 +196,6 @@ export interface WorkSuggestions {
     dayRange: WorkSuggestionDayRange,
     decision: WorkSuggestionDecision
   ) => Effect.Effect<WorkSuggestionDay>;
-  /**
-   * Called when a run that the interface did not start stored a day. Returns an unsubscribe
-   * function.
-   */
   readonly onDayChanged: (listener: () => void) => () => void;
   readonly getSettings: Effect.Effect<DailyReviewSettings>;
   readonly setSettings: (settings: DailyReviewSettings) => Effect.Effect<void>;
@@ -209,8 +205,5 @@ export interface WorkSuggestions {
   ) => Effect.Effect<void>;
   /** The day that a notification asked to review, one time. Null when no day waits. */
   readonly takeDayToOpen: Effect.Effect<WorkSuggestionDayRange | null>;
-  /**
-   * Called when a day is requested while the interface is open. Returns an unsubscribe function.
-   */
   readonly onDayToOpen: (listener: () => void) => () => void;
 }

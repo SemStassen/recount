@@ -29,7 +29,6 @@ export const RecordedActivityStatus = Schema.Struct({
 
 export type RecordedActivityStatus = typeof RecordedActivityStatus.Type;
 
-/** Retry restarts a failed capture or an unavailable recording engine. */
 export function canRetryCapture(status: RecordedActivityStatus): boolean {
   return (
     CaptureStatus.guards.Failed(status.capture) ||
@@ -45,7 +44,6 @@ export const RecordedActivitySummaryQuery = Schema.Struct({
 export type RecordedActivitySummaryQuery =
   typeof RecordedActivitySummaryQuery.Type;
 
-/** Recorded screen activity needed for review, independent of the recording engine. */
 export const RecordedActivitySummary = Schema.Struct({
   apps: Schema.Array(
     Schema.Struct({

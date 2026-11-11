@@ -15,7 +15,6 @@ import type { DragPoint } from "./drag/drag-point.ts";
 
 const interactiveSelector = "button, a, input, select, textarea";
 
-/** What a press landed on inside a recorded lane. */
 export type CalendarPointerTarget =
   | { readonly kind: "empty" }
   | {
@@ -52,7 +51,6 @@ export function getCalendarPointerTarget(
   return { kind: "empty" };
 }
 
-/** Whether a click landed on the time grid itself rather than on a card or control. */
 export function isCalendarBackground(
   target: EventTarget | null,
   root: HTMLElement

@@ -53,7 +53,6 @@ const styles = stylex.create({
   },
 });
 
-/** Time axis and lanes sharing the timeline's column tracks. */
 export function CalendarTimeGrid({ children }: CalendarTimeGridProps) {
   const { focusedDay: day } = useAtomValue(calendarSelectionAtom);
   const scale = useAtomValue(calendarScaleAtom(day));

@@ -11,10 +11,6 @@ interface ClientLookupRepositoryShape {
   ) => Effect.Effect<Client, ClientNotFoundError>;
 }
 
-/**
- * Workspace-scoped reads for reference checks in commands. It cannot write.
- * Call it inside Transaction.run. It takes no lock: see docs/architecture.md.
- */
 export class ClientLookupRepository extends Context.Service<
   ClientLookupRepository,
   ClientLookupRepositoryShape

@@ -103,7 +103,6 @@ const program = Effect.gen(function* () {
 
   yield* fileSystem.makeDirectory(nativeDirectory, { recursive: true });
 
-  // Include the verified media tools and separate license/provenance notices.
   yield* fileSystem.copy(
     path.join(desktop, "resources/screenpipe"),
     path.join(stage, "native/screenpipe")

@@ -23,7 +23,6 @@ export const IntegrationSummary = Schema.Struct({
 
 export type IntegrationSummary = typeof IntegrationSummary.Type;
 
-/** What a Connected Integration needs to read an account. */
 export const IntegrationCredentials = Schema.Struct({
   provider: IntegrationSummary.fields.provider,
   secrets: Schema.Struct({
