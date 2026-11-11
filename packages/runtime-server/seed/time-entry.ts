@@ -27,7 +27,7 @@ export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
 
   const timeEntry = CompletedTimeEntry.make({
     id: TimeEntryId.make(generateUuid()),
-    workspaceMemberId: member.member.id,
+    workspaceMemberId: member.activeWorkspaceMember.id,
     projectId: project?.id ?? null,
     activityId: activity?.id ?? null,
     startedAt,

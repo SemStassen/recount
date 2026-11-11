@@ -7,7 +7,11 @@ import {
   workspaceInvitationExpiresAt,
 } from "@recount/domain/workspace-invitation";
 import type { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
-import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
+import {
+  findWorkspaceMemberForEmail,
+  WorkspaceMember,
+  WorkspaceMemberLookupRepository,
+} from "@recount/domain/workspace-member";
 import {
   makeCommandOperation,
   Transaction,
@@ -92,13 +96,22 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
             function* ({ input }) {
               const invitation = yield* transaction.run(
                 Effect.gen(function* () {
-                  const member =
-                    yield* workspaceMemberLookupRepository.findByEmail({
+                  const matchingWorkspaceMembers =
+                    yield* workspaceMemberLookupRepository.listByEmail({
                       workspaceId: workspaceActor.workspaceId,
                       email: input.email,
                     });
 
-                  if (Option.isSome(member)) {
+                  const workspaceMember = findWorkspaceMemberForEmail(
+                    matchingWorkspaceMembers
+                  );
+
+                  if (
+                    Option.exists(
+                      workspaceMember,
+                      WorkspaceMember.guards.active
+                    )
+                  ) {
                     return yield* new WorkspaceInvitationAlreadyMemberError();
                   }
 
@@ -123,6 +136,11 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                       id: input.id,
                       workspaceId: workspaceActor.workspaceId,
                       email: input.email,
+                      importedWorkspaceMemberId: workspaceMember.pipe(
+                        Option.filter(WorkspaceMember.guards.imported),
+                        Option.map(({ id }) => id),
+                        Option.getOrNull
+                      ),
                       status: "pending",
                       expiresAt: workspaceInvitationExpiresAt(now),
                     })

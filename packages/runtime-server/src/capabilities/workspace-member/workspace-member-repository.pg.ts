@@ -1,5 +1,5 @@
 import { Database, workspaceMembersTable } from "@recount/db";
-import { WorkspaceMember } from "@recount/domain/workspace-member";
+import { ActiveWorkspaceMember } from "@recount/domain/workspace-member";
 import {
   WorkspaceMemberRepository,
   WorkspaceMemberValues,
@@ -15,9 +15,9 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
 
-    const getActingMember = SqlSchema.findOne({
+    const getActingWorkspaceMember = SqlSchema.findOne({
       Request: Schema.Void,
-      Result: WorkspaceMember,
+      Result: ActiveWorkspaceMember,
       execute: () =>
         database.drizzle
           .select()
@@ -38,7 +38,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
         workspaceMemberId: WorkspaceMemberId,
         values: WorkspaceMemberValues,
       }),
-      Result: WorkspaceMember,
+      Result: ActiveWorkspaceMember,
       // The repository holds only the acting Member, so any other id updates nothing.
       execute: ({ workspaceMemberId, values }) =>
         database.drizzle
@@ -57,13 +57,15 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
 
     return WorkspaceMemberRepository.of({
       // The Workspace middleware verified the acting membership, so a missing row is a defect.
-      getActingMember: getActingMember().pipe(Effect.orDie),
-      update: Effect.fn("WorkspaceMemberRepository.update")(function* (member) {
-        return yield* update({
-          workspaceMemberId: member.id,
-          values: member,
-        }).pipe(Effect.orDie);
-      }),
+      getActingWorkspaceMember: getActingWorkspaceMember().pipe(Effect.orDie),
+      update: Effect.fn("WorkspaceMemberRepository.update")(
+        function* (activeWorkspaceMember) {
+          return yield* update({
+            workspaceMemberId: activeWorkspaceMember.id,
+            values: activeWorkspaceMember,
+          }).pipe(Effect.orDie);
+        }
+      ),
     });
   })
 );
