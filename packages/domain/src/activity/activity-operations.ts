@@ -1,8 +1,4 @@
-import {
-  makeCommandOperation,
-  Transaction,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -35,7 +31,6 @@ export class ActivityOperations extends Context.Service<
     ActivityOperations,
     Effect.gen(function* () {
       const activityRepository = yield* ActivityRepository;
-      const transaction = yield* Transaction;
       const workspaceActor = yield* WorkspaceActor;
 
       return ActivityOperations.of({
@@ -44,7 +39,7 @@ export class ActivityOperations extends Context.Service<
           workspaceActor,
           Effect.fn("ActivityOperations.create")(function* ({ input }) {
             return yield* activityRepository.insert(Activity.make(input));
-          }, transaction.run)
+          })
         ),
         update: makeCommandOperation(
           UpdateActivityCommand,
@@ -57,7 +52,7 @@ export class ActivityOperations extends Context.Service<
             const updated = Activity.make({ ...activity, ...patch });
 
             return yield* activityRepository.update(updated);
-          }, transaction.run)
+          })
         ),
         archive: makeCommandOperation(
           ArchiveActivityCommand,
@@ -70,7 +65,7 @@ export class ActivityOperations extends Context.Service<
             const archived = archiveActivity(activity, archivedAt);
 
             return yield* activityRepository.update(archived);
-          }, transaction.run)
+          })
         ),
         unarchive: makeCommandOperation(
           UnarchiveActivityCommand,
@@ -83,7 +78,7 @@ export class ActivityOperations extends Context.Service<
             const unarchived = unarchiveActivity(activity);
 
             return yield* activityRepository.update(unarchived);
-          }, transaction.run)
+          })
         ),
         delete: makeCommandOperation(
           DeleteActivityCommand,
@@ -94,7 +89,7 @@ export class ActivityOperations extends Context.Service<
             const activity = yield* activityRepository.getById(activityId);
 
             return yield* activityRepository.delete(activity);
-          }, transaction.run)
+          })
         ),
       });
     })
