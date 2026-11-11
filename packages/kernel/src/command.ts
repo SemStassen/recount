@@ -73,7 +73,8 @@ const CommandOperationTypeId: unique symbol = Symbol.for(
 );
 
 /**
- * The Operation that runs one Command. Only the two makers below build one, so an Operation typed with it always checks the Command's access, whoever calls it.
+ * The Operation that runs one Command. Only the two makers below build one, so an Operation
+ * typed with it always checks the Command's access, whoever calls it.
  */
 export interface CommandOperation<Command extends CommandSchema, A> {
   (command: Command["Type"]): Effect.Effect<A, CommandRejection<Command>>;
