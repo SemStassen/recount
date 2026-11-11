@@ -25,7 +25,11 @@ import { WorkspaceInvitationMenu } from "./workspace-invitation-menu.tsx";
 type WorkspaceMemberRow =
   | ({ readonly kind: "active" } & ActiveWorkspaceMemberView)
   | ({ readonly kind: "imported" } & ImportedWorkspaceMemberView)
-  | ({ readonly kind: "invitation" } & WorkspaceInvitationView);
+  | ({
+      readonly kind: "invitation";
+      /** The username of the Imported Member that accepting claims. */
+      readonly joinsAs: string | undefined;
+    } & WorkspaceInvitationView);
 
 const columnHelper = createAppColumnHelper<WorkspaceMemberRow>();
 
@@ -58,11 +62,6 @@ export function WorkspaceMembersTable({
 
   const now = useAtomValue(nowUtcMinuteAtom);
 
-  const usernamesById = useMemo(
-    () => new Map(members.map((member) => [member.id, member.username])),
-    [members]
-  );
-
   const columns = columnHelper.columns([
     columnHelper.accessor(
       (row) => (row.kind === "invitation" ? row.email : row.username),
@@ -90,11 +89,8 @@ export function WorkspaceMembersTable({
               <Badge>expired</Badge>
             ) : null}
             {row.original.kind === "invitation" &&
-            row.original.importedWorkspaceMemberId != null ? (
-              <Badge>
-                joins as{" "}
-                {usernamesById.get(row.original.importedWorkspaceMemberId)}
-              </Badge>
+            row.original.joinsAs != null ? (
+              <Badge>joins as {row.original.joinsAs}</Badge>
             ) : null}
           </div>
         ),
@@ -165,6 +161,9 @@ export function WorkspaceMembersTable({
       ),
       ...invitations.map((invitation) => ({
         kind: "invitation" as const,
+        joinsAs: members.find(
+          ({ id }) => id === invitation.importedWorkspaceMemberId
+        )?.username,
         ...invitation,
       })),
     ],
