@@ -12,20 +12,20 @@ import { workspaceQuery } from "./workspace-rpc.ts";
 
 const membersReactivityKeys = workspaceReactivityKeys("members");
 
-const workspaceMemberViewFields = {
+const WorkspaceMemberViewFields = Schema.Struct({
   avatarUrl: Schema.NullOr(HttpUrlString),
   createdAt: Schema.DateTimeUtc,
-};
+});
 
 const ActiveWorkspaceMemberView = Schema.Struct({
   ...Struct.omit(ActiveWorkspaceMember.fields, ["avatarFileId"]),
-  ...workspaceMemberViewFields,
+  ...WorkspaceMemberViewFields.fields,
 });
 
 const ImportedWorkspaceMemberView = Schema.Struct({
   ...Struct.omit(ImportedWorkspaceMember.fields, ["avatarFileId"]),
   emails: Schema.Array(EmailAddress),
-  ...workspaceMemberViewFields,
+  ...WorkspaceMemberViewFields.fields,
 });
 
 const WorkspaceMemberView = Schema.Union([
