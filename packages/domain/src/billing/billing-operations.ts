@@ -1,4 +1,4 @@
-import { makeCommandOperation } from "@recount/kernel";
+import { makeCommandOperationWithTransaction } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
@@ -38,7 +38,7 @@ export class BillingOperations extends Context.Service<
       const clientLookupRepository = yield* ClientLookupRepository;
 
       return BillingOperations.of({
-        setHourlyRate: yield* makeCommandOperation(
+        setHourlyRate: yield* makeCommandOperationWithTransaction(
           SetHourlyRateCommand,
           Effect.fn("BillingOperations.setHourlyRate")(function* ({
             input: { target, amount },
@@ -62,7 +62,7 @@ export class BillingOperations extends Context.Service<
             );
           })
         ),
-        updateSettings: yield* makeCommandOperation(
+        updateSettings: yield* makeCommandOperationWithTransaction(
           UpdateBillingSettingsCommand,
           Effect.fn("BillingOperations.updateSettings")(function* ({
             input: { patch },

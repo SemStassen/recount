@@ -1,4 +1,4 @@
-import { makeCommandOperation } from "@recount/kernel";
+import { makeCommandOperationWithTransaction } from "@recount/kernel";
 import type { ClientId, CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -52,7 +52,7 @@ export class ProjectOperations extends Context.Service<
       });
 
       return ProjectOperations.of({
-        create: yield* makeCommandOperation(
+        create: yield* makeCommandOperationWithTransaction(
           CreateProjectCommand,
           Effect.fn("ProjectOperations.create")(function* ({ input }) {
             const project = Project.make(input);
@@ -64,7 +64,7 @@ export class ProjectOperations extends Context.Service<
             return yield* projectRepository.insert(project);
           })
         ),
-        update: yield* makeCommandOperation(
+        update: yield* makeCommandOperationWithTransaction(
           UpdateProjectCommand,
           Effect.fn("ProjectOperations.update")(function* ({
             input: { id: projectId, patch },
@@ -84,7 +84,7 @@ export class ProjectOperations extends Context.Service<
             return yield* projectRepository.update(updated);
           })
         ),
-        archive: yield* makeCommandOperation(
+        archive: yield* makeCommandOperationWithTransaction(
           ArchiveProjectCommand,
           Effect.fn("ProjectOperations.archive")(function* ({
             input: { id: projectId, archivedAt },
@@ -96,7 +96,7 @@ export class ProjectOperations extends Context.Service<
             return yield* projectRepository.update(archived);
           })
         ),
-        unarchive: yield* makeCommandOperation(
+        unarchive: yield* makeCommandOperationWithTransaction(
           UnarchiveProjectCommand,
           Effect.fn("ProjectOperations.unarchive")(function* ({
             input: { id: projectId },
@@ -108,7 +108,7 @@ export class ProjectOperations extends Context.Service<
             return yield* projectRepository.update(unarchived);
           })
         ),
-        delete: yield* makeCommandOperation(
+        delete: yield* makeCommandOperationWithTransaction(
           DeleteProjectCommand,
           Effect.fn("ProjectOperations.delete")(function* ({
             input: { id: projectId },

@@ -1,4 +1,4 @@
-import { makeCommandOperation } from "@recount/kernel";
+import { makeCommandOperationWithTransaction } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -33,13 +33,13 @@ export class ActivityOperations extends Context.Service<
       const activityRepository = yield* ActivityRepository;
 
       return ActivityOperations.of({
-        create: yield* makeCommandOperation(
+        create: yield* makeCommandOperationWithTransaction(
           CreateActivityCommand,
           Effect.fn("ActivityOperations.create")(function* ({ input }) {
             return yield* activityRepository.insert(Activity.make(input));
           })
         ),
-        update: yield* makeCommandOperation(
+        update: yield* makeCommandOperationWithTransaction(
           UpdateActivityCommand,
           Effect.fn("ActivityOperations.update")(function* ({
             input: { id: activityId, patch },
@@ -51,7 +51,7 @@ export class ActivityOperations extends Context.Service<
             return yield* activityRepository.update(updated);
           })
         ),
-        archive: yield* makeCommandOperation(
+        archive: yield* makeCommandOperationWithTransaction(
           ArchiveActivityCommand,
           Effect.fn("ActivityOperations.archive")(function* ({
             input: { id: activityId, archivedAt },
@@ -63,7 +63,7 @@ export class ActivityOperations extends Context.Service<
             return yield* activityRepository.update(archived);
           })
         ),
-        unarchive: yield* makeCommandOperation(
+        unarchive: yield* makeCommandOperationWithTransaction(
           UnarchiveActivityCommand,
           Effect.fn("ActivityOperations.unarchive")(function* ({
             input: { id: activityId },
@@ -75,7 +75,7 @@ export class ActivityOperations extends Context.Service<
             return yield* activityRepository.update(unarchived);
           })
         ),
-        delete: yield* makeCommandOperation(
+        delete: yield* makeCommandOperationWithTransaction(
           DeleteActivityCommand,
           Effect.fn("ActivityOperations.delete")(function* ({
             input: { id: activityId },

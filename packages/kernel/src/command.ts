@@ -73,8 +73,7 @@ const CommandOperationTypeId: unique symbol = Symbol.for(
 );
 
 /**
- * The Operation that runs one Command. Only the `makeCommandOperation` makers build one, so an Operation
- * typed with it always checks the Command's access, whoever calls it.
+ * The Operation that runs one Command. Only the two makers below build one, so an Operation typed with it always checks the Command's access, whoever calls it.
  */
 export interface CommandOperation<Command extends CommandSchema, A> {
   (command: Command["Type"]): Effect.Effect<A, CommandRejection<Command>>;
@@ -118,7 +117,7 @@ export const makeCommandOperationWithoutTransaction = Effect.fnUntraced(
   }
 );
 
-export const makeCommandOperation = Effect.fnUntraced(function* <
+export const makeCommandOperationWithTransaction = Effect.fnUntraced(function* <
   Command extends CommandSchema<AccessRejects, Rejects>,
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,

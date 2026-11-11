@@ -1,4 +1,7 @@
-import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
+import {
+  makeCommandOperationWithTransaction,
+  WorkspaceActor,
+} from "@recount/kernel";
 import type { CommandOperation, FileId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -27,7 +30,7 @@ export class FileOperations extends Context.Service<
       const fileStorage = yield* FileStorage;
 
       return FileOperations.of({
-        create: yield* makeCommandOperation(
+        create: yield* makeCommandOperationWithTransaction(
           CreateFileCommand,
           Effect.fn("FileOperations.create")(function* ({ input }) {
             const file = yield* fileRepository.insert(input);

@@ -1,4 +1,4 @@
-import { makeCommandOperation } from "@recount/kernel";
+import { makeCommandOperationWithTransaction } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -30,13 +30,13 @@ export class ClientOperations extends Context.Service<
       const clientRepository = yield* ClientRepository;
 
       return ClientOperations.of({
-        create: yield* makeCommandOperation(
+        create: yield* makeCommandOperationWithTransaction(
           CreateClientCommand,
           Effect.fn("ClientOperations.create")(function* ({ input }) {
             return yield* clientRepository.insert(Client.make(input));
           })
         ),
-        update: yield* makeCommandOperation(
+        update: yield* makeCommandOperationWithTransaction(
           UpdateClientCommand,
           Effect.fn("ClientOperations.update")(function* ({
             input: { id: clientId, patch },
@@ -48,7 +48,7 @@ export class ClientOperations extends Context.Service<
             return yield* clientRepository.update(updated);
           })
         ),
-        archive: yield* makeCommandOperation(
+        archive: yield* makeCommandOperationWithTransaction(
           ArchiveClientCommand,
           Effect.fn("ClientOperations.archive")(function* ({
             input: { id: clientId, archivedAt },
@@ -60,7 +60,7 @@ export class ClientOperations extends Context.Service<
             return yield* clientRepository.update(archived);
           })
         ),
-        unarchive: yield* makeCommandOperation(
+        unarchive: yield* makeCommandOperationWithTransaction(
           UnarchiveClientCommand,
           Effect.fn("ClientOperations.unarchive")(function* ({
             input: { id: clientId },
@@ -72,7 +72,7 @@ export class ClientOperations extends Context.Service<
             return yield* clientRepository.update(unarchived);
           })
         ),
-        delete: yield* makeCommandOperation(
+        delete: yield* makeCommandOperationWithTransaction(
           DeleteClientCommand,
           Effect.fn("ClientOperations.delete")(function* ({
             input: { id: clientId },

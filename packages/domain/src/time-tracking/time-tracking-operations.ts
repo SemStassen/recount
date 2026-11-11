@@ -1,4 +1,7 @@
-import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
+import {
+  makeCommandOperationWithTransaction,
+  WorkspaceActor,
+} from "@recount/kernel";
 import type {
   ActivityId,
   CommandOperation,
@@ -126,7 +129,7 @@ export class TimeTrackingOperations extends Context.Service<
       });
 
       return TimeTrackingOperations.of({
-        startTimer: yield* makeCommandOperation(
+        startTimer: yield* makeCommandOperationWithTransaction(
           StartTimerCommand,
           Effect.fn("TimeTrackingOperations.startTimer")(function* ({ input }) {
             const runningTimer = yield* timeEntryRepository.findActiveTimer;
@@ -154,7 +157,7 @@ export class TimeTrackingOperations extends Context.Service<
             return yield* timeEntryRepository.insertTimer(timer);
           })
         ),
-        stopTimer: yield* makeCommandOperation(
+        stopTimer: yield* makeCommandOperationWithTransaction(
           StopTimerCommand,
           Effect.fn("TimeTrackingOperations.stopTimer")(function* ({
             input: { id: timeEntryId, stoppedAt },
@@ -168,7 +171,7 @@ export class TimeTrackingOperations extends Context.Service<
             );
           })
         ),
-        createCompletedTimeEntry: yield* makeCommandOperation(
+        createCompletedTimeEntry: yield* makeCommandOperationWithTransaction(
           CreateCompletedTimeEntryCommand,
           Effect.fn("TimeTrackingOperations.createCompletedTimeEntry")(
             function* ({ input }) {
@@ -188,7 +191,7 @@ export class TimeTrackingOperations extends Context.Service<
             }
           )
         ),
-        updateCompletedTimeEntry: yield* makeCommandOperation(
+        updateCompletedTimeEntry: yield* makeCommandOperationWithTransaction(
           UpdateCompletedTimeEntryCommand,
           Effect.fn("TimeTrackingOperations.updateCompletedTimeEntry")(
             function* ({ input: { id: timeEntryId, patch } }) {
@@ -221,7 +224,7 @@ export class TimeTrackingOperations extends Context.Service<
             }
           )
         ),
-        deleteTimeEntry: yield* makeCommandOperation(
+        deleteTimeEntry: yield* makeCommandOperationWithTransaction(
           DeleteTimeEntryCommand,
           Effect.fn("TimeTrackingOperations.deleteTimeEntry")(function* ({
             input: { id: timeEntryId },

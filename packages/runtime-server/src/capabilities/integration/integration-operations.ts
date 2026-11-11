@@ -1,5 +1,5 @@
 import {
-  makeCommandOperation,
+  makeCommandOperationWithTransaction,
   makeCommandOperationWithoutTransaction,
   Transaction,
 } from "@recount/kernel";
@@ -68,7 +68,7 @@ export class IntegrationOperations extends Context.Service<
             );
           })
         ),
-        delete: yield* makeCommandOperation(
+        delete: yield* makeCommandOperationWithTransaction(
           DeleteIntegrationCommand,
           Effect.fn("IntegrationOperations.delete")(function* ({
             input: { id },

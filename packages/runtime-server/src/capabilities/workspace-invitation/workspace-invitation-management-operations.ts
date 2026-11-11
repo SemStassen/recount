@@ -13,7 +13,7 @@ import {
   WorkspaceMemberLookupRepository,
 } from "@recount/domain/workspace-member";
 import {
-  makeCommandOperation,
+  makeCommandOperationWithTransaction,
   makeCommandOperationWithoutTransaction,
   Transaction,
   UserActor,
@@ -183,7 +183,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
             }
           )
         ),
-        revoke: yield* makeCommandOperation(
+        revoke: yield* makeCommandOperationWithTransaction(
           RevokeWorkspaceInvitationCommand,
           Effect.fn("WorkspaceInvitationManagementOperations.revoke")(
             function* ({ input: { id } }) {
