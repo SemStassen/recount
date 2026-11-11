@@ -1,4 +1,4 @@
-import { makeCommandOperationWithTransaction } from "@recount/kernel";
+import { makeCommandOperation } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -33,15 +33,13 @@ export class ActivityOperations extends Context.Service<
       const activityRepository = yield* ActivityRepository;
 
       return ActivityOperations.of({
-        create: yield* makeCommandOperationWithTransaction(
-          CreateActivityCommand,
-          Effect.fn("ActivityOperations.create")(function* ({ input }) {
+        create: yield* makeCommandOperation(CreateActivityCommand, {
+          run: Effect.fn("ActivityOperations.create")(function* ({ input }) {
             return yield* activityRepository.insert(Activity.make(input));
-          })
-        ),
-        update: yield* makeCommandOperationWithTransaction(
-          UpdateActivityCommand,
-          Effect.fn("ActivityOperations.update")(function* ({
+          }),
+        }),
+        update: yield* makeCommandOperation(UpdateActivityCommand, {
+          run: Effect.fn("ActivityOperations.update")(function* ({
             input: { id: activityId, patch },
           }) {
             const activity = yield* activityRepository.getById(activityId);
@@ -49,11 +47,10 @@ export class ActivityOperations extends Context.Service<
             const updated = Activity.make({ ...activity, ...patch });
 
             return yield* activityRepository.update(updated);
-          })
-        ),
-        archive: yield* makeCommandOperationWithTransaction(
-          ArchiveActivityCommand,
-          Effect.fn("ActivityOperations.archive")(function* ({
+          }),
+        }),
+        archive: yield* makeCommandOperation(ArchiveActivityCommand, {
+          run: Effect.fn("ActivityOperations.archive")(function* ({
             input: { id: activityId, archivedAt },
           }) {
             const activity = yield* activityRepository.getById(activityId);
@@ -61,11 +58,10 @@ export class ActivityOperations extends Context.Service<
             const archived = archiveActivity(activity, archivedAt);
 
             return yield* activityRepository.update(archived);
-          })
-        ),
-        unarchive: yield* makeCommandOperationWithTransaction(
-          UnarchiveActivityCommand,
-          Effect.fn("ActivityOperations.unarchive")(function* ({
+          }),
+        }),
+        unarchive: yield* makeCommandOperation(UnarchiveActivityCommand, {
+          run: Effect.fn("ActivityOperations.unarchive")(function* ({
             input: { id: activityId },
           }) {
             const activity = yield* activityRepository.getById(activityId);
@@ -73,18 +69,17 @@ export class ActivityOperations extends Context.Service<
             const unarchived = unarchiveActivity(activity);
 
             return yield* activityRepository.update(unarchived);
-          })
-        ),
-        delete: yield* makeCommandOperationWithTransaction(
-          DeleteActivityCommand,
-          Effect.fn("ActivityOperations.delete")(function* ({
+          }),
+        }),
+        delete: yield* makeCommandOperation(DeleteActivityCommand, {
+          run: Effect.fn("ActivityOperations.delete")(function* ({
             input: { id: activityId },
           }) {
             const activity = yield* activityRepository.getById(activityId);
 
             return yield* activityRepository.delete(activity);
-          })
-        ),
+          }),
+        }),
       });
     })
   );

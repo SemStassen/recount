@@ -1,8 +1,4 @@
-import {
-  makeCommandOperationWithTransaction,
-  makeCommandOperationWithoutTransaction,
-  Transaction,
-} from "@recount/kernel";
+import { makeCommandOperation } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -30,54 +26,43 @@ export class IntegrationOperations extends Context.Service<
   static readonly layer = Layer.effect(
     IntegrationOperations,
     Effect.gen(function* () {
-      const transaction = yield* Transaction;
       const integrationRepository = yield* IntegrationRepository;
       const connectors = yield* Connectors;
 
       return IntegrationOperations.of({
-        create: yield* makeCommandOperationWithoutTransaction(
-          CreateIntegrationCommand,
-          Effect.fn("IntegrationOperations.create")(function* ({
+        create: yield* makeCommandOperation(CreateIntegrationCommand, {
+          before: Effect.fn("IntegrationOperations.create.checkCredentials")(
+            function* ({ input: { credentials } }) {
+              const connectorApi = yield* connectors.open(credentials);
+
+              yield* connectorApi.getExternalScopeId;
+            },
+            Effect.scoped
+          ),
+          run: Effect.fn("IntegrationOperations.create")(function* ({
             input: { id, credentials },
           }) {
-            yield* Effect.scoped(
-              Effect.gen(function* () {
-                const connectorApi = yield* connectors.open(credentials);
-
-                yield* connectorApi.getExternalScopeId;
-              })
+            const integration = yield* integrationRepository.insertIntegration(
+              Integration.make({ id, provider: credentials.provider })
             );
 
-            return yield* transaction.run(
-              Effect.gen(function* () {
-                const integration =
-                  yield* integrationRepository.insertIntegration(
-                    Integration.make({
-                      id,
-                      provider: credentials.provider,
-                    })
-                  );
+            yield* integrationRepository.insertCredentials({
+              integrationId: integration.id,
+              credentials,
+            });
 
-                yield* integrationRepository.insertCredentials({
-                  integrationId: integration.id,
-                  credentials,
-                });
-
-                return integration;
-              })
-            );
-          })
-        ),
-        delete: yield* makeCommandOperationWithTransaction(
-          DeleteIntegrationCommand,
-          Effect.fn("IntegrationOperations.delete")(function* ({
+            return integration;
+          }),
+        }),
+        delete: yield* makeCommandOperation(DeleteIntegrationCommand, {
+          run: Effect.fn("IntegrationOperations.delete")(function* ({
             input: { id },
           }) {
             const integration = yield* integrationRepository.getById(id);
 
             yield* integrationRepository.delete(integration);
-          })
-        ),
+          }),
+        }),
       });
     })
   );

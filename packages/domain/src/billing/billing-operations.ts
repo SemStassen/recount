@@ -1,4 +1,4 @@
-import { makeCommandOperationWithTransaction } from "@recount/kernel";
+import { makeCommandOperation } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
@@ -38,9 +38,8 @@ export class BillingOperations extends Context.Service<
       const clientLookupRepository = yield* ClientLookupRepository;
 
       return BillingOperations.of({
-        setHourlyRate: yield* makeCommandOperationWithTransaction(
-          SetHourlyRateCommand,
-          Effect.fn("BillingOperations.setHourlyRate")(function* ({
+        setHourlyRate: yield* makeCommandOperation(SetHourlyRateCommand, {
+          run: Effect.fn("BillingOperations.setHourlyRate")(function* ({
             input: { target, amount },
           }) {
             yield* HourlyRateTarget.match(target, {
@@ -60,22 +59,25 @@ export class BillingOperations extends Context.Service<
             return yield* hourlyRateRepository.upsert(
               HourlyRate.make({ target, amount })
             );
-          })
-        ),
-        updateSettings: yield* makeCommandOperationWithTransaction(
+          }),
+        }),
+        updateSettings: yield* makeCommandOperation(
           UpdateBillingSettingsCommand,
-          Effect.fn("BillingOperations.updateSettings")(function* ({
-            input: { patch },
-          }) {
-            // A Workspace that never changed its Billing Settings has no stored row yet.
-            const billingSettings = yield* billingSettingsRepository.find.pipe(
-              Effect.map(Option.getOrElse(() => BillingSettings.make({})))
-            );
+          {
+            run: Effect.fn("BillingOperations.updateSettings")(function* ({
+              input: { patch },
+            }) {
+              // A Workspace that never changed its Billing Settings has no stored row yet.
+              const billingSettings =
+                yield* billingSettingsRepository.find.pipe(
+                  Effect.map(Option.getOrElse(() => BillingSettings.make({})))
+                );
 
-            return yield* billingSettingsRepository.upsert(
-              BillingSettings.make({ ...billingSettings, ...patch })
-            );
-          })
+              return yield* billingSettingsRepository.upsert(
+                BillingSettings.make({ ...billingSettings, ...patch })
+              );
+            }),
+          }
         ),
       });
     })

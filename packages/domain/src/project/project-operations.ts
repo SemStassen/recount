@@ -1,4 +1,4 @@
-import { makeCommandOperationWithTransaction } from "@recount/kernel";
+import { makeCommandOperation } from "@recount/kernel";
 import type { ClientId, CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -52,9 +52,8 @@ export class ProjectOperations extends Context.Service<
       });
 
       return ProjectOperations.of({
-        create: yield* makeCommandOperationWithTransaction(
-          CreateProjectCommand,
-          Effect.fn("ProjectOperations.create")(function* ({ input }) {
+        create: yield* makeCommandOperation(CreateProjectCommand, {
+          run: Effect.fn("ProjectOperations.create")(function* ({ input }) {
             const project = Project.make(input);
 
             if (project.clientId !== null) {
@@ -62,11 +61,10 @@ export class ProjectOperations extends Context.Service<
             }
 
             return yield* projectRepository.insert(project);
-          })
-        ),
-        update: yield* makeCommandOperationWithTransaction(
-          UpdateProjectCommand,
-          Effect.fn("ProjectOperations.update")(function* ({
+          }),
+        }),
+        update: yield* makeCommandOperation(UpdateProjectCommand, {
+          run: Effect.fn("ProjectOperations.update")(function* ({
             input: { id: projectId, patch },
           }) {
             const project = yield* projectRepository.getById(projectId);
@@ -82,11 +80,10 @@ export class ProjectOperations extends Context.Service<
             }
 
             return yield* projectRepository.update(updated);
-          })
-        ),
-        archive: yield* makeCommandOperationWithTransaction(
-          ArchiveProjectCommand,
-          Effect.fn("ProjectOperations.archive")(function* ({
+          }),
+        }),
+        archive: yield* makeCommandOperation(ArchiveProjectCommand, {
+          run: Effect.fn("ProjectOperations.archive")(function* ({
             input: { id: projectId, archivedAt },
           }) {
             const project = yield* projectRepository.getById(projectId);
@@ -94,11 +91,10 @@ export class ProjectOperations extends Context.Service<
             const archived = archiveProject(project, archivedAt);
 
             return yield* projectRepository.update(archived);
-          })
-        ),
-        unarchive: yield* makeCommandOperationWithTransaction(
-          UnarchiveProjectCommand,
-          Effect.fn("ProjectOperations.unarchive")(function* ({
+          }),
+        }),
+        unarchive: yield* makeCommandOperation(UnarchiveProjectCommand, {
+          run: Effect.fn("ProjectOperations.unarchive")(function* ({
             input: { id: projectId },
           }) {
             const project = yield* projectRepository.getById(projectId);
@@ -106,18 +102,17 @@ export class ProjectOperations extends Context.Service<
             const unarchived = unarchiveProject(project);
 
             return yield* projectRepository.update(unarchived);
-          })
-        ),
-        delete: yield* makeCommandOperationWithTransaction(
-          DeleteProjectCommand,
-          Effect.fn("ProjectOperations.delete")(function* ({
+          }),
+        }),
+        delete: yield* makeCommandOperation(DeleteProjectCommand, {
+          run: Effect.fn("ProjectOperations.delete")(function* ({
             input: { id: projectId },
           }) {
             const project = yield* projectRepository.getById(projectId);
 
             return yield* projectRepository.delete(project);
-          })
-        ),
+          }),
+        }),
       });
     })
   );

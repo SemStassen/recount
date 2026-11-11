@@ -82,9 +82,8 @@ export interface CommandOperation<Command extends CommandSchema, A> {
 }
 
 /**
- * For an Operation that calls a service outside the database, such as a mailer or an Import
- * Source. Holding a transaction open across that call would keep a connection and its locks for
- * as long as the service takes, so the Operation runs only its database work in `Transaction.run`.
+ * For an Operation that opens no transaction itself: it has no database work, or
+ * `CommandDispatcher.runWithin` owns its transaction.
  *
  * `AccessRejects` and `Rejects` are inferred next to `Command`, so the two sources of a rejection
  * keep their exact types inside the body; indexing `Command` alone would widen them to `unknown`.
@@ -118,21 +117,48 @@ export const makeCommandOperationWithoutTransaction = Effect.fnUntraced(
   }
 );
 
-export const makeCommandOperationWithTransaction = Effect.fnUntraced(function* <
+/**
+ * `run` is the transaction. `before` and `after` are for calls to a service outside the database,
+ * such as a mailer, so that no transaction waits on that service. `after` runs only when the
+ * transaction succeeded.
+ */
+export const makeCommandOperation = Effect.fnUntraced(function* <
   Command extends CommandSchema<AccessRejects, Rejects>,
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
   A,
 >(
   command: Command & CommandSchema<AccessRejects, Rejects>,
-  run: (command: Command["Type"]) => Effect.Effect<A, Rejects[number]["Type"]>
+  {
+    before,
+    run,
+    after,
+  }: {
+    readonly before?: (
+      command: Command["Type"]
+    ) => Effect.Effect<void, Rejects[number]["Type"]>;
+    readonly run: (
+      command: Command["Type"]
+    ) => Effect.Effect<A, Rejects[number]["Type"]>;
+    readonly after?: (result: A) => Effect.Effect<void>;
+  }
 ) {
   const transaction = yield* Transaction;
 
   return yield* makeCommandOperationWithoutTransaction(
     command,
     Effect.fnUntraced(function* (input: Command["Type"]) {
-      return yield* transaction.run(run(input));
+      if (before !== undefined) {
+        yield* before(input);
+      }
+
+      const result = yield* transaction.run(run(input));
+
+      if (after !== undefined) {
+        yield* after(result);
+      }
+
+      return result;
     })
   );
 });
