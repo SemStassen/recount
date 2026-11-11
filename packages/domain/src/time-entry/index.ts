@@ -4,7 +4,7 @@ export {
   DeleteTimeEntryCommand,
 } from "./commands.ts";
 
-export { TimeTrackingOperations } from "./time-tracking-operations.ts";
+export { TimeEntryOperations } from "./time-entry-operations.ts";
 
 export {
   canAssignActivity,
@@ -15,4 +15,4 @@ export {
   timeEntryScope,
 } from "./time-entry.ts";
 
-export * from "./time-tracking-errors.ts";
+export * from "./time-entry-errors.ts";

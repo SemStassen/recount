@@ -13,7 +13,7 @@ import {
 import {
   ActivityNotAssignableError,
   CreateTimeEntryCommand,
-} from "@recount/domain/time-tracking";
+} from "@recount/domain/time-entry";
 import { ActivityId, generateUuid } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 

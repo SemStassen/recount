@@ -4,7 +4,7 @@ import { DateTime, Effect } from "effect";
 import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
+import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
 import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const at = (time: string) => DateTime.makeUnsafe(`2026-10-09T${time}Z`);
@@ -34,9 +34,9 @@ describe("listing time entries by range", () => {
         const crossingEnd = yield* seed("11:30:00", "12:30:00");
         yield* seed("12:00:00", "13:00:00");
 
-        const timeEntries = yield* TimeTrackingQueries.pipe(
-          Effect.flatMap((timeTrackingQueries) =>
-            timeTrackingQueries.listTimeEntries({
+        const timeEntries = yield* TimeEntryQueries.pipe(
+          Effect.flatMap((timeEntryQueries) =>
+            timeEntryQueries.list({
               start: at("08:00:00"),
               end: at("12:00:00"),
             })

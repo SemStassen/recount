@@ -4,7 +4,7 @@ import { ProjectNotFoundError } from "@recount/domain/project";
 import {
   CreateTimeEntryCommand,
   UpdateTimeEntryCommand,
-} from "@recount/domain/time-tracking";
+} from "@recount/domain/time-entry";
 import { generateUuid, ProjectId, TimeEntryId } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 
@@ -13,7 +13,7 @@ import { CommandDispatcher } from "#sync";
 import { seedProject } from "../../seed/project.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
+import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
 import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const missingProjectId = ProjectId.make(generateUuid());
@@ -36,7 +36,7 @@ const setup = Effect.gen(function* () {
   };
 });
 
-describe("time-tracking project assignment", () => {
+describe("Time Entry project assignment", () => {
   it.effect(
     "validates projects when creating entries and allows no project",
     () =>
@@ -50,9 +50,7 @@ describe("time-tracking project assignment", () => {
           asMember(member)
         );
 
-        const timeTrackingQueries = yield* TimeTrackingQueries.pipe(
-          asMember(member)
-        );
+        const timeEntryQueries = yield* TimeEntryQueries.pipe(asMember(member));
 
         for (const projectId of [missingProjectId, otherWorkspaceProject.id]) {
           const error = yield* commandDispatcher
@@ -95,8 +93,7 @@ describe("time-tracking project assignment", () => {
           yield* commandDispatcher.dispatch(command);
 
           expect(
-            (yield* timeTrackingQueries.getTimeEntry(command.input.id))
-              .projectId
+            (yield* timeEntryQueries.getById(command.input.id)).projectId
           ).toBe(projectId);
         }
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -115,9 +112,7 @@ describe("time-tracking project assignment", () => {
           asMember(member)
         );
 
-        const timeTrackingQueries = yield* TimeTrackingQueries.pipe(
-          asMember(member)
-        );
+        const timeEntryQueries = yield* TimeEntryQueries.pipe(asMember(member));
 
         const entryId = TimeEntryId.make(generateUuid());
 
@@ -167,7 +162,7 @@ describe("time-tracking project assignment", () => {
           })
         );
 
-        const assigned = yield* timeTrackingQueries.getTimeEntry(entryId);
+        const assigned = yield* timeEntryQueries.getById(entryId);
 
         expect(assigned.projectId).toBe(workspaceProject.id);
 
@@ -180,7 +175,7 @@ describe("time-tracking project assignment", () => {
           })
         );
 
-        const timeEntry = yield* timeTrackingQueries.getTimeEntry(entryId);
+        const timeEntry = yield* timeEntryQueries.getById(entryId);
         expect(timeEntry).toStrictEqual(assigned);
 
         yield* commandDispatcher.dispatch(
@@ -194,9 +189,7 @@ describe("time-tracking project assignment", () => {
           })
         );
 
-        expect(
-          (yield* timeTrackingQueries.getTimeEntry(entryId)).projectId
-        ).toBeNull();
+        expect((yield* timeEntryQueries.getById(entryId)).projectId).toBeNull();
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

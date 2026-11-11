@@ -2,7 +2,7 @@ import {
   CreateTimeEntryCommand,
   DeleteTimeEntryCommand,
   UpdateTimeEntryCommand,
-} from "@recount/domain/time-tracking";
+} from "@recount/domain/time-entry";
 import type { TimeEntryId } from "@recount/kernel";
 import { Exit } from "effect";
 
@@ -15,13 +15,13 @@ import { usePushCommands } from "#sync/use-push-commands.ts";
 import type { TimeEntryFields } from "./time-entry-form-schema.ts";
 
 const fieldFailureMessages = {
-  "time-tracking/InvalidTimeEntryIntervalError":
+  "time-entry/InvalidTimeEntryIntervalError":
     "The end time must be after the start.",
   "project/ProjectNotFoundError": "The selected project no longer exists.",
   "activity/ActivityNotFoundError": "The selected activity no longer exists.",
-  "time-tracking/ActivityNotAssignableError":
+  "time-entry/ActivityNotAssignableError":
     "Archived activities can't be assigned to time entries.",
-  "time-tracking/ProjectNotAssignableError":
+  "time-entry/ProjectNotAssignableError":
     "Archived projects can't be assigned to time entries.",
 } as const;
 
@@ -68,7 +68,7 @@ export function useTimeEntryWrites() {
       failure: "Couldn't save time entry",
       errorMessages: {
         ...fieldFailureMessages,
-        "time-tracking/TimeEntryNotFoundError": notFoundMessage,
+        "time-entry/TimeEntryNotFoundError": notFoundMessage,
       },
     });
 
@@ -83,7 +83,7 @@ export function useTimeEntryWrites() {
     exitToast(exit, {
       failure: "Couldn't delete time entry",
       errorMessages: {
-        "time-tracking/TimeEntryNotFoundError": notFoundMessage,
+        "time-entry/TimeEntryNotFoundError": notFoundMessage,
       },
     });
 

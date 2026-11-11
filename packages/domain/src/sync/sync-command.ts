@@ -26,7 +26,7 @@ import {
   CreateTimeEntryCommand,
   DeleteTimeEntryCommand,
   UpdateTimeEntryCommand,
-} from "#time-tracking";
+} from "#time-entry";
 import { UpdateWorkspaceCommand } from "#workspace";
 import { UpdateSelfWorkspaceMemberCommand } from "#workspace-member";
 

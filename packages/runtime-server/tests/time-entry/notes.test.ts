@@ -2,14 +2,14 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   CreateTimeEntryCommand,
   UpdateTimeEntryCommand,
-} from "@recount/domain/time-tracking";
+} from "@recount/domain/time-entry";
 import { DateTime, Effect } from "effect";
 
 import { CommandDispatcher } from "#sync";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
+import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
 import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const startedAt = DateTime.makeUnsafe("2026-10-08T09:00:00Z");
@@ -27,14 +27,14 @@ const setup = Effect.gen(function* () {
   return {
     member,
     commandDispatcher: yield* CommandDispatcher.pipe(asMember(member)),
-    timeTrackingQueries: yield* TimeTrackingQueries.pipe(asMember(member)),
+    timeEntryQueries: yield* TimeEntryQueries.pipe(asMember(member)),
   };
 });
 
 describe("time entry notes", () => {
   it.effect("an update changes the notes and keeps them in the list", () =>
     Effect.gen(function* () {
-      const { member, commandDispatcher, timeTrackingQueries } = yield* setup;
+      const { member, commandDispatcher, timeEntryQueries } = yield* setup;
 
       const create = CreateTimeEntryCommand.make({
         input: {
@@ -46,7 +46,7 @@ describe("time entry notes", () => {
 
       yield* commandDispatcher.dispatch(create);
 
-      const created = yield* timeTrackingQueries.getTimeEntry(create.input.id);
+      const created = yield* timeEntryQueries.getById(create.input.id);
 
       expect(created.notes).toBe("");
 
@@ -56,7 +56,7 @@ describe("time entry notes", () => {
         })
       );
 
-      const [timeEntry] = yield* timeTrackingQueries.listTimeEntries({
+      const [timeEntry] = yield* timeEntryQueries.list({
         start: startedAt,
         end: stoppedAt,
       });

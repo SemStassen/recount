@@ -21,8 +21,8 @@ const TimeEntry = Schema.Struct({
   notes: Schema.String,
 }).annotate({ identifier: "RpcV1TimeEntry" });
 
-export class TimeTrackingRpcs extends RpcGroup.make(
-  Rpc.make("v1/time-tracking/get-time-entry", {
+export class TimeEntryRpcs extends RpcGroup.make(
+  Rpc.make("v1/time-entry/get", {
     payload: Schema.Struct({
       id: TimeEntryId,
     }),
@@ -34,7 +34,7 @@ export class TimeTrackingRpcs extends RpcGroup.make(
     ]),
   }),
   /** Lists the Time Entries that overlap [start, end). */
-  Rpc.make("v1/time-tracking/list-time-entries", {
+  Rpc.make("v1/time-entry/list", {
     payload: Schema.Struct({
       start: Schema.DateTimeUtc,
       end: Schema.DateTimeUtc,

@@ -6,8 +6,8 @@ import type {
 import { Context } from "effect";
 import type { Effect } from "effect";
 
+import type { TimeEntryNotFoundError } from "./time-entry-errors.ts";
 import type { TimeEntry } from "./time-entry.ts";
-import type { TimeEntryNotFoundError } from "./time-tracking-errors.ts";
 
 interface TimeEntryRepositoryShape {
   readonly getById: (
@@ -31,4 +31,4 @@ interface TimeEntryRepositoryShape {
 export class TimeEntryRepository extends Context.Service<
   TimeEntryRepository,
   TimeEntryRepositoryShape
->()("@recount/domain/time-tracking/TimeEntryRepository") {}
+>()("@recount/domain/time-entry/TimeEntryRepository") {}

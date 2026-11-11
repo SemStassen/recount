@@ -47,7 +47,7 @@ describe("Time Entry intervals", () => {
         stoppedAt: nine,
       }).pipe(Effect.flip);
 
-      expect(error._tag).toBe("time-tracking/InvalidTimeEntryIntervalError");
+      expect(error._tag).toBe("time-entry/InvalidTimeEntryIntervalError");
     })
   );
 
@@ -81,7 +81,7 @@ describe("Time Entry intervals", () => {
         startedAt: DateTime.makeUnsafe("2026-10-19T11:00:00Z"),
       }).pipe(Effect.flip);
 
-      expect(error._tag).toBe("time-tracking/InvalidTimeEntryIntervalError");
+      expect(error._tag).toBe("time-entry/InvalidTimeEntryIntervalError");
     })
   );
 });

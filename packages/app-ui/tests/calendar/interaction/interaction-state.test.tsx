@@ -3,7 +3,7 @@
 import { RegistryContext } from "@effect/atom-react";
 import { SyncCommand } from "@recount/domain/sync";
 import { makeTimeEntryFixture } from "@recount/domain/tests/fixtures/time-entry";
-import { TimeEntry } from "@recount/domain/time-tracking";
+import { TimeEntry } from "@recount/domain/time-entry";
 import type { TimeEntryId } from "@recount/kernel";
 import { ProjectId } from "@recount/kernel";
 import { DateTime, Deferred, Effect, Exit } from "effect";
@@ -414,7 +414,7 @@ describe("form-owned calendar editing", () => {
 });
 
 async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
-  if (SyncCommand.guards["time-tracking/CreateTimeEntry"](command)) {
+  if (SyncCommand.guards["time-entry/CreateTimeEntry"](command)) {
     const { startedAt, stoppedAt, projectId, activityId } = command.input;
 
     return await mutations.create({
@@ -425,11 +425,11 @@ async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
     });
   }
 
-  if (SyncCommand.guards["time-tracking/UpdateTimeEntry"](command)) {
+  if (SyncCommand.guards["time-entry/UpdateTimeEntry"](command)) {
     return await mutations.update(command.input);
   }
 
-  if (SyncCommand.guards["time-tracking/DeleteTimeEntry"](command)) {
+  if (SyncCommand.guards["time-entry/DeleteTimeEntry"](command)) {
     return await mutations.delete(command.input);
   }
 

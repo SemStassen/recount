@@ -2,7 +2,7 @@ import { RegistryContext } from "@effect/atom-react";
 import {
   canAssignActivity,
   canAssignProject,
-} from "@recount/domain/time-tracking";
+} from "@recount/domain/time-entry";
 import { useToastManager } from "@recount/ui/toast";
 import { DateTime, Effect, Exit, Struct } from "effect";
 import { use } from "react";

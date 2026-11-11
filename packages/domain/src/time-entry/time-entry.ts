@@ -11,7 +11,7 @@ import { DateTime, Effect, Schema } from "effect";
 import type { Activity } from "#activity";
 import type { Project } from "#project";
 
-import { InvalidTimeEntryIntervalError } from "./time-tracking-errors.ts";
+import { InvalidTimeEntryIntervalError } from "./time-entry-errors.ts";
 
 export const TimeEntry = Schema.Struct({
   id: TimeEntryId,

@@ -1,4 +1,4 @@
-import type { TimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import type { ActivityId, ProjectId } from "@recount/kernel";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
 import { revalidateLogic } from "@tanstack/react-form";

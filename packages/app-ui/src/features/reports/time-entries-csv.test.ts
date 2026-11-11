@@ -8,7 +8,7 @@ import {
 import { Client } from "@recount/domain/client";
 import { Project } from "@recount/domain/project";
 import { makeTimeEntryFixture } from "@recount/domain/tests/fixtures/time-entry";
-import type { TimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import {
   ActivityId,
   ClientId,

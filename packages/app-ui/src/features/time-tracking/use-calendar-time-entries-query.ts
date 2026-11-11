@@ -3,7 +3,7 @@ import type { WorkspaceId } from "@recount/kernel";
 import { Array, DateTime } from "effect";
 
 import { calendarDayCountAtom } from "#atoms/settings.ts";
-import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";
+import { listTimeEntriesQuery } from "#atoms/time-entries.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { weekdayIndex } from "#lib/utils/date-time.ts";

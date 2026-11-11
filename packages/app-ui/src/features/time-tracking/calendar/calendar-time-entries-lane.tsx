@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { TimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import * as stylex from "@stylexjs/stylex";
 import type { DateTime } from "effect";
 import { Fragment } from "react";

@@ -12,7 +12,7 @@ const workspaceData = [
   "invitations",
   "members",
   "projects",
-  "timeTracking",
+  "timeEntries",
 ] as const;
 
 type WorkspaceData = (typeof workspaceData)[number];

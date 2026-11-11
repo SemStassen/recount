@@ -1,4 +1,4 @@
-import type { TimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import { Array, BigDecimal, DateTime, Duration, Option, Order } from "effect";
 
 import { formatMoneyDecimal } from "#lib/utils/money-format.ts";

@@ -2,7 +2,7 @@ import type { Activity } from "@recount/domain/activity";
 import { billableAmount, effectiveHourlyRate } from "@recount/domain/billing";
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
-import type { TimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import { BigDecimal, DateTime, Option } from "effect";
 import type { Duration } from "effect";
 
