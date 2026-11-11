@@ -1,4 +1,4 @@
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-tracking";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
 import type { DateTime } from "effect";
 
@@ -26,7 +26,7 @@ export type CalendarGestureCommit =
     }
   | {
       readonly kind: "edit";
-      readonly entry: CompletedTimeEntry;
+      readonly entry: TimeEntry;
       readonly interval: TimeEntryInterval;
     };
 
@@ -34,7 +34,7 @@ export type CalendarGestureSubject =
   | { readonly kind: "empty" }
   | {
       readonly kind: "entry";
-      readonly entry: CompletedTimeEntry;
+      readonly entry: TimeEntry;
       readonly action: CalendarEntryAction;
     }
   | {

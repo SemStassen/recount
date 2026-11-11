@@ -1,4 +1,4 @@
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-tracking";
 import { Array, BigDecimal, DateTime, Duration, Option, Order } from "effect";
 
 import { formatMoneyDecimal } from "#lib/utils/money-format.ts";
@@ -6,7 +6,7 @@ import { formatMoneyDecimal } from "#lib/utils/money-format.ts";
 import type { ReportCatalog } from "./report-catalog.ts";
 
 export function formatTimeEntriesCsv(
-  timeEntries: ReadonlyArray<CompletedTimeEntry>,
+  timeEntries: ReadonlyArray<TimeEntry>,
   catalog: ReportCatalog,
   zone: DateTime.TimeZone
 ): string {
@@ -17,10 +17,7 @@ export function formatTimeEntriesCsv(
 
   const rows = Array.sort(
     timeEntries,
-    Order.mapInput(
-      DateTime.Order,
-      (entry: CompletedTimeEntry) => entry.startedAt
-    )
+    Order.mapInput(DateTime.Order, (entry: TimeEntry) => entry.startedAt)
   ).map((entry) => {
     const {
       project,

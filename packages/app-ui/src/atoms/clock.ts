@@ -12,10 +12,6 @@ const nowUtcAtom = Atom.make((get) => {
   );
 }).pipe(Atom.withRefresh("1 second"));
 
-export const nowEpochSecondsAtom = nowUtcAtom.pipe(
-  Atom.map((nowUtc) => Math.floor(DateTime.toEpochMillis(nowUtc) / 1000))
-);
-
 export const nowUtcMinuteAtom = nowUtcAtom.pipe(
   Atom.map(DateTime.startOf("minute")),
   Atom.withEquality<DateTime.Utc>(DateTime.Equivalence)

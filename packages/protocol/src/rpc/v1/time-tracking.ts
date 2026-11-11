@@ -11,16 +11,7 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { TimeEntryNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const Timer = Schema.TaggedStruct("Timer", {
-  id: TimeEntryId,
-  workspaceMemberId: WorkspaceMemberId,
-  projectId: Schema.NullOr(ProjectId),
-  activityId: Schema.NullOr(ActivityId),
-  startedAt: Schema.DateTimeUtc,
-  notes: Schema.String,
-}).annotate({ identifier: "RpcV1Timer" });
-
-const CompletedTimeEntry = Schema.TaggedStruct("CompletedTimeEntry", {
+const TimeEntry = Schema.Struct({
   id: TimeEntryId,
   workspaceMemberId: WorkspaceMemberId,
   projectId: Schema.NullOr(ProjectId),
@@ -28,35 +19,27 @@ const CompletedTimeEntry = Schema.TaggedStruct("CompletedTimeEntry", {
   startedAt: Schema.DateTimeUtc,
   stoppedAt: Schema.DateTimeUtc,
   notes: Schema.String,
-}).annotate({ identifier: "RpcV1CompletedTimeEntry" });
+}).annotate({ identifier: "RpcV1TimeEntry" });
 
 export class TimeTrackingRpcs extends RpcGroup.make(
-  Rpc.make("v1/time-tracking/find-active-timer", {
-    payload: Schema.Void,
-    success: Schema.NullOr(Timer),
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
   Rpc.make("v1/time-tracking/get-time-entry", {
     payload: Schema.Struct({
       id: TimeEntryId,
     }),
-    success: CompletedTimeEntry,
+    success: TimeEntry,
     error: Schema.Union([
       TimeEntryNotFoundError,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
   }),
-  /** Lists the Completed Time Entries that overlap [start, end). */
+  /** Lists the Time Entries that overlap [start, end). */
   Rpc.make("v1/time-tracking/list-time-entries", {
     payload: Schema.Struct({
       start: Schema.DateTimeUtc,
       end: Schema.DateTimeUtc,
     }),
-    success: Schema.Array(CompletedTimeEntry),
+    success: Schema.Array(TimeEntry),
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,

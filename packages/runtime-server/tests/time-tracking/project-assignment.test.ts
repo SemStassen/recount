@@ -2,9 +2,8 @@ import { describe, expect, it } from "@effect/vitest";
 import { Database, timeEntriesTable } from "@recount/db";
 import { ProjectNotFoundError } from "@recount/domain/project";
 import {
-  CreateCompletedTimeEntryCommand,
-  StartTimerCommand,
-  UpdateCompletedTimeEntryCommand,
+  CreateTimeEntryCommand,
+  UpdateTimeEntryCommand,
 } from "@recount/domain/time-tracking";
 import { generateUuid, ProjectId, TimeEntryId } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
@@ -39,64 +38,7 @@ const setup = Effect.gen(function* () {
 
 describe("time-tracking project assignment", () => {
   it.effect(
-    "rejects missing and other-Workspace projects before starting a timer",
-    () =>
-      Effect.gen(function* () {
-        const { member, workspaceProject, otherWorkspaceProject } =
-          yield* setup;
-
-        const database = yield* Database;
-
-        const commandDispatcher = yield* CommandDispatcher.pipe(
-          asMember(member)
-        );
-
-        for (const projectId of [missingProjectId, otherWorkspaceProject.id]) {
-          const error = yield* commandDispatcher
-            .dispatch(
-              StartTimerCommand.make({
-                input: {
-                  id: TimeEntryId.make(generateUuid()),
-                  projectId,
-                  activityId: null,
-                  startedAt,
-                },
-              })
-            )
-            .pipe(Effect.flip);
-
-          expect(error).toStrictEqual(new ProjectNotFoundError({ projectId }));
-        }
-
-        const rows = yield* database.drizzle
-          .select()
-          .from(timeEntriesTable)
-          .execute();
-
-        expect(rows).toHaveLength(0);
-
-        yield* commandDispatcher.dispatch(
-          StartTimerCommand.make({
-            input: {
-              id: TimeEntryId.make(generateUuid()),
-              projectId: workspaceProject.id,
-              activityId: null,
-              startedAt,
-            },
-          })
-        );
-
-        const [timer] = yield* database.drizzle
-          .select()
-          .from(timeEntriesTable)
-          .execute();
-
-        expect(timer?.projectId).toBe(workspaceProject.id);
-      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
-  );
-
-  it.effect(
-    "validates projects when creating completed entries and allows no project",
+    "validates projects when creating entries and allows no project",
     () =>
       Effect.gen(function* () {
         const { member, workspaceProject, otherWorkspaceProject } =
@@ -115,7 +57,7 @@ describe("time-tracking project assignment", () => {
         for (const projectId of [missingProjectId, otherWorkspaceProject.id]) {
           const error = yield* commandDispatcher
             .dispatch(
-              CreateCompletedTimeEntryCommand.make({
+              CreateTimeEntryCommand.make({
                 input: {
                   id: TimeEntryId.make(generateUuid()),
                   workspaceMemberId: member.activeWorkspaceMember.id,
@@ -139,7 +81,7 @@ describe("time-tracking project assignment", () => {
         expect(rows).toHaveLength(0);
 
         for (const projectId of [workspaceProject.id, null]) {
-          const command = CreateCompletedTimeEntryCommand.make({
+          const command = CreateTimeEntryCommand.make({
             input: {
               id: TimeEntryId.make(generateUuid()),
               workspaceMemberId: member.activeWorkspaceMember.id,
@@ -180,7 +122,7 @@ describe("time-tracking project assignment", () => {
         const entryId = TimeEntryId.make(generateUuid());
 
         yield* commandDispatcher.dispatch(
-          CreateCompletedTimeEntryCommand.make({
+          CreateTimeEntryCommand.make({
             input: {
               id: entryId,
               workspaceMemberId: member.activeWorkspaceMember.id,
@@ -195,7 +137,7 @@ describe("time-tracking project assignment", () => {
         for (const projectId of [missingProjectId, otherWorkspaceProject.id]) {
           const error = yield* commandDispatcher
             .dispatch(
-              UpdateCompletedTimeEntryCommand.make({
+              UpdateTimeEntryCommand.make({
                 input: {
                   id: entryId,
                   patch: { projectId },
@@ -215,7 +157,7 @@ describe("time-tracking project assignment", () => {
         expect(persisted?.projectId).toBeNull();
 
         yield* commandDispatcher.dispatch(
-          UpdateCompletedTimeEntryCommand.make({
+          UpdateTimeEntryCommand.make({
             input: {
               id: entryId,
               patch: {
@@ -230,7 +172,7 @@ describe("time-tracking project assignment", () => {
         expect(assigned.projectId).toBe(workspaceProject.id);
 
         yield* commandDispatcher.dispatch(
-          UpdateCompletedTimeEntryCommand.make({
+          UpdateTimeEntryCommand.make({
             input: {
               id: entryId,
               patch: {},
@@ -242,7 +184,7 @@ describe("time-tracking project assignment", () => {
         expect(timeEntry).toStrictEqual(assigned);
 
         yield* commandDispatcher.dispatch(
-          UpdateCompletedTimeEntryCommand.make({
+          UpdateTimeEntryCommand.make({
             input: {
               id: entryId,
               patch: {

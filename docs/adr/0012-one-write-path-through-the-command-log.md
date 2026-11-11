@@ -12,7 +12,7 @@ The log records intent, not previous state. It is neither the current-data sourc
 
 - Keep Commands, Operations and repository ports runtime-agnostic. Future client adapters must preserve lookup, ownership, atomicity and rollback guarantees. The server stays authoritative.
 - Generate `commandId` and all entity IDs and times on the client before sending. A complete Command gives retries and future optimistic execution the same input. Never regenerate these values during server application.
-- Name targets by entity ID, not a mutable query such as “the running timer”.
+- Name targets by entity ID, not a mutable query such as “the latest entry”.
 - Keep the envelope (`_tag`, `commandId`) separate from domain `input`, so entity tags cannot collide with protocol metadata.
 - Commands declare their possible rejections, including authorization when policy can refuse the action. The dispatcher must not introduce undeclared rejections.
 - Keep caller, role and Workspace authority outside the Command ([ADR-0005](0005-request-scoped-workspace-execution.md)). Server-only actions retain their own RPCs because clients never execute them locally.

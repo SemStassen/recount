@@ -1,4 +1,4 @@
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-tracking";
 import type { HexColor } from "@recount/kernel";
 import { Meter, MeterBar, MeterLabel, MeterValue } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
@@ -30,7 +30,7 @@ const groupingLabels = {
 } satisfies Record<ReportGrouping, string>;
 
 interface ReportSummaryProps {
-  readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
+  readonly timeEntries: ReadonlyArray<TimeEntry>;
   readonly grouping: ReportGrouping;
   readonly catalog: ReportCatalog;
 }
@@ -158,7 +158,7 @@ export function ReportSummary({
     return (
       <AppEmptyState
         title="No time in this period"
-        description="Completed time entries that start in this period appear here."
+        description="Time entries that start in this period appear here."
       />
     );
   }
