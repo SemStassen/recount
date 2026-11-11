@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   Database,
   workspaceInvitationsTable,
+  workspaceMemberLinksTable,
   workspaceMembersTable,
 } from "@recount/db";
 import {
@@ -20,7 +21,10 @@ import { eq } from "drizzle-orm";
 import { Cause, DateTime, Effect, Exit, Layer, Ref, Schema } from "effect";
 
 import { seedUser } from "../../seed/user.ts";
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import {
+  seedImportedWorkspaceMember,
+  seedUserWithWorkspaceMembership,
+} from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceInvitationRecipientRepository } from "../../src/capabilities/workspace-invitation/adapters.ts";
 import {
@@ -207,6 +211,158 @@ describe("workspace invitation lifecycle", () => {
         const memberships = yield* membershipsFor(seeded.invitedUser.id);
 
         expect(memberships).toHaveLength(1);
+      }).pipe(
+        Effect.provideService(Mailer, invitationMailer),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
+  );
+
+  it.effect(
+    "accepting an invitation to an Imported Member's email claims that Member",
+    () =>
+      Effect.gen(function* () {
+        const seeded = yield* setup({ inviterRole: "admin" });
+
+        const database = yield* Database;
+
+        const importedWorkspaceMember = yield* seedImportedWorkspaceMember({
+          workspace: seeded.workspace,
+          email: seeded.invitedUser.email,
+          username: "Imported Person",
+        });
+
+        const invitation = yield* invite(seeded.invitedUser.email).pipe(
+          asMember(seeded.inviter)
+        );
+
+        expect(invitation.importedWorkspaceMemberId).toBe(
+          importedWorkspaceMember.id
+        );
+
+        yield* accept(invitation.id).pipe(asUser(seeded.invitedUser));
+
+        const memberships = yield* membershipsFor(seeded.invitedUser.id);
+
+        expect(memberships).toHaveLength(1);
+        expect(memberships[0]).toMatchObject({
+          id: importedWorkspaceMember.id,
+          status: "active",
+          role: "member",
+          username: importedWorkspaceMember.username,
+        });
+
+        const workspaceMembers = yield* database.drizzle
+          .select()
+          .from(workspaceMembersTable)
+          .where(eq(workspaceMembersTable.workspaceId, seeded.workspace.id))
+          .execute();
+
+        expect(workspaceMembers).toHaveLength(3);
+        expect(
+          (yield* invite(seeded.invitedUser.email).pipe(
+            asMember(seeded.inviter),
+            Effect.flip
+          ))._tag
+        ).toBe("workspace-invitation/AlreadyMember");
+      }).pipe(
+        Effect.provideService(Mailer, invitationMailer),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
+  );
+
+  it.effect(
+    "an invitation sent before the Imported Member existed admits a new Member",
+    () =>
+      Effect.gen(function* () {
+        const seeded = yield* setup({ inviterRole: "admin" });
+
+        const invitation = yield* invite(seeded.invitedUser.email).pipe(
+          asMember(seeded.inviter)
+        );
+
+        const importedWorkspaceMember = yield* seedImportedWorkspaceMember({
+          workspace: seeded.workspace,
+          email: seeded.invitedUser.email,
+          username: "Imported Person",
+        });
+
+        yield* accept(invitation.id).pipe(asUser(seeded.invitedUser));
+
+        const memberships = yield* membershipsFor(seeded.invitedUser.id);
+
+        expect(memberships).toHaveLength(1);
+        expect(memberships[0]?.id).not.toBe(importedWorkspaceMember.id);
+      }).pipe(
+        Effect.provideService(Mailer, invitationMailer),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
+  );
+
+  it.effect("lists every link email of an Imported Member once", () =>
+    Effect.gen(function* () {
+      const seeded = yield* setup({ inviterRole: "admin" });
+
+      const database = yield* Database;
+
+      const importedWorkspaceMember = yield* seedImportedWorkspaceMember({
+        workspace: seeded.workspace,
+        email: "b@example.com",
+        username: "Imported Person",
+      });
+
+      yield* database.drizzle
+        .insert(workspaceMemberLinksTable)
+        .values({
+          workspaceId: seeded.workspace.id,
+          workspaceMemberId: importedWorkspaceMember.id,
+          provider: "harvest",
+          externalScopeId: "harvest",
+          externalPersonId: generateUuid(),
+          email: EmailAddress.make("a@example.com"),
+        })
+        .execute();
+
+      yield* database.drizzle
+        .insert(workspaceMemberLinksTable)
+        .values({
+          workspaceId: seeded.workspace.id,
+          workspaceMemberId: importedWorkspaceMember.id,
+          provider: "toggl",
+          externalScopeId: "toggl-workspace",
+          externalPersonId: generateUuid(),
+          email: EmailAddress.make("a@example.com"),
+        })
+        .execute();
+
+      const members = yield* WorkspaceMemberQueries.pipe(
+        Effect.flatMap((workspaceMemberQueries) => workspaceMemberQueries.list),
+        asMember(seeded.inviter)
+      );
+
+      expect(
+        members.find((member) => member.id === importedWorkspaceMember.id)
+      ).toMatchObject({ emails: ["a@example.com", "b@example.com"] });
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "an Active Member is found first when an Imported Member's link holds the same email",
+    () =>
+      Effect.gen(function* () {
+        const seeded = yield* setup({ inviterRole: "admin" });
+
+        yield* seedImportedWorkspaceMember({
+          workspace: seeded.workspace,
+          email: seeded.existingMember.user.email,
+          username: "Imported Person",
+        });
+
+        expect(
+          (yield* invite(seeded.existingMember.user.email).pipe(
+            asMember(seeded.inviter),
+            Effect.flip
+          ))._tag
+        ).toBe("workspace-invitation/AlreadyMember");
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
         Effect.provide(pgliteRuntimeTestLayer)
@@ -416,7 +572,10 @@ describe("workspace invitation lifecycle", () => {
         );
 
         expect(members.map((member) => member.id).toSorted()).toStrictEqual(
-          [seeded.inviter.member.id, seeded.existingMember.member.id].toSorted()
+          [
+            seeded.inviter.activeWorkspaceMember.id,
+            seeded.existingMember.activeWorkspaceMember.id,
+          ].toSorted()
         );
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),

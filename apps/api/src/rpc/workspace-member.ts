@@ -4,7 +4,6 @@ import { WorkspaceMemberRpcs } from "@recount/protocol/rpc/v1";
 import { FileUrls } from "@recount/runtime-server/file";
 import { WorkspaceMemberQueries } from "@recount/runtime-server/workspace-member";
 import { Effect } from "effect";
-import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
@@ -30,19 +29,12 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
   "v1/workspace-member/get-self": Effect.fn("Rpc.WorkspaceMember.getSelf")(
     function* () {
       const workspaceMemberQueries = yield* WorkspaceMemberQueries;
-      const workspaceActor = yield* WorkspaceActor;
 
-      const member = yield* workspaceMemberQueries.getById(
-        workspaceActor.workspaceMemberId
-      );
+      const activeWorkspaceMember = yield* workspaceMemberQueries.getSelf;
 
-      return yield* toWorkspaceMemberResponse(member);
+      return yield* toWorkspaceMemberResponse(activeWorkspaceMember);
     },
-    withWorkspaceExecution,
-    Effect.catchTags({
-      "workspace-member/WorkspaceMemberNotFoundError": () =>
-        Effect.fail(new HttpApiError.Forbidden()),
-    })
+    withWorkspaceExecution
   ),
   "v1/workspace-member/list": Effect.fn("Rpc.WorkspaceMember.list")(
     function* () {

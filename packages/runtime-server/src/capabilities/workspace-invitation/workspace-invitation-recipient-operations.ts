@@ -73,7 +73,7 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               invitation.workspaceId
             );
 
-            const existingMember =
+            const activeWorkspaceMember =
               yield* workspaceMemberLookupRepository.findByUser({
                 workspaceId: invitation.workspaceId,
                 userId: userActor.userId,
@@ -81,7 +81,7 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
 
             if (
               invitation.status === "accepted" &&
-              Option.isSome(existingMember)
+              Option.isSome(activeWorkspaceMember)
             ) {
               return {
                 workspaceId: invitation.workspaceId,
@@ -99,22 +99,22 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               now
             );
 
-            if (Option.isNone(existingMember)) {
-              yield* workspaceMemberCreationOperations.create({
+            yield* workspaceInvitationRecipientRepository.update(
+              acceptedInvitation
+            );
+
+            if (Option.isNone(activeWorkspaceMember)) {
+              yield* workspaceMemberCreationOperations.admit({
                 workspaceId: invitation.workspaceId,
                 userId: userActor.userId,
                 fullName: userActor.fullName,
                 role: "member",
+                importedWorkspaceMemberId: invitation.importedWorkspaceMemberId,
               });
             }
 
-            const persistedInvitation =
-              yield* workspaceInvitationRecipientRepository.update(
-                acceptedInvitation
-              );
-
             return {
-              workspaceId: persistedInvitation.workspaceId,
+              workspaceId: invitation.workspaceId,
               workspaceSlug: workspace.slug,
             };
           },
