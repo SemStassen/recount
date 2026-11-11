@@ -2,6 +2,7 @@ import { Database, workspaceInvitationsTable } from "@recount/db";
 import type { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
 import { WorkspaceInvitationNotFoundError } from "@recount/domain/workspace-invitation";
 import { WorkspaceId, WorkspaceInvitationId } from "@recount/kernel";
+import type { WorkspaceWriteOrder } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -12,12 +13,20 @@ import {
 } from "./workspace-invitation-row.ts";
 
 interface WorkspaceInvitationRecipientRepositoryShape {
+  /** The Workspace whose write order `getById` and `update` need. */
+  readonly getWorkspaceId: (
+    id: WorkspaceInvitationId
+  ) => Effect.Effect<WorkspaceId, WorkspaceInvitationNotFoundError>;
   readonly getById: (
     id: WorkspaceInvitationId
-  ) => Effect.Effect<WorkspaceInvitation, WorkspaceInvitationNotFoundError>;
+  ) => Effect.Effect<
+    WorkspaceInvitation,
+    WorkspaceInvitationNotFoundError,
+    WorkspaceWriteOrder
+  >;
   readonly update: (
     invitation: WorkspaceInvitation
-  ) => Effect.Effect<WorkspaceInvitation>;
+  ) => Effect.Effect<WorkspaceInvitation, never, WorkspaceWriteOrder>;
 }
 
 /** The recipient workflow authorizes admission using the authenticated User snapshot. */
@@ -41,7 +50,6 @@ export class WorkspaceInvitationRecipientRepository extends Context.Service<
             .from(workspaceInvitationsTable)
             .where(eq(workspaceInvitationsTable.id, id))
             .limit(1)
-            .for("no key update")
             .execute(),
       });
 
@@ -66,22 +74,26 @@ export class WorkspaceInvitationRecipientRepository extends Context.Service<
             .execute(),
       });
 
+      const getById = Effect.fn(
+        "WorkspaceInvitationRecipientRepository.getById"
+      )(function* (id: WorkspaceInvitationId) {
+        return yield* getWorkspaceInvitationById(id).pipe(
+          Effect.orDie,
+          Effect.flatMap(
+            Effect.fromOption(
+              () =>
+                new WorkspaceInvitationNotFoundError({
+                  workspaceInvitationId: id,
+                })
+            )
+          )
+        );
+      });
+
       return WorkspaceInvitationRecipientRepository.of({
-        getById: Effect.fn("WorkspaceInvitationRecipientRepository.getById")(
-          function* (id) {
-            return yield* getWorkspaceInvitationById(id).pipe(
-              Effect.orDie,
-              Effect.flatMap(
-                Effect.fromOption(
-                  () =>
-                    new WorkspaceInvitationNotFoundError({
-                      workspaceInvitationId: id,
-                    })
-                )
-              )
-            );
-          }
-        ),
+        getWorkspaceId: (id) =>
+          getById(id).pipe(Effect.map(({ workspaceId }) => workspaceId)),
+        getById,
         update: Effect.fn("WorkspaceInvitationRecipientRepository.update")(
           function* (invitation) {
             return yield* updateWorkspaceInvitation({

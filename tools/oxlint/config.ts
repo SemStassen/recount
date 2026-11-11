@@ -61,6 +61,11 @@ export const lintConfig = {
     "@stylexjs/eslint-plugin",
   ],
   rules: {
+    // `effecttsgo/leaking-requirements` reads this tag.
+    "jsdoc/check-tag-names": [
+      "error",
+      { definedTags: ["effect-leakable-service"] },
+    ],
     // These APIs are intentionally used and pinned; per-call warnings add no signal.
     "effecttsgo/unstable-api-usage": "off",
     // Each error's literal `_tag` already makes its type distinct.

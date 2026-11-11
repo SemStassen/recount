@@ -2,7 +2,7 @@ export type { WorkspaceActorShape } from "./actors.ts";
 
 export { UserActor, WorkspaceActor } from "./actors.ts";
 
-export { Transaction } from "./transaction.ts";
+export { Transaction, WorkspaceWriteOrder } from "./transaction.ts";
 
 export {
   commandRejections,

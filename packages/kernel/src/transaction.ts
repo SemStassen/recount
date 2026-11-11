@@ -1,10 +1,38 @@
 import { Context } from "effect";
 import type { Effect } from "effect";
 
+import type { WorkspaceId } from "./ids.ts";
+
+interface WorkspaceWriteOrderShape {
+  readonly workspaceId: WorkspaceId;
+}
+
+/**
+ * Held by the one transaction that may change a Workspace's data now. A repository method that
+ * changes Workspace data, or reads an entity to change it, requires it. Only
+ * `Transaction.runInWorkspace` provides it.
+ *
+ * @effect-leakable-service
+ */
+export class WorkspaceWriteOrder extends Context.Service<
+  WorkspaceWriteOrder,
+  WorkspaceWriteOrderShape
+>()("@recount/kernel/WorkspaceWriteOrder") {}
+
 interface TransactionShape {
   readonly run: <A, E, R>(
     effect: Effect.Effect<A, E, R>
   ) => Effect.Effect<A, E, R>;
+  /**
+   * `run`, and no other transaction changes this Workspace's data until this one ends. Thus a
+   * read and the write that follows it lose no concurrent change, and the Workspace's
+   * transactions commit in the order they start.
+   */
+  readonly runInWorkspace: (
+    workspaceId: WorkspaceId
+  ) => <A, E, R>(
+    effect: Effect.Effect<A, E, R>
+  ) => Effect.Effect<A, E, Exclude<R, WorkspaceWriteOrder>>;
 }
 
 /**

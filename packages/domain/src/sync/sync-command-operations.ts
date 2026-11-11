@@ -1,4 +1,8 @@
-import type { CommandOperation, CommandRejection } from "@recount/kernel";
+import type {
+  WorkspaceWriteOrder,
+  CommandOperation,
+  CommandRejection,
+} from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ActivityOperations } from "#activity";
@@ -21,14 +25,19 @@ export type SyncCommandRejection<Command extends SyncCommand> =
 type CommandHandlers = {
   readonly [Tag in SyncCommand["_tag"]]: CommandOperation<
     (typeof SyncCommand.cases)[Tag],
-    unknown
+    unknown,
+    WorkspaceWriteOrder
   >;
 };
 
 interface SyncCommandOperationsShape {
   readonly apply: <Command extends SyncCommand>(
     command: Command
-  ) => Effect.Effect<unknown, SyncCommandRejection<Command>>;
+  ) => Effect.Effect<
+    unknown,
+    SyncCommandRejection<Command>,
+    WorkspaceWriteOrder
+  >;
 }
 
 export class SyncCommandOperations extends Context.Service<

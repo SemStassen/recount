@@ -1,5 +1,5 @@
+import type { WorkspaceWriteOrder, CommandOperation } from "@recount/kernel";
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { UpdateSelfWorkspaceMemberCommand } from "./commands.ts";
@@ -9,7 +9,8 @@ import { ActiveWorkspaceMember } from "./workspace-member.ts";
 interface WorkspaceMemberOperationsShape {
   readonly updateSelf: CommandOperation<
     typeof UpdateSelfWorkspaceMemberCommand,
-    ActiveWorkspaceMember
+    ActiveWorkspaceMember,
+    WorkspaceWriteOrder
   >;
 }
 

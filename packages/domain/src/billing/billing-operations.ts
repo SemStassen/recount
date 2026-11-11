@@ -1,5 +1,5 @@
+import type { WorkspaceWriteOrder, CommandOperation } from "@recount/kernel";
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
 import { ClientLookupRepository } from "#client";
@@ -17,11 +17,13 @@ import { HourlyRate, HourlyRateTarget } from "./hourly-rate.ts";
 interface BillingOperationsShape {
   readonly setHourlyRate: CommandOperation<
     typeof SetHourlyRateCommand,
-    HourlyRate | null
+    HourlyRate | null,
+    WorkspaceWriteOrder
   >;
   readonly updateSettings: CommandOperation<
     typeof UpdateBillingSettingsCommand,
-    BillingSettings
+    BillingSettings,
+    WorkspaceWriteOrder
   >;
 }
 

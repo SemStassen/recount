@@ -50,7 +50,9 @@ export class IntegrationOperations extends Context.Service<
               })
             );
 
-            return yield* transaction.run(
+            return yield* transaction.runInWorkspace(
+              workspaceActor.workspaceId
+            )(
               Effect.gen(function* () {
                 const integration =
                   yield* integrationRepository.insertIntegration(
@@ -79,7 +81,7 @@ export class IntegrationOperations extends Context.Service<
             const integration = yield* integrationRepository.getById(id);
 
             yield* integrationRepository.delete(integration);
-          }, transaction.run)
+          }, transaction.runInWorkspace(workspaceActor.workspaceId))
         ),
       });
     })

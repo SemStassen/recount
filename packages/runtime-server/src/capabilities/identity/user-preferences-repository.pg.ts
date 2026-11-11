@@ -21,7 +21,6 @@ export const userPreferencesRepositoryPgLayer = Layer.effect(
           .from(userPreferencesTable)
           .where(eq(userPreferencesTable.userId, userActor.userId))
           .limit(1)
-          .for("no key update")
           .execute(),
     });
 

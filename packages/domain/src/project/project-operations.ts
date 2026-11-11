@@ -1,5 +1,9 @@
+import type {
+  WorkspaceWriteOrder,
+  ClientId,
+  CommandOperation,
+} from "@recount/kernel";
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type { ClientId, CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ClientLookupRepository } from "#client";
@@ -21,11 +25,31 @@ import {
 } from "./project.ts";
 
 interface ProjectOperationsShape {
-  readonly create: CommandOperation<typeof CreateProjectCommand, Project>;
-  readonly update: CommandOperation<typeof UpdateProjectCommand, Project>;
-  readonly archive: CommandOperation<typeof ArchiveProjectCommand, Project>;
-  readonly unarchive: CommandOperation<typeof UnarchiveProjectCommand, Project>;
-  readonly delete: CommandOperation<typeof DeleteProjectCommand, void>;
+  readonly create: CommandOperation<
+    typeof CreateProjectCommand,
+    Project,
+    WorkspaceWriteOrder
+  >;
+  readonly update: CommandOperation<
+    typeof UpdateProjectCommand,
+    Project,
+    WorkspaceWriteOrder
+  >;
+  readonly archive: CommandOperation<
+    typeof ArchiveProjectCommand,
+    Project,
+    WorkspaceWriteOrder
+  >;
+  readonly unarchive: CommandOperation<
+    typeof UnarchiveProjectCommand,
+    Project,
+    WorkspaceWriteOrder
+  >;
+  readonly delete: CommandOperation<
+    typeof DeleteProjectCommand,
+    void,
+    WorkspaceWriteOrder
+  >;
 }
 
 export class ProjectOperations extends Context.Service<

@@ -1,4 +1,4 @@
-import type { ClientId } from "@recount/kernel";
+import type { WorkspaceWriteOrder, ClientId } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect } from "effect";
 
@@ -8,10 +8,16 @@ import type { Client } from "./client.ts";
 interface ClientRepositoryShape {
   readonly getById: (
     id: ClientId
-  ) => Effect.Effect<Client, ClientNotFoundError>;
-  readonly insert: (client: Client) => Effect.Effect<Client>;
-  readonly update: (client: Client) => Effect.Effect<Client>;
-  readonly delete: (client: Client) => Effect.Effect<void, ClientInUseError>;
+  ) => Effect.Effect<Client, ClientNotFoundError, WorkspaceWriteOrder>;
+  readonly insert: (
+    client: Client
+  ) => Effect.Effect<Client, never, WorkspaceWriteOrder>;
+  readonly update: (
+    client: Client
+  ) => Effect.Effect<Client, never, WorkspaceWriteOrder>;
+  readonly delete: (
+    client: Client
+  ) => Effect.Effect<void, ClientInUseError, WorkspaceWriteOrder>;
 }
 
 export class ClientRepository extends Context.Service<

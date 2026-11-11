@@ -9,6 +9,7 @@ import {
   WorkspaceActor,
   WorkspaceInvitationId,
 } from "@recount/kernel";
+import type { WorkspaceWriteOrder } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -22,16 +23,24 @@ import {
 interface WorkspaceInvitationRepositoryShape {
   readonly getById: (
     id: WorkspaceInvitationId
-  ) => Effect.Effect<WorkspaceInvitation, WorkspaceInvitationNotFoundError>;
+  ) => Effect.Effect<
+    WorkspaceInvitation,
+    WorkspaceInvitationNotFoundError,
+    WorkspaceWriteOrder
+  >;
   readonly listPending: (params: {
     email: EmailAddress;
-  }) => Effect.Effect<ReadonlyArray<PendingWorkspaceInvitation>>;
+  }) => Effect.Effect<
+    ReadonlyArray<PendingWorkspaceInvitation>,
+    never,
+    WorkspaceWriteOrder
+  >;
   readonly insert: (
     invitation: WorkspaceInvitation
-  ) => Effect.Effect<WorkspaceInvitation>;
+  ) => Effect.Effect<WorkspaceInvitation, never, WorkspaceWriteOrder>;
   readonly update: (
     invitation: WorkspaceInvitation
-  ) => Effect.Effect<WorkspaceInvitation>;
+  ) => Effect.Effect<WorkspaceInvitation, never, WorkspaceWriteOrder>;
 }
 
 export class WorkspaceInvitationRepository extends Context.Service<
@@ -63,7 +72,6 @@ export class WorkspaceInvitationRepository extends Context.Service<
               )
             )
             .limit(1)
-            .for("no key update")
             .execute(),
       });
 
@@ -84,7 +92,6 @@ export class WorkspaceInvitationRepository extends Context.Service<
                 eq(workspaceInvitationsTable.status, "pending")
               )
             )
-            .for("no key update")
             .execute(),
       });
 
