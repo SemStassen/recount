@@ -1,15 +1,15 @@
 import type { EmailAddress, WorkspaceId } from "@recount/kernel";
 import { Context } from "effect";
-import type { Effect, Option } from "effect";
+import type { Effect } from "effect";
 
 import type { WorkspaceMember } from "./workspace-member.ts";
 
 interface WorkspaceMemberLookupRepositoryShape {
-  /** Matches an Active Member by its User's email, else an Imported Member by the email on any of its Workspace Member Links. Locks the matched row, so a concurrent claim waits and then no longer matches. */
-  readonly findByEmail: (params: {
+  /** Members whose User's email or any Workspace Member Link email matches. Locks them. */
+  readonly listByEmail: (params: {
     workspaceId: WorkspaceId;
     email: EmailAddress;
-  }) => Effect.Effect<Option.Option<WorkspaceMember>>;
+  }) => Effect.Effect<ReadonlyArray<WorkspaceMember>>;
 }
 
 /** Command-side lookups. Callers authorize the explicit Workspace scope. */

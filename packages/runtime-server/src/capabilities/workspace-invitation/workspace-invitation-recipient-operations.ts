@@ -10,6 +10,7 @@ import {
   requirePendingWorkspaceInvitation,
 } from "@recount/domain/workspace-invitation";
 import {
+  findWorkspaceMemberForEmail,
   WorkspaceMember,
   WorkspaceMemberLookupRepository,
 } from "@recount/domain/workspace-member";
@@ -76,11 +77,15 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               invitation.workspaceId
             );
 
-            const workspaceMember =
-              yield* workspaceMemberLookupRepository.findByEmail({
+            const matchingWorkspaceMembers =
+              yield* workspaceMemberLookupRepository.listByEmail({
                 workspaceId: invitation.workspaceId,
                 email: userActor.email,
               });
+
+            const workspaceMember = findWorkspaceMemberForEmail(
+              matchingWorkspaceMembers
+            );
 
             if (
               invitation.status === "accepted" &&

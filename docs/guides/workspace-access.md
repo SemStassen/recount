@@ -40,7 +40,7 @@ Browser-safe entities and pure rules are shared. The server owns Commands and ex
 Management repositories capture Workspace authority. Recipient persistence has a separate narrow interface for lookup and acceptance before the membership exists. Neither owns the persistence of other capabilities. The workflow uses `WorkspaceLookupRepository` and `WorkspaceMemberLookupRepository` from the modules, with separate runtime SQL adapters.
 
 - Workspace lookup reports not-found.
-- Membership lookup returns optional facts, because absence is expected during admission.
+- Membership lookup lists the locked Members matching an email. The domain picks one with `findWorkspaceMemberForEmail` (Active before Imported), because absence is expected during admission.
 
 Acceptance uses the verified email facts that `UserActor` captured. It does not load the identity again inside the operation. The next request gets a new snapshot. Acceptance does these steps:
 

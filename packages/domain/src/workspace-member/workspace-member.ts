@@ -4,7 +4,7 @@ import {
   WorkspaceMemberId,
   WorkspaceRole,
 } from "@recount/kernel";
-import { Effect, Schema } from "effect";
+import { Array, Effect, Option, Schema } from "effect";
 
 export const WorkspaceMemberUsername = Schema.Trim.check(
   Schema.isMinLength(1)
@@ -60,4 +60,15 @@ export function claimImportedWorkspaceMember(
     userId,
     role,
   });
+}
+
+/** The Member an email belongs to: an Active Member wins over an Imported one. */
+export function findWorkspaceMemberForEmail(
+  workspaceMembers: ReadonlyArray<WorkspaceMember>
+): Option.Option<WorkspaceMember> {
+  return Array.findFirst(workspaceMembers, WorkspaceMember.guards.active).pipe(
+    Option.orElse(() =>
+      Array.findFirst(workspaceMembers, WorkspaceMember.guards.imported)
+    )
+  );
 }

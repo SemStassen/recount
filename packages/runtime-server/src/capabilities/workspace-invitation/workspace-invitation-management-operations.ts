@@ -8,6 +8,7 @@ import {
 } from "@recount/domain/workspace-invitation";
 import type { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
 import {
+  findWorkspaceMemberForEmail,
   WorkspaceMember,
   WorkspaceMemberLookupRepository,
 } from "@recount/domain/workspace-member";
@@ -95,11 +96,15 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
             function* ({ input }) {
               const invitation = yield* transaction.run(
                 Effect.gen(function* () {
-                  const workspaceMember =
-                    yield* workspaceMemberLookupRepository.findByEmail({
+                  const matchingWorkspaceMembers =
+                    yield* workspaceMemberLookupRepository.listByEmail({
                       workspaceId: workspaceActor.workspaceId,
                       email: input.email,
                     });
+
+                  const workspaceMember = findWorkspaceMemberForEmail(
+                    matchingWorkspaceMembers
+                  );
 
                   if (
                     Option.exists(
