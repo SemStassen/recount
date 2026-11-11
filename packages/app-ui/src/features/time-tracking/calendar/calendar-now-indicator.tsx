@@ -82,7 +82,6 @@ const styles = stylex.create({
   },
 });
 
-/** Current-time label on the time axis, or a line across a lane. */
 export function CalendarNowIndicator({
   day,
   placement = "lane",

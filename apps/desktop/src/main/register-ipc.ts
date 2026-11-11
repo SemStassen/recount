@@ -21,7 +21,6 @@ interface InvokeEvent {
   };
 }
 
-/** Electron registration with only the event fields application handlers consume. */
 interface IpcRegistration {
   readonly handle: (
     channel: DesktopIpcOperation["channel"],
@@ -33,7 +32,6 @@ interface IpcRegistration {
   readonly removeHandler: (channel: DesktopIpcOperation["channel"]) => void;
 }
 
-/** Registers desktop IPC for the lifetime of the layer's scope. */
 export const desktopIpcLayer = (registration: IpcRegistration) =>
   Layer.effectDiscard(
     Effect.gen(function* () {

@@ -7,7 +7,6 @@ export const ClientRow = Schema.Struct({
   archivedAt: Schema.NullOr(Schema.DateTimeUtcFromDate),
 });
 
-/** What an update may change: never the id. */
 export const ClientValues = Schema.Struct(
   Struct.omit(ClientRow.fields, ["id"])
 );

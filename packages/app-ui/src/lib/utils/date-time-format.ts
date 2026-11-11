@@ -19,7 +19,6 @@ function isAmbiguousLocalTime(time: DateTime.Zoned): boolean {
   return earlier.epochMilliseconds !== later.epochMilliseconds;
 }
 
-/** Compact display for a canonical ±HH:mm offset from DateTime.zonedOffsetIso. */
 export function formatUtcOffset(offsetIso: string) {
   const hours = Number(offsetIso.slice(1, 3));
   const minutes = offsetIso.slice(4);

@@ -10,6 +10,5 @@ export const $appPageHeader = stylex.defineConsts({
 } as const);
 
 export const $appPage = stylex.defineVars({
-  /** Extra room before the header's content, for something a layout pins over it. */
   headerInsetStart: "0px",
 });

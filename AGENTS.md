@@ -61,11 +61,12 @@ Write a comment for:
 - An outside constraint, such as "Harvest allows 100 requests each 15 seconds".
 - A choice that looks wrong but is correct, such as "Desktop's CSP blocks blob workers, so draw on the main thread".
 - A value that has no source in the code, such as a time zone that a test date depends on.
+- An empty block that lint requires you to explain, such as a `catch` that ignores an expected failure.
 
 Do not write a comment that:
 
 - Restates a name, a signature or a type, such as `/** Sets or removes the Hourly Rate. */` on `SetHourlyRateCommand`.
-- Tells what the next lines do, such as "Already gone, as expected" or "Read the session".
+- Tells what the next lines do or what a name already says, such as "Shared entry point for running Effects" on `appRuntime`.
 - Repeats a rule from a guide or an ADR in each file that follows it. Link the guide from one place if a reader needs it.
 - Describes the change, the review or the history. That text goes in the commit or the pull request.
 

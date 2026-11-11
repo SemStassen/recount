@@ -15,7 +15,6 @@ export const workspaceHeaders = (workspaceId: WorkspaceId) => ({
   [workspaceIdHeader]: workspaceId,
 });
 
-/** Binds a mutation to each Workspace's headers and invalidation keys. */
 export const workspaceMutation = <Payload, Success, Failure, Decoded>(
   mutation: Parameters<
     typeof rpcMutation<Payload, Success, Failure, Decoded>
@@ -36,7 +35,6 @@ export const workspaceMutation = <Payload, Success, Failure, Decoded>(
     })
   );
 
-/** Decodes query responses and supplies Workspace headers and invalidation keys. */
 export const workspaceQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
   tag: Tag,
   {

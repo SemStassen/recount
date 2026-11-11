@@ -1,12 +1,10 @@
 import { Effect, Schema } from "effect";
 
-/** The browser could not read or encode the image. */
 class CropImageError extends Schema.TaggedError<CropImageError>()(
   "image/CropImageError",
   {}
 ) {}
 
-/** The part of an image to keep. */
 export interface ImageCrop {
   /** The region to keep, in pixels of the rotated image. */
   readonly area: {
@@ -20,12 +18,10 @@ export interface ImageCrop {
 }
 
 interface CropImageOptions extends ImageCrop {
-  /** The output size, in pixels. */
   readonly width: number;
   readonly height: number;
 }
 
-/** Rotates the image, cuts the area out of it, and scales it to the output size. */
 export const cropImage = Effect.fn("cropImage")(function* (
   file: Blob,
   { area, rotation, width, height }: CropImageOptions

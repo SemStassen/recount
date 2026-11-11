@@ -43,7 +43,6 @@ interface CalendarInteractionProps {
   readonly weekStartsOn: Weekday;
 }
 
-/** Binds calendar gestures to React: the gesture module owns policy, this hook owns lifetimes. */
 export function useCalendarInteraction({
   timeEntries,
   editor,

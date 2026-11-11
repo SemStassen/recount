@@ -11,7 +11,6 @@ interface WorkspaceLookupRepositoryShape {
   ) => Effect.Effect<Workspace, WorkspaceNotFoundError>;
 }
 
-/** Command-side lookup for server workflows that establish their own target authority. */
 export class WorkspaceLookupRepository extends Context.Service<
   WorkspaceLookupRepository,
   WorkspaceLookupRepositoryShape

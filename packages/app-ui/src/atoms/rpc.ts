@@ -33,7 +33,6 @@ const flattenDecoded = <Success, Failure>(
     )
   );
 
-/** Decodes wire values into domain values, then caches and revalidates by source atom. */
 export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
   tag: Tag,
   {
@@ -74,10 +73,6 @@ interface MutationInput<Payload> {
   readonly headers?: Headers.Input | undefined;
 }
 
-/**
- * Decodes a mutation's wire response into a domain value. Binds its invalidation keys and
- * headers, so callers pass only the payload.
- */
 export const rpcMutation = <Payload, Success, Failure, Decoded>(
   mutation: Atom.AtomResultFn<MutationInput<Payload>, Success, Failure>,
   {

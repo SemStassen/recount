@@ -112,7 +112,6 @@ export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
     canGenerate: !isBusy,
     canCancel: isThisDay && generation.kind === "generating",
     error,
-    /** Generates the whole day again, keeping decisions. */
     regenerate: async () => {
       await generateWorkSuggestions(registry, host, {
         scope: "day",

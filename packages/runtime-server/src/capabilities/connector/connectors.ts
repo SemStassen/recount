@@ -12,7 +12,6 @@ import {
 import { TogglConnector } from "./toggl/toggl-connector.ts";
 
 interface ConnectorsShape {
-  /** Opens the API of the provider that the credentials belong to. */
   readonly open: OpenConnector<ProviderCredentials["provider"]>;
   readonly listExternalScopes: ListExternalScopes<
     ExternalScopeListCredentials["provider"]

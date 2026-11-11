@@ -18,7 +18,6 @@ import {
 import type { TimeEntryFormValues } from "./time-entry-form-schema.ts";
 import { useTimeEntryWrites } from "./use-time-entry-writes.ts";
 
-/** A new draft, which a Work Suggestion can open, or a saved entry being edited. */
 export type TimeEntryEditorSelection = {
   readonly id: TimeEntryId;
   readonly zone: DateTime.TimeZone;
@@ -39,7 +38,6 @@ interface SuggestionDraftSteps {
   readonly dismiss: () => Promise<void>;
 }
 
-/** What a new draft starts from: a gesture's interval, or a Work Suggestion with its classifications. */
 export interface NewTimeEntryDraft extends TimeEntryInterval {
   readonly projectId: ProjectId | null;
   readonly activityId: ActivityId | null;
@@ -136,7 +134,6 @@ export function useTimeEntryEditor() {
     });
   }
 
-  /** Opens a new entry from a gesture's interval or a Work Suggestion. */
   function handleCreateFrom(
     zone: DateTime.TimeZone,
     draft: NewTimeEntryDraft,
@@ -182,7 +179,6 @@ export function useTimeEntryEditor() {
     });
   }
 
-  /** Moves the open draft's times without touching its other unsaved values. */
   function handleIntervalChange(interval: TimeEntryInterval) {
     form.setFieldValue(
       "startedAt",
@@ -216,7 +212,6 @@ export function useTimeEntryEditor() {
     closeIfStillOpen(selection);
   }
 
-  /** Read-only form state, for draft subscribers that must not edit or submit. */
   const draftState: TimeEntryDraftState = form.store;
 
   return {

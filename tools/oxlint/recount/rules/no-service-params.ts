@@ -35,7 +35,6 @@ function isTypePosition(node: ESTree.Node): boolean {
   );
 }
 
-/** Whether the type sits in a parameter's annotation or in a field of an object type or class. */
 function isPassed(node: ESTree.Node): boolean {
   const { parent } = node;
 

@@ -25,7 +25,6 @@ export type WorkspaceMemberSeed = Effect.Success<
   ReturnType<typeof seedWorkspaceMember>
 >;
 
-/** Store an existing User's membership of a Workspace, with the authority it acts with. */
 export const seedWorkspaceMember = Effect.fnUntraced(function* ({
   user,
   workspace,
@@ -63,7 +62,6 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
   };
 });
 
-/** Store a new User together with their membership of a Workspace. */
 export const seedUserWithWorkspaceMembership = Effect.fnUntraced(function* ({
   workspace,
   role,

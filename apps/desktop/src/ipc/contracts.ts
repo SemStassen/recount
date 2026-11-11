@@ -16,7 +16,6 @@ import { Schema } from "effect";
 import { defineIpcContract } from "./define-ipc-contract.ts";
 import type { BridgeOf, OperationsOf } from "./define-ipc-contract.ts";
 
-/** Electron-free declarations for everything exposed by preload. */
 export const desktopIpc = {
   recordedActivity: {
     getRecordedActivitySummary: defineIpcContract(

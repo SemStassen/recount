@@ -19,7 +19,6 @@ const styles = stylex.create({
   },
 });
 
-/** One non-scrolling header row sharing the timeline's column tracks. */
 export function CalendarHeaderRow({ children }: CalendarHeaderRowProps) {
   return (
     <div {...stylex.props(styles.root)}>
