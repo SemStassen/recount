@@ -1,8 +1,4 @@
-import {
-  makeCommandOperation,
-  Transaction,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { makeCommandOperation } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -32,20 +28,16 @@ export class ClientOperations extends Context.Service<
     ClientOperations,
     Effect.gen(function* () {
       const clientRepository = yield* ClientRepository;
-      const transaction = yield* Transaction;
-      const workspaceActor = yield* WorkspaceActor;
 
       return ClientOperations.of({
-        create: makeCommandOperation(
+        create: yield* makeCommandOperation(
           CreateClientCommand,
-          workspaceActor,
           Effect.fn("ClientOperations.create")(function* ({ input }) {
             return yield* clientRepository.insert(Client.make(input));
-          }, transaction.run)
+          })
         ),
-        update: makeCommandOperation(
+        update: yield* makeCommandOperation(
           UpdateClientCommand,
-          workspaceActor,
           Effect.fn("ClientOperations.update")(function* ({
             input: { id: clientId, patch },
           }) {
@@ -54,11 +46,10 @@ export class ClientOperations extends Context.Service<
             const updated = Client.make({ ...client, ...patch });
 
             return yield* clientRepository.update(updated);
-          }, transaction.run)
+          })
         ),
-        archive: makeCommandOperation(
+        archive: yield* makeCommandOperation(
           ArchiveClientCommand,
-          workspaceActor,
           Effect.fn("ClientOperations.archive")(function* ({
             input: { id: clientId, archivedAt },
           }) {
@@ -67,11 +58,10 @@ export class ClientOperations extends Context.Service<
             const archived = archiveClient(client, archivedAt);
 
             return yield* clientRepository.update(archived);
-          }, transaction.run)
+          })
         ),
-        unarchive: makeCommandOperation(
+        unarchive: yield* makeCommandOperation(
           UnarchiveClientCommand,
-          workspaceActor,
           Effect.fn("ClientOperations.unarchive")(function* ({
             input: { id: clientId },
           }) {
@@ -80,18 +70,17 @@ export class ClientOperations extends Context.Service<
             const unarchived = unarchiveClient(client);
 
             return yield* clientRepository.update(unarchived);
-          }, transaction.run)
+          })
         ),
-        delete: makeCommandOperation(
+        delete: yield* makeCommandOperation(
           DeleteClientCommand,
-          workspaceActor,
           Effect.fn("ClientOperations.delete")(function* ({
             input: { id: clientId },
           }) {
             const client = yield* clientRepository.getById(clientId);
 
             return yield* clientRepository.delete(client);
-          }, transaction.run)
+          })
         ),
       });
     })

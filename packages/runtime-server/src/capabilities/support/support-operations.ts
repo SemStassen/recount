@@ -1,5 +1,5 @@
 import {
-  makeCommandOperation,
+  makeCommandOperationWithoutTransaction,
   UserActor,
   WorkspaceActor,
 } from "@recount/kernel";
@@ -29,9 +29,8 @@ export class SupportOperations extends Context.Service<
       const mailer = yield* Mailer;
 
       return SupportOperations.of({
-        sendMessage: makeCommandOperation(
+        sendMessage: yield* makeCommandOperationWithoutTransaction(
           SendSupportMessageCommand,
-          workspaceActor,
           Effect.fn("SupportOperations.sendMessage")(function* ({
             input: { message },
           }) {

@@ -7,6 +7,7 @@ export { Transaction } from "./transaction.ts";
 export {
   commandRejections,
   makeCommandOperation,
+  makeCommandOperationWithoutTransaction,
   TaggedCommand,
 } from "./command.ts";
 

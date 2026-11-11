@@ -14,6 +14,7 @@ import {
 } from "@recount/domain/workspace-member";
 import {
   makeCommandOperation,
+  makeCommandOperationWithoutTransaction,
   Transaction,
   UserActor,
   WorkspaceActor,
@@ -89,9 +90,8 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
       );
 
       return WorkspaceInvitationManagementOperations.of({
-        invite: makeCommandOperation(
+        invite: yield* makeCommandOperationWithoutTransaction(
           InviteWorkspaceMemberCommand,
-          workspaceActor,
           Effect.fn("WorkspaceInvitationManagementOperations.invite")(
             function* ({ input }) {
               const invitation = yield* transaction.run(
@@ -154,9 +154,8 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
             }
           )
         ),
-        resend: makeCommandOperation(
+        resend: yield* makeCommandOperationWithoutTransaction(
           ResendWorkspaceInvitationCommand,
-          workspaceActor,
           Effect.fn("WorkspaceInvitationManagementOperations.resend")(
             function* ({ input: { id } }) {
               const invitation = yield* transaction.run(
@@ -184,9 +183,8 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
             }
           )
         ),
-        revoke: makeCommandOperation(
+        revoke: yield* makeCommandOperation(
           RevokeWorkspaceInvitationCommand,
-          workspaceActor,
           Effect.fn("WorkspaceInvitationManagementOperations.revoke")(
             function* ({ input: { id } }) {
               const invitation =
@@ -198,8 +196,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
               return yield* workspaceInvitationRepository.update(
                 markWorkspaceInvitationRevoked(pendingInvitation)
               );
-            },
-            transaction.run
+            }
           )
         ),
       });

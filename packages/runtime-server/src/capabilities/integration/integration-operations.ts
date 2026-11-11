@@ -1,7 +1,7 @@
 import {
   makeCommandOperation,
+  makeCommandOperationWithoutTransaction,
   Transaction,
-  WorkspaceActor,
 } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
@@ -30,15 +30,13 @@ export class IntegrationOperations extends Context.Service<
   static readonly layer = Layer.effect(
     IntegrationOperations,
     Effect.gen(function* () {
-      const workspaceActor = yield* WorkspaceActor;
       const transaction = yield* Transaction;
       const integrationRepository = yield* IntegrationRepository;
       const connectors = yield* Connectors;
 
       return IntegrationOperations.of({
-        create: makeCommandOperation(
+        create: yield* makeCommandOperationWithoutTransaction(
           CreateIntegrationCommand,
-          workspaceActor,
           Effect.fn("IntegrationOperations.create")(function* ({
             input: { id, credentials },
           }) {
@@ -70,16 +68,15 @@ export class IntegrationOperations extends Context.Service<
             );
           })
         ),
-        delete: makeCommandOperation(
+        delete: yield* makeCommandOperation(
           DeleteIntegrationCommand,
-          workspaceActor,
           Effect.fn("IntegrationOperations.delete")(function* ({
             input: { id },
           }) {
             const integration = yield* integrationRepository.getById(id);
 
             yield* integrationRepository.delete(integration);
-          }, transaction.run)
+          })
         ),
       });
     })

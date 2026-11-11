@@ -1,8 +1,9 @@
 import { Effect, Schema } from "effect";
 
-import type { WorkspaceActorShape } from "./actors.ts";
+import { WorkspaceActor } from "./actors.ts";
 import { CommandId } from "./ids.ts";
 import type { CommandAccess, WorkspacePermission } from "./permission.ts";
+import { Transaction } from "./transaction.ts";
 import { generateUuid } from "./utils.ts";
 
 /**
@@ -72,7 +73,7 @@ const CommandOperationTypeId: unique symbol = Symbol.for(
 );
 
 /**
- * The Operation that runs one Command. Only `makeCommandOperation` builds one, so an Operation
+ * The Operation that runs one Command. Only the `makeCommandOperation` makers build one, so an Operation
  * typed with it always checks the Command's access, whoever calls it.
  */
 export interface CommandOperation<Command extends CommandSchema, A> {
@@ -81,25 +82,57 @@ export interface CommandOperation<Command extends CommandSchema, A> {
 }
 
 /**
+ * For an Operation that calls a service outside the database, such as a mailer or an Import
+ * Source. Holding a transaction open across that call would keep a connection and its locks for
+ * as long as the service takes, so the Operation runs only its database work in `Transaction.run`.
+ *
  * `AccessRejects` and `Rejects` are inferred next to `Command`, so the two sources of a rejection
  * keep their exact types inside the body; indexing `Command` alone would widen them to `unknown`.
  */
-export const makeCommandOperation = <
+export const makeCommandOperationWithoutTransaction = Effect.fnUntraced(
+  function* <
+    Command extends CommandSchema<AccessRejects, Rejects>,
+    AccessRejects extends ReadonlyArray<Schema.Top>,
+    Rejects extends ReadonlyArray<Schema.Top>,
+    A,
+  >(
+    command: Command & CommandSchema<AccessRejects, Rejects>,
+    run: (command: Command["Type"]) => Effect.Effect<A, Rejects[number]["Type"]>
+  ) {
+    const workspaceActor = yield* WorkspaceActor;
+
+    const operation: CommandOperation<Command, A> = Object.assign(
+      (
+        input: Command["Type"]
+      ): Effect.Effect<
+        A,
+        AccessRejects[number]["Type"] | Rejects[number]["Type"]
+      > =>
+        command.access
+          .authorize(workspaceActor)
+          .pipe(Effect.andThen(() => run(input))),
+      { [CommandOperationTypeId]: command }
+    );
+
+    return operation;
+  }
+);
+
+export const makeCommandOperation = Effect.fnUntraced(function* <
   Command extends CommandSchema<AccessRejects, Rejects>,
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
   A,
 >(
   command: Command & CommandSchema<AccessRejects, Rejects>,
-  actor: WorkspaceActorShape,
   run: (command: Command["Type"]) => Effect.Effect<A, Rejects[number]["Type"]>
-): CommandOperation<Command, A> =>
-  Object.assign(
-    (
-      input: Command["Type"]
-    ): Effect.Effect<
-      A,
-      AccessRejects[number]["Type"] | Rejects[number]["Type"]
-    > => command.access.authorize(actor).pipe(Effect.andThen(() => run(input))),
-    { [CommandOperationTypeId]: command }
+) {
+  const transaction = yield* Transaction;
+
+  return yield* makeCommandOperationWithoutTransaction(
+    command,
+    Effect.fnUntraced(function* (input: Command["Type"]) {
+      return yield* transaction.run(run(input));
+    })
   );
+});

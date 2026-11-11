@@ -27,9 +27,8 @@ export class FileOperations extends Context.Service<
       const fileStorage = yield* FileStorage;
 
       return FileOperations.of({
-        create: makeCommandOperation(
+        create: yield* makeCommandOperation(
           CreateFileCommand,
-          workspaceActor,
           Effect.fn("FileOperations.create")(function* ({ input }) {
             const file = yield* fileRepository.insert(input);
 

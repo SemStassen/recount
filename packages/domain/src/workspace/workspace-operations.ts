@@ -1,8 +1,4 @@
-import {
-  makeCommandOperation,
-  Transaction,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { makeCommandOperation } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -22,13 +18,10 @@ export class WorkspaceOperations extends Context.Service<
     WorkspaceOperations,
     Effect.gen(function* () {
       const workspaceRepository = yield* WorkspaceRepository;
-      const transaction = yield* Transaction;
-      const workspaceActor = yield* WorkspaceActor;
 
       return WorkspaceOperations.of({
-        update: makeCommandOperation(
+        update: yield* makeCommandOperation(
           UpdateWorkspaceCommand,
-          workspaceActor,
           Effect.fn("WorkspaceOperations.update")(function* ({
             input: { patch },
           }) {
@@ -37,7 +30,7 @@ export class WorkspaceOperations extends Context.Service<
             return yield* workspaceRepository.update(
               Workspace.make({ ...workspace, ...patch })
             );
-          }, transaction.run)
+          })
         ),
       });
     })

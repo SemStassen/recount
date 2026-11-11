@@ -1,8 +1,4 @@
-import {
-  makeCommandOperation,
-  Transaction,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type {
   ActivityId,
   CommandOperation,
@@ -74,7 +70,6 @@ export class TimeTrackingOperations extends Context.Service<
       const timeEntryRepository = yield* TimeEntryRepository;
       const activityLookupRepository = yield* ActivityLookupRepository;
       const projectLookupRepository = yield* ProjectLookupRepository;
-      const transaction = yield* Transaction;
 
       const checkProjectAssignment = Effect.fnUntraced(function* (
         projectId: ProjectId
@@ -131,9 +126,8 @@ export class TimeTrackingOperations extends Context.Service<
       });
 
       return TimeTrackingOperations.of({
-        startTimer: makeCommandOperation(
+        startTimer: yield* makeCommandOperation(
           StartTimerCommand,
-          workspaceActor,
           Effect.fn("TimeTrackingOperations.startTimer")(function* ({ input }) {
             const runningTimer = yield* timeEntryRepository.findActiveTimer;
 
@@ -158,11 +152,10 @@ export class TimeTrackingOperations extends Context.Service<
             });
 
             return yield* timeEntryRepository.insertTimer(timer);
-          }, transaction.run)
+          })
         ),
-        stopTimer: makeCommandOperation(
+        stopTimer: yield* makeCommandOperation(
           StopTimerCommand,
-          workspaceActor,
           Effect.fn("TimeTrackingOperations.stopTimer")(function* ({
             input: { id: timeEntryId, stoppedAt },
           }) {
@@ -173,11 +166,10 @@ export class TimeTrackingOperations extends Context.Service<
             return yield* timeEntryRepository.updateCompletedTimeEntry(
               completedTimeEntry
             );
-          }, transaction.run)
+          })
         ),
-        createCompletedTimeEntry: makeCommandOperation(
+        createCompletedTimeEntry: yield* makeCommandOperation(
           CreateCompletedTimeEntryCommand,
-          workspaceActor,
           Effect.fn("TimeTrackingOperations.createCompletedTimeEntry")(
             function* ({ input }) {
               const completedTimeEntry = yield* makeCompletedTimeEntry(input);
@@ -193,13 +185,11 @@ export class TimeTrackingOperations extends Context.Service<
               return yield* timeEntryRepository.insertCompletedTimeEntry(
                 completedTimeEntry
               );
-            },
-            transaction.run
+            }
           )
         ),
-        updateCompletedTimeEntry: makeCommandOperation(
+        updateCompletedTimeEntry: yield* makeCommandOperation(
           UpdateCompletedTimeEntryCommand,
-          workspaceActor,
           Effect.fn("TimeTrackingOperations.updateCompletedTimeEntry")(
             function* ({ input: { id: timeEntryId, patch } }) {
               const completedTimeEntry =
@@ -228,20 +218,18 @@ export class TimeTrackingOperations extends Context.Service<
               return yield* timeEntryRepository.updateCompletedTimeEntry(
                 updated
               );
-            },
-            transaction.run
+            }
           )
         ),
-        deleteTimeEntry: makeCommandOperation(
+        deleteTimeEntry: yield* makeCommandOperation(
           DeleteTimeEntryCommand,
-          workspaceActor,
           Effect.fn("TimeTrackingOperations.deleteTimeEntry")(function* ({
             input: { id: timeEntryId },
           }) {
             const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
             return yield* timeEntryRepository.delete(timeEntry);
-          }, transaction.run)
+          })
         ),
       });
     })

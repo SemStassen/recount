@@ -4,7 +4,7 @@ import {
 } from "@recount/domain/client";
 import { planImport } from "@recount/domain/import";
 import { CreateProjectCommand, projectDefaults } from "@recount/domain/project";
-import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
+import { makeCommandOperationWithoutTransaction } from "@recount/kernel";
 import type {
   ClientId,
   CommandOperation,
@@ -52,7 +52,6 @@ export class ImportOperations extends Context.Service<
   static readonly layer = Layer.effect(
     ImportOperations,
     Effect.gen(function* () {
-      const workspaceActor = yield* WorkspaceActor;
       const integrationLookupRepository = yield* IntegrationLookupRepository;
       const commandDispatcher = yield* CommandDispatcher;
       const linkLookupRepository = yield* LinkLookupRepository;
@@ -170,9 +169,8 @@ export class ImportOperations extends Context.Service<
       });
 
       return ImportOperations.of({
-        importAllProjects: makeCommandOperation(
+        importAllProjects: yield* makeCommandOperationWithoutTransaction(
           ImportAllProjectsCommand,
-          workspaceActor,
           Effect.fn("ImportOperations.importAllProjects")(function* ({
             input: { id },
           }) {
@@ -213,9 +211,8 @@ export class ImportOperations extends Context.Service<
             };
           })
         ),
-        applyImport: makeCommandOperation(
+        applyImport: yield* makeCommandOperationWithoutTransaction(
           ApplyImportCommand,
-          workspaceActor,
           Effect.fn("ImportOperations.applyImport")(function* ({ input }) {
             const externalRecords = yield* importReader.readExternalRecords(
               input.credentials
