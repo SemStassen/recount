@@ -46,7 +46,7 @@ export const serviceKeyRule = defineRule({
         const version = /^src\/(?<version>rpc\/v\d+)\//u.exec(source.file)
           ?.groups?.version;
 
-        // Capabilities may reuse a class name, such as an ImportLock in two of them.
+        // Two capabilities may use the same class name.
         const namespace = capability(source) ?? version;
 
         const expected = `@recount/${[source.name, namespace, id.name].filter(Boolean).join("/")}`;
