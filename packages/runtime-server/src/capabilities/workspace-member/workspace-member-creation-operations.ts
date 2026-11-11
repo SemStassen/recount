@@ -1,7 +1,7 @@
 import {
   ActiveWorkspaceMember,
+  canClaimWorkspaceMember,
   claimInactiveWorkspaceMember,
-  WorkspaceMember,
   WorkspaceMemberUsername,
 } from "@recount/domain/workspace-member";
 import { generateUuid, WorkspaceMemberId } from "@recount/kernel";
@@ -74,7 +74,7 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
               });
 
             // Another invitation for the same Member claimed it first.
-            if (!WorkspaceMember.guards.inactive(workspaceMember)) {
+            if (!canClaimWorkspaceMember(workspaceMember, command.userId)) {
               return yield* create(command);
             }
 

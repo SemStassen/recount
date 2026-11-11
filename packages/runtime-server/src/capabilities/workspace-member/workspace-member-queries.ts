@@ -19,7 +19,7 @@ const ActiveWorkspaceMemberView = Schema.Struct({
 });
 
 const InactiveWorkspaceMemberView = Schema.Struct({
-  ...Struct.omit(InactiveWorkspaceMember.fields, ["formerUserId"]),
+  ...Struct.omit(InactiveWorkspaceMember.fields, ["userId"]),
   emails: Schema.Array(EmailAddress),
   createdAt: Schema.DateTimeUtcFromDate,
 });
@@ -99,18 +99,18 @@ export class WorkspaceMemberQueries extends Context.Service<
         .orderBy(workspaceMemberLinksTable.email)
         .execute();
 
-      const listInactiveWorkspaceMemberFormerUserEmails = database.drizzle
+      const listInactiveWorkspaceMemberUserEmails = database.drizzle
         .select({
           workspaceMemberId: workspaceMembersTable.id,
           email: sql<string>`lower(${usersTable.email})`,
         })
         .from(workspaceMembersTable)
-        .innerJoin(
-          usersTable,
-          eq(usersTable.id, workspaceMembersTable.formerUserId)
-        )
+        .innerJoin(usersTable, eq(usersTable.id, workspaceMembersTable.userId))
         .where(
-          eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId)
+          and(
+            eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
+            eq(workspaceMembersTable.status, "inactive")
+          )
         )
         .execute();
 
@@ -129,7 +129,7 @@ export class WorkspaceMemberQueries extends Context.Service<
               Effect.flatMap((workspaceMembers) =>
                 Effect.all(
                   [
-                    listInactiveWorkspaceMemberFormerUserEmails,
+                    listInactiveWorkspaceMemberUserEmails,
                     listInactiveWorkspaceMemberLinkEmails,
                   ],
                   { concurrency: 1 }

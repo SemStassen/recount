@@ -103,9 +103,8 @@ describe("removing a Workspace Member", () => {
 
         expect(stored).toMatchObject({
           status: "inactive",
-          userId: null,
+          userId: member.user.id,
           role: null,
-          formerUserId: member.user.id,
           username: member.activeWorkspaceMember.username,
         });
 
@@ -287,7 +286,6 @@ describe("removing a Workspace Member", () => {
           status: "active",
           userId: formerAdmin.user.id,
           role: "member",
-          formerUserId: null,
         });
       }).pipe(
         Effect.provideService(
@@ -302,7 +300,7 @@ describe("removing a Workspace Member", () => {
   );
 
   it.effect(
-    "blocks deleting a User with access, and forgets the former User once deleted",
+    "blocks deleting a User with access, and unlinks a removed Member from a deleted User",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -333,7 +331,7 @@ describe("removing a Workspace Member", () => {
 
         expect(stored).toMatchObject({
           status: "inactive",
-          formerUserId: null,
+          userId: null,
         });
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );

@@ -23,10 +23,7 @@ const ActiveWorkspaceMemberView = Schema.Struct({
 });
 
 const InactiveWorkspaceMemberView = Schema.Struct({
-  ...Struct.omit(InactiveWorkspaceMember.fields, [
-    "avatarFileId",
-    "formerUserId",
-  ]),
+  ...Struct.omit(InactiveWorkspaceMember.fields, ["avatarFileId", "userId"]),
   emails: Schema.Array(EmailAddress),
   ...WorkspaceMemberViewFields.fields,
 });

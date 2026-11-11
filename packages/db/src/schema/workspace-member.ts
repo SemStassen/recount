@@ -29,12 +29,9 @@ export const workspaceMembersTable = pgTable(
   {
     ...primaryIdColumn(),
     status: workspaceMemberStatusEnum("status").notNull(),
+    // With the status check, this keeps a User with access from being deleted.
     userId: uuid("user_id").references(() => usersTable.id, {
       name: "workspace_members_user_id_fkey",
-      onDelete: "restrict",
-    }),
-    formerUserId: uuid("former_user_id").references(() => usersTable.id, {
-      name: "workspace_members_former_user_id_fkey",
       onDelete: "set null",
     }),
     workspaceId: uuid("workspace_id")
@@ -64,7 +61,7 @@ export const workspaceMembersTable = pgTable(
     ),
     check(
       "workspace_members_status_identity_check",
-      sql`(${table.status} = 'active' and ${table.userId} is not null and ${table.role} is not null and ${table.formerUserId} is null) or (${table.status} = 'inactive' and ${table.userId} is null and ${table.role} is null)`
+      sql`(${table.status} = 'active' and ${table.userId} is not null and ${table.role} is not null) or (${table.status} = 'inactive' and ${table.role} is null)`
     ),
   ]
 );
