@@ -50,6 +50,8 @@ When review feedback names a pattern, search the full codebase and fix every ins
 
 Before adding a name, helper or page, search for the existing form. Use it, or replace every instance in the same change. Extract a shared part only when it names a shared concept or guards an invariant. Every new file, helper, hook, option, test or plugin must serve a caller or failure that exists today.
 
+Do not add complexity for a speculative race, edge case or attack. First tell the user the concrete failure, its likelihood and the cost of the guard. Add the guard only after the user agrees. A second guard for a failure that another guard already prevents is speculative too.
+
 A fix changes only what it fixes. Change an API's shape separately, with its own reason. Verify user-facing behavior in the built page or running product, including affected states outside the target state. For example, check desktop when building mobile, and closed state when building open state.
 
 ## Documentation
