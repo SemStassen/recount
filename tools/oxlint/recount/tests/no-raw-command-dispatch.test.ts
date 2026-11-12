@@ -9,7 +9,7 @@ describe("no-raw-command-dispatch", () => {
     noRawCommandDispatchRule,
     {
       valid: [
-        `commandDispatcher.runWithin(ApplyImportCommand, (dispatch) => dispatch(command));`,
+        `commandDispatcher.withTransaction(ApplyImportCommand, (dispatch) => dispatch(command));`,
       ],
       invalid: [
         { code: `commandDispatcher.dispatch(command);`, errors: 1 },

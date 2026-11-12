@@ -19,7 +19,7 @@ A date-only value has no zone. Choose a zone when you must turn that date into a
 ## Names in code
 
 - Use `Utc` and `Zoned` where values with different time semantics meet or cross a boundary: `nowUtc`, `focusedDay` in `calendarSelectionAtom`, and layout fields such as `startUtc`. In short callbacks and typed props, names such as `day` and `time` are sufficient. The `DateTime.Zoned` type gives the detail.
-- Name numeric timestamp units explicitly, such as `selectedStartedAtMillis` or `nowEpochSecondsAtom`. A number does not carry a time zone.
+- Name numeric timestamp units explicitly, such as `selectedStartedAtMillis` or `developerClockOffsetMillisAtom`. A number does not carry a time zone.
 - Use `Zone` for a `DateTime.TimeZone` value, such as `calendarZone`. `Zoned` describes a `DateTime` value with a zone attached, not the zone object itself.
 - Keep domain and schema field names such as `startedAt` and `stoppedAt`. Their schema defines the type. The suffix helps at local conversion and display seams.
 
