@@ -20,7 +20,6 @@ import {
   seedUserWithWorkspaceMembership,
 } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { inWriteOrder } from "../../seed/write-order.ts";
 import {
   InviteWorkspaceMemberCommand,
   WorkspaceInvitationManagementOperations,
@@ -58,8 +57,7 @@ describe("Concurrent invitation acceptance", () => {
           username: "Imported Person",
         });
 
-        yield* inWriteOrder(
-          workspace.id,
+        yield* transaction.withTransaction(workspace.id)(
           database.drizzle
             .insert(workspaceMemberLinksTable)
             .values({

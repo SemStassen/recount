@@ -11,7 +11,6 @@ import { Cause, Effect, Exit } from "effect";
 import { seedUser } from "../../seed/user.ts";
 import { seedWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { inWriteOrder } from "../../seed/write-order.ts";
 import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 describe("runtime test harness", () => {
@@ -20,6 +19,7 @@ describe("runtime test harness", () => {
     () => {
       const probe = Effect.gen(function* () {
         const database = yield* Database;
+        const transaction = yield* Transaction;
 
         const rows = yield* database.drizzle
           .select()
@@ -81,8 +81,7 @@ describe("runtime test harness", () => {
           secondWorkspaceMembership.actor,
         ]);
 
-        yield* inWriteOrder(
-          firstWorkspace.id,
+        yield* transaction.withTransaction(firstWorkspace.id)(
           database.drizzle
             .insert(clientsTable)
             .values({ workspaceId: firstWorkspace.id, name: "Should not leak" })
@@ -126,6 +125,7 @@ describe("runtime test harness", () => {
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
+        const transaction = yield* Transaction;
         const workspace = yield* seedWorkspace();
         const otherWorkspace = yield* seedWorkspace();
 
@@ -137,11 +137,11 @@ describe("runtime test harness", () => {
         const outside = yield* Effect.exit(insertClient);
 
         const otherOrder = yield* Effect.exit(
-          inWriteOrder(otherWorkspace.id, insertClient)
+          transaction.withTransaction(otherWorkspace.id)(insertClient)
         );
 
         const ownOrder = yield* Effect.exit(
-          inWriteOrder(workspace.id, insertClient)
+          transaction.withTransaction(workspace.id)(insertClient)
         );
 
         expect(Exit.isFailure(outside)).toBe(true);

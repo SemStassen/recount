@@ -28,7 +28,7 @@ const writeOrderGuard = [
         and classid::bigint = (lock_key >> 32) & 4294967295
         and objid::bigint = lock_key & 4294967295
     ) then
-      raise exception 'Workspace % data written to % without its write order. The code that an RPC handler or workflow step calls must run it in Transaction.withTransaction.', workspace, tg_table_name;
+      raise exception 'Workspace % data written to % without Transaction.withTransaction.', workspace, tg_table_name;
     end if;
 
     return null;

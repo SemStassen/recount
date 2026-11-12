@@ -15,7 +15,13 @@ import {
   ProjectName,
   UpdateProjectCommand,
 } from "@recount/domain/project";
-import { ClientId, HexColor, ProjectId, generateUuid } from "@recount/kernel";
+import {
+  ClientId,
+  HexColor,
+  ProjectId,
+  generateUuid,
+  Transaction,
+} from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Cause, DateTime, Effect, Exit } from "effect";
 
@@ -25,7 +31,6 @@ import { seedClient } from "../../seed/client.ts";
 import { seedProject } from "../../seed/project.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { inWriteOrder } from "../../seed/write-order.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import { ApplyImportCommand } from "../../src/capabilities/import/index.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
@@ -118,26 +123,27 @@ describe("client archival and project assignment", () => {
   it.effect("enforces the project's client workspace in the database", () =>
     Effect.gen(function* () {
       const database = yield* Database;
+      const transaction = yield* Transaction;
       const { workspace, otherWorkspace, workspaceClient } = yield* setup;
 
-      const rejected = yield* inWriteOrder(
-        otherWorkspace.id,
-        database.drizzle
-          .insert(projectsTable)
-          .values({
-            workspaceId: otherWorkspace.id,
-            clientId: workspaceClient.id,
-            name: "Cross-workspace link",
-          })
-          .execute()
-      ).pipe(Effect.exit);
+      const rejected = yield* transaction
+        .withTransaction(otherWorkspace.id)(
+          database.drizzle
+            .insert(projectsTable)
+            .values({
+              workspaceId: otherWorkspace.id,
+              clientId: workspaceClient.id,
+              name: "Cross-workspace link",
+            })
+            .execute()
+        )
+        .pipe(Effect.exit);
 
       expect(
         Exit.isFailure(rejected) && Cause.pretty(rejected.cause)
       ).toContain("ConstraintError");
 
-      const [project] = yield* inWriteOrder(
-        workspace.id,
+      const [project] = yield* transaction.withTransaction(workspace.id)(
         database.drizzle
           .insert(projectsTable)
           .values({

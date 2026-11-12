@@ -21,7 +21,7 @@ export const transactionPgLayer = Layer.effect(
           if (yield* InWorkspaceTransaction) {
             return yield* Effect.die(
               new Error(
-                "A transaction is already open. Only the code that an RPC handler or workflow step calls opens one. The code it calls runs in that transaction and opens none."
+                "Transaction.withTransaction ran inside another transaction."
               )
             );
           }
