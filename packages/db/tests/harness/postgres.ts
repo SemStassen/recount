@@ -1,7 +1,8 @@
 import { PgClient } from "@effect/sql-pg";
 import { inject } from "@effect/vitest";
 import { generateUuid } from "@recount/kernel";
-import { Effect, Layer } from "effect";
+import { sql } from "drizzle-orm";
+import { Effect, Layer, Schedule } from "effect";
 import { SqlClient } from "effect/sql";
 
 import { Database } from "../../src/database.ts";
@@ -45,3 +46,32 @@ export const postgresDatabaseLayer = transactionPgLayer.pipe(
     )
   )
 );
+
+/** Polls until this many transactions wait for an advisory lock, such as a Workspace's write order. */
+export const untilAdvisoryLockWaiters = Effect.fnUntraced(function* (
+  count: number
+) {
+  const database = yield* Database;
+
+  yield* database.drizzle
+    .execute<{ waiting: number }>(
+      sql`
+        select count(*)::int as waiting from pg_locks
+        join pg_database on pg_database.oid = pg_locks.database
+        where datname = current_database() and locktype = 'advisory' and not granted
+      `,
+      "objects"
+    )
+    .pipe(
+      Effect.orDie,
+      Effect.repeat({
+        schedule: Schedule.spaced("20 millis"),
+        until: ([row]) => row?.waiting === count,
+      }),
+      Effect.timeoutOrElse({
+        duration: "5 seconds",
+        orElse: () =>
+          Effect.die(new Error(`Expected ${count} waiting transactions.`)),
+      })
+    );
+});

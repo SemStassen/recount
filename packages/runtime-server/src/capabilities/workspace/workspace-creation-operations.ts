@@ -50,7 +50,7 @@ export class WorkspaceCreationOperations extends Context.Service<
               });
             }
 
-            return yield* transaction.runInWorkspace(workspace.id)(
+            return yield* transaction.withTransaction(workspace.id)(
               Effect.gen(function* () {
                 const createdWorkspace =
                   yield* workspaceCreationRepository.insert(workspace);

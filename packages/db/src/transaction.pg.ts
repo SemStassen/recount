@@ -11,7 +11,7 @@ export const transactionPgLayer = Layer.effect(
     const database = yield* Database;
 
     return Transaction.of({
-      runInWorkspace: (workspaceId) => (effect) =>
+      withTransaction: (workspaceId) => (effect) =>
         database.drizzle
           .transaction(() =>
             database.drizzle

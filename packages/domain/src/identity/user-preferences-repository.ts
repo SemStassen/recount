@@ -8,7 +8,7 @@ import type {
 
 interface UserPreferencesRepositoryShape {
   /**
-   * Writes only the fields of the patch, in one statement. Thus two concurrent patches of
+   * Updates only the fields of the patch, in one statement, so two concurrent patches of
    * different fields both persist.
    */
   readonly upsert: (
