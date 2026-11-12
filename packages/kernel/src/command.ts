@@ -74,8 +74,8 @@ const CommandOperationTypeId: unique symbol = Symbol.for(
  * The Operation that runs one Command. Only `makeCommandOperation` builds one, so an Operation
  * typed with it always checks the Command's access, whoever calls it.
  */
-export interface CommandOperation<Command extends CommandSchema, A, R = never> {
-  (command: Command["Type"]): Effect.Effect<A, CommandRejection<Command>, R>;
+export interface CommandOperation<Command extends CommandSchema, A> {
+  (command: Command["Type"]): Effect.Effect<A, CommandRejection<Command>>;
   readonly [CommandOperationTypeId]: Command;
 }
 
@@ -88,21 +88,17 @@ export const makeCommandOperation = <
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
   A,
-  R = never,
 >(
   command: Command & CommandSchema<AccessRejects, Rejects>,
   actor: WorkspaceActorShape,
-  run: (
-    command: Command["Type"]
-  ) => Effect.Effect<A, Rejects[number]["Type"], R>
-): CommandOperation<Command, A, R> =>
+  run: (command: Command["Type"]) => Effect.Effect<A, Rejects[number]["Type"]>
+): CommandOperation<Command, A> =>
   Object.assign(
     (
       input: Command["Type"]
     ): Effect.Effect<
       A,
-      AccessRejects[number]["Type"] | Rejects[number]["Type"],
-      R
+      AccessRejects[number]["Type"] | Rejects[number]["Type"]
     > => command.access.authorize(actor).pipe(Effect.andThen(() => run(input))),
     { [CommandOperationTypeId]: command }
   );

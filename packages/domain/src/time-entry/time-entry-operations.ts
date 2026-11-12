@@ -1,10 +1,5 @@
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type {
-  ActivityId,
-  CommandOperation,
-  ProjectId,
-  WorkspaceWriteOrder,
-} from "@recount/kernel";
+import type { ActivityId, CommandOperation, ProjectId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ActivityLookupRepository } from "#activity";
@@ -29,21 +24,9 @@ import {
 } from "./time-entry.ts";
 
 interface TimeEntryOperationsShape {
-  readonly create: CommandOperation<
-    typeof CreateTimeEntryCommand,
-    TimeEntry,
-    WorkspaceWriteOrder
-  >;
-  readonly update: CommandOperation<
-    typeof UpdateTimeEntryCommand,
-    TimeEntry,
-    WorkspaceWriteOrder
-  >;
-  readonly delete: CommandOperation<
-    typeof DeleteTimeEntryCommand,
-    void,
-    WorkspaceWriteOrder
-  >;
+  readonly create: CommandOperation<typeof CreateTimeEntryCommand, TimeEntry>;
+  readonly update: CommandOperation<typeof UpdateTimeEntryCommand, TimeEntry>;
+  readonly delete: CommandOperation<typeof DeleteTimeEntryCommand, void>;
 }
 
 export class TimeEntryOperations extends Context.Service<
