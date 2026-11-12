@@ -15,12 +15,12 @@ import {
   generateUuid,
   WorkspaceActor,
   WorkspaceMemberId,
+  Transaction,
 } from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
 import { Effect } from "effect";
 
 import { seedUser } from "./user.ts";
-import { inWriteOrder } from "./write-order.ts";
 
 export type WorkspaceMemberSeed = Effect.Success<
   ReturnType<typeof seedWorkspaceMember>
@@ -38,6 +38,7 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
   readonly username?: string;
 }) {
   const database = yield* Database;
+  const transaction = yield* Transaction;
 
   const activeWorkspaceMember = ActiveWorkspaceMember.make({
     status: "active",
@@ -47,8 +48,7 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
     username: WorkspaceMemberUsername.make(username),
   });
 
-  yield* inWriteOrder(
-    workspace.id,
+  yield* transaction.withTransaction(workspace.id)(
     database.drizzle
       .insert(workspaceMembersTable)
       .values({ ...activeWorkspaceMember, workspaceId: workspace.id })
@@ -91,6 +91,7 @@ export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
   readonly username: string;
 }) {
   const database = yield* Database;
+  const transaction = yield* Transaction;
 
   const importedWorkspaceMember = ImportedWorkspaceMember.make({
     status: "imported",
@@ -98,27 +99,25 @@ export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
     username: WorkspaceMemberUsername.make(username),
   });
 
-  yield* inWriteOrder(
-    workspace.id,
-    database.drizzle
-      .insert(workspaceMembersTable)
-      .values({ ...importedWorkspaceMember, workspaceId: workspace.id })
-      .execute()
-  );
+  yield* transaction.withTransaction(workspace.id)(
+    Effect.gen(function* () {
+      yield* database.drizzle
+        .insert(workspaceMembersTable)
+        .values({ ...importedWorkspaceMember, workspaceId: workspace.id })
+        .execute();
 
-  yield* inWriteOrder(
-    workspace.id,
-    database.drizzle
-      .insert(workspaceMemberLinksTable)
-      .values({
-        workspaceId: workspace.id,
-        workspaceMemberId: importedWorkspaceMember.id,
-        provider: "float",
-        externalScopeId: "float",
-        externalPersonId: generateUuid(),
-        email: EmailAddress.make(email),
-      })
-      .execute()
+      yield* database.drizzle
+        .insert(workspaceMemberLinksTable)
+        .values({
+          workspaceId: workspace.id,
+          workspaceMemberId: importedWorkspaceMember.id,
+          provider: "float",
+          externalScopeId: "float",
+          externalPersonId: generateUuid(),
+          email: EmailAddress.make(email),
+        })
+        .execute();
+    })
   );
 
   return importedWorkspaceMember;

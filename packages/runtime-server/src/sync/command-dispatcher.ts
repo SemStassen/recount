@@ -29,7 +29,7 @@ interface CommandDispatcherShape {
   ) => Effect.Effect<A, E, R>;
 }
 
-/** The only writer of Workspace data: it orders, logs and applies each Sync Command. */
+/** Logs and applies each Sync Command, in the Workspace's write order. */
 export class CommandDispatcher extends Context.Service<
   CommandDispatcher,
   CommandDispatcherShape
@@ -42,7 +42,6 @@ export class CommandDispatcher extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
       const syncCommandOperations = yield* SyncCommandOperations;
 
-      // The log's `seq` increases in commit order, because the Workspace's Commands commit one at a time.
       const withWorkspaceTransaction = transaction.withTransaction(
         workspaceActor.workspaceId
       );
@@ -88,7 +87,6 @@ export class CommandDispatcher extends Context.Service<
             withWorkspaceTransaction,
             Effect.withSpan("CommandDispatcher.dispatch")
           ),
-        // A Command inside `withTransaction` runs in its open transaction, so its rejection fails the whole work.
         withTransaction: (_command, work) =>
           withWorkspaceTransaction(
             work((command) => logAndApply(command).pipe(Effect.orDie))

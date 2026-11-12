@@ -15,6 +15,7 @@ import {
   generateUuid,
   UserActor,
   WorkspaceInvitationId,
+  Transaction,
 } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
@@ -26,7 +27,6 @@ import {
   seedUserWithWorkspaceMembership,
 } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { inWriteOrder } from "../../seed/write-order.ts";
 import { WorkspaceInvitationRecipientRepository } from "../../src/capabilities/workspace-invitation/adapters.ts";
 import {
   InviteWorkspaceMemberCommand,
@@ -304,6 +304,7 @@ describe("workspace invitation lifecycle", () => {
       const seeded = yield* setup({ inviterRole: "admin" });
 
       const database = yield* Database;
+      const transaction = yield* Transaction;
 
       const importedWorkspaceMember = yield* seedImportedWorkspaceMember({
         workspace: seeded.workspace,
@@ -311,8 +312,7 @@ describe("workspace invitation lifecycle", () => {
         username: "Imported Person",
       });
 
-      yield* inWriteOrder(
-        seeded.workspace.id,
+      yield* transaction.withTransaction(seeded.workspace.id)(
         database.drizzle
           .insert(workspaceMemberLinksTable)
           .values({
@@ -326,8 +326,7 @@ describe("workspace invitation lifecycle", () => {
           .execute()
       );
 
-      yield* inWriteOrder(
-        seeded.workspace.id,
+      yield* transaction.withTransaction(seeded.workspace.id)(
         database.drizzle
           .insert(workspaceMemberLinksTable)
           .values({
@@ -424,6 +423,7 @@ describe("workspace invitation lifecycle", () => {
         const seeded = yield* setup({ inviterRole: "owner" });
 
         const database = yield* Database;
+        const transaction = yield* Transaction;
 
         const invitationRequest = Effect.gen(function* () {
           const workspaceInvitationManagementOperations =
@@ -469,8 +469,7 @@ describe("workspace invitation lifecycle", () => {
           workspaceId: seeded.workspace.id,
           workspaceSlug: seeded.workspace.slug,
         });
-        yield* inWriteOrder(
-          seeded.workspace.id,
+        yield* transaction.withTransaction(seeded.workspace.id)(
           database.drizzle
             .update(workspaceInvitationsTable)
             .set({ expiresAt: new Date(0) })
@@ -503,8 +502,7 @@ describe("workspace invitation lifecycle", () => {
         expect((yield* invitationRequest.pipe(Effect.flip))._tag).toBe(
           "workspace-invitation/WorkspaceInvitationAlreadyMemberError"
         );
-        yield* inWriteOrder(
-          seeded.workspace.id,
+        yield* transaction.withTransaction(seeded.workspace.id)(
           database.drizzle
             .delete(workspaceMembersTable)
             .where(eq(workspaceMembersTable.userId, seeded.invitedUser.id))
@@ -659,6 +657,7 @@ describe("workspace invitation lifecycle", () => {
         const seeded = yield* setup({ inviterRole: "admin" });
 
         const database = yield* Database;
+        const transaction = yield* Transaction;
 
         const deliveries = yield* Ref.make<
           ReadonlyArray<WorkspaceInvitationId>
@@ -675,8 +674,7 @@ describe("workspace invitation lifecycle", () => {
           Effect.provideService(Mailer, recordingMailer)
         );
 
-        yield* inWriteOrder(
-          seeded.workspace.id,
+        yield* transaction.withTransaction(seeded.workspace.id)(
           database.drizzle
             .update(workspaceInvitationsTable)
             .set({ expiresAt: new Date(0) })
@@ -727,13 +725,13 @@ describe("workspace invitation lifecycle", () => {
         const seeded = yield* setup({ inviterRole: "owner" });
 
         const database = yield* Database;
+        const transaction = yield* Transaction;
 
         const invitation = yield* invite(seeded.invitedUser.email).pipe(
           asMember(seeded.inviter)
         );
 
-        yield* inWriteOrder(
-          seeded.workspace.id,
+        yield* transaction.withTransaction(seeded.workspace.id)(
           database.drizzle
             .update(workspaceInvitationsTable)
             .set({ expiresAt: new Date(0) })

@@ -6,9 +6,8 @@ import {
 import type { HourlyRateTarget } from "@recount/domain/billing";
 import { HourlyRateRow } from "@recount/domain/billing/ports";
 import type { Workspace } from "@recount/domain/workspace";
+import { Transaction } from "@recount/kernel";
 import { Effect, Schema } from "effect";
-
-import { inWriteOrder } from "./write-order.ts";
 
 export const seedHourlyRate = Effect.fnUntraced(function* ({
   workspace,
@@ -20,6 +19,7 @@ export const seedHourlyRate = Effect.fnUntraced(function* ({
   readonly amount: string;
 }) {
   const database = yield* Database;
+  const transaction = yield* Transaction;
 
   const hourlyRate = HourlyRate.make({
     target,
@@ -28,8 +28,7 @@ export const seedHourlyRate = Effect.fnUntraced(function* ({
 
   const row = yield* Schema.encodeEffect(HourlyRateRow)(hourlyRate);
 
-  yield* inWriteOrder(
-    workspace.id,
+  yield* transaction.withTransaction(workspace.id)(
     database.drizzle
       .insert(hourlyRatesTable)
       .values({ ...row, workspaceId: workspace.id })

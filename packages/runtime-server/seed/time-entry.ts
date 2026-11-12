@@ -3,12 +3,11 @@ import type { Activity } from "@recount/domain/activity";
 import type { Project } from "@recount/domain/project";
 import { CompletedTimeEntry } from "@recount/domain/time-tracking";
 import { CompletedTimeEntryRow } from "@recount/domain/time-tracking/ports";
-import { generateUuid, TimeEntryId } from "@recount/kernel";
+import { generateUuid, TimeEntryId, Transaction } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
 import type { WorkspaceMemberSeed } from "./workspace-member.ts";
-import { inWriteOrder } from "./write-order.ts";
 
 export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
   member,
@@ -24,6 +23,7 @@ export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
   readonly stoppedAt: DateTime.Utc;
 }) {
   const database = yield* Database;
+  const transaction = yield* Transaction;
 
   const timeEntry = CompletedTimeEntry.make({
     id: TimeEntryId.make(generateUuid()),
@@ -39,8 +39,7 @@ export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
     Effect.orDie
   );
 
-  yield* inWriteOrder(
-    member.actor.workspaceId,
+  yield* transaction.withTransaction(member.actor.workspaceId)(
     database.drizzle
       .insert(timeEntriesTable)
       .values({ ...row, workspaceId: member.actor.workspaceId })
