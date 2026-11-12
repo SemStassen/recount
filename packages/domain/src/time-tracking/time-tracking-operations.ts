@@ -1,11 +1,10 @@
+import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type {
-  WorkspaceWriteOrder,
   ActivityId,
   CommandOperation,
   ProjectId,
   TimeEntryId,
 } from "@recount/kernel";
-import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
 import { ActivityLookupRepository } from "#activity";
@@ -40,30 +39,22 @@ import {
 } from "./time-tracking-errors.ts";
 
 interface TimeTrackingOperationsShape {
-  readonly startTimer: CommandOperation<
-    typeof StartTimerCommand,
-    Timer,
-    WorkspaceWriteOrder
-  >;
+  readonly startTimer: CommandOperation<typeof StartTimerCommand, Timer>;
   readonly stopTimer: CommandOperation<
     typeof StopTimerCommand,
-    CompletedTimeEntry,
-    WorkspaceWriteOrder
+    CompletedTimeEntry
   >;
   readonly createCompletedTimeEntry: CommandOperation<
     typeof CreateCompletedTimeEntryCommand,
-    CompletedTimeEntry,
-    WorkspaceWriteOrder
+    CompletedTimeEntry
   >;
   readonly updateCompletedTimeEntry: CommandOperation<
     typeof UpdateCompletedTimeEntryCommand,
-    CompletedTimeEntry,
-    WorkspaceWriteOrder
+    CompletedTimeEntry
   >;
   readonly deleteTimeEntry: CommandOperation<
     typeof DeleteTimeEntryCommand,
-    void,
-    WorkspaceWriteOrder
+    void
   >;
 }
 

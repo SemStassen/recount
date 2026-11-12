@@ -1,15 +1,12 @@
 import { Database, filesTable } from "@recount/db";
 import { WorkspaceActor } from "@recount/kernel";
-import type { WorkspaceWriteOrder } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { File } from "./file.ts";
 
 interface FileRepositoryShape {
-  readonly insert: (
-    file: File
-  ) => Effect.Effect<File, never, WorkspaceWriteOrder>;
+  readonly insert: (file: File) => Effect.Effect<File>;
 }
 
 export class FileRepository extends Context.Service<
