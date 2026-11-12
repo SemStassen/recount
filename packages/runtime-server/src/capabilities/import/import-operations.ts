@@ -10,7 +10,7 @@ import type {
   CommandOperation,
   ExternalClientId,
 } from "@recount/kernel";
-import { Array, Context, Effect, Layer, Number } from "effect";
+import { Context, Effect, Layer } from "effect";
 
 import {
   LinkClientCommand,
@@ -32,10 +32,6 @@ import { linkExternalRecords } from "./import-links.ts";
 import type { LinkedExternalProject } from "./import-links.ts";
 import { ImportReader } from "./import-reader.ts";
 import type { ExternalRecords } from "./import-reader.ts";
-
-// Each batch commits on its own, so an Import holds the Workspace's write order for at most one
-// batch. A failed Import keeps the batches before it; running it again skips the Projects they linked.
-const projectsPerBatch = 25;
 
 interface ImportOperationsShape {
   readonly importAllProjects: CommandOperation<
@@ -63,7 +59,7 @@ export class ImportOperations extends Context.Service<
       const clientLookupRepository = yield* ClientLookupRepository;
       const importReader = yield* ImportReader;
 
-      // Runs inside each batch's `runWithin`, so it plans against the links that earlier batches and other Imports committed.
+      // Runs inside `runWithin`, after any other Import of the Workspace commits, so it plans against current links.
       const planImportFromLinks = Effect.fnUntraced(function* (
         externalRecords: ExternalRecords,
         externalProjectIds: ImportSelection["externalProjectIds"]
@@ -183,34 +179,28 @@ export class ImportOperations extends Context.Service<
               .readExternalRecords(credentials)
               .pipe(Effect.orDie);
 
-            const importedPerBatch = yield* Effect.forEach(
-              Array.chunksOf(
-                externalRecords.projects.map((project) => project.externalId),
-                projectsPerBatch
-              ),
-              (externalProjectIds) =>
-                commandDispatcher.runWithin(
-                  ImportAllProjectsCommand,
-                  Effect.fnUntraced(function* (dispatch) {
-                    const { plan, clientIds } = yield* planImportFromLinks(
-                      externalRecords,
-                      externalProjectIds
-                    );
+            const imported = yield* commandDispatcher
+              .runWithin(
+                ImportAllProjectsCommand,
+                Effect.fnUntraced(function* (dispatch) {
+                  const { plan, clientIds } = yield* planImportFromLinks(
+                    externalRecords,
+                    externalRecords.projects.map(
+                      (project) => project.externalId
+                    )
+                  );
 
-                    yield* importProjects(
-                      externalRecords,
-                      plan.projects,
-                      clientIds,
-                      dispatch
-                    );
+                  yield* importProjects(
+                    externalRecords,
+                    plan.projects,
+                    clientIds,
+                    dispatch
+                  );
 
-                    return plan.projects.length;
-                  })
-                ),
-              { concurrency: 1 }
-            ).pipe(Effect.orDie);
-
-            const imported = Number.sumAll(importedPerBatch);
+                  return plan.projects.length;
+                })
+              )
+              .pipe(Effect.orDie);
 
             return {
               imported,
@@ -226,77 +216,66 @@ export class ImportOperations extends Context.Service<
               input.credentials
             );
 
-            const importBatch = (
-              externalProjectIds: ImportSelection["externalProjectIds"]
-            ) =>
-              commandDispatcher.runWithin(
-                ApplyImportCommand,
-                Effect.fnUntraced(function* (dispatch) {
-                  const { provider, externalScopeId } = externalRecords;
+            const imported = yield* commandDispatcher.runWithin(
+              ApplyImportCommand,
+              Effect.fnUntraced(function* (dispatch) {
+                const { provider, externalScopeId } = externalRecords;
 
-                  const { plan, clientIds } = yield* planImportFromLinks(
-                    externalRecords,
-                    externalProjectIds
-                  );
+                const { plan, clientIds } = yield* planImportFromLinks(
+                  externalRecords,
+                  input.externalProjectIds
+                );
 
-                  yield* Effect.forEach(
-                    plan.clients,
-                    Effect.fnUntraced(function* (externalClient) {
-                      // The import assistant asks for a choice for each needed client. A missing one means the Import Source changed after the preview.
-                      const clientImport = yield* Effect.fromNullishOr(
-                        input.clients[externalClient.externalId]
-                      );
+                yield* Effect.forEach(
+                  plan.clients,
+                  Effect.fnUntraced(function* (externalClient) {
+                    // The import assistant asks for a choice for each needed client. A missing one means the Import Source changed after the preview.
+                    const clientImport = yield* Effect.fromNullishOr(
+                      input.clients[externalClient.externalId]
+                    );
 
-                      const client = yield* ClientImport.match(clientImport, {
-                        Create: Effect.fnUntraced(function* () {
-                          const command = yield* CreateClientCommand.makeEffect(
-                            {
-                              input: { name: externalClient.name },
-                            }
-                          );
+                    const client = yield* ClientImport.match(clientImport, {
+                      Create: Effect.fnUntraced(function* () {
+                        const command = yield* CreateClientCommand.makeEffect({
+                          input: { name: externalClient.name },
+                        });
 
-                          yield* dispatch(command);
+                        yield* dispatch(command);
 
-                          return { id: command.input.id };
-                        }),
-                        Link: ({ clientId }) =>
-                          clientLookupRepository.getById(clientId),
-                      });
+                        return { id: command.input.id };
+                      }),
+                      Link: ({ clientId }) =>
+                        clientLookupRepository.getById(clientId),
+                    });
 
-                      const linkCommand = yield* LinkClientCommand.makeEffect({
-                        input: {
-                          provider,
-                          externalScopeId,
-                          clientId: client.id,
-                          externalClientId: externalClient.externalId,
-                        },
-                      });
+                    const linkCommand = yield* LinkClientCommand.makeEffect({
+                      input: {
+                        provider,
+                        externalScopeId,
+                        clientId: client.id,
+                        externalClientId: externalClient.externalId,
+                      },
+                    });
 
-                      yield* linkOperations.linkClient(linkCommand);
+                    yield* linkOperations.linkClient(linkCommand);
 
-                      clientIds.set(externalClient.externalId, client.id);
-                    }),
-                    { concurrency: 1, discard: true }
-                  );
+                    clientIds.set(externalClient.externalId, client.id);
+                  }),
+                  { concurrency: 1, discard: true }
+                );
 
-                  yield* importProjects(
-                    externalRecords,
-                    plan.projects,
-                    clientIds,
-                    dispatch
-                  );
+                yield* importProjects(
+                  externalRecords,
+                  plan.projects,
+                  clientIds,
+                  dispatch
+                );
 
-                  return plan.projects.length;
-                })
-              );
-
-            const importedPerBatch = yield* Effect.forEach(
-              Array.chunksOf(input.externalProjectIds, projectsPerBatch),
-              importBatch,
-              { concurrency: 1 }
+                return plan.projects.length;
+              })
             );
 
-            return { imported: Number.sumAll(importedPerBatch) };
+            return { imported };
           }, Effect.orDie)
         ),
       });
