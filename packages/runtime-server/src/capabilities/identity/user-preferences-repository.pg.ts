@@ -1,9 +1,11 @@
 import { Database, userPreferencesTable } from "@recount/db";
-import { UserPreferences } from "@recount/domain/identity";
+import {
+  UserPreferences,
+  UserPreferencesPatch,
+} from "@recount/domain/identity";
 import { UserPreferencesRepository } from "@recount/domain/identity/ports";
 import { UserActor } from "@recount/kernel";
-import { eq } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
 export const userPreferencesRepositoryPgLayer = Layer.effect(
@@ -12,43 +14,26 @@ export const userPreferencesRepositoryPgLayer = Layer.effect(
     const database = yield* Database;
     const userActor = yield* UserActor;
 
-    const findPreferences = SqlSchema.findOneOption({
-      Request: Schema.Void,
-      Result: UserPreferences,
-      execute: () =>
-        database.drizzle
-          .select()
-          .from(userPreferencesTable)
-          .where(eq(userPreferencesTable.userId, userActor.userId))
-          .limit(1)
-          .execute(),
-    });
-
     const upsertPreferences = SqlSchema.findOne({
-      Request: UserPreferences,
+      Request: UserPreferencesPatch,
       Result: UserPreferences,
-      execute: (preferences) =>
+      execute: (patch) =>
         database.drizzle
           .insert(userPreferencesTable)
-          .values({ ...preferences, userId: userActor.userId })
+          .values({ ...UserPreferences.make(patch), userId: userActor.userId })
           .onConflictDoUpdate({
             target: userPreferencesTable.userId,
-            set: preferences,
+            // `userId` keeps the update valid when the patch is empty.
+            set: { ...patch, userId: userActor.userId },
           })
           .returning()
           .execute(),
     });
 
     return UserPreferencesRepository.of({
-      find: findPreferences().pipe(
-        Effect.orDie,
-        Effect.withSpan("UserPreferencesRepository.find")
-      ),
-      upsert: Effect.fn("UserPreferencesRepository.upsert")(
-        function* (preferences) {
-          return yield* upsertPreferences(preferences).pipe(Effect.orDie);
-        }
-      ),
+      upsert: Effect.fn("UserPreferencesRepository.upsert")(function* (patch) {
+        return yield* upsertPreferences(patch).pipe(Effect.orDie);
+      }),
     });
   })
 );

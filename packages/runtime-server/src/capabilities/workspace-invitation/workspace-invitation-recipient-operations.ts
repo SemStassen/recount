@@ -122,8 +122,8 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               return yield* new AuthorizationError();
             }
 
-            const workspaceId =
-              yield* workspaceInvitationRecipientRepository.getWorkspaceId(id);
+            const { workspaceId } =
+              yield* workspaceInvitationRecipientRepository.getById(id);
 
             return yield* acceptInWorkspace(id).pipe(
               transaction.runInWorkspace(workspaceId)

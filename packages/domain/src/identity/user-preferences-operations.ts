@@ -1,8 +1,8 @@
-import { Context, Effect, Layer, Option } from "effect";
+import { Context, Effect, Layer } from "effect";
 
 import type { UpdateUserPreferencesCommand } from "./commands.ts";
 import { UserPreferencesRepository } from "./user-preferences-repository.ts";
-import { UserPreferences } from "./user-preferences.ts";
+import type { UserPreferences } from "./user-preferences.ts";
 
 interface UserPreferencesOperationsShape {
   readonly update: (
@@ -23,14 +23,7 @@ export class UserPreferencesOperations extends Context.Service<
         update: Effect.fn("UserPreferencesOperations.update")(function* ({
           patch,
         }) {
-          // A user who never chose anything has no stored preferences yet.
-          const preferences = yield* userPreferencesRepository.find.pipe(
-            Effect.map(Option.getOrElse(() => UserPreferences.make({})))
-          );
-
-          return yield* userPreferencesRepository.upsert(
-            UserPreferences.make({ ...preferences, ...patch })
-          );
+          return yield* userPreferencesRepository.upsert(patch);
         }),
       });
     })
