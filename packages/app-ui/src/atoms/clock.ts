@@ -3,15 +3,11 @@ import { Atom } from "effect/reactivity";
 
 export const developerClockOffsetMillisAtom = Atom.make(0).pipe(Atom.keepAlive);
 
-const nowUtcAtom = Atom.make((get) => {
-  const offsetMillis = get(developerClockOffsetMillisAtom);
-
-  return DateTime.makeUnsafe(
-    DateTime.nowUnsafe().epochMilliseconds + offsetMillis
-  );
-}).pipe(Atom.withRefresh("1 second"));
-
-export const nowUtcMinuteAtom = nowUtcAtom.pipe(
-  Atom.map(DateTime.startOf("minute")),
+export const nowUtcMinuteAtom = Atom.make((get) =>
+  DateTime.makeUnsafe(
+    DateTime.nowUnsafe().epochMilliseconds + get(developerClockOffsetMillisAtom)
+  ).pipe(DateTime.startOf("minute"))
+).pipe(
+  Atom.withRefresh("1 second"),
   Atom.withEquality<DateTime.Utc>(DateTime.Equivalence)
 );

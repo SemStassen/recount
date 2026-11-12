@@ -54,13 +54,6 @@ export const TimeEntryPatch = Schema.Struct({
 
 export type TimeEntryPatch = typeof TimeEntryPatch.Type;
 
-export function updateTimeEntry(
-  timeEntry: TimeEntry,
-  patch: TimeEntryPatch
-): Effect.Effect<TimeEntry, InvalidTimeEntryIntervalError> {
-  return makeTimeEntry({ ...timeEntry, ...patch });
-}
-
 /** The Time Entries an actor may read and change. Repositories apply it to every read and write. */
 export const TimeEntryScope = Schema.Union([
   Schema.TaggedStruct("Workspace", {}),
