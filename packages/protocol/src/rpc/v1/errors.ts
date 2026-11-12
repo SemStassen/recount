@@ -68,9 +68,3 @@ export class IntegrationNotFoundError extends Schema.TaggedError<IntegrationNotF
   { integrationId: IntegrationId },
   { httpApiStatus: 404 }
 ) {}
-
-export class TimeEntryNotFoundError extends Schema.TaggedError<TimeEntryNotFoundError>()(
-  "rpc/v1/TimeEntryNotFoundError",
-  {},
-  { httpApiStatus: 404 }
-) {}

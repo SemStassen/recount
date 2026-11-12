@@ -8,7 +8,6 @@ import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { TimeEntryNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const TimeEntry = Schema.Struct({
@@ -22,17 +21,6 @@ const TimeEntry = Schema.Struct({
 }).annotate({ identifier: "RpcV1TimeEntry" });
 
 export class TimeEntryRpcs extends RpcGroup.make(
-  Rpc.make("v1/time-entry/get", {
-    payload: Schema.Struct({
-      id: TimeEntryId,
-    }),
-    success: TimeEntry,
-    error: Schema.Union([
-      TimeEntryNotFoundError,
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
   /** Lists the Time Entries that overlap [start, end). */
   Rpc.make("v1/time-entry/list", {
     payload: Schema.Struct({
