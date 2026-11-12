@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { generateUuid, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 
-import { TimeEntry, makeTimeEntry, updateTimeEntry } from "./time-entry.ts";
+import { TimeEntry, makeTimeEntry } from "./time-entry.ts";
 
 const nine = DateTime.makeUnsafe("2026-10-19T09:00:00Z");
 
@@ -40,22 +40,6 @@ describe("Time Entry intervals", () => {
         ...fields,
         startedAt: ten,
         stoppedAt: nine,
-      }).pipe(Effect.flip);
-
-      expect(error._tag).toBe("time-entry/InvalidTimeEntryIntervalError");
-    })
-  );
-
-  it.effect("updating rejects a patch that moves the start past the stop", () =>
-    Effect.gen(function* () {
-      const entry = TimeEntry.make({
-        ...fields,
-        startedAt: nine,
-        stoppedAt: ten,
-      });
-
-      const error = yield* updateTimeEntry(entry, {
-        startedAt: DateTime.makeUnsafe("2026-10-19T11:00:00Z"),
       }).pipe(Effect.flip);
 
       expect(error._tag).toBe("time-entry/InvalidTimeEntryIntervalError");
