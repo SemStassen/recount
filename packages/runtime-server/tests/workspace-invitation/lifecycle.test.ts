@@ -26,6 +26,7 @@ import {
   seedUserWithWorkspaceMembership,
 } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import { inWriteOrder } from "../../seed/write-order.ts";
 import { WorkspaceInvitationRecipientRepository } from "../../src/capabilities/workspace-invitation/adapters.ts";
 import {
   InviteWorkspaceMemberCommand,
@@ -310,29 +311,35 @@ describe("workspace invitation lifecycle", () => {
         username: "Imported Person",
       });
 
-      yield* database.drizzle
-        .insert(workspaceMemberLinksTable)
-        .values({
-          workspaceId: seeded.workspace.id,
-          workspaceMemberId: importedWorkspaceMember.id,
-          provider: "harvest",
-          externalScopeId: "harvest",
-          externalPersonId: generateUuid(),
-          email: EmailAddress.make("a@example.com"),
-        })
-        .execute();
+      yield* inWriteOrder(
+        seeded.workspace.id,
+        database.drizzle
+          .insert(workspaceMemberLinksTable)
+          .values({
+            workspaceId: seeded.workspace.id,
+            workspaceMemberId: importedWorkspaceMember.id,
+            provider: "harvest",
+            externalScopeId: "harvest",
+            externalPersonId: generateUuid(),
+            email: EmailAddress.make("a@example.com"),
+          })
+          .execute()
+      );
 
-      yield* database.drizzle
-        .insert(workspaceMemberLinksTable)
-        .values({
-          workspaceId: seeded.workspace.id,
-          workspaceMemberId: importedWorkspaceMember.id,
-          provider: "toggl",
-          externalScopeId: "toggl-workspace",
-          externalPersonId: generateUuid(),
-          email: EmailAddress.make("a@example.com"),
-        })
-        .execute();
+      yield* inWriteOrder(
+        seeded.workspace.id,
+        database.drizzle
+          .insert(workspaceMemberLinksTable)
+          .values({
+            workspaceId: seeded.workspace.id,
+            workspaceMemberId: importedWorkspaceMember.id,
+            provider: "toggl",
+            externalScopeId: "toggl-workspace",
+            externalPersonId: generateUuid(),
+            email: EmailAddress.make("a@example.com"),
+          })
+          .execute()
+      );
 
       const members = yield* WorkspaceMemberQueries.pipe(
         Effect.flatMap((workspaceMemberQueries) => workspaceMemberQueries.list),
@@ -462,11 +469,14 @@ describe("workspace invitation lifecycle", () => {
           workspaceId: seeded.workspace.id,
           workspaceSlug: seeded.workspace.slug,
         });
-        yield* database.drizzle
-          .update(workspaceInvitationsTable)
-          .set({ expiresAt: new Date(0) })
-          .where(eq(workspaceInvitationsTable.id, replacement.id))
-          .execute();
+        yield* inWriteOrder(
+          seeded.workspace.id,
+          database.drizzle
+            .update(workspaceInvitationsTable)
+            .set({ expiresAt: new Date(0) })
+            .where(eq(workspaceInvitationsTable.id, replacement.id))
+            .execute()
+        );
         const replacementAccepted = yield* acceptInvitation(replacement.id);
         expect(replacementAccepted).toStrictEqual(accepted);
 
@@ -493,10 +503,13 @@ describe("workspace invitation lifecycle", () => {
         expect((yield* invitationRequest.pipe(Effect.flip))._tag).toBe(
           "workspace-invitation/WorkspaceInvitationAlreadyMemberError"
         );
-        yield* database.drizzle
-          .delete(workspaceMembersTable)
-          .where(eq(workspaceMembersTable.userId, seeded.invitedUser.id))
-          .execute();
+        yield* inWriteOrder(
+          seeded.workspace.id,
+          database.drizzle
+            .delete(workspaceMembersTable)
+            .where(eq(workspaceMembersTable.userId, seeded.invitedUser.id))
+            .execute()
+        );
 
         const acceptError = yield* acceptInvitation(replacement.id).pipe(
           Effect.flip
@@ -662,11 +675,14 @@ describe("workspace invitation lifecycle", () => {
           Effect.provideService(Mailer, recordingMailer)
         );
 
-        yield* database.drizzle
-          .update(workspaceInvitationsTable)
-          .set({ expiresAt: new Date(0) })
-          .where(eq(workspaceInvitationsTable.id, invitation.id))
-          .execute();
+        yield* inWriteOrder(
+          seeded.workspace.id,
+          database.drizzle
+            .update(workspaceInvitationsTable)
+            .set({ expiresAt: new Date(0) })
+            .where(eq(workspaceInvitationsTable.id, invitation.id))
+            .execute()
+        );
 
         yield* resend(invitation.id).pipe(
           asMember(seeded.inviter),
@@ -716,11 +732,14 @@ describe("workspace invitation lifecycle", () => {
           asMember(seeded.inviter)
         );
 
-        yield* database.drizzle
-          .update(workspaceInvitationsTable)
-          .set({ expiresAt: new Date(0) })
-          .where(eq(workspaceInvitationsTable.id, invitation.id))
-          .execute();
+        yield* inWriteOrder(
+          seeded.workspace.id,
+          database.drizzle
+            .update(workspaceInvitationsTable)
+            .set({ expiresAt: new Date(0) })
+            .where(eq(workspaceInvitationsTable.id, invitation.id))
+            .execute()
+        );
 
         const visible = yield* WorkspaceInvitationManagementQueries.pipe(
           Effect.flatMap(

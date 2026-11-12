@@ -6,6 +6,8 @@ import type { Workspace } from "@recount/domain/workspace";
 import { generateUuid, HexColor, ProjectId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
+import { inWriteOrder } from "./write-order.ts";
+
 /** Store a Project in a Workspace through the row schema of its repository, optionally for one of its Clients. Other fields take the domain defaults. */
 export const seedProject = Effect.fnUntraced(function* ({
   workspace,
@@ -35,10 +37,13 @@ export const seedProject = Effect.fnUntraced(function* ({
     Effect.orDie
   );
 
-  yield* database.drizzle
-    .insert(projectsTable)
-    .values({ ...row, workspaceId: workspace.id })
-    .execute();
+  yield* inWriteOrder(
+    workspace.id,
+    database.drizzle
+      .insert(projectsTable)
+      .values({ ...row, workspaceId: workspace.id })
+      .execute()
+  );
 
   return project;
 });

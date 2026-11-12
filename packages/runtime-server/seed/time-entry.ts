@@ -8,6 +8,7 @@ import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
 import type { WorkspaceMemberSeed } from "./workspace-member.ts";
+import { inWriteOrder } from "./write-order.ts";
 
 export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
   member,
@@ -38,10 +39,13 @@ export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
     Effect.orDie
   );
 
-  yield* database.drizzle
-    .insert(timeEntriesTable)
-    .values({ ...row, workspaceId: member.actor.workspaceId })
-    .execute();
+  yield* inWriteOrder(
+    member.actor.workspaceId,
+    database.drizzle
+      .insert(timeEntriesTable)
+      .values({ ...row, workspaceId: member.actor.workspaceId })
+      .execute()
+  );
 
   return timeEntry;
 });

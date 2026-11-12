@@ -20,6 +20,7 @@ import type { WorkspaceRole } from "@recount/kernel";
 import { Effect } from "effect";
 
 import { seedUser } from "./user.ts";
+import { inWriteOrder } from "./write-order.ts";
 
 export type WorkspaceMemberSeed = Effect.Success<
   ReturnType<typeof seedWorkspaceMember>
@@ -46,10 +47,13 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
     username: WorkspaceMemberUsername.make(username),
   });
 
-  yield* database.drizzle
-    .insert(workspaceMembersTable)
-    .values({ ...activeWorkspaceMember, workspaceId: workspace.id })
-    .execute();
+  yield* inWriteOrder(
+    workspace.id,
+    database.drizzle
+      .insert(workspaceMembersTable)
+      .values({ ...activeWorkspaceMember, workspaceId: workspace.id })
+      .execute()
+  );
 
   return {
     user,
@@ -94,22 +98,28 @@ export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
     username: WorkspaceMemberUsername.make(username),
   });
 
-  yield* database.drizzle
-    .insert(workspaceMembersTable)
-    .values({ ...importedWorkspaceMember, workspaceId: workspace.id })
-    .execute();
+  yield* inWriteOrder(
+    workspace.id,
+    database.drizzle
+      .insert(workspaceMembersTable)
+      .values({ ...importedWorkspaceMember, workspaceId: workspace.id })
+      .execute()
+  );
 
-  yield* database.drizzle
-    .insert(workspaceMemberLinksTable)
-    .values({
-      workspaceId: workspace.id,
-      workspaceMemberId: importedWorkspaceMember.id,
-      provider: "float",
-      externalScopeId: "float",
-      externalPersonId: generateUuid(),
-      email: EmailAddress.make(email),
-    })
-    .execute();
+  yield* inWriteOrder(
+    workspace.id,
+    database.drizzle
+      .insert(workspaceMemberLinksTable)
+      .values({
+        workspaceId: workspace.id,
+        workspaceMemberId: importedWorkspaceMember.id,
+        provider: "float",
+        externalScopeId: "float",
+        externalPersonId: generateUuid(),
+        email: EmailAddress.make(email),
+      })
+      .execute()
+  );
 
   return importedWorkspaceMember;
 });

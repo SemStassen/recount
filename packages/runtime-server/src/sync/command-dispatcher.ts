@@ -88,7 +88,7 @@ export class CommandDispatcher extends Context.Service<
             runInWorkspace,
             Effect.withSpan("CommandDispatcher.dispatch")
           ),
-        // A Command inside `runWithin` joins the open transaction without its own savepoint, so its rejection fails the whole work.
+        // A Command inside `runWithin` runs in its open transaction, so its rejection fails the whole work.
         runWithin: (_command, work) =>
           runInWorkspace(
             work((command) => logAndApply(command).pipe(Effect.orDie))

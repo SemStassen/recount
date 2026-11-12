@@ -9,6 +9,7 @@ import type { TestProject } from "vite-plus/test/node";
 
 import { migrationsTable } from "../../src/migrations.ts";
 import { postgresServer, postgresUrl } from "./postgres-server.ts";
+import { writeOrderGuard } from "./write-order-guard.ts";
 
 declare module "@effect/vitest" {
   interface ProvidedContext {
@@ -79,6 +80,14 @@ const migrateTemplate = Effect.gen(function* () {
     migrationsFolder: path.join(import.meta.dirname, "../../migrations"),
     migrationsTable,
   });
+
+  yield* Effect.forEach(
+    writeOrderGuard,
+    (statement) => database.execute(statement),
+    {
+      concurrency: 1,
+    }
+  );
 });
 
 export async function setup(project: TestProject) {

@@ -6,6 +6,8 @@ import { ActivityId, generateUuid } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
+import { inWriteOrder } from "./write-order.ts";
+
 /** Store an Activity in a Workspace through the row schema of its repository. Unset fields take the domain defaults. */
 export const seedActivity = Effect.fnUntraced(function* ({
   workspace,
@@ -28,10 +30,13 @@ export const seedActivity = Effect.fnUntraced(function* ({
     Effect.orDie
   );
 
-  yield* database.drizzle
-    .insert(activitiesTable)
-    .values({ ...row, workspaceId: workspace.id })
-    .execute();
+  yield* inWriteOrder(
+    workspace.id,
+    database.drizzle
+      .insert(activitiesTable)
+      .values({ ...row, workspaceId: workspace.id })
+      .execute()
+  );
 
   return activity;
 });

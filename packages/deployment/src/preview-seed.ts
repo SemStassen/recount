@@ -1,4 +1,3 @@
-import { Database } from "@recount/db";
 import type { Activity } from "@recount/domain/activity";
 import { HourlyRateTarget } from "@recount/domain/billing";
 import type { Project } from "@recount/domain/project";
@@ -268,11 +267,5 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
         });
       }
     }
-  },
-  (effect) =>
-    Effect.gen(function* () {
-      const database = yield* Database;
-
-      return yield* database.drizzle.transaction(() => effect);
-    })
+  }
 );

@@ -8,6 +8,8 @@ import { HourlyRateRow } from "@recount/domain/billing/ports";
 import type { Workspace } from "@recount/domain/workspace";
 import { Effect, Schema } from "effect";
 
+import { inWriteOrder } from "./write-order.ts";
+
 export const seedHourlyRate = Effect.fnUntraced(function* ({
   workspace,
   target,
@@ -26,10 +28,13 @@ export const seedHourlyRate = Effect.fnUntraced(function* ({
 
   const row = yield* Schema.encodeEffect(HourlyRateRow)(hourlyRate);
 
-  yield* database.drizzle
-    .insert(hourlyRatesTable)
-    .values({ ...row, workspaceId: workspace.id })
-    .execute();
+  yield* inWriteOrder(
+    workspace.id,
+    database.drizzle
+      .insert(hourlyRatesTable)
+      .values({ ...row, workspaceId: workspace.id })
+      .execute()
+  );
 
   return hourlyRate;
 });
