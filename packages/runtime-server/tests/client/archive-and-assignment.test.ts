@@ -77,7 +77,7 @@ describe("client archival and project assignment", () => {
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
       const error = yield* commandDispatcher
-        .runWithin(
+        .withTransaction(
           ApplyImportCommand,
           Effect.fnUntraced(function* (dispatch) {
             const createClient = CreateClientCommand.make({

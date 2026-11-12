@@ -84,7 +84,7 @@ describe("Concurrent Float imports", () => {
         const lockHolder = yield* Effect.forkScoped(
           CommandDispatcher.pipe(
             Effect.flatMap((commandDispatcher) =>
-              commandDispatcher.runWithin(ApplyImportCommand, () =>
+              commandDispatcher.withTransaction(ApplyImportCommand, () =>
                 lockHeld.open.pipe(Effect.andThen(releaseLock.await))
               )
             ),

@@ -126,7 +126,7 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               yield* workspaceInvitationRecipientRepository.getById(id);
 
             return yield* acceptInWorkspace(id).pipe(
-              transaction.runInWorkspace(workspaceId)
+              transaction.withTransaction(workspaceId)
             );
           }
         ),

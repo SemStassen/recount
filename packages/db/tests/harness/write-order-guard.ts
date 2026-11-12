@@ -2,7 +2,7 @@ import { sql } from "drizzle-orm";
 
 /**
  * Test databases only: a write to a Workspace's data fails unless its transaction holds that
- * Workspace's write order, so a caller that forgets `Transaction.runInWorkspace` fails its tests.
+ * Workspace's write order, so a caller that forgets `Transaction.withTransaction` fails its tests.
  * Production skips this check, because it reads `pg_locks` on every written row.
  */
 export const writeOrderGuard = [
@@ -26,7 +26,7 @@ export const writeOrderGuard = [
         and classid::bigint = (lock_key >> 32) & 4294967295
         and objid::bigint = lock_key & 4294967295
     ) then
-      raise exception 'Workspace % data written to % without its write order. The code that an RPC handler or workflow step calls must run it in Transaction.runInWorkspace.', workspace, tg_table_name;
+      raise exception 'Workspace % data written to % without its write order. The code that an RPC handler or workflow step calls must run it in Transaction.withTransaction.', workspace, tg_table_name;
     end if;
 
     return null;

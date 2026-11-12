@@ -9,7 +9,7 @@ interface TransactionShape {
    * write that follows it lose no concurrent change, and the Workspace's transactions commit one
    * at a time.
    */
-  readonly runInWorkspace: (
+  readonly withTransaction: (
     workspaceId: WorkspaceId
   ) => <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
 }

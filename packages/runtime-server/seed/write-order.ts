@@ -9,5 +9,5 @@ export const inWriteOrder = Effect.fnUntraced(function* <A, E, R>(
 ) {
   const transaction = yield* Transaction;
 
-  return yield* transaction.runInWorkspace(workspaceId)(write);
+  return yield* transaction.withTransaction(workspaceId)(write);
 });
