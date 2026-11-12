@@ -3,7 +3,7 @@ import type { Activity } from "@recount/domain/activity";
 import type { Project } from "@recount/domain/project";
 import { TimeEntry } from "@recount/domain/time-entry";
 import { TimeEntryRow } from "@recount/domain/time-entry/ports";
-import { generateUuid, TimeEntryId } from "@recount/kernel";
+import { generateUuid, TimeEntryId, Transaction } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
@@ -23,6 +23,7 @@ export const seedTimeEntry = Effect.fnUntraced(function* ({
   readonly stoppedAt: DateTime.Utc;
 }) {
   const database = yield* Database;
+  const transaction = yield* Transaction;
 
   const timeEntry = TimeEntry.make({
     id: TimeEntryId.make(generateUuid()),
@@ -38,10 +39,12 @@ export const seedTimeEntry = Effect.fnUntraced(function* ({
     Effect.orDie
   );
 
-  yield* database.drizzle
-    .insert(timeEntriesTable)
-    .values({ ...row, workspaceId: member.actor.workspaceId })
-    .execute();
+  yield* transaction.withTransaction(member.actor.workspaceId)(
+    database.drizzle
+      .insert(timeEntriesTable)
+      .values({ ...row, workspaceId: member.actor.workspaceId })
+      .execute()
+  );
 
   return timeEntry;
 });
