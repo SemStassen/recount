@@ -68,25 +68,31 @@ export class CommandDispatcher extends Context.Service<
             .execute(),
       });
 
-      // Inside `runWithin` the Command joins the transaction that already holds the write order, so it skips taking it again and the savepoint.
-      const dispatchInTransaction = Effect.fn("CommandDispatcher.dispatch")(
-        function* <Command extends SyncCommand>(command: Command) {
-          const logEntry = yield* insertLogEntry(command).pipe(Effect.orDie);
+      const logAndApply = Effect.fn("CommandDispatcher.logAndApply")(function* <
+        Command extends SyncCommand,
+      >(command: Command) {
+        const logEntry = yield* insertLogEntry(command).pipe(Effect.orDie);
 
-          if (Option.isNone(logEntry)) {
-            return "Duplicate";
-          }
-
-          yield* syncCommandOperations.apply(command);
-
-          return "Applied";
+        if (Option.isNone(logEntry)) {
+          return "Duplicate";
         }
-      );
+
+        yield* syncCommandOperations.apply(command);
+
+        return "Applied";
+      });
 
       return CommandDispatcher.of({
-        dispatch: (command) => runInWorkspace(dispatchInTransaction(command)),
+        dispatch: (command) =>
+          logAndApply(command).pipe(
+            runInWorkspace,
+            Effect.withSpan("CommandDispatcher.dispatch")
+          ),
+        // A Command inside `runWithin` joins the open transaction without its own savepoint, so its rejection fails the whole work.
         runWithin: (_command, work) =>
-          runInWorkspace(work(dispatchInTransaction)),
+          runInWorkspace(
+            work((command) => logAndApply(command).pipe(Effect.orDie))
+          ),
       });
     })
   );
@@ -94,13 +100,13 @@ export class CommandDispatcher extends Context.Service<
 
 /**
  * Dispatches only the Sync Commands that these permissions cover, so code that holds it and
- * dispatches more does not compile.
+ * dispatches more does not compile. A rejection is a defect, because the work is all or nothing.
  */
 export type DispatchWithin<Permission extends WorkspacePermission> = <
   Command extends PermittedSyncCommand<Permission>,
 >(
   command: Command
-) => Effect.Effect<CommandReceipt, SyncCommandRejection<Command>>;
+) => Effect.Effect<CommandReceipt>;
 
 type PermittedSyncCommand<Permission extends WorkspacePermission> = {
   [
