@@ -1,7 +1,6 @@
 import { Database, workspaceMembersTable } from "@recount/db";
 import { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceId, WorkspaceMemberId } from "@recount/kernel";
-import type { WorkspaceWriteOrder } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -10,15 +9,15 @@ interface WorkspaceMemberCreationRepositoryShape {
   readonly getById: (params: {
     workspaceId: WorkspaceId;
     workspaceMemberId: WorkspaceMemberId;
-  }) => Effect.Effect<WorkspaceMember, never, WorkspaceWriteOrder>;
+  }) => Effect.Effect<WorkspaceMember>;
   readonly insert: (params: {
     workspaceId: WorkspaceId;
     workspaceMember: WorkspaceMember;
-  }) => Effect.Effect<WorkspaceMember, never, WorkspaceWriteOrder>;
+  }) => Effect.Effect<WorkspaceMember>;
   readonly update: (params: {
     workspaceId: WorkspaceId;
     workspaceMember: WorkspaceMember;
-  }) => Effect.Effect<WorkspaceMember, never, WorkspaceWriteOrder>;
+  }) => Effect.Effect<WorkspaceMember>;
 }
 
 export class WorkspaceMemberCreationRepository extends Context.Service<

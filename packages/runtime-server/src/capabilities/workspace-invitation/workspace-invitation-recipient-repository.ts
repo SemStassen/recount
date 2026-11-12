@@ -2,7 +2,6 @@ import { Database, workspaceInvitationsTable } from "@recount/db";
 import type { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
 import { WorkspaceInvitationNotFoundError } from "@recount/domain/workspace-invitation";
 import { WorkspaceId, WorkspaceInvitationId } from "@recount/kernel";
-import type { WorkspaceWriteOrder } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -13,20 +12,15 @@ import {
 } from "./workspace-invitation-row.ts";
 
 interface WorkspaceInvitationRecipientRepositoryShape {
-  /** The Workspace whose write order `getById` and `update` need. */
   readonly getWorkspaceId: (
     id: WorkspaceInvitationId
   ) => Effect.Effect<WorkspaceId, WorkspaceInvitationNotFoundError>;
   readonly getById: (
     id: WorkspaceInvitationId
-  ) => Effect.Effect<
-    WorkspaceInvitation,
-    WorkspaceInvitationNotFoundError,
-    WorkspaceWriteOrder
-  >;
+  ) => Effect.Effect<WorkspaceInvitation, WorkspaceInvitationNotFoundError>;
   readonly update: (
     invitation: WorkspaceInvitation
-  ) => Effect.Effect<WorkspaceInvitation, never, WorkspaceWriteOrder>;
+  ) => Effect.Effect<WorkspaceInvitation>;
 }
 
 /** The recipient workflow authorizes admission using the authenticated User snapshot. */
