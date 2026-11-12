@@ -15,7 +15,7 @@ import {
   generateWorkSuggestions,
   workSuggestionDayAtom,
   workSuggestionGenerationAtom,
-} from "../../src/features/time-tracking/work-suggestions/work-suggestions-state.ts";
+} from "../../src/features/time-entries/work-suggestions/work-suggestions-state.ts";
 
 const dayRange = {
   workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
