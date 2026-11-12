@@ -1,8 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Database } from "@recount/db";
+import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
 import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
-import { sql } from "drizzle-orm";
-import { Effect, Fiber, Latch, Layer, Redacted, Schedule } from "effect";
+import { Effect, Fiber, Latch, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { CommandDispatcher } from "#sync";
@@ -75,8 +74,6 @@ describe("Concurrent Float imports", () => {
             )
           );
 
-        const database = yield* Database;
-
         const lockHeld = yield* Latch.make();
         const releaseLock = yield* Latch.make();
 
@@ -100,29 +97,7 @@ describe("Concurrent Float imports", () => {
           })
         );
 
-        yield* database.drizzle
-          .execute<{ waiting: number }>(
-            sql`
-              select count(*)::int as waiting from pg_locks
-              join pg_database on pg_database.oid = pg_locks.database
-              where datname = current_database() and locktype = 'advisory' and not granted
-            `,
-            "objects"
-          )
-          .pipe(
-            Effect.orDie,
-            Effect.repeat({
-              schedule: Schedule.spaced("20 millis"),
-              until: ([row]) => row?.waiting === 2,
-            }),
-            Effect.timeoutOrElse({
-              duration: "5 seconds",
-              orElse: () =>
-                Effect.die(
-                  new Error("The Imports did not wait for the write order.")
-                ),
-            })
-          );
+        yield* untilAdvisoryLockWaiters(2);
 
         yield* releaseLock.open;
         yield* Fiber.join(lockHolder);
