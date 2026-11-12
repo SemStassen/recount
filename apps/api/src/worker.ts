@@ -4,6 +4,7 @@ import {
   apiDomainForStage,
   uploadsDomainForStage,
 } from "@recount/deployment/domains";
+import { workerPlacement } from "@recount/deployment/placement";
 import { uploadsBucket } from "@recount/deployment/storage";
 import * as Alchemy from "alchemy";
 import * as Http from "alchemy/Http";
@@ -39,6 +40,7 @@ export default ApiWorker.make(
         ? true
         : { enabled: false, previewsEnabled: false },
       compatibility: { date: "2026-10-09" },
+      placement: workerPlacement,
       dev: { port: 8004, strictPort: true },
       env: {
         WEB_APP_ORIGIN: Effect.gen(function* () {
