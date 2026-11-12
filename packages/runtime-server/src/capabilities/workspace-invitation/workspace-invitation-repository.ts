@@ -9,7 +9,6 @@ import {
   WorkspaceActor,
   WorkspaceInvitationId,
 } from "@recount/kernel";
-import type { WorkspaceWriteOrder } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -23,24 +22,16 @@ import {
 interface WorkspaceInvitationRepositoryShape {
   readonly getById: (
     id: WorkspaceInvitationId
-  ) => Effect.Effect<
-    WorkspaceInvitation,
-    WorkspaceInvitationNotFoundError,
-    WorkspaceWriteOrder
-  >;
+  ) => Effect.Effect<WorkspaceInvitation, WorkspaceInvitationNotFoundError>;
   readonly listPending: (params: {
     email: EmailAddress;
-  }) => Effect.Effect<
-    ReadonlyArray<PendingWorkspaceInvitation>,
-    never,
-    WorkspaceWriteOrder
-  >;
+  }) => Effect.Effect<ReadonlyArray<PendingWorkspaceInvitation>>;
   readonly insert: (
     invitation: WorkspaceInvitation
-  ) => Effect.Effect<WorkspaceInvitation, never, WorkspaceWriteOrder>;
+  ) => Effect.Effect<WorkspaceInvitation>;
   readonly update: (
     invitation: WorkspaceInvitation
-  ) => Effect.Effect<WorkspaceInvitation, never, WorkspaceWriteOrder>;
+  ) => Effect.Effect<WorkspaceInvitation>;
 }
 
 export class WorkspaceInvitationRepository extends Context.Service<

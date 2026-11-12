@@ -1,13 +1,12 @@
 import { Database, workspacesTable } from "@recount/db";
 import { Workspace, WorkspaceSlugTakenError } from "@recount/domain/workspace";
-import type { WorkspaceWriteOrder } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
 interface WorkspaceCreationRepositoryShape {
   readonly insert: (
     workspace: Workspace
-  ) => Effect.Effect<Workspace, WorkspaceSlugTakenError, WorkspaceWriteOrder>;
+  ) => Effect.Effect<Workspace, WorkspaceSlugTakenError>;
 }
 
 export class WorkspaceCreationRepository extends Context.Service<

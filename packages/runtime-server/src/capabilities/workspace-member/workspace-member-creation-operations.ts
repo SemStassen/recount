@@ -4,7 +4,6 @@ import {
   WorkspaceMember,
   WorkspaceMemberUsername,
 } from "@recount/domain/workspace-member";
-import type { WorkspaceWriteOrder } from "@recount/kernel";
 import { generateUuid, WorkspaceMemberId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -17,11 +16,11 @@ import { WorkspaceMemberCreationRepository } from "./workspace-member-creation-r
 interface WorkspaceMemberCreationOperationsShape {
   readonly create: (
     command: CreateWorkspaceMemberCommand
-  ) => Effect.Effect<ActiveWorkspaceMember, never, WorkspaceWriteOrder>;
+  ) => Effect.Effect<ActiveWorkspaceMember>;
   /** Claims the Imported Member of the Command while it is still Imported. Otherwise creates a Member. */
   readonly admit: (
     command: AdmitWorkspaceMemberCommand
-  ) => Effect.Effect<ActiveWorkspaceMember, never, WorkspaceWriteOrder>;
+  ) => Effect.Effect<ActiveWorkspaceMember>;
 }
 
 /** The calling workflow authorizes admission and chooses the granted role. */
