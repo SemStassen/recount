@@ -12,9 +12,6 @@ import {
 } from "./workspace-invitation-row.ts";
 
 interface WorkspaceInvitationRecipientRepositoryShape {
-  readonly getWorkspaceId: (
-    id: WorkspaceInvitationId
-  ) => Effect.Effect<WorkspaceId, WorkspaceInvitationNotFoundError>;
   readonly getById: (
     id: WorkspaceInvitationId
   ) => Effect.Effect<WorkspaceInvitation, WorkspaceInvitationNotFoundError>;
@@ -68,26 +65,22 @@ export class WorkspaceInvitationRecipientRepository extends Context.Service<
             .execute(),
       });
 
-      const getById = Effect.fn(
-        "WorkspaceInvitationRecipientRepository.getById"
-      )(function* (id: WorkspaceInvitationId) {
-        return yield* getWorkspaceInvitationById(id).pipe(
-          Effect.orDie,
-          Effect.flatMap(
-            Effect.fromOption(
-              () =>
-                new WorkspaceInvitationNotFoundError({
-                  workspaceInvitationId: id,
-                })
-            )
-          )
-        );
-      });
-
       return WorkspaceInvitationRecipientRepository.of({
-        getWorkspaceId: (id) =>
-          getById(id).pipe(Effect.map(({ workspaceId }) => workspaceId)),
-        getById,
+        getById: Effect.fn("WorkspaceInvitationRecipientRepository.getById")(
+          function* (id) {
+            return yield* getWorkspaceInvitationById(id).pipe(
+              Effect.orDie,
+              Effect.flatMap(
+                Effect.fromOption(
+                  () =>
+                    new WorkspaceInvitationNotFoundError({
+                      workspaceInvitationId: id,
+                    })
+                )
+              )
+            );
+          }
+        ),
         update: Effect.fn("WorkspaceInvitationRecipientRepository.update")(
           function* (invitation) {
             return yield* updateWorkspaceInvitation({
