@@ -1,5 +1,8 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
-import { applicationHyperdrive } from "@recount/deployment/database";
+import {
+  applicationHyperdrive,
+  databasePlacement,
+} from "@recount/deployment/database";
 import {
   apiDomainForStage,
   uploadsDomainForStage,
@@ -39,6 +42,7 @@ export default ApiWorker.make(
         ? true
         : { enabled: false, previewsEnabled: false },
       compatibility: { date: "2026-10-09" },
+      ...(!isLocalDev && { placement: databasePlacement }),
       dev: { port: 8004, strictPort: true },
       env: {
         WEB_APP_ORIGIN: Effect.gen(function* () {
