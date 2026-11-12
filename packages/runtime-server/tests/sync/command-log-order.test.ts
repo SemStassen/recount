@@ -143,7 +143,7 @@ describe("Command Log order", () => {
   );
 
   it.live(
-    "holds the write order before work in Command order takes any row lock",
+    "makes a push wait for work that holds the write order",
     () =>
       Effect.gen(function* () {
         const owner = yield* seedUserWithWorkspaceMembership({
