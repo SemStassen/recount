@@ -120,6 +120,51 @@ describe("client archival and project assignment", () => {
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
+  it.effect(
+    "rolls back every earlier Command when one Command of the work is rejected",
+    () =>
+      Effect.gen(function* () {
+        const { ownerMember, workspaceClient } = yield* setup;
+
+        const commandDispatcher = yield* CommandDispatcher.pipe(
+          asMember(ownerMember)
+        );
+
+        const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
+
+        const exit = yield* commandDispatcher
+          .withTransaction(
+            ApplyImportCommand,
+            Effect.fnUntraced(function* (dispatch) {
+              yield* dispatch(
+                CreateClientCommand.make({
+                  input: {
+                    id: ClientId.make(generateUuid()),
+                    name: ClientName.make("Rolled back"),
+                  },
+                })
+              );
+
+              const projectWithMissingClient =
+                yield* CreateProjectCommand.makeEffect({
+                  input: {
+                    name: ProjectName.make("Rejected"),
+                    clientId: ClientId.make(generateUuid()),
+                  },
+                });
+
+              yield* dispatch(projectWithMissingClient);
+            })
+          )
+          .pipe(Effect.exit);
+
+        expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
+        expect(
+          (yield* clientQueries.list).map((client) => client.id)
+        ).toStrictEqual([workspaceClient.id]);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
   it.effect("enforces the project's client workspace in the database", () =>
     Effect.gen(function* () {
       const database = yield* Database;
