@@ -1,4 +1,4 @@
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import type { ActivityId, ProjectId } from "@recount/kernel";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
 import { revalidateLogic } from "@tanstack/react-form";
@@ -27,7 +27,7 @@ export type TimeEntryEditorSelection = {
       readonly kind: "new";
       readonly suggestion: SuggestionDraftSteps | null;
     }
-  | { readonly kind: "edit"; readonly entry: CompletedTimeEntry }
+  | { readonly kind: "edit"; readonly entry: TimeEntry }
 );
 
 /**
@@ -156,7 +156,7 @@ export function useTimeEntryEditor() {
 
   /** Opens a saved entry; a gesture may propose unsaved times. Patches compare against `entry`. */
   function handleEdit(
-    entry: CompletedTimeEntry,
+    entry: TimeEntry,
     zone: DateTime.TimeZone,
     interval: TimeEntryInterval = entry
   ) {

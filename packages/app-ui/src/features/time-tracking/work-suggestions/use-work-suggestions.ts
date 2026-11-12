@@ -4,7 +4,7 @@ import type { Project } from "@recount/domain/project";
 import {
   canAssignActivity,
   canAssignProject,
-} from "@recount/domain/time-tracking";
+} from "@recount/domain/time-entry";
 import { getRouteApi } from "@tanstack/react-router";
 import { use } from "react";
 

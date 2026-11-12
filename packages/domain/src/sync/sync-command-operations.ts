@@ -5,7 +5,7 @@ import { ActivityOperations } from "#activity";
 import { BillingOperations } from "#billing";
 import { ClientOperations } from "#client";
 import { ProjectOperations } from "#project";
-import { TimeTrackingOperations } from "#time-tracking";
+import { TimeEntryOperations } from "#time-entry";
 import { WorkspaceOperations } from "#workspace";
 import { WorkspaceMemberOperations } from "#workspace-member";
 
@@ -42,7 +42,7 @@ export class SyncCommandOperations extends Context.Service<
       const billingOperations = yield* BillingOperations;
       const clientOperations = yield* ClientOperations;
       const projectOperations = yield* ProjectOperations;
-      const timeTrackingOperations = yield* TimeTrackingOperations;
+      const timeEntryOperations = yield* TimeEntryOperations;
       const workspaceOperations = yield* WorkspaceOperations;
       const workspaceMemberOperations = yield* WorkspaceMemberOperations;
 
@@ -64,13 +64,9 @@ export class SyncCommandOperations extends Context.Service<
         "project/ArchiveProject": projectOperations.archive,
         "project/UnarchiveProject": projectOperations.unarchive,
         "project/DeleteProject": projectOperations.delete,
-        "time-tracking/StartTimer": timeTrackingOperations.startTimer,
-        "time-tracking/StopTimer": timeTrackingOperations.stopTimer,
-        "time-tracking/CreateCompletedTimeEntry":
-          timeTrackingOperations.createCompletedTimeEntry,
-        "time-tracking/UpdateCompletedTimeEntry":
-          timeTrackingOperations.updateCompletedTimeEntry,
-        "time-tracking/DeleteTimeEntry": timeTrackingOperations.deleteTimeEntry,
+        "time-entry/CreateTimeEntry": timeEntryOperations.create,
+        "time-entry/UpdateTimeEntry": timeEntryOperations.update,
+        "time-entry/DeleteTimeEntry": timeEntryOperations.delete,
         "workspace/UpdateWorkspace": workspaceOperations.update,
         "workspace-member/UpdateSelfWorkspaceMember":
           workspaceMemberOperations.updateSelf,
