@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import * as stylex from "@stylexjs/stylex";
 import type { DateTime } from "effect";
 import { Fragment } from "react";
@@ -16,13 +16,13 @@ import { calendarDayProps } from "./interaction/calendar-dom.ts";
 
 interface CalendarTimeEntriesLaneProps {
   readonly day: DateTime.Zoned;
-  readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
+  readonly timeEntries: ReadonlyArray<TimeEntry>;
   readonly previews: ReadonlyArray<TimeEntryPreview>;
   readonly onEdit: TimeEntryEditor["handleEdit"];
 }
 
 type LaneEntry =
-  | { readonly kind: "recorded"; readonly entry: CompletedTimeEntry }
+  | { readonly kind: "recorded"; readonly entry: TimeEntry }
   | { readonly kind: "preview"; readonly entry: TimeEntryPreview };
 
 const styles = stylex.create({

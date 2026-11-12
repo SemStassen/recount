@@ -1,7 +1,7 @@
 import {
   canAssignActivity,
   canAssignProject,
-} from "@recount/domain/time-tracking";
+} from "@recount/domain/time-entry";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";

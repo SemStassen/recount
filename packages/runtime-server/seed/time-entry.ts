@@ -1,15 +1,15 @@
 import { Database, timeEntriesTable } from "@recount/db";
 import type { Activity } from "@recount/domain/activity";
 import type { Project } from "@recount/domain/project";
-import { CompletedTimeEntry } from "@recount/domain/time-tracking";
-import { CompletedTimeEntryRow } from "@recount/domain/time-tracking/ports";
+import { TimeEntry } from "@recount/domain/time-entry";
+import { TimeEntryRow } from "@recount/domain/time-entry/ports";
 import { generateUuid, TimeEntryId, Transaction } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
 import type { WorkspaceMemberSeed } from "./workspace-member.ts";
 
-export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
+export const seedTimeEntry = Effect.fnUntraced(function* ({
   member,
   project,
   activity,
@@ -25,7 +25,7 @@ export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
   const database = yield* Database;
   const transaction = yield* Transaction;
 
-  const timeEntry = CompletedTimeEntry.make({
+  const timeEntry = TimeEntry.make({
     id: TimeEntryId.make(generateUuid()),
     workspaceMemberId: member.activeWorkspaceMember.id,
     projectId: project?.id ?? null,
@@ -35,7 +35,7 @@ export const seedCompletedTimeEntry = Effect.fnUntraced(function* ({
     notes: "",
   });
 
-  const row = yield* Schema.encodeEffect(CompletedTimeEntryRow)(timeEntry).pipe(
+  const row = yield* Schema.encodeEffect(TimeEntryRow)(timeEntry).pipe(
     Effect.orDie
   );
 

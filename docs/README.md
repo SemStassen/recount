@@ -23,4 +23,4 @@ Use this table to find the code and guidance for a change. Search by capability 
 
 ## Trace a capability
 
-Each capability uses the same paths. For Time Tracking, these are the [domain operations](../packages/domain/src/time-tracking), [runtime adapters and queries](../packages/runtime-server/src/capabilities/time-tracking), [read contract](../packages/protocol/src/rpc/v1/time-tracking.ts), [read handlers](../apps/api/src/rpc/time-tracking.ts), [Command dispatch](../packages/runtime-server/src/sync/command-dispatcher.ts), [UI state](../packages/app-ui/src/atoms/time-tracking.ts), and [tables](../packages/db/src/schema/time-tracking.ts).
+Each capability uses the same paths. For Time Entry, these are the [domain operations](../packages/domain/src/time-entry), [runtime adapters and queries](../packages/runtime-server/src/capabilities/time-entry), [read contract](../packages/protocol/src/rpc/v1/time-entry.ts), [read handlers](../apps/api/src/rpc/time-entry.ts), [Command dispatch](../packages/runtime-server/src/sync/command-dispatcher.ts), [UI state](../packages/app-ui/src/atoms/time-entries.ts), and [tables](../packages/db/src/schema/time-entry.ts).

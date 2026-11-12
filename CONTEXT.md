@@ -16,7 +16,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Capture Enabled**: The on/off setting for Screen Capture belonging to the local OS user on this device, remembered across application launches and independent of the selected Workspace. It expresses whether capture is wanted rather than whether capture is currently running.
 
-**Workspace Member**: A person's participation in one Workspace and the ownership scope for that person's tracked work. A User may have a separate Workspace Member in another Workspace. A Workspace Member manages their own Time Entries. A role with the Manage Time Entries permission also reads, creates, changes and deletes those of every Workspace Member in the Workspace. Time Entry lists and the running Timer stay the Workspace Member's own. An Active Workspace Member belongs to exactly one User. An Imported Workspace Member belongs to no User. _Avoid_: Workspace User, Member
+**Workspace Member**: A person's participation in one Workspace and the ownership scope for that person's tracked work. A User may have a separate Workspace Member in another Workspace. A Workspace Member manages their own Time Entries. A role with the Manage Time Entries permission also reads, creates, changes and deletes those of every Workspace Member in the Workspace. Time Entry lists stay the Workspace Member's own. An Active Workspace Member belongs to exactly one User. An Imported Workspace Member belongs to no User. _Avoid_: Workspace User, Member
 
 **Imported Workspace Member**: A Workspace Member that holds work copied from another app for a person who has not joined. Nobody can sign in as it. It has no Workspace Role. Its Workspace Member Links keep the emails the sources had for that person. An invitation sent to one of those emails records the Imported Workspace Member. The User who accepts it claims that member, which becomes an Active Workspace Member with the same history. _Avoid_: Guest, Placeholder User
 
@@ -54,11 +54,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Billing Settings**: The billing configuration of one Workspace, such as its currency.
 
-**Time Entry**: A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Completed Time Entry. It retains its identity when it changes from Timer to Completed Time Entry. It can have Notes, free text about the work, which stay when a Timer stops. _Avoid_: Tracked Time
-
-**Timer**: The live form of a Time Entry. It has a start and no stop. At any given time, a Workspace Member may have at most one Timer. Stopping a Timer changes it into a Completed Time Entry without changing its identity. Continuing the same work later starts a new Timer with a new identity rather than resuming the stopped Time Entry.
-
-**Completed Time Entry**: A bounded Time Entry. It has a start and a stop. Its stop is not before its start. It can have zero duration when both are the same instant. A stop bounds the recorded interval, but it does not say that the work is complete. A user can create a Completed Time Entry manually or by stopping a Timer. The two origins have no lasting difference. Completed Time Entries can overlap each other or a Timer. Multiple Time Entries can represent work on the same thing. _Avoid_: Stopped Time Entry
+**Time Entry**: A stable record of one interval during which a Workspace Member worked. It has a start and a stop, and its stop is not before its start. It can have zero duration when both are the same instant. It may be assigned to one Project in the same Workspace. It can have Notes, free text about the work. Time Entries can overlap each other, and multiple Time Entries can represent work on the same thing. _Avoid_: Tracked Time
 
 **Work Suggestion**: A proposed, bounded interval of work, read from recorded activity. It suggests a Project and an Activity from the existing ones, or leaves them unknown when the evidence is not sufficient. It covers only work that is finished. After it is proposed, only the user's review or a regenerated day changes it. It is not a Time Entry. It becomes recorded time only after the user approves it.
 

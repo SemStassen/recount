@@ -1,8 +1,8 @@
 import {
-  CreateCompletedTimeEntryCommand,
+  CreateTimeEntryCommand,
   DeleteTimeEntryCommand,
-  UpdateCompletedTimeEntryCommand,
-} from "@recount/domain/time-tracking";
+  UpdateTimeEntryCommand,
+} from "@recount/domain/time-entry";
 import type { TimeEntryId } from "@recount/kernel";
 import { Exit } from "effect";
 
@@ -15,13 +15,13 @@ import { usePushCommands } from "#sync/use-push-commands.ts";
 import type { TimeEntryFields } from "./time-entry-form-schema.ts";
 
 const fieldFailureMessages = {
-  "time-tracking/InvalidTimeEntryIntervalError":
-    "The end time must be after the start.",
+  "time-entry/InvalidTimeEntryIntervalError":
+    "The end time can't be before the start.",
   "project/ProjectNotFoundError": "The selected project no longer exists.",
   "activity/ActivityNotFoundError": "The selected activity no longer exists.",
-  "time-tracking/ActivityNotAssignableError":
+  "time-entry/ActivityNotAssignableError":
     "Archived activities can't be assigned to time entries.",
-  "time-tracking/ProjectNotAssignableError":
+  "time-entry/ProjectNotAssignableError":
     "Archived projects can't be assigned to time entries.",
 } as const;
 
@@ -42,7 +42,7 @@ export function useTimeEntryWrites() {
 
   async function create(input: TimeEntryFields) {
     const exit = await pushCommands([
-      CreateCompletedTimeEntryCommand.make({
+      CreateTimeEntryCommand.make({
         input: { ...input, workspaceMemberId: selfWorkspaceMember.id },
       }),
     ]);
@@ -61,16 +61,14 @@ export function useTimeEntryWrites() {
 
   async function update(id: TimeEntryId, patch: Partial<TimeEntryFields>) {
     const exit = await pushCommands([
-      UpdateCompletedTimeEntryCommand.make({ input: { id, patch } }),
+      UpdateTimeEntryCommand.make({ input: { id, patch } }),
     ]);
 
     exitToast(exit, {
       failure: "Couldn't save time entry",
       errorMessages: {
         ...fieldFailureMessages,
-        "time-tracking/TimeEntryNotFoundError": notFoundMessage,
-        "time-tracking/CompletedTimeEntryExpectedError":
-          "This time entry is a running timer. Stop the timer to edit it.",
+        "time-entry/TimeEntryNotFoundError": notFoundMessage,
       },
     });
 
@@ -85,7 +83,7 @@ export function useTimeEntryWrites() {
     exitToast(exit, {
       failure: "Couldn't delete time entry",
       errorMessages: {
-        "time-tracking/TimeEntryNotFoundError": notFoundMessage,
+        "time-entry/TimeEntryNotFoundError": notFoundMessage,
       },
     });
 

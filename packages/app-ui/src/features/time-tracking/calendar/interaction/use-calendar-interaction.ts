@@ -1,5 +1,5 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import type { Weekday } from "@recount/kernel";
 import { use, useLayoutEffect, useRef, useState } from "react";
 import type { MouseEvent, PointerEvent as ReactPointerEvent } from "react";
@@ -38,7 +38,7 @@ type CalendarEditor = Pick<
 >;
 
 interface CalendarInteractionProps {
-  readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
+  readonly timeEntries: ReadonlyArray<TimeEntry>;
   readonly editor: CalendarEditor;
   readonly weekStartsOn: Weekday;
 }

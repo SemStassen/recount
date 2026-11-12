@@ -13,11 +13,10 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Use camelCase for other bindings: functions, hooks, layers, atoms, tables, resources and constants. Do not use SCREAMING_CASE.
 - Property names follow their data, such as `Project.fields.name`. Preserve names required by a library, such as `export const Route`.
 - Write acronyms as words: `HttpUrl`, `generateUuid`, `DesktopIpcError`.
-- Name values for their contents: `timer`, not `maybeTimer` or `optionTimer`. Name boolean properties as predicates unless an external shape sets the name.
+- Name values for their contents: `project`, not `maybeProject` or `optionProject`. Name boolean properties as predicates unless an external shape sets the name.
 - Put the unit in plain numeric names, such as `edgePixels` or `topPercent`. Use `Duration` for time spans where possible.
-- Write RPC tags as `v<n>/<capability>/<operation>` in kebab-case, such as `v1/time-tracking/list-time-entries`. (lint: `recount/rpc-tag-case`)
+- Write RPC tags as `v<n>/<capability>/<operation>` in kebab-case, such as `v1/time-entry/list`. (lint: `recount/rpc-tag-case`)
 - Name files in kebab-case. These binding and schema rules use `recount/identifier-case` where supported.
-- `TimeTracking` and `time-tracking` name the capability. `TimeEntry` and `time-entry` name the entity. `timeEntries` names collections and persistence bindings.
 - Type from schemas, library runtime exports, or a `Record` over a literal union. Narrow with schemas or guards, not casts.
 - Define each type once. Import or derive it, for example with `typeof X.Type` or schema fields. A protocol schema and its mapped server Command are deliberate copies at a contract seam.
 - Store persisted and wire enums as names, such as `"monday"`, not numbers with conventional meanings.

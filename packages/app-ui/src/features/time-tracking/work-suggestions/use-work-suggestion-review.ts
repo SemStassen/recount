@@ -2,7 +2,7 @@ import { RegistryContext } from "@effect/atom-react";
 import {
   canAssignActivity,
   canAssignProject,
-} from "@recount/domain/time-tracking";
+} from "@recount/domain/time-entry";
 import { useToastManager } from "@recount/ui/toast";
 import { DateTime, Effect, Exit, Struct } from "effect";
 import { use } from "react";
@@ -23,6 +23,8 @@ import { useTimeEntryWrites } from "../time-entry-editor/use-time-entry-writes.t
 import { useCalendarTimeEntriesQuery } from "../use-calendar-time-entries-query.ts";
 import { useWorkSuggestionsHost } from "./use-work-suggestions.ts";
 import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
+
+const minimumUnloggedPartMillis = 60_000;
 
 /**
  * Review steps on a stored day. Accept creates Time Entries only for the time that no Time Entry
@@ -75,10 +77,8 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   };
 
   function unloggedParts(suggestion: ReviewedWorkSuggestion) {
-    // A sliver is not an entry, for example a timer that stopped a few seconds after the suggestion
-    // ended.
     return subtractIntervals(suggestion, logged).filter(
-      ({ start, end }) => end - start >= 60_000
+      ({ start, end }) => end - start >= minimumUnloggedPartMillis
     );
   }
 

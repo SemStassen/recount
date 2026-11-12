@@ -7,8 +7,8 @@ import {
 } from "@recount/domain/billing";
 import { Client } from "@recount/domain/client";
 import { Project } from "@recount/domain/project";
-import { makeCompletedTimeEntryFixture } from "@recount/domain/tests/fixtures/time-entry";
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import { makeTimeEntryFixture } from "@recount/domain/tests/fixtures/time-entry";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import {
   ActivityId,
   ClientId,
@@ -67,9 +67,9 @@ const catalogIn = (currency: string, rate: string) =>
 const entry = (
   startedAt: string,
   stoppedAt: string,
-  assignment: Pick<CompletedTimeEntry, "projectId" | "activityId">
+  assignment: Pick<TimeEntry, "projectId" | "activityId">
 ) =>
-  makeCompletedTimeEntryFixture({
+  makeTimeEntryFixture({
     startedAt: DateTime.makeUnsafe(startedAt),
     stoppedAt: DateTime.makeUnsafe(stoppedAt),
     ...assignment,
