@@ -15,13 +15,7 @@ import {
   ProjectName,
   UpdateProjectCommand,
 } from "@recount/domain/project";
-import {
-  ClientId,
-  HexColor,
-  ProjectId,
-  generateUuid,
-  Transaction,
-} from "@recount/kernel";
+import { ClientId, HexColor, ProjectId, generateUuid } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
 
@@ -31,7 +25,9 @@ import { seedClient } from "../../seed/client.ts";
 import { seedProject } from "../../seed/project.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import { inWriteOrder } from "../../seed/write-order.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
+import { ApplyImportCommand } from "../../src/capabilities/import/index.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
@@ -64,7 +60,7 @@ const setup = Effect.gen(function* () {
 });
 
 describe("client archival and project assignment", () => {
-  it.effect("rolls back nested client and project workflows together", () =>
+  it.effect("rolls back the Commands of a failed outer Command together", () =>
     Effect.gen(function* () {
       const {
         ownerMember,
@@ -73,8 +69,6 @@ describe("client archival and project assignment", () => {
         projectWithoutClient,
       } = yield* setup;
 
-      const transaction = yield* Transaction;
-
       const commandDispatcher = yield* CommandDispatcher.pipe(
         asMember(ownerMember)
       );
@@ -82,9 +76,10 @@ describe("client archival and project assignment", () => {
       const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
-      const error = yield* transaction
-        .runInWorkspace(ownerMember.actor.workspaceId)(
-          Effect.gen(function* () {
+      const error = yield* commandDispatcher
+        .runWithin(
+          ApplyImportCommand,
+          Effect.fnUntraced(function* (dispatch) {
             const createClient = CreateClientCommand.make({
               input: {
                 id: ClientId.make(generateUuid()),
@@ -92,7 +87,7 @@ describe("client archival and project assignment", () => {
               },
             });
 
-            yield* commandDispatcher.dispatch(createClient);
+            yield* dispatch(createClient);
 
             const input = yield* CreateProjectCommand.makeEffect({
               input: {
@@ -101,7 +96,7 @@ describe("client archival and project assignment", () => {
               },
             });
 
-            yield* commandDispatcher.dispatch(input);
+            yield* dispatch(input);
 
             return yield* Effect.fail("abort outer workflow");
           })
@@ -125,27 +120,32 @@ describe("client archival and project assignment", () => {
       const database = yield* Database;
       const { workspace, otherWorkspace, workspaceClient } = yield* setup;
 
-      const rejected = yield* database.drizzle
-        .insert(projectsTable)
-        .values({
-          workspaceId: otherWorkspace.id,
-          clientId: workspaceClient.id,
-          name: "Cross-workspace link",
-        })
-        .execute()
-        .pipe(Effect.exit);
+      const rejected = yield* inWriteOrder(
+        otherWorkspace.id,
+        database.drizzle
+          .insert(projectsTable)
+          .values({
+            workspaceId: otherWorkspace.id,
+            clientId: workspaceClient.id,
+            name: "Cross-workspace link",
+          })
+          .execute()
+      ).pipe(Effect.exit);
 
       expect(rejected._tag).toBe("Failure");
 
-      const [project] = yield* database.drizzle
-        .insert(projectsTable)
-        .values({
-          workspaceId: workspace.id,
-          clientId: workspaceClient.id,
-          name: "Same-workspace link",
-        })
-        .returning()
-        .execute();
+      const [project] = yield* inWriteOrder(
+        workspace.id,
+        database.drizzle
+          .insert(projectsTable)
+          .values({
+            workspaceId: workspace.id,
+            clientId: workspaceClient.id,
+            name: "Same-workspace link",
+          })
+          .returning()
+          .execute()
+      );
 
       expect(project?.clientId).toBe(workspaceClient.id);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))

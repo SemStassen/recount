@@ -11,6 +11,7 @@ import { Cause, Effect, Exit } from "effect";
 import { seedUser } from "../../seed/user.ts";
 import { seedWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import { inWriteOrder } from "../../seed/write-order.ts";
 import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 describe("runtime test harness", () => {
@@ -80,10 +81,13 @@ describe("runtime test harness", () => {
           secondWorkspaceMembership.actor,
         ]);
 
-        yield* database.drizzle
-          .insert(clientsTable)
-          .values({ workspaceId: firstWorkspace.id, name: "Should not leak" })
-          .execute();
+        yield* inWriteOrder(
+          firstWorkspace.id,
+          database.drizzle
+            .insert(clientsTable)
+            .values({ workspaceId: firstWorkspace.id, name: "Should not leak" })
+            .execute()
+        );
       }).pipe(Effect.provide(pgliteRuntimeTestLayer));
 
       return Effect.gen(function* () {
@@ -93,29 +97,56 @@ describe("runtime test harness", () => {
     }
   );
 
+  it.effect("fails nested transactions, and concurrent ones on PGlite", () =>
+    Effect.gen(function* () {
+      const transaction = yield* Transaction;
+      const workspace = yield* seedWorkspace();
+      const runInWorkspace = transaction.runInWorkspace(workspace.id);
+
+      const nested = yield* Effect.exit(
+        runInWorkspace(runInWorkspace(Effect.void))
+      );
+
+      const concurrent = yield* Effect.exit(
+        Effect.all(
+          [runInWorkspace(Effect.yieldNow), runInWorkspace(Effect.yieldNow)],
+          { concurrency: "unbounded" }
+        )
+      );
+
+      expect(Exit.isFailure(nested) && Cause.hasDies(nested.cause)).toBe(true);
+      expect(
+        Exit.isFailure(concurrent) && Cause.hasDies(concurrent.cause)
+      ).toBe(true);
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
   it.effect(
-    "joins nested transactions and fails concurrent ones on PGlite",
+    "fails a write to Workspace data that does not hold that Workspace's write order",
     () =>
       Effect.gen(function* () {
-        const transaction = yield* Transaction;
+        const database = yield* Database;
         const workspace = yield* seedWorkspace();
-        const runInWorkspace = transaction.runInWorkspace(workspace.id);
+        const otherWorkspace = yield* seedWorkspace();
 
-        const nested = yield* Effect.exit(
-          runInWorkspace(runInWorkspace(Effect.void))
+        const insertClient = database.drizzle
+          .insert(clientsTable)
+          .values({ workspaceId: workspace.id, name: "Unordered" })
+          .execute();
+
+        const outside = yield* Effect.exit(insertClient);
+
+        const otherOrder = yield* Effect.exit(
+          inWriteOrder(otherWorkspace.id, insertClient)
         );
 
-        const concurrent = yield* Effect.exit(
-          Effect.all(
-            [runInWorkspace(Effect.yieldNow), runInWorkspace(Effect.yieldNow)],
-            { concurrency: "unbounded" }
-          )
+        const ownOrder = yield* Effect.exit(
+          inWriteOrder(workspace.id, insertClient)
         );
 
-        expect(Exit.isSuccess(nested)).toBe(true);
-        expect(
-          Exit.isFailure(concurrent) && Cause.hasDies(concurrent.cause)
-        ).toBe(true);
+        expect(Exit.isFailure(outside)).toBe(true);
+        expect(Exit.isFailure(otherOrder)).toBe(true);
+        expect(Exit.isSuccess(ownOrder)).toBe(true);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

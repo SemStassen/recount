@@ -22,6 +22,7 @@ import { CommandDispatcher } from "#sync";
 import { seedCompletedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import { inWriteOrder } from "../../seed/write-order.ts";
 import { TimeTrackingQueries } from "../../src/capabilities/time-tracking/time-tracking-queries.ts";
 import {
   asMember,
@@ -392,11 +393,13 @@ describe("time-tracking ownership in one Workspace", () => {
 
       yield* seedCompletedTimeEntry({ member, startedAt, stoppedAt });
 
-      const exit = yield* database.drizzle
-        .delete(workspaceMembersTable)
-        .where(eq(workspaceMembersTable.id, member.activeWorkspaceMember.id))
-        .execute()
-        .pipe(Effect.exit);
+      const exit = yield* inWriteOrder(
+        member.actor.workspaceId,
+        database.drizzle
+          .delete(workspaceMembersTable)
+          .where(eq(workspaceMembersTable.id, member.activeWorkspaceMember.id))
+          .execute()
+      ).pipe(Effect.exit);
 
       expect(exit._tag).toBe("Failure");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))

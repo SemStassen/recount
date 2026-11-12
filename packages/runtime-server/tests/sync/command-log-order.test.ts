@@ -1,7 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { commandLogTable, Database } from "@recount/db";
 import { CreateClientCommand, ClientName } from "@recount/domain/client";
-import { Transaction } from "@recount/kernel";
 import { sql } from "drizzle-orm";
 import { Effect, Fiber, Latch, Schedule } from "effect";
 
@@ -9,6 +8,7 @@ import { CommandDispatcher } from "#sync";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import { ApplyImportCommand } from "../../src/capabilities/import/index.ts";
 import {
   asMember,
   dispatchAs,
@@ -64,12 +64,12 @@ describe("Command Log order", () => {
         // The first Command is logged but not committed, so the second one must wait for it.
         const first = yield* Effect.forkScoped(
           Effect.gen(function* () {
-            const transaction = yield* Transaction;
             const commandDispatcher = yield* CommandDispatcher;
 
-            return yield* transaction.runInWorkspace(workspace.id)(
-              Effect.gen(function* () {
-                yield* commandDispatcher.dispatch(createClient("Acme"));
+            return yield* commandDispatcher.runWithin(
+              ApplyImportCommand,
+              Effect.fnUntraced(function* (dispatch) {
+                yield* dispatch(createClient("Acme"));
 
                 yield* firstLogged.open;
                 yield* commitFirst.await;
