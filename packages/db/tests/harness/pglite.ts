@@ -77,9 +77,9 @@ const pgliteTransactionLayer = Layer.effect(
     let hasOpenTransaction = false;
 
     return Transaction.of({
-      runInWorkspace: (workspaceId) =>
+      withTransaction: (workspaceId) =>
         Effect.fnUntraced(function* <A, E, R>(effect: Effect.Effect<A, E, R>) {
-          const runTransaction = transaction.runInWorkspace(workspaceId);
+          const runTransaction = transaction.withTransaction(workspaceId);
 
           if (yield* InPgliteTransaction) {
             return yield* runTransaction(effect);

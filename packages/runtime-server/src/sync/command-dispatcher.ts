@@ -21,7 +21,7 @@ interface CommandDispatcherShape {
    * Runs a Command that runs other Commands, such as an Import, in one transaction, all or
    * nothing. Its work dispatches only the Sync Commands that the Command's permissions cover.
    */
-  readonly runWithin: <Command extends CommandSchema, A, E, R>(
+  readonly withTransaction: <Command extends CommandSchema, A, E, R>(
     command: Command,
     work: (
       dispatch: DispatchWithin<Command["access"]["permissions"][number]>
@@ -29,7 +29,7 @@ interface CommandDispatcherShape {
   ) => Effect.Effect<A, E, R>;
 }
 
-/** The only writer of Workspace data: it orders, logs and applies each Sync Command. */
+/** Logs and applies each Sync Command, in the Workspace's write order. */
 export class CommandDispatcher extends Context.Service<
   CommandDispatcher,
   CommandDispatcherShape
@@ -42,8 +42,7 @@ export class CommandDispatcher extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
       const syncCommandOperations = yield* SyncCommandOperations;
 
-      // The log's `seq` increases in commit order, because the Workspace's Commands commit one at a time.
-      const runInWorkspace = transaction.runInWorkspace(
+      const withWorkspaceTransaction = transaction.withTransaction(
         workspaceActor.workspaceId
       );
 
@@ -80,11 +79,12 @@ export class CommandDispatcher extends Context.Service<
         yield* syncCommandOperations.apply(command);
 
         return "Applied";
-      }, runInWorkspace);
+      }, withWorkspaceTransaction);
 
       return CommandDispatcher.of({
         dispatch,
-        runWithin: (_command, work) => runInWorkspace(work(dispatch)),
+        withTransaction: (_command, work) =>
+          withWorkspaceTransaction(work(dispatch)),
       });
     })
   );
