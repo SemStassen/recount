@@ -24,7 +24,7 @@ export const effectFnWrapperPipeableRule = defineRule({
     type: "suggestion",
     docs: {
       description:
-        "Pass a wrapper of the whole Effect.fn body, such as `transaction.run`, as a trailing argument.",
+        "Pass a wrapper of the whole Effect.fn body, such as `runInWorkspace`, as a trailing argument.",
     },
     schema: [],
     messages: {
