@@ -30,6 +30,10 @@ export class FileOperations extends Context.Service<
       const fileStorage = yield* FileStorage;
       const transaction = yield* Transaction;
 
+      const runInWorkspace = transaction.runInWorkspace(
+        workspaceActor.workspaceId
+      );
+
       return FileOperations.of({
         create: makeCommandOperation(
           CreateFileCommand,
@@ -37,7 +41,7 @@ export class FileOperations extends Context.Service<
           Effect.fn("FileOperations.create")(function* ({ input }) {
             const file = yield* fileRepository
               .insert(input)
-              .pipe(transaction.runInWorkspace(workspaceActor.workspaceId));
+              .pipe(runInWorkspace);
 
             const signedUploadUrl = yield* fileStorage.createSignedUploadUrl({
               key: fileKey({
