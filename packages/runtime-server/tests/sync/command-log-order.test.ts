@@ -67,7 +67,7 @@ describe("Command Log order", () => {
             const transaction = yield* Transaction;
             const commandDispatcher = yield* CommandDispatcher;
 
-            return yield* transaction.run(
+            return yield* transaction.runInWorkspace(workspace.id)(
               Effect.gen(function* () {
                 yield* commandDispatcher.dispatch(createClient("Acme"));
 

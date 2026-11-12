@@ -1,4 +1,3 @@
-import { Transaction } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
 import type { UpdateUserPreferencesCommand } from "./commands.ts";
@@ -19,7 +18,6 @@ export class UserPreferencesOperations extends Context.Service<
     UserPreferencesOperations,
     Effect.gen(function* () {
       const userPreferencesRepository = yield* UserPreferencesRepository;
-      const transaction = yield* Transaction;
 
       return UserPreferencesOperations.of({
         update: Effect.fn("UserPreferencesOperations.update")(function* ({
@@ -33,7 +31,7 @@ export class UserPreferencesOperations extends Context.Service<
           return yield* userPreferencesRepository.upsert(
             UserPreferences.make({ ...preferences, ...patch })
           );
-        }, transaction.run),
+        }),
       });
     })
   );

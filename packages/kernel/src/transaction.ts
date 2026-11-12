@@ -4,13 +4,10 @@ import type { Effect } from "effect";
 import type { WorkspaceId } from "./ids.ts";
 
 interface TransactionShape {
-  readonly run: <A, E, R>(
-    effect: Effect.Effect<A, E, R>
-  ) => Effect.Effect<A, E, R>;
   /**
-   * `run`, and no other transaction changes this Workspace's data until this one ends. Thus a
-   * read and the write that follows it lose no concurrent change, and the Workspace's
-   * transactions commit in the order they start.
+   * No other transaction changes this Workspace's data until this one ends. Thus a read and the
+   * write that follows it lose no concurrent change, and the Workspace's transactions commit in
+   * the order they start.
    */
   readonly runInWorkspace: (
     workspaceId: WorkspaceId
