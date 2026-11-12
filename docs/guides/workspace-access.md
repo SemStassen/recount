@@ -48,7 +48,7 @@ Acceptance uses the verified email facts that `UserActor` captured. It does not 
 2. Stops if the User is already an Active Member of that Workspace. It keeps the existing role.
 3. Otherwise, calls the server-owned `WorkspaceMemberCreationOperations.admit` with the recipient, the Member role and the Imported Member that the invitation records. That operation reads the Imported Member. If it is still Imported, the User claims it, with its ID, username and history. A concurrent acceptance of another invitation for the same Member waits for the Workspace write order, then finds it Active. Without a claim, the operation creates a Member.
 
-Bootstrap calls `WorkspaceMemberCreationOperations.create` with the Owner role. A created Member gets a generated ID and a validated default username. The caller chooses the role, authorizes admission, and owns the outer transaction. Its creation repository stays private.
+Bootstrap calls `WorkspaceMemberCreationOperations.create` with the Owner role. A created Member gets a generated ID and a validated default username. The caller chooses the role, authorizes admission, and owns the transaction. Its creation repository stays private.
 
 Membership creation or claim and the acceptance mark are atomic. A second acceptance succeeds only if the invitation is accepted and the recipient is still an Active Member of that Workspace. It keeps the existing role.
 
@@ -56,4 +56,4 @@ Membership creation or claim and the acceptance mark are atomic. A second accept
 
 Uniqueness constraints are enforced. Serialization of acceptance, revocation and replacement is deferred. Concurrent requests can fail. They do not reconcile automatically.
 
-Email uses the best-effort `Mailer` after the current top-level mutation commits. Durable delivery, delivery state and automatic retries are deferred. This does not guarantee an outermost commit for all nested callers.
+Email uses the best-effort `Mailer` after the current top-level mutation commits. Durable delivery, delivery state and automatic retries are deferred.

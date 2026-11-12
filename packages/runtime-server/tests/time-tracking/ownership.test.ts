@@ -13,9 +13,10 @@ import {
   generateUuid,
   TimeEntryId,
   WorkspaceActor,
+  Transaction,
 } from "@recount/kernel";
 import { eq } from "drizzle-orm";
-import { Context, DateTime, Effect, Option } from "effect";
+import { Cause, Context, DateTime, Effect, Exit, Option } from "effect";
 
 import { CommandDispatcher } from "#sync";
 
@@ -383,6 +384,7 @@ describe("time-tracking ownership in one Workspace", () => {
   it.effect("refuses to delete a member who has time entries", () =>
     Effect.gen(function* () {
       const database = yield* Database;
+      const transaction = yield* Transaction;
       const workspace = yield* seedWorkspace();
 
       const member = yield* seedUserWithWorkspaceMembership({
@@ -392,13 +394,20 @@ describe("time-tracking ownership in one Workspace", () => {
 
       yield* seedCompletedTimeEntry({ member, startedAt, stoppedAt });
 
-      const exit = yield* database.drizzle
-        .delete(workspaceMembersTable)
-        .where(eq(workspaceMembersTable.id, member.activeWorkspaceMember.id))
-        .execute()
+      const exit = yield* transaction
+        .withTransaction(member.actor.workspaceId)(
+          database.drizzle
+            .delete(workspaceMembersTable)
+            .where(
+              eq(workspaceMembersTable.id, member.activeWorkspaceMember.id)
+            )
+            .execute()
+        )
         .pipe(Effect.exit);
 
-      expect(exit._tag).toBe("Failure");
+      expect(Exit.isFailure(exit) && Cause.pretty(exit.cause)).toContain(
+        "ConstraintError"
+      );
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

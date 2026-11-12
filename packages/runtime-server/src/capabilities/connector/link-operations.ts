@@ -1,8 +1,4 @@
-import {
-  makeCommandOperation,
-  Transaction,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -25,11 +21,6 @@ export class LinkOperations extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
       const clientLinkRepository = yield* ClientLinkRepository;
       const projectLinkRepository = yield* ProjectLinkRepository;
-      const transaction = yield* Transaction;
-
-      const withTransaction = transaction.withTransaction(
-        workspaceActor.workspaceId
-      );
 
       return LinkOperations.of({
         linkClient: makeCommandOperation(
@@ -37,14 +28,14 @@ export class LinkOperations extends Context.Service<
           workspaceActor,
           Effect.fn("LinkOperations.linkClient")(function* ({ input }) {
             yield* clientLinkRepository.upsert(input);
-          }, withTransaction)
+          })
         ),
         linkProject: makeCommandOperation(
           LinkProjectCommand,
           workspaceActor,
           Effect.fn("LinkOperations.linkProject")(function* ({ input }) {
             yield* projectLinkRepository.insert(input);
-          }, withTransaction)
+          })
         ),
       });
     })
