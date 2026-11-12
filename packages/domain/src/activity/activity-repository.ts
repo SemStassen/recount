@@ -1,4 +1,4 @@
-import type { WorkspaceWriteOrder, ActivityId } from "@recount/kernel";
+import type { ActivityId } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect } from "effect";
 
@@ -11,16 +11,12 @@ import type { Activity } from "./activity.ts";
 interface ActivityRepositoryShape {
   readonly getById: (
     id: ActivityId
-  ) => Effect.Effect<Activity, ActivityNotFoundError, WorkspaceWriteOrder>;
-  readonly insert: (
-    activity: Activity
-  ) => Effect.Effect<Activity, never, WorkspaceWriteOrder>;
-  readonly update: (
-    activity: Activity
-  ) => Effect.Effect<Activity, never, WorkspaceWriteOrder>;
+  ) => Effect.Effect<Activity, ActivityNotFoundError>;
+  readonly insert: (activity: Activity) => Effect.Effect<Activity>;
+  readonly update: (activity: Activity) => Effect.Effect<Activity>;
   readonly delete: (
     activity: Activity
-  ) => Effect.Effect<void, ActivityInUseError, WorkspaceWriteOrder>;
+  ) => Effect.Effect<void, ActivityInUseError>;
 }
 
 export class ActivityRepository extends Context.Service<

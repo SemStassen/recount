@@ -1,8 +1,4 @@
-import type {
-  WorkspaceWriteOrder,
-  AuthorizationError,
-  TimeEntryId,
-} from "@recount/kernel";
+import type { AuthorizationError, TimeEntryId } from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect } from "effect";
 
@@ -12,16 +8,12 @@ import type { TimeEntry } from "./time-entry.ts";
 interface TimeEntryRepositoryShape {
   readonly getById: (
     timeEntryId: TimeEntryId
-  ) => Effect.Effect<TimeEntry, TimeEntryNotFoundError, WorkspaceWriteOrder>;
+  ) => Effect.Effect<TimeEntry, TimeEntryNotFoundError>;
   readonly insert: (
     timeEntry: TimeEntry
-  ) => Effect.Effect<TimeEntry, AuthorizationError, WorkspaceWriteOrder>;
-  readonly update: (
-    timeEntry: TimeEntry
-  ) => Effect.Effect<TimeEntry, never, WorkspaceWriteOrder>;
-  readonly delete: (
-    timeEntry: TimeEntry
-  ) => Effect.Effect<void, never, WorkspaceWriteOrder>;
+  ) => Effect.Effect<TimeEntry, AuthorizationError>;
+  readonly update: (timeEntry: TimeEntry) => Effect.Effect<TimeEntry>;
+  readonly delete: (timeEntry: TimeEntry) => Effect.Effect<void>;
 }
 
 /**
