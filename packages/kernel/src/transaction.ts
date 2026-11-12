@@ -6,8 +6,8 @@ import type { WorkspaceId } from "./ids.ts";
 interface TransactionShape {
   /**
    * No other transaction changes this Workspace's data until this one ends. Thus a read and the
-   * write that follows it lose no concurrent change, and the Workspace's transactions commit in
-   * the order they start.
+   * write that follows it lose no concurrent change, and the Workspace's transactions commit one
+   * at a time.
    */
   readonly runInWorkspace: (
     workspaceId: WorkspaceId
