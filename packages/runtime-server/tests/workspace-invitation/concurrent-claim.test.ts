@@ -4,6 +4,7 @@ import {
   workspaceMemberLinksTable,
   workspaceMembersTable,
 } from "@recount/db";
+import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
 import {
   EmailAddress,
   generateUuid,
@@ -11,8 +12,8 @@ import {
   WorkspaceInvitationId,
 } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
-import { eq, sql } from "drizzle-orm";
-import { Effect, Fiber, Latch, Schedule } from "effect";
+import { eq } from "drizzle-orm";
+import { Effect, Fiber, Latch } from "effect";
 
 import { seedUser } from "../../seed/user.ts";
 import {
@@ -86,7 +87,7 @@ describe("Concurrent invitation acceptance", () => {
         const releaseWorkspace = yield* Latch.make();
 
         const workspaceHolder = yield* Effect.forkScoped(
-          transaction.runInWorkspace(workspace.id)(
+          transaction.withTransaction(workspace.id)(
             Effect.gen(function* () {
               yield* workspaceHeld.open;
               yield* releaseWorkspace.await;
@@ -116,30 +117,7 @@ describe("Concurrent invitation acceptance", () => {
           )
         );
 
-        yield* database.drizzle
-          .execute<{ waiting: number }>(
-            sql`
-              select count(*)::int as waiting from pg_stat_activity
-              where datname = current_database() and wait_event_type = 'Lock'
-            `,
-            "objects"
-          )
-          .pipe(
-            Effect.orDie,
-            Effect.repeat({
-              schedule: Schedule.spaced("20 millis"),
-              until: ([row]) => row?.waiting === 2,
-            }),
-            Effect.timeoutOrElse({
-              duration: "5 seconds",
-              orElse: () =>
-                Effect.die(
-                  new Error(
-                    "The acceptances did not wait for the Workspace write order."
-                  )
-                ),
-            })
-          );
+        yield* untilAdvisoryLockWaiters(2);
 
         yield* releaseWorkspace.open;
         yield* Fiber.join(workspaceHolder);

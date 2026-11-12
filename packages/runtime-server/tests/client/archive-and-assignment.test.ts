@@ -83,7 +83,7 @@ describe("client archival and project assignment", () => {
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
       const error = yield* transaction
-        .runInWorkspace(ownerMember.actor.workspaceId)(
+        .withTransaction(ownerMember.actor.workspaceId)(
           Effect.gen(function* () {
             const createClient = CreateClientCommand.make({
               input: {

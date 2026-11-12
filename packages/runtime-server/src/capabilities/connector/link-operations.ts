@@ -27,7 +27,7 @@ export class LinkOperations extends Context.Service<
       const projectLinkRepository = yield* ProjectLinkRepository;
       const transaction = yield* Transaction;
 
-      const runInWorkspace = transaction.runInWorkspace(
+      const withTransaction = transaction.withTransaction(
         workspaceActor.workspaceId
       );
 
@@ -37,14 +37,14 @@ export class LinkOperations extends Context.Service<
           workspaceActor,
           Effect.fn("LinkOperations.linkClient")(function* ({ input }) {
             yield* clientLinkRepository.upsert(input);
-          }, runInWorkspace)
+          }, withTransaction)
         ),
         linkProject: makeCommandOperation(
           LinkProjectCommand,
           workspaceActor,
           Effect.fn("LinkOperations.linkProject")(function* ({ input }) {
             yield* projectLinkRepository.insert(input);
-          }, runInWorkspace)
+          }, withTransaction)
         ),
       });
     })

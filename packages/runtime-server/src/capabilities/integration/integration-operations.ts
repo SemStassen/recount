@@ -35,7 +35,7 @@ export class IntegrationOperations extends Context.Service<
       const integrationRepository = yield* IntegrationRepository;
       const connectors = yield* Connectors;
 
-      const runInWorkspace = transaction.runInWorkspace(
+      const withTransaction = transaction.withTransaction(
         workspaceActor.workspaceId
       );
 
@@ -54,7 +54,7 @@ export class IntegrationOperations extends Context.Service<
               })
             );
 
-            return yield* runInWorkspace(
+            return yield* withTransaction(
               Effect.gen(function* () {
                 const integration =
                   yield* integrationRepository.insertIntegration(
@@ -83,7 +83,7 @@ export class IntegrationOperations extends Context.Service<
             const integration = yield* integrationRepository.getById(id);
 
             yield* integrationRepository.delete(integration);
-          }, runInWorkspace)
+          }, withTransaction)
         ),
       });
     })
