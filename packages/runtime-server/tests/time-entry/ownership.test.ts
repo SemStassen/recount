@@ -15,13 +15,15 @@ import {
 import { eq } from "drizzle-orm";
 import { Cause, DateTime, Effect, Exit } from "effect";
 
-import { CommandDispatcher } from "#sync";
-
 import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asMember,
+  pgliteRuntimeTestLayer,
+  dispatchAs,
+} from "../harness/runtime.ts";
 
 const startedAt = DateTime.makeUnsafe("2026-10-09T09:00:00Z");
 
@@ -56,38 +58,34 @@ describe("Time Entry ownership in one Workspace", () => {
         });
 
         yield* Effect.gen(function* () {
-          const commandDispatcher = yield* CommandDispatcher;
+          const dispatch = dispatchAs(otherMember);
           const timeEntryQueries = yield* TimeEntryQueries;
           const visibleEntries = yield* timeEntryQueries.list(day);
           expect(visibleEntries).toStrictEqual([]);
 
-          const updateError = yield* commandDispatcher
-            .dispatch(
-              UpdateTimeEntryCommand.make({
-                input: { id: entry.id, patch: { stoppedAt: startedAt } },
-              })
-            )
-            .pipe(Effect.flip);
+          const updateError = yield* dispatch(
+            UpdateTimeEntryCommand.make({
+              input: { id: entry.id, patch: { stoppedAt: startedAt } },
+            })
+          ).pipe(Effect.flip);
 
           expect(updateError).toBeInstanceOf(TimeEntryNotFoundError);
 
-          const deleteError = yield* commandDispatcher
-            .dispatch(DeleteTimeEntryCommand.make({ input: { id: entry.id } }))
-            .pipe(Effect.flip);
+          const deleteError = yield* dispatch(
+            DeleteTimeEntryCommand.make({ input: { id: entry.id } })
+          ).pipe(Effect.flip);
 
           expect(deleteError).toBeInstanceOf(TimeEntryNotFoundError);
 
-          const createError = yield* commandDispatcher
-            .dispatch(
-              CreateTimeEntryCommand.make({
-                input: {
-                  workspaceMemberId: entryOwner.activeWorkspaceMember.id,
-                  startedAt,
-                  stoppedAt,
-                },
-              })
-            )
-            .pipe(Effect.flip);
+          const createError = yield* dispatch(
+            CreateTimeEntryCommand.make({
+              input: {
+                workspaceMemberId: entryOwner.activeWorkspaceMember.id,
+                startedAt,
+                stoppedAt,
+              },
+            })
+          ).pipe(Effect.flip);
 
           expect(createError).toStrictEqual(
             new AuthorizationError({ permission: "manageTimeEntries" })
@@ -96,11 +94,11 @@ describe("Time Entry ownership in one Workspace", () => {
 
         yield* Effect.gen(function* () {
           const timeEntryQueries = yield* TimeEntryQueries;
-          const commandDispatcher = yield* CommandDispatcher;
+          const dispatch = dispatchAs(entryOwner);
           const timeEntries = yield* timeEntryQueries.list(day);
           expect(timeEntries).toStrictEqual([entry]);
 
-          yield* commandDispatcher.dispatch(
+          yield* dispatch(
             UpdateTimeEntryCommand.make({
               input: { id: entry.id, patch: { stoppedAt: startedAt } },
             })
@@ -111,7 +109,7 @@ describe("Time Entry ownership in one Workspace", () => {
           expect(entriesAfterUpdate).toStrictEqual([
             { ...entry, stoppedAt: startedAt },
           ]);
-          yield* commandDispatcher.dispatch(
+          yield* dispatch(
             DeleteTimeEntryCommand.make({ input: { id: entry.id } })
           );
 
@@ -152,10 +150,10 @@ describe("Time Entry ownership in one Workspace", () => {
         );
 
         yield* Effect.gen(function* () {
-          const commandDispatcher = yield* CommandDispatcher;
+          const dispatch = dispatchAs(admin);
           const timeEntryQueries = yield* TimeEntryQueries;
 
-          yield* commandDispatcher.dispatch(
+          yield* dispatch(
             UpdateTimeEntryCommand.make({
               input: { id: memberEntry.id, patch: { stoppedAt: startedAt } },
             })
@@ -167,11 +165,11 @@ describe("Time Entry ownership in one Workspace", () => {
             { ...memberEntry, stoppedAt: startedAt },
           ]);
 
-          yield* commandDispatcher.dispatch(
+          yield* dispatch(
             DeleteTimeEntryCommand.make({ input: { id: memberEntry.id } })
           );
 
-          yield* commandDispatcher.dispatch(
+          yield* dispatch(
             CreateTimeEntryCommand.make({
               input: {
                 id: createdId,
