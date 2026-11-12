@@ -54,12 +54,7 @@ describe("Command Log order", () => {
         yield* firstLogged.await;
 
         const second = yield* Effect.forkScoped(
-          CommandDispatcher.pipe(
-            Effect.flatMap((commandDispatcher) =>
-              commandDispatcher.dispatch(createClient("Globex"))
-            ),
-            asMember(owner)
-          )
+          dispatchAs(owner)(createClient("Globex"))
         );
 
         yield* untilAdvisoryLockWaiters(1);

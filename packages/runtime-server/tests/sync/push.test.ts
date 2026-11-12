@@ -12,11 +12,7 @@ import { CommandDispatcher } from "#sync";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import {
-  asMember,
-  dispatchAs,
-  pgliteRuntimeTestLayer,
-} from "../harness/runtime.ts";
+import { dispatchAs, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
 const loggedCommands = Effect.fnUntraced(function* () {
   const database = yield* Database;
@@ -40,14 +36,10 @@ describe(CommandDispatcher, () => {
         },
       });
 
-      const [first, retry] = yield* Effect.gen(function* () {
-        const commandDispatcher = yield* CommandDispatcher;
-
-        return yield* Effect.all([
-          commandDispatcher.dispatch(command),
-          commandDispatcher.dispatch(command),
-        ]);
-      }).pipe(asMember(owner));
+      const [first, retry] = yield* Effect.all([
+        dispatchAs(owner)(command),
+        dispatchAs(owner)(command),
+      ]);
 
       expect(first).toBe("Applied");
       expect(retry).toBe("Duplicate");
