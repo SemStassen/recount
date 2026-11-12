@@ -46,7 +46,7 @@ Acceptance uses the verified email facts that `UserActor` captured. It does not 
 
 1. Authorizes the explicit Workspace of the invitation.
 2. Stops if the User is already an Active Member of that Workspace. It keeps the existing role.
-3. Otherwise, calls the server-owned `WorkspaceMemberCreationOperations.admit` with the recipient, the Member role and the Imported Member that the invitation records. That operation reads and locks the Imported Member. If it is still Imported, the User claims it, with its ID, username and history. A concurrent acceptance of another invitation for the same Member waits, then finds it Active. Without a claim, the operation creates a Member.
+3. Otherwise, calls the server-owned `WorkspaceMemberCreationOperations.admit` with the recipient, the Member role and the Imported Member that the invitation records. That operation reads the Imported Member. If it is still Imported, the User claims it, with its ID, username and history. A concurrent acceptance of another invitation for the same Member waits for the Workspace write order, then finds it Active. Without a claim, the operation creates a Member.
 
 Bootstrap calls `WorkspaceMemberCreationOperations.create` with the Owner role. A created Member gets a generated ID and a validated default username. The caller chooses the role, authorizes admission, and owns the outer transaction. Its creation repository stays private.
 

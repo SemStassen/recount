@@ -71,7 +71,7 @@ A test writes through `dispatchAs(member)(command)`, the same path as a push. On
 
 A test about a substituted dependency assembles that graph itself. For example, the invitation rollback test does this with a failing repository. To expect or fail `Mailer` or `Encryption`, provide it before `Effect.provide(pgliteRuntimeTestLayer)`. `asMember` selects authority. It does not authenticate. Request-composition tests use the real backend wrapper ([example](../../apps/api/tests/rpc/with-workspace-execution.test.ts)).
 
-A Map repository or an identity `Transaction.run` stub proves nothing about Workspace predicates, constraints or rollback. Use the real adapters.
+A Map repository or an identity `Transaction` stub proves nothing about Workspace predicates, constraints or rollback. Use the real adapters.
 
 ### Native PostgreSQL: concurrent transactions
 

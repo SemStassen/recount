@@ -1,4 +1,5 @@
 import { Transaction } from "@recount/kernel";
+import { sql } from "drizzle-orm";
 import { Layer, Effect } from "effect";
 import { SqlError } from "effect/sql";
 
@@ -10,9 +11,15 @@ export const transactionPgLayer = Layer.effect(
     const database = yield* Database;
 
     return Transaction.of({
-      run: (effect) =>
+      withTransaction: (workspaceId) => (effect) =>
         database.drizzle
-          .transaction(() => effect)
+          .transaction(() =>
+            database.drizzle
+              .execute(
+                sql`select pg_advisory_xact_lock(hashtextextended(${`workspace-write-order:${workspaceId}`}, 0))`
+              )
+              .pipe(Effect.orDie, Effect.andThen(effect))
+          )
           .pipe(Effect.catchIf(SqlError.isSqlError, Effect.die)),
     });
   })
