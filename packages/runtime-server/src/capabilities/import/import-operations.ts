@@ -59,7 +59,7 @@ export class ImportOperations extends Context.Service<
       const clientLookupRepository = yield* ClientLookupRepository;
       const importReader = yield* ImportReader;
 
-      // Runs inside `runWithin`, after any other Import of the Workspace commits, so it plans against current links.
+      // Runs inside `withTransaction`, after any other Import of the Workspace commits, so it plans against current links.
       const planImportFromLinks = Effect.fnUntraced(function* (
         externalRecords: ExternalRecords,
         externalProjectIds: ImportSelection["externalProjectIds"]
@@ -180,7 +180,7 @@ export class ImportOperations extends Context.Service<
               .pipe(Effect.orDie);
 
             const imported = yield* commandDispatcher
-              .runWithin(
+              .withTransaction(
                 ImportAllProjectsCommand,
                 Effect.fnUntraced(function* (dispatch) {
                   const { plan, clientIds } = yield* planImportFromLinks(
@@ -216,7 +216,7 @@ export class ImportOperations extends Context.Service<
               input.credentials
             );
 
-            const imported = yield* commandDispatcher.runWithin(
+            const imported = yield* commandDispatcher.withTransaction(
               ApplyImportCommand,
               Effect.fnUntraced(function* (dispatch) {
                 const { provider, externalScopeId } = externalRecords;

@@ -21,7 +21,7 @@ Deduplicate by Workspace and Command ID, not by tag or input. A reused ID silent
 
 A rejection rolls back its Command, not later Commands in a push batch. Session and Workspace access failures reject the whole request. Sparse updates use last-arrival-wins per changed field, without an expected version.
 
-The [dispatcher](../../packages/runtime-server/src/sync/command-dispatcher.ts) owns locking and log insertion. The [sync contract](../../packages/protocol/src/rpc/v1/sync.ts) owns exact `Applied`, `Duplicate` and `Rejected` shapes. [Architecture](../architecture.md#write-path) describes the current execution path.
+The [dispatcher](../../packages/runtime-server/src/sync/command-dispatcher.ts) owns log insertion. The [Transaction adapter](../../packages/db/src/transaction.pg.ts) takes the write order. The [sync contract](../../packages/protocol/src/rpc/v1/sync.ts) owns exact `Applied`, `Duplicate` and `Rejected` shapes. [Architecture](../architecture.md#write-path) describes the current execution path.
 
 ## Saves across owners
 
