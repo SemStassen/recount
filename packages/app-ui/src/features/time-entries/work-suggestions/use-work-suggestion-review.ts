@@ -24,6 +24,8 @@ import { useCalendarTimeEntriesQuery } from "../use-calendar-time-entries-query.
 import { useWorkSuggestionsHost } from "./use-work-suggestions.ts";
 import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 
+const minimumUnloggedPartMillis = 60_000;
+
 /**
  * Review steps on a stored day. Accept creates Time Entries only for the time that no Time Entry
  * covers. Then it records the decision. If a write fails, the suggestion stays pending, and a
@@ -31,8 +33,6 @@ import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
  * Activity after generation, it counts as unknown. Then accept asks for a different one and does
  * not fail on the server.
  */
-const minimumUnloggedPartMillis = 60_000;
-
 export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   const host = useWorkSuggestionsHost();
   const registry = use(RegistryContext);

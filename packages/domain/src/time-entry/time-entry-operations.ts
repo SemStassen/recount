@@ -20,7 +20,6 @@ import {
   canAssignActivity,
   canAssignProject,
   makeTimeEntry,
-  updateTimeEntry,
 } from "./time-entry.ts";
 
 interface TimeEntryOperationsShape {
@@ -96,7 +95,7 @@ export class TimeEntryOperations extends Context.Service<
           }) {
             const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
-            const updated = yield* updateTimeEntry(timeEntry, patch);
+            const updated = yield* makeTimeEntry({ ...timeEntry, ...patch });
 
             // Existing links stay valid after a Project or Activity is archived.
             if (
