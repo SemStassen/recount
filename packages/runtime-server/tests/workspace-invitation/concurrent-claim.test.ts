@@ -58,17 +58,19 @@ describe("Concurrent invitation acceptance", () => {
           username: "Imported Person",
         });
 
-        yield* database.drizzle
-          .insert(workspaceMemberLinksTable)
-          .values({
-            workspaceId: workspace.id,
-            workspaceMemberId: importedWorkspaceMember.id,
-            provider: "harvest",
-            externalScopeId: "harvest",
-            externalPersonId: generateUuid(),
-            email: EmailAddress.make(secondUser.email),
-          })
-          .execute();
+        yield* transaction.withTransaction(workspace.id)(
+          database.drizzle
+            .insert(workspaceMemberLinksTable)
+            .values({
+              workspaceId: workspace.id,
+              workspaceMemberId: importedWorkspaceMember.id,
+              provider: "harvest",
+              externalScopeId: "harvest",
+              externalPersonId: generateUuid(),
+              email: EmailAddress.make(secondUser.email),
+            })
+            .execute()
+        );
 
         const workspaceInvitationManagementOperations =
           yield* WorkspaceInvitationManagementOperations.pipe(asMember(admin));

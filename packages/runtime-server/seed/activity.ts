@@ -2,7 +2,7 @@ import { activitiesTable, Database } from "@recount/db";
 import { Activity, ActivityName } from "@recount/domain/activity";
 import { ActivityRow } from "@recount/domain/activity/ports";
 import type { Workspace } from "@recount/domain/workspace";
-import { ActivityId, generateUuid } from "@recount/kernel";
+import { ActivityId, generateUuid, Transaction } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
@@ -17,6 +17,7 @@ export const seedActivity = Effect.fnUntraced(function* ({
   readonly archivedAt?: DateTime.Utc | null;
 }) {
   const database = yield* Database;
+  const transaction = yield* Transaction;
 
   const activity = Activity.make({
     id: ActivityId.make(generateUuid()),
@@ -28,10 +29,12 @@ export const seedActivity = Effect.fnUntraced(function* ({
     Effect.orDie
   );
 
-  yield* database.drizzle
-    .insert(activitiesTable)
-    .values({ ...row, workspaceId: workspace.id })
-    .execute();
+  yield* transaction.withTransaction(workspace.id)(
+    database.drizzle
+      .insert(activitiesTable)
+      .values({ ...row, workspaceId: workspace.id })
+      .execute()
+  );
 
   return activity;
 });

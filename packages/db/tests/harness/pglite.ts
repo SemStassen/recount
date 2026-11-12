@@ -81,6 +81,7 @@ const pgliteTransactionLayer = Layer.effect(
         Effect.fnUntraced(function* <A, E, R>(effect: Effect.Effect<A, E, R>) {
           const runTransaction = transaction.withTransaction(workspaceId);
 
+          // The SQL layer rejects a nested call with its own message.
           if (yield* InPgliteTransaction) {
             return yield* runTransaction(effect);
           }
