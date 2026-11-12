@@ -98,17 +98,16 @@ describe("runtime test harness", () => {
     () =>
       Effect.gen(function* () {
         const transaction = yield* Transaction;
+        const workspace = yield* seedWorkspace();
+        const runInWorkspace = transaction.runInWorkspace(workspace.id);
 
         const nested = yield* Effect.exit(
-          transaction.run(transaction.run(Effect.void))
+          runInWorkspace(runInWorkspace(Effect.void))
         );
 
         const concurrent = yield* Effect.exit(
           Effect.all(
-            [
-              transaction.run(Effect.yieldNow),
-              transaction.run(Effect.yieldNow),
-            ],
+            [runInWorkspace(Effect.yieldNow), runInWorkspace(Effect.yieldNow)],
             { concurrency: "unbounded" }
           )
         );

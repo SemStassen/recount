@@ -10,21 +10,17 @@ export const transactionPgLayer = Layer.effect(
   Effect.gen(function* () {
     const database = yield* Database;
 
-    const run = <A, E, R>(effect: Effect.Effect<A, E, R>) =>
-      database.drizzle
-        .transaction(() => effect)
-        .pipe(Effect.catchIf(SqlError.isSqlError, Effect.die));
-
     return Transaction.of({
-      run,
       runInWorkspace: (workspaceId) => (effect) =>
-        run(
-          database.drizzle
-            .execute(
-              sql`select pg_advisory_xact_lock(hashtextextended(${`workspace-write-order:${workspaceId}`}, 0))`
-            )
-            .pipe(Effect.orDie, Effect.andThen(effect))
-        ),
+        database.drizzle
+          .transaction(() =>
+            database.drizzle
+              .execute(
+                sql`select pg_advisory_xact_lock(hashtextextended(${`workspace-write-order:${workspaceId}`}, 0))`
+              )
+              .pipe(Effect.orDie, Effect.andThen(effect))
+          )
+          .pipe(Effect.catchIf(SqlError.isSqlError, Effect.die)),
     });
   })
 );

@@ -76,14 +76,11 @@ const pgliteTransactionLayer = Layer.effect(
 
     let hasOpenTransaction = false;
 
-    const oneAtATime =
-      (
-        runTransaction: <A, E, R>(
-          effect: Effect.Effect<A, E, R>
-        ) => Effect.Effect<A, E, R>
-      ) =>
-      <A, E, R>(effect: Effect.Effect<A, E, R>) =>
+    return Transaction.of({
+      runInWorkspace: (workspaceId) => (effect) =>
         Effect.gen(function* () {
+          const runTransaction = transaction.runInWorkspace(workspaceId);
+
           if (yield* InPgliteTransaction) {
             return yield* runTransaction(effect);
           }
@@ -107,14 +104,7 @@ const pgliteTransactionLayer = Layer.effect(
               })
             )
           );
-        });
-
-    return Transaction.of({
-      run: oneAtATime(transaction.run),
-      runInWorkspace: (workspaceId) => (effect) =>
-        oneAtATime(transaction.run)(
-          transaction.runInWorkspace(workspaceId)(effect)
-        ),
+        }),
     });
   })
 ).pipe(Layer.provide(transactionPgLayer));
