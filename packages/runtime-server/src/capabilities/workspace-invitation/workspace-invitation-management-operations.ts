@@ -65,12 +65,11 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
         yield* WorkspaceMemberLookupRepository;
 
       const transaction = yield* Transaction;
+      const mailer = yield* Mailer;
 
       const runInWorkspace = transaction.runInWorkspace(
         workspaceActor.workspaceId
       );
-
-      const mailer = yield* Mailer;
 
       // Delivery is best-effort until durable email delivery is introduced.
       const sendInvitationEmail = Effect.fnUntraced(

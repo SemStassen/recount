@@ -32,13 +32,12 @@ export class IntegrationOperations extends Context.Service<
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
       const transaction = yield* Transaction;
+      const integrationRepository = yield* IntegrationRepository;
+      const connectors = yield* Connectors;
 
       const runInWorkspace = transaction.runInWorkspace(
         workspaceActor.workspaceId
       );
-
-      const integrationRepository = yield* IntegrationRepository;
-      const connectors = yield* Connectors;
 
       return IntegrationOperations.of({
         create: makeCommandOperation(
