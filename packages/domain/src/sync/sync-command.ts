@@ -23,12 +23,10 @@ import {
   UpdateProjectCommand,
 } from "#project";
 import {
-  CreateCompletedTimeEntryCommand,
+  CreateTimeEntryCommand,
   DeleteTimeEntryCommand,
-  StartTimerCommand,
-  StopTimerCommand,
-  UpdateCompletedTimeEntryCommand,
-} from "#time-tracking";
+  UpdateTimeEntryCommand,
+} from "#time-entry";
 import { UpdateWorkspaceCommand } from "#workspace";
 import {
   RemoveWorkspaceMemberCommand,
@@ -57,10 +55,8 @@ export const SyncCommand = Schema.Union([
   ArchiveProjectCommand,
   UnarchiveProjectCommand,
   DeleteProjectCommand,
-  StartTimerCommand,
-  StopTimerCommand,
-  CreateCompletedTimeEntryCommand,
-  UpdateCompletedTimeEntryCommand,
+  CreateTimeEntryCommand,
+  UpdateTimeEntryCommand,
   DeleteTimeEntryCommand,
   UpdateWorkspaceCommand,
   UpdateSelfWorkspaceMemberCommand,

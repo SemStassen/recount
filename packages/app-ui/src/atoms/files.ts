@@ -13,7 +13,6 @@ interface UploadAvatarInput extends ImageCrop {
   readonly image: Blob;
 }
 
-/** Crops the picked image, records it as a File, uploads it straight to storage, and returns its id. */
 export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
   AppRpcClient.runtime.fn(
     Effect.fnUntraced(function* ({ image, area, rotation }: UploadAvatarInput) {

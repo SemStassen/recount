@@ -1,4 +1,4 @@
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
 import type { DateTime } from "effect";
 
@@ -26,16 +26,15 @@ export type CalendarGestureCommit =
     }
   | {
       readonly kind: "edit";
-      readonly entry: CompletedTimeEntry;
+      readonly entry: TimeEntry;
       readonly interval: TimeEntryInterval;
     };
 
-/** What the pointer pressed: empty space, a saved entry, or the editor's open draft. */
 export type CalendarGestureSubject =
   | { readonly kind: "empty" }
   | {
       readonly kind: "entry";
-      readonly entry: CompletedTimeEntry;
+      readonly entry: TimeEntry;
       readonly action: CalendarEntryAction;
     }
   | {
@@ -56,7 +55,6 @@ export interface CalendarGestureOptions {
   readonly hit: (point: DragPoint) => CalendarHit | null;
   /** Called once the pointer passes the drag threshold. */
   readonly onActivate: () => void;
-  /** Shows or clears a temporary preview that lives only for this gesture. */
   readonly onPreview: (preview: TimeEntryPreview | null) => void;
   /** Writes times into the open draft while that draft itself is dragged. */
   readonly onDraftInterval: (interval: TimeEntryInterval) => void;

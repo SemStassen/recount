@@ -1,5 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import * as stylex from "@stylexjs/stylex";
 
 import { calendarDayCountAtom } from "#atoms/settings.ts";
@@ -24,7 +24,7 @@ import { getCalendarLanes } from "./layout/calendar-lanes.ts";
 
 interface CalendarTimelineProps {
   readonly editor: TimeEntryEditor;
-  readonly timeEntries: ReadonlyArray<CompletedTimeEntry>;
+  readonly timeEntries: ReadonlyArray<TimeEntry>;
 }
 
 const styles = stylex.create({
@@ -41,7 +41,6 @@ const styles = stylex.create({
   }),
 });
 
-/** Owns lane order, matching headers and bodies, and their shared grid tracks. */
 export function CalendarTimeline({
   editor,
   timeEntries,

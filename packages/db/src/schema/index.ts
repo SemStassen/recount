@@ -14,7 +14,7 @@ export * from "./project.ts";
 
 export * from "./sync.ts";
 
-export * from "./time-tracking.ts";
+export * from "./time-entry.ts";
 
 export * from "./workspace.ts";
 

@@ -1,16 +1,6 @@
-import {
-  makeCommandOperation,
-  Transaction,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
-import { Context, DateTime, Effect, Layer, Option } from "effect";
-
-import {
-  StopTimerCommand,
-  TimeEntryLookupRepository,
-  TimeTrackingOperations,
-} from "#time-tracking";
+import { Context, Effect, Layer } from "effect";
 
 import {
   RemoveWorkspaceMemberCommand,
@@ -43,9 +33,6 @@ export class WorkspaceMemberOperations extends Context.Service<
     WorkspaceMemberOperations,
     Effect.gen(function* () {
       const workspaceMemberRepository = yield* WorkspaceMemberRepository;
-      const timeEntryLookupRepository = yield* TimeEntryLookupRepository;
-      const timeTrackingOperations = yield* TimeTrackingOperations;
-      const transaction = yield* Transaction;
       const workspaceActor = yield* WorkspaceActor;
 
       return WorkspaceMemberOperations.of({
@@ -61,13 +48,13 @@ export class WorkspaceMemberOperations extends Context.Service<
             return yield* workspaceMemberRepository.update(
               ActiveWorkspaceMember.make({ ...activeWorkspaceMember, ...patch })
             );
-          }, transaction.run)
+          })
         ),
         remove: makeCommandOperation(
           RemoveWorkspaceMemberCommand,
           workspaceActor,
           Effect.fn("WorkspaceMemberOperations.remove")(function* ({
-            input: { workspaceMemberId, removedAt },
+            input: { workspaceMemberId },
           }) {
             const workspaceMember =
               yield* workspaceMemberRepository.getById(workspaceMemberId);
@@ -83,27 +70,10 @@ export class WorkspaceMemberOperations extends Context.Service<
                 yield* workspaceMemberRepository.listActive,
             });
 
-            const timer =
-              yield* timeEntryLookupRepository.findTimer(workspaceMemberId);
-
-            if (Option.isSome(timer)) {
-              yield* timeTrackingOperations
-                .stopTimer(
-                  StopTimerCommand.make({
-                    input: {
-                      id: timer.value.id,
-                      // Another device may have started it after the remover's clock read removedAt.
-                      stoppedAt: DateTime.max(timer.value.startedAt, removedAt),
-                    },
-                  })
-                )
-                .pipe(Effect.orDie);
-            }
-
             return yield* workspaceMemberRepository.update(
               deactivateWorkspaceMember(workspaceMember)
             );
-          }, transaction.run)
+          })
         ),
       });
     })

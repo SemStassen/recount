@@ -5,7 +5,6 @@ import {
   usersTable,
   workspaceMembersTable,
 } from "@recount/db";
-import { StartTimerCommand } from "@recount/domain/time-tracking";
 import {
   LastWorkspaceOwnerError,
   RemoveWorkspaceMemberCommand,
@@ -13,7 +12,7 @@ import {
 import {
   AuthorizationError,
   generateUuid,
-  TimeEntryId,
+  Transaction,
   WorkspaceInvitationId,
 } from "@recount/kernel";
 import type { WorkspaceMemberId } from "@recount/kernel";
@@ -21,7 +20,7 @@ import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
 
-import { seedCompletedTimeEntry } from "../../seed/time-entry.ts";
+import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import type { WorkspaceMemberSeed } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -39,15 +38,13 @@ import {
   unexpectedMailer,
 } from "../harness/runtime.ts";
 
-const removedAt = DateTime.makeUnsafe("2026-11-11T12:00:00Z");
-
 const remove = (
   by: WorkspaceMemberSeed,
   workspaceMemberId: WorkspaceMemberId
 ) =>
   dispatchAs(by)(
     RemoveWorkspaceMemberCommand.make({
-      input: { workspaceMemberId, removedAt },
+      input: { workspaceMemberId },
     })
   );
 
@@ -66,87 +63,69 @@ const storedMember = Effect.fnUntraced(function* (
 });
 
 describe("removing a Workspace Member", () => {
-  it.effect(
-    "keeps the Member and their hours, stops their Timer and takes away access",
-    () =>
-      Effect.gen(function* () {
-        const workspace = yield* seedWorkspace();
+  it.effect("keeps the Member and their hours and takes away access", () =>
+    Effect.gen(function* () {
+      const workspace = yield* seedWorkspace();
 
-        const admin = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "admin",
-        });
+      const admin = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "admin",
+      });
 
-        const member = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "member",
-        });
+      const member = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "member",
+      });
 
-        const completed = yield* seedCompletedTimeEntry({
-          member,
-          startedAt: DateTime.makeUnsafe("2026-11-10T09:00:00Z"),
-          stoppedAt: DateTime.makeUnsafe("2026-11-10T10:00:00Z"),
-        });
+      const timeEntry = yield* seedTimeEntry({
+        member,
+        startedAt: DateTime.makeUnsafe("2026-11-10T09:00:00Z"),
+        stoppedAt: DateTime.makeUnsafe("2026-11-10T10:00:00Z"),
+      });
 
-        const timerId = TimeEntryId.make(generateUuid());
-        const timerStartedAt = DateTime.makeUnsafe("2026-11-11T09:00:00Z");
+      yield* remove(admin, member.activeWorkspaceMember.id);
 
-        yield* dispatchAs(member)(
-          StartTimerCommand.make({
-            input: { id: timerId, startedAt: timerStartedAt },
-          })
-        );
+      const stored = yield* storedMember(member.activeWorkspaceMember.id);
 
-        yield* remove(admin, member.activeWorkspaceMember.id);
+      expect(stored).toMatchObject({
+        status: "inactive",
+        userId: member.user.id,
+        role: null,
+        username: member.activeWorkspaceMember.username,
+      });
 
-        const stored = yield* storedMember(member.activeWorkspaceMember.id);
+      const database = yield* Database;
 
-        expect(stored).toMatchObject({
-          status: "inactive",
-          userId: member.user.id,
-          role: null,
-          username: member.activeWorkspaceMember.username,
-        });
-
-        const database = yield* Database;
-
-        const entries = yield* database.drizzle
-          .select()
-          .from(timeEntriesTable)
-          .where(
-            eq(
-              timeEntriesTable.workspaceMemberId,
-              member.activeWorkspaceMember.id
-            )
+      const entries = yield* database.drizzle
+        .select()
+        .from(timeEntriesTable)
+        .where(
+          eq(
+            timeEntriesTable.workspaceMemberId,
+            member.activeWorkspaceMember.id
           )
-          .execute();
+        )
+        .execute();
 
-        expect(entries.map(({ id }) => id).toSorted()).toStrictEqual(
-          [completed.id, timerId].toSorted()
-        );
-        expect(
-          entries.find(({ id }) => id === timerId)?.stoppedAt
-        ).toStrictEqual(DateTime.toDate(removedAt));
+      expect(entries.map(({ id }) => id)).toStrictEqual([timeEntry.id]);
 
-        const resolution = yield* WorkspaceActorResolver.pipe(
-          Effect.flatMap((workspaceActorResolver) =>
-            workspaceActorResolver.resolve({
-              userId: member.user.id,
-              workspaceId: workspace.id,
-            })
-          ),
-          Effect.provide(WorkspaceActorResolver.layer),
-          Effect.flip
-        );
+      const resolution = yield* WorkspaceActorResolver.pipe(
+        Effect.flatMap((workspaceActorResolver) =>
+          workspaceActorResolver.resolve({
+            userId: member.user.id,
+            workspaceId: workspace.id,
+          })
+        ),
+        Effect.provide(WorkspaceActorResolver.layer),
+        Effect.flip
+      );
 
-        expect(resolution._tag).toBe(
-          "runtime-server/WorkspaceAccessDeniedError"
-        );
+      expect(resolution._tag).toBe("runtime-server/WorkspaceAccessDeniedError");
 
-        const repeated = yield* remove(admin, member.activeWorkspaceMember.id);
+      const repeated = yield* remove(admin, member.activeWorkspaceMember.id);
 
-        expect(repeated).toBe("Applied");
-      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+      expect(repeated).toBe("Applied");
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("lets a Member leave but not remove others", () =>
@@ -316,11 +295,14 @@ describe("removing a Workspace Member", () => {
         });
 
         const database = yield* Database;
+        const transaction = yield* Transaction;
 
-        const deleteUser = database.drizzle
-          .delete(usersTable)
-          .where(eq(usersTable.id, member.user.id))
-          .execute();
+        const deleteUser = transaction.withTransaction(workspace.id)(
+          database.drizzle
+            .delete(usersTable)
+            .where(eq(usersTable.id, member.user.id))
+            .execute()
+        );
 
         expect((yield* Effect.exit(deleteUser))._tag).toBe("Failure");
 

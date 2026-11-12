@@ -105,7 +105,6 @@ export class IntegrationRepository extends Context.Service<
               )
             )
             .limit(1)
-            .for("no key update")
             .execute(),
       });
 

@@ -11,9 +11,6 @@
   "ignoreIssues": {
     "alchemy.run.ts": ["exports"],
     "stacks/github.ts": ["exports"],
-    "packages/app-ui/src/features/time-tracking/timer-controls.tsx": [
-      "exports"
-    ],
     "packages/db/drizzle-dev.config.ts": ["exports"],
     "packages/db/src/schema/**": ["exports"],
     "tools/oxlint/anti-slop/**": ["exports", "types"],
@@ -50,7 +47,6 @@
       "project": ["src/**/*.{ts,tsx}!", "*.ts"]
     },
     "packages/app-ui": {
-      "entry": ["src/features/time-tracking/timer-controls.tsx!"],
       "project": ["src/**/*.{ts,tsx}!", "*.ts", "tests/**/*.{ts,tsx}"]
     },
     "packages/db": {

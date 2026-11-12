@@ -107,7 +107,6 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
             HttpClientRequest.appendUrlParams(request, { per_page: 2000 }),
             (pageRequest) =>
               Effect.gen(function* () {
-                // Every API request names the account in a header.
                 const response = yield* harvestClient.execute(
                   HttpClientRequest.setHeader(
                     pageRequest,

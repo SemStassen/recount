@@ -9,7 +9,6 @@ import type { CalendarProposalMode } from "./calendar-interval-proposal.ts";
 
 export type CalendarEntryAction = Exclude<CalendarProposalMode, "create">;
 
-/** Marks a recorded lane as a drop target for `day`. */
 export function calendarDayProps(day: DateTime.Zoned) {
   return { "data-calendar-day": day.epochMilliseconds };
 }
@@ -24,7 +23,6 @@ export function calendarEntryProps(
     : { "data-calendar-entry": entryId, "data-calendar-action": action };
 }
 
-/** Marks the vertical scroller that autoscroll moves and hit testing clamps to. */
 export const calendarScrollProps = { "data-calendar-scroll": true };
 
 export function findCalendarScroller(root: ParentNode) {
@@ -45,7 +43,6 @@ export function closestCalendarDay(target: Element) {
   return target.closest<HTMLElement>("[data-calendar-day]");
 }
 
-/** The draggable entry part under `target`, or null when it is not on one. */
 export function closestCalendarEntry(target: Element) {
   const element = target.closest<HTMLElement>("[data-calendar-entry]");
   const entryId = element?.dataset.calendarEntry;

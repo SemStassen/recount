@@ -63,7 +63,6 @@ export class WorkspaceInvitationRepository extends Context.Service<
               )
             )
             .limit(1)
-            .for("no key update")
             .execute(),
       });
 
@@ -84,7 +83,6 @@ export class WorkspaceInvitationRepository extends Context.Service<
                 eq(workspaceInvitationsTable.status, "pending")
               )
             )
-            .for("no key update")
             .execute(),
       });
 

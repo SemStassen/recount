@@ -11,10 +11,6 @@ interface ActivityLookupRepositoryShape {
   ) => Effect.Effect<Activity, ActivityNotFoundError>;
 }
 
-/**
- * Workspace-scoped reads for reference checks in commands. It cannot write.
- * Call it inside Transaction.run. It takes no lock: see docs/architecture.md.
- */
 export class ActivityLookupRepository extends Context.Service<
   ActivityLookupRepository,
   ActivityLookupRepositoryShape

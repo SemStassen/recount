@@ -4,7 +4,7 @@ import type { Project } from "@recount/domain/project";
 import {
   canAssignActivity,
   canAssignProject,
-} from "@recount/domain/time-tracking";
+} from "@recount/domain/time-entry";
 import { getRouteApi } from "@tanstack/react-router";
 import { use } from "react";
 
@@ -112,7 +112,6 @@ export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
     canGenerate: !isBusy,
     canCancel: isThisDay && generation.kind === "generating",
     error,
-    /** Generates the whole day again, keeping decisions. */
     regenerate: async () => {
       await generateWorkSuggestions(registry, host, {
         scope: "day",

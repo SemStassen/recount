@@ -51,7 +51,6 @@ const styles = stylex.create({
   },
 });
 
-/** The import assistant frame: a progress row above the current step. */
 export function AssistantCard({
   steps,
   currentStepId,

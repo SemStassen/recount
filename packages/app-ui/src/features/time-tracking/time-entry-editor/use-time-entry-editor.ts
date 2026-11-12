@@ -1,4 +1,4 @@
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import type { ActivityId, ProjectId } from "@recount/kernel";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
 import { revalidateLogic } from "@tanstack/react-form";
@@ -18,7 +18,6 @@ import {
 import type { TimeEntryFormValues } from "./time-entry-form-schema.ts";
 import { useTimeEntryWrites } from "./use-time-entry-writes.ts";
 
-/** A new draft, which a Work Suggestion can open, or a saved entry being edited. */
 export type TimeEntryEditorSelection = {
   readonly id: TimeEntryId;
   readonly zone: DateTime.TimeZone;
@@ -28,7 +27,7 @@ export type TimeEntryEditorSelection = {
       readonly kind: "new";
       readonly suggestion: SuggestionDraftSteps | null;
     }
-  | { readonly kind: "edit"; readonly entry: CompletedTimeEntry }
+  | { readonly kind: "edit"; readonly entry: TimeEntry }
 );
 
 /**
@@ -39,7 +38,6 @@ interface SuggestionDraftSteps {
   readonly dismiss: () => Promise<void>;
 }
 
-/** What a new draft starts from: a gesture's interval, or a Work Suggestion with its classifications. */
 export interface NewTimeEntryDraft extends TimeEntryInterval {
   readonly projectId: ProjectId | null;
   readonly activityId: ActivityId | null;
@@ -136,7 +134,6 @@ export function useTimeEntryEditor() {
     });
   }
 
-  /** Opens a new entry from a gesture's interval or a Work Suggestion. */
   function handleCreateFrom(
     zone: DateTime.TimeZone,
     draft: NewTimeEntryDraft,
@@ -159,7 +156,7 @@ export function useTimeEntryEditor() {
 
   /** Opens a saved entry; a gesture may propose unsaved times. Patches compare against `entry`. */
   function handleEdit(
-    entry: CompletedTimeEntry,
+    entry: TimeEntry,
     zone: DateTime.TimeZone,
     interval: TimeEntryInterval = entry
   ) {
@@ -182,7 +179,6 @@ export function useTimeEntryEditor() {
     });
   }
 
-  /** Moves the open draft's times without touching its other unsaved values. */
   function handleIntervalChange(interval: TimeEntryInterval) {
     form.setFieldValue(
       "startedAt",
@@ -216,7 +212,6 @@ export function useTimeEntryEditor() {
     closeIfStillOpen(selection);
   }
 
-  /** Read-only form state, for draft subscribers that must not edit or submit. */
   const draftState: TimeEntryDraftState = form.store;
 
   return {

@@ -27,7 +27,6 @@ export interface RecordingEngineDiagnostic {
   readonly consecutiveFailures?: number;
 }
 
-/** The diagnostic fields of a failure; its cause stays out of the log. */
 export const failureDiagnostic = (failure: RecordingEngineFailure) => ({
   reason: failure.reason,
   exitCode: failure.exitCode,

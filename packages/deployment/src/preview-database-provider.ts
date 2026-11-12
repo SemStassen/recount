@@ -4,9 +4,9 @@ import {
   MigrationError,
   quoteIdentifier,
 } from "@alchemy.run/sql/Migrations";
-import { Database } from "@recount/db";
+import { Database, transactionPgLayer } from "@recount/db";
 import * as Provider from "alchemy/Provider";
-import { Effect, FileSystem, Path, Redacted } from "effect";
+import { Effect, FileSystem, Layer, Path, Redacted } from "effect";
 import { Client } from "pg";
 
 import { migrations } from "./planetscale-database.ts";
@@ -123,9 +123,13 @@ export const previewDatabaseProviderLayer = Provider.effect(
             if (isNew) {
               yield* seedPreviewDatabase().pipe(
                 Effect.provide(
-                  Database.layer({
-                    connectionString: Redacted.make(previewUrl),
-                  })
+                  transactionPgLayer.pipe(
+                    Layer.provideMerge(
+                      Database.layer({
+                        connectionString: Redacted.make(previewUrl),
+                      })
+                    )
+                  )
                 ),
                 Effect.orDie
               );

@@ -34,7 +34,7 @@ import { workspaceRpcMiddlewareLayer } from "./rpc/middleware/workspace.ts";
 import { projectRpcHandlersLayer } from "./rpc/project.ts";
 import { supportRpcHandlersLayer } from "./rpc/support.ts";
 import { syncRpcHandlersLayer } from "./rpc/sync.ts";
-import { timeTrackingRpcHandlersLayer } from "./rpc/time-tracking.ts";
+import { timeEntryRpcHandlersLayer } from "./rpc/time-entry.ts";
 import { userPreferencesRpcHandlersLayer } from "./rpc/user-preferences.ts";
 import { workspaceInvitationManagementRpcHandlersLayer } from "./rpc/workspace-invitation-management.ts";
 import { workspaceInvitationPublicRpcHandlersLayer } from "./rpc/workspace-invitation-public.ts";
@@ -58,7 +58,7 @@ const rpcImplementationsLayer = Layer.mergeAll(
   projectRpcHandlersLayer,
   supportRpcHandlersLayer,
   syncRpcHandlersLayer,
-  timeTrackingRpcHandlersLayer,
+  timeEntryRpcHandlersLayer,
   userPreferencesRpcHandlersLayer,
   workspaceRpcHandlersLayer,
   workspaceMemberRpcHandlersLayer,
@@ -98,7 +98,6 @@ const applicationServicesLayer = Layer.mergeAll(
   WorkspaceActorResolver.layer
 );
 
-/** Local dev serves uploads from the API, as local R2 has no public domain. */
 export const UploadsHosting = Schema.Union([
   Schema.TaggedStruct("Local", { apiUrl: Schema.String }),
   Schema.TaggedStruct("Domain", { url: Schema.String }),

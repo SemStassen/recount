@@ -6,7 +6,6 @@ import type {
   CalendarWallTimeBand,
 } from "./calendar-time-scale.ts";
 
-/** One chronological, projected piece of an interval, not its complete layout. */
 export interface CalendarIntervalLayoutPiece extends CalendarRectangle {
   readonly startUtc: DateTime.Utc;
   readonly endUtc: DateTime.Utc;
@@ -72,7 +71,6 @@ function clipEntriesToOccurrence<Id extends string>(
 function groupOverlappingEntries<Id extends string>(
   entries: Array<OccurrenceClippedInterval<Id>>
 ): Array<OverlapCluster<OccurrenceClippedInterval<Id>>> {
-  // Calculate collisions separately for each clock occurrence.
   const sortedEntries = entries.toSorted(
     (a, b) => a.startMinute - b.startMinute
   );

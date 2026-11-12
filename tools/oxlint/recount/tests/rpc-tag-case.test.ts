@@ -6,7 +6,7 @@ import { ruleTester } from "./rule-tester.ts";
 describe("rpc-tag-case", () => {
   ruleTester.run("requires kebab-case versioned RPC tags", rpcTagCaseRule, {
     valid: [
-      `Rpc.make("v1/time-tracking/list-time-entries", {});`,
+      `Rpc.make("v1/time-entry/list", {});`,
       `Rpc.make("v1/sync/push", {});`,
       `Schema.make("NotAnRpc");`,
     ],

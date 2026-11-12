@@ -23,7 +23,7 @@ import {
   Transaction,
 } from "@recount/kernel";
 import { eq } from "drizzle-orm";
-import { DateTime, Effect } from "effect";
+import { Cause, DateTime, Effect, Exit } from "effect";
 
 import { CommandDispatcher } from "#sync";
 
@@ -32,6 +32,7 @@ import { seedProject } from "../../seed/project.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
+import { ApplyImportCommand } from "../../src/capabilities/import/index.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
@@ -64,7 +65,7 @@ const setup = Effect.gen(function* () {
 });
 
 describe("client archival and project assignment", () => {
-  it.effect("rolls back nested client and project workflows together", () =>
+  it.effect("rolls back the Commands of a failed outer Command together", () =>
     Effect.gen(function* () {
       const {
         ownerMember,
@@ -73,8 +74,6 @@ describe("client archival and project assignment", () => {
         projectWithoutClient,
       } = yield* setup;
 
-      const transaction = yield* Transaction;
-
       const commandDispatcher = yield* CommandDispatcher.pipe(
         asMember(ownerMember)
       );
@@ -82,9 +81,10 @@ describe("client archival and project assignment", () => {
       const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
-      const error = yield* transaction
-        .run(
-          Effect.gen(function* () {
+      const error = yield* commandDispatcher
+        .withTransaction(
+          ApplyImportCommand,
+          Effect.fnUntraced(function* (dispatch) {
             const createClient = CreateClientCommand.make({
               input: {
                 id: ClientId.make(generateUuid()),
@@ -92,7 +92,7 @@ describe("client archival and project assignment", () => {
               },
             });
 
-            yield* commandDispatcher.dispatch(createClient);
+            yield* dispatch(createClient);
 
             const input = yield* CreateProjectCommand.makeEffect({
               input: {
@@ -101,7 +101,7 @@ describe("client archival and project assignment", () => {
               },
             });
 
-            yield* commandDispatcher.dispatch(input);
+            yield* dispatch(input);
 
             return yield* Effect.fail("abort outer workflow");
           })
@@ -120,32 +120,85 @@ describe("client archival and project assignment", () => {
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
+  it.effect(
+    "rolls back every earlier Command when one Command of the work is rejected",
+    () =>
+      Effect.gen(function* () {
+        const { ownerMember, workspaceClient } = yield* setup;
+
+        const commandDispatcher = yield* CommandDispatcher.pipe(
+          asMember(ownerMember)
+        );
+
+        const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
+
+        const exit = yield* commandDispatcher
+          .withTransaction(
+            ApplyImportCommand,
+            Effect.fnUntraced(function* (dispatch) {
+              yield* dispatch(
+                CreateClientCommand.make({
+                  input: {
+                    id: ClientId.make(generateUuid()),
+                    name: ClientName.make("Rolled back"),
+                  },
+                })
+              );
+
+              const projectWithMissingClient =
+                yield* CreateProjectCommand.makeEffect({
+                  input: {
+                    name: ProjectName.make("Rejected"),
+                    clientId: ClientId.make(generateUuid()),
+                  },
+                });
+
+              yield* dispatch(projectWithMissingClient);
+            })
+          )
+          .pipe(Effect.exit);
+
+        expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
+        expect(
+          (yield* clientQueries.list).map((client) => client.id)
+        ).toStrictEqual([workspaceClient.id]);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
   it.effect("enforces the project's client workspace in the database", () =>
     Effect.gen(function* () {
       const database = yield* Database;
+      const transaction = yield* Transaction;
       const { workspace, otherWorkspace, workspaceClient } = yield* setup;
 
-      const rejected = yield* database.drizzle
-        .insert(projectsTable)
-        .values({
-          workspaceId: otherWorkspace.id,
-          clientId: workspaceClient.id,
-          name: "Cross-workspace link",
-        })
-        .execute()
+      const rejected = yield* transaction
+        .withTransaction(otherWorkspace.id)(
+          database.drizzle
+            .insert(projectsTable)
+            .values({
+              workspaceId: otherWorkspace.id,
+              clientId: workspaceClient.id,
+              name: "Cross-workspace link",
+            })
+            .execute()
+        )
         .pipe(Effect.exit);
 
-      expect(rejected._tag).toBe("Failure");
+      expect(
+        Exit.isFailure(rejected) && Cause.pretty(rejected.cause)
+      ).toContain("ConstraintError");
 
-      const [project] = yield* database.drizzle
-        .insert(projectsTable)
-        .values({
-          workspaceId: workspace.id,
-          clientId: workspaceClient.id,
-          name: "Same-workspace link",
-        })
-        .returning()
-        .execute();
+      const [project] = yield* transaction.withTransaction(workspace.id)(
+        database.drizzle
+          .insert(projectsTable)
+          .values({
+            workspaceId: workspace.id,
+            clientId: workspaceClient.id,
+            name: "Same-workspace link",
+          })
+          .returning()
+          .execute()
+      );
 
       expect(project?.clientId).toBe(workspaceClient.id);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))

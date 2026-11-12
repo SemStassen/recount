@@ -67,6 +67,10 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
       const transaction = yield* Transaction;
       const mailer = yield* Mailer;
 
+      const withTransaction = transaction.withTransaction(
+        workspaceActor.workspaceId
+      );
+
       // Delivery is best-effort until durable email delivery is introduced.
       const sendInvitationEmail = Effect.fnUntraced(
         function* (invitation: WorkspaceInvitation) {
@@ -94,7 +98,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
           workspaceActor,
           Effect.fn("WorkspaceInvitationManagementOperations.invite")(
             function* ({ input }) {
-              const invitation = yield* transaction.run(
+              const invitation = yield* withTransaction(
                 Effect.gen(function* () {
                   const matchingWorkspaceMembers =
                     yield* workspaceMemberLookupRepository.listByEmail({
@@ -159,7 +163,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
           workspaceActor,
           Effect.fn("WorkspaceInvitationManagementOperations.resend")(
             function* ({ input: { id } }) {
-              const invitation = yield* transaction.run(
+              const invitation = yield* withTransaction(
                 Effect.gen(function* () {
                   const storedInvitation =
                     yield* workspaceInvitationRepository.getById(id);
@@ -199,7 +203,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                 markWorkspaceInvitationRevoked(pendingInvitation)
               );
             },
-            transaction.run
+            withTransaction
           )
         ),
       });
