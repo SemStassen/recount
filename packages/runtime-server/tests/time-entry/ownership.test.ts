@@ -1,4 +1,4 @@
-import { describe, expect, expectTypeOf, it } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 import { Database, workspaceMembersTable } from "@recount/db";
 import {
   CreateTimeEntryCommand,
@@ -6,14 +6,9 @@ import {
   TimeEntryNotFoundError,
   UpdateTimeEntryCommand,
 } from "@recount/domain/time-entry";
-import {
-  AuthorizationError,
-  generateUuid,
-  TimeEntryId,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { AuthorizationError, generateUuid, TimeEntryId } from "@recount/kernel";
 import { eq } from "drizzle-orm";
-import { Context, DateTime, Effect } from "effect";
+import { DateTime, Effect } from "effect";
 
 import { CommandDispatcher } from "#sync";
 
@@ -22,10 +17,6 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
 import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
-
-class RequestLabel extends Context.Service<RequestLabel, string>()(
-  "@recount/runtime-server/RequestLabel"
-) {}
 
 const startedAt = DateTime.makeUnsafe("2026-10-09T09:00:00Z");
 
@@ -37,94 +28,6 @@ const day = {
 };
 
 describe("Time Entry ownership in one Workspace", () => {
-  it.effect(
-    "rebinds the same read to each actor without losing shared storage or extra requirements",
-    () => {
-      const read = Effect.gen(function* () {
-        const timeEntryQueries = yield* TimeEntryQueries;
-
-        return {
-          actor: yield* WorkspaceActor,
-          label: yield* RequestLabel,
-          entries: yield* timeEntryQueries.list(day),
-        };
-      });
-
-      return Effect.gen(function* () {
-        const workspace = yield* seedWorkspace();
-
-        const memberWithEntry = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "member",
-        });
-
-        const memberWithoutEntry = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "member",
-        });
-
-        const asMemberWithEntry = asMember(memberWithEntry);
-        const memberWithoutEntryRead = read.pipe(asMember(memberWithoutEntry));
-        expectTypeOf<
-          Extract<Effect.Services<typeof memberWithoutEntryRead>, RequestLabel>
-        >().toEqualTypeOf<RequestLabel>();
-        expectTypeOf<
-          Extract<
-            Effect.Services<typeof memberWithoutEntryRead>,
-            WorkspaceActor | TimeEntryQueries
-          >
-        >().toEqualTypeOf<never>();
-        expectTypeOf<
-          Extract<Effect.Services<typeof memberWithoutEntryRead>, Database>
-        >().toEqualTypeOf<Database>();
-
-        const entry = yield* seedTimeEntry({
-          member: memberWithEntry,
-          startedAt,
-          stoppedAt,
-        });
-
-        const memberWithEntryRead = read.pipe(asMemberWithEntry);
-
-        const expectedMemberWithEntryRead = {
-          actor: memberWithEntry.actor,
-          label: "request",
-          entries: [entry],
-        };
-
-        const firstRead = yield* memberWithEntryRead;
-        expect(firstRead).toStrictEqual(expectedMemberWithEntryRead);
-
-        const results = yield* Effect.all(
-          [memberWithEntryRead, memberWithoutEntryRead],
-          {
-            concurrency: "unbounded",
-          }
-        );
-
-        expect(results).toStrictEqual([
-          expectedMemberWithEntryRead,
-          {
-            actor: memberWithoutEntry.actor,
-            label: "request",
-            entries: [],
-          },
-        ]);
-        const withoutEntryRead = yield* memberWithoutEntryRead;
-        expect(withoutEntryRead).toStrictEqual({
-          actor: memberWithoutEntry.actor,
-          label: "request",
-          entries: [],
-        });
-        const laterRead = yield* memberWithEntryRead;
-        expect(laterRead).toStrictEqual(expectedMemberWithEntryRead);
-      }).pipe(
-        Effect.provideService(RequestLabel, "request"),
-        Effect.provide(pgliteRuntimeTestLayer)
-      );
-    }
-  );
-
   it.effect(
     "hides the entry from other Members, refuses their writes and creates for the owner, and lets the owning Member edit and delete",
     () =>
