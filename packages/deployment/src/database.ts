@@ -7,10 +7,6 @@ import { productionDatabaseOrigin } from "./planetscale-database.ts";
 import { previewDatabaseOrigin } from "./preview-database.ts";
 import { isPreviewStage } from "./stage.ts";
 
-// The PlanetScale database runs in AWS eu-central-1 (`eu-central`). A Worker placed there makes
-// each query a short round trip, which matters most for a transaction of many queries, such as an Import.
-export const workerPlacementNearDatabase = { region: "aws:eu-central-1" };
-
 export const applicationHyperdrive = Cloudflare.Hyperdrive.Connection(
   "hyperdrive",
   Effect.gen(function* () {
