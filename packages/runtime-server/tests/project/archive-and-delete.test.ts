@@ -32,6 +32,8 @@ const startedAt = DateTime.makeUnsafe("2026-10-08T09:00:00Z");
 
 const stoppedAt = DateTime.makeUnsafe("2026-10-08T10:00:00Z");
 
+const range = { start: startedAt, end: stoppedAt };
+
 const setup = Effect.gen(function* () {
   const workspace = yield* seedWorkspace();
   const client = yield* seedClient({ workspace });
@@ -79,7 +81,9 @@ describe("project archive and delete", () => {
 
         yield* commandDispatcher.dispatch(command);
 
-        return yield* timeEntryQueries.getById(command.input.id);
+        const timeEntries = yield* timeEntryQueries.list(range);
+
+        return timeEntries.find(({ id }) => id === command.input.id);
       });
 
       yield* commandDispatcher.dispatch(
@@ -108,7 +112,7 @@ describe("project archive and delete", () => {
         })
       );
 
-      expect((yield* createEntry(clientProject.id)).projectId).toBe(
+      expect((yield* createEntry(clientProject.id))?.projectId).toBe(
         clientProject.id
       );
 
@@ -116,7 +120,7 @@ describe("project archive and delete", () => {
         UnarchiveProjectCommand.make({ input: { id: project.id } })
       );
 
-      expect((yield* createEntry(project.id)).projectId).toBe(project.id);
+      expect((yield* createEntry(project.id))?.projectId).toBe(project.id);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -159,11 +163,11 @@ describe("project archive and delete", () => {
           })
         );
 
-        const timeEntry = yield* timeEntryQueries.getById(entry.id);
-        expect(timeEntry).toMatchObject({
-          projectId: project.id,
-          stoppedAt: updatedStoppedAt,
-        });
+        const timeEntries = yield* timeEntryQueries.list(range);
+
+        expect(timeEntries).toStrictEqual([
+          { ...entry, stoppedAt: updatedStoppedAt },
+        ]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
