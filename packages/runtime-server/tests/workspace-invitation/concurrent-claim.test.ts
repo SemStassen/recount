@@ -90,7 +90,7 @@ describe("Concurrent invitation acceptance", () => {
         const releaseWorkspace = yield* Latch.make();
 
         const workspaceHolder = yield* Effect.forkScoped(
-          transaction.runInWorkspace(workspace.id)(
+          transaction.withTransaction(workspace.id)(
             Effect.gen(function* () {
               yield* workspaceHeld.open;
               yield* releaseWorkspace.await;

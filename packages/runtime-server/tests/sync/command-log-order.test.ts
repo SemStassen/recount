@@ -66,7 +66,7 @@ describe("Command Log order", () => {
           Effect.gen(function* () {
             const commandDispatcher = yield* CommandDispatcher;
 
-            return yield* commandDispatcher.runWithin(
+            return yield* commandDispatcher.withTransaction(
               ApplyImportCommand,
               Effect.fnUntraced(function* (dispatch) {
                 yield* dispatch(createClient("Acme"));
@@ -158,7 +158,7 @@ describe("Command Log order", () => {
           Effect.gen(function* () {
             const commandDispatcher = yield* CommandDispatcher;
 
-            yield* commandDispatcher.runWithin(
+            yield* commandDispatcher.withTransaction(
               CreateClientCommand,
               Effect.fnUntraced(function* () {
                 yield* started.open;

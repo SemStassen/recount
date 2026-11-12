@@ -16,7 +16,7 @@ export const transactionPgLayer = Layer.effect(
     const database = yield* Database;
 
     return Transaction.of({
-      runInWorkspace: (workspaceId) =>
+      withTransaction: (workspaceId) =>
         Effect.fnUntraced(function* <A, E, R>(effect: Effect.Effect<A, E, R>) {
           if (yield* InWorkspaceTransaction) {
             return yield* Effect.die(
