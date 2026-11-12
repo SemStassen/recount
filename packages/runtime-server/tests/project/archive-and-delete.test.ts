@@ -15,8 +15,6 @@ import {
 import { generateUuid, TimeEntryId } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 
-import { CommandDispatcher } from "#sync";
-
 import { seedClient } from "../../seed/client.ts";
 import { seedProject } from "../../seed/project.ts";
 import { seedTimeEntry } from "../../seed/time-entry.ts";
@@ -24,7 +22,11 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asMember,
+  pgliteRuntimeTestLayer,
+  dispatchAs,
+} from "../harness/runtime.ts";
 
 const archiveTime = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
 
@@ -59,7 +61,7 @@ describe("project archive and delete", () => {
     Effect.gen(function* () {
       const { member, client, project, clientProject } = yield* setup;
 
-      const commandDispatcher = yield* CommandDispatcher.pipe(asMember(member));
+      const dispatch = dispatchAs(member);
 
       const projectQueries = yield* ProjectQueries.pipe(asMember(member));
 
@@ -79,14 +81,14 @@ describe("project archive and delete", () => {
           },
         });
 
-        yield* commandDispatcher.dispatch(command);
+        yield* dispatch(command);
 
         const timeEntries = yield* timeEntryQueries.list(range);
 
         return timeEntries.find(({ id }) => id === command.input.id);
       });
 
-      yield* commandDispatcher.dispatch(
+      yield* dispatch(
         ArchiveProjectCommand.make({
           input: {
             id: project.id,
@@ -103,7 +105,7 @@ describe("project archive and delete", () => {
         new ProjectNotAssignableError({ projectId: project.id })
       );
 
-      yield* commandDispatcher.dispatch(
+      yield* dispatch(
         ArchiveClientCommand.make({
           input: {
             id: client.id,
@@ -116,7 +118,7 @@ describe("project archive and delete", () => {
         clientProject.id
       );
 
-      yield* commandDispatcher.dispatch(
+      yield* dispatch(
         UnarchiveProjectCommand.make({ input: { id: project.id } })
       );
 
@@ -130,9 +132,7 @@ describe("project archive and delete", () => {
       Effect.gen(function* () {
         const { member, project } = yield* setup;
 
-        const commandDispatcher = yield* CommandDispatcher.pipe(
-          asMember(member)
-        );
+        const dispatch = dispatchAs(member);
 
         const timeEntryQueries = yield* TimeEntryQueries.pipe(asMember(member));
 
@@ -143,7 +143,7 @@ describe("project archive and delete", () => {
           stoppedAt,
         });
 
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           ArchiveProjectCommand.make({
             input: {
               id: project.id,
@@ -154,7 +154,7 @@ describe("project archive and delete", () => {
 
         const updatedStoppedAt = DateTime.makeUnsafe("2026-10-08T11:00:00Z");
 
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           UpdateTimeEntryCommand.make({
             input: {
               id: entry.id,
@@ -177,7 +177,7 @@ describe("project archive and delete", () => {
 
       const database = yield* Database;
 
-      const commandDispatcher = yield* CommandDispatcher.pipe(asMember(member));
+      const dispatch = dispatchAs(member);
 
       yield* seedTimeEntry({
         member,
@@ -186,15 +186,15 @@ describe("project archive and delete", () => {
         stoppedAt,
       });
 
-      const deleteError = yield* commandDispatcher
-        .dispatch(DeleteProjectCommand.make({ input: { id: project.id } }))
-        .pipe(Effect.flip);
+      const deleteError = yield* dispatch(
+        DeleteProjectCommand.make({ input: { id: project.id } })
+      ).pipe(Effect.flip);
 
       expect(deleteError).toStrictEqual(
         new ProjectInUseError({ projectId: project.id })
       );
 
-      yield* commandDispatcher.dispatch(
+      yield* dispatch(
         DeleteProjectCommand.make({ input: { id: clientProject.id } })
       );
 
