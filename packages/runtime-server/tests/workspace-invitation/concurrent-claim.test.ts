@@ -4,6 +4,7 @@ import {
   workspaceMemberLinksTable,
   workspaceMembersTable,
 } from "@recount/db";
+import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
 import {
   EmailAddress,
   generateUuid,
@@ -11,8 +12,8 @@ import {
   WorkspaceInvitationId,
 } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
-import { eq, sql } from "drizzle-orm";
-import { Effect, Fiber, Latch, Schedule } from "effect";
+import { eq } from "drizzle-orm";
+import { Effect, Fiber, Latch } from "effect";
 
 import { seedUser } from "../../seed/user.ts";
 import {
@@ -82,26 +83,19 @@ describe("Concurrent invitation acceptance", () => {
         const firstInvitation = yield* invite(firstUser.email);
         const secondInvitation = yield* invite(secondUser.email);
 
-        const memberLocked = yield* Latch.make();
-        const releaseMember = yield* Latch.make();
+        const workspaceHeld = yield* Latch.make();
+        const releaseWorkspace = yield* Latch.make();
 
-        // Hold the Member row, so that both acceptances wait on it in the lookup.
-        const memberHolder = yield* Effect.forkScoped(
-          transaction.run(
+        const workspaceHolder = yield* Effect.forkScoped(
+          transaction.withTransaction(workspace.id)(
             Effect.gen(function* () {
-              yield* database.drizzle
-                .select()
-                .from(workspaceMembersTable)
-                .where(eq(workspaceMembersTable.id, importedWorkspaceMember.id))
-                .for("update")
-                .execute();
-              yield* memberLocked.open;
-              yield* releaseMember.await;
+              yield* workspaceHeld.open;
+              yield* releaseWorkspace.await;
             })
           )
         );
 
-        yield* memberLocked.await;
+        yield* workspaceHeld.await;
 
         const acceptances = yield* Effect.forkScoped(
           Effect.all(
@@ -123,31 +117,10 @@ describe("Concurrent invitation acceptance", () => {
           )
         );
 
-        yield* database.drizzle
-          .execute<{ waiting: number }>(
-            sql`
-              select count(*)::int as waiting from pg_stat_activity
-              where datname = current_database() and wait_event_type = 'Lock'
-            `,
-            "objects"
-          )
-          .pipe(
-            Effect.orDie,
-            Effect.repeat({
-              schedule: Schedule.spaced("20 millis"),
-              until: ([row]) => row?.waiting === 2,
-            }),
-            Effect.timeoutOrElse({
-              duration: "5 seconds",
-              orElse: () =>
-                Effect.die(
-                  new Error("The acceptances did not wait for the Member row.")
-                ),
-            })
-          );
+        yield* untilAdvisoryLockWaiters(2);
 
-        yield* releaseMember.open;
-        yield* Fiber.join(memberHolder);
+        yield* releaseWorkspace.open;
+        yield* Fiber.join(workspaceHolder);
         yield* Fiber.join(acceptances);
 
         const members = yield* database.drizzle

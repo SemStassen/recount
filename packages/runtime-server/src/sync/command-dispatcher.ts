@@ -3,7 +3,6 @@ import { SyncCommand, SyncCommandOperations } from "@recount/domain/sync";
 import type { SyncCommandRejection } from "@recount/domain/sync";
 import { Transaction, WorkspaceActor } from "@recount/kernel";
 import type { CommandSchema, WorkspacePermission } from "@recount/kernel";
-import { sql } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -20,11 +19,9 @@ interface CommandDispatcherShape {
   ) => Effect.Effect<CommandReceipt, SyncCommandRejection<Command>>;
   /**
    * Runs a Command that runs other Commands, such as an Import, in one transaction, all or
-   * nothing. Its work dispatches only the Sync Commands that the Command's permissions cover. It
-   * takes the Workspace's write order before the work takes any row lock, so it cannot deadlock
-   * with a push that holds the write order and waits for one of those rows.
+   * nothing. Its work dispatches only the Sync Commands that the Command's permissions cover.
    */
-  readonly runWithin: <Command extends CommandSchema, A, E, R>(
+  readonly withTransaction: <Command extends CommandSchema, A, E, R>(
     command: Command,
     work: (
       dispatch: DispatchWithin<Command["access"]["permissions"][number]>
@@ -32,7 +29,7 @@ interface CommandDispatcherShape {
   ) => Effect.Effect<A, E, R>;
 }
 
-/** The only writer of Workspace data: it orders, logs and applies each Sync Command. */
+/** Logs and applies each Sync Command, in the Workspace's write order. */
 export class CommandDispatcher extends Context.Service<
   CommandDispatcher,
   CommandDispatcherShape
@@ -45,13 +42,9 @@ export class CommandDispatcher extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
       const syncCommandOperations = yield* SyncCommandOperations;
 
-      // Holds the write order of the Workspace until the transaction ends, so its Commands commit
-      // one at a time and `seq` increases in commit order.
-      const acquireCommandOrder = database.drizzle
-        .execute(
-          sql`select pg_advisory_xact_lock(hashtextextended(${`command-log:${workspaceActor.workspaceId}`}, 0))`
-        )
-        .pipe(Effect.asVoid, Effect.orDie);
+      const withWorkspaceTransaction = transaction.withTransaction(
+        workspaceActor.workspaceId
+      );
 
       // No row when the Command id is already in the log of the Workspace.
       const insertLogEntry = SqlSchema.findOneOption({
@@ -77,8 +70,6 @@ export class CommandDispatcher extends Context.Service<
       const dispatch = Effect.fn("CommandDispatcher.dispatch")(function* <
         Command extends SyncCommand,
       >(command: Command) {
-        yield* acquireCommandOrder;
-
         const logEntry = yield* insertLogEntry(command).pipe(Effect.orDie);
 
         if (Option.isNone(logEntry)) {
@@ -88,14 +79,12 @@ export class CommandDispatcher extends Context.Service<
         yield* syncCommandOperations.apply(command);
 
         return "Applied";
-      }, transaction.run);
+      }, withWorkspaceTransaction);
 
       return CommandDispatcher.of({
         dispatch,
-        runWithin: (_command, work) =>
-          transaction.run(
-            acquireCommandOrder.pipe(Effect.andThen(work(dispatch)))
-          ),
+        withTransaction: (_command, work) =>
+          withWorkspaceTransaction(work(dispatch)),
       });
     })
   );

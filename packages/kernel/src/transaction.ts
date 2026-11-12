@@ -1,10 +1,13 @@
 import { Context } from "effect";
 import type { Effect } from "effect";
 
+import type { WorkspaceId } from "./ids.ts";
+
 interface TransactionShape {
-  readonly run: <A, E, R>(
-    effect: Effect.Effect<A, E, R>
-  ) => Effect.Effect<A, E, R>;
+  /** Holds this Workspace's write order until the transaction ends. */
+  readonly withTransaction: (
+    workspaceId: WorkspaceId
+  ) => <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
 }
 
 /**

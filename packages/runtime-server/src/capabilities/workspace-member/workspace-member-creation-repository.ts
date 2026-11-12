@@ -6,7 +6,6 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 interface WorkspaceMemberCreationRepositoryShape {
-  /** Locks the row until the transaction ends, so a concurrent claim waits and then reads it again. */
   readonly getById: (params: {
     workspaceId: WorkspaceId;
     workspaceMemberId: WorkspaceMemberId;
@@ -48,7 +47,6 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
                 eq(workspaceMembersTable.id, workspaceMemberId)
               )
             )
-            .for("update")
             .execute(),
       });
 
