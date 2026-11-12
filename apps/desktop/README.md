@@ -81,7 +81,7 @@ After a run, the main process sends `dayChanged`. Then an open window reads the 
 
 ### Review
 
-The calendar shows pending suggestions next to the Time Entries of the day ([app-ui](../../packages/app-ui/src/features/time-tracking/work-suggestions)).
+The calendar shows pending suggestions next to the Time Entries of the day ([app-ui](../../packages/app-ui/src/features/time-entries/work-suggestions)).
 
 - **Accept all** is in the header. It accepts all pending suggestions whose Project and Activity still exist. It creates Time Entries only for the parts that no Time Entry covers. Then it records each decision. If a write fails, that suggestion stays pending. A second accept fills only the remaining parts.
 - **A click on a suggestion** opens it as a draft in the editor. If exactly one part is not logged, the draft covers that part. Otherwise, it covers the full suggestion. Save creates that Time Entry and accepts the suggestion. The panel can dismiss the suggestion instead.

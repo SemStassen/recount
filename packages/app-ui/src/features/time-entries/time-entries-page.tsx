@@ -32,7 +32,7 @@ const styles = stylex.create({
   },
 });
 
-export function TimeTrackingPage() {
+export function TimeEntriesPage() {
   const { focusedDay } = useAtomValue(calendarSelectionAtom);
   const editor = useTimeEntryEditor();
 

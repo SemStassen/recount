@@ -4,13 +4,13 @@ import { DateTime, Duration, Schema } from "effect";
 import {
   getCalendarResizePieces,
   proposeCalendarInterval,
-} from "../../../src/features/time-tracking/calendar/interaction/calendar-interval-proposal.ts";
+} from "../../../src/features/time-entries/calendar/interaction/calendar-interval-proposal.ts";
 import type {
   CalendarHit,
   CalendarProposalIntent,
-} from "../../../src/features/time-tracking/calendar/interaction/calendar-interval-proposal.ts";
-import { makeCalendarScale } from "../../../src/features/time-tracking/calendar/layout/calendar-time-scale.ts";
-import { timeEntryStep } from "../../../src/features/time-tracking/time-entry-interval.ts";
+} from "../../../src/features/time-entries/calendar/interaction/calendar-interval-proposal.ts";
+import { makeCalendarScale } from "../../../src/features/time-entries/calendar/layout/calendar-time-scale.ts";
+import { timeEntryStep } from "../../../src/features/time-entries/time-entry-interval.ts";
 import { startOfDayInZone } from "../../../src/lib/utils/date-time.ts";
 
 const utc = DateTime.makeUnsafe;
