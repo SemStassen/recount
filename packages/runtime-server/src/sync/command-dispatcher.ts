@@ -68,23 +68,25 @@ export class CommandDispatcher extends Context.Service<
             .execute(),
       });
 
-      const dispatch = Effect.fn("CommandDispatcher.dispatch")(function* <
-        Command extends SyncCommand,
-      >(command: Command) {
-        const logEntry = yield* insertLogEntry(command).pipe(Effect.orDie);
+      // Inside `runWithin` the Command joins the transaction that already holds the write order, so it skips taking it again and the savepoint.
+      const dispatchInTransaction = Effect.fn("CommandDispatcher.dispatch")(
+        function* <Command extends SyncCommand>(command: Command) {
+          const logEntry = yield* insertLogEntry(command).pipe(Effect.orDie);
 
-        if (Option.isNone(logEntry)) {
-          return "Duplicate";
+          if (Option.isNone(logEntry)) {
+            return "Duplicate";
+          }
+
+          yield* syncCommandOperations.apply(command);
+
+          return "Applied";
         }
-
-        yield* syncCommandOperations.apply(command);
-
-        return "Applied";
-      }, runInWorkspace);
+      );
 
       return CommandDispatcher.of({
-        dispatch,
-        runWithin: (_command, work) => runInWorkspace(work(dispatch)),
+        dispatch: (command) => runInWorkspace(dispatchInTransaction(command)),
+        runWithin: (_command, work) =>
+          runInWorkspace(work(dispatchInTransaction)),
       });
     })
   );

@@ -7,6 +7,8 @@ import { productionDatabaseOrigin } from "./planetscale-database.ts";
 import { previewDatabaseOrigin } from "./preview-database.ts";
 import { isPreviewStage } from "./stage.ts";
 
+export { databasePlacement } from "./planetscale-database.ts";
+
 export const applicationHyperdrive = Cloudflare.Hyperdrive.Connection(
   "hyperdrive",
   Effect.gen(function* () {

@@ -5,6 +5,10 @@ import { Effect } from "effect";
 
 export const databaseId = "database";
 
+// PlanetScale's `eu-central` runs in AWS eu-central-1. A Worker placed there makes each query a
+// short round trip, which matters most for a transaction of many queries, such as an Import.
+export const databasePlacement = { region: "aws:eu-central-1" };
+
 export const migrations = {
   dir: "./packages/db/migrations",
   table: migrationsTable,
