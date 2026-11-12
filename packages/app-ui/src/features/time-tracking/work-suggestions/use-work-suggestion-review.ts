@@ -31,6 +31,8 @@ import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
  * Activity after generation, it counts as unknown. Then accept asks for a different one and does
  * not fail on the server.
  */
+const minimumUnloggedPartMillis = 60_000;
+
 export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   const host = useWorkSuggestionsHost();
   const registry = use(RegistryContext);
@@ -75,10 +77,8 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   };
 
   function unloggedParts(suggestion: ReviewedWorkSuggestion) {
-    // A sliver is not an entry, for example where a Time Entry ends a few seconds after the suggestion
-    // ended.
     return subtractIntervals(suggestion, logged).filter(
-      ({ start, end }) => end - start >= 60_000
+      ({ start, end }) => end - start >= minimumUnloggedPartMillis
     );
   }
 
