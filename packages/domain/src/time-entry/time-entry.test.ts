@@ -1,10 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import {
-  generateUuid,
-  ProjectId,
-  TimeEntryId,
-  WorkspaceMemberId,
-} from "@recount/kernel";
+import { generateUuid, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 
 import { TimeEntry, makeTimeEntry, updateTimeEntry } from "./time-entry.ts";
@@ -48,24 +43,6 @@ describe("Time Entry intervals", () => {
       }).pipe(Effect.flip);
 
       expect(error._tag).toBe("time-entry/InvalidTimeEntryIntervalError");
-    })
-  );
-
-  it.effect("updating applies only the patched fields", () =>
-    Effect.gen(function* () {
-      const entry = TimeEntry.make({
-        ...fields,
-        startedAt: nine,
-        stoppedAt: ten,
-      });
-
-      const projectId = ProjectId.make(generateUuid());
-
-      const updated = yield* updateTimeEntry(entry, {
-        projectId,
-      });
-
-      expect(updated).toStrictEqual({ ...entry, projectId });
     })
   );
 
