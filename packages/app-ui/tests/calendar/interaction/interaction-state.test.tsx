@@ -20,16 +20,16 @@ import {
   vi,
 } from "vite-plus/test";
 
-import { calendarSelectionAtom } from "../../../src/features/time-tracking/calendar/calendar-state.ts";
+import { calendarSelectionAtom } from "../../../src/features/time-entries/calendar/calendar-state.ts";
 import {
   calendarDayProps,
   calendarEntryProps,
   calendarScrollProps,
-} from "../../../src/features/time-tracking/calendar/interaction/calendar-dom.ts";
-import { useCalendarInteraction } from "../../../src/features/time-tracking/calendar/interaction/use-calendar-interaction.ts";
-import { useTimeEntryEditor } from "../../../src/features/time-tracking/time-entry-editor/use-time-entry-editor.ts";
-import type { TimeEntryEditor } from "../../../src/features/time-tracking/time-entry-editor/use-time-entry-editor.ts";
-import type { TimeEntryPreview } from "../../../src/features/time-tracking/time-entry-interval.ts";
+} from "../../../src/features/time-entries/calendar/interaction/calendar-dom.ts";
+import { useCalendarInteraction } from "../../../src/features/time-entries/calendar/interaction/use-calendar-interaction.ts";
+import { useTimeEntryEditor } from "../../../src/features/time-entries/time-entry-editor/use-time-entry-editor.ts";
+import type { TimeEntryEditor } from "../../../src/features/time-entries/time-entry-editor/use-time-entry-editor.ts";
+import type { TimeEntryPreview } from "../../../src/features/time-entries/time-entry-interval.ts";
 
 // Use TanStack's real form store without the styled field-control extensions.
 vi.mock("#components/app-form.tsx", async () => {
