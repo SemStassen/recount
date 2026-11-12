@@ -15,7 +15,7 @@ import {
   WorkspaceActor,
 } from "@recount/kernel";
 import { eq } from "drizzle-orm";
-import { Context, DateTime, Effect, Option } from "effect";
+import { Cause, Context, DateTime, Effect, Exit, Option } from "effect";
 
 import { CommandDispatcher } from "#sync";
 
@@ -401,7 +401,9 @@ describe("time-tracking ownership in one Workspace", () => {
           .execute()
       ).pipe(Effect.exit);
 
-      expect(exit._tag).toBe("Failure");
+      expect(Exit.isFailure(exit) && Cause.pretty(exit.cause)).toContain(
+        "ConstraintError"
+      );
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

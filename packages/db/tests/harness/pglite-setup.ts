@@ -10,7 +10,7 @@ import { Effect, Exit, FileSystem, Path, Scope } from "effect";
 import type { TestProject } from "vite-plus/test/node";
 
 import { migrationsTable } from "../../src/migrations.ts";
-import { writeOrderGuard } from "./write-order-guard.ts";
+import { installWriteOrderGuard } from "./write-order-guard.ts";
 
 declare module "@effect/vitest" {
   interface ProvidedContext {
@@ -37,13 +37,7 @@ const writeMigratedDataFiles = Effect.fnUntraced(function* (directory: string) {
         migrationsTable,
       }).pipe(
         Effect.andThen(
-          Effect.forEach(
-            writeOrderGuard,
-            (statement) => database.execute(statement),
-            {
-              concurrency: 1,
-            }
-          )
+          installWriteOrderGuard((statement) => database.execute(statement))
         )
       )
     ),
