@@ -1,6 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import { workspaceInvitationStatusAt } from "@recount/domain/workspace-invitation";
-import { hasPermission, hasRoleAtLeast } from "@recount/kernel";
+import { canRemoveWorkspaceMember } from "@recount/domain/workspace-member";
 import { Badge } from "@recount/ui/badge";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -148,8 +148,7 @@ export function WorkspaceMembersTable({
 
         if (row.original.kind === "active") {
           return row.original.userId !== userId &&
-            hasPermission(viewerRole, "manageMembers") &&
-            hasRoleAtLeast(viewerRole, row.original.role) ? (
+            canRemoveWorkspaceMember(viewerRole, row.original.role) ? (
             <ActiveMemberMenu
               workspaceMemberId={row.original.id}
               username={row.original.username}
