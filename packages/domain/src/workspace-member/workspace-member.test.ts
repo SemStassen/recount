@@ -4,6 +4,8 @@ import { Option } from "effect";
 
 import {
   ActiveWorkspaceMember,
+  canClaimWorkspaceMember,
+  deactivateWorkspaceMember,
   findWorkspaceMemberForEmail,
   InactiveWorkspaceMember,
   WorkspaceMemberUsername,
@@ -41,5 +43,44 @@ describe(findWorkspaceMemberForEmail, () => {
 
   it("finds nothing when no Member matches", () => {
     expect(findWorkspaceMemberForEmail([])).toStrictEqual(Option.none());
+  });
+});
+
+describe(canClaimWorkspaceMember, () => {
+  const removedWorkspaceMember = deactivateWorkspaceMember(
+    activeWorkspaceMember
+  );
+
+  it("lets any User claim an Inactive Member that has no User", () => {
+    expect(
+      canClaimWorkspaceMember(
+        inactiveWorkspaceMember,
+        UserId.make(generateUuid())
+      )
+    ).toBe(true);
+  });
+
+  it("lets only its own User claim a removed Member", () => {
+    expect(
+      canClaimWorkspaceMember(
+        removedWorkspaceMember,
+        activeWorkspaceMember.userId
+      )
+    ).toBe(true);
+    expect(
+      canClaimWorkspaceMember(
+        removedWorkspaceMember,
+        UserId.make(generateUuid())
+      )
+    ).toBe(false);
+  });
+
+  it("never claims an Active Member", () => {
+    expect(
+      canClaimWorkspaceMember(
+        activeWorkspaceMember,
+        activeWorkspaceMember.userId
+      )
+    ).toBe(false);
   });
 });

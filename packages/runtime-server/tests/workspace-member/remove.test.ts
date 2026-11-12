@@ -30,6 +30,7 @@ import {
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationRecipientOperations,
 } from "../../src/capabilities/workspace-invitation/index.ts";
+import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/index.ts";
 import {
   asMember,
   asUser,
@@ -126,6 +127,47 @@ describe("removing a Workspace Member", () => {
 
       expect(repeated).toBe("Applied");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "lists a removed Member's email only for Members who may invite",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const admin = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "admin",
+        });
+
+        const member = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const removed = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        yield* remove(admin, removed.activeWorkspaceMember.id);
+
+        const listMembers = WorkspaceMemberQueries.pipe(
+          Effect.flatMap(
+            (workspaceMemberQueries) => workspaceMemberQueries.list
+          )
+        );
+
+        const seenByAdmin = yield* listMembers.pipe(asMember(admin));
+        const seenByMember = yield* listMembers.pipe(asMember(member));
+
+        expect(
+          seenByAdmin.find(({ id }) => id === removed.activeWorkspaceMember.id)
+        ).toMatchObject({ emails: [removed.user.email] });
+        expect(
+          seenByMember.find(({ id }) => id === removed.activeWorkspaceMember.id)
+        ).toMatchObject({ emails: [] });
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("lets a Member leave but not remove others", () =>

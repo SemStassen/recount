@@ -4,6 +4,7 @@ export {
   InactiveWorkspaceMember,
   WorkspaceMemberUsername,
   canClaimWorkspaceMember,
+  canRemoveWorkspaceMember,
   claimInactiveWorkspaceMember,
   findWorkspaceMemberForEmail,
 } from "./workspace-member.ts";

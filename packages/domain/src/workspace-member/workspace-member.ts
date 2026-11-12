@@ -95,7 +95,14 @@ export function deactivateWorkspaceMember(
   });
 }
 
-export const requireCanRemoveWorkspaceMember = Effect.fnUntraced(function* ({
+/** A Member removes another only with Manage Members and a role at least as high as theirs. */
+export const canRemoveWorkspaceMember = (
+  actorRole: WorkspaceRole,
+  role: WorkspaceRole
+) =>
+  hasPermission(actorRole, "manageMembers") && hasRoleAtLeast(actorRole, role);
+
+export function requireCanRemoveWorkspaceMember({
   actor,
   workspaceMember,
   activeWorkspaceMembers,
@@ -103,15 +110,16 @@ export const requireCanRemoveWorkspaceMember = Effect.fnUntraced(function* ({
   readonly actor: WorkspaceActorShape;
   readonly workspaceMember: ActiveWorkspaceMember;
   readonly activeWorkspaceMembers: ReadonlyArray<ActiveWorkspaceMember>;
-}): Effect.fn.Return<void, AuthorizationError | LastWorkspaceOwnerError> {
-  if (actor.workspaceMemberId !== workspaceMember.id) {
-    if (!hasPermission(actor.role, "manageMembers")) {
-      return yield* new AuthorizationError({ permission: "manageMembers" });
-    }
-
-    if (!hasRoleAtLeast(actor.role, workspaceMember.role)) {
-      return yield* new AuthorizationError();
-    }
+}): Effect.Effect<void, AuthorizationError | LastWorkspaceOwnerError> {
+  if (
+    actor.workspaceMemberId !== workspaceMember.id &&
+    !canRemoveWorkspaceMember(actor.role, workspaceMember.role)
+  ) {
+    return Effect.fail(
+      hasPermission(actor.role, "manageMembers")
+        ? new AuthorizationError()
+        : new AuthorizationError({ permission: "manageMembers" })
+    );
   }
 
   if (
@@ -120,13 +128,13 @@ export const requireCanRemoveWorkspaceMember = Effect.fnUntraced(function* ({
       ({ id, role }) => role === "owner" && id !== workspaceMember.id
     )
   ) {
-    return yield* new LastWorkspaceOwnerError({
-      workspaceMemberId: workspaceMember.id,
-    });
+    return Effect.fail(
+      new LastWorkspaceOwnerError({ workspaceMemberId: workspaceMember.id })
+    );
   }
 
-  return yield* Effect.void;
-});
+  return Effect.void;
+}
 
 /** The Member an email belongs to: an Active Member wins over an Inactive one. */
 export function findWorkspaceMemberForEmail(
