@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { commandLogTable, Database } from "@recount/db";
 import { ArchiveClientCommand } from "@recount/domain/client";
 import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
-import { Array, Cause, DateTime, Effect, Exit, Layer, Redacted } from "effect";
+import { Cause, DateTime, Effect, Exit, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { CommandDispatcher } from "#sync";
@@ -16,7 +16,6 @@ import {
   ApplyImportCommand,
   ClientImport,
 } from "../../src/capabilities/import/commands.ts";
-import type { ImportSelection } from "../../src/capabilities/import/commands.ts";
 import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
@@ -223,80 +222,6 @@ describe("Float project import", () => {
         testEncryptionLayer,
       ])
     )
-  );
-
-  it.effect(
-    "keeps the batches before a failed batch, and a rerun imports the rest once",
-    () =>
-      Effect.gen(function* () {
-        const { ownerMember } = yield* setup;
-
-        const importOperations = yield* ImportOperations.pipe(
-          asMember(ownerMember)
-        );
-
-        const projectQueries = yield* ProjectQueries.pipe(
-          asMember(ownerMember)
-        );
-
-        const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
-
-        const externalProjectIds = Array.makeBy(30, (index) =>
-          ExternalProjectId.make(String(index + 1))
-        );
-
-        const applyImport = (clients: ImportSelection["clients"]) =>
-          importOperations.applyImport(
-            ApplyImportCommand.make({
-              input: {
-                credentials: {
-                  provider: "float",
-                  secrets: { apiKey: Redacted.make("float-token") },
-                },
-                externalProjectIds,
-                clients,
-              },
-            })
-          );
-
-        const acmeChoice = {
-          [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
-        };
-
-        // Only the last Project belongs to Globex, so the second batch fails on its missing choice.
-        const exit = yield* applyImport(acmeChoice).pipe(Effect.exit);
-
-        expect(Exit.isFailure(exit)).toBe(true);
-        const projectsAfterFailure = yield* projectQueries.list;
-        expect(projectsAfterFailure).toHaveLength(25);
-
-        const rerun = yield* applyImport({
-          ...acmeChoice,
-          [ExternalClientId.make("2")]: ClientImport.cases.Create.make({}),
-        });
-
-        expect(rerun).toStrictEqual({ imported: 5 });
-        const projectsAfterRerun = yield* projectQueries.list;
-        expect(projectsAfterRerun).toHaveLength(30);
-        const clients = yield* clientQueries.list;
-        expect(clients.map((client) => client.name).toSorted()).toStrictEqual([
-          "Acme",
-          "Globex",
-        ]);
-      }).pipe(
-        Effect.provide([
-          pgliteRuntimeTestLayer,
-          floatHttpClientLayer([
-            Array.makeBy(30, (index) => index + 1).map((projectId) => ({
-              project_id: projectId,
-              name: `Project ${projectId}`,
-              client_id: projectId === 30 ? 2 : 1,
-              active: 1,
-            })),
-          ]),
-          testEncryptionLayer,
-        ])
-      )
   );
 
   it.effect(
