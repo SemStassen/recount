@@ -22,6 +22,8 @@ const startedAt = DateTime.makeUnsafe("2026-10-08T09:00:00Z");
 
 const stoppedAt = DateTime.makeUnsafe("2026-10-08T10:00:00Z");
 
+const range = { start: startedAt, end: stoppedAt };
+
 const setup = Effect.gen(function* () {
   const workspace = yield* seedWorkspace();
   const otherWorkspace = yield* seedWorkspace();
@@ -92,8 +94,10 @@ describe("Time Entry project assignment", () => {
 
           yield* commandDispatcher.dispatch(command);
 
+          const timeEntries = yield* timeEntryQueries.list(range);
+
           expect(
-            (yield* timeEntryQueries.getById(command.input.id)).projectId
+            timeEntries.find(({ id }) => id === command.input.id)?.projectId
           ).toBe(projectId);
         }
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -162,9 +166,9 @@ describe("Time Entry project assignment", () => {
           })
         );
 
-        const assigned = yield* timeEntryQueries.getById(entryId);
+        const [assigned] = yield* timeEntryQueries.list(range);
 
-        expect(assigned.projectId).toBe(workspaceProject.id);
+        expect(assigned?.projectId).toBe(workspaceProject.id);
 
         yield* commandDispatcher.dispatch(
           UpdateTimeEntryCommand.make({
@@ -175,8 +179,8 @@ describe("Time Entry project assignment", () => {
           })
         );
 
-        const timeEntry = yield* timeEntryQueries.getById(entryId);
-        expect(timeEntry).toStrictEqual(assigned);
+        const afterEmptyPatch = yield* timeEntryQueries.list(range);
+        expect(afterEmptyPatch).toStrictEqual([assigned]);
 
         yield* commandDispatcher.dispatch(
           UpdateTimeEntryCommand.make({
@@ -189,7 +193,8 @@ describe("Time Entry project assignment", () => {
           })
         );
 
-        expect((yield* timeEntryQueries.getById(entryId)).projectId).toBeNull();
+        const [unlinked] = yield* timeEntryQueries.list(range);
+        expect(unlinked?.projectId).toBeNull();
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });
