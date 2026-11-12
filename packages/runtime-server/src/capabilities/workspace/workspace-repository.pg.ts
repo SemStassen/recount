@@ -24,7 +24,6 @@ export const workspaceRepositoryPgLayer = Layer.effect(
           .from(workspacesTable)
           .where(eq(workspacesTable.id, workspaceActor.workspaceId))
           .limit(1)
-          .for("no key update")
           .execute(),
     });
 

@@ -30,7 +30,6 @@ import {
 import type { Row, RowData } from "@tanstack/react-table";
 import { useId } from "react";
 
-// Keep the feature graph stable and limited to the app's current table needs.
 const appTableFeatures = tableFeatures({
   columnFilteringFeature,
   globalFilteringFeature,
@@ -46,8 +45,6 @@ const appTableFeatures = tableFeatures({
 const { tableContext, cellContext, useTableContext, useCellContext } =
   createTableHookContexts<typeof appTableFeatures>();
 
-// Headers assemble from column definitions; rows render their cells.
-// Table state stays in TanStack Store; remote data remains owned by query atoms.
 const appTableHook = createTableHook({
   features: appTableFeatures,
   tableContext,
@@ -69,7 +66,6 @@ type TableContentProps = React.ComponentProps<typeof List> & {
   columns: string;
 };
 
-/** Layout container for explicitly composed table parts. */
 function TableContent({ label, ...props }: TableContentProps) {
   return <List aria-label={label} {...props} />;
 }
@@ -282,7 +278,6 @@ const styles = stylex.create({
   },
 });
 
-/** Indents a cell by its row's depth and toggles the row's sub-rows; the content names the toggle. */
 function ExpandableCell({ children }: ExpandableCellProps) {
   const table = useTableContext();
   const { row } = useCellContext();

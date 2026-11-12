@@ -53,7 +53,6 @@ export const listWorkspaceMembersQuery = workspaceQuery(
   }
 );
 
-/** Set from the developer tools; by default the UI follows the real role. */
 export const developerRoleOverrideAtom = Atom.make<WorkspaceRole | null>(
   null
 ).pipe(Atom.keepAlive);

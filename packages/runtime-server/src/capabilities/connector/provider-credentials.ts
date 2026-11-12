@@ -53,7 +53,6 @@ export const HarvestCredentials = Schema.Struct({
 
 export type HarvestCredentials = typeof HarvestCredentials.Type;
 
-/** What each Import Source needs to read an account, keyed by the source. */
 export const ImportSourceCredentials = Schema.Union([
   FloatCredentials,
   EarlyCredentials,
@@ -65,7 +64,6 @@ export const ImportSourceCredentials = Schema.Union([
 
 export type ImportSourceCredentials = typeof ImportSourceCredentials.Type;
 
-/** What each Integration Provider needs to read an account, keyed by the provider. */
 export const ProviderCredentials = Schema.Union([
   LinearCredentials,
   ...ImportSourceCredentials.members,
@@ -73,7 +71,6 @@ export const ProviderCredentials = Schema.Union([
 
 export type ProviderCredentials = typeof ProviderCredentials.Type;
 
-/** What each Import Source whose credentials reach several external scopes needs to list them, before one is chosen. */
 export const ExternalScopeListCredentials = Schema.Union([
   Schema.Struct({
     provider: TogglCredentials.fields.provider,

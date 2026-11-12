@@ -95,7 +95,6 @@ export const asMember = ({ user, actor }: WorkspaceMemberSeed) => {
     );
 };
 
-/** Dispatches one Command as a seeded member, through the production capability graph. */
 export const dispatchAs = (member: WorkspaceMemberSeed) =>
   Effect.fnUntraced(function* <Command extends SyncCommand>(command: Command) {
     const commandDispatcher = yield* CommandDispatcher;

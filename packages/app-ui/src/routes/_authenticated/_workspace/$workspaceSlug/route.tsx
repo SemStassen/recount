@@ -101,7 +101,6 @@ function RouteComponent() {
   useRequestedReviewDay(workspaces);
 
   return (
-    /* Force rerenders when workspace changes */
     <Fragment key={workspace.id}>
       <Outlet />
       <CreateProjectDialog />

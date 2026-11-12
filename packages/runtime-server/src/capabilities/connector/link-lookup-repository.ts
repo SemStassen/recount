@@ -18,7 +18,6 @@ interface LinkLookupRepositoryShape {
   ) => Effect.Effect<ReadonlyArray<ProjectLink>>;
 }
 
-/** Reads the links between local records and the records of one External Scope. */
 export class LinkLookupRepository extends Context.Service<
   LinkLookupRepository,
   LinkLookupRepositoryShape

@@ -25,7 +25,6 @@ describe("desktop startup and quit", () => {
         const fake = yield* makeFakeScreenpipe({ isCaptureEnabled: true });
         fakeElectron.state.paths.set("userData", fake.directory);
 
-        // The app's whole lifetime, as the process scope in the main entry point.
         const scope = yield* Effect.scope;
         const app = yield* Scope.fork(scope);
 

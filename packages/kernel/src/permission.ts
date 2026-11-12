@@ -82,7 +82,6 @@ export const anyMember: CommandAccess<readonly [], readonly []> = {
   authorize: () => Effect.void,
 };
 
-/** Only Workspace Members whose role has every permission may run the Command. */
 export const membersWith = <
   const Permissions extends readonly [
     WorkspacePermission,

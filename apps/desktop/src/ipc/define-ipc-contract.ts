@@ -1,6 +1,5 @@
 import { Effect, Schema } from "effect";
 
-/** One IPC operation owns its channel, validation, and plain-data reply codec. */
 export const defineIpcContract = <
   const Channel extends string,
   P extends Schema.Constraint,
@@ -56,7 +55,6 @@ export type Invoke<Contract extends Operation> = (
     : [payload: Contract["payload"]["Encoded"]]
 ) => Promise<Contract["reply"]["Encoded"]>;
 
-/** The plain-data methods exposed by preload, inferred from IPC declarations. */
 export type BridgeOf<
   Capabilities extends Readonly<
     Record<string, Readonly<Record<string, Operation>>>

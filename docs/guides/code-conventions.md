@@ -13,11 +13,10 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Use camelCase for other bindings: functions, hooks, layers, atoms, tables, resources and constants. Do not use SCREAMING_CASE.
 - Property names follow their data, such as `Project.fields.name`. Preserve names required by a library, such as `export const Route`.
 - Write acronyms as words: `HttpUrl`, `generateUuid`, `DesktopIpcError`.
-- Name values for their contents: `timer`, not `maybeTimer` or `optionTimer`. Name boolean properties as predicates unless an external shape sets the name.
+- Name values for their contents: `project`, not `maybeProject` or `optionProject`. Name boolean properties as predicates unless an external shape sets the name.
 - Put the unit in plain numeric names, such as `edgePixels` or `topPercent`. Use `Duration` for time spans where possible.
-- Write RPC tags as `v<n>/<capability>/<operation>` in kebab-case, such as `v1/time-tracking/list-time-entries`. (lint: `recount/rpc-tag-case`)
+- Write RPC tags as `v<n>/<capability>/<operation>` in kebab-case, such as `v1/time-entry/list`. (lint: `recount/rpc-tag-case`)
 - Name files in kebab-case. These binding and schema rules use `recount/identifier-case` where supported.
-- `TimeTracking` and `time-tracking` name the capability. `TimeEntry` and `time-entry` name the entity. `timeEntries` names collections and persistence bindings.
 - Type from schemas, library runtime exports, or a `Record` over a literal union. Narrow with schemas or guards, not casts.
 - Define each type once. Import or derive it, for example with `typeof X.Type` or schema fields. A protocol schema and its mapped server Command are deliberate copies at a contract seam.
 - Store persisted and wire enums as names, such as `"monday"`, not numbers with conventional meanings.
@@ -40,7 +39,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Use `Effect.gen` or `Effect.fn` for logic with multiple inline steps. Reserve pipes for short operators. (lint: `recount/prefer-effect-gen`)
 - Declare named Effect functions with `Effect.fn("Name.op")(function* (...) {...})` or `Effect.fnUntraced(function* (...) {...})`. Do not wrap `Effect.gen` in a named arrow function. (lint: `recount/prefer-effect-fn`)
 - Use `Effect.fn` for service methods, Operations, RPC handlers, jobs and script entry points. Use `Effect.fnUntraced` for internal helpers, including seeds and harnesses. A helper that sends only one HTTP request or SQL query is untraced because the client already adds a span. Inline callbacks, such as `it.effect(() => Effect.gen(...))`, remain arrows.
-- When a wrapper covers an entire `Effect.fn`, pass it as a trailing argument, such as `transaction.run`. Do not nest a generator just to wrap its full body. (lint: `recount/effect-fn-wrapper-pipeable`)
+- When a wrapper covers an entire `Effect.fn`, pass it as a trailing argument, such as `transaction.withTransaction(workspaceId)`. Do not nest a generator just to wrap its full body. (lint: `recount/effect-fn-wrapper-pipeable`)
 - Run script and process entry points with `NodeRuntime.runMain` or `BunRuntime.runMain`. These handle interruption, finalizers and exit codes. Do not use top-level `await Effect.runPromise` or manual signal handlers. (lint: `recount/prefer-run-main`)
 - Use Effect services for time, randomness, IDs, logging, timers and HTTP inside Effect code. Use `Clock` or `DateTime`, `Random`, `generateUuid`, `Effect.log`, `Effect.sleep` and `HttpClient`. Check Schema classes with `Schema.is`, not `instanceof`. Effect's strict lint preset enforces supported cases.
 - Hold state in a service, `Ref` or atom. Do not use module-level `let` or `var`, which all callers share. (lint: `recount/no-module-level-mutable-state`)
@@ -67,7 +66,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 
 ## Implementation discipline
 
-- Comment only non-obvious behavior or choices. Do not restate a name, type or the next line.
+- Follow the [comment rules](../../AGENTS.md#comments).
 - Give every lint disable directive a reason that names its safe boundary or invariant, and remove it once it suppresses nothing. (lint: `recount/directive-reason`, `reportUnusedDisableDirectives`)
 - Bind awaited and yielded values before passing them to another call. (lint: `recount/no-await-in-arguments`, `effecttsgo/yield-in-call-argument`)
 - Do not test a string, number, Promise or Effect for truthiness: compare it (`!== ""`, `> 0`) or await or yield it first. A value that can be null or undefined may be tested directly or with `== null`. (lint: `typescript/strict-boolean-expressions`)

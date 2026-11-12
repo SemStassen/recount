@@ -2,7 +2,7 @@ import type { Activity } from "@recount/domain/activity";
 import { billableAmount, effectiveHourlyRate } from "@recount/domain/billing";
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import { BigDecimal, DateTime, Option } from "effect";
 import type { Duration } from "effect";
 
@@ -24,7 +24,7 @@ export interface Classification {
 export interface ReportCatalog {
   /** None when the Workspace Member may not see rates and amounts. */
   readonly currency: Option.Option<CurrencyCode>;
-  readonly classify: (timeEntry: CompletedTimeEntry) => Classification;
+  readonly classify: (timeEntry: TimeEntry) => Classification;
 }
 
 export function makeReportCatalog({

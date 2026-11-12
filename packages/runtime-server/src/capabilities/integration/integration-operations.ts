@@ -35,6 +35,10 @@ export class IntegrationOperations extends Context.Service<
       const integrationRepository = yield* IntegrationRepository;
       const connectors = yield* Connectors;
 
+      const withTransaction = transaction.withTransaction(
+        workspaceActor.workspaceId
+      );
+
       return IntegrationOperations.of({
         create: makeCommandOperation(
           CreateIntegrationCommand,
@@ -50,7 +54,7 @@ export class IntegrationOperations extends Context.Service<
               })
             );
 
-            return yield* transaction.run(
+            return yield* withTransaction(
               Effect.gen(function* () {
                 const integration =
                   yield* integrationRepository.insertIntegration(
@@ -79,7 +83,7 @@ export class IntegrationOperations extends Context.Service<
             const integration = yield* integrationRepository.getById(id);
 
             yield* integrationRepository.delete(integration);
-          }, transaction.run)
+          }, withTransaction)
         ),
       });
     })

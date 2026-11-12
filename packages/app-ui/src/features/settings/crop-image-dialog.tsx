@@ -28,7 +28,6 @@ interface CropImageDialogProps {
   onSave: (crop: ImageCrop) => void;
 }
 
-/** Lets the user pan, zoom and rotate a picked image before saving it. */
 export function CropImageDialog({
   imageUrl,
   shape,

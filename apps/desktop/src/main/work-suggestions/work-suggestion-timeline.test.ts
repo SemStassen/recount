@@ -41,7 +41,6 @@ const suggestion = (
   evidence: [],
 });
 
-/** A run over the day's remaining time whose evidence ended at `end`. */
 const run = (
   timeline: WorkSuggestionTimeline,
   end: number,

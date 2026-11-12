@@ -7,7 +7,6 @@ import type { ExternalClient, ExternalProject } from "#capabilities/connector";
 
 import type { ExternalRecords } from "./import-reader.ts";
 
-/** The local records that an Import Source's records are linked to. */
 interface ImportLinks {
   readonly clients: ReadonlyArray<{
     readonly externalClientId: ExternalClientId;
@@ -24,7 +23,6 @@ export type LinkedExternalProject = ExternalProject & {
   readonly projectId: ProjectId | null;
 };
 
-/** External records with the local record an Import links each one to. */
 interface LinkedExternalRecords {
   readonly clients: ReadonlyArray<LinkedExternalClient>;
   readonly projects: ReadonlyArray<LinkedExternalProject>;

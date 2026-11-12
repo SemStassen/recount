@@ -1,13 +1,12 @@
 import { generateUuid, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 
-import { CompletedTimeEntry } from "#time-tracking";
+import { TimeEntry } from "#time-entry";
 
-/** A Completed Time Entry with an empty assignment and notes, for tests that set only what they assert on. */
-export const makeCompletedTimeEntryFixture = (
-  timeEntry: Pick<CompletedTimeEntry, "startedAt" | "stoppedAt"> &
-    Partial<CompletedTimeEntry>
+/** A Time Entry with an empty assignment and notes, for tests that set only what they assert on. */
+export const makeTimeEntryFixture = (
+  timeEntry: Pick<TimeEntry, "startedAt" | "stoppedAt"> & Partial<TimeEntry>
 ) =>
-  CompletedTimeEntry.make({
+  TimeEntry.make({
     id: TimeEntryId.make(generateUuid()),
     workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
     projectId: null,

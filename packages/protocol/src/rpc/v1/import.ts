@@ -13,7 +13,6 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { IntegrationNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-/** What each Import Source needs to read an account, keyed by the source. */
 export const ImportSourceCredentials = Schema.Union([
   Schema.Struct({
     provider: Schema.Literal("float"),
@@ -49,7 +48,6 @@ export const ImportSourceCredentials = Schema.Union([
 
 export type ImportSourceCredentials = typeof ImportSourceCredentials.Type;
 
-/** What each Import Source whose credentials reach several external scopes needs to list them, before one is chosen. */
 export const ExternalScopeListCredentials = Schema.Union([
   Schema.Struct({
     provider: ImportSourceCredentials.cases.toggl.fields.provider,

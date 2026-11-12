@@ -149,7 +149,6 @@ export function planClientImport({
   preview: ImportPreview;
   selectedProjectIds: ReadonlySet<ExternalProjectId>;
   clientChoices: ReadonlyMap<ExternalClientId, ClientChoice>;
-  /** The Clients that can get new Projects. */
   clients: ReadonlyArray<Client>;
 }) {
   const plan = planImport(preview, selectedProjectIds);

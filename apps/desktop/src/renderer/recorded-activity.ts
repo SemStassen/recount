@@ -7,7 +7,6 @@ import { DateTime } from "effect";
 import { desktopIpc } from "../ipc/contracts.ts";
 import { invokeBridge } from "./invoke-bridge.ts";
 
-/** Adapts the preload bridge to the shared capability contract. */
 export const desktopRecordedActivity = {
   getRecordedActivitySummary: (query: RecordedActivitySummaryQuery) =>
     invokeBridge(

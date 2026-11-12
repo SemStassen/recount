@@ -15,6 +15,7 @@ import {
   generateUuid,
   WorkspaceActor,
   WorkspaceMemberId,
+  Transaction,
 } from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
 import { Effect } from "effect";
@@ -25,7 +26,6 @@ export type WorkspaceMemberSeed = Effect.Success<
   ReturnType<typeof seedWorkspaceMember>
 >;
 
-/** Store an existing User's membership of a Workspace, with the authority it acts with. */
 export const seedWorkspaceMember = Effect.fnUntraced(function* ({
   user,
   workspace,
@@ -38,6 +38,7 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
   readonly username?: string;
 }) {
   const database = yield* Database;
+  const transaction = yield* Transaction;
 
   const activeWorkspaceMember = ActiveWorkspaceMember.make({
     status: "active",
@@ -47,10 +48,12 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
     username: WorkspaceMemberUsername.make(username),
   });
 
-  yield* database.drizzle
-    .insert(workspaceMembersTable)
-    .values({ ...activeWorkspaceMember, workspaceId: workspace.id })
-    .execute();
+  yield* transaction.withTransaction(workspace.id)(
+    database.drizzle
+      .insert(workspaceMembersTable)
+      .values({ ...activeWorkspaceMember, workspaceId: workspace.id })
+      .execute()
+  );
 
   return {
     user,
@@ -63,7 +66,6 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
   };
 });
 
-/** Store a new User together with their membership of a Workspace. */
 export const seedUserWithWorkspaceMembership = Effect.fnUntraced(function* ({
   workspace,
   role,
@@ -89,6 +91,7 @@ export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
   readonly username: string;
 }) {
   const database = yield* Database;
+  const transaction = yield* Transaction;
 
   const inactiveWorkspaceMember = InactiveWorkspaceMember.make({
     status: "inactive",
@@ -96,22 +99,26 @@ export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
     username: WorkspaceMemberUsername.make(username),
   });
 
-  yield* database.drizzle
-    .insert(workspaceMembersTable)
-    .values({ ...inactiveWorkspaceMember, workspaceId: workspace.id })
-    .execute();
+  yield* transaction.withTransaction(workspace.id)(
+    Effect.gen(function* () {
+      yield* database.drizzle
+        .insert(workspaceMembersTable)
+        .values({ ...inactiveWorkspaceMember, workspaceId: workspace.id })
+        .execute();
 
-  yield* database.drizzle
-    .insert(workspaceMemberLinksTable)
-    .values({
-      workspaceId: workspace.id,
-      workspaceMemberId: inactiveWorkspaceMember.id,
-      provider: "float",
-      externalScopeId: "float",
-      externalPersonId: generateUuid(),
-      email: EmailAddress.make(email),
+      yield* database.drizzle
+        .insert(workspaceMemberLinksTable)
+        .values({
+          workspaceId: workspace.id,
+          workspaceMemberId: inactiveWorkspaceMember.id,
+          provider: "float",
+          externalScopeId: "float",
+          externalPersonId: generateUuid(),
+          email: EmailAddress.make(email),
+        })
+        .execute();
     })
-    .execute();
+  );
 
   return inactiveWorkspaceMember;
 });

@@ -4,7 +4,6 @@ import {
   TaggedCommand,
   WorkspaceMemberId,
 } from "@recount/kernel";
-import { DateTime, Schema } from "effect";
 
 import {
   LastWorkspaceOwnerError,
@@ -28,9 +27,6 @@ export const RemoveWorkspaceMemberCommand = TaggedCommand(
   "workspace-member/RemoveWorkspaceMember",
   {
     workspaceMemberId: WorkspaceMemberId,
-    removedAt: Schema.DateTimeUtc.pipe(
-      Schema.withConstructorDefault(DateTime.now)
-    ),
   },
   {
     access: anyMember,

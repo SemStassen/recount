@@ -46,15 +46,15 @@ Acceptance uses the verified email facts that `UserActor` captured. It does not 
 
 1. Authorizes the explicit Workspace of the invitation.
 2. Stops if the User is already an Active Member of that Workspace. It keeps the existing role.
-3. Otherwise, calls the server-owned `WorkspaceMemberCreationOperations.admit` with the recipient, the Member role and the Inactive Member to claim: the User's own, else the one that the invitation records. That operation reads and locks the Inactive Member. If it is still Inactive and belongs to no other User, the User claims it, with its ID, username and history. The claim takes the invitation's role, never an earlier one. A concurrent acceptance of another invitation for the same Member waits, then finds it Active. Without a claim, the operation creates a Member.
+3. Otherwise, calls the server-owned `WorkspaceMemberCreationOperations.admit` with the recipient, the Member role and the Inactive Member to claim: the User's own, else the one that the invitation records. That operation reads the Inactive Member. If it is still Inactive and belongs to no other User, the User claims it, with its ID, username and history. The claim takes the invitation's role, never an earlier one. A concurrent acceptance of another invitation for the same Member waits for the Workspace write order, then finds it Active. Without a claim, the operation creates a Member.
 
-Bootstrap calls `WorkspaceMemberCreationOperations.create` with the Owner role. A created Member gets a generated ID and a validated default username. The caller chooses the role, authorizes admission, and owns the outer transaction. Its creation repository stays private.
+Bootstrap calls `WorkspaceMemberCreationOperations.create` with the Owner role. A created Member gets a generated ID and a validated default username. The caller chooses the role, authorizes admission, and owns the transaction. Its creation repository stays private.
 
 Membership creation or claim and the acceptance mark are atomic. A second acceptance succeeds only if the invitation is accepted and the recipient is still an Active Member of that Workspace. It keeps the existing role.
 
 ## Removal
 
-`RemoveWorkspaceMember` makes an Active Member Inactive. With the actor's own ID, it leaves the Workspace. It keeps the Member, its Time Entries and its Command Log rows. It stops a running Timer at the removal time. The Member keeps its User. Access checks read only Active Members, so that User has no access. A new invitation claims the same Member again.
+`RemoveWorkspaceMember` makes an Active Member Inactive. With the actor's own ID, it leaves the Workspace. It keeps the Member, its Time Entries and its Command Log rows. The Member keeps its User. Access checks read only Active Members, so that User has no access. A new invitation claims the same Member again.
 
 - Removing another Member needs `manageMembers` and a role at least as high as theirs.
 - A Workspace always keeps one Owner. The last Owner cannot be removed and cannot leave.
@@ -66,4 +66,4 @@ Deleting a User sets `user_id` to null. The status check refuses that for an Act
 
 Uniqueness constraints are enforced. Serialization of acceptance, revocation and replacement is deferred. Concurrent requests can fail. They do not reconcile automatically.
 
-Email uses the best-effort `Mailer` after the current top-level mutation commits. Durable delivery, delivery state and automatic retries are deferred. This does not guarantee an outermost commit for all nested callers.
+Email uses the best-effort `Mailer` after the current top-level mutation commits. Durable delivery, delivery state and automatic retries are deferred.
