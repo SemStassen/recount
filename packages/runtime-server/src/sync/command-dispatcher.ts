@@ -2,11 +2,7 @@ import { commandLogTable, Database } from "@recount/db";
 import { SyncCommand, SyncCommandOperations } from "@recount/domain/sync";
 import type { SyncCommandRejection } from "@recount/domain/sync";
 import { Transaction, WorkspaceActor } from "@recount/kernel";
-import type {
-  CommandSchema,
-  WorkspacePermission,
-  WorkspaceWriteOrder,
-} from "@recount/kernel";
+import type { CommandSchema, WorkspacePermission } from "@recount/kernel";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -30,7 +26,7 @@ interface CommandDispatcherShape {
     work: (
       dispatch: DispatchWithin<Command["access"]["permissions"][number]>
     ) => Effect.Effect<A, E, R>
-  ) => Effect.Effect<A, E, Exclude<R, WorkspaceWriteOrder>>;
+  ) => Effect.Effect<A, E, R>;
 }
 
 /** The only writer of Workspace data: it orders, logs and applies each Sync Command. */

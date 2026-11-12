@@ -9,7 +9,6 @@ import {
   IntegrationId,
   WorkspaceActor,
 } from "@recount/kernel";
-import type { WorkspaceWriteOrder } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -27,21 +26,15 @@ import { Integration } from "./integration.ts";
 interface IntegrationRepositoryShape {
   readonly getById: (
     integrationId: IntegrationId
-  ) => Effect.Effect<
-    Integration,
-    IntegrationNotFoundError,
-    WorkspaceWriteOrder
-  >;
+  ) => Effect.Effect<Integration, IntegrationNotFoundError>;
   readonly insertIntegration: (
     integration: Integration
-  ) => Effect.Effect<Integration, never, WorkspaceWriteOrder>;
+  ) => Effect.Effect<Integration>;
   readonly insertCredentials: (params: {
     integrationId: IntegrationId;
     credentials: LinearCredentials;
-  }) => Effect.Effect<void, never, WorkspaceWriteOrder>;
-  readonly delete: (
-    integration: Integration
-  ) => Effect.Effect<void, never, WorkspaceWriteOrder>;
+  }) => Effect.Effect<void>;
+  readonly delete: (integration: Integration) => Effect.Effect<void>;
 }
 
 export class IntegrationRepository extends Context.Service<

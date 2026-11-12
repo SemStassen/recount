@@ -1,5 +1,5 @@
-import type { WorkspaceWriteOrder, CommandOperation } from "@recount/kernel";
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
+import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ActivityRepository } from "./activity-repository.ts";
@@ -13,31 +13,14 @@ import {
 } from "./commands.ts";
 
 interface ActivityOperationsShape {
-  readonly create: CommandOperation<
-    typeof CreateActivityCommand,
-    Activity,
-    WorkspaceWriteOrder
-  >;
-  readonly update: CommandOperation<
-    typeof UpdateActivityCommand,
-    Activity,
-    WorkspaceWriteOrder
-  >;
-  readonly archive: CommandOperation<
-    typeof ArchiveActivityCommand,
-    Activity,
-    WorkspaceWriteOrder
-  >;
+  readonly create: CommandOperation<typeof CreateActivityCommand, Activity>;
+  readonly update: CommandOperation<typeof UpdateActivityCommand, Activity>;
+  readonly archive: CommandOperation<typeof ArchiveActivityCommand, Activity>;
   readonly unarchive: CommandOperation<
     typeof UnarchiveActivityCommand,
-    Activity,
-    WorkspaceWriteOrder
+    Activity
   >;
-  readonly delete: CommandOperation<
-    typeof DeleteActivityCommand,
-    void,
-    WorkspaceWriteOrder
-  >;
+  readonly delete: CommandOperation<typeof DeleteActivityCommand, void>;
 }
 
 export class ActivityOperations extends Context.Service<
