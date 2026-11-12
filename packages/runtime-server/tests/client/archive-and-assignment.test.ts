@@ -17,7 +17,7 @@ import {
 } from "@recount/domain/project";
 import { ClientId, HexColor, ProjectId, generateUuid } from "@recount/kernel";
 import { eq } from "drizzle-orm";
-import { DateTime, Effect } from "effect";
+import { Cause, DateTime, Effect, Exit } from "effect";
 
 import { CommandDispatcher } from "#sync";
 
@@ -132,7 +132,9 @@ describe("client archival and project assignment", () => {
           .execute()
       ).pipe(Effect.exit);
 
-      expect(rejected._tag).toBe("Failure");
+      expect(
+        Exit.isFailure(rejected) && Cause.pretty(rejected.cause)
+      ).toContain("ConstraintError");
 
       const [project] = yield* inWriteOrder(
         workspace.id,

@@ -1,11 +1,13 @@
 import { sql } from "drizzle-orm";
+import type { SQL } from "drizzle-orm";
+import { Effect } from "effect";
 
 /**
  * Test databases only: a write to a Workspace's data fails unless its transaction holds that
  * Workspace's write order, so a caller that forgets `Transaction.withTransaction` fails its tests.
  * Production skips this check, because it reads `pg_locks` on every written row.
  */
-export const writeOrderGuard = [
+const writeOrderGuard = [
   sql`
   create function require_workspace_write_order() returns trigger
   language plpgsql as $$
@@ -53,3 +55,8 @@ export const writeOrderGuard = [
   $$
   `,
 ];
+
+export const installWriteOrderGuard = <E, R>(
+  execute: (statement: SQL) => Effect.Effect<unknown, E, R>
+) =>
+  Effect.forEach(writeOrderGuard, execute, { concurrency: 1, discard: true });
