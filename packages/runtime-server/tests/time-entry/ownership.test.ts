@@ -58,12 +58,8 @@ describe("Time Entry ownership in one Workspace", () => {
         yield* Effect.gen(function* () {
           const commandDispatcher = yield* CommandDispatcher;
           const timeEntryQueries = yield* TimeEntryQueries;
-
-          const readError = yield* timeEntryQueries
-            .getById(entry.id)
-            .pipe(Effect.flip);
-
-          expect(readError).toBeInstanceOf(TimeEntryNotFoundError);
+          const visibleEntries = yield* timeEntryQueries.list(day);
+          expect(visibleEntries).toStrictEqual([]);
 
           const updateError = yield* commandDispatcher
             .dispatch(
@@ -110,14 +106,11 @@ describe("Time Entry ownership in one Workspace", () => {
             })
           );
 
-          const updated = yield* timeEntryQueries.getById(entry.id);
-
-          expect(updated.id).toBe(entry.id);
-          expect(updated.stoppedAt).toStrictEqual(startedAt);
-
           const entriesAfterUpdate = yield* timeEntryQueries.list(day);
 
-          expect(entriesAfterUpdate).toStrictEqual([updated]);
+          expect(entriesAfterUpdate).toStrictEqual([
+            { ...entry, stoppedAt: startedAt },
+          ]);
           yield* commandDispatcher.dispatch(
             DeleteTimeEntryCommand.make({ input: { id: entry.id } })
           );
@@ -130,7 +123,7 @@ describe("Time Entry ownership in one Workspace", () => {
   );
 
   it.effect(
-    "lets an admin read, edit, and delete another Member's entries, and create one for them",
+    "lets an admin edit and delete another Member's entries, and create one for them",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -153,12 +146,14 @@ describe("Time Entry ownership in one Workspace", () => {
 
         const createdId = TimeEntryId.make(generateUuid());
 
+        const listAsMember = TimeEntryQueries.pipe(
+          Effect.flatMap((timeEntryQueries) => timeEntryQueries.list(day)),
+          asMember(member)
+        );
+
         yield* Effect.gen(function* () {
           const commandDispatcher = yield* CommandDispatcher;
           const timeEntryQueries = yield* TimeEntryQueries;
-
-          const read = yield* timeEntryQueries.getById(memberEntry.id);
-          expect(read).toStrictEqual(memberEntry);
 
           yield* commandDispatcher.dispatch(
             UpdateTimeEntryCommand.make({
@@ -166,12 +161,11 @@ describe("Time Entry ownership in one Workspace", () => {
             })
           );
 
-          const updated = yield* timeEntryQueries.getById(memberEntry.id);
+          const entriesAfterUpdate = yield* listAsMember;
 
-          expect(updated.stoppedAt).toStrictEqual(startedAt);
-          expect(updated.workspaceMemberId).toBe(
-            member.activeWorkspaceMember.id
-          );
+          expect(entriesAfterUpdate).toStrictEqual([
+            { ...memberEntry, stoppedAt: startedAt },
+          ]);
 
           yield* commandDispatcher.dispatch(
             DeleteTimeEntryCommand.make({ input: { id: memberEntry.id } })
@@ -193,10 +187,7 @@ describe("Time Entry ownership in one Workspace", () => {
           expect(adminEntries).toStrictEqual([]);
         }).pipe(asMember(admin));
 
-        const memberEntries = yield* TimeEntryQueries.pipe(
-          Effect.flatMap((timeEntryQueries) => timeEntryQueries.list(day)),
-          asMember(member)
-        );
+        const memberEntries = yield* listAsMember;
 
         expect(memberEntries.map((entry) => entry.id)).toStrictEqual([
           createdId,
