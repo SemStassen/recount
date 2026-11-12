@@ -3,7 +3,6 @@ import { Atom } from "effect/reactivity";
 
 export const developerClockOffsetMillisAtom = Atom.make(0).pipe(Atom.keepAlive);
 
-/** Current app time, refreshed every second without rounding the instant. */
 const nowUtcAtom = Atom.make((get) => {
   const offsetMillis = get(developerClockOffsetMillisAtom);
 

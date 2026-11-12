@@ -29,7 +29,7 @@ describe("listing time entries by range", () => {
           });
 
         yield* seed("07:00:00", "08:00:00");
-        const crossingStart = yield* seed("08:30:00", "09:30:00");
+        const crossingStart = yield* seed("07:30:00", "08:30:00");
         const inside = yield* seed("10:00:00", "11:00:00");
         const crossingEnd = yield* seed("11:30:00", "12:30:00");
         yield* seed("12:00:00", "13:00:00");
