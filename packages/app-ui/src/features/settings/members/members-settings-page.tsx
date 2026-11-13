@@ -11,7 +11,6 @@ import { SettingsContent } from "#features/settings/settings-content.tsx";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
 import { InviteMemberDialog } from "./invite-member-dialog.tsx";
-import { LeaveWorkspaceDialog } from "./leave-workspace-dialog.tsx";
 import { RemoveMemberDialog } from "./remove-member-dialog.tsx";
 import { WorkspaceMembersTable } from "./workspace-members-table.tsx";
 
@@ -70,7 +69,6 @@ export function MembersSettingsPage() {
             )}
           </QueryResult>
           <RemoveMemberDialog />
-          <LeaveWorkspaceDialog />
         </SettingsContent>
       </AppPageContent>
     </AppPage>

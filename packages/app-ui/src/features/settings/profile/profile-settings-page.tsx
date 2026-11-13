@@ -13,10 +13,7 @@ import type { ActiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
-import {
-  LeaveWorkspaceDialog,
-  leaveWorkspaceDialogHandle,
-} from "#features/settings/members/leave-workspace-dialog.tsx";
+import { leaveWorkspaceDialogHandle } from "#features/settings/members/leave-workspace-dialog.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,
@@ -66,7 +63,6 @@ export function ProfileSettingsPage() {
                 </Button>
               </SettingsGroupRow>
             </SettingsGroup>
-            <LeaveWorkspaceDialog />
           </SettingsSection>
           <SettingsSection title="Session">
             <SettingsGroup>
