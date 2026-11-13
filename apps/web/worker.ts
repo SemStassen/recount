@@ -19,24 +19,16 @@ export default WebWorker.make(
     const posthog = yield* Config.all({
       key: Config.String("VITE_POSTHOG_KEY").pipe(Config.withDefault("")),
       host: Config.String("VITE_POSTHOG_HOST").pipe(Config.withDefault("")),
-      // vite.config.ts reads these two from the same file to upload source maps.
-      personalApiKey: Config.String("POSTHOG_PERSONAL_API_KEY").pipe(
-        Config.withDefault("")
-      ),
-      projectId: Config.String("POSTHOG_PROJECT_ID").pipe(
-        Config.withDefault("")
-      ),
     });
 
-    // Without all four, analytics is off or error stack traces stay minified. Production
-    // must not ship that way unnoticed.
+    // Without both, analytics is off. Production must not ship that way unnoticed.
     if (
       stack.stage === productionStage &&
-      Object.values(posthog).includes("")
+      (posthog.key === "" || posthog.host === "")
     ) {
       return yield* Effect.die(
         new Error(
-          "Set VITE_POSTHOG_KEY, VITE_POSTHOG_HOST, POSTHOG_PERSONAL_API_KEY and POSTHOG_PROJECT_ID in .env.production before deploying."
+          "Set VITE_POSTHOG_KEY and VITE_POSTHOG_HOST in .env.production before deploying."
         )
       );
     }

@@ -21,7 +21,7 @@ Local development needs no credentials. Remote deployment uses two Alchemy profi
 - `default` needs GitHub for two reasons. A local run on a preview that the workflow created deletes its pull request comment. `deploy:github` writes the repository secrets.
 - Exported provider credentials override profiles. Do not set them.
 
-Copy `.env.production.example` to `.env.production` for the analytics settings, the source map upload and the `CI_*` tokens. The web build uploads its source maps to PostHog and leaves them out of the deployed files, so error stack traces are readable. It needs a personal API key with error tracking write access and the project ID. A build without them, such as a preview in CI, skips the upload. Previews read the committed `.env.preview`, which keeps analytics off. Domains come from the [domain declarations](../../packages/deployment/src/domains.ts).
+Copy `.env.production.example` to `.env.production` for the analytics settings, the source map upload and the `CI_*` tokens. With `POSTHOG_PERSONAL_API_KEY` and `POSTHOG_PROJECT_ID` set, the web build uploads its source maps to PostHog and leaves them out of the deployed files. Without them, stack traces in PostHog stay minified. Previews read the committed `.env.preview`, which keeps analytics off. Domains come from the [domain declarations](../../packages/deployment/src/domains.ts).
 
 ## Production secrets
 
