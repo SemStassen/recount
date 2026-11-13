@@ -166,11 +166,11 @@ export const makeFakeScreenpipe = Effect.fnUntraced(function* ({
     captureRequests: log.pipe(
       Effect.map((entries) =>
         entries.flatMap((entry) => {
-          if (entry.event !== "request" || entry.body === undefined) {
-            return [];
+          if (entry.event === "request" && entry.body !== undefined) {
+            return [entry.body];
           }
 
-          return [entry.body];
+          return [];
         })
       )
     ),

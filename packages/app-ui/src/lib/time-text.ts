@@ -136,7 +136,7 @@ function parseClockTimes(text: string): Array<ClockTime> {
   }
 
   // A leading zero reads as a 24-hour clock: "0930" is only 9:30 am.
-  if (hour < 1 || hour > 12 || groups.clock.startsWith("0")) {
+  if (groups.clock.startsWith("0") || hour < 1 || hour > 12) {
     return [{ hour, minute }];
   }
 

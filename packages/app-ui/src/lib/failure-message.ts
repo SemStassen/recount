@@ -31,14 +31,14 @@ const failureTag = (cause: Cause.Cause<unknown>): string | undefined => {
   const error = Cause.findErrorOption(cause);
 
   if (
-    Option.isNone(error) ||
-    !Predicate.hasProperty(error.value, "_tag") ||
-    !Predicate.isString(error.value._tag)
+    Option.isSome(error) &&
+    Predicate.hasProperty(error.value, "_tag") &&
+    Predicate.isString(error.value._tag)
   ) {
-    return undefined;
+    return error.value._tag;
   }
 
-  return error.value._tag;
+  return undefined;
 };
 
 export function failureMessage<E, const M extends PartialFailureMessages<E>>(
