@@ -65,7 +65,7 @@ stateDiagram-v2
 ```
 
 - Every Member may leave. Removing needs `manageMembers`, and a role at least as high as the target's. Nobody removes their own Member; that is leaving.
-- A Workspace always keeps one Owner. The last Owner cannot leave. Removing cannot take the last Owner, because only another Owner removes an Owner.
+- A Workspace always keeps one Owner. The last Owner cannot leave. No Command changes a role yet, so today that is always the User who created the Workspace. Removing cannot take the last Owner, because only another Owner removes an Owner.
 - Leaving or removing an Inactive Member changes nothing.
 - After a removal commits, the removed User gets an email that names the Workspace. Delivery is best-effort. Leaving sends no email.
 - The member list gives every Member the emails of Inactive Members.

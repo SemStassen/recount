@@ -39,7 +39,7 @@ export function LeaveWorkspaceDialog() {
       failure: "Couldn't leave workspace",
       errorMessages: {
         "rpc/v1/LastWorkspaceOwnerError":
-          "A workspace needs an owner. Make someone else an owner before you leave.",
+          "You are the only owner of this workspace, so you can't leave it.",
       },
     });
 

@@ -13,6 +13,10 @@ import type { ActiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
+import {
+  LeaveWorkspaceDialog,
+  leaveWorkspaceDialogHandle,
+} from "#features/settings/members/leave-workspace-dialog.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,
@@ -25,11 +29,6 @@ import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
-
-import {
-  LeaveWorkspaceDialog,
-  leaveWorkspaceDialogHandle,
-} from "../members/leave-workspace-dialog.tsx";
 
 export function ProfileSettingsPage() {
   const activeWorkspaceMember = useWorkspaceAtomValue(
@@ -51,26 +50,24 @@ export function ProfileSettingsPage() {
               },
             })}
           </SettingsSection>
-          {AsyncResult.isSuccess(activeWorkspaceMember) && (
-            <SettingsSection title="Workspace">
-              <SettingsGroup>
-                <SettingsGroupRow
-                  label="Leave workspace"
-                  description="You lose access. Your time entries stay with the workspace."
+          <SettingsSection title="Workspace">
+            <SettingsGroup>
+              <SettingsGroupRow
+                label="Leave workspace"
+                description="You lose access. Your time entries stay with the workspace."
+              >
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    leaveWorkspaceDialogHandle.open(null);
+                  }}
                 >
-                  <Button
-                    variant="outline"
-                    onClick={() => {
-                      leaveWorkspaceDialogHandle.open(null);
-                    }}
-                  >
-                    Leave
-                  </Button>
-                </SettingsGroupRow>
-              </SettingsGroup>
-              <LeaveWorkspaceDialog />
-            </SettingsSection>
-          )}
+                  Leave
+                </Button>
+              </SettingsGroupRow>
+            </SettingsGroup>
+            <LeaveWorkspaceDialog />
+          </SettingsSection>
           <SettingsSection title="Session">
             <SettingsGroup>
               <SettingsGroupRow>
