@@ -8,9 +8,14 @@ import {
   WorkspaceMember,
   WorkspaceMemberLookupRepository,
 } from "@recount/domain/workspace-member";
-import { EmailAddress, UserId, WorkspaceId } from "@recount/kernel";
+import {
+  EmailAddress,
+  UserId,
+  WorkspaceId,
+  WorkspaceMemberId,
+} from "@recount/kernel";
 import { and, eq, getTableColumns, inArray, or, sql } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
@@ -77,6 +82,30 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
+    const findWorkspaceMemberUserEmail = SqlSchema.findOneOption({
+      Request: Schema.Struct({
+        workspaceId: WorkspaceId,
+        workspaceMemberId: WorkspaceMemberId,
+      }),
+      Result: Schema.Struct({ email: EmailAddress }),
+      execute: ({ workspaceId, workspaceMemberId }) =>
+        database.drizzle
+          .select({ email: sql<string>`lower(${usersTable.email})` })
+          .from(workspaceMembersTable)
+          .innerJoin(
+            usersTable,
+            eq(usersTable.id, workspaceMembersTable.userId)
+          )
+          .where(
+            and(
+              eq(workspaceMembersTable.workspaceId, workspaceId),
+              eq(workspaceMembersTable.id, workspaceMemberId)
+            )
+          )
+          .limit(1)
+          .execute(),
+    });
+
     return WorkspaceMemberLookupRepository.of({
       listByEmail: Effect.fn("WorkspaceMemberLookupRepository.listByEmail")(
         function* (params) {
@@ -86,6 +115,14 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
       findByUser: Effect.fn("WorkspaceMemberLookupRepository.findByUser")(
         function* (params) {
           return yield* findWorkspaceMemberByUser(params).pipe(Effect.orDie);
+        }
+      ),
+      findUserEmail: Effect.fn("WorkspaceMemberLookupRepository.findUserEmail")(
+        function* (params) {
+          return yield* findWorkspaceMemberUserEmail(params).pipe(
+            Effect.map(Option.map(({ email }) => email)),
+            Effect.orDie
+          );
         }
       ),
     });

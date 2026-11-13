@@ -29,7 +29,7 @@ import { usePushCommands } from "#sync/use-push-commands.ts";
 import {
   LeaveWorkspaceDialog,
   leaveWorkspaceDialogHandle,
-} from "./leave-workspace-dialog.tsx";
+} from "../members/leave-workspace-dialog.tsx";
 
 export function ProfileSettingsPage() {
   const activeWorkspaceMember = useWorkspaceAtomValue(

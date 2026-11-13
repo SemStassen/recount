@@ -152,11 +152,14 @@ export function WorkspaceMembersTable({
         }
 
         if (row.original.kind === "active") {
-          return row.original.userId !== userId &&
+          const isSelf = row.original.userId === userId;
+
+          return isSelf ||
             canRemoveWorkspaceMember(viewerRole, row.original.role) ? (
             <ActiveMemberMenu
               workspaceMemberId={row.original.id}
               username={row.original.username}
+              isSelf={isSelf}
             />
           ) : null;
         }

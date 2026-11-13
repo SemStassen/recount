@@ -8,7 +8,7 @@ import {
   ActiveWorkspaceMember,
   InactiveWorkspaceMember,
 } from "@recount/domain/workspace-member";
-import { EmailAddress, hasPermission, WorkspaceActor } from "@recount/kernel";
+import { EmailAddress, WorkspaceActor } from "@recount/kernel";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -134,11 +134,7 @@ export class WorkspaceMemberQueries extends Context.Service<
             .execute()
             .pipe(
               Effect.flatMap((workspaceMembers) =>
-                // Emails serve inviting, so only Members who may invite get them.
-                (hasPermission(workspaceActor.role, "manageMembers")
-                  ? listInactiveWorkspaceMemberEmails
-                  : Effect.succeed([])
-                ).pipe(
+                listInactiveWorkspaceMemberEmails.pipe(
                   Effect.map((emails) =>
                     workspaceMembers.map((workspaceMember) =>
                       workspaceMember.status === "inactive"

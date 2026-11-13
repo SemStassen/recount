@@ -1,8 +1,10 @@
+import { WorkspaceLookupRepository } from "@recount/domain/workspace";
 import {
   canRemoveWorkspaceMember,
   deactivateWorkspaceMember,
   requireWorkspaceKeepsOwner,
   WorkspaceMember,
+  WorkspaceMemberLookupRepository,
 } from "@recount/domain/workspace-member";
 import type { ActiveWorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
@@ -12,7 +14,8 @@ import {
   Transaction,
   WorkspaceActor,
 } from "@recount/kernel";
-import type { CommandOperation } from "@recount/kernel";
+import type { CommandOperation, WorkspaceMemberId } from "@recount/kernel";
+import { Mailer } from "@recount/notifications-shared";
 import { Array, Context, Effect, Layer, Option } from "effect";
 
 import {
@@ -37,7 +40,13 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
       const workspaceMemberRepository = yield* WorkspaceMemberRepository;
+      const workspaceLookupRepository = yield* WorkspaceLookupRepository;
+
+      const workspaceMemberLookupRepository =
+        yield* WorkspaceMemberLookupRepository;
+
       const transaction = yield* Transaction;
+      const mailer = yield* Mailer;
 
       const withTransaction = transaction.withTransaction(
         workspaceActor.workspaceId
@@ -66,6 +75,34 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
           ({ id }) => id === workspaceActor.workspaceMemberId
         );
 
+      // Delivery is best-effort until durable email delivery is introduced.
+      const sendRemovalEmail = Effect.fnUntraced(
+        function* (workspaceMemberId: WorkspaceMemberId) {
+          const email = yield* workspaceMemberLookupRepository.findUserEmail({
+            workspaceId: workspaceActor.workspaceId,
+            workspaceMemberId,
+          });
+
+          if (Option.isNone(email)) {
+            return;
+          }
+
+          const workspace = yield* workspaceLookupRepository
+            .getById(workspaceActor.workspaceId)
+            .pipe(
+              Effect.catchTag("workspace/WorkspaceNotFoundError", Effect.die)
+            );
+
+          yield* mailer.sendWorkspaceMemberRemoved({
+            email: email.value,
+            workspace,
+          });
+        },
+        Effect.catchCause((cause) =>
+          Effect.logError("Workspace member removal delivery failed", cause)
+        )
+      );
+
       return WorkspaceMemberManagementOperations.of({
         leave: makeCommandOperation(
           LeaveWorkspaceCommand,
@@ -90,27 +127,40 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
           Effect.fn("WorkspaceMemberManagementOperations.remove")(function* ({
             input: { workspaceMemberId },
           }) {
-            const activeWorkspaceMembers =
-              yield* workspaceMemberRepository.listActive;
+            const removed = yield* withTransaction(
+              Effect.gen(function* () {
+                const activeWorkspaceMembers =
+                  yield* workspaceMemberRepository.listActive;
 
-            const actor = findActor(activeWorkspaceMembers);
+                const actor = findActor(activeWorkspaceMembers);
 
-            const workspaceMember =
-              yield* workspaceMemberRepository.getById(workspaceMemberId);
+                const workspaceMember =
+                  yield* workspaceMemberRepository.getById(workspaceMemberId);
 
-            if (!WorkspaceMember.guards.active(workspaceMember)) {
-              return yield* Effect.void;
+                if (!WorkspaceMember.guards.active(workspaceMember)) {
+                  return false;
+                }
+
+                if (
+                  Option.isNone(actor) ||
+                  !canRemoveWorkspaceMember(
+                    actor.value.role,
+                    workspaceMember.role
+                  )
+                ) {
+                  return yield* new AuthorizationError();
+                }
+
+                yield* deactivate(workspaceMember, activeWorkspaceMembers);
+
+                return true;
+              })
+            );
+
+            if (removed) {
+              yield* sendRemovalEmail(workspaceMemberId);
             }
-
-            if (
-              Option.isNone(actor) ||
-              !canRemoveWorkspaceMember(actor.value.role, workspaceMember.role)
-            ) {
-              return yield* new AuthorizationError();
-            }
-
-            return yield* deactivate(workspaceMember, activeWorkspaceMembers);
-          }, withTransaction)
+          })
         ),
       });
     })
