@@ -12,7 +12,7 @@ import {
   Transaction,
   WorkspaceInvitationId,
 } from "@recount/kernel";
-import type { WorkspaceMemberId } from "@recount/kernel";
+import type { EmailAddress, WorkspaceMemberId } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
@@ -40,6 +40,8 @@ import {
   unexpectedMailer,
 } from "../harness/runtime.ts";
 
+const removalEmails: Array<EmailAddress> = [];
+
 const remove = (
   by: WorkspaceMemberSeed,
   workspaceMemberId: WorkspaceMemberId
@@ -50,7 +52,17 @@ const remove = (
         RemoveWorkspaceMemberCommand.make({ input: { workspaceMemberId } })
       )
     ),
-    asMember(by)
+    asMember(by),
+    Effect.provideService(
+      Mailer,
+      Mailer.of({
+        ...unexpectedMailer,
+        sendWorkspaceMemberRemoved: ({ email }) =>
+          Effect.sync(() => {
+            removalEmails.push(email);
+          }),
+      })
+    )
   );
 
 const leave = (member: WorkspaceMemberSeed) =>
@@ -140,48 +152,43 @@ describe("removing a Workspace Member", () => {
       expect(
         (yield* storedMember(member.activeWorkspaceMember.id))?.status
       ).toBe("inactive");
+      expect(
+        removalEmails.filter((email) => email === member.user.email)
+      ).toHaveLength(1);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
-  it.effect(
-    "lists a removed Member's email only for Members who may invite",
-    () =>
-      Effect.gen(function* () {
-        const workspace = yield* seedWorkspace();
+  it.effect("lists a removed Member's email for every Member", () =>
+    Effect.gen(function* () {
+      const workspace = yield* seedWorkspace();
 
-        const admin = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "admin",
-        });
+      const admin = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "admin",
+      });
 
-        const member = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "member",
-        });
+      const member = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "member",
+      });
 
-        const removed = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "member",
-        });
+      const removed = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "member",
+      });
 
-        yield* remove(admin, removed.activeWorkspaceMember.id);
+      yield* remove(admin, removed.activeWorkspaceMember.id);
 
-        const listMembers = WorkspaceMemberQueries.pipe(
-          Effect.flatMap(
-            (workspaceMemberQueries) => workspaceMemberQueries.list
-          )
-        );
+      const listMembers = WorkspaceMemberQueries.pipe(
+        Effect.flatMap((workspaceMemberQueries) => workspaceMemberQueries.list)
+      );
 
-        const seenByAdmin = yield* listMembers.pipe(asMember(admin));
-        const seenByMember = yield* listMembers.pipe(asMember(member));
+      const seenByMember = yield* listMembers.pipe(asMember(member));
 
-        expect(
-          seenByAdmin.find(({ id }) => id === removed.activeWorkspaceMember.id)
-        ).toMatchObject({ emails: [removed.user.email] });
-        expect(
-          seenByMember.find(({ id }) => id === removed.activeWorkspaceMember.id)
-        ).toMatchObject({ emails: [] });
-      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+      expect(
+        seenByMember.find(({ id }) => id === removed.activeWorkspaceMember.id)
+      ).toMatchObject({ emails: [removed.user.email] });
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("lets a Member leave but not remove others", () =>

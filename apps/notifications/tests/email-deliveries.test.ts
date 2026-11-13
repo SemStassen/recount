@@ -103,6 +103,27 @@ describe("notification email delivery", () => {
     }
   );
 
+  it.effect("tells a removed Member which Workspace they lost", () => {
+    const messages: Array<EmailMessage> = [];
+
+    return Effect.gen(function* () {
+      const mailer = yield* Mailer;
+
+      yield* mailer.sendWorkspaceMemberRemoved({
+        email: EmailAddress.make("recipient@example.com"),
+        workspace: {
+          id: WorkspaceId.make("0195b0f2-8b61-7000-8000-000000000002"),
+          name: "Northwind <b>Studio</b>",
+        },
+      });
+
+      expect(messages).toHaveLength(1);
+      expect(messages[0]?.to).toBe("recipient@example.com");
+      expect(messages[0]?.text).toContain("Northwind <b>Studio</b>");
+      expect(messages[0]?.html).not.toContain("<b>Studio</b>");
+    }).pipe(Effect.provide(makeMailerLayer(messages)));
+  });
+
   it.effect(
     "sends a support message to the configured recipient with a reply to the sender",
     () => {

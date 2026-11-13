@@ -1,4 +1,9 @@
-import type { EmailAddress, UserId, WorkspaceId } from "@recount/kernel";
+import type {
+  EmailAddress,
+  UserId,
+  WorkspaceId,
+  WorkspaceMemberId,
+} from "@recount/kernel";
 import { Context } from "effect";
 import type { Effect, Option } from "effect";
 
@@ -14,6 +19,11 @@ interface WorkspaceMemberLookupRepositoryShape {
     workspaceId: WorkspaceId;
     userId: UserId;
   }) => Effect.Effect<Option.Option<WorkspaceMember>>;
+  /** None for a Member without a User. */
+  readonly findUserEmail: (params: {
+    workspaceId: WorkspaceId;
+    workspaceMemberId: WorkspaceMemberId;
+  }) => Effect.Effect<Option.Option<EmailAddress>>;
 }
 
 /** Command-side lookups. Callers authorize the explicit Workspace scope. */
