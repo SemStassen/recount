@@ -1,8 +1,7 @@
 import { WorkspaceLookupRepository } from "@recount/domain/workspace";
 import {
-  canRemoveWorkspaceMember,
-  deactivateWorkspaceMember,
-  requireWorkspaceKeepsOwner,
+  leaveWorkspace,
+  removeWorkspaceMember,
   WorkspaceMember,
   WorkspaceMemberLookupRepository,
 } from "@recount/domain/workspace-member";
@@ -76,14 +75,12 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
               return;
             }
 
-            yield* requireWorkspaceKeepsOwner({
+            const inactiveWorkspaceMember = yield* leaveWorkspace({
               workspaceMember: actor.value,
               activeWorkspaceMembers,
             });
 
-            yield* workspaceMemberRepository.update(
-              deactivateWorkspaceMember(actor.value)
-            );
+            yield* workspaceMemberRepository.update(inactiveWorkspaceMember);
           }, withTransaction)
         ),
         remove: makeCommandOperation(
@@ -106,17 +103,17 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
                   return Option.none();
                 }
 
-                // No Owner rule here: an Owner who removes another Owner is a second Owner, so
-                // only leaving can take the last one.
-                if (
-                  Option.isNone(actor) ||
-                  !canRemoveWorkspaceMember(actor.value, workspaceMember)
-                ) {
+                if (Option.isNone(actor)) {
                   return yield* new AuthorizationError();
                 }
 
+                const inactiveWorkspaceMember = yield* removeWorkspaceMember(
+                  actor.value,
+                  workspaceMember
+                );
+
                 yield* workspaceMemberRepository.update(
-                  deactivateWorkspaceMember(workspaceMember)
+                  inactiveWorkspaceMember
                 );
 
                 const email =

@@ -5,7 +5,6 @@ import { Option } from "effect";
 import {
   ActiveWorkspaceMember,
   claimWorkspaceMember,
-  deactivateWorkspaceMember,
   findWorkspaceMemberForEmail,
   InactiveWorkspaceMember,
   WorkspaceMemberUsername,
@@ -47,9 +46,11 @@ describe(findWorkspaceMemberForEmail, () => {
 });
 
 describe(claimWorkspaceMember, () => {
-  const removedWorkspaceMember = deactivateWorkspaceMember(
-    activeWorkspaceMember
-  );
+  const removedWorkspaceMember = InactiveWorkspaceMember.make({
+    ...activeWorkspaceMember,
+    status: "inactive",
+    role: null,
+  });
 
   it("lets any User claim an Inactive Member that has no User", () => {
     const userId = UserId.make(generateUuid());
