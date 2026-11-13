@@ -12,7 +12,7 @@ import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { track } from "#runtime/runtime.ts";
 
 interface InactiveMemberMenuProps {
-  workspaceMember: Pick<InactiveWorkspaceMemberView, "username" | "emails">;
+  workspaceMember: InactiveWorkspaceMemberView;
 }
 
 export function InactiveMemberMenu({
