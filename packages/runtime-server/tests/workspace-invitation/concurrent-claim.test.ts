@@ -52,7 +52,7 @@ describe("Concurrent invitation acceptance", () => {
         const firstUser = yield* seedUser({ fullName: "First Person" });
         const secondUser = yield* seedUser({ fullName: "Second Person" });
 
-        const inactiveWorkspaceMember = yield* seedImportedWorkspaceMember({
+        const importedWorkspaceMember = yield* seedImportedWorkspaceMember({
           workspace,
           email: firstUser.email,
           username: "Imported Person",
@@ -63,7 +63,7 @@ describe("Concurrent invitation acceptance", () => {
             .insert(workspaceMemberLinksTable)
             .values({
               workspaceId: workspace.id,
-              workspaceMemberId: inactiveWorkspaceMember.id,
+              workspaceMemberId: importedWorkspaceMember.id,
               provider: "harvest",
               externalScopeId: "harvest",
               externalPersonId: generateUuid(),
@@ -132,7 +132,7 @@ describe("Concurrent invitation acceptance", () => {
           .execute();
 
         const claimedMember = members.find(
-          (member) => member.id === inactiveWorkspaceMember.id
+          (member) => member.id === importedWorkspaceMember.id
         );
 
         expect(claimedMember?.status).toBe("active");

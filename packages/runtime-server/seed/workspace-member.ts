@@ -93,7 +93,7 @@ export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
   const database = yield* Database;
   const transaction = yield* Transaction;
 
-  const inactiveWorkspaceMember = InactiveWorkspaceMember.make({
+  const importedWorkspaceMember = InactiveWorkspaceMember.make({
     status: "inactive",
     id: WorkspaceMemberId.make(generateUuid()),
     username: WorkspaceMemberUsername.make(username),
@@ -103,14 +103,14 @@ export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
     Effect.gen(function* () {
       yield* database.drizzle
         .insert(workspaceMembersTable)
-        .values({ ...inactiveWorkspaceMember, workspaceId: workspace.id })
+        .values({ ...importedWorkspaceMember, workspaceId: workspace.id })
         .execute();
 
       yield* database.drizzle
         .insert(workspaceMemberLinksTable)
         .values({
           workspaceId: workspace.id,
-          workspaceMemberId: inactiveWorkspaceMember.id,
+          workspaceMemberId: importedWorkspaceMember.id,
           provider: "float",
           externalScopeId: "float",
           externalPersonId: generateUuid(),
@@ -120,5 +120,5 @@ export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
     })
   );
 
-  return inactiveWorkspaceMember;
+  return importedWorkspaceMember;
 });

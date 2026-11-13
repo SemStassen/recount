@@ -226,7 +226,7 @@ describe("workspace invitation lifecycle", () => {
 
         const database = yield* Database;
 
-        const inactiveWorkspaceMember = yield* seedImportedWorkspaceMember({
+        const importedWorkspaceMember = yield* seedImportedWorkspaceMember({
           workspace: seeded.workspace,
           email: seeded.invitedUser.email,
           username: "Imported Person",
@@ -237,7 +237,7 @@ describe("workspace invitation lifecycle", () => {
         );
 
         expect(invitation.inactiveWorkspaceMemberId).toBe(
-          inactiveWorkspaceMember.id
+          importedWorkspaceMember.id
         );
 
         yield* accept(invitation.id).pipe(asUser(seeded.invitedUser));
@@ -246,10 +246,10 @@ describe("workspace invitation lifecycle", () => {
 
         expect(memberships).toHaveLength(1);
         expect(memberships[0]).toMatchObject({
-          id: inactiveWorkspaceMember.id,
+          id: importedWorkspaceMember.id,
           status: "active",
           role: "member",
-          username: inactiveWorkspaceMember.username,
+          username: importedWorkspaceMember.username,
         });
 
         const workspaceMembers = yield* database.drizzle
@@ -281,7 +281,7 @@ describe("workspace invitation lifecycle", () => {
           asMember(seeded.inviter)
         );
 
-        const inactiveWorkspaceMember = yield* seedImportedWorkspaceMember({
+        const importedWorkspaceMember = yield* seedImportedWorkspaceMember({
           workspace: seeded.workspace,
           email: seeded.invitedUser.email,
           username: "Imported Person",
@@ -292,7 +292,7 @@ describe("workspace invitation lifecycle", () => {
         const memberships = yield* membershipsFor(seeded.invitedUser.id);
 
         expect(memberships).toHaveLength(1);
-        expect(memberships[0]?.id).not.toBe(inactiveWorkspaceMember.id);
+        expect(memberships[0]?.id).not.toBe(importedWorkspaceMember.id);
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
         Effect.provide(pgliteRuntimeTestLayer)
@@ -306,7 +306,7 @@ describe("workspace invitation lifecycle", () => {
       const database = yield* Database;
       const transaction = yield* Transaction;
 
-      const inactiveWorkspaceMember = yield* seedImportedWorkspaceMember({
+      const importedWorkspaceMember = yield* seedImportedWorkspaceMember({
         workspace: seeded.workspace,
         email: "b@example.com",
         username: "Imported Person",
@@ -317,7 +317,7 @@ describe("workspace invitation lifecycle", () => {
           .insert(workspaceMemberLinksTable)
           .values({
             workspaceId: seeded.workspace.id,
-            workspaceMemberId: inactiveWorkspaceMember.id,
+            workspaceMemberId: importedWorkspaceMember.id,
             provider: "harvest",
             externalScopeId: "harvest",
             externalPersonId: generateUuid(),
@@ -331,7 +331,7 @@ describe("workspace invitation lifecycle", () => {
           .insert(workspaceMemberLinksTable)
           .values({
             workspaceId: seeded.workspace.id,
-            workspaceMemberId: inactiveWorkspaceMember.id,
+            workspaceMemberId: importedWorkspaceMember.id,
             provider: "toggl",
             externalScopeId: "toggl-workspace",
             externalPersonId: generateUuid(),
@@ -346,7 +346,7 @@ describe("workspace invitation lifecycle", () => {
       );
 
       expect(
-        members.find((member) => member.id === inactiveWorkspaceMember.id)
+        members.find((member) => member.id === importedWorkspaceMember.id)
       ).toMatchObject({ emails: ["a@example.com", "b@example.com"] });
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
