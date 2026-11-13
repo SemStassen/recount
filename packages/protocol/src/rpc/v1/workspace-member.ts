@@ -71,7 +71,6 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
     error: Schema.Union([
       HttpApiError.BadRequest,
       WorkspaceMemberNotFoundError,
-      LastWorkspaceOwnerError,
       HttpApiError.Forbidden,
       HttpApiError.InternalServerError,
     ]),

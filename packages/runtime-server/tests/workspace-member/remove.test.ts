@@ -285,6 +285,13 @@ describe("removing a Workspace Member", () => {
         role: "owner",
       });
 
+      const selfRemoval = yield* remove(
+        owner,
+        owner.activeWorkspaceMember.id
+      ).pipe(Effect.flip);
+
+      expect(selfRemoval).toStrictEqual(new AuthorizationError());
+
       yield* remove(secondOwner, owner.activeWorkspaceMember.id);
 
       expect(

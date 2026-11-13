@@ -52,20 +52,6 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
         workspaceActor.workspaceId
       );
 
-      const deactivate = Effect.fnUntraced(function* (
-        workspaceMember: ActiveWorkspaceMember,
-        activeWorkspaceMembers: ReadonlyArray<ActiveWorkspaceMember>
-      ) {
-        yield* requireWorkspaceKeepsOwner({
-          workspaceMember,
-          activeWorkspaceMembers,
-        });
-
-        yield* workspaceMemberRepository.update(
-          deactivateWorkspaceMember(workspaceMember)
-        );
-      });
-
       // The actor was resolved before the transaction, so its row read inside decides.
       const findActor = (
         activeWorkspaceMembers: ReadonlyArray<ActiveWorkspaceMember>
@@ -118,7 +104,14 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
               return;
             }
 
-            yield* deactivate(actor.value, activeWorkspaceMembers);
+            yield* requireWorkspaceKeepsOwner({
+              workspaceMember: actor.value,
+              activeWorkspaceMembers,
+            });
+
+            yield* workspaceMemberRepository.update(
+              deactivateWorkspaceMember(actor.value)
+            );
           }, withTransaction)
         ),
         remove: makeCommandOperation(
@@ -141,8 +134,11 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
                   return false;
                 }
 
+                // Not the actor's own Member: an Owner who removes another Owner is a second
+                // Owner, so only leaving can take the last one.
                 if (
                   Option.isNone(actor) ||
+                  actor.value.id === workspaceMember.id ||
                   !canRemoveWorkspaceMember(
                     actor.value.role,
                     workspaceMember.role
@@ -151,7 +147,9 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
                   return yield* new AuthorizationError();
                 }
 
-                yield* deactivate(workspaceMember, activeWorkspaceMembers);
+                yield* workspaceMemberRepository.update(
+                  deactivateWorkspaceMember(workspaceMember)
+                );
 
                 return true;
               })

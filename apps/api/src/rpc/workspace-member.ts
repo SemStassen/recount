@@ -93,8 +93,6 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
         Effect.fail(new HttpApiError.Forbidden()),
       "workspace-member/WorkspaceMemberNotFoundError": () =>
         Effect.fail(new WorkspaceMemberNotFoundError()),
-      "workspace-member/LastWorkspaceOwnerError": () =>
-        Effect.fail(new LastWorkspaceOwnerError()),
     })
   ),
 });
