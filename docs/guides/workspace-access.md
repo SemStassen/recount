@@ -59,6 +59,7 @@ Membership creation or claim and the acceptance mark are atomic. A second accept
 - Removing another Member needs `manageMembers` and a role at least as high as theirs.
 - A Workspace always keeps one Owner. The last Owner cannot be removed and cannot leave.
 - Removing an Inactive Member changes nothing.
+- A request resolves its actor before its transaction. The Command dispatcher therefore checks inside the transaction that the actor is still an Active Member, and rejects the Command with `AuthorizationError` if not. This covers a Command that was in flight during the removal and the Commands after a leave in the same push.
 
 Deleting a User sets `user_id` to null. The status check refuses that for an Active Member, so a User leaves every Workspace before deletion. After deletion, nobody can claim the Member by that User again.
 

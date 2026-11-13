@@ -10,7 +10,7 @@ import {
 } from "@recount/domain/workspace-member";
 import { EmailAddress, hasPermission, WorkspaceActor } from "@recount/kernel";
 import { and, eq, isNotNull, sql } from "drizzle-orm";
-import { Context, Effect, Layer, Schema, Struct } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 const ActiveWorkspaceMemberView = Schema.Struct({
@@ -19,7 +19,7 @@ const ActiveWorkspaceMemberView = Schema.Struct({
 });
 
 const InactiveWorkspaceMemberView = Schema.Struct({
-  ...Struct.omit(InactiveWorkspaceMember.fields, ["userId"]),
+  ...InactiveWorkspaceMember.fields,
   emails: Schema.Array(EmailAddress),
   createdAt: Schema.DateTimeUtcFromDate,
 });
