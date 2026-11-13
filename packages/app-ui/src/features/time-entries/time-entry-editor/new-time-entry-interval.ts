@@ -51,10 +51,10 @@ export function getNewTimeEntryInterval(
 
   if (isToday) {
     stopMillis = clamp(Math.ceil(nowMillis / stepMillis) * stepMillis);
-    startMillis =
-      hasEntry && lastStop < stopMillis
-        ? lastStop
-        : stopMillis - defaultLengthMillis;
+    const canStartAtLastStop = hasEntry && lastStop < stopMillis;
+    startMillis = canStartAtLastStop
+      ? lastStop
+      : stopMillis - defaultLengthMillis;
   } else {
     startMillis = hasEntry
       ? lastStop

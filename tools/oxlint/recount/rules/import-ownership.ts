@@ -56,10 +56,8 @@ export function importedFile(filename: string, specifier: string): string {
   if (specifier.startsWith("#") && current !== undefined) {
     const relative = specifier.slice(1);
 
-    const file =
-      current.name === "domain" && !relative.includes("/")
-        ? `${relative}/index.ts`
-        : relative;
+    const isDomainModule = current.name === "domain" && !relative.includes("/");
+    const file = isDomainModule ? `${relative}/index.ts` : relative;
 
     return `/${current.kind}/${current.name}/src/${file}`;
   }
@@ -71,7 +69,9 @@ export function importedFile(filename: string, specifier: string): string {
     const file =
       name === "runtime-server" ? `capabilities/${relative}` : relative;
 
-    return `/${name !== undefined && applications.has(name) ? "apps" : "packages"}/${name}/src/${file}`;
+    const isApplication = name !== undefined && applications.has(name);
+
+    return `/${isApplication ? "apps" : "packages"}/${name}/src/${file}`;
   }
 
   return specifier;

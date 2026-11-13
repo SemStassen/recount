@@ -81,13 +81,18 @@ export class TogglApiClient extends Context.Service<TogglApiClient>()(
           }),
           // Toggl answers 403 to a rejected token, and 401 without one. Every
           // other failure is a defect.
-          HttpClient.catch((error: HttpClientError.HttpClientError) =>
-            error.response?.status === 401 || error.response?.status === 403
-              ? Effect.fail(
-                  new ProviderCredentialsRejectedError({ provider: "toggl" })
-                )
-              : Effect.die(error)
-          )
+          HttpClient.catch((error: HttpClientError.HttpClientError) => {
+            if (
+              error.response?.status === 401 ||
+              error.response?.status === 403
+            ) {
+              return Effect.fail(
+                new ProviderCredentialsRejectedError({ provider: "toggl" })
+              );
+            }
+
+            return Effect.die(error);
+          })
         );
 
         return {
