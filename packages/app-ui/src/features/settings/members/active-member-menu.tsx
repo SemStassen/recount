@@ -33,7 +33,7 @@ import { removeMemberDialogHandle } from "./remove-member-dialog.tsx";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
 
 interface ActiveMemberMenuProps {
-  workspaceMember: Pick<ActiveWorkspaceMemberView, "id" | "username" | "role">;
+  workspaceMember: ActiveWorkspaceMemberView;
 }
 
 export function ActiveMemberMenu({ workspaceMember }: ActiveMemberMenuProps) {
