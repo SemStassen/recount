@@ -60,28 +60,23 @@ export const WorkspaceMemberPatch = Schema.Struct({
 
 export type WorkspaceMemberPatch = typeof WorkspaceMemberPatch.Type;
 
-/** Another User never takes over a Member that still belongs to someone. */
-export function canClaimWorkspaceMember(
+/** None for an Active Member, and for one that still belongs to another User. */
+export function claimWorkspaceMember(
   workspaceMember: WorkspaceMember,
-  userId: UserId
-): workspaceMember is InactiveWorkspaceMember {
-  return (
-    WorkspaceMember.guards.inactive(workspaceMember) &&
-    (workspaceMember.userId === null || workspaceMember.userId === userId)
-  );
-}
-
-export function claimInactiveWorkspaceMember(
-  inactiveWorkspaceMember: InactiveWorkspaceMember,
   userId: UserId,
   role: WorkspaceRole
-): ActiveWorkspaceMember {
-  return ActiveWorkspaceMember.make({
-    ...inactiveWorkspaceMember,
-    status: "active",
-    userId,
-    role,
-  });
+): Option.Option<ActiveWorkspaceMember> {
+  return WorkspaceMember.guards.inactive(workspaceMember) &&
+    (workspaceMember.userId === null || workspaceMember.userId === userId)
+    ? Option.some(
+        ActiveWorkspaceMember.make({
+          ...workspaceMember,
+          status: "active",
+          userId,
+          role,
+        })
+      )
+    : Option.none();
 }
 
 /** The role is dropped, so a later claim takes the invitation's role and never restores an Owner. */

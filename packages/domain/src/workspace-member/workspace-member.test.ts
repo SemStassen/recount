@@ -4,7 +4,7 @@ import { Option } from "effect";
 
 import {
   ActiveWorkspaceMember,
-  canClaimWorkspaceMember,
+  claimWorkspaceMember,
   deactivateWorkspaceMember,
   findWorkspaceMemberForEmail,
   InactiveWorkspaceMember,
@@ -46,41 +46,54 @@ describe(findWorkspaceMemberForEmail, () => {
   });
 });
 
-describe(canClaimWorkspaceMember, () => {
+describe(claimWorkspaceMember, () => {
   const removedWorkspaceMember = deactivateWorkspaceMember(
     activeWorkspaceMember
   );
 
   it("lets any User claim an Inactive Member that has no User", () => {
+    const userId = UserId.make(generateUuid());
+
     expect(
-      canClaimWorkspaceMember(
-        inactiveWorkspaceMember,
-        UserId.make(generateUuid())
+      claimWorkspaceMember(inactiveWorkspaceMember, userId, "admin")
+    ).toStrictEqual(
+      Option.some(
+        ActiveWorkspaceMember.make({
+          ...inactiveWorkspaceMember,
+          status: "active",
+          userId,
+          role: "admin",
+        })
       )
-    ).toBe(true);
+    );
   });
 
   it("lets only its own User claim a removed Member", () => {
     expect(
-      canClaimWorkspaceMember(
-        removedWorkspaceMember,
-        activeWorkspaceMember.userId
+      Option.isSome(
+        claimWorkspaceMember(
+          removedWorkspaceMember,
+          activeWorkspaceMember.userId,
+          "member"
+        )
       )
     ).toBe(true);
     expect(
-      canClaimWorkspaceMember(
+      claimWorkspaceMember(
         removedWorkspaceMember,
-        UserId.make(generateUuid())
+        UserId.make(generateUuid()),
+        "member"
       )
-    ).toBe(false);
+    ).toStrictEqual(Option.none());
   });
 
   it("never claims an Active Member", () => {
     expect(
-      canClaimWorkspaceMember(
+      claimWorkspaceMember(
         activeWorkspaceMember,
-        activeWorkspaceMember.userId
+        activeWorkspaceMember.userId,
+        "member"
       )
-    ).toBe(false);
+    ).toStrictEqual(Option.none());
   });
 });

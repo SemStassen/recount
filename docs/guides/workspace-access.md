@@ -54,14 +54,14 @@ Membership creation or claim and the acceptance mark are atomic. A second accept
 
 ## Removal
 
-Two server-only Commands make an Active Member Inactive: `LeaveWorkspace` for the actor's own Member, and `RemoveWorkspaceMember` for another one. They are server-only like invitations, because a change of access must never replay from a device. Both keep the Member, its Time Entries and its Command Log rows. The Member keeps its User. Access checks read only Active Members, so that User has no access. A new invitation claims the same Member again. `deactivateWorkspaceMember` and `claimInactiveWorkspaceMember` are the only transitions between the two variants.
+Two server-only Commands make an Active Member Inactive: `LeaveWorkspace` for the actor's own Member, and `RemoveWorkspaceMember` for another one. They are server-only like invitations, because a change of access must never replay from a device. Both keep the Member, its Time Entries and its Command Log rows. The Member keeps its User. Access checks read only Active Members, so that User has no access. A new invitation claims the same Member again. `deactivateWorkspaceMember` and `claimWorkspaceMember` are the only transitions between the two variants. The claim holds its own rule: it gives nothing for a Member that is Active or belongs to another User.
 
 ```mermaid
 stateDiagram-v2
     [*] --> Active: create Workspace, or accept an invitation without a Member to claim
     [*] --> Inactive: Import (no User)
     Active --> Inactive: deactivateWorkspaceMember (leave, remove)
-    Inactive --> Active: claimInactiveWorkspaceMember (accept an invitation)
+    Inactive --> Active: claimWorkspaceMember (accept an invitation)
 ```
 
 - Every Member may leave. Removing needs `manageMembers`, and a role at least as high as the target's. Nobody removes their own Member; that is leaving.
