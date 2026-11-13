@@ -53,50 +53,62 @@ const storedRole = Effect.fnUntraced(function* (
 });
 
 describe("changing a Workspace Member's role", () => {
-  it.effect("lets an Admin give roles up to Admin, never Owner", () =>
-    Effect.gen(function* () {
-      const workspace = yield* seedWorkspace();
+  it.effect(
+    "lets an Admin give roles up to Admin, never Owner, and decides by the role the Admin has now",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
 
-      const owner = yield* seedUserWithWorkspaceMembership({
-        workspace,
-        role: "owner",
-      });
+        const owner = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
 
-      const admin = yield* seedUserWithWorkspaceMembership({
-        workspace,
-        role: "admin",
-      });
+        const admin = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "admin",
+        });
 
-      const member = yield* seedUserWithWorkspaceMembership({
-        workspace,
-        role: "member",
-      });
+        const member = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
 
-      yield* changeRole(admin, member.activeWorkspaceMember.id, "admin");
+        yield* changeRole(admin, member.activeWorkspaceMember.id, "admin");
 
-      const promotedRole = yield* storedRole(member.activeWorkspaceMember.id);
+        const promotedRole = yield* storedRole(member.activeWorkspaceMember.id);
 
-      expect(promotedRole).toBe("admin");
+        expect(promotedRole).toBe("admin");
 
-      const promotionToOwner = yield* changeRole(
-        admin,
-        member.activeWorkspaceMember.id,
-        "owner"
-      ).pipe(Effect.flip);
+        const promotionToOwner = yield* changeRole(
+          admin,
+          member.activeWorkspaceMember.id,
+          "owner"
+        ).pipe(Effect.flip);
 
-      expect(promotionToOwner).toStrictEqual(new AuthorizationError());
+        expect(promotionToOwner).toStrictEqual(new AuthorizationError());
 
-      const demotionOfOwner = yield* changeRole(
-        admin,
-        owner.activeWorkspaceMember.id,
-        "member"
-      ).pipe(Effect.flip);
+        const demotionOfOwner = yield* changeRole(
+          admin,
+          owner.activeWorkspaceMember.id,
+          "member"
+        ).pipe(Effect.flip);
 
-      expect(demotionOfOwner).toStrictEqual(new AuthorizationError());
-      const ownerRole = yield* storedRole(owner.activeWorkspaceMember.id);
+        expect(demotionOfOwner).toStrictEqual(new AuthorizationError());
+        const ownerRole = yield* storedRole(owner.activeWorkspaceMember.id);
 
-      expect(ownerRole).toBe("owner");
-    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+        expect(ownerRole).toBe("owner");
+
+        yield* changeRole(owner, admin.activeWorkspaceMember.id, "member");
+
+        const afterDemotion = yield* changeRole(
+          admin,
+          member.activeWorkspaceMember.id,
+          "member"
+        ).pipe(Effect.flip);
+
+        expect(afterDemotion).toStrictEqual(new AuthorizationError());
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("keeps a Member from changing any role", () =>
