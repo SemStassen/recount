@@ -1,9 +1,5 @@
 import { useAtomValue } from "@effect/atom-react";
 import { workspaceInvitationStatusAt } from "@recount/domain/workspace-invitation";
-import {
-  assignableWorkspaceRoles,
-  canRemoveWorkspaceMember,
-} from "@recount/domain/workspace-member";
 import { Badge } from "@recount/ui/badge";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -146,29 +142,10 @@ export function WorkspaceMembersTable({
         }
 
         if (row.original.kind === "active") {
-          const isSelf = row.original.id === selfWorkspaceMember.id;
-
-          return isSelf ||
-            canRemoveWorkspaceMember(selfWorkspaceMember, row.original) ? (
-            <ActiveMemberMenu
-              workspaceMemberId={row.original.id}
-              username={row.original.username}
-              role={row.original.role}
-              assignableRoles={assignableWorkspaceRoles(
-                selfWorkspaceMember,
-                row.original
-              )}
-              isSelf={isSelf}
-            />
-          ) : null;
+          return <ActiveMemberMenu workspaceMember={row.original} />;
         }
 
-        return row.original.emails.length > 0 ? (
-          <InactiveMemberMenu
-            username={row.original.username}
-            emails={row.original.emails}
-          />
-        ) : null;
+        return <InactiveMemberMenu workspaceMember={row.original} />;
       },
     }),
   ]);

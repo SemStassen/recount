@@ -1,4 +1,8 @@
-import type { WorkspaceMemberId, WorkspaceRole } from "@recount/kernel";
+import {
+  assignableWorkspaceRoles,
+  canRemoveWorkspaceMember,
+} from "@recount/domain/workspace-member";
+import type { WorkspaceRole } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
@@ -13,37 +17,48 @@ import {
   MenuTrigger,
 } from "@recount/ui/menu";
 
-import { changeWorkspaceMemberRoleMutation } from "#atoms/workspace-members.ts";
+import {
+  changeWorkspaceMemberRoleMutation,
+  getSelfWorkspaceMemberQuery,
+} from "#atoms/workspace-members.ts";
+import type { ActiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import {
+  useWorkspaceAtomSet,
+  useWorkspaceAtomSuspense,
+} from "#hooks/workspace-atoms.ts";
 
 import { leaveWorkspaceDialogHandle } from "./leave-workspace-dialog.tsx";
 import { removeMemberDialogHandle } from "./remove-member-dialog.tsx";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
 
 interface ActiveMemberMenuProps {
-  workspaceMemberId: WorkspaceMemberId;
-  username: string;
-  role: WorkspaceRole;
-  assignableRoles: ReadonlyArray<WorkspaceRole>;
-  isSelf: boolean;
+  workspaceMember: Pick<ActiveWorkspaceMemberView, "id" | "username" | "role">;
 }
 
-export function ActiveMemberMenu({
-  workspaceMemberId,
-  username,
-  role,
-  assignableRoles,
-  isSelf,
-}: ActiveMemberMenuProps) {
+export function ActiveMemberMenu({ workspaceMember }: ActiveMemberMenuProps) {
+  const selfWorkspaceMember = useWorkspaceAtomSuspense(
+    getSelfWorkspaceMemberQuery
+  );
+
+  const isSelf = workspaceMember.id === selfWorkspaceMember.id;
+
+  const assignableRoles = assignableWorkspaceRoles(
+    selfWorkspaceMember,
+    workspaceMember
+  );
+
   const exitToast = useExitToast();
 
   const changeRole = useWorkspaceAtomSet(changeWorkspaceMemberRoleMutation, {
     mode: "promiseExit",
   });
 
-  const handleChangeRole = async (newRole: WorkspaceRole) => {
-    const exit = await changeRole({ workspaceMemberId, role: newRole });
+  const handleChangeRole = async (role: WorkspaceRole) => {
+    const exit = await changeRole({
+      workspaceMemberId: workspaceMember.id,
+      role,
+    });
 
     exitToast(exit, {
       failure: "Couldn't change role",
@@ -56,6 +71,13 @@ export function ActiveMemberMenu({
     });
   };
 
+  if (
+    !isSelf &&
+    !canRemoveWorkspaceMember(selfWorkspaceMember, workspaceMember)
+  ) {
+    return null;
+  }
+
   return (
     <Menu>
       <MenuTrigger
@@ -64,7 +86,7 @@ export function ActiveMemberMenu({
             type="button"
             variant="ghost"
             size="sm"
-            aria-label={`Member actions for ${username}`}
+            aria-label={`Member actions for ${workspaceMember.username}`}
           >
             <Icons.DotsVertical aria-hidden="true" />
           </Button>
@@ -76,7 +98,7 @@ export function ActiveMemberMenu({
             <MenuSubmenuTrigger>Change role</MenuSubmenuTrigger>
             <MenuSubmenuContent>
               <MenuRadioGroup
-                value={role}
+                value={workspaceMember.role}
                 onValueChange={(value: WorkspaceRole) => {
                   void handleChangeRole(value);
                 }}
@@ -106,8 +128,8 @@ export function ActiveMemberMenu({
           <MenuItem
             onClick={() => {
               removeMemberDialogHandle.openWithPayload({
-                workspaceMemberId,
-                username,
+                workspaceMemberId: workspaceMember.id,
+                username: workspaceMember.username,
               });
             }}
           >
