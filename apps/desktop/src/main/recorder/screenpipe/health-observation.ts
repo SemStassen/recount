@@ -40,20 +40,20 @@ export const acquireScreenpipeHealthObservation = Effect.fn(
     failures: number,
     previous: HealthState
   ) => {
-    if (state !== "healthy") {
-      return record({
-        event: "healthWarning",
-        subject,
-        reason: state,
-        consecutiveFailures: failures,
-      });
-    }
-
-    if (previous === "healthy") {
+    if (state === "healthy" && previous === "healthy") {
       return Effect.void;
     }
 
-    return record({ event: "healthRecovered", subject });
+    if (state === "healthy") {
+      return record({ event: "healthRecovered", subject });
+    }
+
+    return record({
+      event: "healthWarning",
+      subject,
+      reason: state,
+      consecutiveFailures: failures,
+    });
   };
 
   const sample = Effect.gen(function* () {

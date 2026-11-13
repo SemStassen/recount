@@ -34,18 +34,18 @@ describe("work suggestion cancellation", () => {
                   Effect.suspend(() => {
                     runs += 1;
 
-                    if (runs > 1) {
-                      return Effect.succeed({ end, suggestions: [] });
+                    if (runs === 1) {
+                      return generating.open.pipe(
+                        Effect.andThen(Effect.never),
+                        Effect.ensuring(
+                          cleaningUp.open.pipe(
+                            Effect.andThen(finishCleanup.await)
+                          )
+                        )
+                      );
                     }
 
-                    return generating.open.pipe(
-                      Effect.andThen(Effect.never),
-                      Effect.ensuring(
-                        cleaningUp.open.pipe(
-                          Effect.andThen(finishCleanup.await)
-                        )
-                      )
-                    );
+                    return Effect.succeed({ end, suggestions: [] });
                   }),
               })
             ),
