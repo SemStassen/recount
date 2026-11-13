@@ -1,10 +1,11 @@
 import { activitiesTable, Database } from "@recount/db";
 import { Activity, ActivityName } from "@recount/domain/activity";
-import { ActivityRow } from "@recount/domain/activity/ports";
 import type { Workspace } from "@recount/domain/workspace";
 import { ActivityId, generateUuid, Transaction } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
+
+import { ActivityRow } from "#capabilities/activity/adapters";
 
 /** Store an Activity in a Workspace through the row schema of its repository. Unset fields take the domain defaults. */
 export const seedActivity = Effect.fnUntraced(function* ({

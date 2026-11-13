@@ -4,20 +4,17 @@ import {
   TimeEntryNotFoundError,
   timeEntryScope,
 } from "@recount/domain/time-entry";
-import {
-  TimeEntryRepository,
-  TimeEntryRow,
-  TimeEntryValues,
-} from "@recount/domain/time-entry/ports";
+import { TimeEntryRepository } from "@recount/domain/time-entry/ports";
 import {
   AuthorizationError,
   TimeEntryId,
   WorkspaceActor,
 } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
+import { TimeEntryRow } from "./time-entry-row.ts";
 import { timeEntriesInScope } from "./time-entry-scope.sql.ts";
 
 export const timeEntryRepositoryPgLayer = Layer.effect(
@@ -59,18 +56,15 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
     });
 
     const updateTimeEntry = SqlSchema.findOne({
-      Request: Schema.Struct({
-        id: TimeEntryId,
-        values: TimeEntryValues,
-      }),
+      Request: TimeEntryRow,
       Result: TimeEntryRow,
-      execute: ({ id, values }) =>
+      execute: (timeEntry) =>
         database.drizzle
           .update(timeEntriesTable)
-          .set(values)
+          .set(timeEntry)
           .where(
             and(
-              eq(timeEntriesTable.id, id),
+              eq(timeEntriesTable.id, timeEntry.id),
               eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
               timeEntriesInScope(scope)
             )
@@ -117,10 +111,13 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
         return yield* insertTimeEntry(timeEntry).pipe(Effect.orDie);
       }),
       update: Effect.fn("TimeEntryRepository.update")(function* (timeEntry) {
-        return yield* updateTimeEntry({
-          id: timeEntry.id,
-          values: timeEntry,
-        }).pipe(Effect.orDie);
+        if (!isInTimeEntryScope(scope, timeEntry)) {
+          return yield* Effect.die(
+            new Error("A Time Entry update left the actor's scope.")
+          );
+        }
+
+        return yield* updateTimeEntry(timeEntry).pipe(Effect.orDie);
       }),
       delete: Effect.fn("TimeEntryRepository.delete")(function* (timeEntry) {
         return yield* deleteTimeEntry(timeEntry.id).pipe(Effect.orDie);

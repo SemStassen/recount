@@ -6,6 +6,7 @@ import {
   TimeEntryNotFoundError,
   UpdateTimeEntryCommand,
 } from "@recount/domain/time-entry";
+import { TimeEntryRepository } from "@recount/domain/time-entry/ports";
 import {
   AuthorizationError,
   generateUuid,
@@ -19,6 +20,7 @@ import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
+import { timeEntryRepositoryPgLayer } from "../../src/capabilities/time-entry/time-entry-repository.pg.ts";
 import {
   asMember,
   pgliteRuntimeTestLayer,
@@ -190,6 +192,57 @@ describe("Time Entry ownership in one Workspace", () => {
         expect(memberEntries.map((entry) => entry.id)).toStrictEqual([
           createdId,
         ]);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "refuses an update that moves a Member's entry to another Member",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const entryOwner = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const otherMember = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const entry = yield* seedTimeEntry({
+          member: entryOwner,
+          startedAt,
+          stoppedAt,
+        });
+
+        const transaction = yield* Transaction;
+
+        const updateExit = yield* Effect.gen(function* () {
+          const timeEntryRepository = yield* TimeEntryRepository;
+
+          return yield* timeEntryRepository.update({
+            ...entry,
+            workspaceMemberId: otherMember.activeWorkspaceMember.id,
+          });
+        }).pipe(
+          transaction.withTransaction(workspace.id),
+          Effect.provide(timeEntryRepositoryPgLayer),
+          asMember(entryOwner),
+          Effect.exit
+        );
+
+        expect(
+          Exit.isFailure(updateExit) && Cause.hasDies(updateExit.cause)
+        ).toBe(true);
+
+        const entries = yield* TimeEntryQueries.pipe(
+          Effect.flatMap((timeEntryQueries) => timeEntryQueries.list(day)),
+          asMember(entryOwner)
+        );
+
+        expect(entries).toStrictEqual([entry]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 

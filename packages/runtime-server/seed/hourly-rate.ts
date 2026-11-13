@@ -4,10 +4,11 @@ import {
   HourlyRateAmountFromString,
 } from "@recount/domain/billing";
 import type { HourlyRateTarget } from "@recount/domain/billing";
-import { HourlyRateRow } from "@recount/domain/billing/ports";
 import type { Workspace } from "@recount/domain/workspace";
 import { Transaction } from "@recount/kernel";
 import { Effect, Schema } from "effect";
+
+import { HourlyRateRow } from "#capabilities/billing/adapters";
 
 export const seedHourlyRate = Effect.fnUntraced(function* ({
   workspace,

@@ -16,7 +16,6 @@ import { SqlSchema } from "effect/sql";
 import {
   PendingWorkspaceInvitationRow,
   WorkspaceInvitationRow,
-  WorkspaceInvitationValues,
 } from "./workspace-invitation-row.ts";
 
 interface WorkspaceInvitationRepositoryShape {
@@ -98,18 +97,15 @@ export class WorkspaceInvitationRepository extends Context.Service<
       });
 
       const updateWorkspaceInvitation = SqlSchema.findOne({
-        Request: Schema.Struct({
-          id: WorkspaceInvitationId,
-          values: WorkspaceInvitationValues,
-        }),
+        Request: WorkspaceInvitationRow,
         Result: WorkspaceInvitationRow,
-        execute: ({ id, values }) =>
+        execute: (invitation) =>
           database.drizzle
             .update(workspaceInvitationsTable)
-            .set(values)
+            .set(invitation)
             .where(
               and(
-                eq(workspaceInvitationsTable.id, id),
+                eq(workspaceInvitationsTable.id, invitation.id),
                 eq(
                   workspaceInvitationsTable.workspaceId,
                   workspaceActor.workspaceId
@@ -152,10 +148,9 @@ export class WorkspaceInvitationRepository extends Context.Service<
         ),
         update: Effect.fn("WorkspaceInvitationRepository.update")(
           function* (invitation) {
-            return yield* updateWorkspaceInvitation({
-              id: invitation.id,
-              values: invitation,
-            }).pipe(Effect.orDie);
+            return yield* updateWorkspaceInvitation(invitation).pipe(
+              Effect.orDie
+            );
           }
         ),
       });
