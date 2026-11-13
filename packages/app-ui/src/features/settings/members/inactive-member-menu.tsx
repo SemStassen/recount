@@ -6,18 +6,17 @@ import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
 import { inviteWorkspaceMemberMutation } from "#atoms/workspace-invitations.ts";
+import type { InactiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { track } from "#runtime/runtime.ts";
 
 interface InactiveMemberMenuProps {
-  username: string;
-  emails: ReadonlyArray<EmailAddress>;
+  workspaceMember: InactiveWorkspaceMemberView;
 }
 
 export function InactiveMemberMenu({
-  username,
-  emails,
+  workspaceMember: { username, emails },
 }: InactiveMemberMenuProps) {
   const toastManager = useToastManager();
   const exitToast = useExitToast();
@@ -45,6 +44,10 @@ export function InactiveMemberMenu({
       });
     }
   };
+
+  if (emails.length === 0) {
+    return null;
+  }
 
   return (
     <Menu>

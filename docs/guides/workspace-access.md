@@ -12,6 +12,7 @@ This guide covers Workspace creation, membership self-updates, invitations and r
 | Invite, resend, revoke, list invitations | Admin or Owner (`manageMembers`) | [Invitation runtime](../../packages/runtime-server/src/capabilities/workspace-invitation/index.ts) |
 | Leave Workspace | Every Workspace role. The actor gives the target. | [Member management runtime](../../packages/runtime-server/src/capabilities/workspace-member/workspace-member-management-operations.ts) |
 | Remove member | Admin or Owner (`manageMembers`), with a role at least as high as the target's | Member management runtime |
+| Change a role | Admin or Owner (`manageMembers`), up to its own role, for a Member whose role is not above its own | Member management runtime |
 | List members | Every Workspace role | Member queries |
 | Preview invitation | Public, by invitation ID | Recipient queries via the preview RPC group |
 | Accept invitation | User with a verified matching email. No membership is necessary. | Recipient operations via `withUserExecution` |
@@ -67,13 +68,23 @@ stateDiagram-v2
 ```
 
 - Every Member may leave. Removing needs `manageMembers`, and a role at least as high as the target's. Nobody removes their own Member; that is leaving.
-- A Workspace always keeps one Owner. The last Owner cannot leave. No Command changes a role yet, so today that is always the User who created the Workspace. Removing cannot take the last Owner, because only another Owner removes an Owner.
+- A Workspace always keeps at least one Owner. The last Owner cannot leave or take a lower role. Removing cannot take the last Owner, because only another Owner removes an Owner.
 - Leaving or removing an Inactive Member changes nothing.
 - After a removal commits, the removed User gets an email that names the Workspace. Delivery is best-effort. Leaving sends no email.
 - The member list gives every Member the emails that an invitation can claim an Inactive Member with. These are its link emails while it has no User, and the email of its User after that.
-- A request resolves its actor before its transaction. Both Operations therefore read the actor's own row inside the transaction and decide by it. Other requests rely on the actor resolved at their start, so one that is in flight during a removal still completes.
+- A request resolves its actor before its transaction. Leave, removal and a role change therefore read the actor's own row inside the transaction and decide by it. Other requests rely on the actor resolved at their start, so one that is in flight during a removal still completes.
 
 Deleting a User sets `user_id` to null. The status check refuses that for an Active Member, so a User leaves every Workspace before deletion. After deletion the Member has no User, so an invitation to one of its link emails claims it, like an imported Member.
+
+## Roles
+
+The server-only `ChangeWorkspaceMemberRole` Command changes the role of an Active Member. It is server-only for the same reason as removal. The pure `changeWorkspaceMemberRole` transition holds the rules:
+
+- The actor needs `manageMembers`. `assignableWorkspaceRoles` gives the roles that the actor can give: every role up to its own, for a Member whose role is not above its own. The members table offers the same list. It does not apply the last-Owner rule, so the last Owner sees lower roles and the server refuses them.
+- A Workspace can have more than one Owner. To hand a Workspace over, an Owner makes another Member an Owner, and then takes a lower role or leaves.
+- An actor can lower its own role. The last Owner cannot.
+- An Inactive Member has no role, so the Command reports it as not found.
+- A request that is in flight during the change completes with the old role, except leave, removal and a role change. The next request has the new one.
 
 ## Delivery and concurrency limits
 

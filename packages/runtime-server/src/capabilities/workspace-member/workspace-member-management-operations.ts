@@ -1,9 +1,11 @@
 import { WorkspaceLookupRepository } from "@recount/domain/workspace";
 import {
+  changeWorkspaceMemberRole,
   leaveWorkspace,
   removeWorkspaceMember,
   WorkspaceMember,
   WorkspaceMemberLookupRepository,
+  WorkspaceMemberNotFoundError,
 } from "@recount/domain/workspace-member";
 import type { ActiveWorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
@@ -18,11 +20,16 @@ import { Mailer } from "@recount/notifications-shared";
 import { Array, Context, Effect, Layer, Option } from "effect";
 
 import {
+  ChangeWorkspaceMemberRoleCommand,
   LeaveWorkspaceCommand,
   RemoveWorkspaceMemberCommand,
 } from "./commands.ts";
 
 interface WorkspaceMemberManagementOperationsShape {
+  readonly changeRole: CommandOperation<
+    typeof ChangeWorkspaceMemberRoleCommand,
+    void
+  >;
   readonly leave: CommandOperation<typeof LeaveWorkspaceCommand, void>;
   readonly remove: CommandOperation<typeof RemoveWorkspaceMemberCommand, void>;
 }
@@ -60,6 +67,41 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
         );
 
       return WorkspaceMemberManagementOperations.of({
+        changeRole: makeCommandOperation(
+          ChangeWorkspaceMemberRoleCommand,
+          workspaceActor,
+          Effect.fn("WorkspaceMemberManagementOperations.changeRole")(
+            function* ({ input: { workspaceMemberId, role } }) {
+              const activeWorkspaceMembers =
+                yield* workspaceMemberRepository.listActive;
+
+              const actor = yield* findActor(activeWorkspaceMembers).pipe(
+                Effect.fromOption,
+                Effect.mapError(() => new AuthorizationError())
+              );
+
+              const workspaceMember = yield* Array.findFirst(
+                activeWorkspaceMembers,
+                ({ id }) => id === workspaceMemberId
+              ).pipe(
+                Effect.fromOption,
+                Effect.mapError(
+                  () => new WorkspaceMemberNotFoundError({ workspaceMemberId })
+                )
+              );
+
+              const changedWorkspaceMember = yield* changeWorkspaceMemberRole({
+                actor,
+                workspaceMember,
+                role,
+                activeWorkspaceMembers,
+              });
+
+              yield* workspaceMemberRepository.update(changedWorkspaceMember);
+            },
+            withTransaction
+          )
+        ),
         leave: makeCommandOperation(
           LeaveWorkspaceCommand,
           workspaceActor,

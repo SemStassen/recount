@@ -3,6 +3,7 @@ export { WorkspaceMemberCreationOperations } from "./workspace-member-creation-o
 export { WorkspaceMemberQueries } from "./workspace-member-queries.ts";
 
 export {
+  ChangeWorkspaceMemberRoleCommand,
   LeaveWorkspaceCommand,
   RemoveWorkspaceMemberCommand,
 } from "./commands.ts";

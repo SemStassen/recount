@@ -66,17 +66,21 @@ export function claimWorkspaceMember(
   userId: UserId,
   role: WorkspaceRole
 ): Option.Option<ActiveWorkspaceMember> {
-  return WorkspaceMember.guards.inactive(workspaceMember) &&
-    (workspaceMember.userId === null || workspaceMember.userId === userId)
-    ? Option.some(
-        ActiveWorkspaceMember.make({
-          ...workspaceMember,
-          status: "active",
-          userId,
-          role,
-        })
-      )
-    : Option.none();
+  if (
+    !WorkspaceMember.guards.inactive(workspaceMember) ||
+    (workspaceMember.userId !== null && workspaceMember.userId !== userId)
+  ) {
+    return Option.none();
+  }
+
+  return Option.some(
+    ActiveWorkspaceMember.make({
+      ...workspaceMember,
+      status: "active",
+      userId,
+      role,
+    })
+  );
 }
 
 /** The role is dropped, so a later claim takes the invitation's role and never restores an Owner. */
@@ -90,6 +94,15 @@ function deactivateWorkspaceMember(
   });
 }
 
+const isLastWorkspaceOwner = (
+  workspaceMember: ActiveWorkspaceMember,
+  activeWorkspaceMembers: ReadonlyArray<ActiveWorkspaceMember>
+) =>
+  workspaceMember.role === "owner" &&
+  !activeWorkspaceMembers.some(
+    ({ id, role }) => role === "owner" && id !== workspaceMember.id
+  );
+
 export function leaveWorkspace({
   workspaceMember,
   activeWorkspaceMembers,
@@ -97,14 +110,61 @@ export function leaveWorkspace({
   readonly workspaceMember: ActiveWorkspaceMember;
   readonly activeWorkspaceMembers: ReadonlyArray<ActiveWorkspaceMember>;
 }): Effect.Effect<InactiveWorkspaceMember, LastWorkspaceOwnerError> {
-  return workspaceMember.role === "owner" &&
-    !activeWorkspaceMembers.some(
-      ({ id, role }) => role === "owner" && id !== workspaceMember.id
-    )
-    ? Effect.fail(
-        new LastWorkspaceOwnerError({ workspaceMemberId: workspaceMember.id })
-      )
-    : Effect.succeed(deactivateWorkspaceMember(workspaceMember));
+  if (isLastWorkspaceOwner(workspaceMember, activeWorkspaceMembers)) {
+    return Effect.fail(
+      new LastWorkspaceOwnerError({ workspaceMemberId: workspaceMember.id })
+    );
+  }
+
+  return Effect.succeed(deactivateWorkspaceMember(workspaceMember));
+}
+
+export function assignableWorkspaceRoles(
+  actor: Pick<ActiveWorkspaceMember, "role">,
+  workspaceMember: Pick<ActiveWorkspaceMember, "role">
+): ReadonlyArray<WorkspaceRole> {
+  if (
+    !hasPermission(actor.role, "manageMembers") ||
+    !hasRoleAtLeast(actor.role, workspaceMember.role)
+  ) {
+    return [];
+  }
+
+  return WorkspaceRole.literals.filter((role) =>
+    hasRoleAtLeast(actor.role, role)
+  );
+}
+
+export function changeWorkspaceMemberRole({
+  actor,
+  workspaceMember,
+  role,
+  activeWorkspaceMembers,
+}: {
+  readonly actor: Pick<ActiveWorkspaceMember, "role">;
+  readonly workspaceMember: ActiveWorkspaceMember;
+  readonly role: WorkspaceRole;
+  readonly activeWorkspaceMembers: ReadonlyArray<ActiveWorkspaceMember>;
+}): Effect.Effect<
+  ActiveWorkspaceMember,
+  AuthorizationError | LastWorkspaceOwnerError
+> {
+  if (!assignableWorkspaceRoles(actor, workspaceMember).includes(role)) {
+    return Effect.fail(new AuthorizationError());
+  }
+
+  if (
+    role !== "owner" &&
+    isLastWorkspaceOwner(workspaceMember, activeWorkspaceMembers)
+  ) {
+    return Effect.fail(
+      new LastWorkspaceOwnerError({ workspaceMemberId: workspaceMember.id })
+    );
+  }
+
+  return Effect.succeed(
+    ActiveWorkspaceMember.make({ ...workspaceMember, role })
+  );
 }
 
 export const canRemoveWorkspaceMember = (
@@ -120,9 +180,11 @@ export function removeWorkspaceMember(
   actor: Pick<ActiveWorkspaceMember, "id" | "role">,
   workspaceMember: ActiveWorkspaceMember
 ): Effect.Effect<InactiveWorkspaceMember, AuthorizationError> {
-  return canRemoveWorkspaceMember(actor, workspaceMember)
-    ? Effect.succeed(deactivateWorkspaceMember(workspaceMember))
-    : Effect.fail(new AuthorizationError());
+  if (!canRemoveWorkspaceMember(actor, workspaceMember)) {
+    return Effect.fail(new AuthorizationError());
+  }
+
+  return Effect.succeed(deactivateWorkspaceMember(workspaceMember));
 }
 
 /** The Member an email belongs to: an Active Member wins over an Inactive one. */
