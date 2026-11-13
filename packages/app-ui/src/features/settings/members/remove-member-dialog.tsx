@@ -38,8 +38,6 @@ export function RemoveMemberDialog() {
     exitToast(exit, {
       failure: "Couldn't remove member",
       errorMessages: {
-        "rpc/v1/LastWorkspaceOwnerError":
-          "A workspace needs an owner, so its last owner can't be removed.",
         "rpc/v1/WorkspaceMemberNotFoundError": "This member no longer exists.",
       },
     });

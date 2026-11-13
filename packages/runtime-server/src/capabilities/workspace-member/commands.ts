@@ -46,11 +46,7 @@ export const RemoveWorkspaceMemberCommand = TaggedCommand(
   { workspaceMemberId: WorkspaceMemberId },
   {
     access: membersWith("manageMembers"),
-    rejects: [
-      AuthorizationError,
-      WorkspaceMemberNotFoundError,
-      LastWorkspaceOwnerError,
-    ],
+    rejects: [AuthorizationError, WorkspaceMemberNotFoundError],
   }
 );
 
