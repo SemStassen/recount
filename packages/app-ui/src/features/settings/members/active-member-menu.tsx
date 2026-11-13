@@ -93,7 +93,7 @@ export function ActiveMemberMenu({ workspaceMember }: ActiveMemberMenuProps) {
         }
       />
       <MenuContent align="end">
-        {assignableRoles.length > 0 ? (
+        {assignableRoles.some((role) => role !== workspaceMember.role) ? (
           <MenuSubmenu>
             <MenuSubmenuTrigger>Change role</MenuSubmenuTrigger>
             <MenuSubmenuContent>
