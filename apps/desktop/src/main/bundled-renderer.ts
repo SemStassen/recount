@@ -8,11 +8,9 @@ import {
   isBundledBackendRequest,
 } from "./bundled-renderer-requests.ts";
 
-/** Keep the existing backend's same-site cookie and trusted-origin contract. */
 export const mountBundledRenderer = Effect.gen(function* () {
   const path = yield* Path.Path;
   const directory = path.join(import.meta.dirname, "../renderer/");
-  // This absolute directory is package-owned; an invalid path is a broken build invariant.
   const directoryUrl = yield* path.toFileUrl(directory).pipe(Effect.orDie);
 
   yield* Effect.acquireRelease(

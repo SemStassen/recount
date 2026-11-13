@@ -38,7 +38,6 @@ interface MainWindowShape {
   readonly signal: (channel: DesktopSignal) => void;
 }
 
-/** Owns the dashboard window, its Dock presence, navigation policy, and window-scoped state. */
 export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
   "@recount/desktop/MainWindow"
 ) {
@@ -78,7 +77,6 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
         );
       }
 
-      // The Dock icon shows only while the dashboard is open.
       if (isOpenedAtLogin()) {
         app.dock?.hide();
       }
@@ -140,7 +138,6 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
             window.once("closed", () => {
               if (mainWindow === window) {
                 mainWindow = undefined;
-                // Capture continues from the menu bar while the dashboard is closed.
                 app.dock?.hide();
               }
             });
@@ -166,7 +163,6 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
                 ? bundledRendererOrigin
                 : developmentOrigin;
 
-              // Keep bundled routes and Vite reloads inside the dashboard window.
               if (
                 applicationOrigin !== undefined &&
                 URL.parse(url)?.origin === applicationOrigin
@@ -179,7 +175,6 @@ export class MainWindow extends Context.Service<MainWindow, MainWindowShape>()(
             });
 
             yield* Effect.tryPromise(async () => {
-              // Vite supplies a dev-server URL for live reload; built apps load the bundled HTML.
               if (developmentUrl !== null) {
                 await window.loadURL(developmentUrl.href);
 

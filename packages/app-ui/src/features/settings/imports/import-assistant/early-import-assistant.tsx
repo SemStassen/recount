@@ -27,7 +27,6 @@ interface EarlyConnection {
   readonly preview: ImportPreview;
 }
 
-/** Every step after Connect carries the connection, so it cannot run without one. */
 type EarlyStep =
   | {
       readonly id: "intro" | "connect";

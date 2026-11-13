@@ -3,12 +3,12 @@ import { AtomRegistry } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 
 import { calendarDayCountAtom } from "../../../src/atoms/settings.ts";
-import { calendarScaleAtom } from "../../../src/features/time-tracking/calendar/calendar-state.ts";
-import type { CalendarIntervalLayoutPiece } from "../../../src/features/time-tracking/calendar/layout/calendar-interval-layout.ts";
+import { calendarScaleAtom } from "../../../src/features/time-entries/calendar/calendar-state.ts";
+import type { CalendarIntervalLayoutPiece } from "../../../src/features/time-entries/calendar/layout/calendar-interval-layout.ts";
 import {
   makeCalendarScale,
   getCalendarDays,
-} from "../../../src/features/time-tracking/calendar/layout/calendar-time-scale.ts";
+} from "../../../src/features/time-entries/calendar/layout/calendar-time-scale.ts";
 import { startOfDayInZone } from "../../../src/lib/utils/date-time.ts";
 
 const zone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");

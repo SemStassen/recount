@@ -12,7 +12,7 @@ Preserve numbers and superseded records. When replacing a decision, name its rep
 | [0004: Commands and schema construction](0004-command-applicability-and-schema-construction-vocabulary.md) | Intent, materialization, defaults, wire mapping, trusted values |
 | [0005: Workspace execution per request](0005-request-scoped-workspace-execution.md) | Authority, execution Layers, repository partitioning |
 | [0007: Capture ownership and history availability](0007-separate-capture-intent-from-history-availability.md) | Desktop process model, capture lifetime, local data ownership |
-| [0008: Authoritative capability operations](0008-authoritative-capability-operations.md) | Write interfaces, cross-capability calls, policy, nested transactions |
+| [0008: Authoritative capability operations](0008-authoritative-capability-operations.md) | Write interfaces, cross-capability calls, policy, transaction boundary |
 | [0009: Credential-independent Project identity](0009-credential-independent-project-identity.md) | Imports, External Scope, disconnection |
 | [0010: Package-owned test support](0010-package-owned-test-support-and-explicit-fidelity.md) | Test helper ownership, actor isolation, fidelity |
 | [0012: One write path through the Command Log](0012-one-write-path-through-the-command-log.md) | Client writes, Command tags and IDs, saves across owners, Commands that run Commands, sync, module agnosticism |

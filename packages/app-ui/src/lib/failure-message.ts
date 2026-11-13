@@ -27,17 +27,20 @@ const sharedMessages = {
   unexpected: "Something went wrong. Try again.",
 };
 
-const failureTag = (cause: Cause.Cause<unknown>) => {
+const failureTag = (cause: Cause.Cause<unknown>): string | undefined => {
   const error = Cause.findErrorOption(cause);
 
-  return Option.isSome(error) &&
+  if (
+    Option.isSome(error) &&
     Predicate.hasProperty(error.value, "_tag") &&
     Predicate.isString(error.value._tag)
-    ? error.value._tag
-    : undefined;
+  ) {
+    return error.value._tag;
+  }
+
+  return undefined;
 };
 
-/** Explains a failed operation. It uses the feature's messages for its own errors and the shared messages for all others. */
 export function failureMessage<E, const M extends PartialFailureMessages<E>>(
   cause: Cause.Cause<E>,
   messages?: FailureMessages<E, M>
@@ -65,7 +68,6 @@ const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
 ]);
 
-/** Explains a failure every operation shares, such as being offline or signed out. */
 export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
   const error = Cause.findErrorOption(cause);
 

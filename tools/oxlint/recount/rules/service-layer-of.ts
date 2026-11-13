@@ -4,12 +4,16 @@ import type { ESTree } from "vite-plus/lint/plugins";
 import { isEffectCall, memberPropertyName, withoutPipe } from "../ast-utils.ts";
 
 // `Effect.gen(…)`, optionally followed by `.pipe(…)`.
-const effectGen = (node: ESTree.Node | undefined) => {
+const effectGen = (
+  node: ESTree.Node | undefined
+): ESTree.CallExpression | undefined => {
   const call = withoutPipe(node);
 
-  return call?.type === "CallExpression" && isEffectCall(call, "gen")
-    ? call
-    : undefined;
+  if (call?.type === "CallExpression" && isEffectCall(call, "gen")) {
+    return call;
+  }
+
+  return undefined;
 };
 
 export const serviceLayerOfRule = defineRule({

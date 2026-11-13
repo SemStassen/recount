@@ -30,7 +30,6 @@ type NativeReply = typeof NativeReply.Type;
 
 const encoder = new TextEncoder();
 
-/** One serial native classifier, with streams and termination owned by the run scope. */
 export const acquireAppleWorkClassifier = Effect.fn(
   "acquireAppleWorkClassifier"
 )(function* (path: string) {

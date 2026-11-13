@@ -17,10 +17,12 @@ import { DeleteClientDialog } from "#features/clients/delete-client-dialog.tsx";
 import { CreateProjectDialog } from "#features/projects/create-project-dialog.tsx";
 import { DeleteProjectDialog } from "#features/projects/delete-project-dialog.tsx";
 import { DeleteIntegrationDialog } from "#features/settings/integrations/delete-integration-dialog.tsx";
+import { LeaveWorkspaceDialog } from "#features/settings/members/leave-workspace-dialog.tsx";
 import { SupportDialog } from "#features/support/support-dialog.tsx";
-import { useRequestedReviewDay } from "#features/time-tracking/work-suggestions/use-requested-review-day.ts";
-import { useShareActiveWorkspaceWithHost } from "#features/time-tracking/work-suggestions/use-share-active-workspace-with-host.ts";
+import { useRequestedReviewDay } from "#features/time-entries/work-suggestions/use-requested-review-day.ts";
+import { useShareActiveWorkspaceWithHost } from "#features/time-entries/work-suggestions/use-share-active-workspace-with-host.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
+import { useReloadRoutesOnRoleChange } from "#hooks/use-reload-routes-on-role-change.ts";
 import {
   useWorkspace,
   useWorkspaceAtomSuspense,
@@ -96,12 +98,11 @@ function RouteComponent() {
   useWorkspaceAtomSuspense(listProjectsQuery);
   useWorkspaceAtomSuspense(listClientsQuery);
   useWorkspaceAtomSuspense(listActivitiesQuery);
-  useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
+  useReloadRoutesOnRoleChange();
   useShareActiveWorkspaceWithHost(workspace);
   useRequestedReviewDay(workspaces);
 
   return (
-    /* Force rerenders when workspace changes */
     <Fragment key={workspace.id}>
       <Outlet />
       <CreateProjectDialog />
@@ -111,6 +112,7 @@ function RouteComponent() {
       <CreateClientDialog />
       <DeleteClientDialog />
       <DeleteIntegrationDialog />
+      <LeaveWorkspaceDialog />
       <SupportDialog />
     </Fragment>
   );

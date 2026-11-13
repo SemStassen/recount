@@ -2,6 +2,7 @@ import {
   WorkspaceId,
   WorkspaceInvitationId,
   EmailAddress,
+  WorkspaceMemberId,
 } from "@recount/kernel";
 import { Schema } from "effect";
 
@@ -15,6 +16,7 @@ export const WorkspaceInvitation = Schema.Struct({
   id: WorkspaceInvitationId,
   workspaceId: WorkspaceId,
   email: EmailAddress,
+  inactiveWorkspaceMemberId: Schema.NullOr(WorkspaceMemberId),
   status: WorkspaceInvitationStatus,
   expiresAt: Schema.DateTimeUtc,
 });

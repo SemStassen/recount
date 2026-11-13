@@ -16,14 +16,11 @@ import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
 
 interface IntegrationOperationsShape {
-  readonly createIntegration: CommandOperation<
+  readonly create: CommandOperation<
     typeof CreateIntegrationCommand,
     Integration
   >;
-  readonly deleteIntegration: CommandOperation<
-    typeof DeleteIntegrationCommand,
-    void
-  >;
+  readonly delete: CommandOperation<typeof DeleteIntegrationCommand, void>;
 }
 
 export class IntegrationOperations extends Context.Service<
@@ -38,11 +35,15 @@ export class IntegrationOperations extends Context.Service<
       const integrationRepository = yield* IntegrationRepository;
       const connectors = yield* Connectors;
 
+      const withTransaction = transaction.withTransaction(
+        workspaceActor.workspaceId
+      );
+
       return IntegrationOperations.of({
-        createIntegration: makeCommandOperation(
+        create: makeCommandOperation(
           CreateIntegrationCommand,
           workspaceActor,
-          Effect.fn("IntegrationOperations.createIntegration")(function* ({
+          Effect.fn("IntegrationOperations.create")(function* ({
             input: { id, credentials },
           }) {
             yield* Effect.scoped(
@@ -53,13 +54,15 @@ export class IntegrationOperations extends Context.Service<
               })
             );
 
-            return yield* transaction.run(
+            return yield* withTransaction(
               Effect.gen(function* () {
                 const integration =
                   yield* integrationRepository.insertIntegration(
                     Integration.make({
                       id,
                       provider: credentials.provider,
+                      createdByWorkspaceMemberId:
+                        workspaceActor.workspaceMemberId,
                     })
                   );
 
@@ -73,16 +76,16 @@ export class IntegrationOperations extends Context.Service<
             );
           })
         ),
-        deleteIntegration: makeCommandOperation(
+        delete: makeCommandOperation(
           DeleteIntegrationCommand,
           workspaceActor,
-          Effect.fn("IntegrationOperations.deleteIntegration")(function* ({
+          Effect.fn("IntegrationOperations.delete")(function* ({
             input: { id },
           }) {
             const integration = yield* integrationRepository.getById(id);
 
             yield* integrationRepository.delete(integration);
-          }, transaction.run)
+          }, withTransaction)
         ),
       });
     })

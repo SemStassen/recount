@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
-import { Workspace } from "@recount/domain/workspace";
+import { Workspace, WorkspaceName } from "@recount/domain/workspace";
 import { generateUuid, Slug, WorkspaceId } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
@@ -36,7 +36,7 @@ describe("creating a Workspace", () => {
             workspaceCreationOperations.create(
               Workspace.make({
                 id: WorkspaceId.make(generateUuid()),
-                name: "New workspace",
+                name: WorkspaceName.make("New workspace"),
                 slug,
               })
             )

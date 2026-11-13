@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   Database,
   workspaceInvitationsTable,
+  workspaceMemberLinksTable,
   workspaceMembersTable,
 } from "@recount/db";
 import {
@@ -14,13 +15,17 @@ import {
   generateUuid,
   UserActor,
   WorkspaceInvitationId,
+  Transaction,
 } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { Cause, DateTime, Effect, Exit, Layer, Ref, Schema } from "effect";
 
 import { seedUser } from "../../seed/user.ts";
-import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import {
+  seedInactiveWorkspaceMember,
+  seedUserWithWorkspaceMembership,
+} from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceInvitationRecipientRepository } from "../../src/capabilities/workspace-invitation/adapters.ts";
 import {
@@ -214,6 +219,163 @@ describe("workspace invitation lifecycle", () => {
   );
 
   it.effect(
+    "accepting an invitation to an Inactive Member's email claims that Member",
+    () =>
+      Effect.gen(function* () {
+        const seeded = yield* setup({ inviterRole: "admin" });
+
+        const database = yield* Database;
+
+        const inactiveWorkspaceMember = yield* seedInactiveWorkspaceMember({
+          workspace: seeded.workspace,
+          email: seeded.invitedUser.email,
+          username: "Inactive Person",
+        });
+
+        const invitation = yield* invite(seeded.invitedUser.email).pipe(
+          asMember(seeded.inviter)
+        );
+
+        expect(invitation.inactiveWorkspaceMemberId).toBe(
+          inactiveWorkspaceMember.id
+        );
+
+        yield* accept(invitation.id).pipe(asUser(seeded.invitedUser));
+
+        const memberships = yield* membershipsFor(seeded.invitedUser.id);
+
+        expect(memberships).toHaveLength(1);
+        expect(memberships[0]).toMatchObject({
+          id: inactiveWorkspaceMember.id,
+          status: "active",
+          role: "member",
+          username: inactiveWorkspaceMember.username,
+        });
+
+        const workspaceMembers = yield* database.drizzle
+          .select()
+          .from(workspaceMembersTable)
+          .where(eq(workspaceMembersTable.workspaceId, seeded.workspace.id))
+          .execute();
+
+        expect(workspaceMembers).toHaveLength(3);
+        expect(
+          (yield* invite(seeded.invitedUser.email).pipe(
+            asMember(seeded.inviter),
+            Effect.flip
+          ))._tag
+        ).toBe("workspace-invitation/WorkspaceInvitationAlreadyMemberError");
+      }).pipe(
+        Effect.provideService(Mailer, invitationMailer),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
+  );
+
+  it.effect(
+    "an invitation sent before the Inactive Member existed admits a new Member",
+    () =>
+      Effect.gen(function* () {
+        const seeded = yield* setup({ inviterRole: "admin" });
+
+        const invitation = yield* invite(seeded.invitedUser.email).pipe(
+          asMember(seeded.inviter)
+        );
+
+        const inactiveWorkspaceMember = yield* seedInactiveWorkspaceMember({
+          workspace: seeded.workspace,
+          email: seeded.invitedUser.email,
+          username: "Inactive Person",
+        });
+
+        yield* accept(invitation.id).pipe(asUser(seeded.invitedUser));
+
+        const memberships = yield* membershipsFor(seeded.invitedUser.id);
+
+        expect(memberships).toHaveLength(1);
+        expect(memberships[0]?.id).not.toBe(inactiveWorkspaceMember.id);
+      }).pipe(
+        Effect.provideService(Mailer, invitationMailer),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
+  );
+
+  it.effect("lists every link email of an Inactive Member once", () =>
+    Effect.gen(function* () {
+      const seeded = yield* setup({ inviterRole: "admin" });
+
+      const database = yield* Database;
+      const transaction = yield* Transaction;
+
+      const inactiveWorkspaceMember = yield* seedInactiveWorkspaceMember({
+        workspace: seeded.workspace,
+        email: "b@example.com",
+        username: "Inactive Person",
+      });
+
+      yield* transaction.withTransaction(seeded.workspace.id)(
+        database.drizzle
+          .insert(workspaceMemberLinksTable)
+          .values({
+            workspaceId: seeded.workspace.id,
+            workspaceMemberId: inactiveWorkspaceMember.id,
+            provider: "harvest",
+            externalScopeId: "harvest",
+            externalPersonId: generateUuid(),
+            email: EmailAddress.make("a@example.com"),
+          })
+          .execute()
+      );
+
+      yield* transaction.withTransaction(seeded.workspace.id)(
+        database.drizzle
+          .insert(workspaceMemberLinksTable)
+          .values({
+            workspaceId: seeded.workspace.id,
+            workspaceMemberId: inactiveWorkspaceMember.id,
+            provider: "toggl",
+            externalScopeId: "toggl-workspace",
+            externalPersonId: generateUuid(),
+            email: EmailAddress.make("a@example.com"),
+          })
+          .execute()
+      );
+
+      const members = yield* WorkspaceMemberQueries.pipe(
+        Effect.flatMap((workspaceMemberQueries) => workspaceMemberQueries.list),
+        asMember(seeded.inviter)
+      );
+
+      expect(
+        members.find((member) => member.id === inactiveWorkspaceMember.id)
+      ).toMatchObject({ emails: ["a@example.com", "b@example.com"] });
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "an Active Member is found first when an Inactive Member's link holds the same email",
+    () =>
+      Effect.gen(function* () {
+        const seeded = yield* setup({ inviterRole: "admin" });
+
+        yield* seedInactiveWorkspaceMember({
+          workspace: seeded.workspace,
+          email: seeded.existingMember.user.email,
+          username: "Inactive Person",
+        });
+
+        expect(
+          (yield* invite(seeded.existingMember.user.email).pipe(
+            asMember(seeded.inviter),
+            Effect.flip
+          ))._tag
+        ).toBe("workspace-invitation/WorkspaceInvitationAlreadyMemberError");
+      }).pipe(
+        Effect.provideService(Mailer, invitationMailer),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
+  );
+
+  it.effect(
     "Admins can invite and email-delivery failure does not discard the committed invitation",
     () =>
       Effect.gen(function* () {
@@ -261,6 +423,7 @@ describe("workspace invitation lifecycle", () => {
         const seeded = yield* setup({ inviterRole: "owner" });
 
         const database = yield* Database;
+        const transaction = yield* Transaction;
 
         const invitationRequest = Effect.gen(function* () {
           const workspaceInvitationManagementOperations =
@@ -306,11 +469,13 @@ describe("workspace invitation lifecycle", () => {
           workspaceId: seeded.workspace.id,
           workspaceSlug: seeded.workspace.slug,
         });
-        yield* database.drizzle
-          .update(workspaceInvitationsTable)
-          .set({ expiresAt: new Date(0) })
-          .where(eq(workspaceInvitationsTable.id, replacement.id))
-          .execute();
+        yield* transaction.withTransaction(seeded.workspace.id)(
+          database.drizzle
+            .update(workspaceInvitationsTable)
+            .set({ expiresAt: new Date(0) })
+            .where(eq(workspaceInvitationsTable.id, replacement.id))
+            .execute()
+        );
         const replacementAccepted = yield* acceptInvitation(replacement.id);
         expect(replacementAccepted).toStrictEqual(accepted);
 
@@ -335,12 +500,14 @@ describe("workspace invitation lifecycle", () => {
           "accepted"
         );
         expect((yield* invitationRequest.pipe(Effect.flip))._tag).toBe(
-          "workspace-invitation/AlreadyMember"
+          "workspace-invitation/WorkspaceInvitationAlreadyMemberError"
         );
-        yield* database.drizzle
-          .delete(workspaceMembersTable)
-          .where(eq(workspaceMembersTable.userId, seeded.invitedUser.id))
-          .execute();
+        yield* transaction.withTransaction(seeded.workspace.id)(
+          database.drizzle
+            .delete(workspaceMembersTable)
+            .where(eq(workspaceMembersTable.userId, seeded.invitedUser.id))
+            .execute()
+        );
 
         const acceptError = yield* acceptInvitation(replacement.id).pipe(
           Effect.flip
@@ -348,7 +515,7 @@ describe("workspace invitation lifecycle", () => {
 
         expect(acceptError).toMatchObject(
           new WorkspaceInvitationNotPendingError({
-            invitationId: replacement.id,
+            workspaceInvitationId: replacement.id,
             status: "accepted",
           })
         );
@@ -416,7 +583,10 @@ describe("workspace invitation lifecycle", () => {
         );
 
         expect(members.map((member) => member.id).toSorted()).toStrictEqual(
-          [seeded.inviter.member.id, seeded.existingMember.member.id].toSorted()
+          [
+            seeded.inviter.activeWorkspaceMember.id,
+            seeded.existingMember.activeWorkspaceMember.id,
+          ].toSorted()
         );
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
@@ -487,6 +657,7 @@ describe("workspace invitation lifecycle", () => {
         const seeded = yield* setup({ inviterRole: "admin" });
 
         const database = yield* Database;
+        const transaction = yield* Transaction;
 
         const deliveries = yield* Ref.make<
           ReadonlyArray<WorkspaceInvitationId>
@@ -503,11 +674,13 @@ describe("workspace invitation lifecycle", () => {
           Effect.provideService(Mailer, recordingMailer)
         );
 
-        yield* database.drizzle
-          .update(workspaceInvitationsTable)
-          .set({ expiresAt: new Date(0) })
-          .where(eq(workspaceInvitationsTable.id, invitation.id))
-          .execute();
+        yield* transaction.withTransaction(seeded.workspace.id)(
+          database.drizzle
+            .update(workspaceInvitationsTable)
+            .set({ expiresAt: new Date(0) })
+            .where(eq(workspaceInvitationsTable.id, invitation.id))
+            .execute()
+        );
 
         yield* resend(invitation.id).pipe(
           asMember(seeded.inviter),
@@ -535,7 +708,7 @@ describe("workspace invitation lifecycle", () => {
 
         expect(resendError).toMatchObject(
           new WorkspaceInvitationNotPendingError({
-            invitationId: invitation.id,
+            workspaceInvitationId: invitation.id,
             status: "accepted",
           })
         );
@@ -552,16 +725,19 @@ describe("workspace invitation lifecycle", () => {
         const seeded = yield* setup({ inviterRole: "owner" });
 
         const database = yield* Database;
+        const transaction = yield* Transaction;
 
         const invitation = yield* invite(seeded.invitedUser.email).pipe(
           asMember(seeded.inviter)
         );
 
-        yield* database.drizzle
-          .update(workspaceInvitationsTable)
-          .set({ expiresAt: new Date(0) })
-          .where(eq(workspaceInvitationsTable.id, invitation.id))
-          .execute();
+        yield* transaction.withTransaction(seeded.workspace.id)(
+          database.drizzle
+            .update(workspaceInvitationsTable)
+            .set({ expiresAt: new Date(0) })
+            .where(eq(workspaceInvitationsTable.id, invitation.id))
+            .execute()
+        );
 
         const visible = yield* WorkspaceInvitationManagementQueries.pipe(
           Effect.flatMap(
@@ -585,7 +761,7 @@ describe("workspace invitation lifecycle", () => {
         const acceptanceError = yield* acceptanceRequest.pipe(Effect.flip);
         expect(acceptanceError).toMatchObject(
           new WorkspaceInvitationNotPendingError({
-            invitationId: invitation.id,
+            workspaceInvitationId: invitation.id,
             status: "revoked",
           })
         );
@@ -607,23 +783,16 @@ describe("workspace invitation lifecycle", () => {
       return Effect.gen(function* () {
         const seeded = yield* setup({ inviterRole: "owner" });
 
-        const inspectionRequest = inspect(id);
+        const requestErrors = yield* Effect.all([
+          inspect(id).pipe(Effect.flip),
+          accept(id).pipe(asUser(seeded.invitedUser), Effect.flip),
+          resend(id).pipe(asMember(seeded.inviter), Effect.flip),
+          revoke(id).pipe(asMember(seeded.inviter), Effect.flip),
+        ]);
 
-        const acceptanceRequest = accept(id).pipe(asUser(seeded.invitedUser));
-
-        const resendRequest = resend(id).pipe(asMember(seeded.inviter));
-
-        const revocationRequest = revoke(id).pipe(asMember(seeded.inviter));
-
-        for (const request of [
-          inspectionRequest,
-          acceptanceRequest,
-          resendRequest,
-          revocationRequest,
-        ]) {
-          const requestError = yield* request.pipe(Effect.flip);
+        for (const requestError of requestErrors) {
           expect(requestError).toMatchObject(
-            new WorkspaceInvitationNotFoundError({ invitationId: id })
+            new WorkspaceInvitationNotFoundError({ workspaceInvitationId: id })
           );
         }
       }).pipe(
@@ -651,14 +820,14 @@ describe("workspace invitation lifecycle", () => {
           WorkspaceInvitationRecipientRepository,
           Effect.gen(function* () {
             const workspaceInvitationRecipientRepository =
-              yield* WorkspaceInvitationRecipientRepository.make;
+              yield* WorkspaceInvitationRecipientRepository;
 
             return WorkspaceInvitationRecipientRepository.of({
               ...workspaceInvitationRecipientRepository,
               update: () => Effect.die(defect),
             });
           })
-        );
+        ).pipe(Layer.provide(WorkspaceInvitationRecipientRepository.layer));
 
         // Substitutes one repository, so the operations are assembled here.
         const failingOperations =

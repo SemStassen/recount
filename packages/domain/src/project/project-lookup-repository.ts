@@ -11,10 +11,6 @@ interface ProjectLookupRepositoryShape {
   ) => Effect.Effect<Project, ProjectNotFoundError>;
 }
 
-/**
- * Workspace-scoped reads for reference checks in commands. It cannot write.
- * Call it inside Transaction.run. It takes no lock: see docs/architecture.md.
- */
 export class ProjectLookupRepository extends Context.Service<
   ProjectLookupRepository,
   ProjectLookupRepositoryShape

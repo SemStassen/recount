@@ -145,14 +145,18 @@ describe("Linear Integration", () => {
           asMember(ownerMember)
         );
 
-        const integration = yield* integrationOperations.createIntegration(
+        const integration = yield* integrationOperations.create(
           createLinearIntegration(linearApiKey)
         );
 
         const integrations = yield* integrationQueries.list;
 
         expect(integrations).toStrictEqual([
-          { id: integration.id, provider: "linear" },
+          {
+            id: integration.id,
+            provider: "linear",
+            createdByWorkspaceMemberId: ownerMember.activeWorkspaceMember.id,
+          },
         ]);
 
         const [storedCredentials, ...otherCredentials] =
@@ -193,7 +197,7 @@ describe("Linear Integration", () => {
       );
 
       const error = yield* integrationOperations
-        .createIntegration(createLinearIntegration("lin_api_revoked"))
+        .create(createLinearIntegration("lin_api_revoked"))
         .pipe(Effect.flip);
 
       const integrations = yield* integrationQueries.list;
@@ -223,11 +227,11 @@ describe("Linear Integration", () => {
         asMember(ownerMember)
       );
 
-      const integration = yield* integrationOperations.createIntegration(
+      const integration = yield* integrationOperations.create(
         createLinearIntegration(linearApiKey)
       );
 
-      yield* integrationOperations.deleteIntegration(
+      yield* integrationOperations.delete(
         DeleteIntegrationCommand.make({ input: { id: integration.id } })
       );
 
@@ -259,7 +263,7 @@ describe("Linear Integration", () => {
 
       const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
 
-      const integration = yield* integrationOperations.createIntegration(
+      const integration = yield* integrationOperations.create(
         createLinearIntegration(linearApiKey)
       );
 
@@ -345,7 +349,7 @@ describe("Linear Integration", () => {
         asMember(ownerMember)
       );
 
-      const integration = yield* integrationOperations.createIntegration(
+      const integration = yield* integrationOperations.create(
         createLinearIntegration(linearApiKey)
       );
 
@@ -366,7 +370,7 @@ describe("Linear Integration", () => {
       expect(otherWorkspaceIntegrations).toStrictEqual([]);
 
       const deleteError = yield* otherWorkspaceIntegrationOperations
-        .deleteIntegration(
+        .delete(
           DeleteIntegrationCommand.make({ input: { id: integration.id } })
         )
         .pipe(Effect.flip);

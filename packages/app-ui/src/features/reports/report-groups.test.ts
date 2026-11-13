@@ -7,8 +7,8 @@ import {
 } from "@recount/domain/billing";
 import { Client } from "@recount/domain/client";
 import { Project } from "@recount/domain/project";
-import { makeCompletedTimeEntryFixture } from "@recount/domain/tests/fixtures/time-entry";
-import type { CompletedTimeEntry } from "@recount/domain/time-tracking";
+import { makeTimeEntryFixture } from "@recount/domain/tests/fixtures/time-entry";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import {
   ActivityId,
   ClientId,
@@ -72,11 +72,11 @@ const catalog = makeReportCatalog({
 
 const entry = (
   minutes: number,
-  assignment: Pick<CompletedTimeEntry, "projectId" | "activityId">
+  assignment: Pick<TimeEntry, "projectId" | "activityId">
 ) => {
   const startedAt = DateTime.makeUnsafe("2026-10-12T09:00:00Z");
 
-  return makeCompletedTimeEntryFixture({
+  return makeTimeEntryFixture({
     startedAt,
     stoppedAt: DateTime.add(startedAt, { minutes }),
     ...assignment,

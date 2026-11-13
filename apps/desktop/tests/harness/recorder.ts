@@ -25,7 +25,6 @@ import type {
 } from "../../src/main/recorder/recording-engine.ts";
 import { emptyRecordedActivitySummary } from "../fixtures/recorded-activity-summary.ts";
 
-/** What ran, what stopped and what never started, in order: the outcomes a user depends on. */
 export type RecorderEvent =
   | "engine opened"
   | "engine failed to open"
@@ -57,12 +56,10 @@ export interface RecorderHarnessOptions {
   readonly openEngine?: (
     attempt: number
   ) => Effect.Effect<void, RecordingEngineFailure, Scope.Scope>;
-  /** Runs inside every capture acquisition, numbered from 1, in the capture's scope. */
   readonly acquireCapture?: (
     attempt: number,
     access: CaptureAccessMode
   ) => Effect.Effect<void, RecordingEngineFailure, Scope.Scope>;
-  /** Runs before a history query answers, for example to hold it open. */
   readonly query?: Effect.Effect<void>;
   /** Runs before a preference save is stored; failing it leaves the old value. */
   readonly savePreferences?: (
@@ -228,7 +225,6 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
     run,
     log: Effect.sync((): ReadonlyArray<RecorderEvent> => [...eventLog]),
     storedPreferences: Effect.sync(() => stored),
-    /** Waits for the first status, current or later, that matches. */
     awaitStatus: (expected: StatusMatch) =>
       recorder.captureStatusChanges.pipe(
         Stream.filter((status) => matches(status, expected)),
@@ -259,7 +255,6 @@ export const makeRecorderHarness = Effect.fnUntraced(function* (
           ? Deferred.fail(captureFailure, failure)
           : Effect.die(new Error("No capture is running to fail."))
       ),
-    /** Closes the Recorder as quitting would. */
     shutdown: Scope.close(recorderScope, Exit.void),
   };
 });

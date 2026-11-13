@@ -1,4 +1,3 @@
-import { Database } from "@recount/db";
 import type { Activity } from "@recount/domain/activity";
 import { HourlyRateTarget } from "@recount/domain/billing";
 import type { Project } from "@recount/domain/project";
@@ -8,10 +7,13 @@ import { seedActivity } from "@recount/runtime-server/seed/activity";
 import { seedClient } from "@recount/runtime-server/seed/client";
 import { seedHourlyRate } from "@recount/runtime-server/seed/hourly-rate";
 import { seedProject } from "@recount/runtime-server/seed/project";
-import { seedCompletedTimeEntry } from "@recount/runtime-server/seed/time-entry";
+import { seedTimeEntry } from "@recount/runtime-server/seed/time-entry";
 import { seedUser } from "@recount/runtime-server/seed/user";
 import { seedWorkspace } from "@recount/runtime-server/seed/workspace";
-import { seedWorkspaceMember } from "@recount/runtime-server/seed/workspace-member";
+import {
+  seedInactiveWorkspaceMember,
+  seedWorkspaceMember,
+} from "@recount/runtime-server/seed/workspace-member";
 import type { WorkspaceMemberSeed } from "@recount/runtime-server/seed/workspace-member";
 import type { Array } from "effect";
 import { DateTime, Duration, Effect, Random } from "effect";
@@ -64,7 +66,6 @@ const randomQuarterHourBetween = Effect.fn("randomQuarterHourBetween")(
   }
 );
 
-/** Fills one part of a workday with back-to-back entries and some short breaks. */
 const seedWorkStretch = Effect.fnUntraced(function* ({
   member,
   works,
@@ -95,7 +96,7 @@ const seedWorkStretch = Effect.fnUntraced(function* ({
       return;
     }
 
-    yield* seedCompletedTimeEntry({
+    yield* seedTimeEntry({
       member,
       ...(yield* Random.choice(works)),
       startedAt: DateTime.toUtc(entryStart),
@@ -110,12 +111,6 @@ const seedWorkStretch = Effect.fnUntraced(function* ({
   }
 });
 
-/**
- * Fills a new preview database with a demo Workspace. The Workspace has:
- * - the preview viewers as owners, and three other members
- * - Clients, Projects and Activities
- * - completed Time Entries on each workday of the past weeks, up to now
- */
 export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
   function* () {
     const now = yield* DateTime.now;
@@ -208,6 +203,12 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       { project: dataMigration, activity: projectManagement },
     ];
 
+    yield* seedInactiveWorkspaceMember({
+      workspace,
+      email: "sam@example.com",
+      username: "Sam Visser",
+    });
+
     const today = DateTime.startOf(DateTime.setZone(now, workdayZone), "day");
 
     const firstDay = DateTime.subtract(today, { weeks: weeksOfHistory });
@@ -266,11 +267,5 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
         });
       }
     }
-  },
-  (effect) =>
-    Effect.gen(function* () {
-      const database = yield* Database;
-
-      return yield* database.drizzle.transaction(() => effect);
-    })
+  }
 );

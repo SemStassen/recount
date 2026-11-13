@@ -64,15 +64,19 @@ function partsOutside<S extends Interval & { readonly id: string }>(
   const pieces = subtractIntervals(suggestion, settled);
   const [onlyPiece] = pieces;
 
-  return pieces.length === 1 &&
+  if (
+    pieces.length === 1 &&
     onlyPiece?.start === suggestion.start &&
     onlyPiece.end === suggestion.end
-    ? [suggestion]
-    : pieces.map((piece) => ({
-        ...suggestion,
-        ...piece,
-        id: `${suggestion.id}@${piece.start}`,
-      }));
+  ) {
+    return [suggestion];
+  }
+
+  return pieces.map((piece) => ({
+    ...suggestion,
+    ...piece,
+    id: `${suggestion.id}@${piece.start}`,
+  }));
 }
 
 /**
@@ -191,12 +195,14 @@ export function applyDecision(
     ({ id, status }) => id === suggestionId && status.kind === "pending"
   );
 
-  return suggestion === undefined
-    ? timeline
-    : {
-        ...timeline,
-        suggestions: timeline.suggestions.map((current) =>
-          current === suggestion ? { ...current, status: { kind } } : current
-        ),
-      };
+  if (suggestion === undefined) {
+    return timeline;
+  }
+
+  return {
+    ...timeline,
+    suggestions: timeline.suggestions.map((current) =>
+      current === suggestion ? { ...current, status: { kind } } : current
+    ),
+  };
 }

@@ -1,11 +1,12 @@
 import { Database, projectsTable, projectLinksTable } from "@recount/db";
 import { ProjectLink } from "@recount/domain/connector";
 import { ProjectNotFoundError } from "@recount/domain/project";
-import { ProjectRow } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { and, eq, getTableColumns } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { ProjectRow } from "./project-row.ts";
 
 const ProjectView = Schema.Struct({
   ...ProjectRow.fields,

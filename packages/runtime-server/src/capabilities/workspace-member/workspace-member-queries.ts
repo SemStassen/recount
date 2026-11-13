@@ -1,24 +1,38 @@
-import { Database, workspaceMembersTable } from "@recount/db";
 import {
-  WorkspaceMember,
-  WorkspaceMemberNotFoundError,
+  Database,
+  usersTable,
+  workspaceMemberLinksTable,
+  workspaceMembersTable,
+} from "@recount/db";
+import {
+  ActiveWorkspaceMember,
+  InactiveWorkspaceMember,
 } from "@recount/domain/workspace-member";
-import { WorkspaceActor, WorkspaceMemberId } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
+import { EmailAddress, WorkspaceActor } from "@recount/kernel";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-const WorkspaceMemberView = Schema.Struct({
-  ...WorkspaceMember.fields,
+const ActiveWorkspaceMemberView = Schema.Struct({
+  ...ActiveWorkspaceMember.fields,
   createdAt: Schema.DateTimeUtcFromDate,
 });
+
+const InactiveWorkspaceMemberView = Schema.Struct({
+  ...InactiveWorkspaceMember.fields,
+  emails: Schema.Array(EmailAddress),
+  createdAt: Schema.DateTimeUtcFromDate,
+});
+
+const WorkspaceMemberView = Schema.Union([
+  ActiveWorkspaceMemberView,
+  InactiveWorkspaceMemberView,
+]);
 
 type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 
 interface WorkspaceMemberQueriesShape {
-  readonly getById: (
-    id: WorkspaceMemberId
-  ) => Effect.Effect<WorkspaceMemberView, WorkspaceMemberNotFoundError>;
+  readonly getSelf: Effect.Effect<typeof ActiveWorkspaceMemberView.Type>;
   readonly list: Effect.Effect<ReadonlyArray<WorkspaceMemberView>>;
 }
 
@@ -32,10 +46,10 @@ export class WorkspaceMemberQueries extends Context.Service<
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
 
-      const getWorkspaceMember = SqlSchema.findOneOption({
-        Request: WorkspaceMemberId,
-        Result: WorkspaceMemberView,
-        execute: (id) =>
+      const getSelfWorkspaceMember = SqlSchema.findOne({
+        Request: Schema.Void,
+        Result: ActiveWorkspaceMemberView,
+        execute: () =>
           database.drizzle
             .select()
             .from(workspaceMembersTable)
@@ -45,12 +59,69 @@ export class WorkspaceMemberQueries extends Context.Service<
                   workspaceMembersTable.workspaceId,
                   workspaceActor.workspaceId
                 ),
-                eq(workspaceMembersTable.id, id)
+                eq(workspaceMembersTable.id, workspaceActor.workspaceMemberId)
               )
             )
             .limit(1)
             .execute(),
       });
+
+      // The emails an invitation can claim the Member with: its link emails while it has no User,
+      // else the email of its User. A separate query rather than a join, which would repeat a
+      // Member's row for each of its emails. The union drops an email that two sources share.
+      const listInactiveWorkspaceMemberEmails = database.drizzle
+        .select({
+          workspaceMemberId: workspaceMemberLinksTable.workspaceMemberId,
+          email: sql<string>`${workspaceMemberLinksTable.email}`.as("email"),
+        })
+        .from(workspaceMemberLinksTable)
+        .innerJoin(
+          workspaceMembersTable,
+          and(
+            eq(
+              workspaceMembersTable.id,
+              workspaceMemberLinksTable.workspaceMemberId
+            ),
+            eq(
+              workspaceMembersTable.workspaceId,
+              workspaceMemberLinksTable.workspaceId
+            )
+          )
+        )
+        .where(
+          and(
+            eq(
+              workspaceMemberLinksTable.workspaceId,
+              workspaceActor.workspaceId
+            ),
+            eq(workspaceMembersTable.status, "inactive"),
+            isNull(workspaceMembersTable.userId),
+            isNotNull(workspaceMemberLinksTable.email)
+          )
+        )
+        .union(
+          database.drizzle
+            .select({
+              workspaceMemberId: workspaceMembersTable.id,
+              email: sql<string>`lower(${usersTable.email})`.as("email"),
+            })
+            .from(workspaceMembersTable)
+            .innerJoin(
+              usersTable,
+              eq(usersTable.id, workspaceMembersTable.userId)
+            )
+            .where(
+              and(
+                eq(
+                  workspaceMembersTable.workspaceId,
+                  workspaceActor.workspaceId
+                ),
+                eq(workspaceMembersTable.status, "inactive")
+              )
+            )
+        )
+        .orderBy(sql`email`)
+        .execute();
 
       const listWorkspaceMembers = SqlSchema.findAll({
         Request: Schema.Void,
@@ -62,23 +133,37 @@ export class WorkspaceMemberQueries extends Context.Service<
             .where(
               eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId)
             )
-            .execute(),
+            .execute()
+            .pipe(
+              Effect.flatMap((workspaceMembers) =>
+                listInactiveWorkspaceMemberEmails.pipe(
+                  Effect.map((emails) =>
+                    workspaceMembers.map((workspaceMember) => {
+                      if (workspaceMember.status !== "inactive") {
+                        return workspaceMember;
+                      }
+
+                      return {
+                        ...workspaceMember,
+                        emails: emails
+                          .filter(
+                            (email) =>
+                              email.workspaceMemberId === workspaceMember.id
+                          )
+                          .map(({ email }) => email),
+                      };
+                    })
+                  )
+                )
+              )
+            ),
       });
 
       return WorkspaceMemberQueries.of({
-        getById: Effect.fn("WorkspaceMemberQueries.getById")(function* (id) {
-          return yield* getWorkspaceMember(id).pipe(
-            Effect.orDie,
-            Effect.flatMap(
-              Effect.fromOption(
-                () =>
-                  new WorkspaceMemberNotFoundError({
-                    workspaceMemberId: id,
-                  })
-              )
-            )
-          );
-        }),
+        getSelf: getSelfWorkspaceMember().pipe(
+          Effect.orDie,
+          Effect.withSpan("WorkspaceMemberQueries.getSelf")
+        ),
         list: listWorkspaceMembers().pipe(
           Effect.orDie,
           Effect.withSpan("WorkspaceMemberQueries.list")

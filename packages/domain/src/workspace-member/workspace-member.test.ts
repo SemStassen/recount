@@ -1,0 +1,100 @@
+import { describe, expect, it } from "@effect/vitest";
+import { generateUuid, UserId, WorkspaceMemberId } from "@recount/kernel";
+import { Option } from "effect";
+
+import {
+  ActiveWorkspaceMember,
+  claimWorkspaceMember,
+  findWorkspaceMemberForEmail,
+  InactiveWorkspaceMember,
+  WorkspaceMemberUsername,
+} from "./workspace-member.ts";
+
+const activeWorkspaceMember = ActiveWorkspaceMember.make({
+  status: "active",
+  id: WorkspaceMemberId.make(generateUuid()),
+  username: WorkspaceMemberUsername.make("Active Person"),
+  userId: UserId.make(generateUuid()),
+  role: "member",
+});
+
+const inactiveWorkspaceMember = InactiveWorkspaceMember.make({
+  status: "inactive",
+  id: WorkspaceMemberId.make(generateUuid()),
+  username: WorkspaceMemberUsername.make("Inactive Person"),
+});
+
+describe(findWorkspaceMemberForEmail, () => {
+  it("prefers an Active Member over an Inactive one", () => {
+    expect(
+      findWorkspaceMemberForEmail([
+        inactiveWorkspaceMember,
+        activeWorkspaceMember,
+      ])
+    ).toStrictEqual(Option.some(activeWorkspaceMember));
+  });
+
+  it("falls back to an Inactive Member", () => {
+    expect(
+      findWorkspaceMemberForEmail([inactiveWorkspaceMember])
+    ).toStrictEqual(Option.some(inactiveWorkspaceMember));
+  });
+
+  it("finds nothing when no Member matches", () => {
+    expect(findWorkspaceMemberForEmail([])).toStrictEqual(Option.none());
+  });
+});
+
+describe(claimWorkspaceMember, () => {
+  const removedWorkspaceMember = InactiveWorkspaceMember.make({
+    ...activeWorkspaceMember,
+    status: "inactive",
+    role: null,
+  });
+
+  it("lets any User claim an Inactive Member that has no User", () => {
+    const userId = UserId.make(generateUuid());
+
+    expect(
+      claimWorkspaceMember(inactiveWorkspaceMember, userId, "admin")
+    ).toStrictEqual(
+      Option.some(
+        ActiveWorkspaceMember.make({
+          ...inactiveWorkspaceMember,
+          status: "active",
+          userId,
+          role: "admin",
+        })
+      )
+    );
+  });
+
+  it("lets only its own User claim a removed Member", () => {
+    expect(
+      Option.isSome(
+        claimWorkspaceMember(
+          removedWorkspaceMember,
+          activeWorkspaceMember.userId,
+          "member"
+        )
+      )
+    ).toBe(true);
+    expect(
+      claimWorkspaceMember(
+        removedWorkspaceMember,
+        UserId.make(generateUuid()),
+        "member"
+      )
+    ).toStrictEqual(Option.none());
+  });
+
+  it("never claims an Active Member", () => {
+    expect(
+      claimWorkspaceMember(
+        activeWorkspaceMember,
+        activeWorkspaceMember.userId,
+        "member"
+      )
+    ).toStrictEqual(Option.none());
+  });
+});

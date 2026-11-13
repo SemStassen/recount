@@ -19,7 +19,6 @@ import { generateWorkSuggestions } from "./work-suggestion-generation.ts";
 /** Captured frames reach Screenpipe's database a few seconds after their timestamp. */
 const evidenceSettleMargin = Duration.seconds(30);
 
-/** Local generation adapter; each run owns its classifier and evidence snapshot. */
 export const workSuggestionGenerationLocalLayer = (classifierPath: string) =>
   Layer.effect(
     WorkSuggestionGeneration,

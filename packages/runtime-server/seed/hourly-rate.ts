@@ -4,9 +4,11 @@ import {
   HourlyRateAmountFromString,
 } from "@recount/domain/billing";
 import type { HourlyRateTarget } from "@recount/domain/billing";
-import { HourlyRateRow } from "@recount/domain/billing/ports";
 import type { Workspace } from "@recount/domain/workspace";
+import { Transaction } from "@recount/kernel";
 import { Effect, Schema } from "effect";
+
+import { HourlyRateRow } from "#capabilities/billing/adapters";
 
 export const seedHourlyRate = Effect.fnUntraced(function* ({
   workspace,
@@ -18,6 +20,7 @@ export const seedHourlyRate = Effect.fnUntraced(function* ({
   readonly amount: string;
 }) {
   const database = yield* Database;
+  const transaction = yield* Transaction;
 
   const hourlyRate = HourlyRate.make({
     target,
@@ -26,10 +29,12 @@ export const seedHourlyRate = Effect.fnUntraced(function* ({
 
   const row = yield* Schema.encodeEffect(HourlyRateRow)(hourlyRate);
 
-  yield* database.drizzle
-    .insert(hourlyRatesTable)
-    .values({ ...row, workspaceId: workspace.id })
-    .execute();
+  yield* transaction.withTransaction(workspace.id)(
+    database.drizzle
+      .insert(hourlyRatesTable)
+      .values({ ...row, workspaceId: workspace.id })
+      .execute()
+  );
 
   return hourlyRate;
 });

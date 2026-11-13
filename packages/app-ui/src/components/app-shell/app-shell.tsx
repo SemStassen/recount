@@ -20,7 +20,6 @@ import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 
 interface AppShellProps {
-  /** Whether the sidebar is open beside the page on desktop. If not, its toggle sits over the page header. */
   readonly isSidebarOpen: boolean;
   readonly children: React.ReactNode;
 }
