@@ -5,8 +5,8 @@ export {
   WorkspaceMemberUsername,
   canRemoveWorkspaceMember,
   claimWorkspaceMember,
-  deactivateWorkspaceMember,
-  requireWorkspaceKeepsOwner,
+  leaveWorkspace,
+  removeWorkspaceMember,
   findWorkspaceMemberForEmail,
 } from "./workspace-member.ts";
 

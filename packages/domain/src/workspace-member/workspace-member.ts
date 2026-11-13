@@ -1,4 +1,5 @@
 import {
+  AuthorizationError,
   FileId,
   hasPermission,
   hasRoleAtLeast,
@@ -80,7 +81,7 @@ export function claimWorkspaceMember(
 }
 
 /** The role is dropped, so a later claim takes the invitation's role and never restores an Owner. */
-export function deactivateWorkspaceMember(
+function deactivateWorkspaceMember(
   activeWorkspaceMember: ActiveWorkspaceMember
 ): InactiveWorkspaceMember {
   return InactiveWorkspaceMember.make({
@@ -88,6 +89,24 @@ export function deactivateWorkspaceMember(
     status: "inactive",
     role: null,
   });
+}
+
+/** A Workspace keeps an Owner, so its last one cannot leave. */
+export function leaveWorkspace({
+  workspaceMember,
+  activeWorkspaceMembers,
+}: {
+  readonly workspaceMember: ActiveWorkspaceMember;
+  readonly activeWorkspaceMembers: ReadonlyArray<ActiveWorkspaceMember>;
+}): Effect.Effect<InactiveWorkspaceMember, LastWorkspaceOwnerError> {
+  return workspaceMember.role === "owner" &&
+    !activeWorkspaceMembers.some(
+      ({ id, role }) => role === "owner" && id !== workspaceMember.id
+    )
+    ? Effect.fail(
+        new LastWorkspaceOwnerError({ workspaceMemberId: workspaceMember.id })
+      )
+    : Effect.succeed(deactivateWorkspaceMember(workspaceMember));
 }
 
 /** A Member removes another, never itself, with Manage Members and a role at least as high as theirs. */
@@ -99,21 +118,14 @@ export const canRemoveWorkspaceMember = (
   hasPermission(actor.role, "manageMembers") &&
   hasRoleAtLeast(actor.role, workspaceMember.role);
 
-export function requireWorkspaceKeepsOwner({
-  workspaceMember,
-  activeWorkspaceMembers,
-}: {
-  readonly workspaceMember: ActiveWorkspaceMember;
-  readonly activeWorkspaceMembers: ReadonlyArray<ActiveWorkspaceMember>;
-}): Effect.Effect<void, LastWorkspaceOwnerError> {
-  return workspaceMember.role === "owner" &&
-    !activeWorkspaceMembers.some(
-      ({ id, role }) => role === "owner" && id !== workspaceMember.id
-    )
-    ? Effect.fail(
-        new LastWorkspaceOwnerError({ workspaceMemberId: workspaceMember.id })
-      )
-    : Effect.void;
+/** No Owner rule: an Owner who removes another Owner is a second Owner, so only leaving can take the last one. */
+export function removeWorkspaceMember(
+  actor: Pick<ActiveWorkspaceMember, "id" | "role">,
+  workspaceMember: ActiveWorkspaceMember
+): Effect.Effect<InactiveWorkspaceMember, AuthorizationError> {
+  return canRemoveWorkspaceMember(actor, workspaceMember)
+    ? Effect.succeed(deactivateWorkspaceMember(workspaceMember))
+    : Effect.fail(new AuthorizationError());
 }
 
 /** The Member an email belongs to: an Active Member wins over an Inactive one. */
