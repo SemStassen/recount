@@ -21,7 +21,7 @@ const activeWorkspaceMember = ActiveWorkspaceMember.make({
 const inactiveWorkspaceMember = InactiveWorkspaceMember.make({
   status: "inactive",
   id: WorkspaceMemberId.make(generateUuid()),
-  username: WorkspaceMemberUsername.make("Imported Person"),
+  username: WorkspaceMemberUsername.make("Inactive Person"),
 });
 
 describe(findWorkspaceMemberForEmail, () => {

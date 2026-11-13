@@ -23,7 +23,7 @@ import { Cause, DateTime, Effect, Exit, Layer, Ref, Schema } from "effect";
 
 import { seedUser } from "../../seed/user.ts";
 import {
-  seedImportedWorkspaceMember,
+  seedInactiveWorkspaceMember,
   seedUserWithWorkspaceMembership,
 } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -219,17 +219,17 @@ describe("workspace invitation lifecycle", () => {
   );
 
   it.effect(
-    "accepting an invitation to an Imported Member's email claims that Member",
+    "accepting an invitation to an Inactive Member's email claims that Member",
     () =>
       Effect.gen(function* () {
         const seeded = yield* setup({ inviterRole: "admin" });
 
         const database = yield* Database;
 
-        const importedWorkspaceMember = yield* seedImportedWorkspaceMember({
+        const inactiveWorkspaceMember = yield* seedInactiveWorkspaceMember({
           workspace: seeded.workspace,
           email: seeded.invitedUser.email,
-          username: "Imported Person",
+          username: "Inactive Person",
         });
 
         const invitation = yield* invite(seeded.invitedUser.email).pipe(
@@ -237,7 +237,7 @@ describe("workspace invitation lifecycle", () => {
         );
 
         expect(invitation.inactiveWorkspaceMemberId).toBe(
-          importedWorkspaceMember.id
+          inactiveWorkspaceMember.id
         );
 
         yield* accept(invitation.id).pipe(asUser(seeded.invitedUser));
@@ -246,10 +246,10 @@ describe("workspace invitation lifecycle", () => {
 
         expect(memberships).toHaveLength(1);
         expect(memberships[0]).toMatchObject({
-          id: importedWorkspaceMember.id,
+          id: inactiveWorkspaceMember.id,
           status: "active",
           role: "member",
-          username: importedWorkspaceMember.username,
+          username: inactiveWorkspaceMember.username,
         });
 
         const workspaceMembers = yield* database.drizzle
@@ -272,7 +272,7 @@ describe("workspace invitation lifecycle", () => {
   );
 
   it.effect(
-    "an invitation sent before the Imported Member existed admits a new Member",
+    "an invitation sent before the Inactive Member existed admits a new Member",
     () =>
       Effect.gen(function* () {
         const seeded = yield* setup({ inviterRole: "admin" });
@@ -281,10 +281,10 @@ describe("workspace invitation lifecycle", () => {
           asMember(seeded.inviter)
         );
 
-        const importedWorkspaceMember = yield* seedImportedWorkspaceMember({
+        const inactiveWorkspaceMember = yield* seedInactiveWorkspaceMember({
           workspace: seeded.workspace,
           email: seeded.invitedUser.email,
-          username: "Imported Person",
+          username: "Inactive Person",
         });
 
         yield* accept(invitation.id).pipe(asUser(seeded.invitedUser));
@@ -292,24 +292,24 @@ describe("workspace invitation lifecycle", () => {
         const memberships = yield* membershipsFor(seeded.invitedUser.id);
 
         expect(memberships).toHaveLength(1);
-        expect(memberships[0]?.id).not.toBe(importedWorkspaceMember.id);
+        expect(memberships[0]?.id).not.toBe(inactiveWorkspaceMember.id);
       }).pipe(
         Effect.provideService(Mailer, invitationMailer),
         Effect.provide(pgliteRuntimeTestLayer)
       )
   );
 
-  it.effect("lists every link email of an Imported Member once", () =>
+  it.effect("lists every link email of an Inactive Member once", () =>
     Effect.gen(function* () {
       const seeded = yield* setup({ inviterRole: "admin" });
 
       const database = yield* Database;
       const transaction = yield* Transaction;
 
-      const importedWorkspaceMember = yield* seedImportedWorkspaceMember({
+      const inactiveWorkspaceMember = yield* seedInactiveWorkspaceMember({
         workspace: seeded.workspace,
         email: "b@example.com",
-        username: "Imported Person",
+        username: "Inactive Person",
       });
 
       yield* transaction.withTransaction(seeded.workspace.id)(
@@ -317,7 +317,7 @@ describe("workspace invitation lifecycle", () => {
           .insert(workspaceMemberLinksTable)
           .values({
             workspaceId: seeded.workspace.id,
-            workspaceMemberId: importedWorkspaceMember.id,
+            workspaceMemberId: inactiveWorkspaceMember.id,
             provider: "harvest",
             externalScopeId: "harvest",
             externalPersonId: generateUuid(),
@@ -331,7 +331,7 @@ describe("workspace invitation lifecycle", () => {
           .insert(workspaceMemberLinksTable)
           .values({
             workspaceId: seeded.workspace.id,
-            workspaceMemberId: importedWorkspaceMember.id,
+            workspaceMemberId: inactiveWorkspaceMember.id,
             provider: "toggl",
             externalScopeId: "toggl-workspace",
             externalPersonId: generateUuid(),
@@ -346,21 +346,21 @@ describe("workspace invitation lifecycle", () => {
       );
 
       expect(
-        members.find((member) => member.id === importedWorkspaceMember.id)
+        members.find((member) => member.id === inactiveWorkspaceMember.id)
       ).toMatchObject({ emails: ["a@example.com", "b@example.com"] });
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
-    "an Active Member is found first when an Imported Member's link holds the same email",
+    "an Active Member is found first when an Inactive Member's link holds the same email",
     () =>
       Effect.gen(function* () {
         const seeded = yield* setup({ inviterRole: "admin" });
 
-        yield* seedImportedWorkspaceMember({
+        yield* seedInactiveWorkspaceMember({
           workspace: seeded.workspace,
           email: seeded.existingMember.user.email,
-          username: "Imported Person",
+          username: "Inactive Person",
         });
 
         expect(

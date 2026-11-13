@@ -60,6 +60,7 @@ Three kinds of port use the database. Each kind knows a different amount.
 | Lookup (`XLookupRepository`) | the Operations of other capabilities | entities or one small fact | its tables and the scope that it gets |
 | Query service (`XQueries`) | the RPC handlers of a screen | views | all tables, joins and read permissions |
 
+- A repository reads only its own table. A fact that needs the table of another capability is a lookup method with an explicit scope, also when its own capability asks (`findUserEmail`).
 - A repository decodes rows and does not decide. A method can hold a `where`, never an `if` about what a row means. `listActive` is a filter. "The Member that an email can claim" is a rule, so a pure domain function decides it (`findWorkspaceMemberForEmail`).
 - Change an entity in three steps: load the whole entity, apply a pure domain transition, save the whole entity. `update` sets every column of the entity. Do not add a method that sets one column, such as `deactivate(id)`.
 - A transition holds the rule that can refuse it. It takes a variant that only the check gives (`PendingWorkspaceInvitation`), or it returns the new entity or the refusal (`leaveWorkspace`, `claimWorkspaceMember`). Do not export a rule and a transition that a caller must remember to pair.
