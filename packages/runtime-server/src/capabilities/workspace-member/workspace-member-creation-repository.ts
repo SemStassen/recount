@@ -1,9 +1,5 @@
 import { Database, workspaceMembersTable } from "@recount/db";
 import { WorkspaceMember } from "@recount/domain/workspace-member";
-import {
-  WorkspaceMemberValues,
-  workspaceMemberValues,
-} from "@recount/domain/workspace-member/ports";
 import { WorkspaceId, WorkspaceMemberId } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
@@ -57,14 +53,13 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
       const insertWorkspaceMember = SqlSchema.findOne({
         Request: Schema.Struct({
           workspaceId: WorkspaceId,
-          id: WorkspaceMemberId,
-          values: WorkspaceMemberValues,
+          workspaceMember: WorkspaceMember,
         }),
         Result: WorkspaceMember,
-        execute: ({ workspaceId, id, values }) =>
+        execute: ({ workspaceId, workspaceMember }) =>
           database.drizzle
             .insert(workspaceMembersTable)
-            .values({ ...values, id, workspaceId })
+            .values({ ...workspaceMember, workspaceId })
             .returning()
             .execute(),
       });
@@ -72,18 +67,17 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
       const updateWorkspaceMember = SqlSchema.findOne({
         Request: Schema.Struct({
           workspaceId: WorkspaceId,
-          id: WorkspaceMemberId,
-          values: WorkspaceMemberValues,
+          workspaceMember: WorkspaceMember,
         }),
         Result: WorkspaceMember,
-        execute: ({ workspaceId, id, values }) =>
+        execute: ({ workspaceId, workspaceMember }) =>
           database.drizzle
             .update(workspaceMembersTable)
-            .set(values)
+            .set(workspaceMember)
             .where(
               and(
                 eq(workspaceMembersTable.workspaceId, workspaceId),
-                eq(workspaceMembersTable.id, id)
+                eq(workspaceMembersTable.id, workspaceMember.id)
               )
             )
             .returning()
@@ -98,21 +92,13 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
           }
         ),
         insert: Effect.fn("WorkspaceMemberCreationRepository.insert")(
-          function* ({ workspaceId, workspaceMember }) {
-            return yield* insertWorkspaceMember({
-              workspaceId,
-              id: workspaceMember.id,
-              values: workspaceMemberValues(workspaceMember),
-            }).pipe(Effect.orDie);
+          function* (params) {
+            return yield* insertWorkspaceMember(params).pipe(Effect.orDie);
           }
         ),
         update: Effect.fn("WorkspaceMemberCreationRepository.update")(
-          function* ({ workspaceId, workspaceMember }) {
-            return yield* updateWorkspaceMember({
-              workspaceId,
-              id: workspaceMember.id,
-              values: workspaceMemberValues(workspaceMember),
-            }).pipe(Effect.orDie);
+          function* (params) {
+            return yield* updateWorkspaceMember(params).pipe(Effect.orDie);
           }
         ),
       });

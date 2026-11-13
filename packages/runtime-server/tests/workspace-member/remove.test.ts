@@ -7,7 +7,6 @@ import {
 } from "@recount/db";
 import {
   LastWorkspaceOwnerError,
-  RemoveWorkspaceMemberCommand,
   UpdateSelfWorkspaceMemberCommand,
   WorkspaceMemberUsername,
 } from "@recount/domain/workspace-member";
@@ -32,7 +31,12 @@ import {
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationRecipientOperations,
 } from "../../src/capabilities/workspace-invitation/index.ts";
-import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/index.ts";
+import {
+  LeaveWorkspaceCommand,
+  RemoveWorkspaceMemberCommand,
+  WorkspaceMemberManagementOperations,
+  WorkspaceMemberQueries,
+} from "../../src/capabilities/workspace-member/index.ts";
 import {
   asMember,
   asUser,
@@ -45,10 +49,21 @@ const remove = (
   by: WorkspaceMemberSeed,
   workspaceMemberId: WorkspaceMemberId
 ) =>
-  dispatchAs(by)(
-    RemoveWorkspaceMemberCommand.make({
-      input: { workspaceMemberId },
-    })
+  WorkspaceMemberManagementOperations.pipe(
+    Effect.flatMap((operations) =>
+      operations.remove(
+        RemoveWorkspaceMemberCommand.make({ input: { workspaceMemberId } })
+      )
+    ),
+    asMember(by)
+  );
+
+const leave = (member: WorkspaceMemberSeed) =>
+  WorkspaceMemberManagementOperations.pipe(
+    Effect.flatMap((operations) =>
+      operations.leave(LeaveWorkspaceCommand.make({ input: {} }))
+    ),
+    asMember(member)
   );
 
 const storedMember = Effect.fnUntraced(function* (
@@ -125,9 +140,11 @@ describe("removing a Workspace Member", () => {
 
       expect(resolution._tag).toBe("runtime-server/WorkspaceAccessDeniedError");
 
-      const repeated = yield* remove(admin, member.activeWorkspaceMember.id);
+      yield* remove(admin, member.activeWorkspaceMember.id);
 
-      expect(repeated).toBe("Applied");
+      expect(
+        (yield* storedMember(member.activeWorkspaceMember.id))?.status
+      ).toBe("inactive");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -198,7 +215,8 @@ describe("removing a Workspace Member", () => {
           new AuthorizationError({ permission: "manageMembers" })
         );
 
-        yield* remove(member, member.activeWorkspaceMember.id);
+        yield* leave(member);
+        yield* leave(member);
 
         expect(
           (yield* storedMember(member.activeWorkspaceMember.id))?.status
@@ -216,26 +234,43 @@ describe("removing a Workspace Member", () => {
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
-  it.effect("keeps an Admin from removing an Owner", () =>
-    Effect.gen(function* () {
-      const workspace = yield* seedWorkspace();
+  it.effect(
+    "keeps an Admin from removing an Owner, and a removed Admin from removing anyone",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
 
-      const owner = yield* seedUserWithWorkspaceMembership({
-        workspace,
-        role: "owner",
-      });
+        const owner = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
 
-      const admin = yield* seedUserWithWorkspaceMembership({
-        workspace,
-        role: "admin",
-      });
+        const admin = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "admin",
+        });
 
-      const refusal = yield* remove(admin, owner.activeWorkspaceMember.id).pipe(
-        Effect.flip
-      );
+        const member = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
 
-      expect(refusal).toStrictEqual(new AuthorizationError());
-    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+        const refusal = yield* remove(
+          admin,
+          owner.activeWorkspaceMember.id
+        ).pipe(Effect.flip);
+
+        expect(refusal).toStrictEqual(new AuthorizationError());
+
+        yield* remove(owner, admin.activeWorkspaceMember.id);
+
+        const afterRemoval = yield* remove(
+          admin,
+          member.activeWorkspaceMember.id
+        ).pipe(Effect.flip);
+
+        expect(afterRemoval).toStrictEqual(new AuthorizationError());
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect("keeps one Owner in every Workspace", () =>
@@ -247,9 +282,7 @@ describe("removing a Workspace Member", () => {
         role: "owner",
       });
 
-      const refusal = yield* remove(owner, owner.activeWorkspaceMember.id).pipe(
-        Effect.flip
-      );
+      const refusal = yield* leave(owner).pipe(Effect.flip);
 
       expect(refusal).toStrictEqual(
         new LastWorkspaceOwnerError({

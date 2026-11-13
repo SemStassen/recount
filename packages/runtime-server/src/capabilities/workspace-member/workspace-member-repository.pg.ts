@@ -4,11 +4,7 @@ import {
   WorkspaceMember,
   WorkspaceMemberNotFoundError,
 } from "@recount/domain/workspace-member";
-import {
-  WorkspaceMemberRepository,
-  WorkspaceMemberValues,
-  workspaceMemberValues,
-} from "@recount/domain/workspace-member/ports";
+import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
 import { WorkspaceActor, WorkspaceMemberId } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
@@ -71,19 +67,16 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
     });
 
     const updateWorkspaceMember = SqlSchema.findOne({
-      Request: Schema.Struct({
-        id: WorkspaceMemberId,
-        values: WorkspaceMemberValues,
-      }),
+      Request: WorkspaceMember,
       Result: WorkspaceMember,
-      execute: ({ id, values }) =>
+      execute: (workspaceMember) =>
         database.drizzle
           .update(workspaceMembersTable)
-          .set(values)
+          .set(workspaceMember)
           .where(
             and(
               eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
-              eq(workspaceMembersTable.id, id)
+              eq(workspaceMembersTable.id, workspaceMember.id)
             )
           )
           .returning()
@@ -114,10 +107,9 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
       ),
       update: Effect.fn("WorkspaceMemberRepository.update")(
         function* (workspaceMember) {
-          return yield* updateWorkspaceMember({
-            id: workspaceMember.id,
-            values: workspaceMemberValues(workspaceMember),
-          }).pipe(Effect.orDie);
+          return yield* updateWorkspaceMember(workspaceMember).pipe(
+            Effect.orDie
+          );
         }
       ),
     });

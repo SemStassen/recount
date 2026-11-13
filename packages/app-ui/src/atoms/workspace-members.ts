@@ -7,8 +7,13 @@ import type { WorkspaceId, WorkspaceRole } from "@recount/kernel";
 import { Effect, Schema, Struct } from "effect";
 import { Atom } from "effect/reactivity";
 
-import { workspaceReactivityKeys } from "./reactivity-keys.ts";
-import { workspaceQuery } from "./workspace-rpc.ts";
+import { AppRpcClient } from "#runtime/rpc-client.ts";
+
+import {
+  workspaceReactivityKeys,
+  workspacesReactivityKeys,
+} from "./reactivity-keys.ts";
+import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
 const membersReactivityKeys = workspaceReactivityKeys("members");
 
@@ -50,6 +55,22 @@ export const listWorkspaceMembersQuery = workspaceQuery(
   {
     schema: Schema.Array(WorkspaceMemberView),
     reactivityKeys: membersReactivityKeys,
+  }
+);
+
+export const removeWorkspaceMemberMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/workspace-member/remove"),
+  { schema: Schema.Void, reactivityKeys: membersReactivityKeys }
+);
+
+export const leaveWorkspaceMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/workspace-member/leave"),
+  {
+    schema: Schema.Void,
+    reactivityKeys: (workspaceId) => [
+      ...workspacesReactivityKeys(),
+      ...membersReactivityKeys(workspaceId),
+    ],
   }
 );
 

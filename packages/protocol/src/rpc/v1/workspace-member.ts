@@ -8,6 +8,10 @@ import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
+import {
+  LastWorkspaceOwnerError,
+  WorkspaceMemberNotFoundError,
+} from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const WorkspaceRole = Schema.Literals(["owner", "admin", "member"]);
@@ -51,6 +55,25 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
     payload: Schema.Void,
     success: Schema.Array(WorkspaceMember),
     error: HttpApiError.InternalServerError,
+  }),
+  Rpc.make("v1/workspace-member/leave", {
+    payload: Schema.Void,
+    success: Schema.Void,
+    error: Schema.Union([
+      LastWorkspaceOwnerError,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
+  Rpc.make("v1/workspace-member/remove", {
+    payload: Schema.Struct({ workspaceMemberId: WorkspaceMemberId }),
+    success: Schema.Void,
+    error: Schema.Union([
+      HttpApiError.BadRequest,
+      WorkspaceMemberNotFoundError,
+      LastWorkspaceOwnerError,
+      HttpApiError.Forbidden,
+      HttpApiError.InternalServerError,
+    ]),
   })
 )
   .middleware(WorkspaceRpcMiddleware)
