@@ -102,7 +102,7 @@ export const workspaceMemberLinksTable = pgTable(
     provider: text("provider").notNull(),
     externalScopeId: text("external_scope_id").notNull(),
     externalPersonId: text("external_person_id").notNull(),
-    // The email the source had for this person. An Imported Member is claimed with it.
+    // The email the source had for this person. An Inactive Member without a User is claimed with it.
     email: text("email"),
     ...metadataColumns(),
   },
