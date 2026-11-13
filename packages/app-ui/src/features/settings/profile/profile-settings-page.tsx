@@ -13,10 +13,6 @@ import type { ActiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
-import {
-  RemoveMemberDialog,
-  removeMemberDialogHandle,
-} from "#features/settings/members/remove-member-dialog.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,
@@ -29,6 +25,11 @@ import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
+
+import {
+  LeaveWorkspaceDialog,
+  leaveWorkspaceDialogHandle,
+} from "./leave-workspace-dialog.tsx";
 
 export function ProfileSettingsPage() {
   const activeWorkspaceMember = useWorkspaceAtomValue(
@@ -60,18 +61,14 @@ export function ProfileSettingsPage() {
                   <Button
                     variant="outline"
                     onClick={() => {
-                      removeMemberDialogHandle.openWithPayload({
-                        workspaceMemberId: activeWorkspaceMember.value.id,
-                        username: activeWorkspaceMember.value.username,
-                        isSelf: true,
-                      });
+                      leaveWorkspaceDialogHandle.open(null);
                     }}
                   >
                     Leave
                   </Button>
                 </SettingsGroupRow>
               </SettingsGroup>
-              <RemoveMemberDialog />
+              <LeaveWorkspaceDialog />
             </SettingsSection>
           )}
           <SettingsSection title="Session">

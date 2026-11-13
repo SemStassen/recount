@@ -1,5 +1,4 @@
 import {
-  AuthorizationError,
   FileId,
   hasPermission,
   hasRoleAtLeast,
@@ -7,8 +6,7 @@ import {
   WorkspaceMemberId,
   WorkspaceRole,
 } from "@recount/kernel";
-import type { WorkspaceActorShape } from "@recount/kernel";
-import { Array, Effect, Option, Schema, Struct } from "effect";
+import { Array, Effect, Option, Schema } from "effect";
 
 import { LastWorkspaceOwnerError } from "./workspace-member-errors.ts";
 
@@ -42,6 +40,7 @@ export const InactiveWorkspaceMember = Schema.Struct({
   userId: Schema.NullOr(UserId).pipe(
     Schema.withConstructorDefault(Effect.succeed(null))
   ),
+  role: Schema.Null.pipe(Schema.withConstructorDefault(Effect.succeed(null))),
 });
 
 export type InactiveWorkspaceMember = typeof InactiveWorkspaceMember.Type;
@@ -90,8 +89,9 @@ export function deactivateWorkspaceMember(
   activeWorkspaceMember: ActiveWorkspaceMember
 ): InactiveWorkspaceMember {
   return InactiveWorkspaceMember.make({
-    ...Struct.omit(activeWorkspaceMember, ["role"]),
+    ...activeWorkspaceMember,
     status: "inactive",
+    role: null,
   });
 }
 
@@ -102,38 +102,21 @@ export const canRemoveWorkspaceMember = (
 ) =>
   hasPermission(actorRole, "manageMembers") && hasRoleAtLeast(actorRole, role);
 
-export function requireCanRemoveWorkspaceMember({
-  actor,
+export function requireWorkspaceKeepsOwner({
   workspaceMember,
   activeWorkspaceMembers,
 }: {
-  readonly actor: WorkspaceActorShape;
   readonly workspaceMember: ActiveWorkspaceMember;
   readonly activeWorkspaceMembers: ReadonlyArray<ActiveWorkspaceMember>;
-}): Effect.Effect<void, AuthorizationError | LastWorkspaceOwnerError> {
-  if (
-    actor.workspaceMemberId !== workspaceMember.id &&
-    !canRemoveWorkspaceMember(actor.role, workspaceMember.role)
-  ) {
-    return Effect.fail(
-      hasPermission(actor.role, "manageMembers")
-        ? new AuthorizationError()
-        : new AuthorizationError({ permission: "manageMembers" })
-    );
-  }
-
-  if (
-    workspaceMember.role === "owner" &&
+}): Effect.Effect<void, LastWorkspaceOwnerError> {
+  return workspaceMember.role === "owner" &&
     !activeWorkspaceMembers.some(
       ({ id, role }) => role === "owner" && id !== workspaceMember.id
     )
-  ) {
-    return Effect.fail(
-      new LastWorkspaceOwnerError({ workspaceMemberId: workspaceMember.id })
-    );
-  }
-
-  return Effect.void;
+    ? Effect.fail(
+        new LastWorkspaceOwnerError({ workspaceMemberId: workspaceMember.id })
+      )
+    : Effect.void;
 }
 
 /** The Member an email belongs to: an Active Member wins over an Inactive one. */

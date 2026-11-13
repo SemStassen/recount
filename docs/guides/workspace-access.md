@@ -54,12 +54,12 @@ Membership creation or claim and the acceptance mark are atomic. A second accept
 
 ## Removal
 
-`RemoveWorkspaceMember` makes an Active Member Inactive. With the actor's own ID, it leaves the Workspace. It keeps the Member, its Time Entries and its Command Log rows. The Member keeps its User. Access checks read only Active Members, so that User has no access. A new invitation claims the same Member again.
+Two server-only Commands make an Active Member Inactive: `LeaveWorkspace` for the actor's own Member, and `RemoveWorkspaceMember` for another one. They are server-only like invitations, because a change of access must never replay from a device. Both keep the Member, its Time Entries and its Command Log rows. The Member keeps its User. Access checks read only Active Members, so that User has no access. A new invitation claims the same Member again. `deactivateWorkspaceMember` and `claimInactiveWorkspaceMember` are the only transitions between the two variants.
 
-- Removing another Member needs `manageMembers` and a role at least as high as theirs.
+- Every Member may leave. Removing needs `manageMembers`, and a role at least as high as the target's.
 - A Workspace always keeps one Owner. The last Owner cannot be removed and cannot leave.
-- Removing an Inactive Member changes nothing.
-- A request resolves its actor before its transaction. The Command dispatcher therefore checks inside the transaction that the actor is still an Active Member, and rejects the Command with `AuthorizationError` if not. This covers a Command that was in flight during the removal and the Commands after a leave in the same push.
+- Leaving or removing an Inactive Member changes nothing.
+- A request resolves its actor before its transaction. Both Operations therefore read the actor's own row inside the transaction and decide by it. The Command dispatcher does the same for Sync Commands and rejects them with `AuthorizationError` once the actor is Inactive.
 
 Deleting a User sets `user_id` to null. The status check refuses that for an Active Member, so a User leaves every Workspace before deletion. After deletion, nobody can claim the Member by that User again.
 

@@ -6,15 +6,14 @@ export {
   canClaimWorkspaceMember,
   canRemoveWorkspaceMember,
   claimInactiveWorkspaceMember,
+  deactivateWorkspaceMember,
+  requireWorkspaceKeepsOwner,
   findWorkspaceMemberForEmail,
 } from "./workspace-member.ts";
 
 export * from "./workspace-member-errors.ts";
 
-export {
-  RemoveWorkspaceMemberCommand,
-  UpdateSelfWorkspaceMemberCommand,
-} from "./commands.ts";
+export { UpdateSelfWorkspaceMemberCommand } from "./commands.ts";
 
 export { WorkspaceMemberOperations } from "./workspace-member-operations.ts";
 

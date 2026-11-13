@@ -34,7 +34,6 @@ export function ActiveMemberMenu({
             removeMemberDialogHandle.openWithPayload({
               workspaceMemberId,
               username,
-              isSelf: false,
             });
           }}
         >

@@ -1,0 +1,77 @@
+import { Button } from "@recount/ui/button";
+import {
+  createDialogHandle,
+  Dialog,
+  DialogBody,
+  DialogClose,
+  DialogContent,
+  DialogFooter,
+  DialogHeader,
+  DialogTitle,
+} from "@recount/ui/dialog";
+import { getRouteApi } from "@tanstack/react-router";
+import { Exit } from "effect";
+
+import { leaveWorkspaceMutation } from "#atoms/workspace-members.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { useWorkspace, useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
+
+export const leaveWorkspaceDialogHandle = createDialogHandle();
+
+const workspaceRoute = getRouteApi(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
+);
+
+export function LeaveWorkspaceDialog() {
+  const workspace = useWorkspace();
+  const navigate = workspaceRoute.useNavigate();
+  const exitToast = useExitToast();
+
+  const [leaveResult, leaveWorkspace] = useWorkspaceAtom(
+    leaveWorkspaceMutation,
+    { mode: "promiseExit" }
+  );
+
+  const handleLeave = async () => {
+    const exit = await leaveWorkspace();
+
+    exitToast(exit, {
+      failure: "Couldn't leave workspace",
+      errorMessages: {
+        "rpc/v1/LastWorkspaceOwnerError":
+          "A workspace needs an owner. Make someone else an owner before you leave.",
+      },
+    });
+
+    if (Exit.isSuccess(exit)) {
+      leaveWorkspaceDialogHandle.close();
+      void navigate({ to: "/" });
+    }
+  };
+
+  return (
+    <Dialog handle={leaveWorkspaceDialogHandle}>
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Leave {workspace.name}</DialogTitle>
+        </DialogHeader>
+        <DialogBody>
+          You lose access to this workspace. Your time entries stay. If you are
+          invited again, you get your access and history back.
+        </DialogBody>
+        <DialogFooter>
+          <DialogClose render={<Button variant="ghost">Cancel</Button>} />
+          <Button
+            variant="primary"
+            disabled={leaveResult.waiting}
+            onClick={() => {
+              void handleLeave();
+            }}
+          >
+            Leave workspace
+          </Button>
+        </DialogFooter>
+      </DialogContent>
+    </Dialog>
+  );
+}

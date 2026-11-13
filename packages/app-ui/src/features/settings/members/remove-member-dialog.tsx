@@ -1,5 +1,3 @@
-import { useAtomRefresh } from "@effect/atom-react";
-import { RemoveWorkspaceMemberCommand } from "@recount/domain/workspace-member";
 import type { WorkspaceMemberId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import {
@@ -12,60 +10,42 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { getRouteApi } from "@tanstack/react-router";
 import { Exit } from "effect";
 
-import { listWorkspacesQuery } from "#atoms/workspaces.ts";
+import { removeWorkspaceMemberMutation } from "#atoms/workspace-members.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 
 interface RemoveMemberPayload {
   readonly workspaceMemberId: WorkspaceMemberId;
   readonly username: string;
-  readonly isSelf: boolean;
 }
 
 export const removeMemberDialogHandle =
   createDialogHandle<RemoveMemberPayload>();
 
-const workspaceRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
-);
-
 export function RemoveMemberDialog() {
-  const navigate = workspaceRoute.useNavigate();
   const exitToast = useExitToast();
-  const refreshWorkspaces = useAtomRefresh(listWorkspacesQuery);
 
-  const { pushCommands, isPending } = usePushCommands();
+  const [removeResult, removeMember] = useWorkspaceAtom(
+    removeWorkspaceMemberMutation,
+    { mode: "promiseExit" }
+  );
 
-  const handleRemove = async ({
-    workspaceMemberId,
-    isSelf,
-  }: RemoveMemberPayload) => {
-    const exit = await pushCommands([
-      RemoveWorkspaceMemberCommand.make({ input: { workspaceMemberId } }),
-    ]);
+  const handleRemove = async ({ workspaceMemberId }: RemoveMemberPayload) => {
+    const exit = await removeMember({ workspaceMemberId });
 
     exitToast(exit, {
-      failure: isSelf ? "Couldn't leave workspace" : "Couldn't remove member",
+      failure: "Couldn't remove member",
       errorMessages: {
-        "workspace-member/LastWorkspaceOwnerError":
-          "A workspace needs an owner, so its last owner can't leave or be removed.",
-        "workspace-member/WorkspaceMemberNotFoundError":
-          "This member no longer exists.",
-        "authorization/AuthorizationError":
-          "You can only remove members whose role is not higher than yours.",
+        "rpc/v1/LastWorkspaceOwnerError":
+          "A workspace needs an owner, so its last owner can't be removed.",
+        "rpc/v1/WorkspaceMemberNotFoundError": "This member no longer exists.",
       },
     });
 
     if (Exit.isSuccess(exit)) {
       removeMemberDialogHandle.close();
-
-      if (isSelf) {
-        refreshWorkspaces();
-        void navigate({ to: "/" });
-      }
     }
   };
 
@@ -75,27 +55,23 @@ export function RemoveMemberDialog() {
         payload && (
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>
-                {payload.isSelf
-                  ? "Leave workspace"
-                  : `Remove ${payload.username}`}
-              </DialogTitle>
+              <DialogTitle>Remove {payload.username}</DialogTitle>
             </DialogHeader>
             <DialogBody>
-              {payload.isSelf
-                ? "You lose access to this workspace. Your time entries stay. If you are invited again, you get your access and history back."
-                : `${payload.username} loses access to this workspace. Their time entries stay. Inviting them again gives back their access and history.`}
+              {payload.username} loses access to this workspace. Their time
+              entries stay. Inviting them again gives back their access and
+              history.
             </DialogBody>
             <DialogFooter>
               <DialogClose render={<Button variant="ghost">Cancel</Button>} />
               <Button
                 variant="primary"
-                disabled={isPending}
+                disabled={removeResult.waiting}
                 onClick={() => {
                   void handleRemove(payload);
                 }}
               >
-                {payload.isSelf ? "Leave workspace" : "Remove member"}
+                Remove member
               </Button>
             </DialogFooter>
           </DialogContent>
