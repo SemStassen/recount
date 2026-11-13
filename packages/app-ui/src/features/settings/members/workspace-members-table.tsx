@@ -4,7 +4,6 @@ import { canRemoveWorkspaceMember } from "@recount/domain/workspace-member";
 import { Badge } from "@recount/ui/badge";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { getRouteApi } from "@tanstack/react-router";
 import { DateTime } from "effect";
 import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
@@ -16,7 +15,10 @@ import type {
   InactiveWorkspaceMemberView,
   WorkspaceMemberView,
 } from "#atoms/workspace-members.ts";
-import { getWorkspaceRoleQuery } from "#atoms/workspace-members.ts";
+import {
+  getSelfWorkspaceMemberQuery,
+  getWorkspaceRoleQuery,
+} from "#atoms/workspace-members.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
@@ -45,8 +47,6 @@ const styles = stylex.create({
   },
 });
 
-const authenticatedRoute = getRouteApi("/_authenticated");
-
 interface WorkspaceMembersTableProps {
   members: ReadonlyArray<WorkspaceMemberView>;
   invitations: ReadonlyArray<WorkspaceInvitationView>;
@@ -60,12 +60,12 @@ export function WorkspaceMembersTable({
   search,
   onSearchChange,
 }: WorkspaceMembersTableProps) {
-  const userId = authenticatedRoute.useRouteContext({
-    select: ({ auth }) => auth.user.id,
-  });
-
   const now = useAtomValue(nowUtcMinuteAtom);
-  const viewerRole = useWorkspaceAtomSuspense(getWorkspaceRoleQuery);
+
+  const viewer = {
+    id: useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery).id,
+    role: useWorkspaceAtomSuspense(getWorkspaceRoleQuery),
+  };
 
   const columns = columnHelper.columns([
     columnHelper.accessor(
@@ -85,8 +85,7 @@ export function WorkspaceMembersTable({
               name={getValue()}
             />
             {getValue()}
-            {row.original.kind === "active" &&
-            row.original.userId === userId ? (
+            {row.original.kind === "active" && row.original.id === viewer.id ? (
               <Badge variant="primary">me</Badge>
             ) : null}
             {row.original.kind === "inactive" ? (
@@ -152,10 +151,9 @@ export function WorkspaceMembersTable({
         }
 
         if (row.original.kind === "active") {
-          const isSelf = row.original.userId === userId;
+          const isSelf = row.original.id === viewer.id;
 
-          return isSelf ||
-            canRemoveWorkspaceMember(viewerRole, row.original.role) ? (
+          return isSelf || canRemoveWorkspaceMember(viewer, row.original) ? (
             <ActiveMemberMenu
               workspaceMemberId={row.original.id}
               username={row.original.username}
