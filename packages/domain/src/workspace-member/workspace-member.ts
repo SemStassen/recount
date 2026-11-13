@@ -119,7 +119,6 @@ export function leaveWorkspace({
   return Effect.succeed(deactivateWorkspaceMember(workspaceMember));
 }
 
-/** An actor with Manage Members gives roles up to its own, to a Member whose role is not above its own. */
 export function assignableWorkspaceRoles(
   actor: Pick<ActiveWorkspaceMember, "role">,
   workspaceMember: Pick<ActiveWorkspaceMember, "role">

@@ -55,6 +55,10 @@ export function ActiveMemberMenu({ workspaceMember }: ActiveMemberMenuProps) {
   });
 
   const handleChangeRole = async (role: WorkspaceRole) => {
+    if (role === workspaceMember.role) {
+      return;
+    }
+
     const exit = await changeRole({
       workspaceMemberId: workspaceMember.id,
       role,
@@ -93,7 +97,7 @@ export function ActiveMemberMenu({ workspaceMember }: ActiveMemberMenuProps) {
         }
       />
       <MenuContent align="end">
-        {assignableRoles.length > 0 ? (
+        {assignableRoles.some((role) => role !== workspaceMember.role) ? (
           <MenuSubmenu>
             <MenuSubmenuTrigger>Change role</MenuSubmenuTrigger>
             <MenuSubmenuContent>
