@@ -9,7 +9,7 @@ import {
   InactiveWorkspaceMember,
 } from "@recount/domain/workspace-member";
 import { EmailAddress, WorkspaceActor } from "@recount/kernel";
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -66,8 +66,9 @@ export class WorkspaceMemberQueries extends Context.Service<
             .execute(),
       });
 
-      // A separate query rather than a join, which would repeat a Member's row for each of its emails.
-      // The union drops an email that two sources, or a source and the User, share.
+      // The emails an invitation can claim the Member with: its link emails while it has no User,
+      // else the email of its User. A separate query rather than a join, which would repeat a
+      // Member's row for each of its emails. The union drops an email that two sources share.
       const listInactiveWorkspaceMemberEmails = database.drizzle
         .select({
           workspaceMemberId: workspaceMemberLinksTable.workspaceMemberId,
@@ -94,6 +95,7 @@ export class WorkspaceMemberQueries extends Context.Service<
               workspaceActor.workspaceId
             ),
             eq(workspaceMembersTable.status, "inactive"),
+            isNull(workspaceMembersTable.userId),
             isNotNull(workspaceMemberLinksTable.email)
           )
         )

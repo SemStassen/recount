@@ -3,16 +3,18 @@ import {
   Database,
   timeEntriesTable,
   usersTable,
+  workspaceMemberLinksTable,
   workspaceMembersTable,
 } from "@recount/db";
 import { LastWorkspaceOwnerError } from "@recount/domain/workspace-member";
 import {
   AuthorizationError,
+  EmailAddress,
   generateUuid,
   Transaction,
   WorkspaceInvitationId,
 } from "@recount/kernel";
-import type { EmailAddress, WorkspaceMemberId } from "@recount/kernel";
+import type { WorkspaceMemberId } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { DateTime, Effect } from "effect";
@@ -158,37 +160,84 @@ describe("removing a Workspace Member", () => {
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
-  it.effect("lists a removed Member's email for every Member", () =>
-    Effect.gen(function* () {
-      const workspace = yield* seedWorkspace();
+  it.effect(
+    "lists only the User's email for a removed Member, for every Member",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
 
-      const admin = yield* seedUserWithWorkspaceMembership({
-        workspace,
-        role: "admin",
-      });
+        const admin = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "admin",
+        });
 
-      const member = yield* seedUserWithWorkspaceMembership({
-        workspace,
-        role: "member",
-      });
+        const member = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
 
-      const removed = yield* seedUserWithWorkspaceMembership({
-        workspace,
-        role: "member",
-      });
+        const removed = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
 
-      yield* remove(admin, removed.activeWorkspaceMember.id);
+        const database = yield* Database;
+        const transaction = yield* Transaction;
+        const sourceEmail = EmailAddress.make("source-address@example.com");
 
-      const listMembers = WorkspaceMemberQueries.pipe(
-        Effect.flatMap((workspaceMemberQueries) => workspaceMemberQueries.list)
-      );
+        yield* database.drizzle
+          .insert(workspaceMemberLinksTable)
+          .values({
+            workspaceId: workspace.id,
+            workspaceMemberId: removed.activeWorkspaceMember.id,
+            provider: "float",
+            externalScopeId: "float",
+            externalPersonId: generateUuid(),
+            email: sourceEmail,
+          })
+          .execute()
+          .pipe(transaction.withTransaction(workspace.id));
 
-      const seenByMember = yield* listMembers.pipe(asMember(member));
+        yield* remove(admin, removed.activeWorkspaceMember.id);
 
-      expect(
-        seenByMember.find(({ id }) => id === removed.activeWorkspaceMember.id)
-      ).toMatchObject({ emails: [removed.user.email] });
-    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+        const listMembers = WorkspaceMemberQueries.pipe(
+          Effect.flatMap(
+            (workspaceMemberQueries) => workspaceMemberQueries.list
+          )
+        );
+
+        const seenByMember = yield* listMembers.pipe(asMember(member));
+
+        expect(
+          seenByMember.find(({ id }) => id === removed.activeWorkspaceMember.id)
+        ).toMatchObject({ emails: [removed.user.email] });
+
+        // Only its own User claims a removed Member, so its source email finds nobody.
+        const invitation = yield* WorkspaceInvitationManagementOperations.pipe(
+          Effect.flatMap((operations) =>
+            operations.invite(
+              InviteWorkspaceMemberCommand.make({
+                input: {
+                  id: WorkspaceInvitationId.make(generateUuid()),
+                  email: sourceEmail,
+                },
+              })
+            )
+          ),
+          asMember(admin)
+        );
+
+        expect(invitation.inactiveWorkspaceMemberId).toBeNull();
+      }).pipe(
+        Effect.provideService(
+          Mailer,
+          Mailer.of({
+            ...unexpectedMailer,
+            sendWorkspaceInvitation: () => Effect.void,
+          })
+        ),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
   );
 
   it.effect("lets a Member leave but not remove others", () =>

@@ -14,7 +14,15 @@ import {
   WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/kernel";
-import { and, eq, getTableColumns, inArray, or, sql } from "drizzle-orm";
+import {
+  and,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
 import { Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -37,9 +45,10 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
               or(
                 sql`lower(${usersTable.email}) = ${email}`,
                 and(
-                  // A claimed Member keeps its links, so without the status check an old link
-                  // email would still find it after its User changed email.
+                  // A claimed Member keeps its links, and only its own User claims it again. So a
+                  // link email finds a Member only while it has no User.
                   eq(workspaceMembersTable.status, "inactive"),
+                  isNull(workspaceMembersTable.userId),
                   inArray(
                     workspaceMembersTable.id,
                     database.drizzle

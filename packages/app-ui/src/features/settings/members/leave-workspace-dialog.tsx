@@ -11,6 +11,7 @@ import {
 } from "@recount/ui/dialog";
 import { getRouteApi } from "@tanstack/react-router";
 import { Exit } from "effect";
+import { AsyncResult } from "effect/reactivity";
 
 import { leaveWorkspaceMutation } from "#atoms/workspace-members.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
@@ -63,7 +64,8 @@ export function LeaveWorkspaceDialog() {
           <DialogClose render={<Button variant="ghost">Cancel</Button>} />
           <Button
             variant="primary"
-            disabled={leaveResult.waiting}
+            // Stays disabled after success, until the reload replaces the page.
+            disabled={leaveResult.waiting || AsyncResult.isSuccess(leaveResult)}
             onClick={() => {
               void handleLeave();
             }}
