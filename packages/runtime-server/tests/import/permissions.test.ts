@@ -111,7 +111,7 @@ describe("Import and Integration permissions", () => {
       const refusal = yield* memberRefusal(
         IntegrationOperations.pipe(
           Effect.flatMap((integrationOperations) =>
-            integrationOperations.createIntegration(
+            integrationOperations.create(
               CreateIntegrationCommand.make({
                 input: {
                   credentials: {
@@ -134,7 +134,7 @@ describe("Import and Integration permissions", () => {
       const refusal = yield* memberRefusal(
         IntegrationOperations.pipe(
           Effect.flatMap((integrationOperations) =>
-            integrationOperations.deleteIntegration(
+            integrationOperations.delete(
               DeleteIntegrationCommand.make({ input: { id: integrationId } })
             )
           )

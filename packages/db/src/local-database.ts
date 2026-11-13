@@ -1,6 +1,5 @@
 import { Redacted } from "effect";
 
-/** The Docker PostgreSQL server that local development and the local database tools share. */
 export const localDatabase = {
   scheme: "postgres",
   host: "127.0.0.1",

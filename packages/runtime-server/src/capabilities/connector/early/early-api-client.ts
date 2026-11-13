@@ -43,13 +43,18 @@ export class EarlyApiClient extends Context.Service<EarlyApiClient>()(
         }),
         // Early answers 401 or 403 to a rejected key pair or token. Every
         // other failure is a defect.
-        HttpClient.catch((error: HttpClientError.HttpClientError) =>
-          error.response?.status === 401 || error.response?.status === 403
-            ? Effect.fail(
-                new ProviderCredentialsRejectedError({ provider: "early" })
-              )
-            : Effect.die(error)
-        )
+        HttpClient.catch((error: HttpClientError.HttpClientError) => {
+          if (
+            error.response?.status === 401 ||
+            error.response?.status === 403
+          ) {
+            return Effect.fail(
+              new ProviderCredentialsRejectedError({ provider: "early" })
+            );
+          }
+
+          return Effect.die(error);
+        })
       );
 
       /** Signs in once for the scope, and signs the token out when the scope closes. */

@@ -50,7 +50,6 @@ const styles = stylex.create({
   },
 });
 
-/** One screen of the import assistant: a scrolling body above a fixed row of actions. */
 export function AssistantStep({
   title,
   description,

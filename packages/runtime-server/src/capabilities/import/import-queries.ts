@@ -4,14 +4,18 @@ import {
   clientsTable,
   projectLinksTable,
 } from "@recount/db";
-import { ClientRow } from "@recount/domain/client/ports";
-import { ClientLink, ProjectLink } from "@recount/domain/connector";
+import {
+  ClientLink,
+  ProjectLink,
+  ProviderExternalScope,
+} from "@recount/domain/connector";
 import { requirePermission, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
+import { ClientRow } from "#capabilities/client/adapters";
 import { Connectors } from "#capabilities/connector";
 import type {
   ExternalScope,
@@ -27,7 +31,6 @@ import type {
 } from "./import-links.ts";
 import { ImportReader } from "./import-reader.ts";
 
-/** The Integration Provider's records, each with the local record an Import links it to. */
 interface ImportPreview {
   readonly clients: ReadonlyArray<
     Pick<LinkedExternalClient, "externalId" | "name" | "clientId">
@@ -66,11 +69,6 @@ export class ImportQueries extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
       const importReader = yield* ImportReader;
       const connectors = yield* Connectors;
-
-      const ProviderExternalScope = Schema.Struct({
-        provider: ClientLink.fields.provider,
-        externalScopeId: ClientLink.fields.externalScopeId,
-      });
 
       const listClientLinks = SqlSchema.findAll({
         Request: ProviderExternalScope,

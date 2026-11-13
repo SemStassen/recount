@@ -13,7 +13,9 @@ export const fileRpcHandlersLayer = FileRpcs.toLayer({
     function* (payload) {
       const fileOperations = yield* FileOperations;
 
-      const command = yield* CreateFileCommand.makeEffect(payload);
+      const command = yield* CreateFileCommand.makeEffect({
+        input: payload,
+      });
 
       return yield* fileOperations.create(command);
     },

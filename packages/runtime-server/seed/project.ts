@@ -1,10 +1,16 @@
 import { Database, projectsTable } from "@recount/db";
 import type { Client } from "@recount/domain/client";
 import { Project, ProjectName, projectDefaults } from "@recount/domain/project";
-import { ProjectRow } from "@recount/domain/project/ports";
 import type { Workspace } from "@recount/domain/workspace";
-import { generateUuid, HexColor, ProjectId } from "@recount/kernel";
+import {
+  generateUuid,
+  HexColor,
+  ProjectId,
+  Transaction,
+} from "@recount/kernel";
 import { Effect, Schema } from "effect";
+
+import { ProjectRow } from "#capabilities/project/adapters";
 
 /** Store a Project in a Workspace through the row schema of its repository, optionally for one of its Clients. Other fields take the domain defaults. */
 export const seedProject = Effect.fnUntraced(function* ({
@@ -21,6 +27,7 @@ export const seedProject = Effect.fnUntraced(function* ({
   readonly color?: string;
 }) {
   const database = yield* Database;
+  const transaction = yield* Transaction;
 
   const project = Project.make({
     ...projectDefaults,
@@ -35,10 +42,12 @@ export const seedProject = Effect.fnUntraced(function* ({
     Effect.orDie
   );
 
-  yield* database.drizzle
-    .insert(projectsTable)
-    .values({ ...row, workspaceId: workspace.id })
-    .execute();
+  yield* transaction.withTransaction(workspace.id)(
+    database.drizzle
+      .insert(projectsTable)
+      .values({ ...row, workspaceId: workspace.id })
+      .execute()
+  );
 
   return project;
 });

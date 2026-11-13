@@ -2,7 +2,6 @@
 export type AnalyticsEvent =
   | { readonly name: "workspace_created" }
   | { readonly name: "time_entry_created" }
-  | { readonly name: "timer_started" }
   | {
       readonly name: "suggestion_reviewed";
       readonly decision: "accepted" | "dismissed";

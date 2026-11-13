@@ -1,8 +1,4 @@
-import {
-  makeCommandOperation,
-  Transaction,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
@@ -40,8 +36,6 @@ export class BillingOperations extends Context.Service<
       const billingSettingsRepository = yield* BillingSettingsRepository;
       const projectLookupRepository = yield* ProjectLookupRepository;
       const clientLookupRepository = yield* ClientLookupRepository;
-
-      const transaction = yield* Transaction;
       const workspaceActor = yield* WorkspaceActor;
 
       return BillingOperations.of({
@@ -68,7 +62,7 @@ export class BillingOperations extends Context.Service<
             return yield* hourlyRateRepository.upsert(
               HourlyRate.make({ target, amount })
             );
-          }, transaction.run)
+          })
         ),
         updateSettings: makeCommandOperation(
           UpdateBillingSettingsCommand,
@@ -84,7 +78,7 @@ export class BillingOperations extends Context.Service<
             return yield* billingSettingsRepository.upsert(
               BillingSettings.make({ ...billingSettings, ...patch })
             );
-          }, transaction.run)
+          })
         ),
       });
     })

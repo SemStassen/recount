@@ -27,7 +27,6 @@ export const Classification = Schema.Struct({
   activityId: Schema.NullOr(Schema.String),
 });
 
-/** A classification of `candidate` that picks only from the offered catalogs, decoded to their typed IDs. */
 function offeredClassification(
   candidate: Candidate,
   request: WorkSuggestionRequest
@@ -118,7 +117,6 @@ function canMerge(
   );
 }
 
-/** Local-only orchestration. No server mutation, authority, or persistence. */
 export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
   function* (
     request: WorkSuggestionRequest,

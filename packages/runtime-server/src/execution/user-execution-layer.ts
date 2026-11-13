@@ -48,7 +48,6 @@ const operationsLayer = Layer.mergeAll(
   )
 );
 
-/** Request-scoped user services. They do not require Workspace membership. */
 export const userExecutionLayer = Layer.mergeAll(
   UserPreferencesQueries.layer,
   WorkspaceQueries.layer,

@@ -80,13 +80,18 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
           }),
           // Harvest answers 401 or 403 to a rejected token. Every other
           // failure is a defect.
-          HttpClient.catch((error: HttpClientError.HttpClientError) =>
-            error.response?.status === 401 || error.response?.status === 403
-              ? Effect.fail(
-                  new ProviderCredentialsRejectedError({ provider: "harvest" })
-                )
-              : Effect.die(error)
-          )
+          HttpClient.catch((error: HttpClientError.HttpClientError) => {
+            if (
+              error.response?.status === 401 ||
+              error.response?.status === 403
+            ) {
+              return Effect.fail(
+                new ProviderCredentialsRejectedError({ provider: "harvest" })
+              );
+            }
+
+            return Effect.die(error);
+          })
         );
 
         // Harvest pages clients and projects by cursor, so each page links the next one.
@@ -107,7 +112,6 @@ export class HarvestApiClient extends Context.Service<HarvestApiClient>()(
             HttpClientRequest.appendUrlParams(request, { per_page: 2000 }),
             (pageRequest) =>
               Effect.gen(function* () {
-                // Every API request names the account in a header.
                 const response = yield* harvestClient.execute(
                   HttpClientRequest.setHeader(
                     pageRequest,

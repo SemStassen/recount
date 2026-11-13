@@ -23,7 +23,6 @@ export const billingSettingsRepositoryPgLayer = Layer.effect(
             eq(billingSettingsTable.workspaceId, workspaceActor.workspaceId)
           )
           .limit(1)
-          .for("no key update")
           .execute(),
     });
 
@@ -34,8 +33,8 @@ export const billingSettingsRepositoryPgLayer = Layer.effect(
         database.drizzle
           .insert(billingSettingsTable)
           .values({
-            workspaceId: workspaceActor.workspaceId,
             ...billingSettings,
+            workspaceId: workspaceActor.workspaceId,
           })
           .onConflictDoUpdate({
             target: billingSettingsTable.workspaceId,

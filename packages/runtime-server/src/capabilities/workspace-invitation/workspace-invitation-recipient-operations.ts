@@ -9,7 +9,10 @@ import {
   markWorkspaceInvitationAccepted,
   requirePendingWorkspaceInvitation,
 } from "@recount/domain/workspace-invitation";
-import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
+import {
+  WorkspaceMember,
+  WorkspaceMemberLookupRepository,
+} from "@recount/domain/workspace-member";
 import type { WorkspaceId } from "@recount/kernel";
 import { AuthorizationError, UserActor, Transaction } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
@@ -62,63 +65,76 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
               return yield* new AuthorizationError();
             }
 
-            const invitation =
+            const { workspaceId } =
               yield* workspaceInvitationRecipientRepository.getById(id);
 
-            if (userActor.email !== invitation.email) {
-              return yield* new AuthorizationError();
-            }
+            return yield* transaction.withTransaction(workspaceId)(
+              Effect.gen(function* () {
+                const invitation =
+                  yield* workspaceInvitationRecipientRepository.getById(id);
 
-            const workspace = yield* workspaceLookupRepository.getById(
-              invitation.workspaceId
+                if (userActor.email !== invitation.email) {
+                  return yield* new AuthorizationError();
+                }
+
+                const workspace = yield* workspaceLookupRepository.getById(
+                  invitation.workspaceId
+                );
+
+                const workspaceMember =
+                  yield* workspaceMemberLookupRepository.findByUser({
+                    workspaceId: invitation.workspaceId,
+                    userId: userActor.userId,
+                  });
+
+                const isActiveMember = Option.exists(
+                  workspaceMember,
+                  WorkspaceMember.guards.active
+                );
+
+                if (invitation.status === "accepted" && isActiveMember) {
+                  return {
+                    workspaceId: invitation.workspaceId,
+                    workspaceSlug: workspace.slug,
+                  };
+                }
+
+                const now = yield* DateTime.now;
+
+                const pendingInvitation =
+                  yield* requirePendingWorkspaceInvitation(invitation);
+
+                const acceptedInvitation =
+                  yield* markWorkspaceInvitationAccepted(
+                    pendingInvitation,
+                    now
+                  );
+
+                yield* workspaceInvitationRecipientRepository.update(
+                  acceptedInvitation
+                );
+
+                if (!isActiveMember) {
+                  yield* workspaceMemberCreationOperations.admit({
+                    workspaceId: invitation.workspaceId,
+                    userId: userActor.userId,
+                    fullName: userActor.fullName,
+                    role: "member",
+                    // A removed Member keeps its User, so the User's own Member wins over the recorded one.
+                    inactiveWorkspaceMemberId: Option.match(workspaceMember, {
+                      onNone: () => invitation.inactiveWorkspaceMemberId,
+                      onSome: (ownWorkspaceMember) => ownWorkspaceMember.id,
+                    }),
+                  });
+                }
+
+                return {
+                  workspaceId: invitation.workspaceId,
+                  workspaceSlug: workspace.slug,
+                };
+              })
             );
-
-            const existingMember =
-              yield* workspaceMemberLookupRepository.findByUser({
-                workspaceId: invitation.workspaceId,
-                userId: userActor.userId,
-              });
-
-            if (
-              invitation.status === "accepted" &&
-              Option.isSome(existingMember)
-            ) {
-              return {
-                workspaceId: invitation.workspaceId,
-                workspaceSlug: workspace.slug,
-              };
-            }
-
-            const now = yield* DateTime.now;
-
-            const pendingInvitation =
-              yield* requirePendingWorkspaceInvitation(invitation);
-
-            const acceptedInvitation = yield* markWorkspaceInvitationAccepted(
-              pendingInvitation,
-              now
-            );
-
-            if (Option.isNone(existingMember)) {
-              yield* workspaceMemberCreationOperations.create({
-                workspaceId: invitation.workspaceId,
-                userId: userActor.userId,
-                fullName: userActor.fullName,
-                role: "member",
-              });
-            }
-
-            const persistedInvitation =
-              yield* workspaceInvitationRecipientRepository.update(
-                acceptedInvitation
-              );
-
-            return {
-              workspaceId: persistedInvitation.workspaceId,
-              workspaceSlug: workspace.slug,
-            };
-          },
-          transaction.run
+          }
         ),
       });
     })

@@ -38,6 +38,10 @@ Declare `interface <Component>Props` above each component. Do not use inline pro
 
 Compose with children before you add config props. Pass state and handlers as props before you use context. Context is for values that many unrelated descendants read, such as the app host. State lives in the component whose behavior it controls. Name props after state that the caller already has (`isSidebarOpen`), not after layout outcomes. Follow the documented composition of the library. If you do not follow it, say why.
 
+A component that shows one entity takes the whole entity as one prop, such as `workspaceMember`. Do not narrow it with `Pick` or split it into fields. A generic component takes plain values, such as `name` and `imageUrl` on `AppAvatar`. Do not pass a value that the component can derive from its props or from an atom.
+
+One place decides if a component renders. The parent decides which component fits its data, such as one menu for each row kind. The component returns `null` when it has no content to show, such as a menu with no actions. If the layout of the parent depends on the answer, the parent decides with a shared predicate.
+
 Effect atom values belong to the registry: remounting does not reset them and idle disposal is not a semantic boundary. Treat form visibility, draft identity and Workspace/day scope as separate lifetimes.
 
 Behavior without UI is a hook. The component that owns the behavior calls it. Use a component that renders nothing only in two cases: the effect needs a provider that the same parent renders, or the effect needs its own lifetime (conditional mounting, a separate Suspense boundary). An example is `DocumentTheme` inside the registry provider of the app.
@@ -47,8 +51,8 @@ Styling follows [StyleX](stylex.md): neutral hover and selection surfaces, orang
 ## Folder structure
 
 - A route file holds only routing: `createFileRoute`, params, `beforeLoad`, the loader and `component: ProjectDetailPage`. The page reads its params with `getRouteApi`. A route `-components/` folder holds only the shell that its layout route renders, such as the app sidebar.
-- `features/` holds product areas, named as the user sees them in the sidebar and the URL: `time-tracking`, `reports`, `projects`, `clients`, `activities`, `settings`. Areas outside the sidebar use names that a user knows, such as `auth`, `onboarding` and `invitation`. Do not match a feature to a domain module only because the names are the same.
+- `features/` holds product areas, named as the user sees them in the sidebar and the URL: `time-entries`, `reports`, `projects`, `clients`, `activities`, `settings`. Areas outside the sidebar use names that a user knows, such as `auth`, `onboarding` and `invitation`. Do not match a feature to a domain module only because the names are the same.
 - `settings/` has one folder for each section, the same as `/settings/<section>`, also for a section with one file. The settings page parts are at the root of `settings/`.
 - Put code in the lowest folder that contains all its users. Code for one file stays in that file. Code for one area goes in that area. Code for two or more areas goes in `components/` (React components), `hooks/` (React hooks) or `lib/` (everything without React, such as codecs, parsers and helpers). `lib/utils/` holds only generic code that knows nothing about Recount, such as `slugify`.
 - `atoms/` is the exception: all server queries and mutations stay there, one file for each kind of data. The screens that read data change frequently, but the data does not. Features keep only atoms for screen state, such as `calendar-state.ts`.
-- Name files for what they are: `projects-page.tsx`, `project-detail-page.tsx`, `projects-table.tsx`, `create-project-dialog.tsx`, `billing-settings-page.tsx`. Make a subfolder for a part of an area with several files, such as `time-tracking/calendar/`. Do not make folders for file kinds (`components/`, `hooks/`) in a feature, and do not add `index.ts` barrels.
+- Name files for what they are: `projects-page.tsx`, `project-detail-page.tsx`, `projects-table.tsx`, `create-project-dialog.tsx`, `billing-settings-page.tsx`. Make a subfolder for a part of an area with several files, such as `time-entries/calendar/`. Do not make folders for file kinds (`components/`, `hooks/`) in a feature, and do not add `index.ts` barrels.

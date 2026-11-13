@@ -33,7 +33,7 @@ export class WorkspaceInvitationManagementQueries extends Context.Service<
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
 
-      const listPending = SqlSchema.findAll({
+      const listPendingWorkspaceInvitations = SqlSchema.findAll({
         Request: Schema.Void,
         Result: WorkspaceInvitationView,
         execute: () =>
@@ -56,7 +56,7 @@ export class WorkspaceInvitationManagementQueries extends Context.Service<
         listPending: Effect.gen(function* () {
           yield* requirePermission(workspaceActor, "manageMembers");
 
-          return yield* listPending().pipe(Effect.orDie);
+          return yield* listPendingWorkspaceInvitations().pipe(Effect.orDie);
         }).pipe(
           Effect.withSpan("WorkspaceInvitationManagementQueries.listPending")
         ),

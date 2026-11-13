@@ -11,7 +11,7 @@ import { IntegrationNotFoundError } from "./integration-errors.ts";
 import {
   IntegrationCredentialsRow,
   LinearSecretsJson,
-} from "./integration-repository.ts";
+} from "./integration-row.ts";
 
 interface IntegrationLookupRepositoryShape {
   /** Reads a serialized credential payload only for server-side provider execution. */

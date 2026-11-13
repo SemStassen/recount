@@ -31,10 +31,8 @@ interface ExternalScopeStepProps {
   scopeLabel: string;
   credentials: ExternalScopeListCredentials;
   externalScopes: ReadonlyArray<ExternalScope>;
-  /** The external scope chosen before going back to this step. */
   externalScopeId: ExternalScopeId | null;
   onBack: () => void;
-  /** Gets the credentials that name the chosen external scope, with what it holds. */
   onContinue: (
     credentials: ImportSourceCredentials & {
       readonly externalScopeId: ExternalScopeId;

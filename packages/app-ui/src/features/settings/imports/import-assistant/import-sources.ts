@@ -9,14 +9,12 @@ import floatIcon from "./icons/float.svg";
 import harvestIcon from "./icons/harvest.svg";
 import togglIcon from "./icons/toggl.svg";
 
-/** What the import assistant needs to know about one Import Source. */
 type ImportSourceConfig<Source extends ImportSource> = {
   readonly label: string;
   readonly icon: string;
   readonly description: string;
   /** How the connect step names the secrets, such as "API key and secret". */
   readonly secretsName: string;
-  /** The connect form's label for each secret the source's credentials hold. */
   readonly secretLabels: Record<
     keyof Extract<
       ImportSourceCredentials,

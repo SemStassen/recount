@@ -36,7 +36,7 @@ describe("creating a File", () => {
       const file = yield* FileOperations.pipe(
         Effect.flatMap((fileOperations) =>
           fileOperations.create(
-            CreateFileCommand.make({ contentType: "image/webp" })
+            CreateFileCommand.make({ input: { contentType: "image/webp" } })
           )
         ),
         asMember(member)
@@ -73,7 +73,7 @@ describe("creating a File", () => {
       const file = yield* FileOperations.pipe(
         Effect.flatMap((fileOperations) =>
           fileOperations.create(
-            CreateFileCommand.make({ contentType: "image/png" })
+            CreateFileCommand.make({ input: { contentType: "image/png" } })
           )
         ),
         asMember(member)

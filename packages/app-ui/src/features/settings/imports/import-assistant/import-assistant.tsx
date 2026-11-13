@@ -51,7 +51,6 @@ interface ExternalScopeConnection {
   readonly externalScopeId: ExternalScopeId | null;
 }
 
-/** The credentials that read one external scope, with what it holds. */
 interface SourcePreview {
   readonly credentials: ImportSourceCredentials;
   readonly preview: ImportPreview;
@@ -60,7 +59,6 @@ interface SourcePreview {
 /** A source whose credentials reach one external scope reads it on connect. */
 type Connection = ExternalScopeConnection | SourcePreview;
 
-/** Every step carries what the steps before it chose, so it cannot run without it. */
 type ImportStep =
   | {
       readonly id: "intro" | "connect";

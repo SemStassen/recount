@@ -1,14 +1,15 @@
 import { Database, hourlyRatesTable } from "@recount/db";
-import {
-  HourlyRateRepository,
-  HourlyRateRow,
-  HourlyRateTargetColumns,
-  hourlyRateTargetColumns,
-} from "@recount/domain/billing/ports";
+import { HourlyRateRepository } from "@recount/domain/billing/ports";
 import { WorkspaceActor } from "@recount/kernel";
 import { and, eq, isNull } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import {
+  HourlyRateRow,
+  HourlyRateTargetColumns,
+  hourlyRateTargetColumns,
+} from "./hourly-rate-row.ts";
 
 export const hourlyRateRepositoryPgLayer = Layer.effect(
   HourlyRateRepository,

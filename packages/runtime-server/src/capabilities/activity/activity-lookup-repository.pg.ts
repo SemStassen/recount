@@ -3,11 +3,12 @@ import {
   ActivityLookupRepository,
   ActivityNotFoundError,
 } from "@recount/domain/activity";
-import { ActivityRow } from "@recount/domain/activity/ports";
 import { ActivityId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { ActivityRow } from "./activity-row.ts";
 
 export const activityLookupRepositoryPgLayer = Layer.effect(
   ActivityLookupRepository,

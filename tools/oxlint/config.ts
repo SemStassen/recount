@@ -104,6 +104,7 @@ export const lintConfig = {
     "recount/import-ownership": "error",
     "recount/layer-naming": "error",
     "recount/no-bound-schema-codec": "error",
+    "recount/no-compound-ternary": "error",
     "recount/no-direct-env": "error",
     "recount/effect-fn-wrapper-pipeable": "error",
     "recount/directive-reason": "error",

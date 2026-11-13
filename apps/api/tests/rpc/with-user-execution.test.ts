@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, sessionsTable, workspaceMembersTable } from "@recount/db";
-import { Workspace } from "@recount/domain/workspace";
+import { Workspace, WorkspaceName } from "@recount/domain/workspace";
 import {
   generateUuid,
   SessionId,
@@ -34,13 +34,13 @@ describe(withUserExecution, () => {
 
         const firstWorkspace = Workspace.make({
           id: WorkspaceId.make(generateUuid()),
-          name: "First workspace",
+          name: WorkspaceName.make("First workspace"),
           slug: Slug.make("first-workspace"),
         });
 
         const secondWorkspace = Workspace.make({
           id: WorkspaceId.make(generateUuid()),
-          name: "Second workspace",
+          name: WorkspaceName.make("Second workspace"),
           slug: Slug.make("second-workspace"),
         });
 

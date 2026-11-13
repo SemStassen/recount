@@ -3,11 +3,12 @@ import {
   ClientLookupRepository,
   ClientNotFoundError,
 } from "@recount/domain/client";
-import { ClientRow } from "@recount/domain/client/ports";
 import { ClientId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { ClientRow } from "./client-row.ts";
 
 export const clientLookupRepositoryPgLayer = Layer.effect(
   ClientLookupRepository,

@@ -1,29 +1,23 @@
 import { Database, clientLinksTable, projectLinksTable } from "@recount/db";
 import {
   ClientLink,
-  IntegrationProvider,
   ProjectLink,
+  ProviderExternalScope,
 } from "@recount/domain/connector";
-import { ExternalScopeId, WorkspaceActor } from "@recount/kernel";
+import { WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
-
-const ExternalScope = Schema.Struct({
-  provider: IntegrationProvider,
-  externalScopeId: ExternalScopeId,
-});
 
 interface LinkLookupRepositoryShape {
   readonly listClientLinks: (
-    externalScope: typeof ExternalScope.Type
-  ) => Effect.Effect<Array<ClientLink>>;
+    externalScope: ProviderExternalScope
+  ) => Effect.Effect<ReadonlyArray<ClientLink>>;
   readonly listProjectLinks: (
-    externalScope: typeof ExternalScope.Type
-  ) => Effect.Effect<Array<ProjectLink>>;
+    externalScope: ProviderExternalScope
+  ) => Effect.Effect<ReadonlyArray<ProjectLink>>;
 }
 
-/** Reads the links between local records and the records of one External Scope. */
 export class LinkLookupRepository extends Context.Service<
   LinkLookupRepository,
   LinkLookupRepositoryShape
@@ -35,7 +29,7 @@ export class LinkLookupRepository extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
 
       const listClientLinksByExternalScope = SqlSchema.findAll({
-        Request: ExternalScope,
+        Request: ProviderExternalScope,
         Result: ClientLink,
         execute: (externalScope) =>
           database.drizzle
@@ -55,7 +49,7 @@ export class LinkLookupRepository extends Context.Service<
       });
 
       const listProjectLinksByExternalScope = SqlSchema.findAll({
-        Request: ExternalScope,
+        Request: ProviderExternalScope,
         Result: ProjectLink,
         execute: (externalScope) =>
           database.drizzle

@@ -12,9 +12,11 @@ function returnedExpression(node: FunctionNode) {
 
   const [statement, ...rest] = node.body.body;
 
-  return rest.length === 0 && statement?.type === "ReturnStatement"
-    ? statement.argument
-    : null;
+  if (rest.length === 0 && statement?.type === "ReturnStatement") {
+    return statement.argument;
+  }
+
+  return null;
 }
 
 /** Inline callbacks, such as `it.effect(() => Effect.gen(...))`, keep their arrow. */
