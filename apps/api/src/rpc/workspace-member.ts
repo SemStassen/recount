@@ -1,5 +1,5 @@
+import type { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
-import type { FileId } from "@recount/kernel";
 import { WorkspaceMemberRpcs } from "@recount/protocol/rpc/v1";
 import {
   LastWorkspaceOwnerError,
@@ -18,7 +18,7 @@ import { HttpApiError } from "effect/http-api";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 const toWorkspaceMemberResponse = Effect.fnUntraced(function* <
-  Member extends { readonly avatarFileId: FileId | null },
+  Member extends WorkspaceMember,
 >(member: Member) {
   const workspaceActor = yield* WorkspaceActor;
   const fileUrls = yield* FileUrls;
