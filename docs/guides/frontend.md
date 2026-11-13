@@ -30,7 +30,6 @@ Controls convert between widget values and form input. Option values are stable 
 - Components subscribe to query atoms for changing data. Loaders prewarm, check existence, or compute route-owned metadata. Refresh the router only when that metadata must be computed again. Example: [project detail](../../packages/app-ui/src/routes/_authenticated/_workspace/$workspaceSlug/_app/projects/$projectId/index.tsx).
 - A query that a loader reads takes `idleTTL: routeLoaderIdleTtl` ([rpc.ts](../../packages/app-ui/src/atoms/rpc.ts)). The registry drops an unsubscribed result after 400 ms, and on a slow connection the component subscribes later than that, while its code downloads. Without the TTL the component fetches the same data again.
 - The Workspace root preloads Projects, Clients and Activities, and keeps them subscribed while the Workspace is open. The Time entries route starts the calendar's load without awaiting it, so the page renders its empty calendar at once. Other data loads on demand.
-- [main.tsx](../../packages/app-ui/src/main.tsx) downloads the first page's route code while the session and Workspace requests run. Without it, the router starts that download only after every `beforeLoad` resolves.
 
 ## Composition
 
