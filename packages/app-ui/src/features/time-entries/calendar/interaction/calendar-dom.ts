@@ -48,7 +48,11 @@ export function closestCalendarEntry(target: Element) {
   const entryId = element?.dataset.calendarEntry;
   const action = readAction(element?.dataset.calendarAction);
 
-  return entryId === undefined || action === null ? null : { entryId, action };
+  if (entryId === undefined || action === null) {
+    return null;
+  }
+
+  return { entryId, action };
 }
 
 function readAction(action = ""): CalendarEntryAction | null {

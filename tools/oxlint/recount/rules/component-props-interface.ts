@@ -3,10 +3,13 @@ import type { ESTree } from "vite-plus/lint/plugins";
 
 const isComponentName = (name: string) => /^[A-Z]/u.test(name);
 
-const propsAnnotation = (parameter: ESTree.Node | undefined) =>
-  parameter?.type === "Identifier" || parameter?.type === "ObjectPattern"
-    ? parameter.typeAnnotation
-    : undefined;
+const propsAnnotation = (parameter: ESTree.Node | undefined) => {
+  if (parameter?.type === "Identifier" || parameter?.type === "ObjectPattern") {
+    return parameter.typeAnnotation;
+  }
+
+  return null;
+};
 
 export const componentPropsInterfaceRule = defineRule({
   meta: {

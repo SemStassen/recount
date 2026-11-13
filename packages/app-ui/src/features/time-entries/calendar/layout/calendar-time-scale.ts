@@ -80,32 +80,36 @@ export function makeCalendarScale(
 
   const clockChangeBands = bands.flatMap<CalendarClockChangeBand>((band) => {
     if (!isMultiDay) {
-      return band.occurrences.length > 1
-        ? band.occurrences.map((occurrence) => ({
-            key: occurrence.startUtc.epochMilliseconds,
-            topPercent: minutesToPercent(getScaleMinute(occurrence.startUtc)),
-            heightPercent: minutesToPercent(
-              (occurrence.endUtc.epochMilliseconds -
-                occurrence.startUtc.epochMilliseconds) /
-                60_000
-            ),
-            isSkipped: false,
-            offsets: [occurrence.offset],
-          }))
-        : [];
+      if (band.occurrences.length <= 1) {
+        return [];
+      }
+
+      return band.occurrences.map((occurrence) => ({
+        key: occurrence.startUtc.epochMilliseconds,
+        topPercent: minutesToPercent(getScaleMinute(occurrence.startUtc)),
+        heightPercent: minutesToPercent(
+          (occurrence.endUtc.epochMilliseconds -
+            occurrence.startUtc.epochMilliseconds) /
+            60_000
+        ),
+        isSkipped: false,
+        offsets: [occurrence.offset],
+      }));
     }
 
-    return band.occurrences.length === 1
-      ? []
-      : [
-          {
-            key: band.startMinute,
-            topPercent: minutesToPercent(band.startMinute),
-            heightPercent: minutesToPercent(band.endMinute - band.startMinute),
-            isSkipped: band.occurrences.length === 0,
-            offsets: band.occurrences.map((occurrence) => occurrence.offset),
-          },
-        ];
+    if (band.occurrences.length === 1) {
+      return [];
+    }
+
+    return [
+      {
+        key: band.startMinute,
+        topPercent: minutesToPercent(band.startMinute),
+        heightPercent: minutesToPercent(band.endMinute - band.startMinute),
+        isSkipped: band.occurrences.length === 0,
+        offsets: band.occurrences.map((occurrence) => occurrence.offset),
+      },
+    ];
   });
 
   const layoutBands: ReadonlyArray<CalendarWallTimeBand> = isMultiDay

@@ -9,16 +9,23 @@ const isContextService = (node: ESTree.Node | null) =>
   memberPropertyName(node.callee.callee, "Context") === "Service";
 
 // `Layer.effect(Service, …)`, optionally followed by `.pipe(…)`.
-const layerService = (node: ESTree.Node | null) => {
+const layerService = (node: ESTree.Node | null): string | undefined => {
   const call = withoutPipe(node);
 
-  const service = call?.type === "CallExpression" ? call.arguments[0] : null;
+  if (
+    call?.type !== "CallExpression" ||
+    memberPropertyName(call.callee, "Layer") === null
+  ) {
+    return undefined;
+  }
 
-  return call?.type === "CallExpression" &&
-    memberPropertyName(call.callee, "Layer") !== null &&
-    service?.type === "Identifier"
-    ? service.name
-    : undefined;
+  const [service] = call.arguments;
+
+  if (service?.type !== "Identifier") {
+    return undefined;
+  }
+
+  return service.name;
 };
 
 export const serviceStaticLayerRule = defineRule({
@@ -37,21 +44,29 @@ export const serviceStaticLayerRule = defineRule({
   createOnce(context) {
     return {
       Program(program) {
-        const statements = program.body.map((statement) =>
-          statement.type === "ExportNamedDeclaration" ||
-          statement.type === "ExportDefaultDeclaration"
-            ? statement.declaration
-            : statement
-        );
+        const statements = program.body.map((statement) => {
+          if (
+            statement.type === "ExportNamedDeclaration" ||
+            statement.type === "ExportDefaultDeclaration"
+          ) {
+            return statement.declaration;
+          }
+
+          return statement;
+        });
 
         const services = new Set(
-          statements.flatMap((statement) =>
-            statement?.type === "ClassDeclaration" &&
-            statement.id !== null &&
-            isContextService(statement.superClass)
-              ? [statement.id.name]
-              : []
-          )
+          statements.flatMap((statement) => {
+            if (
+              statement?.type === "ClassDeclaration" &&
+              statement.id !== null &&
+              isContextService(statement.superClass)
+            ) {
+              return [statement.id.name];
+            }
+
+            return [];
+          })
         );
 
         for (const statement of statements) {

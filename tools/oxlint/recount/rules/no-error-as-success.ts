@@ -19,9 +19,11 @@ const returnedValue = (body: ESTree.Node) => {
 
   const [onlyStatement] = body.body;
 
-  return onlyStatement?.type === "ReturnStatement" && body.body.length === 1
-    ? onlyStatement.argument
-    : null;
+  if (onlyStatement?.type === "ReturnStatement" && body.body.length === 1) {
+    return onlyStatement.argument;
+  }
+
+  return null;
 };
 
 // `(error) => Effect.succeed(error)`.

@@ -26,6 +26,14 @@ import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 
 const minimumUnloggedPartMillis = 60_000;
 
+function knownId<Id>(knownIds: ReadonlySet<Id>, id: Id | null) {
+  if (id === null || !knownIds.has(id)) {
+    return null;
+  }
+
+  return id;
+}
+
 /**
  * Review steps on a stored day. Accept creates Time Entries only for the time that no Time Entry
  * covers. Then it records the decision. If a write fails, the suggestion stays pending, and a
@@ -57,14 +65,8 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   }));
 
   const knownClassification = (suggestion: ReviewedWorkSuggestion) => ({
-    projectId:
-      suggestion.projectId !== null && projectIds.has(suggestion.projectId)
-        ? suggestion.projectId
-        : null,
-    activityId:
-      suggestion.activityId !== null && activityIds.has(suggestion.activityId)
-        ? suggestion.activityId
-        : null,
+    projectId: knownId(projectIds, suggestion.projectId),
+    activityId: knownId(activityIds, suggestion.activityId),
   });
 
   const isKnown = (suggestion: ReviewedWorkSuggestion) => {
@@ -150,10 +152,8 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     zone: DateTime.TimeZone
   ) {
     const parts = unloggedParts(suggestion);
-    const [onlyPart] = parts;
-
-    const { start, end } =
-      parts.length === 1 && onlyPart !== undefined ? onlyPart : suggestion;
+    const onlyPart = parts.length === 1 ? parts[0] : undefined;
+    const { start, end } = onlyPart ?? suggestion;
 
     editor.handleCreateFrom(
       zone,

@@ -3,7 +3,11 @@ import type { RecordedActivityStatus } from "@recount/app-ui/host";
 import { Effect, FiberSet, Layer, Stream } from "effect";
 import { app, Menu, nativeImage, Tray } from "electron";
 
-import { isStartAtLoginEnabled, setStartAtLogin } from "./login-item.ts";
+import {
+  canStartAtLogin,
+  isStartAtLoginEnabled,
+  setStartAtLogin,
+} from "./login-item.ts";
 import { MainWindow } from "./main-window.ts";
 import { Recorder } from "./recorder/recorder.ts";
 import trayIconDataUrl from "./tray-icon.png?inline";
@@ -80,7 +84,7 @@ export const trayLayer = Layer.effectDiscard(
             run(recorder.retryCapture);
           },
         },
-        ...(process.platform === "darwin" || process.platform === "win32"
+        ...(canStartAtLogin
           ? [
               {
                 id: "start-at-login",

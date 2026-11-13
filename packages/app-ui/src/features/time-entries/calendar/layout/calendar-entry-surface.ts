@@ -290,9 +290,11 @@ function makeRoundedContourPath(points: ReadonlyArray<Point>, radius: Point) {
     const end = `${point.x + Math.sign(outgoing.x) * x},${point.y + Math.sign(outgoing.y) * y}`;
     const sweep = incoming.x * outgoing.y - incoming.y * outgoing.x > 0 ? 1 : 0;
 
-    return x > 0 && y > 0
-      ? `${start} A ${x},${y} 0 0 ${sweep} ${end}`
-      : `${point.x},${point.y}`;
+    if (x <= 0 || y <= 0) {
+      return `${point.x},${point.y}`;
+    }
+
+    return `${start} A ${x},${y} 0 0 ${sweep} ${end}`;
   });
 
   return `M ${corners.join(" L ")} Z`;

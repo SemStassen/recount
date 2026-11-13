@@ -5,13 +5,17 @@ export function memberPropertyName(
   node: ESTree.Node,
   object: string
 ): string | null {
-  return node.type === "MemberExpression" &&
+  if (
+    node.type === "MemberExpression" &&
     !node.computed &&
     node.object.type === "Identifier" &&
     node.object.name === object &&
     node.property.type === "Identifier"
-    ? node.property.name
-    : null;
+  ) {
+    return node.property.name;
+  }
+
+  return null;
 }
 
 export function isEffectCall(
@@ -23,11 +27,15 @@ export function isEffectCall(
 
 /** The call that a trailing `.pipe(...)` applies to, or the node itself if there is no pipe. */
 export function withoutPipe(node: ESTree.Node | null | undefined) {
-  return node?.type === "CallExpression" &&
+  if (
+    node?.type === "CallExpression" &&
     node.callee.type === "MemberExpression" &&
     !node.callee.computed &&
     node.callee.property.type === "Identifier" &&
     node.callee.property.name === "pipe"
-    ? node.callee.object
-    : node;
+  ) {
+    return node.callee.object;
+  }
+
+  return node;
 }

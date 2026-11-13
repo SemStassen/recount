@@ -54,10 +54,14 @@ export function workspaceInvitationStatusAt(
   invitation: Pick<WorkspaceInvitation, "status" | "expiresAt">,
   now: DateTime.Utc
 ): WorkspaceInvitationStatus | "expired" {
-  return invitation.status === "pending" &&
+  if (
+    invitation.status === "pending" &&
     DateTime.isLessThanOrEqualTo(invitation.expiresAt, now)
-    ? "expired"
-    : invitation.status;
+  ) {
+    return "expired";
+  }
+
+  return invitation.status;
 }
 
 export function workspaceInvitationExpiresAt(

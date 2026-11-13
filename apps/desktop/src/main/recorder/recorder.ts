@@ -669,13 +669,18 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
             ),
             (fiber) =>
               Fiber.await(fiber).pipe(
-                Effect.flatMap((exit) =>
-                  Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause)
-                    ? Effect.fail(
-                        new RecorderError({ reason: "queryCancelled" })
-                      )
-                    : exit
-                )
+                Effect.flatMap((exit) => {
+                  if (
+                    Exit.isFailure(exit) &&
+                    Cause.hasInterruptsOnly(exit.cause)
+                  ) {
+                    return Effect.fail(
+                      new RecorderError({ reason: "queryCancelled" })
+                    );
+                  }
+
+                  return exit;
+                })
               ),
             Fiber.interrupt
           );
