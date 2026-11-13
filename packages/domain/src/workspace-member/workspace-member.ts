@@ -90,6 +90,15 @@ function deactivateWorkspaceMember(
   });
 }
 
+const isLastWorkspaceOwner = (
+  workspaceMember: ActiveWorkspaceMember,
+  activeWorkspaceMembers: ReadonlyArray<ActiveWorkspaceMember>
+) =>
+  workspaceMember.role === "owner" &&
+  !activeWorkspaceMembers.some(
+    ({ id, role }) => role === "owner" && id !== workspaceMember.id
+  );
+
 export function leaveWorkspace({
   workspaceMember,
   activeWorkspaceMembers,
@@ -97,14 +106,47 @@ export function leaveWorkspace({
   readonly workspaceMember: ActiveWorkspaceMember;
   readonly activeWorkspaceMembers: ReadonlyArray<ActiveWorkspaceMember>;
 }): Effect.Effect<InactiveWorkspaceMember, LastWorkspaceOwnerError> {
-  return workspaceMember.role === "owner" &&
-    !activeWorkspaceMembers.some(
-      ({ id, role }) => role === "owner" && id !== workspaceMember.id
-    )
+  return isLastWorkspaceOwner(workspaceMember, activeWorkspaceMembers)
     ? Effect.fail(
         new LastWorkspaceOwnerError({ workspaceMemberId: workspaceMember.id })
       )
     : Effect.succeed(deactivateWorkspaceMember(workspaceMember));
+}
+
+/** An actor with Manage Members gives roles up to its own, to a Member whose role is not above its own. */
+export const assignableWorkspaceRoles = (
+  actor: Pick<ActiveWorkspaceMember, "role">,
+  workspaceMember: Pick<ActiveWorkspaceMember, "role">
+): ReadonlyArray<WorkspaceRole> =>
+  hasPermission(actor.role, "manageMembers") &&
+  hasRoleAtLeast(actor.role, workspaceMember.role)
+    ? WorkspaceRole.literals.filter((role) => hasRoleAtLeast(actor.role, role))
+    : [];
+
+export function changeWorkspaceMemberRole({
+  actor,
+  workspaceMember,
+  role,
+  activeWorkspaceMembers,
+}: {
+  readonly actor: Pick<ActiveWorkspaceMember, "role">;
+  readonly workspaceMember: ActiveWorkspaceMember;
+  readonly role: WorkspaceRole;
+  readonly activeWorkspaceMembers: ReadonlyArray<ActiveWorkspaceMember>;
+}): Effect.Effect<
+  ActiveWorkspaceMember,
+  AuthorizationError | LastWorkspaceOwnerError
+> {
+  if (!assignableWorkspaceRoles(actor, workspaceMember).includes(role)) {
+    return Effect.fail(new AuthorizationError());
+  }
+
+  return role !== "owner" &&
+    isLastWorkspaceOwner(workspaceMember, activeWorkspaceMembers)
+    ? Effect.fail(
+        new LastWorkspaceOwnerError({ workspaceMemberId: workspaceMember.id })
+      )
+    : Effect.succeed(ActiveWorkspaceMember.make({ ...workspaceMember, role }));
 }
 
 export const canRemoveWorkspaceMember = (
