@@ -1,11 +1,10 @@
 import {
   ActiveWorkspaceMember,
-  canClaimWorkspaceMember,
-  claimInactiveWorkspaceMember,
+  claimWorkspaceMember,
   WorkspaceMemberUsername,
 } from "@recount/domain/workspace-member";
 import { generateUuid, WorkspaceMemberId } from "@recount/kernel";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 
 import type {
   AdmitWorkspaceMemberCommand,
@@ -73,23 +72,23 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
                 workspaceMemberId: command.inactiveWorkspaceMemberId,
               });
 
-            // Another invitation for the same Member claimed it first.
-            if (!canClaimWorkspaceMember(workspaceMember, command.userId)) {
-              return yield* create(command);
-            }
-
-            const activeWorkspaceMember = claimInactiveWorkspaceMember(
+            const activeWorkspaceMember = claimWorkspaceMember(
               workspaceMember,
               command.userId,
               command.role
             );
 
+            // Another invitation for the same Member claimed it first.
+            if (Option.isNone(activeWorkspaceMember)) {
+              return yield* create(command);
+            }
+
             yield* workspaceMemberCreationRepository.update({
               workspaceId: command.workspaceId,
-              workspaceMember: activeWorkspaceMember,
+              workspaceMember: activeWorkspaceMember.value,
             });
 
-            return activeWorkspaceMember;
+            return activeWorkspaceMember.value;
           }
         ),
       });
