@@ -17,14 +17,16 @@ import {
 import { ActivityId, generateUuid } from "@recount/kernel";
 import { DateTime, Effect } from "effect";
 
-import { CommandDispatcher } from "#sync";
-
 import { seedActivity } from "../../seed/activity.ts";
 import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ActivityQueries } from "../../src/capabilities/activity/activity-queries.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asMember,
+  pgliteRuntimeTestLayer,
+  dispatchAs,
+} from "../harness/runtime.ts";
 
 const setup = Effect.gen(function* () {
   const workspace = yield* seedWorkspace();
@@ -51,9 +53,7 @@ describe("activity lifecycle and workspace isolation", () => {
       Effect.gen(function* () {
         const { ownerMember, workspaceActivity } = yield* setup;
 
-        const commandDispatcher = yield* CommandDispatcher.pipe(
-          asMember(ownerMember)
-        );
+        const dispatch = dispatchAs(ownerMember);
 
         const activityQueries = yield* ActivityQueries.pipe(
           asMember(ownerMember)
@@ -61,7 +61,7 @@ describe("activity lifecycle and workspace isolation", () => {
 
         const firstArchivedAt = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
 
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           ArchiveActivityCommand.make({
             input: {
               id: workspaceActivity.id,
@@ -74,7 +74,7 @@ describe("activity lifecycle and workspace isolation", () => {
           (yield* activityQueries.getById(workspaceActivity.id)).archivedAt
         ).toStrictEqual(firstArchivedAt);
 
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           ArchiveActivityCommand.make({
             input: {
               id: workspaceActivity.id,
@@ -90,7 +90,7 @@ describe("activity lifecycle and workspace isolation", () => {
           (yield* activityQueries.list).map((entry) => entry.id)
         ).toStrictEqual([workspaceActivity.id]);
 
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           UnarchiveActivityCommand.make({
             input: {
               id: workspaceActivity.id,
@@ -102,7 +102,7 @@ describe("activity lifecycle and workspace isolation", () => {
           (yield* activityQueries.getById(workspaceActivity.id)).archivedAt
         ).toBeNull();
 
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           UnarchiveActivityCommand.make({
             input: { id: workspaceActivity.id },
           })
@@ -120,9 +120,7 @@ describe("activity lifecycle and workspace isolation", () => {
       Effect.gen(function* () {
         const { ownerMember, workspaceActivity } = yield* setup;
 
-        const commandDispatcher = yield* CommandDispatcher.pipe(
-          asMember(ownerMember)
-        );
+        const dispatch = dispatchAs(ownerMember);
 
         const activityQueries = yield* ActivityQueries.pipe(
           asMember(ownerMember)
@@ -136,13 +134,13 @@ describe("activity lifecycle and workspace isolation", () => {
 
         const createdId = command.input.id;
 
-        yield* commandDispatcher.dispatch(command);
+        yield* dispatch(command);
 
         const created = yield* activityQueries.getById(createdId);
 
         expect(created.name).toBe("Research");
 
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           UpdateActivityCommand.make({
             input: {
               id: createdId,
@@ -157,14 +155,14 @@ describe("activity lifecycle and workspace isolation", () => {
 
         expect(renamed).toStrictEqual({ ...created, name: "Development" });
 
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           UpdateActivityCommand.make({ input: { id: createdId, patch: {} } })
         );
 
         const activity = yield* activityQueries.getById(createdId);
         expect(activity).toStrictEqual(renamed);
 
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           DeleteActivityCommand.make({ input: { id: createdId } })
         );
         expect(
@@ -190,9 +188,7 @@ describe("activity lifecycle and workspace isolation", () => {
 
         const database = yield* Database;
 
-        const commandDispatcher = yield* CommandDispatcher.pipe(
-          asMember(ownerMember)
-        );
+        const dispatch = dispatchAs(ownerMember);
 
         const activityQueries = yield* ActivityQueries.pipe(
           asMember(ownerMember)
@@ -211,41 +207,37 @@ describe("activity lifecycle and workspace isolation", () => {
 
           expect(getError).toStrictEqual(expected);
 
-          const updateError = yield* commandDispatcher
-            .dispatch(
-              UpdateActivityCommand.make({
-                input: {
-                  id,
-                  patch: { name: ActivityName.make("Changed") },
-                },
-              })
-            )
-            .pipe(Effect.flip);
+          const updateError = yield* dispatch(
+            UpdateActivityCommand.make({
+              input: {
+                id,
+                patch: { name: ActivityName.make("Changed") },
+              },
+            })
+          ).pipe(Effect.flip);
 
           expect(updateError).toStrictEqual(expected);
 
-          const archiveError = yield* commandDispatcher
-            .dispatch(
-              ArchiveActivityCommand.make({
-                input: {
-                  id,
-                  archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
-                },
-              })
-            )
-            .pipe(Effect.flip);
+          const archiveError = yield* dispatch(
+            ArchiveActivityCommand.make({
+              input: {
+                id,
+                archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
+              },
+            })
+          ).pipe(Effect.flip);
 
           expect(archiveError).toStrictEqual(expected);
 
-          const unarchiveError = yield* commandDispatcher
-            .dispatch(UnarchiveActivityCommand.make({ input: { id } }))
-            .pipe(Effect.flip);
+          const unarchiveError = yield* dispatch(
+            UnarchiveActivityCommand.make({ input: { id } })
+          ).pipe(Effect.flip);
 
           expect(unarchiveError).toStrictEqual(expected);
 
-          const deleteError = yield* commandDispatcher
-            .dispatch(DeleteActivityCommand.make({ input: { id } }))
-            .pipe(Effect.flip);
+          const deleteError = yield* dispatch(
+            DeleteActivityCommand.make({ input: { id } })
+          ).pipe(Effect.flip);
 
           expect(deleteError).toStrictEqual(expected);
         }
@@ -271,9 +263,7 @@ describe("activity lifecycle and workspace isolation", () => {
     Effect.gen(function* () {
       const { workspace, ownerMember, workspaceActivity } = yield* setup;
 
-      const commandDispatcher = yield* CommandDispatcher.pipe(
-        asMember(ownerMember)
-      );
+      const dispatch = dispatchAs(ownerMember);
 
       const activityQueries = yield* ActivityQueries.pipe(
         asMember(ownerMember)
@@ -288,17 +278,15 @@ describe("activity lifecycle and workspace isolation", () => {
         stoppedAt: DateTime.makeUnsafe("2026-10-08T10:00:00Z"),
       });
 
-      const deleteError = yield* commandDispatcher
-        .dispatch(
-          DeleteActivityCommand.make({ input: { id: workspaceActivity.id } })
-        )
-        .pipe(Effect.flip);
+      const deleteError = yield* dispatch(
+        DeleteActivityCommand.make({ input: { id: workspaceActivity.id } })
+      ).pipe(Effect.flip);
 
       expect(deleteError).toStrictEqual(
         new ActivityInUseError({ activityId: workspaceActivity.id })
       );
 
-      yield* commandDispatcher.dispatch(
+      yield* dispatch(
         DeleteActivityCommand.make({ input: { id: unusedActivity.id } })
       );
 
@@ -312,11 +300,9 @@ describe("activity lifecycle and workspace isolation", () => {
     Effect.gen(function* () {
       const { ownerMember, workspaceActivity } = yield* setup;
 
-      const commandDispatcher = yield* CommandDispatcher.pipe(
-        asMember(ownerMember)
-      );
+      const dispatch = dispatchAs(ownerMember);
 
-      yield* commandDispatcher.dispatch(
+      yield* dispatch(
         ArchiveActivityCommand.make({
           input: {
             id: workspaceActivity.id,
@@ -325,18 +311,16 @@ describe("activity lifecycle and workspace isolation", () => {
         })
       );
 
-      const createError = yield* commandDispatcher
-        .dispatch(
-          CreateTimeEntryCommand.make({
-            input: {
-              workspaceMemberId: ownerMember.activeWorkspaceMember.id,
-              activityId: workspaceActivity.id,
-              startedAt: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
-              stoppedAt: DateTime.makeUnsafe("2026-10-02T10:00:00Z"),
-            },
-          })
-        )
-        .pipe(Effect.flip);
+      const createError = yield* dispatch(
+        CreateTimeEntryCommand.make({
+          input: {
+            workspaceMemberId: ownerMember.activeWorkspaceMember.id,
+            activityId: workspaceActivity.id,
+            startedAt: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
+            stoppedAt: DateTime.makeUnsafe("2026-10-02T10:00:00Z"),
+          },
+        })
+      ).pipe(Effect.flip);
 
       expect(createError).toStrictEqual(
         new ActivityNotAssignableError({ activityId: workspaceActivity.id })
