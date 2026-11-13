@@ -17,7 +17,7 @@ import {
 import type { WorkspaceMemberId } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
-import { DateTime, Effect } from "effect";
+import { Array, DateTime, Effect, Ref } from "effect";
 
 import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
@@ -42,13 +42,14 @@ import {
   unexpectedMailer,
 } from "../harness/runtime.ts";
 
-const removalEmails: Array<EmailAddress> = [];
-
-const remove = (
+/** Removes and returns the addresses that the removal mailed. */
+const remove = Effect.fnUntraced(function* (
   by: WorkspaceMemberSeed,
   workspaceMemberId: WorkspaceMemberId
-) =>
-  WorkspaceMemberManagementOperations.pipe(
+) {
+  const removalEmails = yield* Ref.make<ReadonlyArray<EmailAddress>>([]);
+
+  yield* WorkspaceMemberManagementOperations.pipe(
     Effect.flatMap((operations) =>
       operations.remove(
         RemoveWorkspaceMemberCommand.make({ input: { workspaceMemberId } })
@@ -60,12 +61,13 @@ const remove = (
       Mailer.of({
         ...unexpectedMailer,
         sendWorkspaceMemberRemoved: ({ email }) =>
-          Effect.sync(() => {
-            removalEmails.push(email);
-          }),
+          Ref.update(removalEmails, Array.append(email)),
       })
     )
   );
+
+  return yield* Ref.get(removalEmails);
+});
 
 const leave = (member: WorkspaceMemberSeed) =>
   WorkspaceMemberManagementOperations.pipe(
@@ -110,7 +112,12 @@ describe("removing a Workspace Member", () => {
         stoppedAt: DateTime.makeUnsafe("2026-11-10T10:00:00Z"),
       });
 
-      yield* remove(admin, member.activeWorkspaceMember.id);
+      const removalEmails = yield* remove(
+        admin,
+        member.activeWorkspaceMember.id
+      );
+
+      expect(removalEmails).toStrictEqual([member.user.email]);
 
       const stored = yield* storedMember(member.activeWorkspaceMember.id);
 
@@ -149,14 +156,15 @@ describe("removing a Workspace Member", () => {
 
       expect(resolution._tag).toBe("runtime-server/WorkspaceAccessDeniedError");
 
-      yield* remove(admin, member.activeWorkspaceMember.id);
+      const repeatedRemovalEmails = yield* remove(
+        admin,
+        member.activeWorkspaceMember.id
+      );
 
       expect(
         (yield* storedMember(member.activeWorkspaceMember.id))?.status
       ).toBe("inactive");
-      expect(
-        removalEmails.filter((email) => email === member.user.email)
-      ).toHaveLength(1);
+      expect(repeatedRemovalEmails).toStrictEqual([]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 

@@ -61,7 +61,6 @@ export const WorkspaceMemberPatch = Schema.Struct({
 
 export type WorkspaceMemberPatch = typeof WorkspaceMemberPatch.Type;
 
-/** None for an Active Member, and for one that still belongs to another User. */
 export function claimWorkspaceMember(
   workspaceMember: WorkspaceMember,
   userId: UserId,
@@ -91,7 +90,6 @@ function deactivateWorkspaceMember(
   });
 }
 
-/** A Workspace keeps an Owner, so its last one cannot leave. */
 export function leaveWorkspace({
   workspaceMember,
   activeWorkspaceMembers,
@@ -109,7 +107,6 @@ export function leaveWorkspace({
     : Effect.succeed(deactivateWorkspaceMember(workspaceMember));
 }
 
-/** A Member removes another, never itself, with Manage Members and a role at least as high as theirs. */
 export const canRemoveWorkspaceMember = (
   actor: Pick<ActiveWorkspaceMember, "id" | "role">,
   workspaceMember: Pick<ActiveWorkspaceMember, "id" | "role">

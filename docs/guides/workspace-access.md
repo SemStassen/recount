@@ -42,7 +42,7 @@ Browser-safe entities and pure rules are shared. The server owns Commands and ex
 Management repositories capture Workspace authority. Recipient persistence has a separate narrow interface for lookup and acceptance before the membership exists. Neither owns the persistence of other capabilities. The workflow uses `WorkspaceLookupRepository` and `WorkspaceMemberLookupRepository` from the modules, with separate runtime SQL adapters.
 
 - Workspace lookup reports not-found.
-- Membership lookup returns optional facts, because absence is expected during admission. When an invitation is sent, the domain picks the Member for its email with `findWorkspaceMemberForEmail` (Active before Inactive). An Inactive match is recorded on the invitation. Lookup finds an Inactive Member without a User by its link emails, and a removed one by the email of its User only, because only that User claims it again.
+- Membership lookup returns optional facts, because absence is expected during admission. When an invitation is sent, the domain picks the Member for its email with `findWorkspaceMemberForEmail` (Active before Inactive). An Inactive match is recorded on the invitation. Lookup finds an Inactive Member without a User by its link emails. It finds a removed Member by the email of its User only, because only that User claims it again.
 
 Acceptance uses the verified email facts that `UserActor` captured. It does not load the identity again inside the operation. The next request gets a new snapshot. Acceptance does these steps:
 
@@ -70,7 +70,7 @@ stateDiagram-v2
 - A Workspace always keeps one Owner. The last Owner cannot leave. No Command changes a role yet, so today that is always the User who created the Workspace. Removing cannot take the last Owner, because only another Owner removes an Owner.
 - Leaving or removing an Inactive Member changes nothing.
 - After a removal commits, the removed User gets an email that names the Workspace. Delivery is best-effort. Leaving sends no email.
-- The member list gives every Member the emails that an invitation can claim an Inactive Member with: its link emails while it has no User, else the email of its User.
+- The member list gives every Member the emails that an invitation can claim an Inactive Member with. These are its link emails while it has no User, and the email of its User after that.
 - A request resolves its actor before its transaction. Both Operations therefore read the actor's own row inside the transaction and decide by it. Other requests rely on the actor resolved at their start, so one that is in flight during a removal still completes.
 
 Deleting a User sets `user_id` to null. The status check refuses that for an Active Member, so a User leaves every Workspace before deletion. After deletion the Member has no User, so an invitation to one of its link emails claims it, like an imported Member.

@@ -62,7 +62,7 @@ Three kinds of port use the database. Each kind knows a different amount.
 
 - A repository decodes rows and does not decide. A method can hold a `where`, never an `if` about what a row means. `listActive` is a filter. "The Member that an email can claim" is a rule, so a pure domain function decides it (`findWorkspaceMemberForEmail`).
 - Change an entity in three steps: load the whole entity, apply a pure domain transition, save the whole entity. `update` sets every column of the entity. Do not add a method that sets one column, such as `deactivate(id)`.
-- A transition holds the rule that can refuse it. It takes the narrowest variant (`PendingWorkspaceInvitation`) and returns the new entity or the refusal (`leaveWorkspace`, `claimWorkspaceMember`). Do not export a rule and a transition that a caller must remember to pair.
+- A transition holds the rule that can refuse it. It takes a variant that only the check gives (`PendingWorkspaceInvitation`), or it returns the new entity or the refusal (`leaveWorkspace`, `claimWorkspaceMember`). Do not export a rule and a transition that a caller must remember to pair.
 - The Patch schema of a Command names the fields that the Command can change. The repository does not repeat that list.
 - The domain Schema is the mapping, because entity keys are column names. A read decodes the row, and a write sets the entity. There is no DTO layer.
 - When a column type differs from the entity, the adapter's `x-row.ts` in runtime-server holds the codec. Examples are `Date` columns (`ProjectRow`) and a target stored as two columns (`HourlyRateRow`). Domain holds no row schema.

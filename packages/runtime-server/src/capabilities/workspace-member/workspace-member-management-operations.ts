@@ -27,7 +27,6 @@ interface WorkspaceMemberManagementOperationsShape {
   readonly remove: CommandOperation<typeof RemoveWorkspaceMemberCommand, void>;
 }
 
-/** Removing a Member keeps the Member and its history and takes away its access. */
 export class WorkspaceMemberManagementOperations extends Context.Service<
   WorkspaceMemberManagementOperations,
   WorkspaceMemberManagementOperationsShape
