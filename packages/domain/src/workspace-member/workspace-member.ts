@@ -95,12 +95,14 @@ export function deactivateWorkspaceMember(
   });
 }
 
-/** A Member removes another only with Manage Members and a role at least as high as theirs. */
+/** A Member removes another, never itself, with Manage Members and a role at least as high as theirs. */
 export const canRemoveWorkspaceMember = (
-  actorRole: WorkspaceRole,
-  role: WorkspaceRole
+  actor: Pick<ActiveWorkspaceMember, "id" | "role">,
+  workspaceMember: Pick<ActiveWorkspaceMember, "id" | "role">
 ) =>
-  hasPermission(actorRole, "manageMembers") && hasRoleAtLeast(actorRole, role);
+  actor.id !== workspaceMember.id &&
+  hasPermission(actor.role, "manageMembers") &&
+  hasRoleAtLeast(actor.role, workspaceMember.role);
 
 export function requireWorkspaceKeepsOwner({
   workspaceMember,

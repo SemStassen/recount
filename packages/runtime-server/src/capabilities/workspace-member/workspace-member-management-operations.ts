@@ -106,15 +106,11 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
                   return Option.none();
                 }
 
-                // Not the actor's own Member: an Owner who removes another Owner is a second
-                // Owner, so only leaving can take the last one.
+                // No Owner rule here: an Owner who removes another Owner is a second Owner, so
+                // only leaving can take the last one.
                 if (
                   Option.isNone(actor) ||
-                  actor.value.id === workspaceMember.id ||
-                  !canRemoveWorkspaceMember(
-                    actor.value.role,
-                    workspaceMember.role
-                  )
+                  !canRemoveWorkspaceMember(actor.value, workspaceMember)
                 ) {
                   return yield* new AuthorizationError();
                 }
