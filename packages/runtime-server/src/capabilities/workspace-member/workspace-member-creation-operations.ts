@@ -1,11 +1,10 @@
 import {
   ActiveWorkspaceMember,
-  claimImportedWorkspaceMember,
-  WorkspaceMember,
+  claimWorkspaceMember,
   WorkspaceMemberUsername,
 } from "@recount/domain/workspace-member";
 import { generateUuid, WorkspaceMemberId } from "@recount/kernel";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 
 import type {
   AdmitWorkspaceMemberCommand,
@@ -17,7 +16,7 @@ interface WorkspaceMemberCreationOperationsShape {
   readonly create: (
     command: CreateWorkspaceMemberCommand
   ) => Effect.Effect<ActiveWorkspaceMember>;
-  /** Claims the Imported Member of the Command while it is still Imported. Otherwise creates a Member. */
+  /** Claims the Inactive Member of the Command while it is still Inactive. Otherwise creates a Member. */
   readonly admit: (
     command: AdmitWorkspaceMemberCommand
   ) => Effect.Effect<ActiveWorkspaceMember>;
@@ -42,20 +41,16 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
             command.fullName.trim().split(/\s+/u)[0] ?? command.fullName
           );
 
-          const activeWorkspaceMember = ActiveWorkspaceMember.make({
-            status: "active",
-            id: WorkspaceMemberId.make(generateUuid()),
-            userId: command.userId,
-            role: command.role,
-            username,
-          });
-
-          yield* workspaceMemberCreationRepository.insert({
+          return yield* workspaceMemberCreationRepository.insert({
             workspaceId: command.workspaceId,
-            workspaceMember: activeWorkspaceMember,
+            workspaceMember: ActiveWorkspaceMember.make({
+              status: "active",
+              id: WorkspaceMemberId.make(generateUuid()),
+              userId: command.userId,
+              role: command.role,
+              username,
+            }),
           });
-
-          return activeWorkspaceMember;
         }
       );
 
@@ -63,33 +58,31 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
         create,
         admit: Effect.fn("WorkspaceMemberCreationOperations.admit")(
           function* (command) {
-            if (command.importedWorkspaceMemberId === null) {
+            if (command.inactiveWorkspaceMemberId === null) {
               return yield* create(command);
             }
 
             const workspaceMember =
               yield* workspaceMemberCreationRepository.getById({
                 workspaceId: command.workspaceId,
-                workspaceMemberId: command.importedWorkspaceMemberId,
+                workspaceMemberId: command.inactiveWorkspaceMemberId,
               });
 
-            // Another invitation for the same Member claimed it first.
-            if (!WorkspaceMember.guards.imported(workspaceMember)) {
-              return yield* create(command);
-            }
-
-            const activeWorkspaceMember = claimImportedWorkspaceMember(
+            const activeWorkspaceMember = claimWorkspaceMember(
               workspaceMember,
               command.userId,
               command.role
             );
 
-            yield* workspaceMemberCreationRepository.update({
-              workspaceId: command.workspaceId,
-              workspaceMember: activeWorkspaceMember,
-            });
+            // Another invitation for the same Member claimed it first.
+            if (Option.isNone(activeWorkspaceMember)) {
+              return yield* create(command);
+            }
 
-            return activeWorkspaceMember;
+            return yield* workspaceMemberCreationRepository.update({
+              workspaceId: command.workspaceId,
+              workspaceMember: activeWorkspaceMember.value,
+            });
           }
         ),
       });

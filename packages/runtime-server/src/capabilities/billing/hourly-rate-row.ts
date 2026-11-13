@@ -1,11 +1,10 @@
-import { ClientId, ProjectId } from "@recount/kernel";
-import { Schema, SchemaTransformation } from "effect";
-
 import {
   HourlyRate,
   HourlyRateAmountFromString,
   HourlyRateTarget,
-} from "./hourly-rate.ts";
+} from "@recount/domain/billing";
+import { ClientId, ProjectId } from "@recount/kernel";
+import { Schema, SchemaTransformation } from "effect";
 
 /** A row stores its target as nullable columns: neither means the Workspace. */
 export const HourlyRateTargetColumns = Schema.Struct({

@@ -5,7 +5,7 @@ import { Effect, Option, Schema } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
-import { getWorkspaceRoleQuery } from "./workspace-members.ts";
+import { getSelfWorkspaceMemberQuery } from "./workspace-members.ts";
 import { workspaceQuery } from "./workspace-rpc.ts";
 
 const BillingView = Schema.Struct({
@@ -23,7 +23,9 @@ export const getBillingQuery = workspaceQuery("v1/billing/get", {
 export const getViewableBillingQuery = Atom.family((workspaceId: WorkspaceId) =>
   Atom.make(
     Effect.fnUntraced(function* (get) {
-      const role = yield* get.result(getWorkspaceRoleQuery(workspaceId));
+      const { role } = yield* get.result(
+        getSelfWorkspaceMemberQuery(workspaceId)
+      );
 
       if (!hasPermission(role, "viewRates")) {
         return Option.none<BillingView>();

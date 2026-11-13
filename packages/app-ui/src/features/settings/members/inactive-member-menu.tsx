@@ -10,15 +10,15 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { track } from "#runtime/runtime.ts";
 
-interface ImportedMemberMenuProps {
+interface InactiveMemberMenuProps {
   username: string;
   emails: ReadonlyArray<EmailAddress>;
 }
 
-export function ImportedMemberMenu({
+export function InactiveMemberMenu({
   username,
   emails,
-}: ImportedMemberMenuProps) {
+}: InactiveMemberMenuProps) {
   const toastManager = useToastManager();
   const exitToast = useExitToast();
 

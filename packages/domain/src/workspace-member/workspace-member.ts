@@ -1,10 +1,15 @@
 import {
+  AuthorizationError,
   FileId,
+  hasPermission,
+  hasRoleAtLeast,
   UserId,
   WorkspaceMemberId,
   WorkspaceRole,
 } from "@recount/kernel";
 import { Array, Effect, Option, Schema } from "effect";
+
+import { LastWorkspaceOwnerError } from "./workspace-member-errors.ts";
 
 export const WorkspaceMemberUsername = Schema.Trim.check(
   Schema.isMinLength(1)
@@ -29,17 +34,21 @@ export const ActiveWorkspaceMember = Schema.Struct({
 
 export type ActiveWorkspaceMember = typeof ActiveWorkspaceMember.Type;
 
-/** Claimed by a User whose verified email matches one on its Workspace Member Links. */
-export const ImportedWorkspaceMember = Schema.Struct({
-  status: Schema.Literal("imported"),
+/** Keeps its history without access. A removed Member keeps its User, so rejoining finds it. */
+export const InactiveWorkspaceMember = Schema.Struct({
+  status: Schema.Literal("inactive"),
   ...WorkspaceMemberFields.fields,
+  userId: Schema.NullOr(UserId).pipe(
+    Schema.withConstructorDefault(Effect.succeed(null))
+  ),
+  role: Schema.Null.pipe(Schema.withConstructorDefault(Effect.succeed(null))),
 });
 
-export type ImportedWorkspaceMember = typeof ImportedWorkspaceMember.Type;
+export type InactiveWorkspaceMember = typeof InactiveWorkspaceMember.Type;
 
 export const WorkspaceMember = Schema.Union([
   ActiveWorkspaceMember,
-  ImportedWorkspaceMember,
+  InactiveWorkspaceMember,
 ]).pipe(Schema.toTaggedUnion("status"));
 
 export type WorkspaceMember = typeof WorkspaceMember.Type;
@@ -52,26 +61,77 @@ export const WorkspaceMemberPatch = Schema.Struct({
 
 export type WorkspaceMemberPatch = typeof WorkspaceMemberPatch.Type;
 
-export function claimImportedWorkspaceMember(
-  importedWorkspaceMember: ImportedWorkspaceMember,
+export function claimWorkspaceMember(
+  workspaceMember: WorkspaceMember,
   userId: UserId,
   role: WorkspaceRole
-): ActiveWorkspaceMember {
-  return ActiveWorkspaceMember.make({
-    ...importedWorkspaceMember,
-    status: "active",
-    userId,
-    role,
+): Option.Option<ActiveWorkspaceMember> {
+  return WorkspaceMember.guards.inactive(workspaceMember) &&
+    (workspaceMember.userId === null || workspaceMember.userId === userId)
+    ? Option.some(
+        ActiveWorkspaceMember.make({
+          ...workspaceMember,
+          status: "active",
+          userId,
+          role,
+        })
+      )
+    : Option.none();
+}
+
+/** The role is dropped, so a later claim takes the invitation's role and never restores an Owner. */
+function deactivateWorkspaceMember(
+  activeWorkspaceMember: ActiveWorkspaceMember
+): InactiveWorkspaceMember {
+  return InactiveWorkspaceMember.make({
+    ...activeWorkspaceMember,
+    status: "inactive",
+    role: null,
   });
 }
 
-/** The Member an email belongs to: an Active Member wins over an Imported one. */
+export function leaveWorkspace({
+  workspaceMember,
+  activeWorkspaceMembers,
+}: {
+  readonly workspaceMember: ActiveWorkspaceMember;
+  readonly activeWorkspaceMembers: ReadonlyArray<ActiveWorkspaceMember>;
+}): Effect.Effect<InactiveWorkspaceMember, LastWorkspaceOwnerError> {
+  return workspaceMember.role === "owner" &&
+    !activeWorkspaceMembers.some(
+      ({ id, role }) => role === "owner" && id !== workspaceMember.id
+    )
+    ? Effect.fail(
+        new LastWorkspaceOwnerError({ workspaceMemberId: workspaceMember.id })
+      )
+    : Effect.succeed(deactivateWorkspaceMember(workspaceMember));
+}
+
+export const canRemoveWorkspaceMember = (
+  actor: Pick<ActiveWorkspaceMember, "id" | "role">,
+  workspaceMember: Pick<ActiveWorkspaceMember, "id" | "role">
+) =>
+  actor.id !== workspaceMember.id &&
+  hasPermission(actor.role, "manageMembers") &&
+  hasRoleAtLeast(actor.role, workspaceMember.role);
+
+/** No Owner rule: an Owner who removes another Owner is a second Owner, so only leaving can take the last one. */
+export function removeWorkspaceMember(
+  actor: Pick<ActiveWorkspaceMember, "id" | "role">,
+  workspaceMember: ActiveWorkspaceMember
+): Effect.Effect<InactiveWorkspaceMember, AuthorizationError> {
+  return canRemoveWorkspaceMember(actor, workspaceMember)
+    ? Effect.succeed(deactivateWorkspaceMember(workspaceMember))
+    : Effect.fail(new AuthorizationError());
+}
+
+/** The Member an email belongs to: an Active Member wins over an Inactive one. */
 export function findWorkspaceMemberForEmail(
   workspaceMembers: ReadonlyArray<WorkspaceMember>
 ): Option.Option<WorkspaceMember> {
   return Array.findFirst(workspaceMembers, WorkspaceMember.guards.active).pipe(
     Option.orElse(() =>
-      Array.findFirst(workspaceMembers, WorkspaceMember.guards.imported)
+      Array.findFirst(workspaceMembers, WorkspaceMember.guards.inactive)
     )
   );
 }

@@ -9,7 +9,10 @@ import {
   markWorkspaceInvitationAccepted,
   requirePendingWorkspaceInvitation,
 } from "@recount/domain/workspace-invitation";
-import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member";
+import {
+  WorkspaceMember,
+  WorkspaceMemberLookupRepository,
+} from "@recount/domain/workspace-member";
 import type { WorkspaceId } from "@recount/kernel";
 import { AuthorizationError, UserActor, Transaction } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
@@ -78,16 +81,18 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
                   invitation.workspaceId
                 );
 
-                const activeWorkspaceMember =
+                const workspaceMember =
                   yield* workspaceMemberLookupRepository.findByUser({
                     workspaceId: invitation.workspaceId,
                     userId: userActor.userId,
                   });
 
-                if (
-                  invitation.status === "accepted" &&
-                  Option.isSome(activeWorkspaceMember)
-                ) {
+                const isActiveMember = Option.exists(
+                  workspaceMember,
+                  WorkspaceMember.guards.active
+                );
+
+                if (invitation.status === "accepted" && isActiveMember) {
                   return {
                     workspaceId: invitation.workspaceId,
                     workspaceSlug: workspace.slug,
@@ -109,14 +114,17 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
                   acceptedInvitation
                 );
 
-                if (Option.isNone(activeWorkspaceMember)) {
+                if (!isActiveMember) {
                   yield* workspaceMemberCreationOperations.admit({
                     workspaceId: invitation.workspaceId,
                     userId: userActor.userId,
                     fullName: userActor.fullName,
                     role: "member",
-                    importedWorkspaceMemberId:
-                      invitation.importedWorkspaceMemberId,
+                    // A removed Member keeps its User, so the User's own Member wins over the recorded one.
+                    inactiveWorkspaceMemberId: Option.match(workspaceMember, {
+                      onNone: () => invitation.inactiveWorkspaceMemberId,
+                      onSome: (ownWorkspaceMember) => ownWorkspaceMember.id,
+                    }),
                   });
                 }
 

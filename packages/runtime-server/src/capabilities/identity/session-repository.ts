@@ -1,6 +1,6 @@
-import { Database, sessionsTable, workspaceMembersTable } from "@recount/db";
+import { Database, sessionsTable } from "@recount/db";
 import { SessionId, UserId, WorkspaceId } from "@recount/kernel";
-import { and, eq, exists } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -32,21 +32,7 @@ export class SessionRepository extends Context.Service<
             .update(sessionsTable)
             .set({ lastActiveWorkspaceId: workspaceId })
             .where(
-              and(
-                eq(sessionsTable.id, id),
-                eq(sessionsTable.userId, userId),
-                exists(
-                  database.drizzle
-                    .select({ id: workspaceMembersTable.id })
-                    .from(workspaceMembersTable)
-                    .where(
-                      and(
-                        eq(workspaceMembersTable.userId, userId),
-                        eq(workspaceMembersTable.workspaceId, workspaceId)
-                      )
-                    )
-                )
-              )
+              and(eq(sessionsTable.id, id), eq(sessionsTable.userId, userId))
             )
             .execute(),
       });

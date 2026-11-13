@@ -3,15 +3,13 @@ import {
   ProjectInUseError,
   ProjectNotFoundError,
 } from "@recount/domain/project";
-import {
-  ProjectRepository,
-  ProjectRow,
-  ProjectValues,
-} from "@recount/domain/project/ports";
+import { ProjectRepository } from "@recount/domain/project/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { ProjectRow } from "./project-row.ts";
 
 export const projectRepositoryPgLayer = Layer.effect(
   ProjectRepository,
@@ -51,18 +49,15 @@ export const projectRepositoryPgLayer = Layer.effect(
     });
 
     const updateProject = SqlSchema.findOne({
-      Request: Schema.Struct({
-        id: ProjectId,
-        values: ProjectValues,
-      }),
+      Request: ProjectRow,
       Result: ProjectRow,
-      execute: ({ id, values }) =>
+      execute: (project) =>
         database.drizzle
           .update(projectsTable)
-          .set(values)
+          .set(project)
           .where(
             and(
-              eq(projectsTable.id, id),
+              eq(projectsTable.id, project.id),
               eq(projectsTable.workspaceId, workspaceActor.workspaceId)
             )
           )
@@ -97,10 +92,7 @@ export const projectRepositoryPgLayer = Layer.effect(
         return yield* insertProject(project).pipe(Effect.orDie);
       }),
       update: Effect.fn("ProjectRepository.update")(function* (project) {
-        return yield* updateProject({
-          id: project.id,
-          values: project,
-        }).pipe(Effect.orDie);
+        return yield* updateProject(project).pipe(Effect.orDie);
       }),
       delete: Effect.fn("ProjectRepository.delete")(function* (project) {
         return yield* deleteProject(project.id).pipe(

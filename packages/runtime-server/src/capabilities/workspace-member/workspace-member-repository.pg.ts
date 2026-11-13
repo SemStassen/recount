@@ -1,9 +1,10 @@
 import { Database, workspaceMembersTable } from "@recount/db";
-import { ActiveWorkspaceMember } from "@recount/domain/workspace-member";
 import {
-  WorkspaceMemberRepository,
-  WorkspaceMemberValues,
-} from "@recount/domain/workspace-member/ports";
+  ActiveWorkspaceMember,
+  WorkspaceMember,
+  WorkspaceMemberNotFoundError,
+} from "@recount/domain/workspace-member";
+import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
 import { WorkspaceActor, WorkspaceMemberId } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
@@ -32,22 +33,50 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const updateWorkspaceMember = SqlSchema.findOne({
-      Request: Schema.Struct({
-        id: WorkspaceMemberId,
-        values: WorkspaceMemberValues,
-      }),
-      Result: ActiveWorkspaceMember,
-      // The repository holds only the acting Member, so any other id updates nothing.
-      execute: ({ id, values }) =>
+    const findWorkspaceMember = SqlSchema.findOneOption({
+      Request: WorkspaceMemberId,
+      Result: WorkspaceMember,
+      execute: (workspaceMemberId) =>
         database.drizzle
-          .update(workspaceMembersTable)
-          .set(values)
+          .select()
+          .from(workspaceMembersTable)
           .where(
             and(
               eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
-              eq(workspaceMembersTable.id, workspaceActor.workspaceMemberId),
-              eq(workspaceMembersTable.id, id)
+              eq(workspaceMembersTable.id, workspaceMemberId)
+            )
+          )
+          .limit(1)
+          .execute(),
+    });
+
+    const listActiveWorkspaceMembers = SqlSchema.findAll({
+      Request: Schema.Void,
+      Result: ActiveWorkspaceMember,
+      execute: () =>
+        database.drizzle
+          .select()
+          .from(workspaceMembersTable)
+          .where(
+            and(
+              eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
+              eq(workspaceMembersTable.status, "active")
+            )
+          )
+          .execute(),
+    });
+
+    const updateWorkspaceMember = SqlSchema.findOne({
+      Request: WorkspaceMember,
+      Result: WorkspaceMember,
+      execute: (workspaceMember) =>
+        database.drizzle
+          .update(workspaceMembersTable)
+          .set(workspaceMember)
+          .where(
+            and(
+              eq(workspaceMembersTable.workspaceId, workspaceActor.workspaceId),
+              eq(workspaceMembersTable.id, workspaceMember.id)
             )
           )
           .returning()
@@ -60,14 +89,30 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
         Effect.orDie,
         Effect.withSpan("WorkspaceMemberRepository.getActingWorkspaceMember")
       ),
-      update: Effect.fn("WorkspaceMemberRepository.update")(
-        function* (activeWorkspaceMember) {
-          return yield* updateWorkspaceMember({
-            id: activeWorkspaceMember.id,
-            values: activeWorkspaceMember,
-          }).pipe(Effect.orDie);
+      getById: Effect.fn("WorkspaceMemberRepository.getById")(
+        function* (workspaceMemberId) {
+          return yield* findWorkspaceMember(workspaceMemberId).pipe(
+            Effect.orDie,
+            Effect.flatMap(
+              Effect.fromOption(
+                () => new WorkspaceMemberNotFoundError({ workspaceMemberId })
+              )
+            )
+          );
         }
       ),
+      listActive: listActiveWorkspaceMembers().pipe(
+        Effect.orDie,
+        Effect.withSpan("WorkspaceMemberRepository.listActive")
+      ),
+      update: Effect.fn("WorkspaceMemberRepository.update")(function* <
+        Member extends WorkspaceMember,
+      >(workspaceMember: Member) {
+        yield* updateWorkspaceMember(workspaceMember).pipe(Effect.orDie);
+
+        // The update sets every column, so the stored Member is the one given, in its variant.
+        return workspaceMember;
+      }),
     });
   })
 );
