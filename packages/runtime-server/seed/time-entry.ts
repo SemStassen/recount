@@ -2,10 +2,11 @@ import { Database, timeEntriesTable } from "@recount/db";
 import type { Activity } from "@recount/domain/activity";
 import type { Project } from "@recount/domain/project";
 import { TimeEntry } from "@recount/domain/time-entry";
-import { TimeEntryRow } from "@recount/domain/time-entry/ports";
 import { generateUuid, TimeEntryId, Transaction } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
+
+import { TimeEntryRow } from "#capabilities/time-entry/adapters";
 
 import type { WorkspaceMemberSeed } from "./workspace-member.ts";
 

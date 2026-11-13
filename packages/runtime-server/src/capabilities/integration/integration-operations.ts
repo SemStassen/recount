@@ -61,6 +61,8 @@ export class IntegrationOperations extends Context.Service<
                     Integration.make({
                       id,
                       provider: credentials.provider,
+                      createdByWorkspaceMemberId:
+                        workspaceActor.workspaceMemberId,
                     })
                   );
 

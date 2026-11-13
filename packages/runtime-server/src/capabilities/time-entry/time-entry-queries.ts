@@ -1,11 +1,12 @@
 import { Database, timeEntriesTable } from "@recount/db";
 import type { TimeEntry } from "@recount/domain/time-entry";
-import { TimeEntryRow } from "@recount/domain/time-entry/ports";
 import { WorkspaceActor } from "@recount/kernel";
 import { and, eq, gt, lt } from "drizzle-orm";
 import type { DateTime } from "effect";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { TimeEntryRow } from "./time-entry-row.ts";
 
 interface TimeEntryQueriesShape {
   /** The actor's Time Entries that overlap [start, end). */

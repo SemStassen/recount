@@ -1,15 +1,12 @@
 import { Database, workspaceInvitationsTable } from "@recount/db";
 import type { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
 import { WorkspaceInvitationNotFoundError } from "@recount/domain/workspace-invitation";
-import { WorkspaceId, WorkspaceInvitationId } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { WorkspaceInvitationId } from "@recount/kernel";
+import { eq } from "drizzle-orm";
+import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import {
-  WorkspaceInvitationRow,
-  WorkspaceInvitationValues,
-} from "./workspace-invitation-row.ts";
+import { WorkspaceInvitationRow } from "./workspace-invitation-row.ts";
 
 interface WorkspaceInvitationRecipientRepositoryShape {
   readonly getById: (
@@ -45,22 +42,13 @@ export class WorkspaceInvitationRecipientRepository extends Context.Service<
       });
 
       const updateWorkspaceInvitation = SqlSchema.findOne({
-        Request: Schema.Struct({
-          id: WorkspaceInvitationId,
-          workspaceId: WorkspaceId,
-          values: WorkspaceInvitationValues,
-        }),
+        Request: WorkspaceInvitationRow,
         Result: WorkspaceInvitationRow,
-        execute: ({ id, workspaceId, values }) =>
+        execute: (invitation) =>
           database.drizzle
             .update(workspaceInvitationsTable)
-            .set(values)
-            .where(
-              and(
-                eq(workspaceInvitationsTable.id, id),
-                eq(workspaceInvitationsTable.workspaceId, workspaceId)
-              )
-            )
+            .set(invitation)
+            .where(eq(workspaceInvitationsTable.id, invitation.id))
             .returning()
             .execute(),
       });
@@ -83,11 +71,9 @@ export class WorkspaceInvitationRecipientRepository extends Context.Service<
         ),
         update: Effect.fn("WorkspaceInvitationRecipientRepository.update")(
           function* (invitation) {
-            return yield* updateWorkspaceInvitation({
-              id: invitation.id,
-              workspaceId: invitation.workspaceId,
-              values: invitation,
-            }).pipe(Effect.orDie);
+            return yield* updateWorkspaceInvitation(invitation).pipe(
+              Effect.orDie
+            );
           }
         ),
       });
