@@ -81,7 +81,7 @@ export const seedUserWithWorkspaceMembership = Effect.fnUntraced(function* ({
 });
 
 /** Store a Member that holds work imported from Float for a person who has not joined, with its Workspace Member Link. */
-export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
+export const seedInactiveWorkspaceMember = Effect.fnUntraced(function* ({
   workspace,
   email,
   username,
@@ -93,7 +93,7 @@ export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
   const database = yield* Database;
   const transaction = yield* Transaction;
 
-  const importedWorkspaceMember = InactiveWorkspaceMember.make({
+  const inactiveWorkspaceMember = InactiveWorkspaceMember.make({
     status: "inactive",
     id: WorkspaceMemberId.make(generateUuid()),
     username: WorkspaceMemberUsername.make(username),
@@ -103,14 +103,14 @@ export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
     Effect.gen(function* () {
       yield* database.drizzle
         .insert(workspaceMembersTable)
-        .values({ ...importedWorkspaceMember, workspaceId: workspace.id })
+        .values({ ...inactiveWorkspaceMember, workspaceId: workspace.id })
         .execute();
 
       yield* database.drizzle
         .insert(workspaceMemberLinksTable)
         .values({
           workspaceId: workspace.id,
-          workspaceMemberId: importedWorkspaceMember.id,
+          workspaceMemberId: inactiveWorkspaceMember.id,
           provider: "float",
           externalScopeId: "float",
           externalPersonId: generateUuid(),
@@ -120,5 +120,5 @@ export const seedImportedWorkspaceMember = Effect.fnUntraced(function* ({
     })
   );
 
-  return importedWorkspaceMember;
+  return inactiveWorkspaceMember;
 });
