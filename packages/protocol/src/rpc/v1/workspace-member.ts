@@ -29,6 +29,7 @@ const ActiveWorkspaceMember = Schema.Struct({
 const InactiveWorkspaceMember = Schema.Struct({
   status: Schema.Literal("inactive"),
   ...WorkspaceMemberFields.fields,
+  userId: Schema.NullOr(UserId),
   emails: Schema.Array(EmailAddress),
 }).annotate({ identifier: "RpcV1InactiveWorkspaceMember" });
 

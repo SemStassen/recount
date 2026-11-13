@@ -89,6 +89,11 @@ export function WorkspaceMembersTable({
             row.original.userId === userId ? (
               <Badge variant="primary">me</Badge>
             ) : null}
+            {row.original.kind === "inactive" ? (
+              <Badge>
+                {row.original.userId === null ? "imported" : "removed"}
+              </Badge>
+            ) : null}
             {row.original.kind === "invitation" &&
             workspaceInvitationStatusAt(row.original, now) === "expired" ? (
               <Badge>expired</Badge>
@@ -125,7 +130,7 @@ export function WorkspaceMembersTable({
       header: "Joined",
       enableGlobalFilter: false,
       cell: ({ row }) => {
-        if (row.original.kind === "inactive") {
+        if (row.original.kind === "inactive" && row.original.userId === null) {
           return "—";
         }
 

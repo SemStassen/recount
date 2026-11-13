@@ -7,6 +7,7 @@ import {
   UpdateSelfWorkspaceMemberCommand,
 } from "./commands.ts";
 import { WorkspaceMemberRepository } from "./workspace-member-repository.ts";
+import type { InactiveWorkspaceMember } from "./workspace-member.ts";
 import {
   ActiveWorkspaceMember,
   deactivateWorkspaceMember,
@@ -17,11 +18,11 @@ import {
 interface WorkspaceMemberOperationsShape {
   readonly updateSelf: CommandOperation<
     typeof UpdateSelfWorkspaceMemberCommand,
-    WorkspaceMember
+    ActiveWorkspaceMember
   >;
   readonly remove: CommandOperation<
     typeof RemoveWorkspaceMemberCommand,
-    WorkspaceMember
+    InactiveWorkspaceMember
   >;
 }
 
@@ -42,12 +43,14 @@ export class WorkspaceMemberOperations extends Context.Service<
           Effect.fn("WorkspaceMemberOperations.updateSelf")(function* ({
             input: { patch },
           }) {
-            const activeWorkspaceMember =
-              yield* workspaceMemberRepository.getActingWorkspaceMember;
+            const updatedWorkspaceMember = ActiveWorkspaceMember.make({
+              ...(yield* workspaceMemberRepository.getActingWorkspaceMember),
+              ...patch,
+            });
 
-            return yield* workspaceMemberRepository.update(
-              ActiveWorkspaceMember.make({ ...activeWorkspaceMember, ...patch })
-            );
+            yield* workspaceMemberRepository.update(updatedWorkspaceMember);
+
+            return updatedWorkspaceMember;
           })
         ),
         remove: makeCommandOperation(
@@ -70,9 +73,12 @@ export class WorkspaceMemberOperations extends Context.Service<
                 yield* workspaceMemberRepository.listActive,
             });
 
-            return yield* workspaceMemberRepository.update(
-              deactivateWorkspaceMember(workspaceMember)
-            );
+            const inactiveWorkspaceMember =
+              deactivateWorkspaceMember(workspaceMember);
+
+            yield* workspaceMemberRepository.update(inactiveWorkspaceMember);
+
+            return inactiveWorkspaceMember;
           })
         ),
       });
