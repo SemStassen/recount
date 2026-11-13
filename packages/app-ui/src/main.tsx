@@ -28,6 +28,19 @@ const router = createRouter({
   defaultPendingComponent: RoutePending,
 });
 
+// The router downloads a route's code only after every beforeLoad above it resolves, and those wait
+// for the session and Workspace requests. Download the first page's code alongside them. A failed
+// download is retried when the router renders the route.
+const [firstPageRoutes] = router.getMatchedRoutes(
+  router.latestLocation.pathname
+);
+
+void Promise.allSettled(
+  firstPageRoutes.map(async (route) => {
+    await router.loadRouteChunk(route);
+  })
+);
+
 router.subscribe("onResolved", () => {
   const route = router.state.matches.at(-1)?.fullPath;
 

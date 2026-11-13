@@ -1,6 +1,5 @@
 import type { AppRpcs } from "@recount/protocol/rpc/v1";
-import { Exit, Schema } from "effect";
-import type { Duration } from "effect";
+import { Duration, Exit, Schema } from "effect";
 import type { Headers } from "effect/http";
 import { AsyncResult, Atom } from "effect/reactivity";
 import type { Rpc, RpcGroup } from "effect/rpc";
@@ -32,6 +31,12 @@ const flattenDecoded = <Success, Failure>(
       })
     )
   );
+
+/**
+ * For a query that a route loader reads. The registry drops an unsubscribed result after 400 ms,
+ * and the route's component can subscribe later than that while its chunk downloads.
+ */
+export const routeLoaderIdleTtl = Duration.seconds(30);
 
 export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
   tag: Tag,
