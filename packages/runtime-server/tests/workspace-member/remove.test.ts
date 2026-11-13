@@ -5,11 +5,7 @@ import {
   usersTable,
   workspaceMembersTable,
 } from "@recount/db";
-import {
-  LastWorkspaceOwnerError,
-  UpdateSelfWorkspaceMemberCommand,
-  WorkspaceMemberUsername,
-} from "@recount/domain/workspace-member";
+import { LastWorkspaceOwnerError } from "@recount/domain/workspace-member";
 import {
   AuthorizationError,
   generateUuid,
@@ -40,7 +36,6 @@ import {
 import {
   asMember,
   asUser,
-  dispatchAs,
   pgliteRuntimeTestLayer,
   unexpectedMailer,
 } from "../harness/runtime.ts";
@@ -189,49 +184,37 @@ describe("removing a Workspace Member", () => {
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
-  it.effect(
-    "lets a Member leave but not remove others, and rejects their later Commands",
-    () =>
-      Effect.gen(function* () {
-        const workspace = yield* seedWorkspace();
-        yield* seedUserWithWorkspaceMembership({ workspace, role: "owner" });
+  it.effect("lets a Member leave but not remove others", () =>
+    Effect.gen(function* () {
+      const workspace = yield* seedWorkspace();
+      yield* seedUserWithWorkspaceMembership({ workspace, role: "owner" });
 
-        const member = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "member",
-        });
+      const member = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "member",
+      });
 
-        const otherMember = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "member",
-        });
+      const otherMember = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "member",
+      });
 
-        const refusal = yield* remove(
-          member,
-          otherMember.activeWorkspaceMember.id
-        ).pipe(Effect.flip);
+      const refusal = yield* remove(
+        member,
+        otherMember.activeWorkspaceMember.id
+      ).pipe(Effect.flip);
 
-        expect(refusal).toStrictEqual(
-          new AuthorizationError({ permission: "manageMembers" })
-        );
+      expect(refusal).toStrictEqual(
+        new AuthorizationError({ permission: "manageMembers" })
+      );
 
-        yield* leave(member);
-        yield* leave(member);
+      yield* leave(member);
+      yield* leave(member);
 
-        expect(
-          (yield* storedMember(member.activeWorkspaceMember.id))?.status
-        ).toBe("inactive");
-
-        const afterLeaving = yield* dispatchAs(member)(
-          UpdateSelfWorkspaceMemberCommand.make({
-            input: {
-              patch: { username: WorkspaceMemberUsername.make("Gone") },
-            },
-          })
-        ).pipe(Effect.flip);
-
-        expect(afterLeaving).toStrictEqual(new AuthorizationError());
-      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+      expect(
+        (yield* storedMember(member.activeWorkspaceMember.id))?.status
+      ).toBe("inactive");
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(

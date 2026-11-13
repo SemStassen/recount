@@ -59,7 +59,7 @@ Two server-only Commands make an Active Member Inactive: `LeaveWorkspace` for th
 - Every Member may leave. Removing needs `manageMembers`, and a role at least as high as the target's.
 - A Workspace always keeps one Owner. The last Owner cannot be removed and cannot leave.
 - Leaving or removing an Inactive Member changes nothing.
-- A request resolves its actor before its transaction. Both Operations therefore read the actor's own row inside the transaction and decide by it. The Command dispatcher does the same for Sync Commands and rejects them with `AuthorizationError` once the actor is Inactive.
+- A request resolves its actor before its transaction. Both Operations therefore read the actor's own row inside the transaction and decide by it. Other requests rely on the actor resolved at their start, so one that is in flight during a removal still completes.
 
 Deleting a User sets `user_id` to null. The status check refuses that for an Active Member, so a User leaves every Workspace before deletion. After deletion, nobody can claim the Member by that User again.
 

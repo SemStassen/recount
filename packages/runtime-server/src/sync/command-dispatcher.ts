@@ -1,14 +1,8 @@
-import { commandLogTable, Database, workspaceMembersTable } from "@recount/db";
+import { commandLogTable, Database } from "@recount/db";
 import { SyncCommand, SyncCommandOperations } from "@recount/domain/sync";
 import type { SyncCommandRejection } from "@recount/domain/sync";
-import {
-  AuthorizationError,
-  Transaction,
-  WorkspaceActor,
-  WorkspaceMemberId,
-} from "@recount/kernel";
+import { Transaction, WorkspaceActor } from "@recount/kernel";
 import type { CommandSchema, WorkspacePermission } from "@recount/kernel";
-import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -22,10 +16,7 @@ interface CommandDispatcherShape {
    */
   readonly dispatch: <Command extends SyncCommand>(
     command: Command
-  ) => Effect.Effect<
-    CommandReceipt,
-    SyncCommandRejection<Command> | AuthorizationError
-  >;
+  ) => Effect.Effect<CommandReceipt, SyncCommandRejection<Command>>;
   /**
    * Runs a Command that runs other Commands, such as an Import, in one transaction, all or
    * nothing. Its work dispatches only the Sync Commands that the Command's permissions cover.
@@ -35,7 +26,7 @@ interface CommandDispatcherShape {
     work: (
       dispatch: DispatchWithin<Command["access"]["permissions"][number]>
     ) => Effect.Effect<A, E, R>
-  ) => Effect.Effect<A, E | AuthorizationError, R>;
+  ) => Effect.Effect<A, E, R>;
 }
 
 /** Logs and applies each Sync Command, in the Workspace's write order. */
@@ -53,33 +44,6 @@ export class CommandDispatcher extends Context.Service<
 
       const withWorkspaceTransaction = transaction.withTransaction(
         workspaceActor.workspaceId
-      );
-
-      const findActiveActor = SqlSchema.findOneOption({
-        Request: Schema.Void,
-        Result: Schema.Struct({ id: WorkspaceMemberId }),
-        execute: () =>
-          database.drizzle
-            .select({ id: workspaceMembersTable.id })
-            .from(workspaceMembersTable)
-            .where(
-              and(
-                eq(
-                  workspaceMembersTable.workspaceId,
-                  workspaceActor.workspaceId
-                ),
-                eq(workspaceMembersTable.id, workspaceActor.workspaceMemberId),
-                eq(workspaceMembersTable.status, "active")
-              )
-            )
-            .execute(),
-      });
-
-      // The actor was resolved before the transaction, so an earlier Command may have removed it.
-      const requireActiveActor = findActiveActor().pipe(
-        Effect.orDie,
-        Effect.flatMap(Effect.fromOption(() => new AuthorizationError())),
-        Effect.asVoid
       );
 
       // No row when the Command id is already in the log of the Workspace.
@@ -119,18 +83,13 @@ export class CommandDispatcher extends Context.Service<
 
       return CommandDispatcher.of({
         dispatch: (command) =>
-          requireActiveActor.pipe(
-            Effect.andThen(logAndApply(command)),
+          logAndApply(command).pipe(
             withWorkspaceTransaction,
             Effect.withSpan("CommandDispatcher.dispatch")
           ),
         withTransaction: (_command, work) =>
           withWorkspaceTransaction(
-            requireActiveActor.pipe(
-              Effect.andThen(
-                work((command) => logAndApply(command).pipe(Effect.orDie))
-              )
-            )
+            work((command) => logAndApply(command).pipe(Effect.orDie))
           ),
       });
     })
