@@ -1,12 +1,13 @@
 import { billingSettingsTable, Database, hourlyRatesTable } from "@recount/db";
 import { BillingSettings } from "@recount/domain/billing";
 import type { HourlyRate } from "@recount/domain/billing";
-import { HourlyRateRow } from "@recount/domain/billing/ports";
 import { requirePermission, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { HourlyRateRow } from "./hourly-rate-row.ts";
 
 interface BillingQueriesShape {
   readonly get: Effect.Effect<
