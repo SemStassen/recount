@@ -10,14 +10,14 @@ interface WorkspaceMemberCreationRepositoryShape {
     workspaceId: WorkspaceId;
     workspaceMemberId: WorkspaceMemberId;
   }) => Effect.Effect<WorkspaceMember>;
-  readonly insert: (params: {
+  readonly insert: <Member extends WorkspaceMember>(params: {
     workspaceId: WorkspaceId;
-    workspaceMember: WorkspaceMember;
-  }) => Effect.Effect<WorkspaceMember>;
-  readonly update: (params: {
+    workspaceMember: Member;
+  }) => Effect.Effect<Member>;
+  readonly update: <Member extends WorkspaceMember>(params: {
     workspaceId: WorkspaceId;
-    workspaceMember: WorkspaceMember;
-  }) => Effect.Effect<WorkspaceMember>;
+    workspaceMember: Member;
+  }) => Effect.Effect<Member>;
 }
 
 export class WorkspaceMemberCreationRepository extends Context.Service<
@@ -94,14 +94,25 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
             return yield* getWorkspaceMember(params).pipe(Effect.orDie);
           }
         ),
+        // A write sets every column, so the stored Member is the one given, in its variant.
         insert: Effect.fn("WorkspaceMemberCreationRepository.insert")(
-          function* (params) {
-            return yield* insertWorkspaceMember(params).pipe(Effect.orDie);
+          function* <Member extends WorkspaceMember>(params: {
+            workspaceId: WorkspaceId;
+            workspaceMember: Member;
+          }) {
+            yield* insertWorkspaceMember(params).pipe(Effect.orDie);
+
+            return params.workspaceMember;
           }
         ),
         update: Effect.fn("WorkspaceMemberCreationRepository.update")(
-          function* (params) {
-            return yield* updateWorkspaceMember(params).pipe(Effect.orDie);
+          function* <Member extends WorkspaceMember>(params: {
+            workspaceId: WorkspaceId;
+            workspaceMember: Member;
+          }) {
+            yield* updateWorkspaceMember(params).pipe(Effect.orDie);
+
+            return params.workspaceMember;
           }
         ),
       });

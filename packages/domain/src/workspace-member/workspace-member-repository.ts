@@ -14,9 +14,9 @@ interface WorkspaceMemberRepositoryShape {
     workspaceMemberId: WorkspaceMemberId
   ) => Effect.Effect<WorkspaceMember, WorkspaceMemberNotFoundError>;
   readonly listActive: Effect.Effect<ReadonlyArray<ActiveWorkspaceMember>>;
-  readonly update: (
-    workspaceMember: WorkspaceMember
-  ) => Effect.Effect<WorkspaceMember>;
+  readonly update: <Member extends WorkspaceMember>(
+    workspaceMember: Member
+  ) => Effect.Effect<Member>;
 }
 
 /** Reads and writes the Members of the trusted actor's Workspace only. */

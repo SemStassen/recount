@@ -41,20 +41,16 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
             command.fullName.trim().split(/\s+/u)[0] ?? command.fullName
           );
 
-          const activeWorkspaceMember = ActiveWorkspaceMember.make({
-            status: "active",
-            id: WorkspaceMemberId.make(generateUuid()),
-            userId: command.userId,
-            role: command.role,
-            username,
-          });
-
-          yield* workspaceMemberCreationRepository.insert({
+          return yield* workspaceMemberCreationRepository.insert({
             workspaceId: command.workspaceId,
-            workspaceMember: activeWorkspaceMember,
+            workspaceMember: ActiveWorkspaceMember.make({
+              status: "active",
+              id: WorkspaceMemberId.make(generateUuid()),
+              userId: command.userId,
+              role: command.role,
+              username,
+            }),
           });
-
-          return activeWorkspaceMember;
         }
       );
 
@@ -83,12 +79,10 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
               return yield* create(command);
             }
 
-            yield* workspaceMemberCreationRepository.update({
+            return yield* workspaceMemberCreationRepository.update({
               workspaceId: command.workspaceId,
               workspaceMember: activeWorkspaceMember.value,
             });
-
-            return activeWorkspaceMember.value;
           }
         ),
       });
