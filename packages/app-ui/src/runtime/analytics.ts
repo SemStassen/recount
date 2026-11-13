@@ -36,11 +36,9 @@ export class Analytics extends Context.Service<Analytics, AnalyticsShape>()(
       Effect.gen(function* () {
         const client = yield* Effect.cached(
           Effect.promise(async () => {
-            // The slim build leaves out autocapture, replay, surveys and the other extensions,
-            // which the options below turn off anyway.
             const { posthog } =
               // oxlint-disable-next-line recount/no-dynamic-import -- Keep PostHog out of the first load.
-              await import("posthog-js/dist/module.slim.no-external");
+              await import("posthog-js");
 
             // Memory persistence stores nothing on the device, so no consent banner is necessary.
             // It also mints a new anonymous ID on every page load. `reuseAnonymousId` keeps
