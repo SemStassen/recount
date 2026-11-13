@@ -42,11 +42,6 @@ export type InactiveWorkspaceMemberView =
 
 export type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 
-export const getSelfWorkspaceMemberQuery = workspaceQuery(
-  "v1/workspace-member/get-self",
-  { schema: ActiveWorkspaceMemberView, reactivityKeys: membersReactivityKeys }
-);
-
 export const listWorkspaceMembersQuery = workspaceQuery(
   "v1/workspace-member/list",
   {
@@ -70,18 +65,22 @@ export const developerRoleOverrideAtom = Atom.make<WorkspaceRole | null>(
 ).pipe(Atom.keepAlive);
 
 /** The signed-in Member with the role the UI decides by. The server always checks the real role. */
-export const getActingWorkspaceMemberQuery = Atom.family(
-  (workspaceId: WorkspaceId) =>
-    Atom.make(
+export const getSelfWorkspaceMemberQuery = Atom.family(
+  (workspaceId: WorkspaceId) => {
+    const query = workspaceQuery("v1/workspace-member/get-self", {
+      schema: ActiveWorkspaceMemberView,
+      reactivityKeys: membersReactivityKeys,
+    })(workspaceId);
+
+    return Atom.make(
       Effect.fnUntraced(function* (get) {
-        const selfWorkspaceMember = yield* get.result(
-          getSelfWorkspaceMemberQuery(workspaceId)
-        );
+        const selfWorkspaceMember = yield* get.result(query);
 
         return {
           ...selfWorkspaceMember,
           role: get(developerRoleOverrideAtom) ?? selfWorkspaceMember.role,
         };
       })
-    )
+    );
+  }
 );
