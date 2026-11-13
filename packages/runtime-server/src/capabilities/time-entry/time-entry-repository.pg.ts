@@ -111,6 +111,12 @@ export const timeEntryRepositoryPgLayer = Layer.effect(
         return yield* insertTimeEntry(timeEntry).pipe(Effect.orDie);
       }),
       update: Effect.fn("TimeEntryRepository.update")(function* (timeEntry) {
+        if (!isInTimeEntryScope(scope, timeEntry)) {
+          return yield* Effect.die(
+            new Error("A Time Entry update left the actor's scope.")
+          );
+        }
+
         return yield* updateTimeEntry(timeEntry).pipe(Effect.orDie);
       }),
       delete: Effect.fn("TimeEntryRepository.delete")(function* (timeEntry) {
