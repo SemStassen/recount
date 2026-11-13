@@ -14,7 +14,7 @@ import {
   Transaction,
   WorkspaceActor,
 } from "@recount/kernel";
-import type { CommandOperation, WorkspaceMemberId } from "@recount/kernel";
+import type { CommandOperation } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Array, Context, Effect, Layer, Option } from "effect";
 
@@ -61,34 +61,6 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
           ({ id }) => id === workspaceActor.workspaceMemberId
         );
 
-      // Delivery is best-effort until durable email delivery is introduced.
-      const sendRemovalEmail = Effect.fnUntraced(
-        function* (workspaceMemberId: WorkspaceMemberId) {
-          const email = yield* workspaceMemberLookupRepository.findUserEmail({
-            workspaceId: workspaceActor.workspaceId,
-            workspaceMemberId,
-          });
-
-          if (Option.isNone(email)) {
-            return;
-          }
-
-          const workspace = yield* workspaceLookupRepository
-            .getById(workspaceActor.workspaceId)
-            .pipe(
-              Effect.catchTag("workspace/WorkspaceNotFoundError", Effect.die)
-            );
-
-          yield* mailer.sendWorkspaceMemberRemoved({
-            email: email.value,
-            workspace,
-          });
-        },
-        Effect.catchCause((cause) =>
-          Effect.logError("Workspace member removal delivery failed", cause)
-        )
-      );
-
       return WorkspaceMemberManagementOperations.of({
         leave: makeCommandOperation(
           LeaveWorkspaceCommand,
@@ -120,7 +92,7 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
           Effect.fn("WorkspaceMemberManagementOperations.remove")(function* ({
             input: { workspaceMemberId },
           }) {
-            const removed = yield* withTransaction(
+            const removalEmail = yield* withTransaction(
               Effect.gen(function* () {
                 const activeWorkspaceMembers =
                   yield* workspaceMemberRepository.listActive;
@@ -131,7 +103,7 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
                   yield* workspaceMemberRepository.getById(workspaceMemberId);
 
                 if (!WorkspaceMember.guards.active(workspaceMember)) {
-                  return false;
+                  return Option.none();
                 }
 
                 // Not the actor's own Member: an Owner who removes another Owner is a second
@@ -151,13 +123,43 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
                   deactivateWorkspaceMember(workspaceMember)
                 );
 
-                return true;
+                const email =
+                  yield* workspaceMemberLookupRepository.findUserEmail({
+                    workspaceId: workspaceActor.workspaceId,
+                    workspaceMemberId,
+                  });
+
+                const workspace = yield* workspaceLookupRepository
+                  .getById(workspaceActor.workspaceId)
+                  .pipe(
+                    Effect.catchTag(
+                      "workspace/WorkspaceNotFoundError",
+                      Effect.die
+                    )
+                  );
+
+                return Option.map(email, (address) => ({
+                  email: address,
+                  workspace,
+                }));
               })
             );
 
-            if (removed) {
-              yield* sendRemovalEmail(workspaceMemberId);
+            if (Option.isNone(removalEmail)) {
+              return;
             }
+
+            // Delivery is best-effort until durable email delivery is introduced.
+            yield* mailer
+              .sendWorkspaceMemberRemoved(removalEmail.value)
+              .pipe(
+                Effect.catchCause((cause) =>
+                  Effect.logError(
+                    "Workspace member removal delivery failed",
+                    cause
+                  )
+                )
+              );
           })
         ),
       });

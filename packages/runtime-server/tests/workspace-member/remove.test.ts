@@ -301,7 +301,7 @@ describe("removing a Workspace Member", () => {
   );
 
   it.effect(
-    "lets an invitation to the former User claim the same Member as a Member",
+    "lets a new invitation claim the same Member as a Member, and an accepted one never again",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -352,6 +352,23 @@ describe("removing a Workspace Member", () => {
           userId: formerAdmin.user.id,
           role: "member",
         });
+
+        yield* remove(owner, formerAdmin.activeWorkspaceMember.id);
+
+        const reuse = yield* WorkspaceInvitationRecipientOperations.pipe(
+          Effect.flatMap((operations) =>
+            operations.accept({ id: invitation.id })
+          ),
+          asUser(formerAdmin.user),
+          Effect.flip
+        );
+
+        expect(reuse._tag).toBe(
+          "workspace-invitation/WorkspaceInvitationNotPendingError"
+        );
+        expect(
+          (yield* storedMember(formerAdmin.activeWorkspaceMember.id))?.status
+        ).toBe("inactive");
       }).pipe(
         Effect.provideService(
           Mailer,
