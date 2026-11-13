@@ -69,21 +69,19 @@ export const developerRoleOverrideAtom = Atom.make<WorkspaceRole | null>(
   null
 ).pipe(Atom.keepAlive);
 
-/** The role the UI decides by. The server always checks the real role. */
-export const getWorkspaceRoleQuery = Atom.family((workspaceId: WorkspaceId) =>
-  Atom.make(
-    Effect.fnUntraced(function* (get) {
-      const roleOverride = get(developerRoleOverrideAtom);
+/** The signed-in Member with the role the UI decides by. The server always checks the real role. */
+export const getActingWorkspaceMemberQuery = Atom.family(
+  (workspaceId: WorkspaceId) =>
+    Atom.make(
+      Effect.fnUntraced(function* (get) {
+        const selfWorkspaceMember = yield* get.result(
+          getSelfWorkspaceMemberQuery(workspaceId)
+        );
 
-      if (roleOverride !== null) {
-        return roleOverride;
-      }
-
-      const { role } = yield* get.result(
-        getSelfWorkspaceMemberQuery(workspaceId)
-      );
-
-      return role;
-    })
-  )
+        return {
+          ...selfWorkspaceMember,
+          role: get(developerRoleOverrideAtom) ?? selfWorkspaceMember.role,
+        };
+      })
+    )
 );

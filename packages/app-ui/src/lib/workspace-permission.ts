@@ -4,7 +4,7 @@ import { notFound } from "@tanstack/react-router";
 import { AtomRegistry } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/registry.ts";
-import { getWorkspaceRoleQuery } from "#atoms/workspace-members.ts";
+import { getActingWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 /**
@@ -18,10 +18,10 @@ export const requireWorkspacePermission =
   }: {
     readonly context: { readonly workspaceId: WorkspaceId };
   }) => {
-    const role = await appRuntime.runPromise(
+    const { role } = await appRuntime.runPromise(
       AtomRegistry.getResult(
         appAtomRegistry,
-        getWorkspaceRoleQuery(workspaceId),
+        getActingWorkspaceMemberQuery(workspaceId),
         { suspendOnWaiting: true }
       )
     );
