@@ -22,6 +22,7 @@ import { SupportDialog } from "#features/support/support-dialog.tsx";
 import { useRequestedReviewDay } from "#features/time-entries/work-suggestions/use-requested-review-day.ts";
 import { useShareActiveWorkspaceWithHost } from "#features/time-entries/work-suggestions/use-share-active-workspace-with-host.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
+import { useReloadRoutesOnRoleChange } from "#hooks/use-reload-routes-on-role-change.ts";
 import {
   useWorkspace,
   useWorkspaceAtomSuspense,
@@ -97,7 +98,7 @@ function RouteComponent() {
   useWorkspaceAtomSuspense(listProjectsQuery);
   useWorkspaceAtomSuspense(listClientsQuery);
   useWorkspaceAtomSuspense(listActivitiesQuery);
-  useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
+  useReloadRoutesOnRoleChange();
   useShareActiveWorkspaceWithHost(workspace);
   useRequestedReviewDay(workspaces);
 
