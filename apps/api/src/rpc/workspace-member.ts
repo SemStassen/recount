@@ -7,6 +7,7 @@ import {
 } from "@recount/protocol/rpc/v1/errors";
 import { FileUrls } from "@recount/runtime-server/file";
 import {
+  ChangeWorkspaceMemberRoleCommand,
   LeaveWorkspaceCommand,
   RemoveWorkspaceMemberCommand,
   WorkspaceMemberManagementOperations,
@@ -57,6 +58,32 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
       });
     },
     withWorkspaceExecution
+  ),
+  "v1/workspace-member/change-role": Effect.fn(
+    "Rpc.WorkspaceMember.changeRole"
+  )(
+    function* (payload) {
+      const workspaceMemberManagementOperations =
+        yield* WorkspaceMemberManagementOperations;
+
+      const command = yield* ChangeWorkspaceMemberRoleCommand.makeEffect({
+        input: payload,
+      });
+
+      return yield* workspaceMemberManagementOperations.changeRole(command);
+    },
+    withWorkspaceExecution,
+    Effect.catchIf(SchemaIssue.isIssue, () =>
+      Effect.fail(new HttpApiError.BadRequest())
+    ),
+    Effect.catchTags({
+      "authorization/AuthorizationError": () =>
+        Effect.fail(new HttpApiError.Forbidden()),
+      "workspace-member/WorkspaceMemberNotFoundError": () =>
+        Effect.fail(new WorkspaceMemberNotFoundError()),
+      "workspace-member/LastWorkspaceOwnerError": () =>
+        Effect.fail(new LastWorkspaceOwnerError()),
+    })
   ),
   "v1/workspace-member/leave": Effect.fn("Rpc.WorkspaceMember.leave")(
     function* () {

@@ -1,6 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { workspaceInvitationStatusAt } from "@recount/domain/workspace-invitation";
-import { canRemoveWorkspaceMember } from "@recount/domain/workspace-member";
+import {
+  assignableWorkspaceRoles,
+  canRemoveWorkspaceMember,
+} from "@recount/domain/workspace-member";
 import { Badge } from "@recount/ui/badge";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -24,6 +27,7 @@ import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { ActiveMemberMenu } from "./active-member-menu.tsx";
 import { InactiveMemberMenu } from "./inactive-member-menu.tsx";
 import { WorkspaceInvitationMenu } from "./workspace-invitation-menu.tsx";
+import { workspaceRoleLabels } from "./workspace-role-labels.ts";
 
 type WorkspaceMemberRow =
   | ({ readonly kind: "active" } & ActiveWorkspaceMemberView)
@@ -111,13 +115,7 @@ export function WorkspaceMembersTable({
         cell: ({ getValue }) => {
           const role = getValue();
 
-          return role === undefined
-            ? "—"
-            : {
-                owner: "Owner",
-                admin: "Admin",
-                member: "Member",
-              }[role];
+          return role === undefined ? "—" : workspaceRoleLabels[role];
         },
       }
     ),
@@ -155,6 +153,11 @@ export function WorkspaceMembersTable({
             <ActiveMemberMenu
               workspaceMemberId={row.original.id}
               username={row.original.username}
+              role={row.original.role}
+              assignableRoles={assignableWorkspaceRoles(
+                selfWorkspaceMember,
+                row.original
+              )}
               isSelf={isSelf}
             />
           ) : null;
