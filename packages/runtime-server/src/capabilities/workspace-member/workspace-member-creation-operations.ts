@@ -1,20 +1,28 @@
 import {
-  WorkspaceMember,
+  ActiveWorkspaceMember,
+  claimWorkspaceMember,
   WorkspaceMemberUsername,
 } from "@recount/domain/workspace-member";
 import { generateUuid, WorkspaceMemberId } from "@recount/kernel";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 
-import type { CreateWorkspaceMemberCommand } from "./commands.ts";
+import type {
+  AdmitWorkspaceMemberCommand,
+  CreateWorkspaceMemberCommand,
+} from "./commands.ts";
 import { WorkspaceMemberCreationRepository } from "./workspace-member-creation-repository.ts";
 
-/** The calling workflow authorizes admission and chooses the granted role. */
 interface WorkspaceMemberCreationOperationsShape {
   readonly create: (
     command: CreateWorkspaceMemberCommand
-  ) => Effect.Effect<WorkspaceMember>;
+  ) => Effect.Effect<ActiveWorkspaceMember>;
+  /** Claims the Inactive Member of the Command while it is still Inactive. Otherwise creates a Member. */
+  readonly admit: (
+    command: AdmitWorkspaceMemberCommand
+  ) => Effect.Effect<ActiveWorkspaceMember>;
 }
 
+/** The calling workflow authorizes admission and chooses the granted role. */
 export class WorkspaceMemberCreationOperations extends Context.Service<
   WorkspaceMemberCreationOperations,
   WorkspaceMemberCreationOperationsShape
@@ -27,23 +35,53 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
       const workspaceMemberCreationRepository =
         yield* WorkspaceMemberCreationRepository;
 
-      return WorkspaceMemberCreationOperations.of({
-        create: Effect.fn("WorkspaceMemberCreationOperations.create")(
-          function* (command) {
-            const username = WorkspaceMemberUsername.make(
-              command.fullName.trim().split(/\s+/u)[0] ?? command.fullName
-            );
+      const create = Effect.fn("WorkspaceMemberCreationOperations.create")(
+        function* (command: CreateWorkspaceMemberCommand) {
+          const username = WorkspaceMemberUsername.make(
+            command.fullName.trim().split(/\s+/u)[0] ?? command.fullName
+          );
 
-            const workspaceMember = WorkspaceMember.make({
+          return yield* workspaceMemberCreationRepository.insert({
+            workspaceId: command.workspaceId,
+            workspaceMember: ActiveWorkspaceMember.make({
+              status: "active",
               id: WorkspaceMemberId.make(generateUuid()),
               userId: command.userId,
               role: command.role,
               username,
-            });
+            }),
+          });
+        }
+      );
 
-            return yield* workspaceMemberCreationRepository.insert({
-              workspaceId: command.workspaceId,
+      return WorkspaceMemberCreationOperations.of({
+        create,
+        admit: Effect.fn("WorkspaceMemberCreationOperations.admit")(
+          function* (command) {
+            if (command.inactiveWorkspaceMemberId === null) {
+              return yield* create(command);
+            }
+
+            const workspaceMember =
+              yield* workspaceMemberCreationRepository.getById({
+                workspaceId: command.workspaceId,
+                workspaceMemberId: command.inactiveWorkspaceMemberId,
+              });
+
+            const activeWorkspaceMember = claimWorkspaceMember(
               workspaceMember,
+              command.userId,
+              command.role
+            );
+
+            // Another invitation for the same Member claimed it first.
+            if (Option.isNone(activeWorkspaceMember)) {
+              return yield* create(command);
+            }
+
+            return yield* workspaceMemberCreationRepository.update({
+              workspaceId: command.workspaceId,
+              workspaceMember: activeWorkspaceMember.value,
             });
           }
         ),

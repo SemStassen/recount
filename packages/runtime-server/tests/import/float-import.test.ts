@@ -5,8 +5,6 @@ import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Cause, DateTime, Effect, Exit, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
-import { CommandDispatcher } from "#sync";
-
 import { seedClient } from "../../seed/client.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -20,7 +18,11 @@ import { ImportOperations } from "../../src/capabilities/import/import-operation
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import { Encryption } from "../../src/encryption/encryption.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asMember,
+  pgliteRuntimeTestLayer,
+  dispatchAs,
+} from "../harness/runtime.ts";
 
 const floatProjectPages = [
   [
@@ -452,9 +454,7 @@ describe("Float project import", () => {
           asMember(ownerMember)
         );
 
-        const commandDispatcher = yield* CommandDispatcher.pipe(
-          asMember(ownerMember)
-        );
+        const dispatch = dispatchAs(ownerMember);
 
         const projectQueries = yield* ProjectQueries.pipe(
           asMember(ownerMember)
@@ -490,7 +490,7 @@ describe("Float project import", () => {
           (yield* projectQueries.list).map((project) => project.clientId)
         ).toStrictEqual([acmeGroup.id, acmeGroup.id]);
 
-        yield* commandDispatcher.dispatch(
+        yield* dispatch(
           ArchiveClientCommand.make({
             input: {
               id: acmeGroup.id,

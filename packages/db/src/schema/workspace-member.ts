@@ -1,5 +1,7 @@
 import { WorkspaceRole } from "@recount/kernel";
+import { sql } from "drizzle-orm";
 import {
+  check,
   foreignKey,
   pgEnum,
   pgTable,
@@ -17,23 +19,28 @@ export const workspaceMemberRoleEnum = pgEnum(
   WorkspaceRole.literals
 );
 
+export const workspaceMemberStatusEnum = pgEnum("workspace_member_status", [
+  "active",
+  "inactive",
+]);
+
 export const workspaceMembersTable = pgTable(
   "workspace_members",
   {
     ...primaryIdColumn(),
-    userId: uuid("user_id")
-      .references(() => usersTable.id, {
-        name: "workspace_members_user_id_fkey",
-        onDelete: "cascade",
-      })
-      .notNull(),
+    status: workspaceMemberStatusEnum("status").notNull(),
+    // With the status check, this keeps a User with access from being deleted.
+    userId: uuid("user_id").references(() => usersTable.id, {
+      name: "workspace_members_user_id_fkey",
+      onDelete: "set null",
+    }),
     workspaceId: uuid("workspace_id")
       .references(() => workspacesTable.id, {
         name: "workspace_members_workspace_id_fkey",
         onDelete: "cascade",
       })
       .notNull(),
-    role: workspaceMemberRoleEnum("role").default("member").notNull(),
+    role: workspaceMemberRoleEnum("role"),
     username: text("username").notNull(),
     avatarFileId: uuid("avatar_file_id"),
     ...metadataColumns(),
@@ -51,6 +58,10 @@ export const workspaceMembersTable = pgTable(
     uniqueIndex("workspace_members_workspace_id_user_id_key").on(
       table.workspaceId,
       table.userId
+    ),
+    check(
+      "workspace_members_status_identity_check",
+      sql`(${table.status} = 'active' and ${table.userId} is not null and ${table.role} is not null) or (${table.status} = 'inactive' and ${table.role} is null)`
     ),
   ]
 );

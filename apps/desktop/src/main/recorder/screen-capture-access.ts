@@ -3,7 +3,6 @@ import { desktopCapturer, systemPreferences } from "electron";
 
 import { RecordingEngineFailure } from "./recording-engine.ts";
 
-/** Checks access in the background. It does not start a consent request. */
 export const checkScreenCaptureAccess = Effect.gen(function* () {
   if (process.platform !== "darwin") {
     return yield* Effect.void;
@@ -21,7 +20,6 @@ export const checkScreenCaptureAccess = Effect.gen(function* () {
   return yield* Effect.void;
 });
 
-/** Only an explicit Enable or Retry action can start a consent request. */
 export const requestScreenCaptureAccess = Effect.gen(function* () {
   if (
     process.platform === "darwin" &&

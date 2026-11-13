@@ -1,12 +1,21 @@
 export {
   WorkspaceMember,
+  ActiveWorkspaceMember,
+  InactiveWorkspaceMember,
   WorkspaceMemberUsername,
+  assignableWorkspaceRoles,
+  canRemoveWorkspaceMember,
+  changeWorkspaceMemberRole,
+  claimWorkspaceMember,
+  leaveWorkspace,
+  removeWorkspaceMember,
+  findWorkspaceMemberForEmail,
 } from "./workspace-member.ts";
+
+export * from "./workspace-member-errors.ts";
 
 export { UpdateSelfWorkspaceMemberCommand } from "./commands.ts";
 
 export { WorkspaceMemberOperations } from "./workspace-member-operations.ts";
-
-export { WorkspaceMemberNotFoundError } from "./workspace-member-errors.ts";
 
 export { WorkspaceMemberLookupRepository } from "./workspace-member-lookup-repository.ts";

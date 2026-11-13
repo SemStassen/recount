@@ -33,7 +33,6 @@ interface FloatConnection {
   readonly preview: ImportPreview;
 }
 
-/** Every step after Connect carries the connection, so it cannot run without one. */
 type FloatStep =
   | {
       readonly id: "intro" | "connect";

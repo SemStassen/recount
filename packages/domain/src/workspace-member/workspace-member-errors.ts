@@ -5,3 +5,8 @@ export class WorkspaceMemberNotFoundError extends Schema.TaggedError<WorkspaceMe
   "workspace-member/WorkspaceMemberNotFoundError",
   { workspaceMemberId: WorkspaceMemberId }
 ) {}
+
+export class LastWorkspaceOwnerError extends Schema.TaggedError<LastWorkspaceOwnerError>()(
+  "workspace-member/LastWorkspaceOwnerError",
+  { workspaceMemberId: WorkspaceMemberId }
+) {}

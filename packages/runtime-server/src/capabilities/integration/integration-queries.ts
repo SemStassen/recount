@@ -8,7 +8,7 @@ import { SqlSchema } from "effect/sql";
 import { Integration } from "./integration.ts";
 
 interface IntegrationQueriesShape {
-  readonly list: Effect.Effect<Array<Integration>, AuthorizationError>;
+  readonly list: Effect.Effect<ReadonlyArray<Integration>, AuthorizationError>;
 }
 
 export class IntegrationQueries extends Context.Service<
@@ -30,7 +30,8 @@ export class IntegrationQueries extends Context.Service<
             .from(integrationsTable)
             .where(
               eq(integrationsTable.workspaceId, workspaceActor.workspaceId)
-            ),
+            )
+            .execute(),
       });
 
       return IntegrationQueries.of({

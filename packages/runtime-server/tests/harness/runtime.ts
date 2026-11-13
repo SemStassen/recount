@@ -25,6 +25,8 @@ export const unexpectedMailer = Mailer.of({
     Effect.die(new Error("Unexpected password reset OTP")),
   sendWorkspaceInvitation: () =>
     Effect.die(new Error("Unexpected workspace invitation")),
+  sendWorkspaceMemberRemoved: () =>
+    Effect.die(new Error("Unexpected workspace member removal")),
   sendSupportMessage: () => Effect.die(new Error("Unexpected support message")),
 });
 
@@ -95,7 +97,6 @@ export const asMember = ({ user, actor }: WorkspaceMemberSeed) => {
     );
 };
 
-/** Dispatches one Command as a seeded member, through the production capability graph. */
 export const dispatchAs = (member: WorkspaceMemberSeed) =>
   Effect.fnUntraced(function* <Command extends SyncCommand>(command: Command) {
     const commandDispatcher = yield* CommandDispatcher;

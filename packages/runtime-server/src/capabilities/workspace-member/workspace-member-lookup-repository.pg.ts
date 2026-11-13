@@ -1,11 +1,29 @@
-import { Database, usersTable, workspaceMembersTable } from "@recount/db";
+import {
+  Database,
+  usersTable,
+  workspaceMemberLinksTable,
+  workspaceMembersTable,
+} from "@recount/db";
 import {
   WorkspaceMember,
   WorkspaceMemberLookupRepository,
 } from "@recount/domain/workspace-member";
-import { EmailAddress, UserId, WorkspaceId } from "@recount/kernel";
-import { and, eq, getTableColumns, sql } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import {
+  EmailAddress,
+  UserId,
+  WorkspaceId,
+  WorkspaceMemberId,
+} from "@recount/kernel";
+import {
+  and,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
+import { Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
@@ -13,28 +31,50 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
   Effect.gen(function* () {
     const database = yield* Database;
 
-    const findByEmail = SqlSchema.findOneOption({
+    const listWorkspaceMembersByEmail = SqlSchema.findAll({
       Request: Schema.Struct({ workspaceId: WorkspaceId, email: EmailAddress }),
       Result: WorkspaceMember,
       execute: ({ workspaceId, email }) =>
         database.drizzle
           .select(getTableColumns(workspaceMembersTable))
           .from(workspaceMembersTable)
-          .innerJoin(
-            usersTable,
-            eq(usersTable.id, workspaceMembersTable.userId)
-          )
+          .leftJoin(usersTable, eq(usersTable.id, workspaceMembersTable.userId))
           .where(
             and(
               eq(workspaceMembersTable.workspaceId, workspaceId),
-              sql`lower(${usersTable.email}) = ${email}`
+              or(
+                sql`lower(${usersTable.email}) = ${email}`,
+                and(
+                  // A claimed Member keeps its links, and only its own User claims it again. So a
+                  // link email finds a Member only while it has no User.
+                  eq(workspaceMembersTable.status, "inactive"),
+                  isNull(workspaceMembersTable.userId),
+                  inArray(
+                    workspaceMembersTable.id,
+                    database.drizzle
+                      .select({
+                        id: workspaceMemberLinksTable.workspaceMemberId,
+                      })
+                      .from(workspaceMemberLinksTable)
+                      .where(
+                        and(
+                          eq(
+                            workspaceMemberLinksTable.workspaceId,
+                            workspaceId
+                          ),
+                          eq(workspaceMemberLinksTable.email, email)
+                        )
+                      )
+                  )
+                )
+              )
             )
           )
-          .limit(1)
+          .orderBy(workspaceMembersTable.id)
           .execute(),
     });
 
-    const findByUser = SqlSchema.findOneOption({
+    const findWorkspaceMemberByUser = SqlSchema.findOneOption({
       Request: Schema.Struct({ workspaceId: WorkspaceId, userId: UserId }),
       Result: WorkspaceMember,
       execute: ({ workspaceId, userId }) =>
@@ -51,15 +91,47 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
+    const findWorkspaceMemberUserEmail = SqlSchema.findOneOption({
+      Request: Schema.Struct({
+        workspaceId: WorkspaceId,
+        workspaceMemberId: WorkspaceMemberId,
+      }),
+      Result: Schema.Struct({ email: EmailAddress }),
+      execute: ({ workspaceId, workspaceMemberId }) =>
+        database.drizzle
+          .select({ email: sql<string>`lower(${usersTable.email})` })
+          .from(workspaceMembersTable)
+          .innerJoin(
+            usersTable,
+            eq(usersTable.id, workspaceMembersTable.userId)
+          )
+          .where(
+            and(
+              eq(workspaceMembersTable.workspaceId, workspaceId),
+              eq(workspaceMembersTable.id, workspaceMemberId)
+            )
+          )
+          .limit(1)
+          .execute(),
+    });
+
     return WorkspaceMemberLookupRepository.of({
-      findByEmail: Effect.fn("WorkspaceMemberLookupRepository.findByEmail")(
+      listByEmail: Effect.fn("WorkspaceMemberLookupRepository.listByEmail")(
         function* (params) {
-          return yield* findByEmail(params).pipe(Effect.orDie);
+          return yield* listWorkspaceMembersByEmail(params).pipe(Effect.orDie);
         }
       ),
       findByUser: Effect.fn("WorkspaceMemberLookupRepository.findByUser")(
         function* (params) {
-          return yield* findByUser(params).pipe(Effect.orDie);
+          return yield* findWorkspaceMemberByUser(params).pipe(Effect.orDie);
+        }
+      ),
+      findUserEmail: Effect.fn("WorkspaceMemberLookupRepository.findUserEmail")(
+        function* (params) {
+          return yield* findWorkspaceMemberUserEmail(params).pipe(
+            Effect.map(Option.map(({ email }) => email)),
+            Effect.orDie
+          );
         }
       ),
     });

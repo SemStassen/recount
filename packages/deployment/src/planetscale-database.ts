@@ -3,6 +3,8 @@ import { migrationsTable } from "@recount/db";
 import * as Alchemy from "alchemy";
 import { Effect } from "effect";
 
+import { databaseRegion } from "./placement.ts";
+
 export const databaseId = "database";
 
 export const migrations = {
@@ -18,7 +20,7 @@ export const productionDatabaseOrigin = Effect.gen(function* () {
     clusterSize: "PS_5",
     majorVersion: "18",
     arch: "arm",
-    region: { slug: "eu-central" },
+    region: databaseRegion,
     replicas: 0,
     deletionProtection: true,
     migrations,

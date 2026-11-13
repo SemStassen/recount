@@ -2,6 +2,7 @@ import {
   EmailAddress,
   WorkspaceId,
   WorkspaceInvitationId,
+  WorkspaceMemberId,
 } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
@@ -15,6 +16,10 @@ export const WorkspaceInvitation = Schema.Struct({
   id: WorkspaceInvitationId,
   workspaceId: WorkspaceId,
   email: EmailAddress,
+  /** Accepting claims this Inactive Workspace Member, with its history. */
+  inactiveWorkspaceMemberId: Schema.NullOr(WorkspaceMemberId).pipe(
+    Schema.withConstructorDefault(Effect.succeed(null))
+  ),
   status: WorkspaceInvitationStatus,
   expiresAt: Schema.DateTimeUtc,
 });
@@ -36,7 +41,7 @@ export const requirePendingWorkspaceInvitation = Effect.fnUntraced(function* (
 > {
   if (invitation.status !== "pending") {
     return yield* new WorkspaceInvitationNotPendingError({
-      invitationId: invitation.id,
+      workspaceInvitationId: invitation.id,
       status: invitation.status,
     });
   }
@@ -49,13 +54,16 @@ export function workspaceInvitationStatusAt(
   invitation: Pick<WorkspaceInvitation, "status" | "expiresAt">,
   now: DateTime.Utc
 ): WorkspaceInvitationStatus | "expired" {
-  return invitation.status === "pending" &&
+  if (
+    invitation.status === "pending" &&
     DateTime.isLessThanOrEqualTo(invitation.expiresAt, now)
-    ? "expired"
-    : invitation.status;
+  ) {
+    return "expired";
+  }
+
+  return invitation.status;
 }
 
-/** An invitation is valid for seven days after it was last sent. */
 export function workspaceInvitationExpiresAt(
   sentAt: DateTime.Utc
 ): DateTime.Utc {
@@ -68,7 +76,7 @@ export const markWorkspaceInvitationAccepted = Effect.fnUntraced(function* (
 ): Effect.fn.Return<WorkspaceInvitation, WorkspaceInvitationExpiredError> {
   if (workspaceInvitationStatusAt(invitation, now) === "expired") {
     return yield* new WorkspaceInvitationExpiredError({
-      invitationId: invitation.id,
+      workspaceInvitationId: invitation.id,
     });
   }
 

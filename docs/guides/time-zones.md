@@ -6,7 +6,7 @@ Separate **when something happened** (an instant) from **which clock and calenda
 
 | Value | Meaning | Use it for | Do not use it for |
 | --- | --- | --- | --- |
-| `DateTime.Utc` | One exact instant | A Time Entry's start and stop, timers, transport, and domain rules | A selected calendar day or a user's wall-clock input |
+| `DateTime.Utc` | One exact instant | A Time Entry's start and stop, transport, and domain rules | A selected calendar day or a user's wall-clock input |
 | `DateTime.Zoned` | An instant interpreted in a time zone | Calendar navigation, local day bounds, and display in the calendar's chosen zone | A second stored copy of a Time Entry's start or stop |
 | `Duration` | Elapsed time | A 15-minute step, an entry's length, or a 24-hour elapsed limit | “Tomorrow” or “the end of this calendar day” |
 | Epoch milliseconds | A primitive encoding of an instant | The encoded `DateTimeUtcFromMillis` form fields | A date-only value such as a birthday |
@@ -19,15 +19,15 @@ A date-only value has no zone. Choose a zone when you must turn that date into a
 ## Names in code
 
 - Use `Utc` and `Zoned` where values with different time semantics meet or cross a boundary: `nowUtc`, `focusedDay` in `calendarSelectionAtom`, and layout fields such as `startUtc`. In short callbacks and typed props, names such as `day` and `time` are sufficient. The `DateTime.Zoned` type gives the detail.
-- Name numeric timestamp units explicitly, such as `selectedStartedAtMillis` or `nowEpochSecondsAtom`. A number does not carry a time zone.
+- Name numeric timestamp units explicitly, such as `selectedStartedAtMillis` or `developerClockOffsetMillisAtom`. A number does not carry a time zone.
 - Use `Zone` for a `DateTime.TimeZone` value, such as `calendarZone`. `Zoned` describes a `DateTime` value with a zone attached, not the zone object itself.
 - Keep domain and schema field names such as `startedAt` and `stoppedAt`. Their schema defines the type. The suffix helps at local conversion and display seams.
 
 ## Recount's current rule
 
-Time Entries store exact instants as `DateTime.Utc` in the [domain schema](../../packages/domain/src/time-tracking/time-entry/shared.ts). The database edge uses `DateTimeUtcFromDate` in the [row schema](../../packages/domain/src/time-tracking/time-entry/time-entry-row.ts). The [time-entry form](../../packages/app-ui/src/features/time-tracking/time-entry-editor/time-entry-form-fields.tsx) stores epoch milliseconds, with `DateTimeUtcFromMillis` as its form schema. Its time pickers show and choose `DateTime.Zoned` values in the form's zone. Convert at these edges.
+Time Entries store exact instants as `DateTime.Utc` in the [domain schema](../../packages/domain/src/time-entry/time-entry.ts). The database edge uses `DateTimeUtcFromDate` in the [row schema](../../packages/runtime-server/src/capabilities/time-entry/time-entry-row.ts). The [time-entry form](../../packages/app-ui/src/features/time-entries/time-entry-editor/time-entry-form-fields.tsx) stores epoch milliseconds, with `DateTimeUtcFromMillis` as its form schema. Its time pickers show and choose `DateTime.Zoned` values in the form's zone. Convert at these edges.
 
-The [calendar selection](../../packages/app-ui/src/features/time-tracking/calendar/calendar-state.ts) holds a `focusedDay: DateTime.Zoned`. Visible days and ranges are derived from it and the calendar day count setting. The focused day's zone is the calendar's current display zone. The browser zone supplies the initial value today. Calendar views, “Today,” and the time-entry picker must use `focusedDay.zone`, rather than independently asking for the device zone. The background suggestions and the review reminder of the desktop app use the same zone to find days. The calendar sends this zone to the main process with the active Workspace.
+The [calendar selection](../../packages/app-ui/src/features/time-entries/calendar/calendar-state.ts) holds a `focusedDay: DateTime.Zoned`. Visible days and ranges are derived from it and the calendar day count setting. The focused day's zone is the calendar's current display zone. The browser zone supplies the initial value today. Calendar views, “Today,” and the time-entry picker must use `focusedDay.zone`, rather than independently asking for the device zone. The background suggestions and the review reminder of the desktop app use the same zone to find days. The calendar sends this zone to the main process with the active Workspace.
 
 ```ts
 const startedAtUtc = entry.startedAt;
@@ -50,11 +50,11 @@ When you need the next date's start, use [addCalendarDays(dayStartZoned, 1)](../
 
 ## Formatting
 
-Call [formatTimeWithMinutes](../../packages/app-ui/src/lib/utils/date-time-format.ts) with a `DateTime.Zoned`. It formats in the value's attached zone. Zone the UTC instant at the view boundary, using the calendar's chosen zone. Day headings already receive a zoned date and use that same zone. Whole-hour labels on the [time axis](../../packages/app-ui/src/features/time-tracking/calendar/calendar-time-grid.tsx) use `formatHour(hour)` instead: it formats a clock hour as `1 pm` without a date or zone.
+Call [formatTimeWithMinutes](../../packages/app-ui/src/lib/utils/date-time-format.ts) with a `DateTime.Zoned`. It formats in the value's attached zone. Zone the UTC instant at the view boundary, using the calendar's chosen zone. Day headings already receive a zoned date and use that same zone. Whole-hour labels on the [time axis](../../packages/app-ui/src/features/time-entries/calendar/calendar-time-grid.tsx) use `formatHour(hour)` instead: it formats a clock hour as `1 pm` without a date or zone.
 
 Do not use an implicit browser-local formatter for calendar content. It may look correct while the calendar preference is “Browser,” then disagree with the selected day when a named zone is chosen. `DateTime.formatLocal` is appropriate only for UI that explicitly promises the device's current zone, independent of the calendar preference.
 
-On a fall-back day, the [time-entry picker](../../packages/app-ui/src/features/time-tracking/time-entry-editor/time-entry-form-fields.tsx) keeps both occurrences as different instant values. Repeated local times show their UTC offset in the picker and calendar labels. Ordinary clock labels stay compact.
+On a fall-back day, the [time-entry picker](../../packages/app-ui/src/features/time-entries/time-entry-editor/time-entry-form-fields.tsx) keeps both occurrences as different instant values. Repeated local times show their UTC offset in the picker and calendar labels. Ordinary clock labels stay compact.
 
 ## Wall-clock input is a separate case
 
@@ -75,4 +75,4 @@ This section is a deferred design, not current setup guidance. Retain it here un
 
 Persist `browser` or an IANA zone ID, not a numeric offset. Resolve `browser` with `DateTime.zoneMakeLocal()` at the UI edge. The selected day already has the zone. Keep it the only source. Do not add a display-zone value that can become different. On a zone change, keep the selected year-month-day and read it again in the new zone, because `DateTime.setZone` alone keeps the instant and can change the date. Test normal, spring-forward and fall-back days in a named zone, independent of the machine's zone.
 
-Calendar projection and clock-change geometry: [calendar reference](../../packages/app-ui/src/features/time-tracking/calendar/README.md#projection-and-card-geometry).
+Calendar projection and clock-change geometry: [calendar reference](../../packages/app-ui/src/features/time-entries/calendar/README.md#projection-and-card-geometry).

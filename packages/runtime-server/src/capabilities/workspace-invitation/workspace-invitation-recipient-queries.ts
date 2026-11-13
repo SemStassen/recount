@@ -39,7 +39,7 @@ export class WorkspaceInvitationRecipientQueries extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
 
-      const getById = SqlSchema.findOneOption({
+      const getWorkspaceInvitationById = SqlSchema.findOneOption({
         Request: WorkspaceInvitationId,
         Result: WorkspaceInvitationRecipientView,
         execute: (id) =>
@@ -61,12 +61,14 @@ export class WorkspaceInvitationRecipientQueries extends Context.Service<
       return WorkspaceInvitationRecipientQueries.of({
         getById: Effect.fn("WorkspaceInvitationRecipientQueries.getById")(
           function* (id: WorkspaceInvitationId) {
-            return yield* getById(id).pipe(
+            return yield* getWorkspaceInvitationById(id).pipe(
               Effect.orDie,
               Effect.flatMap(
                 Effect.fromOption(
                   () =>
-                    new WorkspaceInvitationNotFoundError({ invitationId: id })
+                    new WorkspaceInvitationNotFoundError({
+                      workspaceInvitationId: id,
+                    })
                 )
               )
             );

@@ -3,7 +3,7 @@ import { BillingOperations } from "@recount/domain/billing";
 import { ClientOperations } from "@recount/domain/client";
 import { ProjectOperations } from "@recount/domain/project";
 import { SyncCommandOperations } from "@recount/domain/sync";
-import { TimeTrackingOperations } from "@recount/domain/time-tracking";
+import { TimeEntryOperations } from "@recount/domain/time-entry";
 import { WorkspaceOperations } from "@recount/domain/workspace";
 import { WorkspaceMemberOperations } from "@recount/domain/workspace-member";
 import { Layer } from "effect";
@@ -49,7 +49,6 @@ import {
   ImportQueries,
   ImportReader,
 } from "#capabilities/import";
-import { ImportLock } from "#capabilities/import/adapters";
 import {
   IntegrationLookupRepository,
   IntegrationOperations,
@@ -62,14 +61,17 @@ import {
   projectRepositoryPgLayer,
 } from "#capabilities/project/adapters";
 import { SupportOperations } from "#capabilities/support";
-import { TimeTrackingQueries } from "#capabilities/time-tracking";
-import { timeEntryRepositoryPgLayer } from "#capabilities/time-tracking/adapters";
+import { TimeEntryQueries } from "#capabilities/time-entry";
+import { timeEntryRepositoryPgLayer } from "#capabilities/time-entry/adapters";
 import {
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationManagementQueries,
 } from "#capabilities/workspace-invitation";
 import { WorkspaceInvitationRepository } from "#capabilities/workspace-invitation/adapters";
-import { WorkspaceMemberQueries } from "#capabilities/workspace-member";
+import {
+  WorkspaceMemberManagementOperations,
+  WorkspaceMemberQueries,
+} from "#capabilities/workspace-member";
 import {
   workspaceMemberLookupRepositoryPgLayer,
   workspaceMemberRepositoryPgLayer,
@@ -111,7 +113,7 @@ const syncLayer = CommandDispatcher.layer.pipe(
           BillingOperations.layer,
           ClientOperations.layer,
           ProjectOperations.layer,
-          TimeTrackingOperations.layer,
+          TimeEntryOperations.layer,
           WorkspaceOperations.layer,
           WorkspaceMemberOperations.layer
         )
@@ -123,6 +125,7 @@ const syncLayer = CommandDispatcher.layer.pipe(
 
 const serverOnlyOperationsLayer = Layer.mergeAll(
   WorkspaceInvitationManagementOperations.layer,
+  WorkspaceMemberManagementOperations.layer,
   SupportOperations.layer,
   FileOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));
@@ -149,7 +152,6 @@ const importsLayer = Layer.mergeAll(
     Layer.provide(
       Layer.mergeAll(
         IntegrationLookupRepository.layer,
-        ImportLock.layer,
         LinkLookupRepository.layer,
         LinkOperations.layer.pipe(
           Layer.provide(
@@ -182,7 +184,7 @@ export const workspaceExecutionLayer = Layer.mergeAll(
   BillingQueries.layer,
   ClientQueries.layer,
   ProjectQueries.layer,
-  TimeTrackingQueries.layer,
+  TimeEntryQueries.layer,
   WorkspaceMemberQueries.layer,
   WorkspaceInvitationManagementQueries.layer
 ).pipe(

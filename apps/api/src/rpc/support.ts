@@ -22,7 +22,9 @@ export const supportRpcHandlersLayer = SupportRpcs.toLayer({
         return yield* new TooManyRequestsError();
       }
 
-      const command = yield* SendSupportMessageCommand.makeEffect(payload);
+      const command = yield* SendSupportMessageCommand.makeEffect({
+        input: payload,
+      });
 
       return yield* supportOperations.sendMessage(command);
     },
