@@ -27,7 +27,6 @@ interface WorkSuggestionGenerationShape {
   ) => Effect.Effect<WorkSuggestionResult, WorkSuggestionError>;
 }
 
-/** Local generation supplied by the main process, scoped to each run. */
 export class WorkSuggestionGeneration extends Context.Service<
   WorkSuggestionGeneration,
   WorkSuggestionGenerationShape

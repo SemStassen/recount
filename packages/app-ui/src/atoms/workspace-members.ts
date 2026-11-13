@@ -1,26 +1,46 @@
-import { WorkspaceMember } from "@recount/domain/workspace-member";
-import { HttpUrlString } from "@recount/kernel";
+import {
+  ActiveWorkspaceMember,
+  InactiveWorkspaceMember,
+} from "@recount/domain/workspace-member";
+import { EmailAddress, HttpUrlString } from "@recount/kernel";
 import type { WorkspaceId, WorkspaceRole } from "@recount/kernel";
 import { Effect, Schema, Struct } from "effect";
 import { Atom } from "effect/reactivity";
 
+import { AppRpcClient } from "#runtime/rpc-client.ts";
+
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
-import { workspaceQuery } from "./workspace-rpc.ts";
+import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
 const membersReactivityKeys = workspaceReactivityKeys("members");
 
-const WorkspaceMemberView = Schema.Struct({
-  ...Struct.omit(WorkspaceMember.fields, ["avatarFileId"]),
+const WorkspaceMemberViewFields = Schema.Struct({
   avatarUrl: Schema.NullOr(HttpUrlString),
   createdAt: Schema.DateTimeUtc,
 });
 
-export type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
+const ActiveWorkspaceMemberView = Schema.Struct({
+  ...Struct.omit(ActiveWorkspaceMember.fields, ["avatarFileId"]),
+  ...WorkspaceMemberViewFields.fields,
+});
 
-export const getSelfWorkspaceMemberQuery = workspaceQuery(
-  "v1/workspace-member/get-self",
-  { schema: WorkspaceMemberView, reactivityKeys: membersReactivityKeys }
-);
+const InactiveWorkspaceMemberView = Schema.Struct({
+  ...Struct.omit(InactiveWorkspaceMember.fields, ["avatarFileId"]),
+  emails: Schema.Array(EmailAddress),
+  ...WorkspaceMemberViewFields.fields,
+});
+
+const WorkspaceMemberView = Schema.Union([
+  ActiveWorkspaceMemberView,
+  InactiveWorkspaceMemberView,
+]);
+
+export type ActiveWorkspaceMemberView = typeof ActiveWorkspaceMemberView.Type;
+
+export type InactiveWorkspaceMemberView =
+  typeof InactiveWorkspaceMemberView.Type;
+
+export type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 
 export const listWorkspaceMembersQuery = workspaceQuery(
   "v1/workspace-member/list",
@@ -30,26 +50,42 @@ export const listWorkspaceMembersQuery = workspaceQuery(
   }
 );
 
-/** Set from the developer tools; by default the UI follows the real role. */
+export const removeWorkspaceMemberMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/workspace-member/remove"),
+  { schema: Schema.Void, reactivityKeys: membersReactivityKeys }
+);
+
+export const changeWorkspaceMemberRoleMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/workspace-member/change-role"),
+  { schema: Schema.Void, reactivityKeys: membersReactivityKeys }
+);
+
+export const leaveWorkspaceMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/workspace-member/leave"),
+  { schema: Schema.Void, reactivityKeys: membersReactivityKeys }
+);
+
 export const developerRoleOverrideAtom = Atom.make<WorkspaceRole | null>(
   null
 ).pipe(Atom.keepAlive);
 
-/** The role the UI decides by. The server always checks the real role. */
-export const getWorkspaceRoleQuery = Atom.family((workspaceId: WorkspaceId) =>
-  Atom.make(
-    Effect.fnUntraced(function* (get) {
-      const roleOverride = get(developerRoleOverrideAtom);
+/** The signed-in Member with the role the UI decides by. The server always checks the real role. */
+export const getSelfWorkspaceMemberQuery = Atom.family(
+  (workspaceId: WorkspaceId) => {
+    const query = workspaceQuery("v1/workspace-member/get-self", {
+      schema: ActiveWorkspaceMemberView,
+      reactivityKeys: membersReactivityKeys,
+    })(workspaceId);
 
-      if (roleOverride !== null) {
-        return roleOverride;
-      }
+    return Atom.make(
+      Effect.fnUntraced(function* (get) {
+        const selfWorkspaceMember = yield* get.result(query);
 
-      const { role } = yield* get.result(
-        getSelfWorkspaceMemberQuery(workspaceId)
-      );
-
-      return role;
-    })
-  )
+        return {
+          ...selfWorkspaceMember,
+          role: get(developerRoleOverrideAtom) ?? selfWorkspaceMember.role,
+        };
+      })
+    );
+  }
 );

@@ -30,7 +30,6 @@ import {
 import type { ImportSelection } from "./commands.ts";
 import { linkExternalRecords } from "./import-links.ts";
 import type { LinkedExternalProject } from "./import-links.ts";
-import { ImportLock } from "./import-lock.ts";
 import { ImportReader } from "./import-reader.ts";
 import type { ExternalRecords } from "./import-reader.ts";
 
@@ -59,16 +58,13 @@ export class ImportOperations extends Context.Service<
       const linkOperations = yield* LinkOperations;
       const clientLookupRepository = yield* ClientLookupRepository;
       const importReader = yield* ImportReader;
-      const importLock = yield* ImportLock;
 
-      // Waits for any other Import of the External Scope, so this one plans against current links.
-      const lockExternalScopeAndPlanImport = Effect.fnUntraced(function* (
+      // Runs inside `withTransaction`, after any other Import of the Workspace commits, so it plans against current links.
+      const planImportFromLinks = Effect.fnUntraced(function* (
         externalRecords: ExternalRecords,
         externalProjectIds: ImportSelection["externalProjectIds"]
       ) {
         const { provider, externalScopeId } = externalRecords;
-
-        yield* importLock.acquire({ provider, externalScopeId });
 
         const [clientLinks, projectLinks] = yield* Effect.all(
           [
@@ -184,16 +180,15 @@ export class ImportOperations extends Context.Service<
               .pipe(Effect.orDie);
 
             const imported = yield* commandDispatcher
-              .runWithin(
+              .withTransaction(
                 ImportAllProjectsCommand,
                 Effect.fnUntraced(function* (dispatch) {
-                  const { plan, clientIds } =
-                    yield* lockExternalScopeAndPlanImport(
-                      externalRecords,
-                      externalRecords.projects.map(
-                        (project) => project.externalId
-                      )
-                    );
+                  const { plan, clientIds } = yield* planImportFromLinks(
+                    externalRecords,
+                    externalRecords.projects.map(
+                      (project) => project.externalId
+                    )
+                  );
 
                   yield* importProjects(
                     externalRecords,
@@ -221,16 +216,15 @@ export class ImportOperations extends Context.Service<
               input.credentials
             );
 
-            const imported = yield* commandDispatcher.runWithin(
+            const imported = yield* commandDispatcher.withTransaction(
               ApplyImportCommand,
               Effect.fnUntraced(function* (dispatch) {
                 const { provider, externalScopeId } = externalRecords;
 
-                const { plan, clientIds } =
-                  yield* lockExternalScopeAndPlanImport(
-                    externalRecords,
-                    input.externalProjectIds
-                  );
+                const { plan, clientIds } = yield* planImportFromLinks(
+                  externalRecords,
+                  input.externalProjectIds
+                );
 
                 yield* Effect.forEach(
                   plan.clients,

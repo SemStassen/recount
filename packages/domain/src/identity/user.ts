@@ -5,6 +5,8 @@ export const UserFullName = Schema.Trim.check(Schema.isMinLength(1)).pipe(
   Schema.brand("UserFullName")
 );
 
+export type UserFullName = typeof UserFullName.Type;
+
 export const User = Schema.Struct({
   id: UserId,
   fullName: UserFullName,

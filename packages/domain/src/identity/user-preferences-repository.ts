@@ -1,12 +1,18 @@
 import { Context } from "effect";
-import type { Effect, Option } from "effect";
+import type { Effect } from "effect";
 
-import type { UserPreferences } from "./user-preferences.ts";
+import type {
+  UserPreferences,
+  UserPreferencesPatch,
+} from "./user-preferences.ts";
 
 interface UserPreferencesRepositoryShape {
-  readonly find: Effect.Effect<Option.Option<UserPreferences>>;
+  /**
+   * Updates only the fields of the patch, in one statement, so two concurrent patches of
+   * different fields both persist.
+   */
   readonly upsert: (
-    preferences: UserPreferences
+    patch: UserPreferencesPatch
   ) => Effect.Effect<UserPreferences>;
 }
 

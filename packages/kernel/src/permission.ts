@@ -44,10 +44,13 @@ const minimumRole: Record<WorkspacePermission, WorkspaceRole> = {
   manageIntegrations: "admin",
 };
 
+export const hasRoleAtLeast = (role: WorkspaceRole, other: WorkspaceRole) =>
+  roleRank[role] >= roleRank[other];
+
 export const hasPermission = (
   role: WorkspaceRole,
   permission: WorkspacePermission
-) => roleRank[role] >= roleRank[minimumRole[permission]];
+) => hasRoleAtLeast(role, minimumRole[permission]);
 
 export const requirePermission = (
   actor: WorkspaceActorShape,
@@ -79,7 +82,6 @@ export const anyMember: CommandAccess<readonly [], readonly []> = {
   authorize: () => Effect.void,
 };
 
-/** Only Workspace Members whose role has every permission may run the Command. */
 export const membersWith = <
   const Permissions extends readonly [
     WorkspacePermission,

@@ -1,5 +1,5 @@
 import {
-  WorkspaceMember,
+  WorkspaceMemberUsername,
   UpdateSelfWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
 import type { FileId } from "@recount/kernel";
@@ -9,10 +9,11 @@ import { Cause, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
-import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
+import type { ActiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
+import { leaveWorkspaceDialogHandle } from "#features/settings/members/leave-workspace-dialog.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,
@@ -27,22 +28,41 @@ import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 export function ProfileSettingsPage() {
-  const member = useWorkspaceAtomValue(getSelfWorkspaceMemberQuery);
+  const activeWorkspaceMember = useWorkspaceAtomValue(
+    getSelfWorkspaceMemberQuery
+  );
 
   return (
     <AppPage>
       <AppPageContent width="narrow">
         <SettingsContent title="Profile">
           <SettingsSection title="Details">
-            {AsyncResult.match(member, {
+            {AsyncResult.match(activeWorkspaceMember, {
               onInitial: () => null,
               onSuccess: ({ value }) => (
-                <UpdateWorkspaceMemberForm member={value} />
+                <UpdateSelfWorkspaceMemberForm activeWorkspaceMember={value} />
               ),
               onFailure: ({ cause }) => {
                 throw Cause.squash(cause);
               },
             })}
+          </SettingsSection>
+          <SettingsSection title="Workspace">
+            <SettingsGroup>
+              <SettingsGroupRow
+                label="Leave workspace"
+                description="You lose access. Your time entries stay with the workspace."
+              >
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    leaveWorkspaceDialogHandle.open(null);
+                  }}
+                >
+                  Leave
+                </Button>
+              </SettingsGroupRow>
+            </SettingsGroup>
           </SettingsSection>
           <SettingsSection title="Session">
             <SettingsGroup>
@@ -58,14 +78,16 @@ export function ProfileSettingsPage() {
 }
 
 const UpdateWorkspaceMemberSchema = Schema.Struct({
-  username: WorkspaceMember.fields.username,
+  username: WorkspaceMemberUsername,
 });
 
-interface UpdateWorkspaceMemberFormProps {
-  member: WorkspaceMemberView;
+interface UpdateSelfWorkspaceMemberFormProps {
+  activeWorkspaceMember: ActiveWorkspaceMemberView;
 }
 
-function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
+function UpdateSelfWorkspaceMemberForm({
+  activeWorkspaceMember,
+}: UpdateSelfWorkspaceMemberFormProps) {
   const exitToast = useExitToast();
 
   const { pushCommands } = usePushCommands();
@@ -81,7 +103,7 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
   };
 
   const defaultValues: typeof UpdateWorkspaceMemberSchema.Encoded = {
-    username: member.username,
+    username: activeWorkspaceMember.username,
   };
 
   const form = useAppForm({
@@ -96,7 +118,7 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
         Schema.decodeEffect(UpdateWorkspaceMemberSchema)(value)
       );
 
-      const patch = changedValues(member, input);
+      const patch = changedValues(activeWorkspaceMember, input);
 
       if (Object.keys(patch).length === 0) {
         return;
@@ -119,8 +141,8 @@ function UpdateWorkspaceMemberForm({ member }: UpdateWorkspaceMemberFormProps) {
         <SettingsGroup>
           <SettingsGroupRow label="Avatar">
             <AvatarUpload
-              imageUrl={member.avatarUrl}
-              name={member.username}
+              imageUrl={activeWorkspaceMember.avatarUrl}
+              name={activeWorkspaceMember.username}
               shape="circle"
               onChange={(fileId) => {
                 void handleAvatarChange(fileId);

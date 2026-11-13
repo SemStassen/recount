@@ -6,7 +6,6 @@ import { DailyReviewStore } from "./daily-review/daily-review-store.ts";
 import { Recorder } from "./recorder/recorder.ts";
 import { WorkSuggestionHost } from "./work-suggestions/work-suggestion-host.ts";
 
-/** Main-process execution policy; wire contracts remain independent of lifetime. */
 export interface DesktopIpcHandler {
   readonly lifetime: "document" | "process";
   readonly handle: (
@@ -16,7 +15,6 @@ export interface DesktopIpcHandler {
 
 const { recordedActivity, workSuggestions } = desktopIpc;
 
-/** Capability handlers return Effects; operation contracts own IPC encoding. */
 export const recordedActivityIpcHandlers = Effect.gen(function* () {
   const recorder = yield* Recorder;
 

@@ -12,7 +12,7 @@ Name database objects in lowercase `snake_case`.
 | Check                | `<table>_<rule>_check`   |
 | Exclusion constraint | `<table>_<columns>_excl` |
 
-For partial or expression indexes, use the business rule in place of columns, for example: `time_entries_one_running_per_member_idx`.
+For partial or expression indexes, use the business rule in place of columns, for example: `workspace_invitations_one_pending_per_email_idx`.
 
 ## Primary keys
 

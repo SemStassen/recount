@@ -51,7 +51,6 @@ const applied = (pushed: DeleteActivityCommand) => [
   CommandOutcome.cases.Applied.make({ commandId: pushed.commandId }),
 ];
 
-// Counts the refreshes of one kind of Workspace data while `effect` runs.
 const countRefreshes = Effect.fnUntraced(function* <A, E, R>(
   effect: Effect.Effect<A, E, R>
 ) {
@@ -245,7 +244,6 @@ describe(CommandOutbox, () => {
       deleteActivity,
       deleteOtherActivity,
     ]);
-    // The applied Command changed data, so the screens read it again.
     expect(refreshes).toBe(1);
   });
 

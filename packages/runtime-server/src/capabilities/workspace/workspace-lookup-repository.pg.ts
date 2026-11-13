@@ -14,7 +14,7 @@ export const workspaceLookupRepositoryPgLayer = Layer.effect(
   Effect.gen(function* () {
     const database = yield* Database;
 
-    const getById = SqlSchema.findOneOption({
+    const getWorkspaceById = SqlSchema.findOneOption({
       Request: WorkspaceId,
       Result: Workspace,
       execute: (id) =>
@@ -28,7 +28,7 @@ export const workspaceLookupRepositoryPgLayer = Layer.effect(
 
     return WorkspaceLookupRepository.of({
       getById: Effect.fn("WorkspaceLookupRepository.getById")(function* (id) {
-        return yield* getById(id).pipe(
+        return yield* getWorkspaceById(id).pipe(
           Effect.orDie,
           Effect.flatMap(
             Effect.fromOption(

@@ -19,7 +19,6 @@ export const WorkEvidence = Schema.Struct({
 
 export type WorkEvidence = typeof WorkEvidence.Type;
 
-/** Chronological observations for local Work Suggestions, not a renderer capability. */
 export interface RecordedActivityEvidenceQuery {
   readonly start: number;
   readonly end: number;
@@ -76,15 +75,12 @@ export class RecordingEngineSessionError extends Schema.TaggedError<RecordingEng
   { cause: Schema.Unknown }
 ) {}
 
-/** Only explicit capture actions may request consent during acquisition. */
 export type CaptureAccessMode = "check" | "request";
 
-/** The recorder owns this interface; native recording engines implement it. */
 export interface CaptureSession {
   readonly waitForFailure: Effect.Effect<never, RecordingEngineFailure>;
 }
 
-/** One acquired engine lifetime, serving history even while capture is stopped. */
 export interface RecordingEngineSession {
   /** Starts capture within the caller's scope; releasing it stops capture, not history. */
   readonly acquireCapture: (
@@ -99,7 +95,6 @@ export interface RecordingEngineSession {
     RecordedActivityEvidence,
     RecordingEngineSessionError | RecordedActivityEvidenceError
   >;
-  /** Observes query-service availability and process exit independently of capture. */
   readonly waitForFailure: Effect.Effect<never, RecordingEngineFailure>;
 }
 
@@ -111,7 +106,6 @@ interface RecordingEngineShape {
   >;
 }
 
-/** Recorder-owned port for acquiring the capture and local-history engine. */
 export class RecordingEngine extends Context.Service<
   RecordingEngine,
   RecordingEngineShape

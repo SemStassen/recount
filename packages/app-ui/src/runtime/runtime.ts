@@ -12,15 +12,24 @@ import { appMemoMap } from "./atom-runtime.ts";
 import { BetterAuthClient } from "./better-auth-client.ts";
 import { AppRpcClient } from "./rpc-client.ts";
 
+function analyticsLayer() {
+  if (
+    env.VITE_POSTHOG_KEY === undefined ||
+    env.VITE_POSTHOG_HOST === undefined
+  ) {
+    return Analytics.noopLayer;
+  }
+
+  return Analytics.posthogLayer({
+    key: env.VITE_POSTHOG_KEY,
+    host: env.VITE_POSTHOG_HOST,
+  });
+}
+
 const appRuntimeLayer = Layer.mergeAll(
   CommandOutbox.layer.pipe(Layer.provideMerge(AppRpcClient.layer)),
   BetterAuthClient.layer,
-  env.VITE_POSTHOG_KEY === undefined || env.VITE_POSTHOG_HOST === undefined
-    ? Analytics.noopLayer
-    : Analytics.posthogLayer({
-        key: env.VITE_POSTHOG_KEY,
-        host: env.VITE_POSTHOG_HOST,
-      })
+  analyticsLayer()
 ).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
@@ -30,7 +39,6 @@ const appRuntimeLayer = Layer.mergeAll(
   )
 );
 
-/** Shared entry point for running Effects from interface callbacks and handlers. */
 export const appRuntime = ManagedRuntime.make(appRuntimeLayer, {
   memoMap: appMemoMap,
 });

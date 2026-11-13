@@ -1,9 +1,6 @@
 import { Database, workspacesTable } from "@recount/db";
 import { Workspace } from "@recount/domain/workspace";
-import {
-  WorkspaceRepository,
-  WorkspaceValues,
-} from "@recount/domain/workspace/ports";
+import { WorkspaceRepository } from "@recount/domain/workspace/ports";
 import { WorkspaceActor } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
@@ -15,7 +12,7 @@ export const workspaceRepositoryPgLayer = Layer.effect(
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
 
-    const getWorkspace = SqlSchema.findOne({
+    const getActingWorkspace = SqlSchema.findOne({
       Request: Schema.Void,
       Result: Workspace,
       execute: () =>
@@ -24,19 +21,16 @@ export const workspaceRepositoryPgLayer = Layer.effect(
           .from(workspacesTable)
           .where(eq(workspacesTable.id, workspaceActor.workspaceId))
           .limit(1)
-          .for("no key update")
           .execute(),
     });
 
     const updateWorkspace = SqlSchema.findOne({
-      Request: Schema.Struct({
-        values: WorkspaceValues,
-      }),
+      Request: Workspace,
       Result: Workspace,
-      execute: ({ values }) =>
+      execute: (workspace) =>
         database.drizzle
           .update(workspacesTable)
-          .set(values)
+          .set(workspace)
           .where(eq(workspacesTable.id, workspaceActor.workspaceId))
           .returning()
           .execute(),
@@ -44,11 +38,12 @@ export const workspaceRepositoryPgLayer = Layer.effect(
 
     return WorkspaceRepository.of({
       // The Workspace middleware verified the acting Workspace, so a missing row is a defect.
-      getActingWorkspace: getWorkspace().pipe(Effect.orDie),
+      getActingWorkspace: getActingWorkspace().pipe(
+        Effect.orDie,
+        Effect.withSpan("WorkspaceRepository.getActingWorkspace")
+      ),
       update: Effect.fn("WorkspaceRepository.update")(function* (workspace) {
-        return yield* updateWorkspace({
-          values: workspace,
-        }).pipe(Effect.orDie);
+        return yield* updateWorkspace(workspace).pipe(Effect.orDie);
       }),
     });
   })

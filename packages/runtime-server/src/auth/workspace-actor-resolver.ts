@@ -56,7 +56,8 @@ export class WorkspaceActorResolver extends Context.Service<
             .where(
               and(
                 eq(workspaceMembersTable.userId, userId),
-                eq(workspaceMembersTable.workspaceId, workspaceId)
+                eq(workspaceMembersTable.workspaceId, workspaceId),
+                eq(workspaceMembersTable.status, "active")
               )
             )
             .limit(1)

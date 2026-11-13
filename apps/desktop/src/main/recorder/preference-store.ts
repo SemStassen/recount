@@ -13,7 +13,6 @@ interface RecorderPreferenceStoreShape {
   readonly save: (preferences: RecorderPreferences) => Effect.Effect<void>;
 }
 
-/** Persists capture intent for the local OS user on this device. */
 export class RecorderPreferenceStore extends Context.Service<
   RecorderPreferenceStore,
   RecorderPreferenceStoreShape

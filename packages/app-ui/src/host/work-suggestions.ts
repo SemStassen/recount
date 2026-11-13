@@ -38,14 +38,16 @@ export function subtractIntervals(
   let parts = [{ start: interval.start, end: interval.end }];
 
   for (const covered of removed) {
-    parts = parts.flatMap((part) =>
-      covered.end <= part.start || covered.start >= part.end
-        ? [part]
-        : [
-            { start: part.start, end: covered.start },
-            { start: covered.end, end: part.end },
-          ].filter(({ start, end }) => end > start)
-    );
+    parts = parts.flatMap((part) => {
+      if (covered.end <= part.start || covered.start >= part.end) {
+        return [part];
+      }
+
+      return [
+        { start: part.start, end: covered.start },
+        { start: covered.end, end: part.end },
+      ].filter(({ start, end }) => end > start);
+    });
   }
 
   return parts;
@@ -196,10 +198,6 @@ export interface WorkSuggestions {
     dayRange: WorkSuggestionDayRange,
     decision: WorkSuggestionDecision
   ) => Effect.Effect<WorkSuggestionDay>;
-  /**
-   * Called when a run that the interface did not start stored a day. Returns an unsubscribe
-   * function.
-   */
   readonly onDayChanged: (listener: () => void) => () => void;
   readonly getSettings: Effect.Effect<DailyReviewSettings>;
   readonly setSettings: (settings: DailyReviewSettings) => Effect.Effect<void>;
@@ -209,8 +207,5 @@ export interface WorkSuggestions {
   ) => Effect.Effect<void>;
   /** The day that a notification asked to review, one time. Null when no day waits. */
   readonly takeDayToOpen: Effect.Effect<WorkSuggestionDayRange | null>;
-  /**
-   * Called when a day is requested while the interface is open. Returns an unsubscribe function.
-   */
   readonly onDayToOpen: (listener: () => void) => () => void;
 }

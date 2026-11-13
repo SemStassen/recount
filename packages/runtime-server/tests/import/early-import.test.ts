@@ -73,21 +73,30 @@ const earlyHttpClientLayer = (
         );
       }
 
+      if (
+        request.headers.authorization === "Bearer early-token" &&
+        activitiesStatus === 200
+      ) {
+        return Effect.succeed(
+          HttpClientResponse.fromWeb(
+            request,
+            Response.json({
+              activities: [
+                { id: "201", name: "Design", color: "#a1b2c3" },
+                { id: "202", name: "Meetings", color: "#00ff00" },
+              ],
+              archivedActivities: [
+                { id: "203", name: "Old work", color: "#000000" },
+              ],
+            })
+          )
+        );
+      }
+
       return Effect.succeed(
         HttpClientResponse.fromWeb(
           request,
-          request.headers.authorization === "Bearer early-token" &&
-            activitiesStatus === 200
-            ? Response.json({
-                activities: [
-                  { id: "201", name: "Design", color: "#a1b2c3" },
-                  { id: "202", name: "Meetings", color: "#00ff00" },
-                ],
-                archivedActivities: [
-                  { id: "203", name: "Old work", color: "#000000" },
-                ],
-              })
-            : new Response(null, { status: activitiesStatus })
+          new Response(null, { status: activitiesStatus })
         )
       );
     })

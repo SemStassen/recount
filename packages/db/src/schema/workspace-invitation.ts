@@ -1,5 +1,6 @@
 import { sql } from "drizzle-orm";
 import {
+  foreignKey,
   pgEnum,
   pgTable,
   text,
@@ -9,6 +10,7 @@ import {
 } from "drizzle-orm/pg-core";
 
 import { metadataColumns, primaryIdColumn } from "../snippets.ts";
+import { workspaceMembersTable } from "./workspace-member.ts";
 import { workspacesTable } from "./workspace.ts";
 
 export const workspaceInvitationStatusEnum = pgEnum(
@@ -27,6 +29,8 @@ export const workspaceInvitationsTable = pgTable(
         onDelete: "cascade",
       }),
     email: text("email").notNull(),
+    // The Inactive Member that accepting the invitation claims, chosen when it was sent.
+    inactiveWorkspaceMemberId: uuid("inactive_workspace_member_id"),
     status: workspaceInvitationStatusEnum("status")
       .default("pending")
       .notNull(),
@@ -37,6 +41,14 @@ export const workspaceInvitationsTable = pgTable(
     ...metadataColumns(),
   },
   (table) => [
+    foreignKey({
+      name: "workspace_invitations_inactive_workspace_member_id_workspace_id_fkey",
+      columns: [table.inactiveWorkspaceMemberId, table.workspaceId],
+      foreignColumns: [
+        workspaceMembersTable.id,
+        workspaceMembersTable.workspaceId,
+      ],
+    }),
     uniqueIndex("workspace_invitations_one_pending_per_email_idx")
       .on(table.workspaceId, table.email)
       .where(sql`${table.status} = 'pending'`),

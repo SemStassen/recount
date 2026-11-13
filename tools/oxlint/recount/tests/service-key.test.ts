@@ -77,17 +77,17 @@ describe("service-key", () => {
     ruleTester.run("service-key", serviceKeyRule, {
       valid: [
         {
-          code: `class ImportLock extends Context.Service<ImportLock, ImportLockShape>()("@recount/runtime-server/import/ImportLock") {}`,
+          code: `class ImportOperations extends Context.Service<ImportOperations, ImportOperationsShape>()("@recount/runtime-server/import/ImportOperations") {}`,
           filename:
-            "packages/runtime-server/src/capabilities/import/import-lock.ts",
+            "packages/runtime-server/src/capabilities/import/import-operations.ts",
         },
       ],
       invalid: [
         {
-          code: `class ImportLock extends Context.Service<ImportLock, ImportLockShape>()("@recount/runtime-server/ImportLock") {}`,
+          code: `class ImportOperations extends Context.Service<ImportOperations, ImportOperationsShape>()("@recount/runtime-server/ImportOperations") {}`,
           errors: 1,
           filename:
-            "packages/runtime-server/src/capabilities/import/import-lock.ts",
+            "packages/runtime-server/src/capabilities/import/import-operations.ts",
         },
       ],
     });

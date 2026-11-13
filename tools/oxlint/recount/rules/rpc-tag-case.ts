@@ -5,7 +5,7 @@ export const rpcTagCaseRule = defineRule({
     type: "problem",
     docs: {
       description:
-        "Write RPC tags as `v<n>/<capability>/<operation>` in kebab-case, such as `v1/time-tracking/list-time-entries`.",
+        "Write RPC tags as `v<n>/<capability>/<operation>` in kebab-case, such as `v1/time-entry/list`.",
     },
     schema: [],
     messages: {

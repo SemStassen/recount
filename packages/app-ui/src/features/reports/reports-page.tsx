@@ -21,7 +21,7 @@ import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
-import { listTimeEntriesQuery } from "#atoms/time-tracking.ts";
+import { listTimeEntriesQuery } from "#atoms/time-entries.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import {
@@ -133,9 +133,15 @@ export function ReportsPage() {
   const includesToday =
     !DateTime.isLessThan(today, start) && DateTime.isLessThan(today, end);
 
-  // A Time Entry counts whole in the period it starts in.
+  // The list also holds entries crossing the period's edges. One counts whole in the period it
+  // starts in.
   const timeEntriesResult = AsyncResult.map(
-    useWorkspaceAtomValue(listTimeEntriesQuery),
+    useWorkspaceAtomValue((workspaceId) =>
+      listTimeEntriesQuery(workspaceId, {
+        start: DateTime.toUtc(start),
+        end: DateTime.toUtc(end),
+      })
+    ),
     (timeEntries) =>
       timeEntries.filter(
         (entry) =>

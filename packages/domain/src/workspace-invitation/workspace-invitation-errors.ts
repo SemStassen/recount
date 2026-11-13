@@ -5,13 +5,13 @@ import { WorkspaceInvitationStatus } from "./workspace-invitation-status.ts";
 
 export class WorkspaceInvitationNotFoundError extends Schema.TaggedError<WorkspaceInvitationNotFoundError>()(
   "workspace-invitation/WorkspaceInvitationNotFoundError",
-  { invitationId: WorkspaceInvitationId }
+  { workspaceInvitationId: WorkspaceInvitationId }
 ) {}
 
 export class WorkspaceInvitationNotPendingError extends Schema.TaggedError<WorkspaceInvitationNotPendingError>()(
   "workspace-invitation/WorkspaceInvitationNotPendingError",
   {
-    invitationId: WorkspaceInvitationId,
+    workspaceInvitationId: WorkspaceInvitationId,
     status: WorkspaceInvitationStatus.pick(
       WorkspaceInvitationStatus.literals.filter(
         (status) => status !== "pending"
@@ -22,10 +22,10 @@ export class WorkspaceInvitationNotPendingError extends Schema.TaggedError<Works
 
 export class WorkspaceInvitationExpiredError extends Schema.TaggedError<WorkspaceInvitationExpiredError>()(
   "workspace-invitation/WorkspaceInvitationExpiredError",
-  { invitationId: WorkspaceInvitationId }
+  { workspaceInvitationId: WorkspaceInvitationId }
 ) {}
 
 export class WorkspaceInvitationAlreadyMemberError extends Schema.TaggedError<WorkspaceInvitationAlreadyMemberError>()(
-  "workspace-invitation/AlreadyMember",
+  "workspace-invitation/WorkspaceInvitationAlreadyMemberError",
   {}
 ) {}

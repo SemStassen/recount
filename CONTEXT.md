@@ -16,9 +16,11 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Capture Enabled**: The on/off setting for Screen Capture belonging to the local OS user on this device, remembered across application launches and independent of the selected Workspace. It expresses whether capture is wanted rather than whether capture is currently running.
 
-**Workspace Member**: A User's participation in one Workspace and the ownership scope for that User's tracked work. A User may have a separate Workspace Member in another Workspace. A Workspace Member manages their own Time Entries. A role with the Manage Time Entries permission also reads, creates, changes and deletes those of every Workspace Member in the Workspace. Time Entry lists and the running Timer stay the Workspace Member's own. Each Workspace Member belongs to exactly one User. _Avoid_: Workspace User, Member
+**Workspace Member**: A person's participation in one Workspace and the ownership scope for that person's tracked work. A User may have a separate Workspace Member in another Workspace. A Workspace Member manages their own Time Entries. A role with the Manage Time Entries permission also reads, creates, changes and deletes those of every Workspace Member in the Workspace. Time Entry lists stay the Workspace Member's own. An Active Workspace Member belongs to exactly one User. An Inactive Workspace Member keeps the User it had, if any, but that User has no access through it. _Avoid_: Workspace User, Member
 
-**Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Workspace Member has exactly one built-in Workspace Role: Member, Admin or Owner, each with more authority than the one before. Team-specific roles are separate.
+**Inactive Workspace Member**: A Workspace Member that nobody can sign in as. It keeps its history and has no Workspace Role. It is a person whose work was imported before they joined, or a person who was removed or left. Its Workspace Member Links keep the emails the sources had, and a removed member keeps its User. An invitation to one of those emails, or to that User's email, records the Inactive Workspace Member. The User who accepts it claims that member, which becomes an Active Workspace Member with the same history and the invitation's role. _Avoid_: Imported Member, Removed Member, Guest, Placeholder User
+
+**Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Active Workspace Member has exactly one built-in Workspace Role: Member, Admin or Owner, each with more authority than the one before. Team-specific roles are separate.
 
 **Workspace Permission**: Something a Workspace Role allows, such as managing Projects or seeing rates. Each permission has a lowest Workspace Role that grants it. A Member tracks time but does not manage Clients, Projects, Activities, members, billing, Imports or Integrations, and does not see rates or amounts. _Avoid_: Capability, Scope
 
@@ -38,6 +40,8 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Project Link**: The link from a Project to the external project it came from, identified by its Provider, External Scope, and external project ID. Within a Workspace, an external project links to at most one Project, and a Project has at most one Project Link. The link stays after a Connected Integration is removed. It does not enable synchronization or allocate recorded time. Future billing or time exports are separate downstream relationships. _Avoid_: Integration Project
 
+**Workspace Member Link**: The link from a person in an external source, identified by its Provider, External Scope, and external person ID, to one Workspace Member. Many Workspace Member Links can point to the same Workspace Member. It keeps the email the source had for that person. An invitation to that email claims the Inactive Workspace Member. Like a Project Link, it stays after a Connected Integration is removed and does not enable synchronization. _Avoid_: Imported Person
+
 **Client Link**: The link from an external client, identified by its Provider, External Scope, and external client ID, to one Client in a Workspace. Many Client Links can point to the same Client. Like a Project Link, it stays after a Connected Integration is removed and does not enable synchronization. _Avoid_: Integration Client
 
 **External Scope**: The part of an Integration Provider that its external IDs are unique in, such as a Linear organization or a Toggl workspace. The Provider decides it. Float and Early each use one fixed External Scope, because their IDs are unique across accounts. When credentials reach several, such as a Toggl API token, the user chooses one for an Import. _Avoid_: Workspace, Scope, Account
@@ -50,11 +54,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Billing Settings**: The billing configuration of one Workspace, such as its currency.
 
-**Time Entry**: A stable record of one interval during which a Workspace Member worked. It may be assigned to one Project in the same Workspace and is either a Timer or a Completed Time Entry. It retains its identity when it changes from Timer to Completed Time Entry. It can have Notes, free text about the work, which stay when a Timer stops. _Avoid_: Tracked Time
-
-**Timer**: The live form of a Time Entry. It has a start and no stop. At any given time, a Workspace Member may have at most one Timer. Stopping a Timer changes it into a Completed Time Entry without changing its identity. Continuing the same work later starts a new Timer with a new identity rather than resuming the stopped Time Entry.
-
-**Completed Time Entry**: A bounded Time Entry. It has a start and a stop. Its stop is not before its start. It can have zero duration when both are the same instant. A stop bounds the recorded interval, but it does not say that the work is complete. A user can create a Completed Time Entry manually or by stopping a Timer. The two origins have no lasting difference. Completed Time Entries can overlap each other or a Timer. Multiple Time Entries can represent work on the same thing. _Avoid_: Stopped Time Entry
+**Time Entry**: A stable record of one interval during which a Workspace Member worked. It has a start and a stop, and its stop is not before its start. It can have zero duration when both are the same instant. It may be assigned to one Project in the same Workspace. It can have Notes, free text about the work. Time Entries can overlap each other, and multiple Time Entries can represent work on the same thing. _Avoid_: Tracked Time
 
 **Work Suggestion**: A proposed, bounded interval of work, read from recorded activity. It suggests a Project and an Activity from the existing ones, or leaves them unknown when the evidence is not sufficient. It covers only work that is finished. After it is proposed, only the user's review or a regenerated day changes it. It is not a Time Entry. It becomes recorded time only after the user approves it.
 

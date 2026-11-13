@@ -149,7 +149,6 @@ export function prepareCandidates(snapshot: RecordedActivityEvidence) {
   return { candidates };
 }
 
-/** Explicit representative compaction, shared by future classifiers; originals stay inspectable. */
 export function compactEvidence(candidate: Candidate) {
   const seen = new Set<string>();
 

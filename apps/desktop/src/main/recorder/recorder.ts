@@ -47,7 +47,6 @@ interface CaptureIntentAndEligibilityState {
   revision: number;
 }
 
-/** A failed capture keeps why it failed; no other phase carries a reason. */
 type CaptureState =
   | { readonly phase: "stopped" | "starting" | "ready" }
   | {
@@ -132,7 +131,6 @@ const interruptAndJoinWorker = Effect.fnUntraced(function* <A, E>(
   return yield* Effect.void;
 });
 
-/** One serialization point for capture enablement, power state, and recording engine lifetime. */
 export class Recorder extends Context.Service<Recorder, RecorderShape>()(
   "@recount/desktop/Recorder"
 ) {
@@ -183,7 +181,6 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
               ? "available"
               : "recordingEngineUnavailable";
 
-        /** Engine failure reasons stay here; the status names only what the user can act on. */
         const getCaptureSnapshot = (): CaptureStatus => {
           const { state } = captureLifetime;
 
@@ -672,18 +669,22 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
             ),
             (fiber) =>
               Fiber.await(fiber).pipe(
-                Effect.flatMap((exit) =>
-                  Exit.isFailure(exit) && Cause.hasInterruptsOnly(exit.cause)
-                    ? Effect.fail(
-                        new RecorderError({ reason: "queryCancelled" })
-                      )
-                    : exit
-                )
+                Effect.flatMap((exit) => {
+                  if (
+                    Exit.isFailure(exit) &&
+                    Cause.hasInterruptsOnly(exit.cause)
+                  ) {
+                    return Effect.fail(
+                      new RecorderError({ reason: "queryCancelled" })
+                    );
+                  }
+
+                  return exit;
+                })
               ),
             Fiber.interrupt
           );
 
-        // Closing the Recorder's scope is the only way to shut it down.
         yield* Effect.addFinalizer(() =>
           Effect.gen(function* () {
             captureIntent.isShuttingDown = true;

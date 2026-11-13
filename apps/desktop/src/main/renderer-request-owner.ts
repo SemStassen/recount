@@ -2,7 +2,6 @@ import type { EventEmitter } from "node:events";
 
 import { Effect, Exit, Fiber, FiberSet, Scope } from "effect";
 
-/** Owns document events, request scopes, and replacement cleanup for one window at a time. */
 export const acquireRendererRequestOwner = Effect.gen(function* () {
   const owner = yield* Effect.scope;
   const dispatch = yield* FiberSet.makeRuntime();

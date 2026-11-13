@@ -1,11 +1,12 @@
 import { Database, activitiesTable } from "@recount/db";
 import type { Activity } from "@recount/domain/activity";
 import { ActivityNotFoundError } from "@recount/domain/activity";
-import { ActivityRow } from "@recount/domain/activity/ports";
 import { ActivityId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { ActivityRow } from "./activity-row.ts";
 
 interface ActivityQueriesShape {
   readonly getById: (
