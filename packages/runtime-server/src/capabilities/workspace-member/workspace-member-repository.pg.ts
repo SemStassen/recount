@@ -105,13 +105,14 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
         Effect.orDie,
         Effect.withSpan("WorkspaceMemberRepository.listActive")
       ),
-      update: Effect.fn("WorkspaceMemberRepository.update")(
-        function* (workspaceMember) {
-          return yield* updateWorkspaceMember(workspaceMember).pipe(
-            Effect.orDie
-          );
-        }
-      ),
+      update: Effect.fn("WorkspaceMemberRepository.update")(function* <
+        Member extends WorkspaceMember,
+      >(workspaceMember: Member) {
+        yield* updateWorkspaceMember(workspaceMember).pipe(Effect.orDie);
+
+        // The update sets every column, so the stored Member is the one given, in its variant.
+        return workspaceMember;
+      }),
     });
   })
 );
