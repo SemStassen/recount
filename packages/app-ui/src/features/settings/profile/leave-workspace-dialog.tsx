@@ -44,8 +44,8 @@ export function LeaveWorkspaceDialog() {
     });
 
     if (Exit.isSuccess(exit)) {
-      leaveWorkspaceDialogHandle.close();
-      void navigate({ to: "/" });
+      // A full load, so no open page of this Workspace reads the Workspace list without it.
+      void navigate({ to: "/", reloadDocument: true });
     }
   };
 
