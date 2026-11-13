@@ -9,10 +9,7 @@ import { Atom } from "effect/reactivity";
 
 import { AppRpcClient } from "#runtime/rpc-client.ts";
 
-import {
-  workspaceReactivityKeys,
-  workspacesReactivityKeys,
-} from "./reactivity-keys.ts";
+import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
 const membersReactivityKeys = workspaceReactivityKeys("members");
@@ -65,13 +62,7 @@ export const removeWorkspaceMemberMutation = workspaceMutation(
 
 export const leaveWorkspaceMutation = workspaceMutation(
   AppRpcClient.mutation("v1/workspace-member/leave"),
-  {
-    schema: Schema.Void,
-    reactivityKeys: (workspaceId) => [
-      ...workspacesReactivityKeys(),
-      ...membersReactivityKeys(workspaceId),
-    ],
-  }
+  { schema: Schema.Void, reactivityKeys: membersReactivityKeys }
 );
 
 export const developerRoleOverrideAtom = Atom.make<WorkspaceRole | null>(
