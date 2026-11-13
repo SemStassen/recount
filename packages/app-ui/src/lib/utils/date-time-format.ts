@@ -68,13 +68,19 @@ export function makeTimeFormat(clockFormat: ClockFormat): TimeFormat {
       return offset === null ? clock : `${clock} ${offset}`;
     },
     timeParts,
-    wallClock: (hour, minute) =>
-      DateTime.format(DateTime.makeUnsafe(Date.UTC(1970, 0, 1, hour, minute)), {
-        hour: "numeric",
-        minute: clockFormat === "12h" && minute === 0 ? undefined : "2-digit",
-        hourCycle,
-        timeZone: "UTC",
-      }).toLowerCase(),
+    wallClock: (hour, minute) => {
+      const isWholeHourOn12hClock = clockFormat === "12h" && minute === 0;
+
+      return DateTime.format(
+        DateTime.makeUnsafe(Date.UTC(1970, 0, 1, hour, minute)),
+        {
+          hour: "numeric",
+          minute: isWholeHourOn12hClock ? undefined : "2-digit",
+          hourCycle,
+          timeZone: "UTC",
+        }
+      ).toLowerCase();
+    },
   };
 }
 

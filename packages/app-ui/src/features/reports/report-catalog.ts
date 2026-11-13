@@ -72,12 +72,14 @@ export function makeReportCatalog({
                 })
               : null;
 
-          return hourlyRate === null
-            ? null
-            : {
-                hourlyRate,
-                amount: billableAmount(duration, hourlyRate, settings.currency),
-              };
+          if (hourlyRate === null) {
+            return null;
+          }
+
+          return {
+            hourlyRate,
+            amount: billableAmount(duration, hourlyRate, settings.currency),
+          };
         },
       });
 

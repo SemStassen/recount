@@ -27,14 +27,18 @@ const sharedMessages = {
   unexpected: "Something went wrong. Try again.",
 };
 
-const failureTag = (cause: Cause.Cause<unknown>) => {
+const failureTag = (cause: Cause.Cause<unknown>): string | undefined => {
   const error = Cause.findErrorOption(cause);
 
-  return Option.isSome(error) &&
+  if (
+    Option.isSome(error) &&
     Predicate.hasProperty(error.value, "_tag") &&
     Predicate.isString(error.value._tag)
-    ? error.value._tag
-    : undefined;
+  ) {
+    return error.value._tag;
+  }
+
+  return undefined;
 };
 
 export function failureMessage<E, const M extends PartialFailureMessages<E>>(

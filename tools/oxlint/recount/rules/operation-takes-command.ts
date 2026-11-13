@@ -40,16 +40,14 @@ export const operationTakesCommandRule = defineRule({
               ? member.typeAnnotation?.typeAnnotation
               : member;
 
-          const params =
-            type?.type === "TSMethodSignature" ||
-            type?.type === "TSFunctionType"
-              ? type.params
-              : undefined;
-
           if (
-            params !== undefined &&
-            (params.length !== 1 || !isCommandParameter(params[0]))
+            type?.type !== "TSMethodSignature" &&
+            type?.type !== "TSFunctionType"
           ) {
+            continue;
+          }
+
+          if (type.params.length !== 1 || !isCommandParameter(type.params[0])) {
             context.report({ node: member, messageId: "notCommand" });
           }
         }

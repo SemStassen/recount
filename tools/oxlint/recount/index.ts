@@ -13,6 +13,7 @@ import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
 import { noAwaitInArgumentsRule } from "./rules/no-await-in-arguments.ts";
 import { noBoundSchemaCodecRule } from "./rules/no-bound-schema-codec.ts";
+import { noCompoundTernaryRule } from "./rules/no-compound-ternary.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
 import { noDoWhileRule } from "./rules/no-do-while.ts";
 import { noDynamicImportRule } from "./rules/no-dynamic-import.ts";
@@ -50,6 +51,7 @@ export default eslintCompatPlugin({
     "import-ownership": importOwnershipRule,
     "layer-naming": layerNamingRule,
     "no-bound-schema-codec": noBoundSchemaCodecRule,
+    "no-compound-ternary": noCompoundTernaryRule,
     "no-direct-env": noDirectEnvRule,
     "effect-fn-wrapper-pipeable": effectFnWrapperPipeableRule,
     "directive-reason": directiveReasonRule,
