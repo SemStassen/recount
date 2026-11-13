@@ -39,14 +39,21 @@ const togglHttpClientLayer = (bodies: {
           bodies.projects?.slice((page - 1) * perPage, page * perPage) ?? null,
       }[url.pathname];
 
+      if (
+        request.headers.authorization !==
+          `Basic ${btoa("toggl-token:api_token")}` ||
+        body === undefined
+      ) {
+        return Effect.succeed(
+          HttpClientResponse.fromWeb(
+            request,
+            new Response(null, { status: 403 })
+          )
+        );
+      }
+
       return Effect.succeed(
-        HttpClientResponse.fromWeb(
-          request,
-          request.headers.authorization ===
-            `Basic ${btoa("toggl-token:api_token")}` && body !== undefined
-            ? Response.json(body)
-            : new Response(null, { status: 403 })
-        )
+        HttpClientResponse.fromWeb(request, Response.json(body))
       );
     })
   );

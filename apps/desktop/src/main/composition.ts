@@ -36,6 +36,8 @@ export const desktopLayer = Layer.unwrap(
       Config.withDefault(screenpipeExecutablePath(path, resourcesDirectory))
     );
 
+    const isPackagedForMac = app.isPackaged && process.platform === "darwin";
+
     const recorder = Recorder.layer().pipe(
       Layer.provide(RecorderPreferenceStore.layer(dataDirectory)),
       Layer.provide(
@@ -43,10 +45,9 @@ export const desktopLayer = Layer.unwrap(
           {
             executablePath,
             dataDirectory: path.join(dataDirectory, "screenpipe"),
-            searchPath:
-              app.isPackaged && process.platform === "darwin"
-                ? `${path.join(resourcesDirectory, "screenpipe/darwin")}:/usr/bin:/bin:/usr/sbin:/sbin`
-                : undefined,
+            searchPath: isPackagedForMac
+              ? `${path.join(resourcesDirectory, "screenpipe/darwin")}:/usr/bin:/bin:/usr/sbin:/sbin`
+              : undefined,
           },
           (access) =>
             access === "request"

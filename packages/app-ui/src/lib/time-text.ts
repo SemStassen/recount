@@ -136,12 +136,14 @@ function parseClockTimes(text: string): Array<ClockTime> {
   }
 
   // A leading zero reads as a 24-hour clock: "0930" is only 9:30 am.
-  return hour >= 1 && hour <= 12 && !groups.clock.startsWith("0")
-    ? [
-        { hour: hour % 12, minute },
-        { hour: (hour % 12) + 12, minute },
-      ]
-    : [{ hour, minute }];
+  if (hour < 1 || hour > 12 || groups.clock.startsWith("0")) {
+    return [{ hour, minute }];
+  }
+
+  return [
+    { hour: hour % 12, minute },
+    { hour: (hour % 12) + 12, minute },
+  ];
 }
 
 /**
@@ -160,10 +162,10 @@ function splitClock(clock: string): ClockTime {
     return { hour: Number(clock), minute: 0 };
   }
 
-  const hourLength =
-    clock.length === 4 || (clock.length === 3 && Number(clock.slice(1)) > 59)
-      ? 2
-      : 1;
+  const hasTwoDigitHour =
+    clock.length === 4 || (clock.length === 3 && Number(clock.slice(1)) > 59);
+
+  const hourLength = hasTwoDigitHour ? 2 : 1;
 
   return {
     hour: Number(clock.slice(0, hourLength)),
