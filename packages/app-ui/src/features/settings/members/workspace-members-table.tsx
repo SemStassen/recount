@@ -15,10 +15,7 @@ import type {
   InactiveWorkspaceMemberView,
   WorkspaceMemberView,
 } from "#atoms/workspace-members.ts";
-import {
-  getSelfWorkspaceMemberQuery,
-  getWorkspaceRoleQuery,
-} from "#atoms/workspace-members.ts";
+import { getActingWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
@@ -62,10 +59,9 @@ export function WorkspaceMembersTable({
 }: WorkspaceMembersTableProps) {
   const now = useAtomValue(nowUtcMinuteAtom);
 
-  const viewer = {
-    id: useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery).id,
-    role: useWorkspaceAtomSuspense(getWorkspaceRoleQuery),
-  };
+  const actingWorkspaceMember = useWorkspaceAtomSuspense(
+    getActingWorkspaceMemberQuery
+  );
 
   const columns = columnHelper.columns([
     columnHelper.accessor(
@@ -85,7 +81,8 @@ export function WorkspaceMembersTable({
               name={getValue()}
             />
             {getValue()}
-            {row.original.kind === "active" && row.original.id === viewer.id ? (
+            {row.original.kind === "active" &&
+            row.original.id === actingWorkspaceMember.id ? (
               <Badge variant="primary">me</Badge>
             ) : null}
             {row.original.kind === "inactive" ? (
@@ -151,9 +148,10 @@ export function WorkspaceMembersTable({
         }
 
         if (row.original.kind === "active") {
-          const isSelf = row.original.id === viewer.id;
+          const isSelf = row.original.id === actingWorkspaceMember.id;
 
-          return isSelf || canRemoveWorkspaceMember(viewer, row.original) ? (
+          return isSelf ||
+            canRemoveWorkspaceMember(actingWorkspaceMember, row.original) ? (
             <ActiveMemberMenu
               workspaceMemberId={row.original.id}
               username={row.original.username}
