@@ -7,14 +7,16 @@ import {
 import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
 import { Cause, Effect, Exit, Schema } from "effect";
 
-import { CommandDispatcher } from "#sync";
-
 import { seedUser } from "../../seed/user.ts";
 import { seedWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/workspace-member-queries.ts";
 import { workspaceMemberRepositoryPgLayer } from "../../src/capabilities/workspace-member/workspace-member-repository.pg.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asMember,
+  pgliteRuntimeTestLayer,
+  dispatchAs,
+} from "../harness/runtime.ts";
 
 describe("updating one's own Workspace membership", () => {
   it.effect("updates self while preserving Workspace isolation", () =>
@@ -44,9 +46,7 @@ describe("updating one's own Workspace membership", () => {
         role: "member",
       });
 
-      const commandDispatcher = yield* CommandDispatcher.pipe(
-        asMember(actingMember)
-      );
+      const dispatch = dispatchAs(actingMember);
 
       const workspaceMemberQueries = yield* WorkspaceMemberQueries.pipe(
         asMember(actingMember)
@@ -60,7 +60,7 @@ describe("updating one's own Workspace membership", () => {
 
       const database = yield* Database;
 
-      yield* commandDispatcher.dispatch(
+      yield* dispatch(
         UpdateSelfWorkspaceMemberCommand.make({
           input: {
             patch: {
@@ -98,7 +98,7 @@ describe("updating one's own Workspace membership", () => {
       expect(members.map((member) => member.id)).not.toContain(
         otherWorkspaceMembership.activeWorkspaceMember.id
       );
-      yield* commandDispatcher.dispatch(
+      yield* dispatch(
         UpdateSelfWorkspaceMemberCommand.make({
           input: {
             patch: {},
