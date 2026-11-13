@@ -8,6 +8,10 @@ import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
+import {
+  LastWorkspaceOwnerError,
+  WorkspaceMemberNotFoundError,
+} from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const WorkspaceRole = Schema.Literals(["owner", "admin", "member"]);
@@ -26,15 +30,17 @@ const ActiveWorkspaceMember = Schema.Struct({
   role: WorkspaceRole,
 }).annotate({ identifier: "RpcV1ActiveWorkspaceMember" });
 
-const ImportedWorkspaceMember = Schema.Struct({
-  status: Schema.Literal("imported"),
+const InactiveWorkspaceMember = Schema.Struct({
+  status: Schema.Literal("inactive"),
   ...WorkspaceMemberFields.fields,
+  userId: Schema.NullOr(UserId),
+  role: Schema.Null,
   emails: Schema.Array(EmailAddress),
-}).annotate({ identifier: "RpcV1ImportedWorkspaceMember" });
+}).annotate({ identifier: "RpcV1InactiveWorkspaceMember" });
 
 const WorkspaceMember = Schema.Union([
   ActiveWorkspaceMember,
-  ImportedWorkspaceMember,
+  InactiveWorkspaceMember,
 ]).annotate({ identifier: "RpcV1WorkspaceMember" });
 
 export class WorkspaceMemberRpcs extends RpcGroup.make(
@@ -50,6 +56,24 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
     payload: Schema.Void,
     success: Schema.Array(WorkspaceMember),
     error: HttpApiError.InternalServerError,
+  }),
+  Rpc.make("v1/workspace-member/leave", {
+    payload: Schema.Void,
+    success: Schema.Void,
+    error: Schema.Union([
+      LastWorkspaceOwnerError,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
+  Rpc.make("v1/workspace-member/remove", {
+    payload: Schema.Struct({ workspaceMemberId: WorkspaceMemberId }),
+    success: Schema.Void,
+    error: Schema.Union([
+      HttpApiError.BadRequest,
+      WorkspaceMemberNotFoundError,
+      HttpApiError.Forbidden,
+      HttpApiError.InternalServerError,
+    ]),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

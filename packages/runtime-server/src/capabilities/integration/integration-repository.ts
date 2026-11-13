@@ -57,7 +57,6 @@ export class IntegrationRepository extends Context.Service<
             .values({
               ...integration,
               workspaceId: workspaceActor.workspaceId,
-              createdByWorkspaceMemberId: workspaceActor.workspaceMemberId,
             })
             .returning()
             .execute(),

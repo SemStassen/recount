@@ -68,7 +68,10 @@ import {
   WorkspaceInvitationManagementQueries,
 } from "#capabilities/workspace-invitation";
 import { WorkspaceInvitationRepository } from "#capabilities/workspace-invitation/adapters";
-import { WorkspaceMemberQueries } from "#capabilities/workspace-member";
+import {
+  WorkspaceMemberManagementOperations,
+  WorkspaceMemberQueries,
+} from "#capabilities/workspace-member";
 import {
   workspaceMemberLookupRepositoryPgLayer,
   workspaceMemberRepositoryPgLayer,
@@ -122,6 +125,7 @@ const syncLayer = CommandDispatcher.layer.pipe(
 
 const serverOnlyOperationsLayer = Layer.mergeAll(
   WorkspaceInvitationManagementOperations.layer,
+  WorkspaceMemberManagementOperations.layer,
   SupportOperations.layer,
   FileOperations.layer
 ).pipe(Layer.provide(repositoriesLayer));

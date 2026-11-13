@@ -68,3 +68,15 @@ export class IntegrationNotFoundError extends Schema.TaggedError<IntegrationNotF
   { integrationId: IntegrationId },
   { httpApiStatus: 404 }
 ) {}
+
+export class WorkspaceMemberNotFoundError extends Schema.TaggedError<WorkspaceMemberNotFoundError>()(
+  "rpc/v1/WorkspaceMemberNotFoundError",
+  {},
+  { httpApiStatus: 404 }
+) {}
+
+export class LastWorkspaceOwnerError extends Schema.TaggedError<LastWorkspaceOwnerError>()(
+  "rpc/v1/LastWorkspaceOwnerError",
+  {},
+  { httpApiStatus: 409 }
+) {}

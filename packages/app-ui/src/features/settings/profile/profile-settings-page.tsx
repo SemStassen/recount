@@ -13,6 +13,7 @@ import type { ActiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
+import { leaveWorkspaceDialogHandle } from "#features/settings/members/leave-workspace-dialog.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,
@@ -45,6 +46,23 @@ export function ProfileSettingsPage() {
                 throw Cause.squash(cause);
               },
             })}
+          </SettingsSection>
+          <SettingsSection title="Workspace">
+            <SettingsGroup>
+              <SettingsGroupRow
+                label="Leave workspace"
+                description="You lose access. Your time entries stay with the workspace."
+              >
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    leaveWorkspaceDialogHandle.open(null);
+                  }}
+                >
+                  Leave
+                </Button>
+              </SettingsGroupRow>
+            </SettingsGroup>
           </SettingsSection>
           <SettingsSection title="Session">
             <SettingsGroup>

@@ -1,9 +1,19 @@
 import type { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
 import { WorkspaceMemberRpcs } from "@recount/protocol/rpc/v1";
+import {
+  LastWorkspaceOwnerError,
+  WorkspaceMemberNotFoundError,
+} from "@recount/protocol/rpc/v1/errors";
 import { FileUrls } from "@recount/runtime-server/file";
-import { WorkspaceMemberQueries } from "@recount/runtime-server/workspace-member";
-import { Effect } from "effect";
+import {
+  LeaveWorkspaceCommand,
+  RemoveWorkspaceMemberCommand,
+  WorkspaceMemberManagementOperations,
+  WorkspaceMemberQueries,
+} from "@recount/runtime-server/workspace-member";
+import { Effect, SchemaIssue } from "effect";
+import { HttpApiError } from "effect/http-api";
 
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
@@ -47,5 +57,42 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
       });
     },
     withWorkspaceExecution
+  ),
+  "v1/workspace-member/leave": Effect.fn("Rpc.WorkspaceMember.leave")(
+    function* () {
+      const workspaceMemberManagementOperations =
+        yield* WorkspaceMemberManagementOperations;
+
+      return yield* workspaceMemberManagementOperations.leave(
+        LeaveWorkspaceCommand.make({ input: {} })
+      );
+    },
+    withWorkspaceExecution,
+    Effect.catchTags({
+      "workspace-member/LastWorkspaceOwnerError": () =>
+        Effect.fail(new LastWorkspaceOwnerError()),
+    })
+  ),
+  "v1/workspace-member/remove": Effect.fn("Rpc.WorkspaceMember.remove")(
+    function* (payload) {
+      const workspaceMemberManagementOperations =
+        yield* WorkspaceMemberManagementOperations;
+
+      const command = yield* RemoveWorkspaceMemberCommand.makeEffect({
+        input: payload,
+      });
+
+      return yield* workspaceMemberManagementOperations.remove(command);
+    },
+    withWorkspaceExecution,
+    Effect.catchIf(SchemaIssue.isIssue, () =>
+      Effect.fail(new HttpApiError.BadRequest())
+    ),
+    Effect.catchTags({
+      "authorization/AuthorizationError": () =>
+        Effect.fail(new HttpApiError.Forbidden()),
+      "workspace-member/WorkspaceMemberNotFoundError": () =>
+        Effect.fail(new WorkspaceMemberNotFoundError()),
+    })
   ),
 });

@@ -1,9 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 import { workspaceInvitationStatusAt } from "@recount/domain/workspace-invitation";
+import { canRemoveWorkspaceMember } from "@recount/domain/workspace-member";
 import { Badge } from "@recount/ui/badge";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { getRouteApi } from "@tanstack/react-router";
 import { DateTime } from "effect";
 import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
@@ -12,22 +12,25 @@ import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
 import type {
   ActiveWorkspaceMemberView,
-  ImportedWorkspaceMemberView,
+  InactiveWorkspaceMemberView,
   WorkspaceMemberView,
 } from "#atoms/workspace-members.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
-import { ImportedMemberMenu } from "./imported-member-menu.tsx";
+import { ActiveMemberMenu } from "./active-member-menu.tsx";
+import { InactiveMemberMenu } from "./inactive-member-menu.tsx";
 import { WorkspaceInvitationMenu } from "./workspace-invitation-menu.tsx";
 
 type WorkspaceMemberRow =
   | ({ readonly kind: "active" } & ActiveWorkspaceMemberView)
-  | ({ readonly kind: "imported" } & ImportedWorkspaceMemberView)
+  | ({ readonly kind: "inactive" } & InactiveWorkspaceMemberView)
   | ({
       readonly kind: "invitation";
-      /** The username of the Imported Member that accepting claims. */
+      /** The username of the Inactive Member that accepting claims. */
       readonly joinsAs: string | undefined;
     } & WorkspaceInvitationView);
 
@@ -40,8 +43,6 @@ const styles = stylex.create({
     display: "flex",
   },
 });
-
-const authenticatedRoute = getRouteApi("/_authenticated");
 
 interface WorkspaceMembersTableProps {
   members: ReadonlyArray<WorkspaceMemberView>;
@@ -56,11 +57,11 @@ export function WorkspaceMembersTable({
   search,
   onSearchChange,
 }: WorkspaceMembersTableProps) {
-  const userId = authenticatedRoute.useRouteContext({
-    select: ({ auth }) => auth.user.id,
-  });
-
   const now = useAtomValue(nowUtcMinuteAtom);
+
+  const selfWorkspaceMember = useWorkspaceAtomSuspense(
+    getSelfWorkspaceMemberQuery
+  );
 
   const columns = columnHelper.columns([
     columnHelper.accessor(
@@ -81,8 +82,13 @@ export function WorkspaceMembersTable({
             />
             {getValue()}
             {row.original.kind === "active" &&
-            row.original.userId === userId ? (
+            row.original.id === selfWorkspaceMember.id ? (
               <Badge variant="primary">me</Badge>
+            ) : null}
+            {row.original.kind === "inactive" ? (
+              <Badge>
+                {row.original.userId === null ? "imported" : "suspended"}
+              </Badge>
             ) : null}
             {row.original.kind === "invitation" &&
             workspaceInvitationStatusAt(row.original, now) === "expired" ? (
@@ -120,7 +126,7 @@ export function WorkspaceMembersTable({
       header: "Joined",
       enableGlobalFilter: false,
       cell: ({ row }) => {
-        if (row.original.kind === "imported") {
+        if (row.original.kind === "inactive" && row.original.userId === null) {
           return "—";
         }
 
@@ -141,9 +147,21 @@ export function WorkspaceMembersTable({
           return <WorkspaceInvitationMenu invitation={row.original} />;
         }
 
-        return row.original.kind === "imported" &&
-          row.original.emails.length > 0 ? (
-          <ImportedMemberMenu
+        if (row.original.kind === "active") {
+          const isSelf = row.original.id === selfWorkspaceMember.id;
+
+          return isSelf ||
+            canRemoveWorkspaceMember(selfWorkspaceMember, row.original) ? (
+            <ActiveMemberMenu
+              workspaceMemberId={row.original.id}
+              username={row.original.username}
+              isSelf={isSelf}
+            />
+          ) : null;
+        }
+
+        return row.original.emails.length > 0 ? (
+          <InactiveMemberMenu
             username={row.original.username}
             emails={row.original.emails}
           />
@@ -157,12 +175,12 @@ export function WorkspaceMembersTable({
       ...members.map((member) =>
         member.status === "active"
           ? { kind: "active" as const, ...member }
-          : { kind: "imported" as const, ...member }
+          : { kind: "inactive" as const, ...member }
       ),
       ...invitations.map((invitation) => ({
         kind: "invitation" as const,
         joinsAs: members.find(
-          ({ id }) => id === invitation.importedWorkspaceMemberId
+          ({ id }) => id === invitation.inactiveWorkspaceMemberId
         )?.username,
         ...invitation,
       })),
@@ -198,13 +216,13 @@ export function WorkspaceMembersTable({
               <table.Header />
               <table.Body
                 rows={() => table.getRowModel().rows}
-                groups={["Active", "Invited", "Imported"]}
+                groups={["Active", "Invited", "Inactive"]}
                 groupBy={(row) => {
                   if (row.kind === "invitation") {
                     return "Invited";
                   }
 
-                  return row.kind === "active" ? "Active" : "Imported";
+                  return row.kind === "active" ? "Active" : "Inactive";
                 }}
               >
                 {(row) => <table.Row key={row.id} row={row} />}

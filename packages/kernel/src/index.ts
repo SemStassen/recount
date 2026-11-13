@@ -20,6 +20,7 @@ export {
   anyMember,
   AuthorizationError,
   hasPermission,
+  hasRoleAtLeast,
   membersWith,
   requirePermission,
   WorkspacePermission,

@@ -16,8 +16,8 @@ export const WorkspaceInvitation = Schema.Struct({
   id: WorkspaceInvitationId,
   workspaceId: WorkspaceId,
   email: EmailAddress,
-  /** Accepting claims this Imported Workspace Member, with its history. */
-  importedWorkspaceMemberId: Schema.NullOr(WorkspaceMemberId).pipe(
+  /** Accepting claims this Inactive Workspace Member, with its history. */
+  inactiveWorkspaceMemberId: Schema.NullOr(WorkspaceMemberId).pipe(
     Schema.withConstructorDefault(Effect.succeed(null))
   ),
   status: WorkspaceInvitationStatus,

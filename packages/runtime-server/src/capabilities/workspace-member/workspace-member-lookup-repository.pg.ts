@@ -5,13 +5,25 @@ import {
   workspaceMembersTable,
 } from "@recount/db";
 import {
-  ActiveWorkspaceMember,
   WorkspaceMember,
   WorkspaceMemberLookupRepository,
 } from "@recount/domain/workspace-member";
-import { EmailAddress, UserId, WorkspaceId } from "@recount/kernel";
-import { and, eq, getTableColumns, inArray, or, sql } from "drizzle-orm";
-import { Effect, Layer, Schema } from "effect";
+import {
+  EmailAddress,
+  UserId,
+  WorkspaceId,
+  WorkspaceMemberId,
+} from "@recount/kernel";
+import {
+  and,
+  eq,
+  getTableColumns,
+  inArray,
+  isNull,
+  or,
+  sql,
+} from "drizzle-orm";
+import { Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
@@ -31,14 +43,12 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
             and(
               eq(workspaceMembersTable.workspaceId, workspaceId),
               or(
+                sql`lower(${usersTable.email}) = ${email}`,
                 and(
-                  eq(workspaceMembersTable.status, "active"),
-                  sql`lower(${usersTable.email}) = ${email}`
-                ),
-                and(
-                  // A claimed Member keeps its links, so without the status check an old link
-                  // email would still find it after its User changed email.
-                  eq(workspaceMembersTable.status, "imported"),
+                  // A claimed Member keeps its links, and only its own User claims it again. So a
+                  // link email finds a Member only while it has no User.
+                  eq(workspaceMembersTable.status, "inactive"),
+                  isNull(workspaceMembersTable.userId),
                   inArray(
                     workspaceMembersTable.id,
                     database.drizzle
@@ -66,7 +76,7 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
 
     const findWorkspaceMemberByUser = SqlSchema.findOneOption({
       Request: Schema.Struct({ workspaceId: WorkspaceId, userId: UserId }),
-      Result: ActiveWorkspaceMember,
+      Result: WorkspaceMember,
       execute: ({ workspaceId, userId }) =>
         database.drizzle
           .select()
@@ -75,6 +85,30 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
             and(
               eq(workspaceMembersTable.workspaceId, workspaceId),
               eq(workspaceMembersTable.userId, userId)
+            )
+          )
+          .limit(1)
+          .execute(),
+    });
+
+    const findWorkspaceMemberUserEmail = SqlSchema.findOneOption({
+      Request: Schema.Struct({
+        workspaceId: WorkspaceId,
+        workspaceMemberId: WorkspaceMemberId,
+      }),
+      Result: Schema.Struct({ email: EmailAddress }),
+      execute: ({ workspaceId, workspaceMemberId }) =>
+        database.drizzle
+          .select({ email: sql<string>`lower(${usersTable.email})` })
+          .from(workspaceMembersTable)
+          .innerJoin(
+            usersTable,
+            eq(usersTable.id, workspaceMembersTable.userId)
+          )
+          .where(
+            and(
+              eq(workspaceMembersTable.workspaceId, workspaceId),
+              eq(workspaceMembersTable.id, workspaceMemberId)
             )
           )
           .limit(1)
@@ -90,6 +124,14 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
       findByUser: Effect.fn("WorkspaceMemberLookupRepository.findByUser")(
         function* (params) {
           return yield* findWorkspaceMemberByUser(params).pipe(Effect.orDie);
+        }
+      ),
+      findUserEmail: Effect.fn("WorkspaceMemberLookupRepository.findUserEmail")(
+        function* (params) {
+          return yield* findWorkspaceMemberUserEmail(params).pipe(
+            Effect.map(Option.map(({ email }) => email)),
+            Effect.orDie
+          );
         }
       ),
     });

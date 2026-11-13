@@ -1,14 +1,15 @@
 import {
   Database,
+  usersTable,
   workspaceMemberLinksTable,
   workspaceMembersTable,
 } from "@recount/db";
 import {
   ActiveWorkspaceMember,
-  ImportedWorkspaceMember,
+  InactiveWorkspaceMember,
 } from "@recount/domain/workspace-member";
 import { EmailAddress, WorkspaceActor } from "@recount/kernel";
-import { and, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull, isNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -17,15 +18,15 @@ const ActiveWorkspaceMemberView = Schema.Struct({
   createdAt: Schema.DateTimeUtcFromDate,
 });
 
-const ImportedWorkspaceMemberView = Schema.Struct({
-  ...ImportedWorkspaceMember.fields,
+const InactiveWorkspaceMemberView = Schema.Struct({
+  ...InactiveWorkspaceMember.fields,
   emails: Schema.Array(EmailAddress),
   createdAt: Schema.DateTimeUtcFromDate,
 });
 
 const WorkspaceMemberView = Schema.Union([
   ActiveWorkspaceMemberView,
-  ImportedWorkspaceMemberView,
+  InactiveWorkspaceMemberView,
 ]);
 
 type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
@@ -65,12 +66,13 @@ export class WorkspaceMemberQueries extends Context.Service<
             .execute(),
       });
 
-      // A separate query rather than a join, which would repeat a Member's row for each of its links.
-      // Distinct, because two sources often hold the same email for one person.
-      const listImportedWorkspaceMemberEmails = database.drizzle
-        .selectDistinct({
+      // The emails an invitation can claim the Member with: its link emails while it has no User,
+      // else the email of its User. A separate query rather than a join, which would repeat a
+      // Member's row for each of its emails. The union drops an email that two sources share.
+      const listInactiveWorkspaceMemberEmails = database.drizzle
+        .select({
           workspaceMemberId: workspaceMemberLinksTable.workspaceMemberId,
-          email: workspaceMemberLinksTable.email,
+          email: sql<string>`${workspaceMemberLinksTable.email}`.as("email"),
         })
         .from(workspaceMemberLinksTable)
         .innerJoin(
@@ -92,11 +94,33 @@ export class WorkspaceMemberQueries extends Context.Service<
               workspaceMemberLinksTable.workspaceId,
               workspaceActor.workspaceId
             ),
-            eq(workspaceMembersTable.status, "imported"),
+            eq(workspaceMembersTable.status, "inactive"),
+            isNull(workspaceMembersTable.userId),
             isNotNull(workspaceMemberLinksTable.email)
           )
         )
-        .orderBy(workspaceMemberLinksTable.email)
+        .union(
+          database.drizzle
+            .select({
+              workspaceMemberId: workspaceMembersTable.id,
+              email: sql<string>`lower(${usersTable.email})`.as("email"),
+            })
+            .from(workspaceMembersTable)
+            .innerJoin(
+              usersTable,
+              eq(usersTable.id, workspaceMembersTable.userId)
+            )
+            .where(
+              and(
+                eq(
+                  workspaceMembersTable.workspaceId,
+                  workspaceActor.workspaceId
+                ),
+                eq(workspaceMembersTable.status, "inactive")
+              )
+            )
+        )
+        .orderBy(sql`email`)
         .execute();
 
       const listWorkspaceMembers = SqlSchema.findAll({
@@ -112,18 +136,18 @@ export class WorkspaceMemberQueries extends Context.Service<
             .execute()
             .pipe(
               Effect.flatMap((workspaceMembers) =>
-                listImportedWorkspaceMemberEmails.pipe(
-                  Effect.map((links) =>
+                listInactiveWorkspaceMemberEmails.pipe(
+                  Effect.map((emails) =>
                     workspaceMembers.map((workspaceMember) =>
-                      workspaceMember.status === "imported"
+                      workspaceMember.status === "inactive"
                         ? {
                             ...workspaceMember,
-                            emails: links
+                            emails: emails
                               .filter(
-                                (link) =>
-                                  link.workspaceMemberId === workspaceMember.id
+                                (email) =>
+                                  email.workspaceMemberId === workspaceMember.id
                               )
-                              .map((link) => link.email),
+                              .map(({ email }) => email),
                           }
                         : workspaceMember
                     )

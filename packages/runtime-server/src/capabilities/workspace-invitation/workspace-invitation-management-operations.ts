@@ -140,8 +140,8 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                       id: input.id,
                       workspaceId: workspaceActor.workspaceId,
                       email: input.email,
-                      importedWorkspaceMemberId: workspaceMember.pipe(
-                        Option.filter(WorkspaceMember.guards.imported),
+                      inactiveWorkspaceMemberId: workspaceMember.pipe(
+                        Option.filter(WorkspaceMember.guards.inactive),
                         Option.map(({ id }) => id),
                         Option.getOrNull
                       ),

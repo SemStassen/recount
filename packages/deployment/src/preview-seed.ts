@@ -11,7 +11,7 @@ import { seedTimeEntry } from "@recount/runtime-server/seed/time-entry";
 import { seedUser } from "@recount/runtime-server/seed/user";
 import { seedWorkspace } from "@recount/runtime-server/seed/workspace";
 import {
-  seedImportedWorkspaceMember,
+  seedInactiveWorkspaceMember,
   seedWorkspaceMember,
 } from "@recount/runtime-server/seed/workspace-member";
 import type { WorkspaceMemberSeed } from "@recount/runtime-server/seed/workspace-member";
@@ -203,7 +203,7 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       { project: dataMigration, activity: projectManagement },
     ];
 
-    yield* seedImportedWorkspaceMember({
+    yield* seedInactiveWorkspaceMember({
       workspace,
       email: "sam@example.com",
       username: "Sam Visser",

@@ -34,10 +34,9 @@ Put a type in the package that owns its meaning, not in the package that is shar
 
 The public operations of a capability own its writes. They load through narrow repository ports, enforce policy, and write atomically through the kernel's `Transaction` port. Each operation takes one Command. Thus a pushed Command and a derived internal action (for example, a Linear import that creates Projects) call the same operation ([ADR-0008](adr/0008-authoritative-capability-operations.md)). Operations with server-specific dependencies (Workspace creation, integrations, imports, invitations) live in runtime-server.
 
-- Repository ports hold only what the operations need. Runtime query services own the caller-facing reads ([ADR-0002](adr/0002-command-side-repositories-and-runtime-owned-reads.md)). `insert` and `update` return the persisted entity. Later logic uses that entity.
-- Add a repository or lookup method only when callers need different rows. Do not add a method for each variant of an entity. Do not put a decision in a method. Return the rows, and let a pure domain function decide (`findWorkspaceMemberForEmail`).
-- A repository keeps the partition of rows the actor may touch: every Workspace repository filters on the Workspace, and `TimeEntryRepository` also on the actor's `timeEntryScope`. A row outside the partition reads as not found, and a new row outside it fails with `AuthorizationError`. Operations hold rules about a record's state, never about who may touch it.
-- Each entity's `*-row.ts` holds a `Values` schema naming the columns an update may change, so an id or an owner cannot be written. Adapters take `{ id, values }` and never spell columns themselves.
+- Repository ports hold only what the operations need. Runtime query services own the caller-facing reads ([ADR-0002](adr/0002-command-side-repositories-and-runtime-owned-reads.md)). `insert` and `update` return the persisted entity. Later logic uses that entity. For an entity with variants, the write is generic and returns the variant that it got (`WorkspaceMemberRepository.update`).
+- Add a repository or lookup method only when callers need different rows. Do not add a method for each variant of an entity.
+- A repository keeps the partition of rows the actor may touch: every Workspace repository filters on the Workspace, and `TimeEntryRepository` also on the actor's `timeEntryScope`. A row outside the partition reads as not found, and a new row outside it fails with `AuthorizationError`. An update that moves a row out of the partition is a defect, because no domain transition does it. Operations hold rules about a record's state, never about who may touch it.
 - Every transaction that changes the data of a Workspace holds the write order of that Workspace. `Transaction.withTransaction` takes it, and the transactions of one Workspace then run one at a time. Thus no other write can change an entity between a repository read and the write that follows, and two concurrent edits of different fields do not lose a change. No repository locks a row.
 - Data that one User owns (User Preferences, Sessions) has no write order, and its Operations open no transaction.
 - Capability dependencies stay acyclic. A capability uses only the public surface of a lower capability: its entities, operations, lookup port and exported pure rules. A coordinator (an Import, Workspace creation, invitations) sits above the capabilities that it coordinates. A lower capability never imports it.
@@ -50,6 +49,26 @@ The public operations of a capability own its writes. They load through narrow r
 - Entities and transitions are pure. [ADR-0004](adr/0004-command-applicability-and-schema-construction-vocabulary.md) gives the construction vocabulary: decode at edges, `.make` inside, `.makeEffect` for Commands, and a sparse `Patch` merged before invariants are validated.
 
 `recount/capability-roles` checks repository, query and Operation boundaries. `recount/operation-takes-command` preserves the single-Command calling convention across runtimes.
+
+## Persistence
+
+Three kinds of port use the database. Each kind knows a different amount.
+
+| Port | Serves | Returns | Knows |
+| --- | --- | --- | --- |
+| Repository (`XRepository`) | the Operations of its capability | whole entities | its table and the actor's partition |
+| Lookup (`XLookupRepository`) | the Operations of other capabilities | entities or one small fact | its tables and the scope that it gets |
+| Query service (`XQueries`) | the RPC handlers of a screen | views | all tables, joins and read permissions |
+
+- A repository reads only its own table. A fact that needs the table of another capability is a lookup method with an explicit scope, also when its own capability asks (`findUserEmail`).
+- A repository decodes rows and does not decide. A method can hold a `where`, never an `if` about what a row means. `listActive` is a filter. "The Member that an email can claim" is a rule, so a pure domain function decides it (`findWorkspaceMemberForEmail`).
+- Change an entity in three steps: load the whole entity, apply a pure domain transition, save the whole entity. `update` sets every column of the entity. Do not add a method that sets one column, such as `deactivate(id)`.
+- A transition holds the rule that can refuse it. It takes a variant that only the check gives (`PendingWorkspaceInvitation`), or it returns the new entity or the refusal (`leaveWorkspace`, `claimWorkspaceMember`). Do not export a rule and a transition that a caller must remember to pair.
+- The Patch schema of a Command names the fields that the Command can change. The repository does not repeat that list.
+- The domain Schema is the mapping, because entity keys are column names. A read decodes the row, and a write sets the entity. There is no DTO layer.
+- When a column type differs from the entity, the adapter's `x-row.ts` in runtime-server holds the codec. Examples are `Date` columns (`ProjectRow`) and a target stored as two columns (`HourlyRateRow`). Domain holds no row schema.
+- User Preferences merge a patch in one statement, because User data has no write order. Better Auth owns the Session row, so `SessionRepository` sets only the column that Recount adds.
+- Check constraints, unique indexes and foreign keys repeat the invariants as the last guard. The repository turns a violation into the owner's error (`ProjectInUseError`).
 
 ## Write path
 

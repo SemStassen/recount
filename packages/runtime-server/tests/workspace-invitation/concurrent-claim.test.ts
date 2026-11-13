@@ -17,7 +17,7 @@ import { Effect, Fiber, Latch } from "effect";
 
 import { seedUser } from "../../seed/user.ts";
 import {
-  seedImportedWorkspaceMember,
+  seedInactiveWorkspaceMember,
   seedUserWithWorkspaceMembership,
 } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -36,7 +36,7 @@ import {
 describe("Concurrent invitation acceptance", () => {
   // Live clock: the lock check below polls Postgres on a real schedule.
   it.live(
-    "lets one User claim an Imported Member whose links hold both emails and admits the other as a new Member",
+    "lets one User claim an Inactive Member whose links hold both emails and admits the other as a new Member",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -52,10 +52,10 @@ describe("Concurrent invitation acceptance", () => {
         const firstUser = yield* seedUser({ fullName: "First Person" });
         const secondUser = yield* seedUser({ fullName: "Second Person" });
 
-        const importedWorkspaceMember = yield* seedImportedWorkspaceMember({
+        const inactiveWorkspaceMember = yield* seedInactiveWorkspaceMember({
           workspace,
           email: firstUser.email,
-          username: "Imported Person",
+          username: "Inactive Person",
         });
 
         yield* transaction.withTransaction(workspace.id)(
@@ -63,7 +63,7 @@ describe("Concurrent invitation acceptance", () => {
             .insert(workspaceMemberLinksTable)
             .values({
               workspaceId: workspace.id,
-              workspaceMemberId: importedWorkspaceMember.id,
+              workspaceMemberId: inactiveWorkspaceMember.id,
               provider: "harvest",
               externalScopeId: "harvest",
               externalPersonId: generateUuid(),
@@ -132,7 +132,7 @@ describe("Concurrent invitation acceptance", () => {
           .execute();
 
         const claimedMember = members.find(
-          (member) => member.id === importedWorkspaceMember.id
+          (member) => member.id === inactiveWorkspaceMember.id
         );
 
         expect(claimedMember?.status).toBe("active");

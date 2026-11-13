@@ -4,7 +4,6 @@ import {
   clientsTable,
   projectLinksTable,
 } from "@recount/db";
-import { ClientRow } from "@recount/domain/client/ports";
 import {
   ClientLink,
   ProjectLink,
@@ -16,6 +15,7 @@ import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
+import { ClientRow } from "#capabilities/client/adapters";
 import { Connectors } from "#capabilities/connector";
 import type {
   ExternalScope,
