@@ -59,7 +59,10 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
         execute: ({ workspaceId, workspaceMember }) =>
           database.drizzle
             .insert(workspaceMembersTable)
-            .values({ ...workspaceMember, workspaceId })
+            .values({
+              ...workspaceMember,
+              workspaceId,
+            })
             .returning()
             .execute(),
       });
