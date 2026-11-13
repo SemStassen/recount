@@ -50,9 +50,9 @@ const linearProjectPages = [
 
 const GraphqlRequest = Schema.Struct({
   query: Schema.String,
-  variables: Schema.optional(
-    Schema.Struct({ after: Schema.optional(Schema.String) })
-  ),
+  variables: Schema.Struct({
+    after: Schema.optional(Schema.NullOr(Schema.String)),
+  }),
 });
 
 /** Answers the GraphQL queries the Linear connector sends, and rejects every API key except `linearApiKey`. */
@@ -60,10 +60,27 @@ const linearHttpClientLayer = Layer.succeed(
   HttpClient.HttpClient,
   HttpClient.make((request) =>
     Effect.gen(function* () {
+      if (request.url !== "https://api.linear.app/graphql") {
+        return HttpClientResponse.fromWeb(
+          request,
+          new Response(null, { status: 404 })
+        );
+      }
+
       if (request.headers.authorization !== linearApiKey) {
         return HttpClientResponse.fromWeb(
           request,
-          new Response(null, { status: 401 })
+          Response.json(
+            {
+              errors: [
+                {
+                  message: "Authentication required, not authenticated",
+                  extensions: { type: "authentication error" },
+                },
+              ],
+            },
+            { status: 400 }
+          )
         );
       }
 
@@ -77,10 +94,10 @@ const linearHttpClientLayer = Layer.succeed(
         Schema.fromJsonString(GraphqlRequest)
       )(body).pipe(Effect.orDie);
 
-      const page = variables?.after === undefined ? 0 : Number(variables.after);
+      const page = Number(variables.after ?? 0);
 
       const data = query.includes("organization")
-        ? { organization: { id: "linear-organization", projectStatuses: [] } }
+        ? { organization: { id: "linear-organization" } }
         : {
             projects: {
               nodes: linearProjectPages[page],
