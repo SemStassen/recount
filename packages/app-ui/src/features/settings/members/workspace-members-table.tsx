@@ -87,7 +87,7 @@ export function WorkspaceMembersTable({
             ) : null}
             {row.original.kind === "inactive" ? (
               <Badge>
-                {row.original.userId === null ? "imported" : "removed"}
+                {row.original.userId === null ? "imported" : "suspended"}
               </Badge>
             ) : null}
             {row.original.kind === "invitation" &&
