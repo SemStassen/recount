@@ -52,3 +52,19 @@ export const RemoveWorkspaceMemberCommand = TaggedCommand(
 
 export type RemoveWorkspaceMemberCommand =
   typeof RemoveWorkspaceMemberCommand.Type;
+
+export const ChangeWorkspaceMemberRoleCommand = TaggedCommand(
+  "workspace-member/ChangeWorkspaceMemberRole",
+  { workspaceMemberId: WorkspaceMemberId, role: WorkspaceRole },
+  {
+    access: membersWith("manageMembers"),
+    rejects: [
+      AuthorizationError,
+      WorkspaceMemberNotFoundError,
+      LastWorkspaceOwnerError,
+    ],
+  }
+);
+
+export type ChangeWorkspaceMemberRoleCommand =
+  typeof ChangeWorkspaceMemberRoleCommand.Type;

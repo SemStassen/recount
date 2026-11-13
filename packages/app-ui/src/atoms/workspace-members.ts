@@ -55,6 +55,11 @@ export const removeWorkspaceMemberMutation = workspaceMutation(
   { schema: Schema.Void, reactivityKeys: membersReactivityKeys }
 );
 
+export const changeWorkspaceMemberRoleMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/workspace-member/change-role"),
+  { schema: Schema.Void, reactivityKeys: membersReactivityKeys }
+);
+
 export const leaveWorkspaceMutation = workspaceMutation(
   AppRpcClient.mutation("v1/workspace-member/leave"),
   { schema: Schema.Void, reactivityKeys: membersReactivityKeys }

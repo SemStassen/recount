@@ -57,6 +57,20 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
     success: Schema.Array(WorkspaceMember),
     error: HttpApiError.InternalServerError,
   }),
+  Rpc.make("v1/workspace-member/change-role", {
+    payload: Schema.Struct({
+      workspaceMemberId: WorkspaceMemberId,
+      role: WorkspaceRole,
+    }),
+    success: Schema.Void,
+    error: Schema.Union([
+      HttpApiError.BadRequest,
+      WorkspaceMemberNotFoundError,
+      LastWorkspaceOwnerError,
+      HttpApiError.Forbidden,
+      HttpApiError.InternalServerError,
+    ]),
+  }),
   Rpc.make("v1/workspace-member/leave", {
     payload: Schema.Void,
     success: Schema.Void,

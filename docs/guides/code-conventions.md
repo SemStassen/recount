@@ -70,6 +70,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Give every lint disable directive a reason that names its safe boundary or invariant, and remove it once it suppresses nothing. (lint: `recount/directive-reason`, `reportUnusedDisableDirectives`)
 - Bind awaited and yielded values before passing them to another call. (lint: `recount/no-await-in-arguments`, `effecttsgo/yield-in-call-argument`)
 - Do not test a string, number, Promise or Effect for truthiness: compare it (`!== ""`, `> 0`) or await or yield it first. A value that can be null or undefined may be tested directly or with `== null`. (lint: `typescript/strict-boolean-expressions`)
+- Use `if` with an early return when a condition joins checks with `&&` or `||`, or when a branch needs more than one line. Keep a ternary for a short choice between two values, and for JSX.
 - When two paths must agree, both call one function that owns their shared rules.
 - Pass each fact once. Do not pass a value separately when another argument already carries it.
 - Prefer plain Effect and library idioms to helpers that only rename them. Use existing helpers before adding another.
