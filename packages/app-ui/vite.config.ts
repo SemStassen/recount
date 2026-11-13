@@ -78,8 +78,10 @@ const makePlugins = (): Array<PluginOption> => {
   ];
 };
 
+export const envDir = fileURLToPath(new URL("../..", import.meta.url));
+
 export default defineConfig({
-  envDir: fileURLToPath(new URL("../..", import.meta.url)),
+  envDir,
   resolve: { tsconfigPaths: true },
   publicDir: fileURLToPath(new URL("public", import.meta.url)),
   plugins: lazyPlugins(makePlugins) ?? [],
