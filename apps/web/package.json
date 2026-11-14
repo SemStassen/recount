@@ -15,8 +15,6 @@
     "react-dom": "catalog:react"
   },
   "devDependencies": {
-    "@posthog/cli": "~0.19.4",
-    "@posthog/rollup-plugin": "^1.6.4",
     "@recount/config": "workspace:*",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
