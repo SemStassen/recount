@@ -104,7 +104,7 @@ vi.mock("#runtime/runtime.ts", async () => {
   return {
     appRuntime: { runPromise: effect.Effect.runPromise },
     track: vi.fn<() => void>(),
-    reportUnexpectedFailure: vi.fn<() => void>(),
+    logUnexpectedFailure: vi.fn<() => void>(),
   };
 });
 

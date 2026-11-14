@@ -16,7 +16,7 @@ import { AppHostProvider } from "./host/app-host.tsx";
 import type { AppHost } from "./host/app-host.tsx";
 import { routeTree } from "./routeTree.gen.ts";
 import { Analytics } from "./runtime/analytics.ts";
-import { appRuntime, reportUnexpectedFailure } from "./runtime/runtime.ts";
+import { appRuntime, logUnexpectedFailure } from "./runtime/runtime.ts";
 
 const router = createRouter({
   routeTree,
@@ -25,7 +25,7 @@ const router = createRouter({
   defaultPreloadStaleTime: 0,
   defaultErrorComponent: RouteError,
   defaultOnCatch: (error) => {
-    reportUnexpectedFailure(Cause.die(error));
+    logUnexpectedFailure(Cause.die(error));
   },
   defaultNotFoundComponent: RouteNotFound,
   defaultPendingComponent: RoutePending,

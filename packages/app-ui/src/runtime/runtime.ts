@@ -10,9 +10,10 @@ import type { AnalyticsEvent } from "./analytics-event.ts";
 import { Analytics } from "./analytics.ts";
 import { appMemoMap } from "./atom-runtime.ts";
 import { BetterAuthClient } from "./better-auth-client.ts";
+import { posthogLayer } from "./posthog.ts";
 import { AppRpcClient } from "./rpc-client.ts";
 
-function analyticsLayer() {
+function telemetryLayer() {
   if (
     env.VITE_POSTHOG_KEY === undefined ||
     env.VITE_POSTHOG_HOST === undefined
@@ -20,7 +21,7 @@ function analyticsLayer() {
     return Analytics.noopLayer;
   }
 
-  return Analytics.posthogLayer({
+  return posthogLayer({
     key: env.VITE_POSTHOG_KEY,
     host: env.VITE_POSTHOG_HOST,
   });
@@ -29,7 +30,7 @@ function analyticsLayer() {
 const appRuntimeLayer = Layer.mergeAll(
   CommandOutbox.layer.pipe(Layer.provideMerge(AppRpcClient.layer)),
   BetterAuthClient.layer,
-  analyticsLayer()
+  telemetryLayer()
 ).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
@@ -50,13 +51,9 @@ export const track = (event: AnalyticsEvent): void => {
   );
 };
 
-/** Sends a failure the app did not expect to error tracking, in the background. */
-export const reportUnexpectedFailure = (cause: Cause.Cause<unknown>): void => {
-  appRuntime.runFork(
-    Analytics.pipe(
-      Effect.flatMap((analytics) => analytics.reportUnexpectedFailure(cause))
-    )
-  );
+/** Logs a failure the app did not expect. With PostHog configured, the log also becomes an error report. */
+export const logUnexpectedFailure = (cause: Cause.Cause<unknown>): void => {
+  appRuntime.runFork(Effect.logError(cause));
 };
 
 if (import.meta.hot) {
