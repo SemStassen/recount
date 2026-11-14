@@ -20,49 +20,48 @@ export class LinearApiClient extends Context.Service<LinearApiClient>()(
   {
     make: Effect.gen(function* () {
       const httpClient = yield* HttpClient.HttpClient;
-      const context = yield* Effect.context();
 
-      return (credentials: LinearCredentials) => {
-        // LinearClient passes `fetch` on to its LinearGraphQLClient, but LinearClientOptions leaves it out.
-        const options: LinearClientOptions &
-          Pick<LinearGraphQLClientOptions, "fetch"> = {
-          apiKey: Redacted.value(credentials.secrets.apiKey),
-          // The SDK sends its requests through the HttpClient that every other connector uses.
-          fetch: async (url, init) =>
-            await Effect.runPromiseWith(context)(
-              httpClient
-                .execute(HttpClientRequest.fromWeb(new Request(url, init)))
-                .pipe(
-                  Effect.flatMap((response) =>
-                    Effect.fromOption(HttpClientResponse.toWeb(response))
-                  )
-                )
-            ),
-        };
+      return (credentials: LinearCredentials) => ({
+        use: Effect.fn("LinearApi.use")(function* <A>(
+          fn: (client: LinearClient) => Promise<A>
+        ) {
+          const context = yield* Effect.context();
 
-        const linearClient = new LinearClient(options);
+          // LinearClient passes `fetch` on to its LinearGraphQLClient, but LinearClientOptions leaves it out.
+          const options: LinearClientOptions &
+            Pick<LinearGraphQLClientOptions, "fetch"> = {
+            apiKey: Redacted.value(credentials.secrets.apiKey),
+            // The SDK sends its requests through the HttpClient that every other connector uses, in the calling fiber.
+            fetch: async (url, init) =>
+              await Effect.runPromiseWith(context)(
+                httpClient
+                  .execute(HttpClientRequest.fromWeb(new Request(url, init)))
+                  .pipe(
+                    Effect.flatMap((response) =>
+                      Effect.fromOption(HttpClientResponse.toWeb(response))
+                    )
+                  ),
+                { signal: init.signal ?? undefined }
+              ),
+          };
 
-        return {
-          use: Effect.fn("LinearApi.use")(
-            <A>(
-              fn: (client: typeof linearClient) => Promise<A>
-            ): Effect.Effect<A, ProviderCredentialsRejectedError> =>
-              Effect.tryPromise(async () => await fn(linearClient)).pipe(
-                Effect.catchIf(
-                  (error: Cause.UnknownError) =>
-                    error.cause instanceof AuthenticationLinearError,
-                  () =>
-                    Effect.fail(
-                      new ProviderCredentialsRejectedError({
-                        provider: "linear",
-                      })
-                    ),
-                  Effect.die
-                )
-              )
-          ),
-        };
-      };
+          const linearClient = new LinearClient(options);
+
+          return yield* Effect.tryPromise(
+            async () => await fn(linearClient)
+          ).pipe(
+            Effect.catchIf(
+              (error: Cause.UnknownError) =>
+                error.cause instanceof AuthenticationLinearError,
+              () =>
+                Effect.fail(
+                  new ProviderCredentialsRejectedError({ provider: "linear" })
+                ),
+              Effect.die
+            )
+          );
+        }),
+      });
     }),
   }
 ) {
