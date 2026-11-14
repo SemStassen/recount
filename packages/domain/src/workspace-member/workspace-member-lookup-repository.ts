@@ -7,9 +7,14 @@ import type {
 import { Context } from "effect";
 import type { Effect, Option } from "effect";
 
+import type { WorkspaceMemberNotFoundError } from "./workspace-member-errors.ts";
 import type { WorkspaceMember } from "./workspace-member.ts";
 
 interface WorkspaceMemberLookupRepositoryShape {
+  readonly getById: (params: {
+    workspaceId: WorkspaceId;
+    workspaceMemberId: WorkspaceMemberId;
+  }) => Effect.Effect<WorkspaceMember, WorkspaceMemberNotFoundError>;
   /** Members whose User's email matches, and Inactive Members without a User whose link email matches. Oldest first. */
   readonly listByEmail: (params: {
     workspaceId: WorkspaceId;

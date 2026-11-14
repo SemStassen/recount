@@ -34,6 +34,16 @@ const styles = stylex.create({
   },
 });
 
+const toneStyles = stylex.create({
+  default: {},
+  warning: {
+    backgroundColor: $color.warning,
+  },
+  destructive: {
+    backgroundColor: $color.destructive,
+  },
+});
+
 type MeterProps = BaseProps<MeterPrimitive.Root.Props>;
 
 export function Meter(props: MeterProps) {
@@ -50,15 +60,21 @@ export function MeterLabel({ xstyle, ...props }: MeterLabelProps) {
 }
 
 interface MeterBarProps
-  extends
-    BaseProps<Omit<MeterPrimitive.Track.Props, "children">>,
-    StyleXProps {}
+  extends BaseProps<Omit<MeterPrimitive.Track.Props, "children">>, StyleXProps {
+  tone?: keyof typeof toneStyles;
+}
 
 /** The track and its fill; the fill never appears without the track. */
-export function MeterBar({ xstyle, ...props }: MeterBarProps) {
+export function MeterBar({
+  tone = "default",
+  xstyle,
+  ...props
+}: MeterBarProps) {
   return (
     <MeterPrimitive.Track {...props} {...stylex.props(styles.bar, xstyle)}>
-      <MeterPrimitive.Indicator {...stylex.props(styles.indicator)} />
+      <MeterPrimitive.Indicator
+        {...stylex.props(styles.indicator, toneStyles[tone])}
+      />
     </MeterPrimitive.Track>
   );
 }

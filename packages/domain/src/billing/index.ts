@@ -1,11 +1,13 @@
 export {
   CurrencyCode,
   currencyMinorUnits,
+  MoneyAmount,
+  MoneyAmountFromString,
   roundToCurrency,
 } from "./currency.ts";
 
 export {
-  billableAmount,
+  amountForTime,
   effectiveHourlyRate,
   ownHourlyRate,
   HourlyRate,
@@ -14,10 +16,28 @@ export {
   HourlyRateTarget,
 } from "./hourly-rate.ts";
 
+export {
+  CostRate,
+  CostRateTarget,
+  effectiveCostRate,
+  ownCostRate,
+} from "./cost-rate.ts";
+
+export {
+  budgetHealth,
+  ProjectBudget,
+  ProjectBudgetAmount,
+  ProjectBudgetAmountFromString,
+} from "./project-budget.ts";
+
+export type { BudgetHealth } from "./project-budget.ts";
+
 export { BillingSettings } from "./billing-settings.ts";
 
 export {
+  SetCostRateCommand,
   SetHourlyRateCommand,
+  SetProjectBudgetCommand,
   UpdateBillingSettingsCommand,
 } from "./commands.ts";
 

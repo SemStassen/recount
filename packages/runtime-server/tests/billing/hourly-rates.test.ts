@@ -248,6 +248,8 @@ describe("billing reads", () => {
       expect(billing).toStrictEqual({
         settings: { currency: "EUR" },
         hourlyRates: [],
+        costRates: [],
+        projectBudgets: [],
       });
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );

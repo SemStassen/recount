@@ -12,6 +12,8 @@ export * from "./link.ts";
 
 export * from "./project.ts";
 
+export * from "./spend.ts";
+
 export * from "./sync.ts";
 
 export * from "./time-entry.ts";

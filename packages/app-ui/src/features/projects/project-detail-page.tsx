@@ -3,6 +3,7 @@ import {
   HourlyRateTarget,
   ownHourlyRate,
   SetHourlyRateCommand,
+  SetProjectBudgetCommand,
 } from "@recount/domain/billing";
 import { Project, UpdateProjectCommand } from "@recount/domain/project";
 import { Button } from "@recount/ui/button";
@@ -26,10 +27,11 @@ import {
   AppPageHeaderStart,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
+import { ProjectBudgetCard } from "#features/budgets/project-budget-card.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
+import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
@@ -43,6 +45,7 @@ const UpdateProjectForm = Schema.Struct({
   name: Project.fields.name,
   isBillable: Project.fields.isBillable,
   hourlyRate: HourlyRateInput,
+  budget: ProjectBudgetInput,
   color: Project.fields.color,
   summary: Project.fields.summary,
 });
@@ -94,6 +97,13 @@ export function ProjectDetailPage() {
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
 
+  const projectBudget = Option.match(editableBilling, {
+    onNone: () => null,
+    onSome: ({ projectBudgets }) =>
+      projectBudgets.find((budget) => budget.projectId === project.id)
+        ?.amount ?? null,
+  });
+
   const update = usePushCommands();
 
   const projectArchive = useProjectArchive();
@@ -103,6 +113,7 @@ export function ProjectDetailPage() {
     name: project.name,
     isBillable: project.isBillable,
     hourlyRate: Schema.encodeSync(HourlyRateInput)(projectRate),
+    budget: Schema.encodeSync(ProjectBudgetInput)(projectBudget),
     color: project.color,
     summary: project.summary,
   };
@@ -119,8 +130,8 @@ export function ProjectDetailPage() {
         Schema.decodeEffect(UpdateProjectForm)(value)
       );
 
-      const { hourlyRate, ...patch } = changedValues(
-        { ...project, hourlyRate: projectRate },
+      const { hourlyRate, budget, ...patch } = changedValues(
+        { ...project, hourlyRate: projectRate, budget: projectBudget },
         decoded
       );
 
@@ -133,6 +144,13 @@ export function ProjectDetailPage() {
           : [
               SetHourlyRateCommand.make({
                 input: { target: rateTarget, amount: hourlyRate },
+              }),
+            ]),
+        ...(budget === undefined
+          ? []
+          : [
+              SetProjectBudgetCommand.make({
+                input: { projectId: project.id, amount: budget },
               }),
             ]),
       ];
@@ -278,33 +296,45 @@ export function ProjectDetailPage() {
               {Option.match(editableBilling, {
                 onNone: () => null,
                 onSome: ({ settings, hourlyRates }) => (
-                  <form.Subscribe
-                    selector={(state) =>
-                      Schema.decodeSync(UpdateProjectForm.fields.clientId)(
-                        state.values.clientId
-                      )
-                    }
-                    children={(clientId) => (
-                      <form.AppField
-                        name="hourlyRate"
-                        children={(field) => (
-                          <field.InputGroup
-                            label={{ children: "Rate" }}
-                            prefix={makeMoneyFormat(settings.currency).symbol}
-                            suffix="per hour"
-                            input={{
-                              placeholder: Schema.encodeSync(HourlyRateInput)(
-                                effectiveHourlyRate(hourlyRates, {
-                                  projectId: null,
-                                  clientId,
-                                })
-                              ),
-                            }}
-                          />
-                        )}
-                      />
-                    )}
-                  />
+                  <>
+                    <form.Subscribe
+                      selector={(state) =>
+                        Schema.decodeSync(UpdateProjectForm.fields.clientId)(
+                          state.values.clientId
+                        )
+                      }
+                      children={(clientId) => (
+                        <form.AppField
+                          name="hourlyRate"
+                          children={(field) => (
+                            <field.InputGroup
+                              label={{ children: "Rate" }}
+                              prefix={makeMoneyFormat(settings.currency).symbol}
+                              suffix="per hour"
+                              input={{
+                                placeholder: Schema.encodeSync(HourlyRateInput)(
+                                  effectiveHourlyRate(hourlyRates, {
+                                    projectId: null,
+                                    clientId,
+                                  })
+                                ),
+                              }}
+                            />
+                          )}
+                        />
+                      )}
+                    />
+                    <form.AppField
+                      name="budget"
+                      children={(field) => (
+                        <field.InputGroup
+                          label={{ children: "Budget" }}
+                          prefix={makeMoneyFormat(settings.currency).symbol}
+                          input={{ placeholder: "No budget" }}
+                        />
+                      )}
+                    />
+                  </>
                 ),
               })}
             </div>
@@ -313,6 +343,7 @@ export function ProjectDetailPage() {
             </form.SubmitButton>
           </form.Form>
         </form.AppForm>
+        <ProjectBudgetCard projectId={project.id} />
       </AppPageContent>
     </AppPage>
   );

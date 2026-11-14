@@ -2,6 +2,7 @@ import { ActivityOperations } from "@recount/domain/activity";
 import { BillingOperations } from "@recount/domain/billing";
 import { ClientOperations } from "@recount/domain/client";
 import { ProjectOperations } from "@recount/domain/project";
+import { SpendOperations } from "@recount/domain/spend";
 import { SyncCommandOperations } from "@recount/domain/sync";
 import { TimeEntryOperations } from "@recount/domain/time-entry";
 import { WorkspaceOperations } from "@recount/domain/workspace";
@@ -16,7 +17,9 @@ import {
 import { BillingQueries } from "#capabilities/billing";
 import {
   billingSettingsRepositoryPgLayer,
+  costRateRepositoryPgLayer,
   hourlyRateRepositoryPgLayer,
+  projectBudgetRepositoryPgLayer,
 } from "#capabilities/billing/adapters";
 import { ClientQueries } from "#capabilities/client";
 import {
@@ -60,6 +63,8 @@ import {
   projectLookupRepositoryPgLayer,
   projectRepositoryPgLayer,
 } from "#capabilities/project/adapters";
+import { SpendQueries } from "#capabilities/spend";
+import { spendRepositoryPgLayer } from "#capabilities/spend/adapters";
 import { SupportOperations } from "#capabilities/support";
 import { TimeEntryQueries } from "#capabilities/time-entry";
 import { timeEntryRepositoryPgLayer } from "#capabilities/time-entry/adapters";
@@ -88,12 +93,15 @@ const repositoriesLayer = Layer.mergeAll(
   activityRepositoryPgLayer,
   activityLookupRepositoryPgLayer,
   billingSettingsRepositoryPgLayer,
+  costRateRepositoryPgLayer,
   hourlyRateRepositoryPgLayer,
+  projectBudgetRepositoryPgLayer,
   clientRepositoryPgLayer,
   clientLookupRepositoryPgLayer,
   FileRepository.layer,
   projectRepositoryPgLayer,
   projectLookupRepositoryPgLayer,
+  spendRepositoryPgLayer,
   timeEntryRepositoryPgLayer,
   workspaceRepositoryPgLayer,
   workspaceMemberRepositoryPgLayer,
@@ -113,6 +121,7 @@ const syncLayer = CommandDispatcher.layer.pipe(
           BillingOperations.layer,
           ClientOperations.layer,
           ProjectOperations.layer,
+          SpendOperations.layer,
           TimeEntryOperations.layer,
           WorkspaceOperations.layer,
           WorkspaceMemberOperations.layer
@@ -184,6 +193,7 @@ export const workspaceExecutionLayer = Layer.mergeAll(
   BillingQueries.layer,
   ClientQueries.layer,
   ProjectQueries.layer,
+  SpendQueries.layer,
   TimeEntryQueries.layer,
   WorkspaceMemberQueries.layer,
   WorkspaceInvitationManagementQueries.layer

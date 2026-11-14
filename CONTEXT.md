@@ -22,7 +22,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Active Workspace Member has exactly one built-in Workspace Role: Member, Admin or Owner, each with more authority than the one before. Team-specific roles are separate.
 
-**Workspace Permission**: Something a Workspace Role allows, such as managing Projects or seeing rates. Each permission has a lowest Workspace Role that grants it. A Member tracks time but does not manage Clients, Projects, Activities, members, billing, Imports or Integrations, and does not see rates or amounts. _Avoid_: Capability, Scope
+**Workspace Permission**: Something a Workspace Role allows, such as managing Projects or seeing rates. Each permission has a lowest Workspace Role that grants it. A Member tracks time but does not manage Clients, Projects, Activities, members, billing, Imports or Integrations, and does not see rates, amounts, Project Budgets or Spend. _Avoid_: Capability, Scope
 
 **Workspace Invitation**: A Workspace Member's offer to the person who owns an email address to join a Workspace as a Member. It gives no access until a User with that verified email address accepts it. An invitation can be accepted or revoked. It expires seven days after it was last sent, and a pending one can be resent. A new invitation to the same email replaces its link.
 
@@ -50,7 +50,15 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Import Source**: An Integration Provider that a Workspace moves away from, such as Float. The user starts an Import from it once and does not connect it. Every Import Source is an Integration Provider, but not every Integration Provider is an Import Source.
 
-**Hourly Rate**: The amount of the Workspace currency for one hour of billable work, set on the Workspace, a Client or a Project. The most specific one applies: the Project's own rate, then its Client's, then the Workspace's. The Workspace's rate is the default rate. _Avoid_: Price, Fee
+**Hourly Rate**: The amount of the Workspace currency that a Client is billed for one hour of billable work, set on the Workspace, a Client or a Project. The most specific one applies: the Project's own rate, then its Client's, then the Workspace's. The Workspace's rate is the default rate. _Avoid_: Price, Fee
+
+**Cost Rate**: What one hour of a Workspace Member's time costs the Workspace, in the Workspace currency. A Workspace Member's own Cost Rate applies, then the Workspace's default Cost Rate. Rates are live: a change also changes the cost of past time. It is not an Hourly Rate, which is what a Client is billed. _Avoid_: Salary, Internal rate
+
+**Project Budget**: One total amount of the Workspace currency that a Project may spend. It burns at cost: the Project's time at each Workspace Member's Cost Rate plus the Project's Spend. It is nearly spent from 80% and overspent past 100%. _Avoid_: Estimate, Cap
+
+**Spend**: Money paid for tools, such as AI subscriptions or API usage, entered by hand for a period of days. It is paid for one Project or one Workspace Member. A Workspace Member's Spend is split across Projects by their time that starts in the period, and that split is an estimate. Spend is never billed to a Client. _Avoid_: Expense, Cost
+
+**Unassigned Spend**: The part of a Workspace Member's Spend that no Project carries, because they tracked no Project time in its period. It burns no Project Budget.
 
 **Billing Settings**: The billing configuration of one Workspace, such as its currency.
 

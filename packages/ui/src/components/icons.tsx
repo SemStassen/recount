@@ -27,6 +27,7 @@ import {
   Sun01Icon,
   Tag01Icon,
   UserGroupIcon,
+  Wallet01Icon,
   XIcon,
   ComputerIcon,
 } from "@hugeicons/core-free-icons";
@@ -87,4 +88,5 @@ export const Icons = {
   Tag: (props) => <Icon {...props} icon={Tag01Icon} />,
   Unarchive: (props) => <Icon {...props} icon={ArchiveArrowUpIcon} />,
   UserGroup: (props) => <Icon {...props} icon={UserGroupIcon} />,
+  Wallet: (props) => <Icon {...props} icon={Wallet01Icon} />,
 } satisfies Record<string, (props: NamedIconProps) => React.ReactNode>;

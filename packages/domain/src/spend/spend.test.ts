@@ -1,0 +1,96 @@
+import { describe, expect, it } from "@effect/vitest";
+import { generateUuid, ProjectId, WorkspaceMemberId } from "@recount/kernel";
+import { BigDecimal, Duration, Schema } from "effect";
+
+import { CurrencyCode, MoneyAmountFromString } from "#billing";
+
+import { allocateSpend, SpendTarget } from "./spend.ts";
+
+const euro = CurrencyCode.make("EUR");
+
+const amount = (value: string) =>
+  Schema.decodeSync(MoneyAmountFromString)(value);
+
+const memberTarget = SpendTarget.cases.WorkspaceMember.make({
+  workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
+});
+
+const firstProjectId = ProjectId.make(generateUuid());
+const secondProjectId = ProjectId.make(generateUuid());
+const thirdProjectId = ProjectId.make(generateUuid());
+
+const formatShares = (allocation: ReturnType<typeof allocateSpend>) =>
+  allocation.shares.map((share) => [
+    share.projectId,
+    BigDecimal.format(share.amount),
+    share.isEstimate,
+  ]);
+
+describe(allocateSpend, () => {
+  it("gives a Project's Spend to that Project, exactly", () => {
+    const allocation = allocateSpend(
+      {
+        target: SpendTarget.cases.Project.make({ projectId: firstProjectId }),
+        amount: amount("120"),
+      },
+      [{ projectId: secondProjectId, duration: Duration.hours(3) }],
+      euro
+    );
+
+    expect(formatShares(allocation)).toStrictEqual([
+      [firstProjectId, "120", false],
+    ]);
+    expect(BigDecimal.isZero(allocation.unassigned)).toBe(true);
+  });
+
+  it("splits a Workspace Member's Spend by their Project time", () => {
+    const allocation = allocateSpend(
+      { target: memberTarget, amount: amount("100") },
+      [
+        { projectId: firstProjectId, duration: Duration.hours(6) },
+        { projectId: secondProjectId, duration: Duration.hours(4) },
+      ],
+      euro
+    );
+
+    expect(formatShares(allocation)).toStrictEqual([
+      [firstProjectId, "60", true],
+      [secondProjectId, "40", true],
+    ]);
+  });
+
+  it("gives the rounding difference to the largest share, so the shares add up", () => {
+    const allocation = allocateSpend(
+      { target: memberTarget, amount: amount("100") },
+      [
+        { projectId: firstProjectId, duration: Duration.hours(1) },
+        { projectId: secondProjectId, duration: Duration.hours(1) },
+        { projectId: thirdProjectId, duration: Duration.hours(4) },
+      ],
+      euro
+    );
+
+    // Rounded alone, the shares are 16.67 + 16.67 + 66.67 = 100.01.
+    expect(formatShares(allocation)).toStrictEqual([
+      [firstProjectId, "16.67", true],
+      [secondProjectId, "16.67", true],
+      [thirdProjectId, "66.66", true],
+    ]);
+    expect(
+      BigDecimal.format(
+        BigDecimal.sumAll(allocation.shares.map((share) => share.amount))
+      )
+    ).toBe("100");
+  });
+
+  it("leaves the Spend unassigned when the Workspace Member has no Project time in its period", () => {
+    const allocation = allocateSpend(
+      { target: memberTarget, amount: amount("40") },
+      [{ projectId: firstProjectId, duration: Duration.zero }],
+      euro
+    );
+
+    expect(allocation.shares).toStrictEqual([]);
+    expect(BigDecimal.format(allocation.unassigned)).toBe("40");
+  });
+});

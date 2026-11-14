@@ -1,0 +1,237 @@
+import { describe, expect, it } from "@effect/vitest";
+import { MoneyAmountFromString } from "@recount/domain/billing";
+import {
+  DeleteProjectCommand,
+  ProjectInUseError,
+} from "@recount/domain/project";
+import {
+  CreateSpendCommand,
+  DeleteSpendCommand,
+  SpendNotFoundError,
+  SpendTarget,
+  SpendVendor,
+  UpdateSpendCommand,
+} from "@recount/domain/spend";
+import { DateTime, Duration, Effect, Schema } from "effect";
+
+import { SpendQueries } from "#capabilities/spend";
+
+import { seedProject } from "../../seed/project.ts";
+import { seedTimeEntry } from "../../seed/time-entry.ts";
+import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedWorkspace } from "../../seed/workspace.ts";
+import {
+  asMember,
+  dispatchAs,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
+
+const amount = (value: string) =>
+  Schema.decodeSync(MoneyAmountFromString)(value);
+
+const october = {
+  start: DateTime.makeUnsafe("2026-10-01T00:00:00Z"),
+  end: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
+};
+
+const listSpends = SpendQueries.pipe(
+  Effect.flatMap((spendQueries) => spendQueries.list)
+);
+
+const setup = Effect.gen(function* () {
+  const workspace = yield* seedWorkspace();
+  const project = yield* seedProject({ workspace });
+
+  const owner = yield* seedUserWithWorkspaceMembership({
+    workspace,
+    role: "owner",
+  });
+
+  return { workspace, project, owner };
+});
+
+describe("spend", () => {
+  it.effect("is created, changed and deleted", () =>
+    Effect.gen(function* () {
+      const { project, owner } = yield* setup;
+      const dispatch = dispatchAs(owner);
+      const target = SpendTarget.cases.Project.make({ projectId: project.id });
+
+      const create = CreateSpendCommand.make({
+        input: {
+          target,
+          period: october,
+          amount: amount("120"),
+          vendor: SpendVendor.make("Review tool"),
+        },
+      });
+
+      const spendId = create.input.id;
+
+      yield* dispatch(create);
+      yield* dispatch(
+        UpdateSpendCommand.make({
+          input: {
+            id: spendId,
+            patch: { amount: amount("99.50"), note: "October invoice" },
+          },
+        })
+      );
+
+      const updated = yield* listSpends.pipe(asMember(owner));
+
+      yield* dispatch(DeleteSpendCommand.make({ input: { id: spendId } }));
+
+      const deleteAgain = yield* dispatch(
+        DeleteSpendCommand.make({ input: { id: spendId } })
+      ).pipe(Effect.flip);
+
+      expect(updated).toStrictEqual([
+        {
+          id: spendId,
+          target,
+          period: october,
+          amount: amount("99.50"),
+          vendor: SpendVendor.make("Review tool"),
+          note: "October invoice",
+          memberTime: [],
+        },
+      ]);
+      expect(deleteAgain).toStrictEqual(new SpendNotFoundError({ spendId }));
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "lists a Workspace Member's Project time that starts in the period",
+    () =>
+      Effect.gen(function* () {
+        const { workspace, project, owner } = yield* setup;
+        const otherProject = yield* seedProject({ workspace });
+
+        const spender = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        yield* seedTimeEntry({
+          member: spender,
+          project,
+          startedAt: DateTime.makeUnsafe("2026-10-31T23:00:00Z"),
+          stoppedAt: DateTime.makeUnsafe("2026-11-01T02:00:00Z"),
+        });
+        yield* seedTimeEntry({
+          member: spender,
+          project: otherProject,
+          startedAt: DateTime.makeUnsafe("2026-11-01T09:00:00Z"),
+          stoppedAt: DateTime.makeUnsafe("2026-11-01T17:00:00Z"),
+        });
+        yield* seedTimeEntry({
+          member: spender,
+          startedAt: DateTime.makeUnsafe("2026-10-10T09:00:00Z"),
+          stoppedAt: DateTime.makeUnsafe("2026-10-10T17:00:00Z"),
+        });
+        yield* seedTimeEntry({
+          member: owner,
+          project: otherProject,
+          startedAt: DateTime.makeUnsafe("2026-10-10T09:00:00Z"),
+          stoppedAt: DateTime.makeUnsafe("2026-10-10T17:00:00Z"),
+        });
+
+        yield* dispatchAs(owner)(
+          CreateSpendCommand.make({
+            input: {
+              target: SpendTarget.cases.WorkspaceMember.make({
+                workspaceMemberId: spender.activeWorkspaceMember.id,
+              }),
+              period: october,
+              amount: amount("40"),
+              vendor: SpendVendor.make("Agent seat"),
+            },
+          })
+        );
+
+        const [spend] = yield* listSpends.pipe(asMember(owner));
+
+        expect(spend?.memberTime).toStrictEqual([
+          { projectId: project.id, duration: Duration.hours(3) },
+        ]);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect.each([
+    ["Project", "project/ProjectNotFoundError"],
+    ["WorkspaceMember", "workspace-member/WorkspaceMemberNotFoundError"],
+  ] as const)("cannot target a %s of another Workspace", ([kind, expected]) =>
+    Effect.gen(function* () {
+      const { owner } = yield* setup;
+      const otherWorkspace = yield* seedWorkspace();
+      const otherProject = yield* seedProject({ workspace: otherWorkspace });
+
+      const otherMember = yield* seedUserWithWorkspaceMembership({
+        workspace: otherWorkspace,
+        role: "member",
+      });
+
+      const target =
+        kind === "Project"
+          ? SpendTarget.cases.Project.make({ projectId: otherProject.id })
+          : SpendTarget.cases.WorkspaceMember.make({
+              workspaceMemberId: otherMember.activeWorkspaceMember.id,
+            });
+
+      const error = yield* dispatchAs(owner)(
+        CreateSpendCommand.make({
+          input: {
+            target,
+            period: october,
+            amount: amount("40"),
+            vendor: SpendVendor.make("Agent seat"),
+          },
+        })
+      ).pipe(Effect.flip);
+
+      expect(error._tag).toBe(expected);
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("keeps its Project from being deleted", () =>
+    Effect.gen(function* () {
+      const { project, owner } = yield* setup;
+      const dispatch = dispatchAs(owner);
+
+      yield* dispatch(
+        CreateSpendCommand.make({
+          input: {
+            target: SpendTarget.cases.Project.make({ projectId: project.id }),
+            period: october,
+            amount: amount("120"),
+            vendor: SpendVendor.make("Review tool"),
+          },
+        })
+      );
+
+      const error = yield* dispatch(
+        DeleteProjectCommand.make({ input: { id: project.id } })
+      ).pipe(Effect.flip);
+
+      expect(error).toStrictEqual(
+        new ProjectInUseError({ projectId: project.id })
+      );
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("is hidden from Members", () =>
+    Effect.gen(function* () {
+      const { workspace } = yield* setup;
+
+      const member = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "member",
+      });
+
+      const error = yield* listSpends.pipe(asMember(member), Effect.flip);
+
+      expect(error._tag).toBe("authorization/AuthorizationError");
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+});

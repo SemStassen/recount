@@ -12,6 +12,8 @@ import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import { listWorkspacesQuery } from "#atoms/workspaces.ts";
 import { CreateActivityDialog } from "#features/activities/create-activity-dialog.tsx";
 import { DeleteActivityDialog } from "#features/activities/delete-activity-dialog.tsx";
+import { DeleteSpendDialog } from "#features/budgets/delete-spend-dialog.tsx";
+import { SpendDialog } from "#features/budgets/spend-dialog.tsx";
 import { CreateClientDialog } from "#features/clients/create-client-dialog.tsx";
 import { DeleteClientDialog } from "#features/clients/delete-client-dialog.tsx";
 import { CreateProjectDialog } from "#features/projects/create-project-dialog.tsx";
@@ -111,6 +113,8 @@ function RouteComponent() {
       <DeleteActivityDialog />
       <CreateClientDialog />
       <DeleteClientDialog />
+      <SpendDialog />
+      <DeleteSpendDialog />
       <DeleteIntegrationDialog />
       <LeaveWorkspaceDialog />
       <SupportDialog />

@@ -1,12 +1,16 @@
 import type { Activity } from "@recount/domain/activity";
-import { HourlyRateTarget } from "@recount/domain/billing";
+import { CostRateTarget, HourlyRateTarget } from "@recount/domain/billing";
 import type { Project } from "@recount/domain/project";
+import { SpendTarget } from "@recount/domain/spend";
 import { Weekday } from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
 import { seedActivity } from "@recount/runtime-server/seed/activity";
 import { seedClient } from "@recount/runtime-server/seed/client";
+import { seedCostRate } from "@recount/runtime-server/seed/cost-rate";
 import { seedHourlyRate } from "@recount/runtime-server/seed/hourly-rate";
 import { seedProject } from "@recount/runtime-server/seed/project";
+import { seedProjectBudget } from "@recount/runtime-server/seed/project-budget";
+import { seedSpend } from "@recount/runtime-server/seed/spend";
 import { seedTimeEntry } from "@recount/runtime-server/seed/time-entry";
 import { seedUser } from "@recount/runtime-server/seed/user";
 import { seedWorkspace } from "@recount/runtime-server/seed/workspace";
@@ -127,6 +131,12 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       amount: "95",
     });
 
+    yield* seedCostRate({
+      workspace,
+      target: CostRateTarget.cases.Workspace.make({}),
+      amount: "55",
+    });
+
     const acme = yield* seedClient({ workspace, name: "Acme Corp" });
     const globex = yield* seedClient({ workspace, name: "Globex" });
 
@@ -180,6 +190,19 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       isBillable: false,
     });
 
+    yield* seedProjectBudget({
+      workspace,
+      project: websiteRedesign,
+      amount: "18000",
+    });
+
+    yield* seedProjectBudget({ workspace, project: mobileApp, amount: "9000" });
+    yield* seedProjectBudget({
+      workspace,
+      project: brandRefresh,
+      amount: "4000",
+    });
+
     const design = yield* seedActivity({ workspace, name: "Design" });
     const development = yield* seedActivity({ workspace, name: "Development" });
     const meetings = yield* seedActivity({ workspace, name: "Meetings" });
@@ -213,6 +236,29 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
 
     const firstDay = DateTime.subtract(today, { weeks: weeksOfHistory });
 
+    const startOfMonth = DateTime.startOf(today, "month");
+
+    const thisMonth = {
+      start: DateTime.toUtc(startOfMonth),
+      end: DateTime.toUtc(DateTime.add(startOfMonth, { months: 1 })),
+    };
+
+    yield* seedSpend({
+      workspace,
+      target: SpendTarget.cases.Project.make({ projectId: brandRefresh.id }),
+      period: thisMonth,
+      amount: "45",
+      vendor: "Figma",
+    });
+
+    yield* seedSpend({
+      workspace,
+      target: SpendTarget.cases.Project.make({ projectId: websiteRedesign.id }),
+      period: thisMonth,
+      amount: "240",
+      vendor: "Vercel",
+    });
+
     for (const { email, fullName, role } of members) {
       const member = yield* seedWorkspaceMember({
         user: yield* seedUser({ email, fullName }),
@@ -220,6 +266,36 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
         role,
         username: email.slice(0, email.indexOf("@")),
       });
+
+      yield* seedSpend({
+        workspace,
+        target: SpendTarget.cases.WorkspaceMember.make({
+          workspaceMemberId: member.activeWorkspaceMember.id,
+        }),
+        period: thisMonth,
+        amount: "20",
+        vendor: "Cursor",
+      });
+
+      if (role === "admin") {
+        yield* seedCostRate({
+          workspace,
+          target: CostRateTarget.cases.WorkspaceMember.make({
+            workspaceMemberId: member.activeWorkspaceMember.id,
+          }),
+          amount: "70",
+        });
+
+        yield* seedSpend({
+          workspace,
+          target: SpendTarget.cases.WorkspaceMember.make({
+            workspaceMemberId: member.activeWorkspaceMember.id,
+          }),
+          period: thisMonth,
+          amount: "180",
+          vendor: "Anthropic",
+        });
+      }
 
       // Each person does a few kinds of client work. Each person also has
       // internal meetings and some entries with no Project.

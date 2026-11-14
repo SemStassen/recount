@@ -5,6 +5,7 @@ import { ActivityOperations } from "#activity";
 import { BillingOperations } from "#billing";
 import { ClientOperations } from "#client";
 import { ProjectOperations } from "#project";
+import { SpendOperations } from "#spend";
 import { TimeEntryOperations } from "#time-entry";
 import { WorkspaceOperations } from "#workspace";
 import { WorkspaceMemberOperations } from "#workspace-member";
@@ -42,6 +43,7 @@ export class SyncCommandOperations extends Context.Service<
       const billingOperations = yield* BillingOperations;
       const clientOperations = yield* ClientOperations;
       const projectOperations = yield* ProjectOperations;
+      const spendOperations = yield* SpendOperations;
       const timeEntryOperations = yield* TimeEntryOperations;
       const workspaceOperations = yield* WorkspaceOperations;
       const workspaceMemberOperations = yield* WorkspaceMemberOperations;
@@ -53,6 +55,8 @@ export class SyncCommandOperations extends Context.Service<
         "activity/UnarchiveActivity": activityOperations.unarchive,
         "activity/DeleteActivity": activityOperations.delete,
         "billing/SetHourlyRate": billingOperations.setHourlyRate,
+        "billing/SetCostRate": billingOperations.setCostRate,
+        "billing/SetProjectBudget": billingOperations.setProjectBudget,
         "billing/UpdateBillingSettings": billingOperations.updateSettings,
         "client/CreateClient": clientOperations.create,
         "client/UpdateClient": clientOperations.update,
@@ -64,6 +68,9 @@ export class SyncCommandOperations extends Context.Service<
         "project/ArchiveProject": projectOperations.archive,
         "project/UnarchiveProject": projectOperations.unarchive,
         "project/DeleteProject": projectOperations.delete,
+        "spend/CreateSpend": spendOperations.create,
+        "spend/UpdateSpend": spendOperations.update,
+        "spend/DeleteSpend": spendOperations.delete,
         "time-entry/CreateTimeEntry": timeEntryOperations.create,
         "time-entry/UpdateTimeEntry": timeEntryOperations.update,
         "time-entry/DeleteTimeEntry": timeEntryOperations.delete,

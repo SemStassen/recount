@@ -1,21 +1,13 @@
 import { ClientId, ProjectId } from "@recount/kernel";
 import { BigDecimal, Duration, Equal, Schema } from "effect";
 
-import { roundToCurrency } from "./currency.ts";
+import { MoneyAmount, roundToCurrency } from "./currency.ts";
 import type { CurrencyCode } from "./currency.ts";
 
-/** An amount of the Workspace currency for one hour of billable work. */
-export const HourlyRateAmount = Schema.BigDecimal.check(
-  Schema.isGreaterThanOrEqualToBigDecimal(BigDecimal.fromBigInt(0n)),
-  // PostgreSQL stores amounts as numeric(12, 2).
-  Schema.isLessThanBigDecimal(BigDecimal.fromBigInt(10_000_000_000n), {
-    message: "Use an amount below 10,000,000,000",
-  }),
-  Schema.makeFilter(
-    (amount: BigDecimal.BigDecimal) => BigDecimal.normalize(amount).scale <= 2,
-    { message: "Use at most two decimals" }
-  )
-).pipe(Schema.brand("HourlyRateAmount"));
+/** An amount of the Workspace currency for one hour of work: billed for an Hourly Rate, paid for a Cost Rate. */
+export const HourlyRateAmount = MoneyAmount.pipe(
+  Schema.brand("HourlyRateAmount")
+);
 
 export type HourlyRateAmount = typeof HourlyRateAmount.Type;
 
@@ -85,8 +77,8 @@ export function effectiveHourlyRate(
   return ownHourlyRate(hourlyRates, HourlyRateTarget.cases.Workspace.make({}));
 }
 
-/** What billable time charges, rounded per time entry so the lines of a bill add up to its total. */
-export function billableAmount(
+/** What time is worth at an hourly rate, rounded per time entry so the lines of a bill add up to its total. */
+export function amountForTime(
   duration: Duration.Duration,
   hourlyRate: HourlyRateAmount,
   currency: CurrencyCode

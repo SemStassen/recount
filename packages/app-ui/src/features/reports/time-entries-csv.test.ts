@@ -1,5 +1,7 @@
 import { Activity } from "@recount/domain/activity";
 import {
+  CostRate,
+  CostRateTarget,
   CurrencyCode,
   HourlyRate,
   HourlyRateAmount,
@@ -58,6 +60,15 @@ const catalogIn = (currency: string, rate: string) =>
           ),
         }),
       ],
+      costRates: [
+        CostRate.make({
+          target: CostRateTarget.cases.Workspace.make({}),
+          amount: Schema.decodeSync(HourlyRateAmount)(
+            BigDecimal.fromStringUnsafe("50")
+          ),
+        }),
+      ],
+      projectBudgets: [],
     }),
     projects: [project],
     clients: [client],
@@ -99,7 +110,7 @@ describe("time entries CSV", () => {
     ]);
   });
 
-  it("writes local times, decimal hours, amounts, and escaped, formula-safe names in start order", () => {
+  it("writes local times, decimal hours, amounts, costs, and escaped, formula-safe names in start order", () => {
     const csv = formatTimeEntriesCsv(
       [
         entry("2026-10-13T08:00:00Z", "2026-10-13T08:20:00Z", {
@@ -116,9 +127,9 @@ describe("time entries CSV", () => {
     );
 
     expect(csv.split("\r\n")).toStrictEqual([
-      "Start,Stop,Hours,Project,Client,Activity,Billable,Rate (EUR),Amount (EUR)",
-      `2026-10-12 09:00,2026-10-12 10:30,1.50,'=HYPERLINK(1),"Acme, ""West""",Design,Yes,85.5,128.25`,
-      "2026-10-13 10:00,2026-10-13 10:20,0.33,,,,No,,",
+      "Start,Stop,Hours,Project,Client,Activity,Billable,Rate (EUR),Amount (EUR),Cost (EUR)",
+      `2026-10-12 09:00,2026-10-12 10:30,1.50,'=HYPERLINK(1),"Acme, ""West""",Design,Yes,85.5,128.25,75.00`,
+      "2026-10-13 10:00,2026-10-13 10:20,0.33,,,,No,,,16.67",
     ]);
   });
 
@@ -134,6 +145,6 @@ describe("time entries CSV", () => {
       DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam")
     );
 
-    expect(csv.split("\r\n")[1]).toMatch(/,100\.5,101$/u);
+    expect(csv.split("\r\n")[1]).toMatch(/,100\.5,101,50$/u);
   });
 });

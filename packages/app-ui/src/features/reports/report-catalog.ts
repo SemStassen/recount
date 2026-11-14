@@ -1,5 +1,9 @@
 import type { Activity } from "@recount/domain/activity";
-import { billableAmount, effectiveHourlyRate } from "@recount/domain/billing";
+import {
+  amountForTime,
+  effectiveCostRate,
+  effectiveHourlyRate,
+} from "@recount/domain/billing";
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
 import type { TimeEntry } from "@recount/domain/time-entry";
@@ -19,6 +23,8 @@ export interface Classification {
   readonly hourlyRate: HourlyRateAmount | null;
   /** Zero when `hourlyRate` is null. */
   readonly billableAmount: BigDecimal.BigDecimal;
+  /** The time at its Workspace Member's Cost Rate. Zero without a Cost Rate or when rates are hidden. */
+  readonly cost: BigDecimal.BigDecimal;
 }
 
 export interface ReportCatalog {
@@ -26,6 +32,8 @@ export interface ReportCatalog {
   readonly currency: Option.Option<CurrencyCode>;
   readonly classify: (timeEntry: TimeEntry) => Classification;
 }
+
+const noAmount = BigDecimal.fromBigInt(0n);
 
 export function makeReportCatalog({
   billing,
@@ -50,7 +58,13 @@ export function makeReportCatalog({
 
   return {
     currency: Option.map(billing, ({ settings }) => settings.currency),
-    classify: ({ projectId, activityId, startedAt, stoppedAt }) => {
+    classify: ({
+      workspaceMemberId,
+      projectId,
+      activityId,
+      startedAt,
+      stoppedAt,
+    }) => {
       const project =
         projectId === null ? undefined : projectsById.get(projectId);
 
@@ -78,8 +92,19 @@ export function makeReportCatalog({
 
           return {
             hourlyRate,
-            amount: billableAmount(duration, hourlyRate, settings.currency),
+            amount: amountForTime(duration, hourlyRate, settings.currency),
           };
+        },
+      });
+
+      const cost = Option.match(billing, {
+        onNone: () => noAmount,
+        onSome: ({ costRates, settings }) => {
+          const costRate = effectiveCostRate(costRates, workspaceMemberId);
+
+          return costRate === null
+            ? noAmount
+            : amountForTime(duration, costRate, settings.currency);
         },
       });
 
@@ -91,7 +116,8 @@ export function makeReportCatalog({
         isBillable: project?.isBillable ?? false,
         duration,
         hourlyRate: rate === null ? null : rate.hourlyRate,
-        billableAmount: rate === null ? BigDecimal.fromBigInt(0n) : rate.amount,
+        billableAmount: rate === null ? noAmount : rate.amount,
+        cost,
       };
     },
   };
