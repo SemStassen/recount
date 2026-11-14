@@ -3,7 +3,7 @@ import { DateTime } from "effect";
 
 import { addCalendarDays, startOfDayInZone } from "#lib/utils/date-time.ts";
 
-/** The local days a Spend paid for, such as "1 Oct – 31 Oct 2026". */
+/** The local days a Spend paid for, such as "Nov 1 – 30, 2026". */
 export function formatSpendPeriod(
   { start, end }: Spend["period"],
   zone: DateTime.TimeZone

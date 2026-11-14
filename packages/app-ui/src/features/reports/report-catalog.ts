@@ -23,7 +23,9 @@ export interface Classification {
   readonly hourlyRate: HourlyRateAmount | null;
   /** Zero when `hourlyRate` is null. */
   readonly billableAmount: BigDecimal.BigDecimal;
-  /** The time at its Workspace Member's Cost Rate. Zero without a Cost Rate or when rates are hidden. */
+  /** Null when no Cost Rate applies or rates are hidden. */
+  readonly costRate: HourlyRateAmount | null;
+  /** Zero when `costRate` is null. */
   readonly cost: BigDecimal.BigDecimal;
 }
 
@@ -97,15 +99,18 @@ export function makeReportCatalog({
         },
       });
 
+      const costRate = Option.match(billing, {
+        onNone: () => null,
+        onSome: ({ costRates }) =>
+          effectiveCostRate(costRates, workspaceMemberId),
+      });
+
       const cost = Option.match(billing, {
         onNone: () => noAmount,
-        onSome: ({ costRates, settings }) => {
-          const costRate = effectiveCostRate(costRates, workspaceMemberId);
-
-          return costRate === null
+        onSome: ({ settings }) =>
+          costRate === null
             ? noAmount
-            : amountForTime(duration, costRate, settings.currency);
-        },
+            : amountForTime(duration, costRate, settings.currency),
       });
 
       return {
@@ -117,6 +122,7 @@ export function makeReportCatalog({
         duration,
         hourlyRate: rate === null ? null : rate.hourlyRate,
         billableAmount: rate === null ? noAmount : rate.amount,
+        costRate,
         cost,
       };
     },

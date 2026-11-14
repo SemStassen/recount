@@ -115,16 +115,19 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
 
   const vendors = [...new Set(spends.map((spend) => spend.vendor))];
 
-  const editedTargetKey =
-    payload.kind === "edit" ? spendTargetKey(payload.spend.target) : null;
+  const initialTarget =
+    payload.kind === "edit" ? payload.spend.target : payload.target;
+
+  const initialTargetKey =
+    initialTarget === null ? null : spendTargetKey(initialTarget);
 
   const targets = [
     ...projects.flatMap((project) => {
       const target = SpendTarget.cases.Project.make({ projectId: project.id });
       const key = spendTargetKey(target);
 
-      // An archived Project stays available to the Spend that already names it.
-      if (project.archivedAt !== null && key !== editedTargetKey) {
+      // An archived Project stays available where the dialog starts from it.
+      if (project.archivedAt !== null && key !== initialTargetKey) {
         return [];
       }
 
@@ -148,15 +151,14 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
   const defaultValues: typeof SpendForm.Encoded =
     payload.kind === "edit"
       ? {
-          target: editedTargetKey,
+          target: initialTargetKey,
           days: localDays(payload.spend.period, zone),
           amount: Schema.encodeSync(MoneyAmountInput)(payload.spend.amount),
           vendor: payload.spend.vendor,
           note: payload.spend.note,
         }
       : {
-          target:
-            payload.target === null ? null : spendTargetKey(payload.target),
+          target: initialTargetKey,
           days: currentMonth(zone),
           amount: "",
           vendor: "",
@@ -185,11 +187,16 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
 
       const input = { ...fields, target, period: periodOf(days, zone) };
 
+      // Days read in another zone than they were entered in would move an untouched period.
+      const isPeriodUnchanged =
+        days.firstDay === defaultValues.days.firstDay &&
+        days.lastDay === defaultValues.days.lastDay;
+
+      const patch = isPeriodUnchanged ? { ...fields, target } : input;
+
       const command =
         payload.kind === "edit"
-          ? UpdateSpendCommand.make({
-              input: { id: payload.spend.id, patch: input },
-            })
+          ? UpdateSpendCommand.make({ input: { id: payload.spend.id, patch } })
           : CreateSpendCommand.make({ input });
 
       const exit = await pushCommands([command]);

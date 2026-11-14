@@ -9,10 +9,9 @@ import {
   Schema,
 } from "effect";
 
-import { MoneyAmount, roundToCurrency } from "#billing";
+import { currencyMinorUnits, MoneyAmount } from "#billing";
 import type { CurrencyCode } from "#billing";
 
-/** A Workspace Member's Spend is split across the Projects of their time in its period. */
 export const SpendTarget = Schema.Union([
   Schema.TaggedStruct("Project", { projectId: ProjectId }),
   Schema.TaggedStruct("WorkspaceMember", {
@@ -85,8 +84,7 @@ const zero = BigDecimal.fromBigInt(0n);
 
 /**
  * A Project's Spend goes to that Project. A Workspace Member's Spend is split by their Project time
- * in its period. Shares are rounded to the currency, and the largest share takes the rounding
- * difference, so the shares add up to the Spend.
+ * in its period, rounded to the currency so the shares add up to the Spend.
  */
 export function allocateSpend(
   { target, amount }: Pick<Spend, "target" | "amount">,
@@ -113,6 +111,9 @@ function splitByTime(
     return { shares: [], unassigned: amount };
   }
 
+  const scale = currencyMinorUnits(currency);
+  const minorUnit = BigDecimal.make(1n, scale);
+
   const totalMillis = BigDecimal.fromNumberUnsafe(
     Duration.toMillis(
       Array.reduce(timed, Duration.zero, (total, { duration }) =>
@@ -121,37 +122,67 @@ function splitByTime(
     )
   );
 
-  const shares = timed.map(({ projectId, duration }) => ({
-    projectId,
-    amount: roundToCurrency(
-      BigDecimal.divideUnsafe(
-        BigDecimal.multiply(
-          amount,
-          BigDecimal.fromNumberUnsafe(Duration.toMillis(duration))
-        ),
-        totalMillis
+  const parts = Array.map(timed, ({ projectId, duration }) => {
+    const exact = BigDecimal.divideUnsafe(
+      BigDecimal.multiply(
+        amount,
+        BigDecimal.fromNumberUnsafe(Duration.toMillis(duration))
       ),
-      currency
-    ),
-    isEstimate: true,
-  }));
+      totalMillis
+    );
 
-  const largest = Array.max(
-    timed,
-    Order.mapInput(Duration.Order, ({ duration }: ProjectTime) => duration)
+    const roundedDown = BigDecimal.round(exact, { scale, mode: "floor" });
+
+    return {
+      projectId,
+      amount: roundedDown,
+      remainder: BigDecimal.subtract(exact, roundedDown),
+    };
+  });
+
+  // Largest remainder: each share rounds down, then the minor units left go to the shares that lost
+  // the most, so no share goes below its exact part by a unit or more.
+  const byRemainder = Array.sort(
+    parts,
+    Order.flip(
+      Order.mapInput(
+        BigDecimal.Order,
+        (part: (typeof parts)[number]) => part.remainder
+      )
+    )
   );
 
-  const difference = BigDecimal.subtract(
+  const extras = new Map<ProjectId, BigDecimal.BigDecimal>();
+
+  let left = BigDecimal.subtract(
     amount,
-    BigDecimal.sumAll(shares.map((share) => share.amount))
+    BigDecimal.sumAll(parts.map((part) => part.amount))
+  );
+
+  for (const part of byRemainder) {
+    if (BigDecimal.isLessThan(left, minorUnit)) {
+      break;
+    }
+
+    extras.set(part.projectId, minorUnit);
+    left = BigDecimal.subtract(left, minorUnit);
+  }
+
+  // An amount finer than the currency, such as 100.5 JPY, leaves less than a unit.
+  const [first] = byRemainder;
+  extras.set(
+    first.projectId,
+    BigDecimal.sum(extras.get(first.projectId) ?? zero, left)
   );
 
   return {
-    shares: shares.map((share) =>
-      share.projectId === largest.projectId
-        ? { ...share, amount: BigDecimal.sum(share.amount, difference) }
-        : share
-    ),
+    shares: parts.flatMap(({ projectId, amount: roundedDown }) => {
+      const share = BigDecimal.sum(roundedDown, extras.get(projectId) ?? zero);
+
+      return BigDecimal.isZero(share)
+        ? []
+        : [{ projectId, amount: share, isEstimate: true }];
+    }),
     unassigned: zero,
   };
 }

@@ -59,7 +59,7 @@ describe(allocateSpend, () => {
     ]);
   });
 
-  it("gives the rounding difference to the largest share, so the shares add up", () => {
+  it("rounds the shares so they add up to the Spend", () => {
     const allocation = allocateSpend(
       { target: memberTarget, amount: amount("100") },
       [
@@ -81,6 +81,25 @@ describe(allocateSpend, () => {
         BigDecimal.sumAll(allocation.shares.map((share) => share.amount))
       )
     ).toBe("100");
+  });
+
+  it("never gives a share less than nothing when the Spend is smaller than its Projects", () => {
+    const projectIds = Array.from({ length: 10 }, () =>
+      ProjectId.make(generateUuid())
+    );
+
+    const allocation = allocateSpend(
+      { target: memberTarget, amount: amount("0.05") },
+      projectIds.map((projectId) => ({
+        projectId,
+        duration: Duration.hours(1),
+      })),
+      euro
+    );
+
+    expect(
+      allocation.shares.map((share) => BigDecimal.format(share.amount))
+    ).toStrictEqual(["0.01", "0.01", "0.01", "0.01", "0.01"]);
   });
 
   it("leaves the Spend unassigned when the Workspace Member has no Project time in its period", () => {

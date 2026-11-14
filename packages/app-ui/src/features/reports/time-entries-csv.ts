@@ -27,6 +27,7 @@ export function formatTimeEntriesCsv(
       duration,
       hourlyRate,
       billableAmount,
+      costRate,
       cost,
     } = catalog.classify(entry);
 
@@ -45,7 +46,7 @@ export function formatTimeEntriesCsv(
           hourlyRate === null
             ? ""
             : formatMoneyDecimal(billableAmount, currency),
-          formatMoneyDecimal(cost, currency),
+          costRate === null ? "" : formatMoneyDecimal(cost, currency),
         ],
       }),
     ];
