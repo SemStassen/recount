@@ -1,12 +1,13 @@
-import { Cause, Effect } from "effect";
+import { Cause, Effect, ErrorReporter, Layer } from "effect";
 import { posthog } from "posthog-js";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { posthogLayer } from "../../src/runtime/posthog.ts";
 
 describe(posthogLayer, () => {
-  it("reports the Cause of an Error log and ignores other logs", async () => {
+  it("captures a reported failure once and keeps the reporters it was built on", async () => {
     const defect = new Error("Unexpected");
+    const existingReporter = vi.fn<() => void>();
     vi.spyOn(posthog, "init").mockReturnValue(posthog);
 
     const captureException = vi
@@ -15,16 +16,26 @@ describe(posthogLayer, () => {
 
     await Effect.runPromise(
       Effect.gen(function* () {
-        yield* Effect.logError(Cause.die(defect));
-        yield* Effect.logError("No cause");
-        yield* Effect.logWarning(Cause.die(new Error("Only a warning")));
+        yield* ErrorReporter.report(Cause.die(defect));
+        yield* ErrorReporter.report(Cause.die(defect));
       }).pipe(
         Effect.provide(
-          posthogLayer({ key: "test-key", host: "https://eu.i.posthog.com" })
+          posthogLayer({
+            key: "test-key",
+            host: "https://eu.i.posthog.com",
+          }).pipe(
+            Layer.provide(
+              ErrorReporter.layer([ErrorReporter.make(existingReporter)])
+            )
+          )
         )
       )
     );
 
-    expect(captureException).toHaveBeenCalledExactlyOnceWith(defect);
+    expect(captureException).toHaveBeenCalledExactlyOnceWith(
+      expect.objectContaining({ message: "Unexpected" }),
+      {}
+    );
+    expect(existingReporter).toHaveBeenCalledOnce();
   });
 });

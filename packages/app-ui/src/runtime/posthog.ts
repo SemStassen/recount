@@ -1,4 +1,4 @@
-import { Cause, Effect, Layer, Logger, LogLevel } from "effect";
+import { Effect, ErrorReporter, Layer } from "effect";
 import { posthog } from "posthog-js";
 // External loading is off, so the bundle carries the script that catches uncaught errors.
 import "posthog-js/dist/exception-autocapture";
@@ -49,16 +49,10 @@ export const posthogLayer = (options: {
           }),
       });
     }),
-    // An Error log that carries a Cause becomes an error report. The console keeps its copy.
-    Logger.layer(
+    ErrorReporter.layer(
       [
-        Logger.make(({ cause, logLevel }) => {
-          if (
-            LogLevel.isGreaterThanOrEqualTo(logLevel, "Error") &&
-            cause.reasons.length > 0
-          ) {
-            posthog.captureException(Cause.squash(cause));
-          }
+        ErrorReporter.make(({ error, attributes }) => {
+          posthog.captureException(error, attributes);
         }),
       ],
       { mergeWithExisting: true }

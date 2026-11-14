@@ -1,4 +1,4 @@
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Effect, ErrorReporter, Layer, ManagedRuntime } from "effect";
 import type { Cause } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
@@ -35,7 +35,12 @@ const appRuntimeLayer = Layer.mergeAll(
   Layer.provideMerge(
     Layer.mergeAll(
       Reactivity.layer,
-      Layer.succeed(AtomRegistry.AtomRegistry, appAtomRegistry)
+      Layer.succeed(AtomRegistry.AtomRegistry, appAtomRegistry),
+      ErrorReporter.layer([
+        ErrorReporter.make(({ error }) => {
+          console.error(error);
+        }),
+      ])
     )
   )
 );
@@ -51,9 +56,12 @@ export const track = (event: AnalyticsEvent): void => {
   );
 };
 
-/** Logs a failure the app did not expect. With PostHog configured, the log also becomes an error report. */
-export const logUnexpectedFailure = (cause: Cause.Cause<unknown>): void => {
-  appRuntime.runFork(Effect.logError(cause));
+/**
+ * Reports a failure the app did not expect: to the console, and to PostHog when it is configured.
+ * A Cause or error object is reported once, however often it is passed.
+ */
+export const reportUnexpectedFailure = (cause: Cause.Cause<unknown>): void => {
+  appRuntime.runFork(ErrorReporter.report(cause));
 };
 
 if (import.meta.hot) {
