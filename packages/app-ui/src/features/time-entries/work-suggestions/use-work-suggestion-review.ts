@@ -18,9 +18,9 @@ import type {
 } from "#host/work-suggestions.ts";
 import { track } from "#runtime/runtime.ts";
 
+import { calendarTimeEntriesQuery } from "../calendar-time-entries-query.ts";
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
 import { useTimeEntryWrites } from "../time-entry-editor/use-time-entry-writes.ts";
-import { useCalendarTimeEntriesQuery } from "../use-calendar-time-entries-query.ts";
 import { useWorkSuggestionsHost } from "./use-work-suggestions.ts";
 import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 
@@ -48,8 +48,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   const writes = useTimeEntryWrites();
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
-  const timeEntriesQuery = useCalendarTimeEntriesQuery();
-  const timeEntries = useWorkspaceAtomSuspense(timeEntriesQuery);
+  const timeEntries = useWorkspaceAtomSuspense(calendarTimeEntriesQuery);
 
   const projectIds = new Set(
     projects.filter(canAssignProject).map(({ id }) => id)
