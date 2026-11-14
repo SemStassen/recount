@@ -4,7 +4,7 @@ import { Button } from "@recount/ui/button";
 import { Link } from "@tanstack/react-router";
 
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { importSources } from "#features/settings/imports/import-assistant/import-sources.ts";
+import { importSources } from "#features/settings/imports/import-sources.ts";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,

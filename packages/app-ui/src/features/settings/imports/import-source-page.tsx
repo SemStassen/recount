@@ -6,7 +6,7 @@ import {
   AppPageContent,
 } from "#components/app-page.tsx";
 import { ImportAssistant } from "#features/settings/imports/import-assistant/import-assistant.tsx";
-import { importSources } from "#features/settings/imports/import-assistant/import-sources.ts";
+import { importSources } from "#features/settings/imports/import-sources.ts";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 
 const importSourceRoute = getRouteApi(

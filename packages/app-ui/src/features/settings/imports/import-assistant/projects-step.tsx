@@ -141,12 +141,3 @@ export function ProjectsStep({
 }
 
 /** The projects an Import can still copy. The assistant selects them all after Connect. */
-export function unimportedProjectIds(
-  preview: ImportPreview
-): ReadonlySet<ExternalProjectId> {
-  return new Set(
-    preview.projects
-      .filter((project) => project.projectId === null)
-      .map((project) => project.externalId)
-  );
-}

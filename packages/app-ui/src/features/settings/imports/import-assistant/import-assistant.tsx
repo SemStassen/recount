@@ -1,5 +1,8 @@
+import type { Client } from "@recount/domain/client";
 import type { ImportSource } from "@recount/domain/connector";
+import { planImport } from "@recount/domain/import";
 import { canAssignClient } from "@recount/domain/project";
+import { plural } from "@recount/kernel";
 import type {
   ExternalClientId,
   ExternalProjectId,
@@ -7,6 +10,7 @@ import type {
 } from "@recount/kernel";
 import type { ExternalScope, ImportPreview } from "@recount/protocol/rpc/v1";
 import {
+  ClientImport,
   ExternalScopeListCredentials,
   ImportSourceCredentials,
 } from "@recount/protocol/rpc/v1";
@@ -33,16 +37,17 @@ import {
   useWorkspaceAtomSet,
   useWorkspaceAtomSuspense,
 } from "#hooks/workspace-atoms.ts";
+import { equalsIgnoreCase } from "#lib/utils/equals-ignore-case.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
+import { importSources } from "../import-sources.ts";
 import { AssistantStep } from "./assistant-step.tsx";
 import type { ClientChoice } from "./clients-step.tsx";
-import { ClientsStep, planClientImport } from "./clients-step.tsx";
+import { ClientsStep } from "./clients-step.tsx";
 import { ConfirmStep } from "./confirm-step.tsx";
 import { ExternalScopeStep } from "./external-scope-step.tsx";
-import { importSources } from "./import-sources.ts";
 import { IntroStep } from "./intro-step.tsx";
-import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
+import { ProjectsStep } from "./projects-step.tsx";
 
 /** Credentials that reach several external scopes, with the one chosen last. */
 interface ExternalScopeConnection {
@@ -59,6 +64,15 @@ interface SourcePreview {
 /** A source whose credentials reach one external scope reads it on connect. */
 type Connection = ExternalScopeConnection | SourcePreview;
 
+/** The steps after the preview, which all carry the same choices. */
+const PreviewStepId = Schema.Literals(["projects", "clients", "confirm"]);
+
+interface PreviewStep {
+  readonly id: typeof PreviewStepId.Type;
+  readonly connection: Connection;
+  readonly sourcePreview: SourcePreview;
+}
+
 type ImportStep =
   | {
       readonly id: "intro" | "connect";
@@ -68,11 +82,7 @@ type ImportStep =
       readonly id: "externalScope";
       readonly connection: ExternalScopeConnection;
     }
-  | {
-      readonly id: "projects" | "clients" | "confirm";
-      readonly connection: Connection;
-      readonly sourcePreview: SourcePreview;
-    };
+  | PreviewStep;
 
 const styles = stylex.create({
   card: {
@@ -138,7 +148,7 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
   const assignableClients = clients.filter(canAssignClient);
 
   const importPlan = (preview: ImportPreview) =>
-    planClientImport({
+    planImportSelection({
       preview,
       selectedProjectIds,
       clientChoices,
@@ -154,19 +164,50 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
     setStep({ id: "projects", connection, sourcePreview });
   };
 
-  const steps = [
+  const steps: ReadonlyArray<{
+    readonly id: ImportStep["id"];
+    readonly label: string;
+  }> = [
     { id: "connect", label: "Connect" },
     ...("externalScopeLabel" in importSource
-      ? [{ id: "externalScope", label: importSource.externalScopeLabel }]
+      ? [
+          {
+            id: "externalScope",
+            label: importSource.externalScopeLabel,
+          } as const,
+        ]
       : []),
     { id: "projects", label: "Projects" },
     ...(importSource.importsClients
-      ? [{ id: "clients", label: "Clients" }]
+      ? [{ id: "clients", label: "Clients" } as const]
       : []),
     { id: "confirm", label: "Confirm" },
   ];
 
   const stepIndex = steps.findIndex((candidate) => candidate.id === step.id);
+
+  const moveFrom = (current: PreviewStep, offset: 1 | -1) => {
+    const id = steps[stepIndex + offset]?.id;
+
+    if (Schema.is(PreviewStepId)(id)) {
+      setStep({
+        id,
+        connection: current.connection,
+        sourcePreview: current.sourcePreview,
+      });
+
+      return;
+    }
+
+    // Before the preview steps comes the step that read the preview.
+    if ("externalScopes" in current.connection) {
+      setStep({ id: "externalScope", connection: current.connection });
+
+      return;
+    }
+
+    setStep({ id: "connect", connection: current.connection });
+  };
 
   return (
     <div {...stylex.props(styles.card)}>
@@ -244,18 +285,10 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
           selectedProjectIds={selectedProjectIds}
           onSelectedProjectIdsChange={setSelectedProjectIds}
           onBack={() => {
-            if ("externalScopes" in step.connection) {
-              setStep({ id: "externalScope", connection: step.connection });
-            } else {
-              setStep({ id: "connect", connection: step.connection });
-            }
+            moveFrom(step, -1);
           }}
           onContinue={() => {
-            setStep({
-              id: importSource.importsClients ? "clients" : "confirm",
-              connection: step.connection,
-              sourcePreview: step.sourcePreview,
-            });
+            moveFrom(step, 1);
           }}
         />
       )}
@@ -271,18 +304,10 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
             setClientChoices(new Map(clientChoices).set(externalId, choice));
           }}
           onBack={() => {
-            setStep({
-              id: "projects",
-              connection: step.connection,
-              sourcePreview: step.sourcePreview,
-            });
+            moveFrom(step, -1);
           }}
           onContinue={() => {
-            setStep({
-              id: "confirm",
-              connection: step.connection,
-              sourcePreview: step.sourcePreview,
-            });
+            moveFrom(step, 1);
           }}
         />
       )}
@@ -292,15 +317,64 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
           credentials={step.sourcePreview.credentials}
           selection={importPlan(step.sourcePreview.preview).selection}
           onBack={() => {
-            setStep({
-              id: importSource.importsClients ? "clients" : "projects",
-              connection: step.connection,
-              sourcePreview: step.sourcePreview,
-            });
+            moveFrom(step, -1);
           }}
         />
       )}
     </div>
+  );
+}
+
+/**
+ * Plans the Import of the selected projects. An external client without a
+ * choice links to the Client with the same name, or becomes a new Client.
+ */
+function planImportSelection({
+  preview,
+  selectedProjectIds,
+  clientChoices,
+  clients,
+}: {
+  preview: ImportPreview;
+  selectedProjectIds: ReadonlySet<ExternalProjectId>;
+  clientChoices: ReadonlyMap<ExternalClientId, ClientChoice>;
+  clients: ReadonlyArray<Client>;
+}) {
+  const plan = planImport(preview, selectedProjectIds);
+
+  const externalClients = plan.clients.map((client) => ({
+    externalId: client.externalId,
+    name: client.name,
+    choice:
+      clientChoices.get(client.externalId) ??
+      clients.find((existing) => equalsIgnoreCase(existing.name, client.name))
+        ?.id ??
+      "new",
+  }));
+
+  return {
+    externalClients,
+    selection: {
+      externalProjectIds: plan.projects.map((project) => project.externalId),
+      clients: Object.fromEntries(
+        externalClients.map((client) => [
+          client.externalId,
+          client.choice === "new"
+            ? ClientImport.cases.Create.make({})
+            : ClientImport.cases.Link.make({ clientId: client.choice }),
+        ])
+      ),
+    },
+  };
+}
+
+function unimportedProjectIds(
+  preview: ImportPreview
+): ReadonlySet<ExternalProjectId> {
+  return new Set(
+    preview.projects
+      .filter((project) => project.projectId === null)
+      .map((project) => project.externalId)
   );
 }
 
@@ -405,11 +479,10 @@ function ConnectStep({
     <form.AppForm>
       <AssistantStep
         title={`Connect ${importSource.label}`}
-        description={
-          secretLabels.length === 1
-            ? `Your ${importSource.label} ${importSource.secretsName} is only used for this import and isn't saved.`
-            : `Your ${importSource.label} ${importSource.secretsName} are only used for this import and aren't saved.`
-        }
+        description={plural(secretLabels.length, {
+          one: `Your ${importSource.label} ${importSource.secretsName} is only used for this import and isn't saved.`,
+          other: `Your ${importSource.label} ${importSource.secretsName} are only used for this import and aren't saved.`,
+        })}
         actions={
           <>
             <Button variant="ghost" onClick={onBack}>
