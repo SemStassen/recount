@@ -164,25 +164,21 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
     setStep({ id: "projects", connection, sourcePreview });
   };
 
-  const steps: ReadonlyArray<{
-    readonly id: ImportStep["id"];
-    readonly label: string;
-  }> = [
+  const steps: Array<{ id: ImportStep["id"]; label: string }> = [
     { id: "connect", label: "Connect" },
-    ...("externalScopeLabel" in importSource
-      ? [
-          {
-            id: "externalScope",
-            label: importSource.externalScopeLabel,
-          } as const,
-        ]
-      : []),
-    { id: "projects", label: "Projects" },
-    ...(importSource.importsClients
-      ? [{ id: "clients", label: "Clients" } as const]
-      : []),
-    { id: "confirm", label: "Confirm" },
   ];
+
+  if ("externalScopeLabel" in importSource) {
+    steps.push({ id: "externalScope", label: importSource.externalScopeLabel });
+  }
+
+  steps.push({ id: "projects", label: "Projects" });
+
+  if (importSource.importsClients) {
+    steps.push({ id: "clients", label: "Clients" });
+  }
+
+  steps.push({ id: "confirm", label: "Confirm" });
 
   const stepIndex = steps.findIndex((candidate) => candidate.id === step.id);
 
