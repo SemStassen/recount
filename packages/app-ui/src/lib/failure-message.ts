@@ -78,9 +78,14 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
     Option.isSome(error) &&
     Schema.is(RpcClientError.RpcClientError)(error.value)
   ) {
-    return isTransportFailure(error.value)
-      ? sharedMessages.offline
-      : sharedMessages.unavailable;
+    if (isTransportFailure(error.value)) {
+      return sharedMessages.offline;
+    }
+
+    // Any other client failure means the request or response was not what the contract says.
+    reportUnexpectedFailure(cause);
+
+    return sharedMessages.unavailable;
   }
 
   const tag = failureTag(cause);
