@@ -1,7 +1,7 @@
 import { Cause, Option, Predicate, Schema } from "effect";
 import { RpcClientError } from "effect/rpc";
 
-import { logUnexpectedFailure } from "#runtime/runtime.ts";
+import { reportUnexpectedFailure } from "#runtime/runtime.ts";
 
 type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }
   ? Tag
@@ -70,17 +70,7 @@ const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
 ]);
 
-// QueryResult reads the message on every render, so each failure is remembered and logged once.
-const loggedFailures = new WeakSet<Cause.Cause<unknown>>();
-
-const logUnexpectedFailureOnce = (cause: Cause.Cause<unknown>) => {
-  if (!loggedFailures.has(cause)) {
-    loggedFailures.add(cause);
-    logUnexpectedFailure(cause);
-  }
-};
-
-// A failure that only gets the generic text was not expected, so it is also logged.
+// A failure that only gets the generic text was not expected, so it is also reported.
 export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
   const error = Cause.findErrorOption(cause);
 
@@ -102,7 +92,7 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
     return sharedMessage;
   }
 
-  logUnexpectedFailureOnce(cause);
+  reportUnexpectedFailure(cause);
 
   return sharedMessages.unexpected;
 }
