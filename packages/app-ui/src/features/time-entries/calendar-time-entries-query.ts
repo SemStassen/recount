@@ -10,9 +10,22 @@ import { weekdayIndex } from "#lib/utils/date-time.ts";
 import { calendarSelectionAtom } from "./calendar/calendar-state.ts";
 import { getCalendarDays } from "./calendar/layout/calendar-time-scale.ts";
 
+const weekTimeEntriesQuery = (
+  workspaceId: WorkspaceId,
+  weekStart: DateTime.Zoned
+) =>
+  listTimeEntriesQuery(workspaceId, {
+    start: DateTime.toUtc(weekStart),
+    // Normalize after calendar addition: a skipped midnight must not carry into the next start.
+    end: DateTime.toUtc(
+      DateTime.startOf(DateTime.add(weekStart, { weeks: 1 }), "day")
+    ),
+  });
+
 /**
- * Loads whole weeks around the visible days, so moving the focused day within them needs no
- * load. The calendar and its work suggestions share this query.
+ * Loads each visible week as its own query, so moving the focused day within a week needs no
+ * load. The weeks before and after load in the background, so stepping into them shows their
+ * entries at once. The calendar and its work suggestions share this query.
  */
 export const calendarTimeEntriesQuery = Atom.family(
   (workspaceId: WorkspaceId) =>
@@ -25,26 +38,48 @@ export const calendarTimeEntriesQuery = Atom.family(
         const days = getCalendarDays(focusedDay, dayCount, weekStartsOn);
         const week = { weekStartsOn: weekdayIndex[weekStartsOn] };
 
-        const start = DateTime.startOf(Array.headNonEmpty(days), "week", week);
+        const firstWeek = DateTime.startOf(
+          Array.headNonEmpty(days),
+          "week",
+          week
+        );
 
-        const lastWeekStart = DateTime.startOf(
+        const lastWeek = DateTime.startOf(
           Array.lastNonEmpty(days),
           "week",
           week
         );
 
-        // Normalize after calendar addition: a skipped midnight must not carry into the next start.
-        const end = DateTime.startOf(
-          DateTime.add(lastWeekStart, { weeks: 1 }),
-          "day"
+        get.mount(
+          weekTimeEntriesQuery(
+            workspaceId,
+            DateTime.startOf(
+              DateTime.subtract(firstWeek, { weeks: 1 }),
+              "week",
+              week
+            )
+          )
+        );
+        get.mount(
+          weekTimeEntriesQuery(
+            workspaceId,
+            DateTime.startOf(DateTime.add(lastWeek, { weeks: 1 }), "week", week)
+          )
         );
 
-        return yield* get.result(
-          listTimeEntriesQuery(workspaceId, {
-            start: DateTime.toUtc(start),
-            end: DateTime.toUtc(end),
-          })
+        const visibleWeeks = DateTime.Equivalence(firstWeek, lastWeek)
+          ? [firstWeek]
+          : [firstWeek, lastWeek];
+
+        const timeEntries = yield* Effect.forEach(
+          visibleWeeks,
+          (weekStart) =>
+            get.result(weekTimeEntriesQuery(workspaceId, weekStart)),
+          { concurrency: "unbounded" }
         );
+
+        // An entry that crosses into the next week overlaps both weeks.
+        return Array.dedupeWith(timeEntries.flat(), (a, b) => a.id === b.id);
       })
     )
 );
