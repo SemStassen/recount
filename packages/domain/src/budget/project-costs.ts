@@ -1,20 +1,27 @@
-import {
-  amountForTime,
-  budgetHealth,
-  effectiveCostRate,
-} from "@recount/domain/billing";
-import type {
-  BudgetHealth,
-  CurrencyCode,
-  ProjectBudgetAmount,
-} from "@recount/domain/billing";
-import { allocateSpend } from "@recount/domain/spend";
-import type { SpendAllocation } from "@recount/domain/spend";
-import type { ProjectId } from "@recount/kernel";
+import type { ProjectId, WorkspaceMemberId } from "@recount/kernel";
 import { BigDecimal, Duration } from "effect";
 
-import type { BillingView, ProjectMemberTime } from "#atoms/billing.ts";
-import type { SpendView } from "#atoms/spends.ts";
+import { amountForTime, budgetHealth, effectiveCostRate } from "#billing";
+import type {
+  BudgetHealth,
+  CostRate,
+  CurrencyCode,
+  ProjectBudget,
+  ProjectBudgetAmount,
+} from "#billing";
+import { allocateSpend } from "#spend";
+import type { ProjectTime, Spend, SpendAllocation } from "#spend";
+
+interface ProjectMemberTime {
+  readonly projectId: ProjectId;
+  readonly workspaceMemberId: WorkspaceMemberId;
+  readonly duration: Duration.Duration;
+}
+
+/** A Spend with the Project time of its Workspace Member in its period, which splits it. */
+type SpendWithMemberTime = Pick<Spend, "target" | "amount"> & {
+  readonly memberTime: ReadonlyArray<ProjectTime>;
+};
 
 export interface ProjectCostBudget {
   readonly amount: ProjectBudgetAmount;
@@ -33,37 +40,41 @@ export interface ProjectCost {
   readonly spent: BigDecimal.BigDecimal;
 }
 
-export interface AllocatedSpend {
-  readonly spend: SpendView;
+export interface AllocatedSpend<S extends SpendWithMemberTime> {
+  readonly spend: S;
   readonly allocation: SpendAllocation;
 }
 
-export interface ProjectCosts {
+export interface ProjectCosts<S extends SpendWithMemberTime> {
+  /** The currency of every amount. */
   readonly currency: CurrencyCode;
-  readonly spends: ReadonlyArray<AllocatedSpend>;
+  readonly spends: ReadonlyArray<AllocatedSpend<S>>;
   readonly forProject: (projectId: ProjectId) => ProjectCost;
 }
 
 const zero = BigDecimal.fromBigInt(0n);
 
-export function makeProjectCosts({
-  billing,
+/** What a Project Budget has burned: its time at each Workspace Member's Cost Rate plus its Spend. */
+export function makeProjectCosts<S extends SpendWithMemberTime>({
+  currency,
+  costRates,
+  projectBudgets,
   projectTime,
   spends,
 }: {
-  readonly billing: BillingView;
+  readonly currency: CurrencyCode;
+  readonly costRates: ReadonlyArray<CostRate>;
+  readonly projectBudgets: ReadonlyArray<ProjectBudget>;
   readonly projectTime: ReadonlyArray<ProjectMemberTime>;
-  readonly spends: ReadonlyArray<SpendView>;
-}): ProjectCosts {
-  const { currency } = billing.settings;
-
+  readonly spends: ReadonlyArray<S>;
+}): ProjectCosts<S> {
   const allocatedSpends = spends.map((spend) => ({
     spend,
     allocation: allocateSpend(spend, spend.memberTime, currency),
   }));
 
   const budgets = new Map(
-    billing.projectBudgets.map(({ projectId, amount }) => [projectId, amount])
+    projectBudgets.map(({ projectId, amount }) => [projectId, amount])
   );
 
   return {
@@ -78,10 +89,7 @@ export function makeProjectCosts({
           continue;
         }
 
-        const costRate = effectiveCostRate(
-          billing.costRates,
-          time.workspaceMemberId
-        );
+        const costRate = effectiveCostRate(costRates, time.workspaceMemberId);
 
         if (costRate === null) {
           uncostedDuration = Duration.sum(uncostedDuration, time.duration);
@@ -119,16 +127,4 @@ export function makeProjectCosts({
       };
     },
   };
-}
-
-/** What a Spend puts on one Project: zero when it puts nothing there. */
-export function projectShare(
-  allocation: SpendAllocation,
-  projectId: ProjectId
-): BigDecimal.BigDecimal {
-  return BigDecimal.sumAll(
-    allocation.shares
-      .filter((share) => share.projectId === projectId)
-      .map((share) => share.amount)
-  );
 }

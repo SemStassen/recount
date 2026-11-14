@@ -1,3 +1,12 @@
+import { describe, expect, it } from "@effect/vitest";
+import {
+  generateUuid,
+  ProjectId,
+  SpendId,
+  WorkspaceMemberId,
+} from "@recount/kernel";
+import { BigDecimal, DateTime, Duration, Schema } from "effect";
+
 import {
   CostRate,
   CostRateTarget,
@@ -6,16 +15,8 @@ import {
   MoneyAmountFromString,
   ProjectBudget,
   ProjectBudgetAmountFromString,
-} from "@recount/domain/billing";
-import { Spend, SpendTarget } from "@recount/domain/spend";
-import {
-  generateUuid,
-  ProjectId,
-  SpendId,
-  WorkspaceMemberId,
-} from "@recount/kernel";
-import { BigDecimal, DateTime, Duration, Schema } from "effect";
-import { describe, expect, it } from "vite-plus/test";
+} from "#billing";
+import { Spend, SpendTarget } from "#spend";
 
 import { makeProjectCosts } from "./project-costs.ts";
 
@@ -42,24 +43,21 @@ const spend = (target: SpendTarget, amount: string) => ({
 });
 
 const costs = makeProjectCosts({
-  billing: {
-    settings: { currency: CurrencyCode.make("EUR") },
-    hourlyRates: [],
-    costRates: [
-      CostRate.make({
-        target: CostRateTarget.cases.WorkspaceMember.make({
-          workspaceMemberId: costed,
-        }),
-        amount: Schema.decodeSync(HourlyRateAmountFromString)("50"),
+  currency: CurrencyCode.make("EUR"),
+  costRates: [
+    CostRate.make({
+      target: CostRateTarget.cases.WorkspaceMember.make({
+        workspaceMemberId: costed,
       }),
-    ],
-    projectBudgets: [
-      ProjectBudget.make({
-        projectId: website,
-        amount: Schema.decodeSync(ProjectBudgetAmountFromString)("1000"),
-      }),
-    ],
-  },
+      amount: Schema.decodeSync(HourlyRateAmountFromString)("50"),
+    }),
+  ],
+  projectBudgets: [
+    ProjectBudget.make({
+      projectId: website,
+      amount: Schema.decodeSync(ProjectBudgetAmountFromString)("1000"),
+    }),
+  ],
   projectTime: [
     {
       projectId: website,

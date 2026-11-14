@@ -1,4 +1,4 @@
-import { SpendTarget } from "@recount/domain/spend";
+import { projectShare, SpendTarget } from "@recount/domain/spend";
 import type { ProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
@@ -19,7 +19,6 @@ import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
 import { BudgetMeter } from "./budget-meter.tsx";
 import { getViewableProjectCostsQuery } from "./project-costs-state.ts";
-import { projectShare } from "./project-costs.ts";
 import { spendDialogHandle } from "./spend-dialog.tsx";
 import { SpendsTable } from "./spends-table.tsx";
 

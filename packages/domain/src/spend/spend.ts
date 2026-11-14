@@ -186,3 +186,15 @@ function splitByTime(
     unassigned: zero,
   };
 }
+
+/** What a Spend puts on one Project: zero when it puts nothing there. */
+export function projectShare(
+  allocation: SpendAllocation,
+  projectId: ProjectId
+): BigDecimal.BigDecimal {
+  return BigDecimal.sumAll(
+    allocation.shares
+      .filter((share) => share.projectId === projectId)
+      .map((share) => share.amount)
+  );
+}

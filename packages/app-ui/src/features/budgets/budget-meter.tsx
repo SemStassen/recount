@@ -1,10 +1,9 @@
+import type { ProjectCostBudget } from "@recount/domain/budget";
 import { Meter, MeterBar, MeterLabel } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $color } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { BigDecimal } from "effect";
-
-import type { ProjectCostBudget } from "./project-costs.ts";
 
 const percentFormat = new Intl.NumberFormat(undefined, {
   style: "percent",

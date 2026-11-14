@@ -1,5 +1,6 @@
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
+import type { ProjectCost } from "@recount/domain/budget";
 import { MenuItem } from "@recount/ui/menu";
 import { textStyles } from "@recount/ui/mixins.stylex";
 import { $radius, $spacing } from "@recount/ui/tokens.stylex";
@@ -13,7 +14,6 @@ import type { ProjectView } from "#atoms/projects.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { BudgetMeter } from "#features/budgets/budget-meter.tsx";
 import { getViewableProjectCostsQuery } from "#features/budgets/project-costs-state.ts";
-import type { ProjectCost } from "#features/budgets/project-costs.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 

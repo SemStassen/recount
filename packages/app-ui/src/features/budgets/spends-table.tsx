@@ -1,4 +1,4 @@
-import { SpendTarget } from "@recount/domain/spend";
+import { projectShare, SpendTarget } from "@recount/domain/spend";
 import type { ProjectId } from "@recount/kernel";
 import { Badge } from "@recount/ui/badge";
 import { MenuItem } from "@recount/ui/menu";
@@ -12,8 +12,7 @@ import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
 import { deleteSpendDialogHandle } from "./delete-spend-dialog.tsx";
-import { projectShare } from "./project-costs.ts";
-import type { AllocatedSpend, ProjectCosts } from "./project-costs.ts";
+import type { AllocatedSpend, ProjectCosts } from "./project-costs-state.ts";
 import { spendDialogHandle } from "./spend-dialog.tsx";
 import { formatSpendPeriod } from "./spend-period.ts";
 

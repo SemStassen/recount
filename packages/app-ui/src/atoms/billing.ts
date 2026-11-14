@@ -33,8 +33,6 @@ const ProjectMemberTime = Schema.Struct({
   duration: Schema.Duration,
 });
 
-export type ProjectMemberTime = typeof ProjectMemberTime.Type;
-
 export const listProjectTimeQuery = workspaceQuery(
   "v1/billing/list-project-time",
   {
