@@ -168,7 +168,7 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
     { id: "connect", label: "Connect" },
   ];
 
-  if ("externalScopeLabel" in importSource) {
+  if (importSource.externalScopeLabel !== null) {
     steps.push({ id: "externalScope", label: importSource.externalScopeLabel });
   }
 
@@ -429,7 +429,7 @@ function ConnectStep({
       onDynamic: Schema.toStandardSchemaV1(secretsSchema),
     },
     onSubmit: async ({ value }) => {
-      if ("externalScopeLabel" in importSource) {
+      if (importSource.externalScopeLabel !== null) {
         const credentials = await appRuntime.runPromise(
           Schema.decodeUnknownEffect(ExternalScopeListCredentials)({
             provider: source,

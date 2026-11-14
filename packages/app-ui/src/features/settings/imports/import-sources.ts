@@ -9,7 +9,7 @@ import floatIcon from "./icons/float.svg";
 import harvestIcon from "./icons/harvest.svg";
 import togglIcon from "./icons/toggl.svg";
 
-type ImportSourceConfig<Source extends ImportSource> = {
+interface ImportSourceConfig<Source extends ImportSource> {
   readonly label: string;
   readonly icon: string;
   readonly description: string;
@@ -23,12 +23,11 @@ type ImportSourceConfig<Source extends ImportSource> = {
     string
   >;
   readonly importsClients: boolean;
-} & (Source extends ExternalScopeListCredentials["provider"]
-  ? {
-      /** The source's own word for its external scope, such as "Workspace". */
-      readonly externalScopeLabel: string;
-    }
-  : unknown);
+  /** The source's own word for its external scope, such as "Workspace", or null when its credentials reach only one. */
+  readonly externalScopeLabel: Source extends ExternalScopeListCredentials["provider"]
+    ? string
+    : null;
+}
 
 export const importSources = {
   float: {
@@ -39,6 +38,7 @@ export const importSources = {
     secretsName: "API key",
     secretLabels: { apiKey: "API key" },
     importsClients: true,
+    externalScopeLabel: null,
   },
   early: {
     label: "Early",
@@ -49,6 +49,7 @@ export const importSources = {
     secretLabels: { apiKey: "API key", apiSecret: "API secret" },
     // Early has no clients, so its activities import as projects without one.
     importsClients: false,
+    externalScopeLabel: null,
   },
   toggl: {
     label: "Toggl",
