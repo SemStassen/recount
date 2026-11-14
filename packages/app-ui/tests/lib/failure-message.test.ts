@@ -3,18 +3,18 @@ import { Cause } from "effect";
 import { beforeEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { sharedFailureMessage } from "../../src/lib/failure-message.ts";
-import { reportUnexpectedFailure } from "../../src/runtime/runtime.ts";
+import { logUnexpectedFailure } from "../../src/runtime/runtime.ts";
 
 vi.mock(import("../../src/runtime/runtime.ts"), () => ({
-  reportUnexpectedFailure: vi.fn<() => void>(),
+  logUnexpectedFailure: vi.fn<() => void>(),
 }));
 
 describe(sharedFailureMessage, () => {
   beforeEach(() => {
-    vi.mocked(reportUnexpectedFailure).mockClear();
+    vi.mocked(logUnexpectedFailure).mockClear();
   });
 
-  it("reports a failure that only gets the generic text, once per failure", () => {
+  it("logs a failure that only gets the generic text, once per failure", () => {
     const cause = Cause.die(new Error("Unexpected"));
 
     expect(sharedFailureMessage(cause)).toBe(
@@ -23,12 +23,12 @@ describe(sharedFailureMessage, () => {
 
     sharedFailureMessage(cause);
 
-    expect(reportUnexpectedFailure).toHaveBeenCalledExactlyOnceWith(cause);
+    expect(logUnexpectedFailure).toHaveBeenCalledExactlyOnceWith(cause);
   });
 
-  it("does not report a failure with a shared message", () => {
+  it("does not log a failure with a shared message", () => {
     sharedFailureMessage(Cause.fail(new AuthorizationError()));
 
-    expect(reportUnexpectedFailure).not.toHaveBeenCalled();
+    expect(logUnexpectedFailure).not.toHaveBeenCalled();
   });
 });
