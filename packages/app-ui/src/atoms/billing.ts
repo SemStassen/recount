@@ -30,7 +30,7 @@ export const getBillingQuery = workspaceQuery("v1/billing/get", {
 const ProjectMemberTime = Schema.Struct({
   projectId: ProjectId,
   workspaceMemberId: WorkspaceMemberId,
-  duration: Schema.DurationFromMillis,
+  duration: Schema.Duration,
 });
 
 export type ProjectMemberTime = typeof ProjectMemberTime.Type;

@@ -229,6 +229,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
               children={(field) => (
                 <field.Combobox
                   label={{ children: "Paid for" }}
+                  placeholder="Choose a project or a person"
                   description={{
                     children:
                       "A person's spend is split across their projects by the hours they tracked in the period.",

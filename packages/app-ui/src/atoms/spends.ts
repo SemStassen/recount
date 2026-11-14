@@ -10,7 +10,7 @@ const SpendView = Schema.Struct({
   memberTime: Schema.Array(
     Schema.Struct({
       projectId: ProjectId,
-      duration: Schema.DurationFromMillis,
+      duration: Schema.Duration,
     })
   ),
 });

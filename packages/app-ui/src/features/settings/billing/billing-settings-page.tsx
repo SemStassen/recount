@@ -9,6 +9,8 @@ import {
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
 import { WorkspaceMemberId } from "@recount/kernel";
+import { $spacing } from "@recount/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Array, Record, Schema } from "effect";
 
@@ -44,6 +46,14 @@ const currencyItems = Intl.supportedValuesOf("currency").map((code) => {
     value: currency,
     label: `${new Intl.DisplayNames(undefined, { type: "currency" }).of(currency) ?? currency} (${currency})`,
   };
+});
+
+const styles = stylex.create({
+  form: {
+    gap: $spacing[8],
+    display: "flex",
+    flexDirection: "column",
+  },
 });
 
 const workspaceTarget = HourlyRateTarget.cases.Workspace.make({});
@@ -155,7 +165,7 @@ export function BillingSettingsPage() {
       <AppPageContent width="narrow">
         <SettingsContent title="Billing">
           <form.AppForm>
-            <form.Form>
+            <form.Form {...stylex.props(styles.form)}>
               <form.Subscribe
                 selector={(state) =>
                   Schema.decodeSync(BillingForm.fields.currency)(
@@ -239,7 +249,9 @@ export function BillingSettingsPage() {
                   </>
                 )}
               />
-              <form.SubmitButton>Save</form.SubmitButton>
+              <div>
+                <form.SubmitButton>Save</form.SubmitButton>
+              </div>
             </form.Form>
           </form.AppForm>
         </SettingsContent>
