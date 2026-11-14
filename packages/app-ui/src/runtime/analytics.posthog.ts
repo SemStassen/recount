@@ -6,7 +6,7 @@ import "posthog-js/dist/exception-autocapture";
 import { Analytics } from "./analytics.ts";
 
 /** Sends product analytics and error reports to PostHog. Only this module imports its SDK. */
-export const posthogLayer = (options: {
+export const analyticsPosthogLayer = (options: {
   readonly key: string;
   readonly host: string;
 }) =>
