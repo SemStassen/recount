@@ -2,9 +2,9 @@ import { Cause, Effect, ErrorReporter, Layer } from "effect";
 import { posthog } from "posthog-js";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { analyticsPosthogLayer } from "../../src/runtime/analytics.posthog.ts";
+import { posthogAnalyticsLayer } from "../../src/runtime/analytics.posthog.ts";
 
-describe(analyticsPosthogLayer, () => {
+describe(posthogAnalyticsLayer, () => {
   it("captures a reported failure once and keeps the reporters it was built on", async () => {
     const defect = new Error("Unexpected");
     const existingReporter = vi.fn<() => void>();
@@ -20,7 +20,7 @@ describe(analyticsPosthogLayer, () => {
         yield* ErrorReporter.report(Cause.die(defect));
       }).pipe(
         Effect.provide(
-          analyticsPosthogLayer({
+          posthogAnalyticsLayer({
             key: "test-key",
             host: "https://eu.i.posthog.com",
           }).pipe(
