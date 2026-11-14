@@ -1,4 +1,3 @@
-import type { BudgetHealth } from "@recount/domain/billing";
 import { Meter, MeterBar, MeterLabel } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $color } from "@recount/ui/tokens.stylex";
@@ -6,12 +5,6 @@ import * as stylex from "@stylexjs/stylex";
 import { BigDecimal } from "effect";
 
 import type { ProjectCostBudget } from "./project-costs.ts";
-
-const healthTones = {
-  onTrack: "success",
-  nearlySpent: "warning",
-  overspent: "destructive",
-} as const satisfies Record<BudgetHealth, string>;
 
 const percentFormat = new Intl.NumberFormat(undefined, {
   style: "percent",
@@ -25,6 +18,11 @@ const styles = stylex.create({
   overspent: {
     color: $color.destructive,
   },
+  // The gradient spans the whole budget, so a colour always means the same share of it.
+  withinBudget: (share: number) => ({
+    backgroundImage: `linear-gradient(to right in oklch, ${$color.success} 70%, ${$color.warning} 90%)`,
+    backgroundSize: `${100 / Math.max(share, 0.01)}% 100%`,
+  }),
 });
 
 interface BudgetMeterProps {
@@ -32,7 +30,7 @@ interface BudgetMeterProps {
   readonly spent: BigDecimal.BigDecimal;
 }
 
-/** Fills up to the whole budget; an overspent budget shows a full bar in the destructive tone. */
+/** Green to amber up to the whole budget; an overspent budget shows a full bar in the destructive tone. */
 export function BudgetMeter({ budget, spent }: BudgetMeterProps) {
   const share =
     BigDecimal.toNumberUnsafe(spent) / BigDecimal.toNumberUnsafe(budget.amount);
@@ -43,7 +41,13 @@ export function BudgetMeter({ budget, spent }: BudgetMeterProps) {
   return (
     <Meter value={Math.min(share, 1)} max={1} aria-valuetext={shareText}>
       <MeterLabel xstyle={a11yStyles.visuallyHidden}>Budget spent</MeterLabel>
-      <MeterBar tone={healthTones[budget.health]} xstyle={styles.bar} />
+      <MeterBar
+        tone={budget.health === "overspent" ? "destructive" : "default"}
+        xstyle={styles.bar}
+        indicatorXstyle={
+          budget.health === "overspent" ? undefined : styles.withinBudget(share)
+        }
+      />
       <span
         {...stylex.props(budget.health === "overspent" && styles.overspent)}
       >
