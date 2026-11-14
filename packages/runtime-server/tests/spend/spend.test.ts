@@ -12,9 +12,9 @@ import {
   SpendVendor,
   UpdateSpendCommand,
 } from "@recount/domain/spend";
-import { DateTime, Duration, Effect, Schema } from "effect";
+import { Array, BigDecimal, DateTime, Effect, Schema, Struct } from "effect";
 
-import { SpendQueries } from "#capabilities/spend";
+import { BudgetQueries } from "#capabilities/budget";
 
 import { seedProject } from "../../seed/project.ts";
 import { seedTimeEntry } from "../../seed/time-entry.ts";
@@ -34,8 +34,8 @@ const october = {
   end: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
 };
 
-const listSpends = SpendQueries.pipe(
-  Effect.flatMap((spendQueries) => spendQueries.list)
+const listSpends = BudgetQueries.pipe(
+  Effect.flatMap((budgetQueries) => budgetQueries.listSpends)
 );
 
 const setup = Effect.gen(function* () {
@@ -78,7 +78,10 @@ describe("spend", () => {
         })
       );
 
-      const updated = yield* listSpends.pipe(asMember(owner));
+      const updated = yield* listSpends.pipe(
+        Effect.map(Array.map(Struct.omit(["allocation"]))),
+        asMember(owner)
+      );
 
       yield* dispatch(DeleteSpendCommand.make({ input: { id: spendId } }));
 
@@ -94,7 +97,6 @@ describe("spend", () => {
           amount: amount("99.50"),
           vendor: SpendVendor.make("Review tool"),
           note: "October invoice",
-          memberTime: [],
         },
       ]);
       expect(deleteAgain).toStrictEqual(new SpendNotFoundError({ spendId }));
@@ -102,7 +104,7 @@ describe("spend", () => {
   );
 
   it.effect(
-    "lists a Workspace Member's Project time that starts in the period",
+    "splits a Workspace Member's Spend by their Project time that starts in the period",
     () =>
       Effect.gen(function* () {
         const { workspace, project, owner } = yield* setup;
@@ -152,8 +154,13 @@ describe("spend", () => {
 
         const [spend] = yield* listSpends.pipe(asMember(owner));
 
-        expect(spend?.memberTime).toStrictEqual([
-          { projectId: project.id, duration: Duration.hours(3) },
+        expect(
+          spend?.allocation.shares.map((share) => ({
+            ...share,
+            amount: BigDecimal.format(share.amount),
+          }))
+        ).toStrictEqual([
+          { projectId: project.id, amount: "40", isEstimate: true },
         ]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );

@@ -35,12 +35,6 @@ const ProjectBudget = Schema.Struct({
   amount: Schema.BigDecimal,
 }).annotate({ identifier: "RpcV1ProjectBudget" });
 
-const ProjectMemberTime = Schema.Struct({
-  projectId: ProjectId,
-  workspaceMemberId: WorkspaceMemberId,
-  duration: Schema.DurationFromMillis,
-}).annotate({ identifier: "RpcV1ProjectMemberTime" });
-
 const BillingSettings = Schema.Struct({
   currency: Currency,
 }).annotate({ identifier: "RpcV1BillingSettings" });
@@ -54,16 +48,6 @@ export class BillingRpcs extends RpcGroup.make(
       costRates: Schema.Array(CostRate),
       projectBudgets: Schema.Array(ProjectBudget),
     }),
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.Forbidden,
-      HttpApiError.InternalServerError,
-    ]),
-  }),
-  /** The tracked time of every Workspace Member on each Project. */
-  Rpc.make("v1/billing/list-project-time", {
-    payload: Schema.Void,
-    success: Schema.Array(ProjectMemberTime),
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.Forbidden,

@@ -18,16 +18,4 @@ export const billingRpcHandlersLayer = BillingRpcs.toLayer({
         Effect.fail(new HttpApiError.Forbidden()),
     })
   ),
-  "v1/billing/list-project-time": Effect.fn("Rpc.Billing.listProjectTime")(
-    function* () {
-      const billingQueries = yield* BillingQueries;
-
-      return yield* billingQueries.listProjectTime;
-    },
-    withWorkspaceExecution,
-    Effect.catchTags({
-      "authorization/AuthorizationError": () =>
-        Effect.fail(new HttpApiError.Forbidden()),
-    })
-  ),
 });

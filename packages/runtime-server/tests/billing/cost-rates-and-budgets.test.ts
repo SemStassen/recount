@@ -8,12 +8,11 @@ import {
 } from "@recount/domain/billing";
 import { ProjectNotFoundError } from "@recount/domain/project";
 import { WorkspaceMemberNotFoundError } from "@recount/domain/workspace-member";
-import { DateTime, Duration, Effect, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
 import { BillingQueries } from "#capabilities/billing";
 
 import { seedProject } from "../../seed/project.ts";
-import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
@@ -27,8 +26,6 @@ const costRate = (value: string) =>
 
 const budget = (value: string) =>
   Schema.decodeSync(ProjectBudgetAmountFromString)(value);
-
-const at = (time: string) => DateTime.makeUnsafe(`2026-11-02T${time}Z`);
 
 const getBilling = BillingQueries.pipe(
   Effect.flatMap((billingQueries) => billingQueries.get)
@@ -174,83 +171,6 @@ describe("project budgets", () => {
       expect(error).toStrictEqual(
         new ProjectNotFoundError({ projectId: otherProject.id })
       );
-    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
-  );
-});
-
-describe("project time", () => {
-  it.effect("sums every Workspace Member's time per Project", () =>
-    Effect.gen(function* () {
-      const workspace = yield* seedWorkspace();
-      const project = yield* seedProject({ workspace });
-
-      const owner = yield* seedUserWithWorkspaceMembership({
-        workspace,
-        role: "owner",
-      });
-
-      const teamMember = yield* seedUserWithWorkspaceMembership({
-        workspace,
-        role: "member",
-      });
-
-      const otherWorkspaceMember = yield* seedUserWithWorkspaceMembership({
-        workspace: yield* seedWorkspace(),
-        role: "owner",
-      });
-
-      yield* seedTimeEntry({
-        member: teamMember,
-        project,
-        startedAt: at("09:00:00"),
-        stoppedAt: at("10:30:00"),
-      });
-      yield* seedTimeEntry({
-        member: teamMember,
-        project,
-        startedAt: at("11:00:00"),
-        stoppedAt: at("11:30:00"),
-      });
-      yield* seedTimeEntry({
-        member: teamMember,
-        startedAt: at("12:00:00"),
-        stoppedAt: at("13:00:00"),
-      });
-      yield* seedTimeEntry({
-        member: otherWorkspaceMember,
-        startedAt: at("12:00:00"),
-        stoppedAt: at("13:00:00"),
-      });
-
-      const projectTime = yield* BillingQueries.pipe(
-        Effect.flatMap((billingQueries) => billingQueries.listProjectTime),
-        asMember(owner)
-      );
-
-      expect(projectTime).toStrictEqual([
-        {
-          projectId: project.id,
-          workspaceMemberId: teamMember.activeWorkspaceMember.id,
-          duration: Duration.hours(2),
-        },
-      ]);
-    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
-  );
-
-  it.effect("is hidden from Members", () =>
-    Effect.gen(function* () {
-      const member = yield* seedUserWithWorkspaceMembership({
-        workspace: yield* seedWorkspace(),
-        role: "member",
-      });
-
-      const error = yield* BillingQueries.pipe(
-        Effect.flatMap((billingQueries) => billingQueries.listProjectTime),
-        asMember(member),
-        Effect.flip
-      );
-
-      expect(error._tag).toBe("authorization/AuthorizationError");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

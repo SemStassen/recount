@@ -4,7 +4,7 @@ import {
   HourlyRate,
   ProjectBudget,
 } from "@recount/domain/billing";
-import { hasPermission, ProjectId, WorkspaceMemberId } from "@recount/kernel";
+import { hasPermission } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
 import { Effect, Option, Schema } from "effect";
 import { Atom } from "effect/reactivity";
@@ -26,20 +26,6 @@ export const getBillingQuery = workspaceQuery("v1/billing/get", {
   schema: BillingView,
   reactivityKeys: workspaceReactivityKeys("billing"),
 });
-
-const ProjectMemberTime = Schema.Struct({
-  projectId: ProjectId,
-  workspaceMemberId: WorkspaceMemberId,
-  duration: Schema.Duration,
-});
-
-export const listProjectTimeQuery = workspaceQuery(
-  "v1/billing/list-project-time",
-  {
-    schema: Schema.Array(ProjectMemberTime),
-    reactivityKeys: workspaceReactivityKeys("billing", "timeEntries"),
-  }
-);
 
 export const getViewableBillingQuery = Atom.family((workspaceId: WorkspaceId) =>
   Atom.make(

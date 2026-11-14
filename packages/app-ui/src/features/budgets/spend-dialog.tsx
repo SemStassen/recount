@@ -25,8 +25,8 @@ import { DateTime, Exit, Schema } from "effect";
 import { useState } from "react";
 
 import { getBillingQuery } from "#atoms/billing.ts";
+import { listSpendsQuery } from "#atoms/budget.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
-import { listSpendsQuery } from "#atoms/spends.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";

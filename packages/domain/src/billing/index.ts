@@ -24,13 +24,12 @@ export {
 } from "./cost-rate.ts";
 
 export {
+  BudgetHealth,
   budgetHealth,
   ProjectBudget,
   ProjectBudgetAmount,
   ProjectBudgetAmountFromString,
 } from "./project-budget.ts";
-
-export type { BudgetHealth } from "./project-budget.ts";
 
 export { BillingSettings } from "./billing-settings.ts";
 

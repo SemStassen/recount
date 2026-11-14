@@ -22,7 +22,13 @@ export const ProjectBudget = Schema.Struct({
 
 export type ProjectBudget = typeof ProjectBudget.Type;
 
-export type BudgetHealth = "onTrack" | "nearlySpent" | "overspent";
+export const BudgetHealth = Schema.Literals([
+  "onTrack",
+  "nearlySpent",
+  "overspent",
+]);
+
+export type BudgetHealth = typeof BudgetHealth.Type;
 
 const nearlySpentShare = BigDecimal.fromStringUnsafe("0.8");
 

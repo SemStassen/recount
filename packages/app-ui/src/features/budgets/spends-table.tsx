@@ -5,6 +5,7 @@ import { MenuItem } from "@recount/ui/menu";
 import { BigDecimal, DateTime } from "effect";
 import type { Array } from "effect";
 
+import type { SpendView } from "#atoms/budget.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
@@ -12,11 +13,11 @@ import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
 import { deleteSpendDialogHandle } from "./delete-spend-dialog.tsx";
-import type { AllocatedSpend, ProjectCosts } from "./project-costs-state.ts";
+import type { ProjectCosts } from "./project-costs-state.ts";
 import { spendDialogHandle } from "./spend-dialog.tsx";
 import { formatSpendPeriod } from "./spend-period.ts";
 
-interface SpendRow extends AllocatedSpend {
+interface SpendRow extends SpendView {
   /** The part this table counts: the Project's share, or the whole Spend. */
   readonly counted: BigDecimal.BigDecimal;
 }
@@ -25,7 +26,7 @@ const columnHelper = createAppColumnHelper<SpendRow>();
 
 interface SpendsTableProps {
   readonly costs: ProjectCosts;
-  readonly spends: Array.NonEmptyReadonlyArray<AllocatedSpend>;
+  readonly spends: Array.NonEmptyReadonlyArray<SpendView>;
   /** Shows each Spend's share of this Project instead of its whole amount. */
   readonly projectId?: ProjectId;
 }
@@ -44,22 +45,22 @@ export function SpendsTable({ costs, spends, projectId }: SpendsTableProps) {
 
   const columns = columnHelper.columns([
     columnHelper.accessor(
-      ({ spend }) => DateTime.toEpochMillis(spend.period.start),
+      ({ period }) => DateTime.toEpochMillis(period.start),
       {
         id: "period",
         header: "Period",
         sortFn: "number",
-        cell: ({ row }) => formatSpendPeriod(row.original.spend.period, zone),
+        cell: ({ row }) => formatSpendPeriod(row.original.period, zone),
       }
     ),
-    columnHelper.accessor(({ spend }) => spend.vendor, {
+    columnHelper.accessor(({ vendor }) => vendor, {
       id: "vendor",
       header: "Vendor",
       sortFn: "text",
     }),
     columnHelper.accessor(
-      ({ spend }) =>
-        SpendTarget.match(spend.target, {
+      ({ target }) =>
+        SpendTarget.match(target, {
           Project: ({ projectId: id }) => projectNames.get(id) ?? "",
           WorkspaceMember: ({ workspaceMemberId }) =>
             memberNames.get(workspaceMemberId) ?? "",
@@ -98,12 +99,12 @@ export function SpendsTable({ costs, spends, projectId }: SpendsTableProps) {
       id: "actions",
       header: "Actions",
       cell: ({ cell, row }) => (
-        <cell.MenuCell label={`Actions for ${row.original.spend.vendor}`}>
+        <cell.MenuCell label={`Actions for ${row.original.vendor}`}>
           <MenuItem
             onClick={() => {
               spendDialogHandle.openWithPayload({
                 kind: "edit",
-                spend: row.original.spend,
+                spend: row.original,
               });
             }}
           >
@@ -111,7 +112,7 @@ export function SpendsTable({ costs, spends, projectId }: SpendsTableProps) {
           </MenuItem>
           <MenuItem
             onClick={() => {
-              deleteSpendDialogHandle.openWithPayload(row.original.spend.id);
+              deleteSpendDialogHandle.openWithPayload(row.original.id);
             }}
           >
             Delete
@@ -124,14 +125,14 @@ export function SpendsTable({ costs, spends, projectId }: SpendsTableProps) {
   const table = useAppTable(
     {
       columns,
-      data: spends.map((allocated) => ({
-        ...allocated,
+      data: spends.map((spend) => ({
+        ...spend,
         counted:
           projectId === undefined
-            ? allocated.spend.amount
-            : projectShare(allocated.allocation, projectId),
+            ? spend.amount
+            : projectShare(spend.allocation, projectId),
       })),
-      getRowId: ({ spend }) => spend.id,
+      getRowId: ({ id }) => id,
     },
     () => null
   );

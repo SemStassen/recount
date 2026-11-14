@@ -82,18 +82,23 @@ const costs = makeProjectCosts({
 
 const { format } = BigDecimal;
 
+const costFor = (projectId: ProjectId) =>
+  costs.find((cost) => cost.projectId === projectId);
+
 describe(makeProjectCosts, () => {
   it("burns a budget with time at cost plus the Project's spend", () => {
-    const cost = costs.forProject(website);
+    const cost = costFor(website);
 
-    expect({
-      timeCost: format(cost.timeCost),
-      uncostedHours: Duration.toHours(cost.uncostedDuration),
-      spend: format(cost.spend),
-      estimatedSpend: format(cost.estimatedSpend),
-      spent: format(cost.spent),
-      health: cost.budget?.health,
-    }).toStrictEqual({
+    expect(
+      cost && {
+        timeCost: format(cost.timeCost),
+        uncostedHours: Duration.toHours(cost.uncostedDuration),
+        spend: format(cost.spend),
+        estimatedSpend: format(cost.estimatedSpend),
+        spent: format(cost.spent),
+        health: cost.budget?.health,
+      }
+    ).toStrictEqual({
       timeCost: "500",
       uncostedHours: 2,
       spend: "275",
@@ -104,8 +109,11 @@ describe(makeProjectCosts, () => {
   });
 
   it("has no budget for a Project without one", () => {
-    const cost = costs.forProject(app);
+    const cost = costFor(app);
 
-    expect([cost.budget, format(cost.spent)]).toStrictEqual([null, "225"]);
+    expect(cost && [cost.budget, format(cost.spent)]).toStrictEqual([
+      null,
+      "225",
+    ]);
   });
 });

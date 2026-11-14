@@ -21,6 +21,7 @@ import {
   hourlyRateRepositoryPgLayer,
   projectBudgetRepositoryPgLayer,
 } from "#capabilities/billing/adapters";
+import { BudgetQueries } from "#capabilities/budget";
 import { ClientQueries } from "#capabilities/client";
 import {
   clientLookupRepositoryPgLayer,
@@ -63,7 +64,6 @@ import {
   projectLookupRepositoryPgLayer,
   projectRepositoryPgLayer,
 } from "#capabilities/project/adapters";
-import { SpendQueries } from "#capabilities/spend";
 import { spendRepositoryPgLayer } from "#capabilities/spend/adapters";
 import { SupportOperations } from "#capabilities/support";
 import { TimeEntryQueries } from "#capabilities/time-entry";
@@ -191,9 +191,9 @@ export const workspaceExecutionLayer = Layer.mergeAll(
   syncLayer,
   ActivityQueries.layer,
   BillingQueries.layer,
+  BudgetQueries.layer,
   ClientQueries.layer,
   ProjectQueries.layer,
-  SpendQueries.layer,
   TimeEntryQueries.layer,
   WorkspaceMemberQueries.layer,
   WorkspaceInvitationManagementQueries.layer
