@@ -43,6 +43,8 @@
   },
   "devDependencies": {
     "@effect/vitest": "catalog:effect",
+    "@posthog/cli": "~0.19.4",
+    "@posthog/rollup-plugin": "^1.6.4",
     "@recount/config": "workspace:*",
     "@rolldown/plugin-babel": "^0.3.0",
     "@stylexjs/unplugin": "catalog:react",
