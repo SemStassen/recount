@@ -1,13 +1,14 @@
 import type { BudgetHealth } from "@recount/domain/billing";
 import { Meter, MeterBar, MeterLabel } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
+import { $color } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { BigDecimal } from "effect";
 
 import type { ProjectCostBudget } from "./project-costs.ts";
 
 const healthTones = {
-  onTrack: "default",
+  onTrack: "success",
   nearlySpent: "warning",
   overspent: "destructive",
 } as const satisfies Record<BudgetHealth, string>;
@@ -20,6 +21,9 @@ const percentFormat = new Intl.NumberFormat(undefined, {
 const styles = stylex.create({
   bar: {
     minWidth: 80,
+  },
+  overspent: {
+    color: $color.destructive,
   },
 });
 
@@ -40,7 +44,11 @@ export function BudgetMeter({ budget, spent }: BudgetMeterProps) {
     <Meter value={Math.min(share, 1)} max={1} aria-valuetext={shareText}>
       <MeterLabel xstyle={a11yStyles.visuallyHidden}>Budget spent</MeterLabel>
       <MeterBar tone={healthTones[budget.health]} xstyle={styles.bar} />
-      <span>{shareText}</span>
+      <span
+        {...stylex.props(budget.health === "overspent" && styles.overspent)}
+      >
+        {shareText}
+      </span>
     </Meter>
   );
 }

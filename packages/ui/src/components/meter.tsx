@@ -36,6 +36,9 @@ const styles = stylex.create({
 
 const toneStyles = stylex.create({
   default: {},
+  success: {
+    backgroundColor: $color.success,
+  },
   warning: {
     backgroundColor: $color.warning,
   },

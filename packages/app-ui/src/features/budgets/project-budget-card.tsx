@@ -59,6 +59,9 @@ const styles = stylex.create({
     fontSize: $fontSize.lg,
     fontWeight: $fontWeight.medium,
   },
+  overspent: {
+    color: $color.destructive,
+  },
   figureDetail: {
     margin: 0,
     color: $color.mutedForeground,
@@ -133,11 +136,19 @@ export function ProjectBudgetCard({ projectId }: ProjectBudgetCardProps) {
             </dd>
           )}
         </div>
-        {cost.budget != null && (
+        {cost.budget != null && cost.budget.health !== "overspent" && (
           <div>
             <dt {...stylex.props(styles.figureLabel)}>Remaining</dt>
             <dd {...stylex.props(styles.figureValue)}>
               {format(BigDecimal.subtract(cost.budget.amount, cost.spent))}
+            </dd>
+          </div>
+        )}
+        {cost.budget?.health === "overspent" && (
+          <div>
+            <dt {...stylex.props(styles.figureLabel)}>Over budget</dt>
+            <dd {...stylex.props(styles.figureValue, styles.overspent)}>
+              {format(BigDecimal.subtract(cost.spent, cost.budget.amount))}
             </dd>
           </div>
         )}
