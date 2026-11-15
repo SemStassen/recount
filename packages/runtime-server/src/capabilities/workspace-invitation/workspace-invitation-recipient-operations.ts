@@ -87,12 +87,15 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
                     userId: userActor.userId,
                   });
 
-                const isActiveMember = Option.exists(
+                const isActiveWorkspaceMember = Option.exists(
                   workspaceMember,
                   WorkspaceMember.guards.active
                 );
 
-                if (invitation.status === "accepted" && isActiveMember) {
+                if (
+                  invitation.status === "accepted" &&
+                  isActiveWorkspaceMember
+                ) {
                   return {
                     workspaceId: invitation.workspaceId,
                     workspaceSlug: workspace.slug,
@@ -114,13 +117,13 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
                   acceptedInvitation
                 );
 
-                if (!isActiveMember) {
+                if (!isActiveWorkspaceMember) {
                   yield* workspaceMemberCreationOperations.admit({
                     workspaceId: invitation.workspaceId,
                     userId: userActor.userId,
                     fullName: userActor.fullName,
                     role: "member",
-                    // A removed Member keeps its User, so the User's own Member wins over the recorded one.
+                    // An Inactive Workspace Member keeps its User, so the User's own Workspace Member wins over the recorded one.
                     inactiveWorkspaceMemberId: Option.match(workspaceMember, {
                       onNone: () => invitation.inactiveWorkspaceMemberId,
                       onSome: (ownWorkspaceMember) => ownWorkspaceMember.id,

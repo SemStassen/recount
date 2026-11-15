@@ -35,7 +35,7 @@ import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
 import { ApplyImportCommand } from "../../src/capabilities/import/index.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import {
-  asMember,
+  asWorkspaceMember,
   pgliteRuntimeTestLayer,
   dispatchAs,
 } from "../harness/runtime.ts";
@@ -48,7 +48,7 @@ const setup = Effect.gen(function* () {
   return {
     workspace,
     otherWorkspace,
-    ownerMember: yield* seedUserWithWorkspaceMembership({
+    ownerWorkspaceMember: yield* seedUserWithWorkspaceMembership({
       workspace,
       role: "owner",
     }),
@@ -72,18 +72,23 @@ describe("client archival and project assignment", () => {
   it.effect("rolls back the Commands of a failed outer Command together", () =>
     Effect.gen(function* () {
       const {
-        ownerMember,
+        ownerWorkspaceMember,
         workspaceClient,
         projectWithClient,
         projectWithoutClient,
       } = yield* setup;
 
       const commandDispatcher = yield* CommandDispatcher.pipe(
-        asMember(ownerMember)
+        asWorkspaceMember(ownerWorkspaceMember)
       );
 
-      const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
-      const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
+      const clientQueries = yield* ClientQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
+
+      const projectQueries = yield* ProjectQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
 
       const error = yield* commandDispatcher
         .withTransaction(
@@ -128,13 +133,15 @@ describe("client archival and project assignment", () => {
     "rolls back every earlier Command when one Command of the work is rejected",
     () =>
       Effect.gen(function* () {
-        const { ownerMember, workspaceClient } = yield* setup;
+        const { ownerWorkspaceMember, workspaceClient } = yield* setup;
 
         const commandDispatcher = yield* CommandDispatcher.pipe(
-          asMember(ownerMember)
+          asWorkspaceMember(ownerWorkspaceMember)
         );
 
-        const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
+        const clientQueries = yield* ClientQueries.pipe(
+          asWorkspaceMember(ownerWorkspaceMember)
+        );
 
         const exit = yield* commandDispatcher
           .withTransaction(
@@ -212,11 +219,13 @@ describe("client archival and project assignment", () => {
     "persists archive/unarchive, preserves the first archive time, and exposes archived clients in reads",
     () =>
       Effect.gen(function* () {
-        const { ownerMember, workspaceClient } = yield* setup;
+        const { ownerWorkspaceMember, workspaceClient } = yield* setup;
 
-        const dispatch = dispatchAs(ownerMember);
+        const dispatch = dispatchAs(ownerWorkspaceMember);
 
-        const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
+        const clientQueries = yield* ClientQueries.pipe(
+          asWorkspaceMember(ownerWorkspaceMember)
+        );
 
         const firstArchivedAt = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
 
@@ -276,16 +285,16 @@ describe("client archival and project assignment", () => {
     () =>
       Effect.gen(function* () {
         const {
-          ownerMember,
+          ownerWorkspaceMember,
           workspaceClient,
           projectWithClient,
           projectWithoutClient,
         } = yield* setup;
 
-        const dispatch = dispatchAs(ownerMember);
+        const dispatch = dispatchAs(ownerWorkspaceMember);
 
         const projectQueries = yield* ProjectQueries.pipe(
-          asMember(ownerMember)
+          asWorkspaceMember(ownerWorkspaceMember)
         );
 
         yield* dispatch(
@@ -420,11 +429,12 @@ describe("client archival and project assignment", () => {
     "treats other-Workspace and missing clients as unavailable for assignment, archive, and unarchive",
     () =>
       Effect.gen(function* () {
-        const { ownerMember, otherWorkspaceArchivedClient } = yield* setup;
+        const { ownerWorkspaceMember, otherWorkspaceArchivedClient } =
+          yield* setup;
 
         const database = yield* Database;
 
-        const dispatch = dispatchAs(ownerMember);
+        const dispatch = dispatchAs(ownerWorkspaceMember);
 
         const missingId = ClientId.make(generateUuid());
 
@@ -478,11 +488,14 @@ describe("client archival and project assignment", () => {
 
   it.effect("deletes only clients without projects", () =>
     Effect.gen(function* () {
-      const { workspace, ownerMember, workspaceClient } = yield* setup;
+      const { workspace, ownerWorkspaceMember, workspaceClient } = yield* setup;
 
-      const dispatch = dispatchAs(ownerMember);
+      const dispatch = dispatchAs(ownerWorkspaceMember);
 
-      const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
+      const clientQueries = yield* ClientQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
+
       const unusedClient = yield* seedClient({ workspace, name: "Unused" });
 
       const deleteError = yield* dispatch(

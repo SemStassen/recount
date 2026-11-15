@@ -44,7 +44,7 @@ export function ClientsPage() {
           ) : (
             <AppEmptyState
               title="No clients yet"
-              description="Create a client to organize tracked time."
+              description="Create a client to organize time entries."
             />
           )}
         </div>

@@ -2,7 +2,7 @@ import type { ImportSource } from "@recount/domain/connector";
 import { ExternalScopeId } from "@recount/kernel";
 import { Schema } from "effect";
 
-/** Linear is the one Connected Integration, so its credentials are the ones that are stored. */
+/** Linear is the one Integration, so its credentials are the ones that are stored. */
 export const LinearCredentials = Schema.Struct({
   provider: Schema.Literal("linear"),
   secrets: Schema.Struct({

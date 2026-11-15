@@ -77,7 +77,7 @@ Inference stays in the main process. app-ui owns only the browser-safe [host con
 - **Reminder** ([review-reminder.ts](src/main/daily-review/review-reminder.ts)): off by default. When it is on, the default time is 17:30 on weekdays. It checks every minute. It skips a day when it is more than one hour late ([schedule](src/main/daily-review/reminder-schedule.ts)). When the reminder is due, it brings today up to date, also when background generation is off. It shows a notification only when pending suggestions exist. A click on the notification opens the window on that day (`dayToOpen`).
 - **Generate / Regenerate day**: a button in the calendar header, for the day on the screen.
 
-After a run, the main process sends `dayChanged`. Then an open window reads the day again. `daily-review/daily-review.json` holds the settings, the active Workspace and the last reminded day ([store](src/main/daily-review/daily-review-store.ts)). The settings are in Settings › Recorder, under Daily review.
+After a run, the main process sends `dayChanged`. Then an open window reads the day again. `daily-review/daily-review.json` holds the settings, the active Workspace and the last reminded day ([store](src/main/daily-review/daily-review-store.ts)). The settings are in Settings › Recorded Activity, under Daily review.
 
 ### Review
 

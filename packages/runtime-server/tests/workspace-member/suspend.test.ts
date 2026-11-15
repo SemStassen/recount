@@ -25,48 +25,48 @@ import type { WorkspaceMemberSeed } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceActorResolver } from "../../src/auth/workspace-actor-resolver.ts";
 import {
-  InviteWorkspaceMemberCommand,
+  SendWorkspaceInvitationCommand,
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationRecipientOperations,
 } from "../../src/capabilities/workspace-invitation/index.ts";
 import {
   LeaveWorkspaceCommand,
-  RemoveWorkspaceMemberCommand,
+  SuspendWorkspaceMemberCommand,
   WorkspaceMemberManagementOperations,
   WorkspaceMemberQueries,
 } from "../../src/capabilities/workspace-member/index.ts";
 import {
-  asMember,
+  asWorkspaceMember,
   asUser,
   pgliteRuntimeTestLayer,
   unexpectedMailer,
 } from "../harness/runtime.ts";
 
-/** Removes and returns the addresses that the removal mailed. */
-const remove = Effect.fnUntraced(function* (
+/** Suspends and returns the addresses that the suspension mailed. */
+const suspend = Effect.fnUntraced(function* (
   by: WorkspaceMemberSeed,
   workspaceMemberId: WorkspaceMemberId
 ) {
-  const removalEmails = yield* Ref.make<ReadonlyArray<EmailAddress>>([]);
+  const suspensionEmails = yield* Ref.make<ReadonlyArray<EmailAddress>>([]);
 
   yield* WorkspaceMemberManagementOperations.pipe(
     Effect.flatMap((operations) =>
-      operations.remove(
-        RemoveWorkspaceMemberCommand.make({ input: { workspaceMemberId } })
+      operations.suspend(
+        SuspendWorkspaceMemberCommand.make({ input: { workspaceMemberId } })
       )
     ),
-    asMember(by),
+    asWorkspaceMember(by),
     Effect.provideService(
       Mailer,
       Mailer.of({
         ...unexpectedMailer,
-        sendWorkspaceMemberRemoved: ({ email }) =>
-          Ref.update(removalEmails, Array.append(email)),
+        sendWorkspaceMemberSuspended: ({ email }) =>
+          Ref.update(suspensionEmails, Array.append(email)),
       })
     )
   );
 
-  return yield* Ref.get(removalEmails);
+  return yield* Ref.get(suspensionEmails);
 });
 
 const leave = (member: WorkspaceMemberSeed) =>
@@ -74,10 +74,10 @@ const leave = (member: WorkspaceMemberSeed) =>
     Effect.flatMap((operations) =>
       operations.leave(LeaveWorkspaceCommand.make({ input: {} }))
     ),
-    asMember(member)
+    asWorkspaceMember(member)
   );
 
-const storedMember = Effect.fnUntraced(function* (
+const storedWorkspaceMember = Effect.fnUntraced(function* (
   workspaceMemberId: WorkspaceMemberId
 ) {
   const database = yield* Database;
@@ -91,7 +91,7 @@ const storedMember = Effect.fnUntraced(function* (
   return row;
 });
 
-describe("removing a Workspace Member", () => {
+describe("suspending a Workspace Member", () => {
   it.effect("keeps the Member and their hours and takes away access", () =>
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
@@ -112,14 +112,16 @@ describe("removing a Workspace Member", () => {
         stoppedAt: DateTime.makeUnsafe("2026-11-10T10:00:00Z"),
       });
 
-      const removalEmails = yield* remove(
+      const suspensionEmails = yield* suspend(
         admin,
         member.activeWorkspaceMember.id
       );
 
-      expect(removalEmails).toStrictEqual([member.user.email]);
+      expect(suspensionEmails).toStrictEqual([member.user.email]);
 
-      const stored = yield* storedMember(member.activeWorkspaceMember.id);
+      const stored = yield* storedWorkspaceMember(
+        member.activeWorkspaceMember.id
+      );
 
       expect(stored).toMatchObject({
         status: "inactive",
@@ -156,20 +158,20 @@ describe("removing a Workspace Member", () => {
 
       expect(resolution._tag).toBe("runtime-server/WorkspaceAccessDeniedError");
 
-      const repeatedRemovalEmails = yield* remove(
+      const repeatedSuspensionEmails = yield* suspend(
         admin,
         member.activeWorkspaceMember.id
       );
 
       expect(
-        (yield* storedMember(member.activeWorkspaceMember.id))?.status
+        (yield* storedWorkspaceMember(member.activeWorkspaceMember.id))?.status
       ).toBe("inactive");
-      expect(repeatedRemovalEmails).toStrictEqual([]);
+      expect(repeatedSuspensionEmails).toStrictEqual([]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
-    "lists only the User's email for a removed Member, for every Member",
+    "lists only the User's email for a suspended Workspace Member, for every Member",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -184,7 +186,7 @@ describe("removing a Workspace Member", () => {
           role: "member",
         });
 
-        const removed = yield* seedUserWithWorkspaceMembership({
+        const suspended = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
@@ -197,7 +199,7 @@ describe("removing a Workspace Member", () => {
           .insert(workspaceMemberLinksTable)
           .values({
             workspaceId: workspace.id,
-            workspaceMemberId: removed.activeWorkspaceMember.id,
+            workspaceMemberId: suspended.activeWorkspaceMember.id,
             provider: "float",
             externalScopeId: "float",
             externalPersonId: generateUuid(),
@@ -206,7 +208,7 @@ describe("removing a Workspace Member", () => {
           .execute()
           .pipe(transaction.withTransaction(workspace.id));
 
-        yield* remove(admin, removed.activeWorkspaceMember.id);
+        yield* suspend(admin, suspended.activeWorkspaceMember.id);
 
         const listMembers = WorkspaceMemberQueries.pipe(
           Effect.flatMap(
@@ -214,17 +216,21 @@ describe("removing a Workspace Member", () => {
           )
         );
 
-        const seenByMember = yield* listMembers.pipe(asMember(member));
+        const seenByWorkspaceMember = yield* listMembers.pipe(
+          asWorkspaceMember(member)
+        );
 
         expect(
-          seenByMember.find(({ id }) => id === removed.activeWorkspaceMember.id)
-        ).toMatchObject({ emails: [removed.user.email] });
+          seenByWorkspaceMember.find(
+            ({ id }) => id === suspended.activeWorkspaceMember.id
+          )
+        ).toMatchObject({ emails: [suspended.user.email] });
 
-        // Only its own User claims a removed Member, so its source email finds nobody.
+        // Only its own User claims a suspended Workspace Member, so its source email finds nobody.
         const invitation = yield* WorkspaceInvitationManagementOperations.pipe(
           Effect.flatMap((operations) =>
-            operations.invite(
-              InviteWorkspaceMemberCommand.make({
+            operations.send(
+              SendWorkspaceInvitationCommand.make({
                 input: {
                   id: WorkspaceInvitationId.make(generateUuid()),
                   email: sourceEmail,
@@ -232,7 +238,7 @@ describe("removing a Workspace Member", () => {
               })
             )
           ),
-          asMember(admin)
+          asWorkspaceMember(admin)
         );
 
         expect(invitation.inactiveWorkspaceMemberId).toBeNull();
@@ -248,7 +254,7 @@ describe("removing a Workspace Member", () => {
       )
   );
 
-  it.effect("lets a Member leave but not remove others", () =>
+  it.effect("lets a Member leave but not suspend others", () =>
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
       yield* seedUserWithWorkspaceMembership({ workspace, role: "owner" });
@@ -258,31 +264,31 @@ describe("removing a Workspace Member", () => {
         role: "member",
       });
 
-      const otherMember = yield* seedUserWithWorkspaceMembership({
+      const otherWorkspaceMember = yield* seedUserWithWorkspaceMembership({
         workspace,
         role: "member",
       });
 
-      const refusal = yield* remove(
+      const refusal = yield* suspend(
         member,
-        otherMember.activeWorkspaceMember.id
+        otherWorkspaceMember.activeWorkspaceMember.id
       ).pipe(Effect.flip);
 
       expect(refusal).toStrictEqual(
-        new AuthorizationError({ permission: "manageMembers" })
+        new AuthorizationError({ permission: "manageWorkspaceMembers" })
       );
 
       yield* leave(member);
       yield* leave(member);
 
       expect(
-        (yield* storedMember(member.activeWorkspaceMember.id))?.status
+        (yield* storedWorkspaceMember(member.activeWorkspaceMember.id))?.status
       ).toBe("inactive");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
-    "keeps an Admin from removing an Owner, and a removed Admin from removing anyone",
+    "keeps an Admin from suspending an Owner, and a suspended Admin from suspending anyone",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -302,21 +308,21 @@ describe("removing a Workspace Member", () => {
           role: "member",
         });
 
-        const refusal = yield* remove(
+        const refusal = yield* suspend(
           admin,
           owner.activeWorkspaceMember.id
         ).pipe(Effect.flip);
 
         expect(refusal).toStrictEqual(new AuthorizationError());
 
-        yield* remove(owner, admin.activeWorkspaceMember.id);
+        yield* suspend(owner, admin.activeWorkspaceMember.id);
 
-        const afterRemoval = yield* remove(
+        const afterSuspension = yield* suspend(
           admin,
           member.activeWorkspaceMember.id
         ).pipe(Effect.flip);
 
-        expect(afterRemoval).toStrictEqual(new AuthorizationError());
+        expect(afterSuspension).toStrictEqual(new AuthorizationError());
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -342,17 +348,17 @@ describe("removing a Workspace Member", () => {
         role: "owner",
       });
 
-      const selfRemoval = yield* remove(
+      const selfSuspension = yield* suspend(
         owner,
         owner.activeWorkspaceMember.id
       ).pipe(Effect.flip);
 
-      expect(selfRemoval).toStrictEqual(new AuthorizationError());
+      expect(selfSuspension).toStrictEqual(new AuthorizationError());
 
-      yield* remove(secondOwner, owner.activeWorkspaceMember.id);
+      yield* suspend(secondOwner, owner.activeWorkspaceMember.id);
 
       expect(
-        (yield* storedMember(owner.activeWorkspaceMember.id))?.status
+        (yield* storedWorkspaceMember(owner.activeWorkspaceMember.id))?.status
       ).toBe("inactive");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
@@ -373,12 +379,12 @@ describe("removing a Workspace Member", () => {
           role: "admin",
         });
 
-        yield* remove(owner, formerAdmin.activeWorkspaceMember.id);
+        yield* suspend(owner, formerAdmin.activeWorkspaceMember.id);
 
         const invitation = yield* WorkspaceInvitationManagementOperations.pipe(
           Effect.flatMap((operations) =>
-            operations.invite(
-              InviteWorkspaceMemberCommand.make({
+            operations.send(
+              SendWorkspaceInvitationCommand.make({
                 input: {
                   id: WorkspaceInvitationId.make(generateUuid()),
                   email: formerAdmin.user.email,
@@ -386,7 +392,7 @@ describe("removing a Workspace Member", () => {
               })
             )
           ),
-          asMember(owner)
+          asWorkspaceMember(owner)
         );
 
         expect(invitation.inactiveWorkspaceMemberId).toBe(
@@ -400,7 +406,7 @@ describe("removing a Workspace Member", () => {
           asUser(formerAdmin.user)
         );
 
-        const stored = yield* storedMember(
+        const stored = yield* storedWorkspaceMember(
           formerAdmin.activeWorkspaceMember.id
         );
 
@@ -410,7 +416,7 @@ describe("removing a Workspace Member", () => {
           role: "member",
         });
 
-        yield* remove(owner, formerAdmin.activeWorkspaceMember.id);
+        yield* suspend(owner, formerAdmin.activeWorkspaceMember.id);
 
         const reuse = yield* WorkspaceInvitationRecipientOperations.pipe(
           Effect.flatMap((operations) =>
@@ -424,7 +430,8 @@ describe("removing a Workspace Member", () => {
           "workspace-invitation/WorkspaceInvitationNotPendingError"
         );
         expect(
-          (yield* storedMember(formerAdmin.activeWorkspaceMember.id))?.status
+          (yield* storedWorkspaceMember(formerAdmin.activeWorkspaceMember.id))
+            ?.status
         ).toBe("inactive");
       }).pipe(
         Effect.provideService(
@@ -439,7 +446,7 @@ describe("removing a Workspace Member", () => {
   );
 
   it.effect(
-    "blocks deleting a User with access, and unlinks a removed Member from a deleted User",
+    "blocks deleting a User with access, and unlinks a suspended Workspace Member from a deleted User",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -466,10 +473,12 @@ describe("removing a Workspace Member", () => {
 
         expect((yield* Effect.exit(deleteUser))._tag).toBe("Failure");
 
-        yield* remove(owner, member.activeWorkspaceMember.id);
+        yield* suspend(owner, member.activeWorkspaceMember.id);
         yield* deleteUser;
 
-        const stored = yield* storedMember(member.activeWorkspaceMember.id);
+        const stored = yield* storedWorkspaceMember(
+          member.activeWorkspaceMember.id
+        );
 
         expect(stored).toMatchObject({
           status: "inactive",

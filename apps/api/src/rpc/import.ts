@@ -2,7 +2,7 @@ import { ImportRpcs } from "@recount/protocol/rpc/v1";
 import { IntegrationNotFoundError } from "@recount/protocol/rpc/v1/errors";
 import {
   ApplyImportCommand,
-  ImportAllProjectsCommand,
+  ApplyIntegrationImportCommand,
   ImportOperations,
   ImportQueries,
 } from "@recount/runtime-server/import";
@@ -12,15 +12,15 @@ import { HttpApiError } from "effect/http-api";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const importRpcHandlersLayer = ImportRpcs.toLayer({
-  "v1/import/import-all-projects": Effect.fn("Rpc.Import.importAllProjects")(
+  "v1/import/apply-integration": Effect.fn("Rpc.Import.applyIntegration")(
     function* (payload) {
       const importOperations = yield* ImportOperations;
 
-      const command = yield* ImportAllProjectsCommand.makeEffect({
+      const command = yield* ApplyIntegrationImportCommand.makeEffect({
         input: payload,
       });
 
-      return yield* importOperations.importAllProjects(command);
+      return yield* importOperations.applyIntegration(command);
     },
     withWorkspaceExecution,
     Effect.catchIf(SchemaIssue.isIssue, () =>
@@ -49,11 +49,11 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
         Effect.fail(new HttpApiError.BadRequest()),
     })
   ),
-  "v1/import/preview-import": Effect.fn("Rpc.Import.previewImport")(
+  "v1/import/preview": Effect.fn("Rpc.Import.preview")(
     function* (payload) {
       const importQueries = yield* ImportQueries;
 
-      return yield* importQueries.previewImport(payload.credentials);
+      return yield* importQueries.preview(payload.credentials);
     },
     withWorkspaceExecution,
     Effect.catchTags({
@@ -63,13 +63,13 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
         Effect.fail(new HttpApiError.BadRequest()),
     })
   ),
-  "v1/import/apply-import": Effect.fn("Rpc.Import.applyImport")(
+  "v1/import/apply": Effect.fn("Rpc.Import.apply")(
     function* (payload) {
       const importOperations = yield* ImportOperations;
 
       const command = yield* ApplyImportCommand.makeEffect({ input: payload });
 
-      return yield* importOperations.applyImport(command);
+      return yield* importOperations.apply(command);
     },
     withWorkspaceExecution,
     Effect.catchIf(SchemaIssue.isIssue, () =>

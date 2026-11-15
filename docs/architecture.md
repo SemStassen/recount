@@ -18,6 +18,23 @@ Arrows are imports. Domain does not import the database, the server, transport, 
 
 A capability's `index.ts` serves consumers. It exports only what another module imports: entities, value objects, Commands, errors, Operations, pure rules and the lookup port. Its `ports.ts` exports the repository ports that adapters implement and the row codecs that adapters use. Each name has one entry point. Runtime `adapters.ts` exports concrete implementations. Execution-root and test `composition.ts` files wire dependencies. Import other capabilities through public entry points, `/ports` or `/adapters`. Production modules do not import test support.
 
+## Subdomains
+
+Recount competes on two core subdomains. Spend design effort and tests there first. Keep the supporting subdomains simple and stable. Reuse a product or library for the generic ones.
+
+| Subdomain | Kind | Modules |
+| --- | --- | --- |
+| Work Reconstruction: Screen Capture, Recorded Activity, Work Suggestions, Daily Review | Core | desktop `recorder`, `work-suggestions`, `daily-review` |
+| Project Economics: Hourly Rates and reports | Core | `billing`, app-ui `reports` |
+| Time Tracking: Time Entries and Corrections | Supporting | `time-entry` |
+| Work Catalog: Projects, Clients, Activities | Supporting | `project`, `client`, `activity` |
+| Workspace and membership: Workspace Members, roles, invitations, Files | Supporting | `workspace`, `workspace-member`, `workspace-invitation`, `file`, kernel `permission.ts` |
+| Switching: Imports and links | Supporting | `import`, `connector` |
+| Integrations | Supporting | `integration`, `connector` |
+| Identity, mail, file storage, encryption | Generic | `identity`, `auth`, `notifications`, `file-storage`, `encryption` |
+
+Time Tracking is the hub that both core subdomains read and write, but recording an interval does not set Recount apart. Sync and the Command Log are architecture that every subdomain uses, so they are not a subdomain.
+
 ## Vendors
 
 Accept vendor lock-in when it simplifies the system. Before building infrastructure, check products that the pinned Alchemy version supports, starting with Cloudflare, then other Alchemy providers. Keep vendor SDKs at application and infrastructure edges. Add portability abstractions only for a specific requirement.
@@ -42,7 +59,7 @@ The public operations of a capability own its writes. They load through narrow r
 - Capability dependencies stay acyclic. A capability uses only the public surface of a lower capability: its entities, operations, lookup port and exported pure rules. A coordinator (an Import, Workspace creation, invitations) sits above the capabilities that it coordinates. A lower capability never imports it.
 - An operation reads only through its own repositories and the lookup ports of other capabilities, inside its transaction. A write to another capability calls the owning operation (`WorkspaceMemberCreationOperations.admit`), not its repository. An operation never uses a query service.
 - A query service reads with its own SQL. It can join the tables of other capabilities. It does not use operations, repositories or lookup ports.
-- The `connector` capability is what Imports and Connected Integrations share: one connector per Integration Provider (its API client and credentials), External Scopes, and the links from local records to external ones. `integration` and `import` build on it and never import each other's internals.
+- The `connector` capability is what Imports and Integrations share: one connector per Integration Provider (its API client and credentials), External Scopes, and the links from local records to external ones. `integration` and `import` build on it and never import each other's internals.
 - A preview of an operation is a query. It shares the decision with the operation as a pure function, not the reads. Each side reads its data in its own way and gives it to that function, so both agree.
 - The owning capability owns the state of its entity and its transitions, for example `archivedAt` and `archiveClient`. The capability that makes a new link owns the eligibility rule and its error. For example, Project owns "an archived Client gets no new Projects" (`ClientNotAssignableError`). The owner does not expose lists of eligible records, because eligibility depends on the action. When a second place must make the same decision, the owner of the rule exports it as a pure function (`canAssignClient`), and both places use it.
 - The Client, Project and Activity lookups (used by Project and Time Entry) expose only `getById`. For a missing ID or an ID from another Workspace, they return the owner's NotFound error. An archive at the same time gives the same result as an archive just after the operation, and the archive rules permit that state. A concurrent delete fails on the foreign key.
@@ -61,7 +78,7 @@ Three kinds of port use the database. Each kind knows a different amount.
 | Query service (`XQueries`) | the RPC handlers of a screen | views | all tables, joins and read permissions |
 
 - A repository reads only its own table. A fact that needs the table of another capability is a lookup method with an explicit scope, also when its own capability asks (`findUserEmail`).
-- A repository decodes rows and does not decide. A method can hold a `where`, never an `if` about what a row means. `listActive` is a filter. "The Member that an email can claim" is a rule, so a pure domain function decides it (`findWorkspaceMemberForEmail`).
+- A repository decodes rows and does not decide. A method can hold a `where`, never an `if` about what a row means. `listActive` is a filter. "The Workspace Member that an email can claim" is a rule, so a pure domain function decides it (`findWorkspaceMemberForEmail`).
 - Change an entity in three steps: load the whole entity, apply a pure domain transition, save the whole entity. `update` sets every column of the entity. Do not add a method that sets one column, such as `deactivate(id)`.
 - A transition holds the rule that can refuse it. It takes a variant that only the check gives (`PendingWorkspaceInvitation`), or it returns the new entity or the refusal (`leaveWorkspace`, `claimWorkspaceMember`). Do not export a rule and a transition that a caller must remember to pair.
 - The Patch schema of a Command names the fields that the Command can change. The repository does not repeat that list.

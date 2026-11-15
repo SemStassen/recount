@@ -3,7 +3,7 @@ import {
   ExternalClientId,
   ExternalProjectId,
   IntegrationId,
-  membersWith,
+  workspaceMembersWith,
   TaggedCommand,
 } from "@recount/kernel";
 import { Schema } from "effect";
@@ -12,16 +12,17 @@ import { ImportSourceCredentials } from "#capabilities/connector";
 import { IntegrationNotFoundError } from "#capabilities/integration";
 
 // Each Import also needs the permissions of the Commands it dispatches.
-export const ImportAllProjectsCommand = TaggedCommand(
-  "import/ImportAllProjects",
+export const ApplyIntegrationImportCommand = TaggedCommand(
+  "import/ApplyIntegrationImport",
   { id: IntegrationId },
   {
-    access: membersWith("manageImports", "manageProjects"),
+    access: workspaceMembersWith("manageImports", "manageProjects"),
     rejects: [IntegrationNotFoundError],
   }
 );
 
-export type ImportAllProjectsCommand = typeof ImportAllProjectsCommand.Type;
+export type ApplyIntegrationImportCommand =
+  typeof ApplyIntegrationImportCommand.Type;
 
 export const ClientImport = Schema.Union([
   Schema.TaggedStruct("Create", {}),
@@ -39,7 +40,11 @@ export const ApplyImportCommand = TaggedCommand(
   "import/ApplyImport",
   { credentials: ImportSourceCredentials, ...ImportSelection.fields },
   {
-    access: membersWith("manageImports", "manageClients", "manageProjects"),
+    access: workspaceMembersWith(
+      "manageImports",
+      "manageClients",
+      "manageProjects"
+    ),
     rejects: [],
   }
 );

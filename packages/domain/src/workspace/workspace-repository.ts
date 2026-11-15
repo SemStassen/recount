@@ -4,7 +4,7 @@ import type { Effect } from "effect";
 import type { Workspace } from "./workspace.ts";
 
 interface WorkspaceRepositoryShape {
-  readonly getActingWorkspace: Effect.Effect<Workspace>;
+  readonly get: Effect.Effect<Workspace>;
   readonly update: (workspace: Workspace) => Effect.Effect<Workspace>;
 }
 
