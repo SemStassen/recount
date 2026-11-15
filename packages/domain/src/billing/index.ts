@@ -17,15 +17,6 @@ export {
 } from "./hourly-rate.ts";
 
 export {
-  CostRate,
-  CostRateTarget,
-  effectiveCostRate,
-  ownCostRate,
-} from "./cost-rate.ts";
-
-export {
-  BudgetHealth,
-  budgetHealth,
   ProjectBudget,
   ProjectBudgetAmount,
   ProjectBudgetAmountFromString,
@@ -34,7 +25,6 @@ export {
 export { BillingSettings } from "./billing-settings.ts";
 
 export {
-  SetCostRateCommand,
   SetHourlyRateCommand,
   SetProjectBudgetCommand,
   UpdateBillingSettingsCommand,

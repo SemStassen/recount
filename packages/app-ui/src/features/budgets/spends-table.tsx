@@ -1,3 +1,4 @@
+import type { CurrencyCode } from "@recount/domain/billing";
 import { projectShare, SpendTarget } from "@recount/domain/spend";
 import type { ProjectId } from "@recount/kernel";
 import { Badge } from "@recount/ui/badge";
@@ -13,7 +14,6 @@ import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
 import { deleteSpendDialogHandle } from "./delete-spend-dialog.tsx";
-import type { ProjectCosts } from "./project-costs-state.ts";
 import { spendDialogHandle } from "./spend-dialog.tsx";
 import { formatSpendPeriod } from "./spend-period.ts";
 
@@ -25,16 +25,16 @@ interface SpendRow extends SpendView {
 const columnHelper = createAppColumnHelper<SpendRow>();
 
 interface SpendsTableProps {
-  readonly costs: ProjectCosts;
+  readonly currency: CurrencyCode;
   readonly spends: Array.NonEmptyReadonlyArray<SpendView>;
   /** Shows each Spend's share of this Project instead of its whole amount. */
   readonly projectId?: ProjectId;
 }
 
-export function SpendsTable({ costs, spends, projectId }: SpendsTableProps) {
+export function SpendsTable({ currency, spends, projectId }: SpendsTableProps) {
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const members = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
-  const { format } = makeMoneyFormat(costs.currency);
+  const { format } = makeMoneyFormat(currency);
   const zone = DateTime.zoneMakeLocal();
 
   const projectNames = new Map(projects.map(({ id, name }) => [id, name]));

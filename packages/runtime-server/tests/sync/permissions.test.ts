@@ -9,10 +9,8 @@ import {
   UpdateActivityCommand,
 } from "@recount/domain/activity";
 import {
-  CostRateTarget,
   HourlyRateTarget,
   MoneyAmount,
-  SetCostRateCommand,
   SetHourlyRateCommand,
   SetProjectBudgetCommand,
   UpdateBillingSettingsCommand,
@@ -72,9 +70,6 @@ const commandsMembersCannotPush = [
   DeleteActivityCommand.make({ input: { id: activityId } }),
   SetHourlyRateCommand.make({
     input: { target: HourlyRateTarget.cases.Workspace.make({}), amount: null },
-  }),
-  SetCostRateCommand.make({
-    input: { target: CostRateTarget.cases.Workspace.make({}), amount: null },
   }),
   SetProjectBudgetCommand.make({ input: { projectId, amount: null } }),
   UpdateBillingSettingsCommand.make({ input: { patch: {} } }),

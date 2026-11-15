@@ -1,23 +1,17 @@
 import {
   billingSettingsTable,
-  costRatesTable,
   Database,
   hourlyRatesTable,
   projectBudgetsTable,
 } from "@recount/db";
 import { BillingSettings } from "@recount/domain/billing";
-import type {
-  CostRate,
-  HourlyRate,
-  ProjectBudget,
-} from "@recount/domain/billing";
+import type { HourlyRate, ProjectBudget } from "@recount/domain/billing";
 import { requirePermission, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { CostRateRow } from "./cost-rate-row.ts";
 import { HourlyRateRow } from "./hourly-rate-row.ts";
 import { ProjectBudgetRow } from "./project-budget-row.ts";
 
@@ -26,7 +20,6 @@ interface BillingQueriesShape {
     {
       readonly settings: BillingSettings;
       readonly hourlyRates: ReadonlyArray<HourlyRate>;
-      readonly costRates: ReadonlyArray<CostRate>;
       readonly projectBudgets: ReadonlyArray<ProjectBudget>;
     },
     AuthorizationError
@@ -68,17 +61,6 @@ export class BillingQueries extends Context.Service<
             .execute(),
       });
 
-      const listCostRates = SqlSchema.findAll({
-        Request: Schema.Void,
-        Result: CostRateRow,
-        execute: () =>
-          database.drizzle
-            .select()
-            .from(costRatesTable)
-            .where(eq(costRatesTable.workspaceId, workspaceActor.workspaceId))
-            .execute(),
-      });
-
       const listProjectBudgets = SqlSchema.findAll({
         Request: Schema.Void,
         Result: ProjectBudgetRow,
@@ -103,10 +85,9 @@ export class BillingQueries extends Context.Service<
           );
 
           const hourlyRates = yield* listHourlyRates().pipe(Effect.orDie);
-          const costRates = yield* listCostRates().pipe(Effect.orDie);
           const projectBudgets = yield* listProjectBudgets().pipe(Effect.orDie);
 
-          return { settings, hourlyRates, costRates, projectBudgets };
+          return { settings, hourlyRates, projectBudgets };
         }).pipe(Effect.withSpan("BillingQueries.get")),
       });
     })

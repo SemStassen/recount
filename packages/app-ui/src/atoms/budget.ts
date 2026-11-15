@@ -1,4 +1,4 @@
-import { BudgetHealth, ProjectBudgetAmount } from "@recount/domain/billing";
+import { ProjectBudgetAmount } from "@recount/domain/billing";
 import { Spend } from "@recount/domain/spend";
 import { ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
@@ -6,24 +6,23 @@ import { Schema } from "effect";
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceQuery } from "./workspace-rpc.ts";
 
-const ProjectCostView = Schema.Struct({
+const ProjectBurnView = Schema.Struct({
   projectId: ProjectId,
-  budget: Schema.NullOr(
-    Schema.Struct({ amount: ProjectBudgetAmount, health: BudgetHealth })
-  ),
-  timeCost: Schema.BigDecimal,
-  uncostedDuration: Schema.Duration,
+  budget: Schema.NullOr(ProjectBudgetAmount),
+  timeAmount: Schema.BigDecimal,
+  unpricedDuration: Schema.Duration,
   spend: Schema.BigDecimal,
   estimatedSpend: Schema.BigDecimal,
   spent: Schema.BigDecimal,
+  isOverspent: Schema.Boolean,
 });
 
-export type ProjectCostView = typeof ProjectCostView.Type;
+export type ProjectBurnView = typeof ProjectBurnView.Type;
 
-export const listProjectCostsQuery = workspaceQuery(
-  "v1/budget/list-project-costs",
+export const listProjectBurnsQuery = workspaceQuery(
+  "v1/budget/list-project-burns",
   {
-    schema: Schema.Array(ProjectCostView),
+    schema: Schema.Array(ProjectBurnView),
     reactivityKeys: workspaceReactivityKeys("billing", "spends", "timeEntries"),
   }
 );

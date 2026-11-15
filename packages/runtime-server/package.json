@@ -65,7 +65,6 @@
     "./seed/workspace-member": "./seed/workspace-member.ts",
     "./seed/activity": "./seed/activity.ts",
     "./seed/hourly-rate": "./seed/hourly-rate.ts",
-    "./seed/cost-rate": "./seed/cost-rate.ts",
     "./seed/project-budget": "./seed/project-budget.ts",
     "./seed/spend": "./seed/spend.ts",
     "./seed/client": "./seed/client.ts",

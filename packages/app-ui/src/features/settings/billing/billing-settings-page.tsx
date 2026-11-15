@@ -1,21 +1,14 @@
 import {
-  CostRateTarget,
   CurrencyCode,
   HourlyRateTarget,
-  ownCostRate,
   ownHourlyRate,
-  SetCostRateCommand,
   SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
-import { WorkspaceMemberId } from "@recount/kernel";
-import { $spacing } from "@recount/ui/tokens.stylex";
-import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
-import { Array, Record, Schema } from "effect";
+import { Array, Schema } from "effect";
 
 import { getBillingQuery } from "#atoms/billing.ts";
-import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
@@ -35,8 +28,6 @@ import { usePushCommands } from "#sync/use-push-commands.ts";
 const BillingForm = Schema.Struct({
   currency: CurrencyCode,
   defaultRate: HourlyRateInput,
-  defaultCostRate: HourlyRateInput,
-  memberCostRates: Schema.Record(WorkspaceMemberId, HourlyRateInput),
 });
 
 const currencyItems = Intl.supportedValuesOf("currency").map((code) => {
@@ -48,40 +39,20 @@ const currencyItems = Intl.supportedValuesOf("currency").map((code) => {
   };
 });
 
-const styles = stylex.create({
-  form: {
-    gap: $spacing[8],
-    display: "flex",
-    flexDirection: "column",
-  },
-});
-
 const workspaceTarget = HourlyRateTarget.cases.Workspace.make({});
-const workspaceCostTarget = CostRateTarget.cases.Workspace.make({});
-
-const memberCostTarget = (workspaceMemberId: WorkspaceMemberId) =>
-  CostRateTarget.cases.WorkspaceMember.make({ workspaceMemberId });
 
 export function BillingSettingsPage() {
   const exitToast = useExitToast();
   const billing = useWorkspaceAtomSuspense(getBillingQuery);
-  const members = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
 
   const { pushCommands } = usePushCommands();
 
-  const baseline = {
+  const defaultValues: typeof BillingForm.Encoded = {
     currency: billing.settings.currency,
-    defaultRate: ownHourlyRate(billing.hourlyRates, workspaceTarget),
-    defaultCostRate: ownCostRate(billing.costRates, workspaceCostTarget),
-    memberCostRates: Record.fromEntries(
-      members.map((member) => [
-        member.id,
-        ownCostRate(billing.costRates, memberCostTarget(member.id)),
-      ])
+    defaultRate: Schema.encodeSync(HourlyRateInput)(
+      ownHourlyRate(billing.hourlyRates, workspaceTarget)
     ),
   };
-
-  const defaultValues = Schema.encodeSync(BillingForm)(baseline);
 
   const form = useAppForm({
     formId: "update-billing",
@@ -95,14 +66,12 @@ export function BillingSettingsPage() {
         Schema.decodeEffect(BillingForm)(value)
       );
 
-      const { currency, defaultRate, defaultCostRate } = changedValues(
-        baseline,
+      const { currency, defaultRate } = changedValues(
+        {
+          currency: billing.settings.currency,
+          defaultRate: ownHourlyRate(billing.hourlyRates, workspaceTarget),
+        },
         decoded
-      );
-
-      const changedMemberCostRates = changedValues(
-        baseline.memberCostRates,
-        decoded.memberCostRates
       );
 
       const commands = [
@@ -120,27 +89,6 @@ export function BillingSettingsPage() {
                 input: { target: workspaceTarget, amount: defaultRate },
               }),
             ]),
-        ...(defaultCostRate === undefined
-          ? []
-          : [
-              SetCostRateCommand.make({
-                input: { target: workspaceCostTarget, amount: defaultCostRate },
-              }),
-            ]),
-        ...members.flatMap((member) => {
-          if (!(member.id in changedMemberCostRates)) {
-            return [];
-          }
-
-          return [
-            SetCostRateCommand.make({
-              input: {
-                target: memberCostTarget(member.id),
-                amount: decoded.memberCostRates[member.id] ?? null,
-              },
-            }),
-          ];
-        }),
       ];
 
       if (!Array.isArrayNonEmpty(commands)) {
@@ -152,10 +100,6 @@ export function BillingSettingsPage() {
       exitToast(exit, {
         success: "Billing updated",
         failure: "Couldn't update billing",
-        errorMessages: {
-          "workspace-member/WorkspaceMemberNotFoundError":
-            "A member no longer exists.",
-        },
       });
     },
   });
@@ -165,7 +109,7 @@ export function BillingSettingsPage() {
       <AppPageContent width="narrow">
         <SettingsContent title="Billing">
           <form.AppForm>
-            <form.Form {...stylex.props(styles.form)}>
+            <form.Form>
               <form.Subscribe
                 selector={(state) =>
                   Schema.decodeSync(BillingForm.fields.currency)(
@@ -173,85 +117,42 @@ export function BillingSettingsPage() {
                   )
                 }
                 children={(currency) => (
-                  <>
-                    <SettingsSection title="Workspace">
-                      <SettingsGroup>
-                        <SettingsGroupRow>
-                          <form.AppField
-                            name="currency"
-                            children={(field) => (
-                              <field.Combobox
-                                layout="horizontal"
-                                label={{ children: "Currency" }}
-                                combobox={{ items: currencyItems }}
-                              />
-                            )}
-                          />
-                        </SettingsGroupRow>
-                        <SettingsGroupRow>
-                          <form.AppField
-                            name="defaultRate"
-                            children={(field) => (
-                              <field.InputGroup
-                                layout="horizontal"
-                                label={{ children: "Default rate" }}
-                                description={{
-                                  children:
-                                    "Applies to clients and projects without a rate of their own.",
-                                }}
-                                prefix={currencySymbol(currency)}
-                                suffix="per hour"
-                              />
-                            )}
-                          />
-                        </SettingsGroupRow>
-                      </SettingsGroup>
-                    </SettingsSection>
-                    <SettingsSection
-                      title="Cost rates"
-                      description="What an hour of each person costs the workspace. Project budgets count tracked time at these rates."
-                    >
-                      <SettingsGroup>
-                        <SettingsGroupRow>
-                          <form.AppField
-                            name="defaultCostRate"
-                            children={(field) => (
-                              <field.InputGroup
-                                layout="horizontal"
-                                label={{ children: "Default cost rate" }}
-                                description={{
-                                  children:
-                                    "Applies to people without a cost rate of their own.",
-                                }}
-                                prefix={currencySymbol(currency)}
-                                suffix="per hour"
-                              />
-                            )}
-                          />
-                        </SettingsGroupRow>
-                        {members.map((member) => (
-                          <SettingsGroupRow key={member.id}>
-                            <form.AppField
-                              name={`memberCostRates.${member.id}`}
-                              children={(field) => (
-                                <field.InputGroup
-                                  layout="horizontal"
-                                  label={{ children: member.username }}
-                                  prefix={currencySymbol(currency)}
-                                  suffix="per hour"
-                                />
-                              )}
+                  <SettingsSection title="Workspace">
+                    <SettingsGroup>
+                      <SettingsGroupRow>
+                        <form.AppField
+                          name="currency"
+                          children={(field) => (
+                            <field.Combobox
+                              layout="horizontal"
+                              label={{ children: "Currency" }}
+                              combobox={{ items: currencyItems }}
                             />
-                          </SettingsGroupRow>
-                        ))}
-                      </SettingsGroup>
-                    </SettingsSection>
-                  </>
+                          )}
+                        />
+                      </SettingsGroupRow>
+                      <SettingsGroupRow>
+                        <form.AppField
+                          name="defaultRate"
+                          children={(field) => (
+                            <field.InputGroup
+                              layout="horizontal"
+                              label={{ children: "Default rate" }}
+                              description={{
+                                children:
+                                  "Applies to clients and projects without a rate of their own.",
+                              }}
+                              prefix={currencySymbol(currency)}
+                              suffix="per hour"
+                            />
+                          )}
+                        />
+                      </SettingsGroupRow>
+                    </SettingsGroup>
+                  </SettingsSection>
                 )}
               />
-              <div>
-                <form.SubmitButton>Save</form.SubmitButton>
-              </div>
+              <form.SubmitButton>Save</form.SubmitButton>
             </form.Form>
           </form.AppForm>
         </SettingsContent>

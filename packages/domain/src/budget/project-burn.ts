@@ -1,21 +1,18 @@
-import type { ProjectId, WorkspaceMemberId } from "@recount/kernel";
+import type { ClientId, ProjectId } from "@recount/kernel";
 import { BigDecimal, Duration } from "effect";
 
-import { amountForTime, budgetHealth, effectiveCostRate } from "#billing";
+import { amountForTime, effectiveHourlyRate } from "#billing";
 import type {
-  BudgetHealth,
-  CostRate,
   CurrencyCode,
+  HourlyRate,
   ProjectBudget,
   ProjectBudgetAmount,
 } from "#billing";
 import { allocateSpend } from "#spend";
 import type { ProjectTime, Spend } from "#spend";
 
-interface ProjectMemberTime {
-  readonly projectId: ProjectId;
-  readonly workspaceMemberId: WorkspaceMemberId;
-  readonly duration: Duration.Duration;
+interface ProjectClientTime extends ProjectTime {
+  readonly clientId: ClientId | null;
 }
 
 /** A Spend with the Project time of its Workspace Member in its period, which splits it. */
@@ -23,43 +20,40 @@ type SpendWithMemberTime = Pick<Spend, "target" | "amount"> & {
   readonly memberTime: ReadonlyArray<ProjectTime>;
 };
 
-export interface ProjectCostBudget {
-  readonly amount: ProjectBudgetAmount;
-  readonly health: BudgetHealth;
-}
-
-export interface ProjectCost {
+export interface ProjectBurn {
   readonly projectId: ProjectId;
-  readonly budget: ProjectCostBudget | null;
-  /** Tracked time at each Workspace Member's Cost Rate. */
-  readonly timeCost: BigDecimal.BigDecimal;
-  /** Tracked time of Workspace Members without a Cost Rate, which `timeCost` leaves out. */
-  readonly uncostedDuration: Duration.Duration;
+  readonly budget: ProjectBudgetAmount | null;
+  /** Tracked time at the Project's effective Hourly Rate, billable or not. */
+  readonly timeAmount: BigDecimal.BigDecimal;
+  /** Tracked time that no Hourly Rate prices, which `timeAmount` leaves out. */
+  readonly unpricedDuration: Duration.Duration;
   readonly spend: BigDecimal.BigDecimal;
   /** The part of `spend` split from Workspace Members' Spend by their time. */
   readonly estimatedSpend: BigDecimal.BigDecimal;
   readonly spent: BigDecimal.BigDecimal;
+  /** False without a budget. */
+  readonly isOverspent: boolean;
 }
 
 const zero = BigDecimal.fromBigInt(0n);
 
 /**
  * What each Project with time, Spend or a Project Budget has burned:
- * its time at each Workspace Member's Cost Rate plus its Spend.
+ * its time at its effective Hourly Rate plus its Spend.
  */
-export function makeProjectCosts({
+export function makeProjectBurns({
   currency,
-  costRates,
+  hourlyRates,
   projectBudgets,
   projectTime,
   spends,
 }: {
   readonly currency: CurrencyCode;
-  readonly costRates: ReadonlyArray<CostRate>;
+  readonly hourlyRates: ReadonlyArray<HourlyRate>;
   readonly projectBudgets: ReadonlyArray<ProjectBudget>;
-  readonly projectTime: ReadonlyArray<ProjectMemberTime>;
+  readonly projectTime: ReadonlyArray<ProjectClientTime>;
   readonly spends: ReadonlyArray<SpendWithMemberTime>;
-}): ReadonlyArray<ProjectCost> {
+}): ReadonlyArray<ProjectBurn> {
   const shares = spends.flatMap(
     (spend) => allocateSpend(spend, spend.memberTime, currency).shares
   );
@@ -68,30 +62,29 @@ export function makeProjectCosts({
     projectBudgets.map(({ projectId, amount }) => [projectId, amount])
   );
 
+  const times = new Map(projectTime.map((time) => [time.projectId, time]));
+
   const projectIds = new Set([
-    ...projectTime.map(({ projectId }) => projectId),
+    ...times.keys(),
     ...budgets.keys(),
     ...shares.map(({ projectId }) => projectId),
   ]);
 
   return [...projectIds].map((projectId) => {
-    let timeCost = zero;
-    let uncostedDuration = Duration.zero;
+    const time = times.get(projectId);
+    let timeAmount = zero;
+    let unpricedDuration = Duration.zero;
 
-    for (const time of projectTime) {
-      if (time.projectId !== projectId) {
-        continue;
-      }
+    if (time !== undefined) {
+      const hourlyRate = effectiveHourlyRate(hourlyRates, {
+        projectId,
+        clientId: time.clientId,
+      });
 
-      const costRate = effectiveCostRate(costRates, time.workspaceMemberId);
-
-      if (costRate === null) {
-        uncostedDuration = Duration.sum(uncostedDuration, time.duration);
+      if (hourlyRate === null) {
+        unpricedDuration = time.duration;
       } else {
-        timeCost = BigDecimal.sum(
-          timeCost,
-          amountForTime(time.duration, costRate, currency)
-        );
+        timeAmount = amountForTime(time.duration, hourlyRate, currency);
       }
     }
 
@@ -107,20 +100,18 @@ export function makeProjectCosts({
         .map(({ amount }) => amount)
     );
 
-    const spent = BigDecimal.sum(timeCost, spend);
-    const budget = budgets.get(projectId);
+    const spent = BigDecimal.sum(timeAmount, spend);
+    const budget = budgets.get(projectId) ?? null;
 
     return {
       projectId,
-      budget:
-        budget === undefined
-          ? null
-          : { amount: budget, health: budgetHealth(budget, spent) },
-      timeCost,
-      uncostedDuration,
+      budget,
+      timeAmount,
+      unpricedDuration,
       spend,
       estimatedSpend,
       spent,
+      isOverspent: budget !== null && BigDecimal.isGreaterThan(spent, budget),
     };
   });
 }

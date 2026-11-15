@@ -5,20 +5,20 @@ import { BigDecimal, Duration, Effect, Option } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { getBillingQuery } from "#atoms/billing.ts";
-import { listProjectCostsQuery, listSpendsQuery } from "#atoms/budget.ts";
-import type { ProjectCostView, SpendView } from "#atoms/budget.ts";
+import { listProjectBurnsQuery, listSpendsQuery } from "#atoms/budget.ts";
+import type { ProjectBurnView, SpendView } from "#atoms/budget.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 
-export interface ProjectCosts {
+export interface ProjectBurns {
   readonly currency: CurrencyCode;
   readonly spends: ReadonlyArray<SpendView>;
-  readonly forProject: (projectId: ProjectId) => ProjectCostView;
+  readonly forProject: (projectId: ProjectId) => ProjectBurnView;
 }
 
 const zero = BigDecimal.fromBigInt(0n);
 
 /** None when the Workspace Member may not see rates and amounts. */
-export const getViewableProjectCostsQuery = Atom.family(
+export const getViewableProjectBurnsQuery = Atom.family(
   (workspaceId: WorkspaceId) =>
     Atom.make(
       Effect.fnUntraced(function* (get) {
@@ -27,30 +27,31 @@ export const getViewableProjectCostsQuery = Atom.family(
         );
 
         if (!hasPermission(role, "viewRates")) {
-          return Option.none<ProjectCosts>();
+          return Option.none<ProjectBurns>();
         }
 
         const billing = yield* get.result(getBillingQuery(workspaceId));
-        const costs = yield* get.result(listProjectCostsQuery(workspaceId));
+        const burns = yield* get.result(listProjectBurnsQuery(workspaceId));
         const spends = yield* get.result(listSpendsQuery(workspaceId));
 
-        const costByProject = new Map(
-          costs.map((cost) => [cost.projectId, cost])
+        const burnByProject = new Map(
+          burns.map((burn) => [burn.projectId, burn])
         );
 
-        return Option.some<ProjectCosts>({
+        return Option.some<ProjectBurns>({
           currency: billing.settings.currency,
           spends,
           // The server lists only Projects with time, Spend or a Project Budget.
           forProject: (projectId) =>
-            costByProject.get(projectId) ?? {
+            burnByProject.get(projectId) ?? {
               projectId,
               budget: null,
-              timeCost: zero,
-              uncostedDuration: Duration.zero,
+              timeAmount: zero,
+              unpricedDuration: Duration.zero,
               spend: zero,
               estimatedSpend: zero,
               spent: zero,
+              isOverspent: false,
             },
         });
       })

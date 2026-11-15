@@ -18,7 +18,7 @@ import { formatDuration } from "#lib/utils/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
 import { BudgetMeter } from "./budget-meter.tsx";
-import { getViewableProjectCostsQuery } from "./project-costs-state.ts";
+import { getViewableProjectBurnsQuery } from "./project-burns-state.ts";
 import { spendDialogHandle } from "./spend-dialog.tsx";
 import { SpendsTable } from "./spends-table.tsx";
 
@@ -79,16 +79,16 @@ interface ProjectBudgetCardProps {
 
 /** Shows nothing to a Workspace Member who may not see rates and amounts. */
 export function ProjectBudgetCard({ projectId }: ProjectBudgetCardProps) {
-  const costs = useWorkspaceAtomSuspense(getViewableProjectCostsQuery);
+  const burns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
 
-  if (Option.isNone(costs)) {
+  if (Option.isNone(burns)) {
     return null;
   }
 
-  const { format } = makeMoneyFormat(costs.value.currency);
-  const cost = costs.value.forProject(projectId);
+  const { format } = makeMoneyFormat(burns.value.currency);
+  const burn = burns.value.forProject(projectId);
 
-  const projectSpends = costs.value.spends.filter(
+  const projectSpends = burns.value.spends.filter(
     ({ allocation }) => !BigDecimal.isZero(projectShare(allocation, projectId))
   );
 
@@ -109,61 +109,67 @@ export function ProjectBudgetCard({ projectId }: ProjectBudgetCardProps) {
           Add spend
         </Button>
       </div>
-      {cost.budget != null && (
-        <BudgetMeter budget={cost.budget} spent={cost.spent} />
+      {burn.budget != null && (
+        <BudgetMeter
+          budget={burn.budget}
+          spent={burn.spent}
+          isOverspent={burn.isOverspent}
+        />
       )}
       <dl {...stylex.props(styles.figures)}>
         <div>
           <dt {...stylex.props(styles.figureLabel)}>Spent</dt>
-          <dd {...stylex.props(styles.figureValue)}>{format(cost.spent)}</dd>
-          {cost.budget != null && (
+          <dd {...stylex.props(styles.figureValue)}>{format(burn.spent)}</dd>
+          {burn.budget != null && (
             <dd {...stylex.props(styles.figureDetail)}>
-              of {format(cost.budget.amount)}
+              of {format(burn.budget)}
             </dd>
           )}
         </div>
         <div>
           <dt {...stylex.props(styles.figureLabel)}>Time</dt>
-          <dd {...stylex.props(styles.figureValue)}>{format(cost.timeCost)}</dd>
+          <dd {...stylex.props(styles.figureValue)}>
+            {format(burn.timeAmount)}
+          </dd>
         </div>
         <div>
           <dt {...stylex.props(styles.figureLabel)}>Spend</dt>
-          <dd {...stylex.props(styles.figureValue)}>{format(cost.spend)}</dd>
-          {!BigDecimal.isZero(cost.estimatedSpend) && (
+          <dd {...stylex.props(styles.figureValue)}>{format(burn.spend)}</dd>
+          {!BigDecimal.isZero(burn.estimatedSpend) && (
             <dd {...stylex.props(styles.figureDetail)}>
-              {format(cost.estimatedSpend)} estimated from hours
+              {format(burn.estimatedSpend)} estimated from hours
             </dd>
           )}
         </div>
-        {cost.budget != null && cost.budget.health !== "overspent" && (
+        {burn.budget != null && !burn.isOverspent && (
           <div>
             <dt {...stylex.props(styles.figureLabel)}>Remaining</dt>
             <dd {...stylex.props(styles.figureValue)}>
-              {format(BigDecimal.subtract(cost.budget.amount, cost.spent))}
+              {format(BigDecimal.subtract(burn.budget, burn.spent))}
             </dd>
           </div>
         )}
-        {cost.budget?.health === "overspent" && (
+        {burn.budget != null && burn.isOverspent && (
           <div>
             <dt {...stylex.props(styles.figureLabel)}>Over budget</dt>
             <dd {...stylex.props(styles.figureValue, styles.overspent)}>
-              {format(BigDecimal.subtract(cost.spent, cost.budget.amount))}
+              {format(BigDecimal.subtract(burn.spent, burn.budget))}
             </dd>
           </div>
         )}
       </dl>
-      {!Duration.isZero(cost.uncostedDuration) && (
+      {!Duration.isZero(burn.unpricedDuration) && (
         <p {...stylex.props(styles.hint)}>
-          {formatDuration(cost.uncostedDuration)} of tracked time has no cost
+          {formatDuration(burn.unpricedDuration)} of tracked time has no hourly
           rate, so Time leaves it out.{" "}
           <Link from="/$workspaceSlug" to="/$workspaceSlug/settings/billing">
-            Set cost rates
+            Set a default rate
           </Link>
         </p>
       )}
       {Array.isReadonlyArrayNonEmpty(projectSpends) && (
         <SpendsTable
-          costs={costs.value}
+          currency={burns.value.currency}
           spends={projectSpends}
           projectId={projectId}
         />

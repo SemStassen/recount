@@ -75,14 +75,8 @@ export function ReportSummary({
 }: ReportSummaryProps) {
   const moneyFormat = Option.map(catalog.currency, makeMoneyFormat);
 
-  const {
-    groups,
-    duration,
-    billableDuration,
-    billableAmount,
-    cost,
-    timeEntryCount,
-  } = groupTimeEntries(timeEntries, grouping, catalog);
+  const { groups, duration, billableDuration, billableAmount, timeEntryCount } =
+    groupTimeEntries(timeEntries, grouping, catalog);
 
   const columns = columnHelper.columns([
     columnHelper.accessor("name", {
@@ -131,18 +125,6 @@ export function ReportSummary({
               BigDecimal.isZero(row.original.billableAmount)
                 ? "—"
                 : format(row.original.billableAmount),
-          }
-        ),
-        columnHelper.accessor(
-          (group) => BigDecimal.toNumberUnsafe(group.cost),
-          {
-            id: "cost",
-            header: "Cost",
-            sortFn: "number",
-            cell: ({ row }) =>
-              BigDecimal.isZero(row.original.cost)
-                ? "—"
-                : format(row.original.cost),
           }
         ),
       ],
@@ -201,14 +183,6 @@ export function ReportSummary({
             <dt {...stylex.props(styles.figureLabel)}>Amount</dt>
             <dd {...stylex.props(styles.figureValue)}>
               {moneyFormat.value.format(billableAmount)}
-            </dd>
-          </div>
-        )}
-        {Option.isSome(moneyFormat) && (
-          <div>
-            <dt {...stylex.props(styles.figureLabel)}>Cost</dt>
-            <dd {...stylex.props(styles.figureValue)}>
-              {moneyFormat.value.format(cost)}
             </dd>
           </div>
         )}

@@ -17,7 +17,6 @@ import {
 import { BillingQueries } from "#capabilities/billing";
 import {
   billingSettingsRepositoryPgLayer,
-  costRateRepositoryPgLayer,
   hourlyRateRepositoryPgLayer,
   projectBudgetRepositoryPgLayer,
 } from "#capabilities/billing/adapters";
@@ -93,7 +92,6 @@ const repositoriesLayer = Layer.mergeAll(
   activityRepositoryPgLayer,
   activityLookupRepositoryPgLayer,
   billingSettingsRepositoryPgLayer,
-  costRateRepositoryPgLayer,
   hourlyRateRepositoryPgLayer,
   projectBudgetRepositoryPgLayer,
   clientRepositoryPgLayer,

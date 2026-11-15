@@ -5,20 +5,16 @@ import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const ProjectCost = Schema.Struct({
+const ProjectBurn = Schema.Struct({
   projectId: ProjectId,
-  budget: Schema.NullOr(
-    Schema.Struct({
-      amount: Schema.BigDecimal,
-      health: Schema.Literals(["onTrack", "nearlySpent", "overspent"]),
-    })
-  ),
-  timeCost: Schema.BigDecimal,
-  uncostedDuration: Schema.DurationFromMillis,
+  budget: Schema.NullOr(Schema.BigDecimal),
+  timeAmount: Schema.BigDecimal,
+  unpricedDuration: Schema.DurationFromMillis,
   spend: Schema.BigDecimal,
   estimatedSpend: Schema.BigDecimal,
   spent: Schema.BigDecimal,
-}).annotate({ identifier: "RpcV1ProjectCost" });
+  isOverspent: Schema.Boolean,
+}).annotate({ identifier: "RpcV1ProjectBurn" });
 
 const SpendTarget = Schema.Union([
   Schema.TaggedStruct("Project", { projectId: ProjectId }),
@@ -51,9 +47,9 @@ const Spend = Schema.Struct({
 
 export class BudgetRpcs extends RpcGroup.make(
   /** What each Project with time, Spend or a Project Budget has burned. */
-  Rpc.make("v1/budget/list-project-costs", {
+  Rpc.make("v1/budget/list-project-burns", {
     payload: Schema.Void,
-    success: Schema.Array(ProjectCost),
+    success: Schema.Array(ProjectBurn),
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.Forbidden,

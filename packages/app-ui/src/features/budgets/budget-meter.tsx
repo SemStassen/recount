@@ -1,4 +1,4 @@
-import type { ProjectCostBudget } from "@recount/domain/budget";
+import type { ProjectBudgetAmount } from "@recount/domain/billing";
 import { Meter, MeterBar, MeterLabel } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $color } from "@recount/ui/tokens.stylex";
@@ -25,14 +25,15 @@ const styles = stylex.create({
 });
 
 interface BudgetMeterProps {
-  readonly budget: ProjectCostBudget;
+  readonly budget: ProjectBudgetAmount;
   readonly spent: BigDecimal.BigDecimal;
+  readonly isOverspent: boolean;
 }
 
 /** Green to amber up to the whole budget; an overspent budget shows a full bar in the destructive tone. */
-export function BudgetMeter({ budget, spent }: BudgetMeterProps) {
+export function BudgetMeter({ budget, spent, isOverspent }: BudgetMeterProps) {
   const share =
-    BigDecimal.toNumberUnsafe(spent) / BigDecimal.toNumberUnsafe(budget.amount);
+    BigDecimal.toNumberUnsafe(spent) / BigDecimal.toNumberUnsafe(budget);
 
   // The meter stops at its maximum, so the text says how far past it the budget went.
   const shareText = percentFormat.format(share);
@@ -41,15 +42,11 @@ export function BudgetMeter({ budget, spent }: BudgetMeterProps) {
     <Meter value={Math.min(share, 1)} max={1} aria-valuetext={shareText}>
       <MeterLabel xstyle={a11yStyles.visuallyHidden}>Budget spent</MeterLabel>
       <MeterBar
-        tone={budget.health === "overspent" ? "destructive" : "default"}
+        tone={isOverspent ? "destructive" : "default"}
         xstyle={styles.bar}
-        indicatorXstyle={
-          budget.health === "overspent" ? undefined : styles.withinBudget(share)
-        }
+        indicatorXstyle={isOverspent ? undefined : styles.withinBudget(share)}
       />
-      <span
-        {...stylex.props(budget.health === "overspent" && styles.overspent)}
-      >
+      <span {...stylex.props(isOverspent && styles.overspent)}>
         {shareText}
       </span>
     </Meter>

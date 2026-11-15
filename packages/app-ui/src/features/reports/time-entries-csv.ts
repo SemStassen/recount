@@ -27,8 +27,6 @@ export function formatTimeEntriesCsv(
       duration,
       hourlyRate,
       billableAmount,
-      costRate,
-      cost,
     } = catalog.classify(entry);
 
     return [
@@ -46,7 +44,6 @@ export function formatTimeEntriesCsv(
           hourlyRate === null
             ? ""
             : formatMoneyDecimal(billableAmount, currency),
-          costRate === null ? "" : formatMoneyDecimal(cost, currency),
         ],
       }),
     ];
@@ -63,11 +60,7 @@ export function formatTimeEntriesCsv(
       "Billable",
       ...Option.match(catalog.currency, {
         onNone: () => [],
-        onSome: (currency) => [
-          `Rate (${currency})`,
-          `Amount (${currency})`,
-          `Cost (${currency})`,
-        ],
+        onSome: (currency) => [`Rate (${currency})`, `Amount (${currency})`],
       }),
     ],
     ...rows,

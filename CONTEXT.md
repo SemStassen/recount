@@ -50,11 +50,9 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Import Source**: An Integration Provider that a Workspace moves away from, such as Float. The user starts an Import from it once and does not connect it. Every Import Source is an Integration Provider, but not every Integration Provider is an Import Source.
 
-**Hourly Rate**: The amount of the Workspace currency that a Client is billed for one hour of billable work, set on the Workspace, a Client or a Project. The most specific one applies: the Project's own rate, then its Client's, then the Workspace's. The Workspace's rate is the default rate. _Avoid_: Price, Fee
+**Hourly Rate**: The amount of the Workspace currency that one hour of work is worth, set on the Workspace, a Client or a Project. The most specific one applies: the Project's own rate, then its Client's, then the Workspace's. The Workspace's rate is the default rate. Billable time is billed at it. _Avoid_: Price, Fee, Cost rate
 
-**Cost Rate**: What one hour of a Workspace Member's time costs the Workspace, in the Workspace currency. A Workspace Member's own Cost Rate applies, then the Workspace's default Cost Rate. Rates are live: a change also changes the cost of past time. It is not an Hourly Rate, which is what a Client is billed. _Avoid_: Salary, Internal rate
-
-**Project Budget**: One total amount of the Workspace currency that a Project may spend. It burns at cost: the Project's time at each Workspace Member's Cost Rate plus the Project's Spend. It is nearly spent from 80% and overspent past 100%. _Avoid_: Estimate, Cap
+**Project Budget**: One total amount of the Workspace currency that a Project may spend. It burns with the Project's tracked time at its Hourly Rate, billable or not, plus the Project's Spend. Rates are live: a change also changes what past time burned. It is overspent past 100%. _Avoid_: Estimate, Cap
 
 **Spend**: Money paid for tools, such as AI subscriptions or API usage, entered by hand for a period of days. It is paid for one Project or one Workspace Member. A Workspace Member's Spend is split across Projects by their time that starts in the period, and that split is an estimate. Spend is never billed to a Client. _Avoid_: Expense, Cost
 

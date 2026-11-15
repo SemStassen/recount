@@ -20,7 +20,6 @@ export interface ReportGroup {
   readonly billableDuration: Duration.Duration;
   /** The sum of the entries' rounded amounts, so it matches the CSV. */
   readonly billableAmount: BigDecimal.BigDecimal;
-  readonly cost: BigDecimal.BigDecimal;
   readonly share: number | null;
   readonly subGroups: ReadonlyArray<ReportGroup>;
 }
@@ -48,13 +47,11 @@ export function groupTimeEntries(
   let duration = Duration.zero;
   let billableDuration = Duration.zero;
   let amount = noAmount;
-  let cost = noAmount;
 
   for (const group of groups) {
     duration = Duration.sum(duration, group.duration);
     billableDuration = Duration.sum(billableDuration, group.billableDuration);
     amount = BigDecimal.sum(amount, group.billableAmount);
-    cost = BigDecimal.sum(cost, group.cost);
   }
 
   return {
@@ -67,7 +64,6 @@ export function groupTimeEntries(
     duration,
     billableDuration,
     billableAmount: amount,
-    cost,
     timeEntryCount: timeEntries.length,
   };
 }
@@ -106,7 +102,6 @@ function groupLevel(
     let duration = Duration.zero;
     let billableDuration = Duration.zero;
     let amount = noAmount;
-    let cost = noAmount;
 
     for (const entry of bucket.entries) {
       duration = Duration.sum(duration, entry.duration);
@@ -116,7 +111,6 @@ function groupLevel(
       }
 
       amount = BigDecimal.sum(amount, entry.billableAmount);
-      cost = BigDecimal.sum(cost, entry.cost);
     }
 
     const [nextLevel] = nextLevels;
@@ -133,7 +127,6 @@ function groupLevel(
       duration,
       billableDuration,
       billableAmount: amount,
-      cost,
       share: null,
       subGroups: splitsFurther
         ? groupLevel(bucket.entries, nextLevels, id)

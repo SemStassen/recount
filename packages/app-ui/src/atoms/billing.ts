@@ -1,6 +1,5 @@
 import {
   BillingSettings,
-  CostRate,
   HourlyRate,
   ProjectBudget,
 } from "@recount/domain/billing";
@@ -16,7 +15,6 @@ import { workspaceQuery } from "./workspace-rpc.ts";
 const BillingView = Schema.Struct({
   settings: BillingSettings,
   hourlyRates: Schema.Array(HourlyRate),
-  costRates: Schema.Array(CostRate),
   projectBudgets: Schema.Array(ProjectBudget),
 });
 

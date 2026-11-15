@@ -6,11 +6,11 @@ import { HttpApiError } from "effect/http-api";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const budgetRpcHandlersLayer = BudgetRpcs.toLayer({
-  "v1/budget/list-project-costs": Effect.fn("Rpc.Budget.listProjectCosts")(
+  "v1/budget/list-project-burns": Effect.fn("Rpc.Budget.listProjectBurns")(
     function* () {
       const budgetQueries = yield* BudgetQueries;
 
-      return yield* budgetQueries.listProjectCosts;
+      return yield* budgetQueries.listProjectBurns;
     },
     withWorkspaceExecution,
     Effect.catchTags({

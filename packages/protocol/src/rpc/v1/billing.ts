@@ -1,4 +1,4 @@
-import { ClientId, ProjectId, WorkspaceMemberId } from "@recount/kernel";
+import { ClientId, ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -18,18 +18,6 @@ const HourlyRate = Schema.Struct({
   amount: Schema.BigDecimal,
 }).annotate({ identifier: "RpcV1HourlyRate" });
 
-const CostRateTarget = Schema.Union([
-  Schema.TaggedStruct("Workspace", {}),
-  Schema.TaggedStruct("WorkspaceMember", {
-    workspaceMemberId: WorkspaceMemberId,
-  }),
-]);
-
-const CostRate = Schema.Struct({
-  target: CostRateTarget,
-  amount: Schema.BigDecimal,
-}).annotate({ identifier: "RpcV1CostRate" });
-
 const ProjectBudget = Schema.Struct({
   projectId: ProjectId,
   amount: Schema.BigDecimal,
@@ -45,7 +33,6 @@ export class BillingRpcs extends RpcGroup.make(
     success: Schema.Struct({
       settings: BillingSettings,
       hourlyRates: Schema.Array(HourlyRate),
-      costRates: Schema.Array(CostRate),
       projectBudgets: Schema.Array(ProjectBudget),
     }),
     error: Schema.Union([

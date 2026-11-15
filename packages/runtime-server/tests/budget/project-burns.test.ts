@@ -1,11 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
-import { CostRateTarget } from "@recount/domain/billing";
+import { HourlyRateTarget } from "@recount/domain/billing";
 import { SpendTarget } from "@recount/domain/spend";
 import { BigDecimal, DateTime, Duration, Effect } from "effect";
 
 import { BudgetQueries } from "#capabilities/budget";
 
-import { seedCostRate } from "../../seed/cost-rate.ts";
+import { seedHourlyRate } from "../../seed/hourly-rate.ts";
 import { seedProjectBudget } from "../../seed/project-budget.ts";
 import { seedProject } from "../../seed/project.ts";
 import { seedSpend } from "../../seed/spend.ts";
@@ -21,13 +21,13 @@ const november = {
   end: DateTime.makeUnsafe("2026-12-01T00:00:00Z"),
 };
 
-const listProjectCosts = BudgetQueries.pipe(
-  Effect.flatMap((budgetQueries) => budgetQueries.listProjectCosts)
+const listProjectBurns = BudgetQueries.pipe(
+  Effect.flatMap((budgetQueries) => budgetQueries.listProjectBurns)
 );
 
-describe("project costs", () => {
+describe("project burns", () => {
   it.effect(
-    "burn every Workspace Member's time at cost plus Spend against the budget",
+    "count every Workspace Member's time at the Hourly Rate plus Spend against the budget",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -49,10 +49,10 @@ describe("project costs", () => {
           role: "owner",
         });
 
-        yield* seedCostRate({
+        yield* seedHourlyRate({
           workspace,
-          target: CostRateTarget.cases.WorkspaceMember.make({
-            workspaceMemberId: teamMember.activeWorkspaceMember.id,
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: project.id,
           }),
           amount: "50",
         });
@@ -99,38 +99,38 @@ describe("project costs", () => {
           vendor: "Agent seat",
         });
 
-        const costs = yield* listProjectCosts.pipe(asMember(owner));
+        const burns = yield* listProjectBurns.pipe(asMember(owner));
 
-        const summary = costs
-          .map((cost) => ({
-            projectId: cost.projectId,
-            health: cost.budget?.health ?? null,
-            timeCost: BigDecimal.format(cost.timeCost),
-            uncostedDuration: cost.uncostedDuration,
-            spend: BigDecimal.format(cost.spend),
-            estimatedSpend: BigDecimal.format(cost.estimatedSpend),
-            spent: BigDecimal.format(cost.spent),
+        const summary = burns
+          .map((burn) => ({
+            projectId: burn.projectId,
+            isOverspent: burn.isOverspent,
+            timeAmount: BigDecimal.format(burn.timeAmount),
+            unpricedDuration: burn.unpricedDuration,
+            spend: BigDecimal.format(burn.spend),
+            estimatedSpend: BigDecimal.format(burn.estimatedSpend),
+            spent: BigDecimal.format(burn.spent),
           }))
           .toSorted((a, b) => a.spent.localeCompare(b.spent));
 
         expect(summary).toStrictEqual([
           {
             projectId: otherProject.id,
-            health: null,
-            timeCost: "100",
-            uncostedDuration: Duration.zero,
+            isOverspent: false,
+            timeAmount: "0",
+            unpricedDuration: Duration.hours(2),
             spend: "15",
             estimatedSpend: "15",
-            spent: "115",
+            spent: "15",
           },
           {
             projectId: project.id,
-            health: "overspent",
-            timeCost: "100",
-            uncostedDuration: Duration.hours(1),
+            isOverspent: true,
+            timeAmount: "150",
+            unpricedDuration: Duration.zero,
             spend: "75",
             estimatedSpend: "15",
-            spent: "175",
+            spent: "225",
           },
         ]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -143,7 +143,7 @@ describe("project costs", () => {
         role: "member",
       });
 
-      const error = yield* listProjectCosts.pipe(asMember(member), Effect.flip);
+      const error = yield* listProjectBurns.pipe(asMember(member), Effect.flip);
 
       expect(error._tag).toBe("authorization/AuthorizationError");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))

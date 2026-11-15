@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "ee7a3c58-605e-4135-b2ed-068d0c25bb71",
+  "id": "6abaa314-2ff9-4b67-addb-20471b1ecc67",
   "prevIds": ["49afc0c1-b81d-4353-a109-17f32a3e4afe"],
   "ddl": [
     {
@@ -75,12 +75,6 @@
     {
       "isRlsEnabled": false,
       "name": "command_log",
-      "entityType": "tables",
-      "schema": "public"
-    },
-    {
-      "isRlsEnabled": false,
-      "name": "cost_rates",
       "entityType": "tables",
       "schema": "public"
     },
@@ -766,84 +760,6 @@
       "entityType": "columns",
       "schema": "public",
       "table": "command_log"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "uuidv7()",
-      "generated": null,
-      "identity": null,
-      "name": "id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "cost_rates"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "workspace_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "cost_rates"
-    },
-    {
-      "type": "uuid",
-      "typeSchema": null,
-      "notNull": false,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "workspace_member_id",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "cost_rates"
-    },
-    {
-      "type": "numeric(12,2)",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": null,
-      "generated": null,
-      "identity": null,
-      "name": "amount",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "cost_rates"
-    },
-    {
-      "type": "timestamp(0) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "created_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "cost_rates"
-    },
-    {
-      "type": "timestamp(0) with time zone",
-      "typeSchema": null,
-      "notNull": true,
-      "dimensions": 0,
-      "default": "now()",
-      "generated": null,
-      "identity": null,
-      "name": "updated_at",
-      "entityType": "columns",
-      "schema": "public",
-      "table": "cost_rates"
     },
     {
       "type": "uuid",
@@ -3182,32 +3098,6 @@
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
-      "name": "cost_rates_workspace_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "cost_rates"
-    },
-    {
-      "nameExplicit": true,
-      "columns": ["workspace_member_id", "workspace_id"],
-      "schemaTo": "public",
-      "tableTo": "workspace_members",
-      "columnsTo": ["id", "workspace_id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
-      "name": "cost_rates_workspace_member_id_workspace_id_fkey",
-      "entityType": "fks",
-      "schema": "public",
-      "table": "cost_rates"
-    },
-    {
-      "nameExplicit": true,
-      "columns": ["workspace_id"],
-      "schemaTo": "public",
-      "tableTo": "workspaces",
-      "columnsTo": ["id"],
-      "onUpdate": "NO ACTION",
-      "onDelete": "CASCADE",
       "name": "files_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -3667,14 +3557,6 @@
     {
       "columns": ["id"],
       "nameExplicit": false,
-      "name": "cost_rates_pkey",
-      "schema": "public",
-      "table": "cost_rates",
-      "entityType": "pks"
-    },
-    {
-      "columns": ["id"],
-      "nameExplicit": false,
       "name": "files_pkey",
       "schema": "public",
       "table": "files",
@@ -3807,15 +3689,6 @@
       "schema": "public",
       "table": "workspaces",
       "entityType": "pks"
-    },
-    {
-      "nameExplicit": true,
-      "columns": ["workspace_id", "workspace_member_id"],
-      "nullsNotDistinct": true,
-      "name": "cost_rates_workspace_id_workspace_member_id_key",
-      "entityType": "uniques",
-      "schema": "public",
-      "table": "cost_rates"
     },
     {
       "nameExplicit": true,

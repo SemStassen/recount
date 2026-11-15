@@ -1,6 +1,5 @@
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
-import type { ProjectCost } from "@recount/domain/budget";
 import { MenuItem } from "@recount/ui/menu";
 import { textStyles } from "@recount/ui/mixins.stylex";
 import { $radius, $spacing } from "@recount/ui/tokens.stylex";
@@ -10,10 +9,11 @@ import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
+import type { ProjectBurnView } from "#atoms/budget.ts";
 import type { ProjectView } from "#atoms/projects.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { BudgetMeter } from "#features/budgets/budget-meter.tsx";
-import { getViewableProjectCostsQuery } from "#features/budgets/project-costs-state.ts";
+import { getViewableProjectBurnsQuery } from "#features/budgets/project-burns-state.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
@@ -23,7 +23,7 @@ import { useProjectArchive } from "./use-project-archive.ts";
 const columnHelper = createAppColumnHelper<
   ProjectView & {
     hourlyRate: HourlyRateAmount | null;
-    cost: ProjectCost | null;
+    burn: ProjectBurnView | null;
   }
 >();
 
@@ -48,7 +48,7 @@ const styles = stylex.create({
 
 export function ProjectsTable({ projects }: ProjectsTableProps) {
   const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
-  const costs = useWorkspaceAtomSuspense(getViewableProjectCostsQuery);
+  const burns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
   const projectArchive = useProjectArchive();
 
   const columns = columnHelper.columns([
@@ -92,24 +92,30 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
             }
           ),
           columnHelper.accessor(
-            ({ cost }) =>
-              cost?.budget == null
+            ({ burn }) =>
+              burn?.budget == null
                 ? undefined
-                : BigDecimal.toNumberUnsafe(cost.spent) /
-                  BigDecimal.toNumberUnsafe(cost.budget.amount),
+                : BigDecimal.toNumberUnsafe(burn.spent) /
+                  BigDecimal.toNumberUnsafe(burn.budget),
             {
               id: "budget",
               header: "Budget",
               sortFn: "number",
               sortUndefined: "last",
               cell: ({ row }) => {
-                const { cost } = row.original;
+                const { burn } = row.original;
 
-                if (cost?.budget == null) {
+                if (burn?.budget == null) {
                   return "—";
                 }
 
-                return <BudgetMeter budget={cost.budget} spent={cost.spent} />;
+                return (
+                  <BudgetMeter
+                    budget={burn.budget}
+                    spent={burn.spent}
+                    isOverspent={burn.isOverspent}
+                  />
+                );
               },
             }
           ),
@@ -175,7 +181,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
               clientId: project.clientId,
             }),
         }),
-        cost: Option.match(costs, {
+        burn: Option.match(burns, {
           onNone: () => null,
           onSome: ({ forProject }) => forProject(project.id),
         }),

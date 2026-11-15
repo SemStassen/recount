@@ -4,7 +4,7 @@ import { BigDecimal, Duration, Equal, Schema } from "effect";
 import { MoneyAmount, roundToCurrency } from "./currency.ts";
 import type { CurrencyCode } from "./currency.ts";
 
-/** An amount of the Workspace currency for one hour of work: billed for an Hourly Rate, paid for a Cost Rate. */
+/** An amount of the Workspace currency for one hour of work. */
 export const HourlyRateAmount = MoneyAmount.pipe(
   Schema.brand("HourlyRateAmount")
 );

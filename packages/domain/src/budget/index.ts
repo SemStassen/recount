@@ -1,3 +1,3 @@
-export { makeProjectCosts } from "./project-costs.ts";
+export { makeProjectBurns } from "./project-burn.ts";
 
-export type { ProjectCost, ProjectCostBudget } from "./project-costs.ts";
+export type { ProjectBurn } from "./project-burn.ts";

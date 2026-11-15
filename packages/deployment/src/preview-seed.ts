@@ -1,12 +1,11 @@
 import type { Activity } from "@recount/domain/activity";
-import { CostRateTarget, HourlyRateTarget } from "@recount/domain/billing";
+import { HourlyRateTarget } from "@recount/domain/billing";
 import type { Project } from "@recount/domain/project";
 import { SpendTarget } from "@recount/domain/spend";
 import { Weekday } from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
 import { seedActivity } from "@recount/runtime-server/seed/activity";
 import { seedClient } from "@recount/runtime-server/seed/client";
-import { seedCostRate } from "@recount/runtime-server/seed/cost-rate";
 import { seedHourlyRate } from "@recount/runtime-server/seed/hourly-rate";
 import { seedProject } from "@recount/runtime-server/seed/project";
 import { seedProjectBudget } from "@recount/runtime-server/seed/project-budget";
@@ -131,12 +130,6 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       amount: "95",
     });
 
-    yield* seedCostRate({
-      workspace,
-      target: CostRateTarget.cases.Workspace.make({}),
-      amount: "55",
-    });
-
     const acme = yield* seedClient({ workspace, name: "Acme Corp" });
     const globex = yield* seedClient({ workspace, name: "Globex" });
 
@@ -196,11 +189,15 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       amount: "18000",
     });
 
-    yield* seedProjectBudget({ workspace, project: mobileApp, amount: "9000" });
+    yield* seedProjectBudget({
+      workspace,
+      project: mobileApp,
+      amount: "12000",
+    });
     yield* seedProjectBudget({
       workspace,
       project: brandRefresh,
-      amount: "4000",
+      amount: "16000",
     });
 
     const design = yield* seedActivity({ workspace, name: "Design" });
@@ -278,14 +275,6 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       });
 
       if (role === "admin") {
-        yield* seedCostRate({
-          workspace,
-          target: CostRateTarget.cases.WorkspaceMember.make({
-            workspaceMemberId: member.activeWorkspaceMember.id,
-          }),
-          amount: "70",
-        });
-
         yield* seedSpend({
           workspace,
           target: SpendTarget.cases.WorkspaceMember.make({

@@ -8,7 +8,6 @@ import {
   UpdateActivityCommand,
 } from "#activity";
 import {
-  SetCostRateCommand,
   SetHourlyRateCommand,
   SetProjectBudgetCommand,
   UpdateBillingSettingsCommand,
@@ -51,7 +50,6 @@ export const SyncCommand = Schema.Union([
   UnarchiveActivityCommand,
   DeleteActivityCommand,
   SetHourlyRateCommand,
-  SetCostRateCommand,
   SetProjectBudgetCommand,
   UpdateBillingSettingsCommand,
   CreateClientCommand,
