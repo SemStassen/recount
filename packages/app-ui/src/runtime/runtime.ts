@@ -7,7 +7,7 @@ import { env } from "#env.ts";
 import { CommandOutbox } from "#sync/command-outbox.ts";
 
 import type { AnalyticsEvent } from "./analytics-event.ts";
-import { posthogAnalyticsLayer } from "./analytics.posthog.ts";
+import { analyticsPosthogLayer } from "./analytics.posthog.ts";
 import { Analytics } from "./analytics.ts";
 import { appMemoMap } from "./atom-runtime.ts";
 import { BetterAuthClient } from "./better-auth-client.ts";
@@ -21,7 +21,7 @@ function telemetryLayer() {
     return Analytics.noopLayer;
   }
 
-  return posthogAnalyticsLayer({
+  return analyticsPosthogLayer({
     key: env.VITE_POSTHOG_KEY,
     host: env.VITE_POSTHOG_HOST,
   });
