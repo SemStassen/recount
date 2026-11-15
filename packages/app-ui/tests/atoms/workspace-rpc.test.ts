@@ -75,14 +75,13 @@ describe("workspace RPC context", () => {
 
     const result = query(first, { id });
 
-    expect(result.idleTTL).toBe(30_000);
-
     expect(request).toHaveBeenCalledExactlyOnceWith(
       "v1/activity/get",
       { id },
       {
         headers: { [workspaceIdHeader]: first },
         reactivityKeys: [`workspace:${first}:activities`],
+        timeToLive: Duration.seconds(30),
       }
     );
     expectTypeOf<
