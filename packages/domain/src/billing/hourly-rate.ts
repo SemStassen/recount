@@ -77,7 +77,7 @@ export function effectiveHourlyRate(
   return ownHourlyRate(hourlyRates, HourlyRateTarget.cases.Workspace.make({}));
 }
 
-/** What time is worth at an hourly rate, rounded per time entry so the lines of a bill add up to its total. */
+/** What time is worth at an hourly rate, rounded to the currency. */
 export function amountForTime(
   duration: Duration.Duration,
   hourlyRate: HourlyRateAmount,

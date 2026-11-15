@@ -35,9 +35,6 @@ const toneStyles = stylex.create({
   default: {
     backgroundColor: $color.primary,
   },
-  warning: {
-    backgroundColor: $color.warning,
-  },
   destructive: {
     backgroundColor: $color.destructive,
   },

@@ -20,6 +20,7 @@ import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 import { BudgetMeter } from "./budget-meter.tsx";
 import { getViewableProjectBurnsQuery } from "./project-burns-state.ts";
 import { spendDialogHandle } from "./spend-dialog.tsx";
+import { getViewableSpendsQuery } from "./spends-state.ts";
 import { SpendsTable } from "./spends-table.tsx";
 
 const styles = stylex.create({
@@ -80,15 +81,16 @@ interface ProjectBudgetCardProps {
 /** Shows nothing to a Workspace Member who may not see rates and amounts. */
 export function ProjectBudgetCard({ projectId }: ProjectBudgetCardProps) {
   const burns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
+  const viewableSpends = useWorkspaceAtomSuspense(getViewableSpendsQuery);
 
-  if (Option.isNone(burns)) {
+  if (Option.isNone(burns) || Option.isNone(viewableSpends)) {
     return null;
   }
 
   const { format } = makeMoneyFormat(burns.value.currency);
   const burn = burns.value.forProject(projectId);
 
-  const projectSpends = burns.value.spends.filter(
+  const projectSpends = viewableSpends.value.spends.filter(
     ({ allocation }) => !BigDecimal.isZero(projectShare(allocation, projectId))
   );
 

@@ -49,7 +49,6 @@ const SpendMemberTimeRow = Schema.Struct({
 });
 
 interface BudgetQueriesShape {
-  /** What each Project with time, Spend or a Project Budget has burned. */
   readonly listProjectBurns: Effect.Effect<
     ReadonlyArray<ProjectBurn>,
     AuthorizationError
@@ -138,7 +137,6 @@ export class BudgetQueries extends Context.Service<
             .execute(),
       });
 
-      // A Workspace Member's Spend splits by their Project time that starts in its period.
       const listSpendMemberTime = SqlSchema.findAll({
         Request: Schema.Void,
         Result: SpendMemberTimeRow,
@@ -169,7 +167,6 @@ export class BudgetQueries extends Context.Service<
       });
 
       const loadSpends = Effect.gen(function* () {
-        // A Workspace that never changed its Billing Settings has no stored row yet.
         const { currency } = yield* findSettings().pipe(
           Effect.map(Option.getOrElse(() => BillingSettings.make({})))
         );

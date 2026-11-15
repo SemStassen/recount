@@ -17,7 +17,7 @@ This guide covers Workspace creation, membership self-updates, invitations and r
 | Preview invitation | Public, by invitation ID | Recipient queries via the preview RPC group |
 | Accept invitation | User with a verified matching email. No membership is necessary. | Recipient operations via `withUserExecution` |
 
-Operations capture `UserActor` or `WorkspaceActor` when they are built for the request. Their methods have no actor requirements. Workspace Permissions restrict actions by role ([ADR-0013](../adr/0013-workspace-permissions.md)). Query services access data without action policy checks, except rates (`viewRates`), pending invitations (`manageMembers`), Integrations (`manageIntegrations`) and Import previews and external scopes (`manageImports`). Workspace-bound repositories and queries keep the verified partition.
+Operations capture `UserActor` or `WorkspaceActor` when they are built for the request. Their methods have no actor requirements. Workspace Permissions restrict actions by role ([ADR-0013](../adr/0013-workspace-permissions.md)). Query services access data without action policy checks, except rates, Project Budgets and Spend (`viewRates`), pending invitations (`manageMembers`), Integrations (`manageIntegrations`) and Import previews and external scopes (`manageImports`). Workspace-bound repositories and queries keep the verified partition.
 
 ## Workspace and self-profile updates
 

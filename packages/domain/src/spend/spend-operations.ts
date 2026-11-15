@@ -34,7 +34,7 @@ export class SpendOperations extends Context.Service<
 
       const workspaceActor = yield* WorkspaceActor;
 
-      const getTarget = (target: SpendTarget) =>
+      const checkTarget = (target: SpendTarget) =>
         SpendTarget.match(target, {
           Project: ({ projectId }) =>
             Effect.asVoid(projectLookupRepository.getById(projectId)),
@@ -52,7 +52,7 @@ export class SpendOperations extends Context.Service<
           CreateSpendCommand,
           workspaceActor,
           Effect.fn("SpendOperations.create")(function* ({ input }) {
-            yield* getTarget(input.target);
+            yield* checkTarget(input.target);
 
             return yield* spendRepository.insert(Spend.make(input));
           })
@@ -66,7 +66,7 @@ export class SpendOperations extends Context.Service<
             const spend = yield* spendRepository.getById(spendId);
 
             if (patch.target !== undefined) {
-              yield* getTarget(patch.target);
+              yield* checkTarget(patch.target);
             }
 
             return yield* spendRepository.update(

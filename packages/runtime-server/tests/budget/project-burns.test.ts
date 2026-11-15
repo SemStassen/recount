@@ -44,9 +44,35 @@ describe("project burns", () => {
           role: "member",
         });
 
+        const otherWorkspace = yield* seedWorkspace();
+
+        const otherWorkspaceProject = yield* seedProject({
+          workspace: otherWorkspace,
+        });
+
         const otherWorkspaceMember = yield* seedUserWithWorkspaceMembership({
-          workspace: yield* seedWorkspace(),
+          workspace: otherWorkspace,
           role: "owner",
+        });
+
+        yield* seedHourlyRate({
+          workspace: otherWorkspace,
+          target: HourlyRateTarget.cases.Workspace.make({}),
+          amount: "80",
+        });
+        yield* seedProjectBudget({
+          workspace: otherWorkspace,
+          project: otherWorkspaceProject,
+          amount: "500",
+        });
+        yield* seedSpend({
+          workspace: otherWorkspace,
+          target: SpendTarget.cases.Project.make({
+            projectId: otherWorkspaceProject.id,
+          }),
+          period: november,
+          amount: "40",
+          vendor: "Review tool",
         });
 
         yield* seedHourlyRate({
@@ -78,6 +104,7 @@ describe("project burns", () => {
         });
         yield* seedTimeEntry({
           member: otherWorkspaceMember,
+          project: otherWorkspaceProject,
           startedAt: at("09:00:00"),
           stoppedAt: at("17:00:00"),
         });

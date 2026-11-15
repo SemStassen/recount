@@ -144,11 +144,15 @@ function splitByTime(
   // the most, so no share goes below its exact part by a unit or more.
   const byRemainder = Array.sort(
     parts,
-    Order.flip(
-      Order.mapInput(
-        BigDecimal.Order,
-        (part: (typeof parts)[number]) => part.remainder
-      )
+    Order.combine(
+      Order.flip(
+        Order.mapInput(
+          BigDecimal.Order,
+          (part: (typeof parts)[number]) => part.remainder
+        )
+      ),
+      // Equal remainders need a fixed order, or the extra unit moves between reads.
+      Order.mapInput(Order.String, (part) => part.projectId)
     )
   );
 

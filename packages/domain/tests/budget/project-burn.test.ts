@@ -16,12 +16,11 @@ import {
   ProjectBudget,
   ProjectBudgetAmountFromString,
 } from "#billing";
+import { makeProjectBurns } from "#budget";
 import { Spend, SpendTarget } from "#spend";
 
-import { makeProjectBurns } from "./project-burn.ts";
-
-const website = ProjectId.make(generateUuid());
-const app = ProjectId.make(generateUuid());
+const ratedProject = ProjectId.make(generateUuid());
+const unratedProject = ProjectId.make(generateUuid());
 
 const spend = (target: SpendTarget, amount: string) => ({
   ...Spend.make({
@@ -35,8 +34,8 @@ const spend = (target: SpendTarget, amount: string) => ({
     vendor: Spend.fields.vendor.make("Anthropic"),
   }),
   memberTime: [
-    { projectId: website, duration: Duration.hours(3) },
-    { projectId: app, duration: Duration.hours(1) },
+    { projectId: ratedProject, duration: Duration.hours(3) },
+    { projectId: unratedProject, duration: Duration.hours(1) },
   ],
 });
 
@@ -44,22 +43,22 @@ const burns = makeProjectBurns({
   currency: CurrencyCode.make("EUR"),
   hourlyRates: [
     HourlyRate.make({
-      target: HourlyRateTarget.cases.Project.make({ projectId: website }),
+      target: HourlyRateTarget.cases.Project.make({ projectId: ratedProject }),
       amount: Schema.decodeSync(HourlyRateAmountFromString)("100"),
     }),
   ],
   projectBudgets: [
     ProjectBudget.make({
-      projectId: website,
+      projectId: ratedProject,
       amount: Schema.decodeSync(ProjectBudgetAmountFromString)("1200"),
     }),
   ],
   projectTime: [
-    { projectId: website, clientId: null, duration: Duration.hours(10) },
-    { projectId: app, clientId: null, duration: Duration.hours(4) },
+    { projectId: ratedProject, clientId: null, duration: Duration.hours(10) },
+    { projectId: unratedProject, clientId: null, duration: Duration.hours(4) },
   ],
   spends: [
-    spend(SpendTarget.cases.Project.make({ projectId: website }), "200"),
+    spend(SpendTarget.cases.Project.make({ projectId: ratedProject }), "200"),
     spend(
       SpendTarget.cases.WorkspaceMember.make({
         workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
@@ -76,7 +75,7 @@ const burnFor = (projectId: ProjectId) =>
 
 describe(makeProjectBurns, () => {
   it("burns a budget with time at the Hourly Rate plus the Project's spend", () => {
-    const burn = burnFor(website);
+    const burn = burnFor(ratedProject);
 
     expect(
       burn && {
@@ -96,7 +95,7 @@ describe(makeProjectBurns, () => {
   });
 
   it("leaves time without an Hourly Rate out of what a Project spent", () => {
-    const burn = burnFor(app);
+    const burn = burnFor(unratedProject);
 
     expect(
       burn && {

@@ -46,7 +46,6 @@ const Spend = Schema.Struct({
 }).annotate({ identifier: "RpcV1Spend" });
 
 export class BudgetRpcs extends RpcGroup.make(
-  /** What each Project with time, Spend or a Project Budget has burned. */
   Rpc.make("v1/budget/list-project-burns", {
     payload: Schema.Void,
     success: Schema.Array(ProjectBurn),

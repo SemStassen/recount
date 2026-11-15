@@ -3,8 +3,7 @@ import { generateUuid, ProjectId, WorkspaceMemberId } from "@recount/kernel";
 import { BigDecimal, Duration, Schema } from "effect";
 
 import { CurrencyCode, MoneyAmountFromString } from "#billing";
-
-import { allocateSpend, SpendTarget } from "./spend.ts";
+import { allocateSpend, SpendTarget } from "#spend";
 
 const euro = CurrencyCode.make("EUR");
 
@@ -15,9 +14,10 @@ const memberTarget = SpendTarget.cases.WorkspaceMember.make({
   workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
 });
 
-const firstProjectId = ProjectId.make(generateUuid());
-const secondProjectId = ProjectId.make(generateUuid());
-const thirdProjectId = ProjectId.make(generateUuid());
+// In id order, because a tie between remainders goes to the lowest id.
+const firstProjectId = ProjectId.make("00000000-0000-7000-8000-000000000001");
+const secondProjectId = ProjectId.make("00000000-0000-7000-8000-000000000002");
+const thirdProjectId = ProjectId.make("00000000-0000-7000-8000-000000000003");
 
 const formatShares = (allocation: ReturnType<typeof allocateSpend>) =>
   allocation.shares.map((share) => [
@@ -81,6 +81,30 @@ describe(allocateSpend, () => {
         BigDecimal.sumAll(allocation.shares.map((share) => share.amount))
       )
     ).toBe("100");
+  });
+
+  it("gives the extra unit of a tie to the same Project in any order of the time", () => {
+    const time = [
+      { projectId: firstProjectId, duration: Duration.hours(1) },
+      { projectId: secondProjectId, duration: Duration.hours(1) },
+      { projectId: thirdProjectId, duration: Duration.hours(1) },
+    ];
+
+    const shareOfFirst = (memberTime: typeof time) =>
+      formatShares(
+        allocateSpend(
+          { target: memberTarget, amount: amount("100") },
+          memberTime,
+          euro
+        )
+      ).find(([projectId]) => projectId === firstProjectId);
+
+    expect(shareOfFirst(time)).toStrictEqual([firstProjectId, "33.34", true]);
+    expect(shareOfFirst(time.toReversed())).toStrictEqual([
+      firstProjectId,
+      "33.34",
+      true,
+    ]);
   });
 
   it("never gives a share less than nothing when the Spend is smaller than its Projects", () => {

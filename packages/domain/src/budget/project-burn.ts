@@ -84,6 +84,7 @@ export function makeProjectBurns({
       if (hourlyRate === null) {
         unpricedDuration = time.duration;
       } else {
+        // Priced on the total time, so it can differ by cents from a report, which rounds each Time Entry.
         timeAmount = amountForTime(time.duration, hourlyRate, currency);
       }
     }

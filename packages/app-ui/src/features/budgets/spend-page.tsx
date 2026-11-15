@@ -13,12 +13,12 @@ import {
 } from "#components/app-page.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
-import { getViewableProjectBurnsQuery } from "./project-burns-state.ts";
 import { spendDialogHandle } from "./spend-dialog.tsx";
+import { getViewableSpendsQuery } from "./spends-state.ts";
 import { SpendsTable } from "./spends-table.tsx";
 
 export function SpendPage() {
-  const burns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
+  const viewableSpends = useWorkspaceAtomSuspense(getViewableSpendsQuery);
 
   return (
     <AppPage>
@@ -42,7 +42,7 @@ export function SpendPage() {
       </AppPageHeader>
       <AppPageContent width="full">
         <div>
-          {Option.match(burns, {
+          {Option.match(viewableSpends, {
             onNone: () => null,
             onSome: ({ currency, spends }) =>
               Array.isReadonlyArrayNonEmpty(spends) ? (

@@ -201,6 +201,43 @@ describe("spend", () => {
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
+  it.effect("cannot move to a Project of another Workspace", () =>
+    Effect.gen(function* () {
+      const { project, owner } = yield* setup;
+      const dispatch = dispatchAs(owner);
+
+      const otherProject = yield* seedProject({
+        workspace: yield* seedWorkspace(),
+      });
+
+      const create = CreateSpendCommand.make({
+        input: {
+          target: SpendTarget.cases.Project.make({ projectId: project.id }),
+          period: october,
+          amount: amount("40"),
+          vendor: SpendVendor.make("Review tool"),
+        },
+      });
+
+      yield* dispatch(create);
+
+      const error = yield* dispatch(
+        UpdateSpendCommand.make({
+          input: {
+            id: create.input.id,
+            patch: {
+              target: SpendTarget.cases.Project.make({
+                projectId: otherProject.id,
+              }),
+            },
+          },
+        })
+      ).pipe(Effect.flip);
+
+      expect(error._tag).toBe("project/ProjectNotFoundError");
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
   it.effect("keeps its Project from being deleted", () =>
     Effect.gen(function* () {
       const { project, owner } = yield* setup;
