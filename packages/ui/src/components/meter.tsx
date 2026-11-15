@@ -29,13 +29,12 @@ const styles = stylex.create({
     height: $spacing[1.5],
     width: "100%",
   },
-  indicator: {
-    backgroundColor: $color.primary,
-  },
 });
 
 const toneStyles = stylex.create({
-  default: {},
+  default: {
+    backgroundColor: $color.primary,
+  },
   warning: {
     backgroundColor: $color.warning,
   },
@@ -75,7 +74,7 @@ export function MeterBar({
   return (
     <MeterPrimitive.Track {...props} {...stylex.props(styles.bar, xstyle)}>
       <MeterPrimitive.Indicator
-        {...stylex.props(styles.indicator, toneStyles[tone], indicatorXstyle)}
+        {...stylex.props(toneStyles[tone], indicatorXstyle)}
       />
     </MeterPrimitive.Track>
   );
