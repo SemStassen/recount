@@ -1,6 +1,6 @@
 import type { WorkspaceId } from "@recount/kernel";
-import { Array, DateTime, Effect } from "effect";
-import { Atom } from "effect/reactivity";
+import { Array, DateTime } from "effect";
+import { AsyncResult, Atom } from "effect/reactivity";
 
 import { calendarDayCountAtom } from "#atoms/settings.ts";
 import { listTimeEntriesQuery } from "#atoms/time-entries.ts";
@@ -29,57 +29,67 @@ const weekTimeEntriesQuery = (
  */
 export const calendarTimeEntriesQuery = Atom.family(
   (workspaceId: WorkspaceId) =>
-    Atom.make(
-      Effect.fnUntraced(function* (get) {
-        const { focusedDay } = get(calendarSelectionAtom);
-        const dayCount = get(calendarDayCountAtom);
-        const { weekStartsOn } = yield* get.result(getUserPreferencesQuery);
+    Atom.make((get) => {
+      const { focusedDay } = get(calendarSelectionAtom);
+      const dayCount = get(calendarDayCountAtom);
 
-        const days = getCalendarDays(focusedDay, dayCount, weekStartsOn);
-        const week = { weekStartsOn: weekdayIndex[weekStartsOn] };
+      return AsyncResult.flatMap(
+        get(getUserPreferencesQuery),
+        ({ weekStartsOn }) => {
+          const days = getCalendarDays(focusedDay, dayCount, weekStartsOn);
+          const week = { weekStartsOn: weekdayIndex[weekStartsOn] };
 
-        const firstWeek = DateTime.startOf(
-          Array.headNonEmpty(days),
-          "week",
-          week
-        );
+          const firstWeek = DateTime.startOf(
+            Array.headNonEmpty(days),
+            "week",
+            week
+          );
 
-        const lastWeek = DateTime.startOf(
-          Array.lastNonEmpty(days),
-          "week",
-          week
-        );
+          const lastWeek = DateTime.startOf(
+            Array.lastNonEmpty(days),
+            "week",
+            week
+          );
 
-        get.mount(
-          weekTimeEntriesQuery(
-            workspaceId,
-            DateTime.startOf(
-              DateTime.subtract(firstWeek, { weeks: 1 }),
-              "week",
-              week
+          const visibleWeeks = DateTime.Equivalence(firstWeek, lastWeek)
+            ? [firstWeek]
+            : [firstWeek, lastWeek];
+
+          const timeEntries = AsyncResult.all(
+            visibleWeeks.map((weekStart) =>
+              get(weekTimeEntriesQuery(workspaceId, weekStart))
             )
-          )
-        );
-        get.mount(
-          weekTimeEntriesQuery(
-            workspaceId,
-            DateTime.startOf(DateTime.add(lastWeek, { weeks: 1 }), "week", week)
-          )
-        );
+          );
 
-        const visibleWeeks = DateTime.Equivalence(firstWeek, lastWeek)
-          ? [firstWeek]
-          : [firstWeek, lastWeek];
+          // The neighbours wait for the visible weeks, so they never compete with them.
+          if (AsyncResult.isSuccess(timeEntries)) {
+            get.mount(
+              weekTimeEntriesQuery(
+                workspaceId,
+                DateTime.startOf(
+                  DateTime.subtract(firstWeek, { weeks: 1 }),
+                  "week",
+                  week
+                )
+              )
+            );
+            get.mount(
+              weekTimeEntriesQuery(
+                workspaceId,
+                DateTime.startOf(
+                  DateTime.add(lastWeek, { weeks: 1 }),
+                  "week",
+                  week
+                )
+              )
+            );
+          }
 
-        const timeEntries = yield* Effect.forEach(
-          visibleWeeks,
-          (weekStart) =>
-            get.result(weekTimeEntriesQuery(workspaceId, weekStart)),
-          { concurrency: "unbounded" }
-        );
-
-        // An entry that crosses into the next week overlaps both weeks.
-        return Array.dedupeWith(timeEntries.flat(), (a, b) => a.id === b.id);
-      })
-    )
+          // An entry that crosses into the next week overlaps both weeks.
+          return AsyncResult.map(timeEntries, (weeks) =>
+            Array.dedupeWith(weeks.flat(), (a, b) => a.id === b.id)
+          );
+        }
+      );
+    })
 );

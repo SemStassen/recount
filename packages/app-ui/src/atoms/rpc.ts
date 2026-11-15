@@ -32,10 +32,6 @@ const flattenDecoded = <Success, Failure>(
     )
   );
 
-/**
- * For a query that a route loader reads. The registry drops an unsubscribed result after 400 ms,
- * and the route's component can subscribe later than that while its chunk downloads.
- */
 export const routeLoaderIdleTtl = Duration.seconds(30);
 
 export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
@@ -52,23 +48,21 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
 ) => {
   type Source = ReturnType<typeof AppRpcClient.query<Tag>>;
 
-  const mapped = Atom.family((source: Source) => {
-    const query = source.pipe(
+  const mapped = Atom.family((source: Source) =>
+    source.pipe(
       Atom.mapResult(Schema.decodeUnknownExit(schema)),
       Atom.map(flattenDecoded),
       withRevalidation
-    );
-
-    return idleTTL === undefined ? query : Atom.setIdleTTL(query, idleTTL);
-  });
+    )
+  );
 
   return (payload: RpcPayload<Tag>, options: QueryOptions = {}) =>
     mapped(
-      AppRpcClient.query(
-        tag,
-        payload,
-        reactivityKeys === undefined ? options : { reactivityKeys, ...options }
-      )
+      AppRpcClient.query(tag, payload, {
+        reactivityKeys,
+        timeToLive: idleTTL,
+        ...options,
+      })
     );
 };
 
