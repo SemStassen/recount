@@ -30,7 +30,7 @@ export interface MailerShape {
     inviterName: string;
     invitationId: WorkspaceInvitationId;
   }) => Effect.Effect<void>;
-  readonly sendWorkspaceMemberRemoved: (params: {
+  readonly sendWorkspaceMemberSuspended: (params: {
     email: EmailAddress;
     workspace: { id: WorkspaceId; name: string };
   }) => Effect.Effect<void>;

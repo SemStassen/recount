@@ -34,7 +34,7 @@ export const ActiveWorkspaceMember = Schema.Struct({
 
 export type ActiveWorkspaceMember = typeof ActiveWorkspaceMember.Type;
 
-/** Keeps its history without access. A removed Member keeps its User, so rejoining finds it. */
+/** Keeps its history without access. An Inactive Workspace Member keeps its User, so rejoining finds it. */
 export const InactiveWorkspaceMember = Schema.Struct({
   status: Schema.Literal("inactive"),
   ...WorkspaceMemberFields.fields,
@@ -124,7 +124,7 @@ export function assignableWorkspaceRoles(
   workspaceMember: Pick<ActiveWorkspaceMember, "role">
 ): ReadonlyArray<WorkspaceRole> {
   if (
-    !hasPermission(actor.role, "manageMembers") ||
+    !hasPermission(actor.role, "manageWorkspaceMembers") ||
     !hasRoleAtLeast(actor.role, workspaceMember.role)
   ) {
     return [];
@@ -167,27 +167,27 @@ export function changeWorkspaceMemberRole({
   );
 }
 
-export const canRemoveWorkspaceMember = (
+export const canSuspendWorkspaceMember = (
   actor: Pick<ActiveWorkspaceMember, "id" | "role">,
   workspaceMember: Pick<ActiveWorkspaceMember, "id" | "role">
 ) =>
   actor.id !== workspaceMember.id &&
-  hasPermission(actor.role, "manageMembers") &&
+  hasPermission(actor.role, "manageWorkspaceMembers") &&
   hasRoleAtLeast(actor.role, workspaceMember.role);
 
-/** No Owner rule: an Owner who removes another Owner is a second Owner, so only leaving can take the last one. */
-export function removeWorkspaceMember(
+/** No Owner rule: an Owner who suspends another Owner is a second Owner, so only leaving can take the last one. */
+export function suspendWorkspaceMember(
   actor: Pick<ActiveWorkspaceMember, "id" | "role">,
   workspaceMember: ActiveWorkspaceMember
 ): Effect.Effect<InactiveWorkspaceMember, AuthorizationError> {
-  if (!canRemoveWorkspaceMember(actor, workspaceMember)) {
+  if (!canSuspendWorkspaceMember(actor, workspaceMember)) {
     return Effect.fail(new AuthorizationError());
   }
 
   return Effect.succeed(deactivateWorkspaceMember(workspaceMember));
 }
 
-/** The Member an email belongs to: an Active Member wins over an Inactive one. */
+/** The Workspace Member an email belongs to: an Active Workspace Member wins over an Inactive one. */
 export function findWorkspaceMemberForEmail(
   workspaceMembers: ReadonlyArray<WorkspaceMember>
 ): Option.Option<WorkspaceMember> {

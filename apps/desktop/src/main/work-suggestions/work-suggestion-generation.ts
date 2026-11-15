@@ -46,7 +46,7 @@ interface WorkSuggestionGenerationDependencies {
   readonly readEvidence: (
     request: WorkSuggestionRequest
   ) => Effect.Effect<RecordedActivityEvidence, WorkSuggestionError>;
-  /** The run acquires it only when there is recorded work to classify. */
+  /** The run acquires it only when there is Recorded Activity to classify. */
   readonly acquireClassifier: Effect.Effect<
     {
       readonly classify: (

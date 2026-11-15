@@ -22,13 +22,13 @@ describe("menu bar item", () => {
           Layer.provide(MainWindow.layer.pipe(Layer.provide(NodePath.layer)))
         )
       );
-      yield* awaitToolTip("Screen capture disabled");
+      yield* awaitToolTip("Screen Capture disabled");
 
       fakeElectron.tray?.contextMenu?.click("Enable Screen Capture");
-      yield* awaitToolTip("Screen capture ready");
+      yield* awaitToolTip("Screen Capture ready");
 
       yield* harness.failCapture();
-      yield* awaitToolTip("Screen capture failed");
+      yield* awaitToolTip("Screen Capture failed");
       expect(fakeElectron.tray?.contextMenu?.labels()).toContain(
         "Disable Screen Capture"
       );

@@ -4,11 +4,11 @@ export {
   InactiveWorkspaceMember,
   WorkspaceMemberUsername,
   assignableWorkspaceRoles,
-  canRemoveWorkspaceMember,
+  canSuspendWorkspaceMember,
   changeWorkspaceMemberRole,
   claimWorkspaceMember,
   leaveWorkspace,
-  removeWorkspaceMember,
+  suspendWorkspaceMember,
   findWorkspaceMemberForEmail,
 } from "./workspace-member.ts";
 

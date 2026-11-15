@@ -41,7 +41,7 @@ export function CaptureControls() {
   } = useCaptureControls();
 
   return (
-    <SettingsSection title="Screen capture">
+    <SettingsSection title="Screen Capture">
       {AsyncResult.match(captureStatusResult, {
         onInitial: () => (
           <output aria-label="Checking Screen Capture status">

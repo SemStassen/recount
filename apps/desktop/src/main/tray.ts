@@ -27,17 +27,17 @@ const captureStatusLabel = ({
   capture,
 }: RecordedActivityStatus) => {
   if (!isCaptureEnabled) {
-    return "Screen capture disabled";
+    return "Screen Capture disabled";
   }
 
   return CaptureStatus.match(capture, {
-    Stopped: () => "Screen capture stopped",
-    Starting: () => "Screen capture starting",
-    Ready: () => "Screen capture ready",
+    Stopped: () => "Screen Capture stopped",
+    Starting: () => "Screen Capture starting",
+    Ready: () => "Screen Capture ready",
     Failed: ({ reason }) =>
       ({
         permissionRequired: "Screen recording permission required",
-        unavailable: "Screen capture failed",
+        unavailable: "Screen Capture failed",
       })[reason],
   });
 };

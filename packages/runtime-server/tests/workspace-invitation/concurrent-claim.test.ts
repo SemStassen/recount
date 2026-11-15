@@ -22,12 +22,12 @@ import {
 } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
-  InviteWorkspaceMemberCommand,
+  SendWorkspaceInvitationCommand,
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationRecipientOperations,
 } from "../../src/capabilities/workspace-invitation/index.ts";
 import {
-  asMember,
+  asWorkspaceMember,
   asUser,
   postgresRuntimeTestLayer,
   unexpectedMailer,
@@ -36,7 +36,7 @@ import {
 describe("Concurrent invitation acceptance", () => {
   // Live clock: the lock check below polls Postgres on a real schedule.
   it.live(
-    "lets one User claim an Inactive Member whose links hold both emails and admits the other as a new Member",
+    "lets one User claim an Inactive Workspace Member whose links hold both emails and admits the other as a new Member",
     () =>
       Effect.gen(function* () {
         const database = yield* Database;
@@ -73,11 +73,13 @@ describe("Concurrent invitation acceptance", () => {
         );
 
         const workspaceInvitationManagementOperations =
-          yield* WorkspaceInvitationManagementOperations.pipe(asMember(admin));
+          yield* WorkspaceInvitationManagementOperations.pipe(
+            asWorkspaceMember(admin)
+          );
 
         const invite = (email: EmailAddress) =>
-          workspaceInvitationManagementOperations.invite(
-            InviteWorkspaceMemberCommand.make({
+          workspaceInvitationManagementOperations.send(
+            SendWorkspaceInvitationCommand.make({
               input: { id: WorkspaceInvitationId.make(generateUuid()), email },
             })
           );
@@ -131,11 +133,11 @@ describe("Concurrent invitation acceptance", () => {
           .where(eq(workspaceMembersTable.workspaceId, workspace.id))
           .execute();
 
-        const claimedMember = members.find(
+        const claimedWorkspaceMember = members.find(
           (member) => member.id === inactiveWorkspaceMember.id
         );
 
-        expect(claimedMember?.status).toBe("active");
+        expect(claimedWorkspaceMember?.status).toBe("active");
         expect(
           new Set(
             members

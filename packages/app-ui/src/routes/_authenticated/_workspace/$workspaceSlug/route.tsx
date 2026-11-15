@@ -16,7 +16,7 @@ import { CreateClientDialog } from "#features/clients/create-client-dialog.tsx";
 import { DeleteClientDialog } from "#features/clients/delete-client-dialog.tsx";
 import { CreateProjectDialog } from "#features/projects/create-project-dialog.tsx";
 import { DeleteProjectDialog } from "#features/projects/delete-project-dialog.tsx";
-import { DeleteIntegrationDialog } from "#features/settings/integrations/delete-integration-dialog.tsx";
+import { DisconnectIntegrationDialog } from "#features/settings/integrations/disconnect-integration-dialog.tsx";
 import { LeaveWorkspaceDialog } from "#features/settings/members/leave-workspace-dialog.tsx";
 import { SupportDialog } from "#features/support/support-dialog.tsx";
 import { useRequestedReviewDay } from "#features/time-entries/work-suggestions/use-requested-review-day.ts";
@@ -111,7 +111,7 @@ function RouteComponent() {
       <DeleteActivityDialog />
       <CreateClientDialog />
       <DeleteClientDialog />
-      <DeleteIntegrationDialog />
+      <DisconnectIntegrationDialog />
       <LeaveWorkspaceDialog />
       <SupportDialog />
     </Fragment>

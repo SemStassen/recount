@@ -114,17 +114,17 @@ export const ImportResult = Schema.Struct({
 
 export type ImportResult = typeof ImportResult.Type;
 
-export const ImportProjectsResult = Schema.Struct({
+export const IntegrationImportResult = Schema.Struct({
   imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   skipped: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
 
-export type ImportProjectsResult = typeof ImportProjectsResult.Type;
+export type IntegrationImportResult = typeof IntegrationImportResult.Type;
 
 export class ImportRpcs extends RpcGroup.make(
-  Rpc.make("v1/import/import-all-projects", {
+  Rpc.make("v1/import/apply-integration", {
     payload: Schema.Struct({ id: IntegrationId }),
-    success: ImportProjectsResult,
+    success: IntegrationImportResult,
     error: Schema.Union([
       IntegrationNotFoundError,
       HttpApiError.BadRequest,
@@ -143,7 +143,7 @@ export class ImportRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/import/preview-import", {
+  Rpc.make("v1/import/preview", {
     payload: Schema.Struct({
       credentials: ImportSourceCredentials,
     }),
@@ -154,7 +154,7 @@ export class ImportRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/import/apply-import", {
+  Rpc.make("v1/import/apply", {
     payload: Schema.Struct({
       credentials: ImportSourceCredentials,
       ...ImportSelection.fields,
