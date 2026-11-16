@@ -1,4 +1,3 @@
-import { useAtom } from "@effect/atom-react";
 import {
   HourlyRateTarget,
   ownHourlyRate,
@@ -15,7 +14,6 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema } from "effect";
 
 import { getProjectQuery } from "#atoms/projects.ts";
-import { projectDetailsPanelOpenAtom } from "#atoms/settings.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
@@ -27,7 +25,6 @@ import {
   AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import { AppPanelToggle } from "#components/app-panel.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useManageableBilling } from "#hooks/use-manageable-billing.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
@@ -39,7 +36,7 @@ import { usePushCommands } from "#sync/use-push-commands.ts";
 import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
 import {
   ProjectPropertiesPanel,
-  projectPropertiesPanelId,
+  ProjectPropertiesPanelToggle,
 } from "./project-properties-panel.tsx";
 import { UpdateProjectForm } from "./update-project-form.ts";
 import type { UpdateProjectFormValues } from "./update-project-form.ts";
@@ -85,7 +82,6 @@ export function ProjectDetailPage() {
   });
 
   const update = usePushCommands();
-  const [isPanelOpen, setIsPanelOpen] = useAtom(projectDetailsPanelOpenAtom);
 
   const projectArchive = useProjectArchive();
 
@@ -204,12 +200,7 @@ export function ProjectDetailPage() {
           <form.SubmitButton variant="primary" size="sm">
             Update project
           </form.SubmitButton>
-          <AppPanelToggle
-            label="properties"
-            panelId={projectPropertiesPanelId}
-            isOpen={isPanelOpen}
-            onOpenChange={setIsPanelOpen}
-          />
+          <ProjectPropertiesPanelToggle />
         </AppPageToolbar>
         <AppPageBody>
           <AppPageContent width="wide">

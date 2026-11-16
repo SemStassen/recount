@@ -1,4 +1,4 @@
-import { useAtomValue } from "@effect/atom-react";
+import { useAtom, useAtomValue } from "@effect/atom-react";
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import {
   $color,
@@ -13,7 +13,7 @@ import { Option, Schema } from "effect";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { projectDetailsPanelOpenAtom } from "#atoms/settings.ts";
 import { withForm } from "#components/app-form.tsx";
-import { AppPanel } from "#components/app-panel.tsx";
+import { AppPanel, AppPanelToggle } from "#components/app-panel.tsx";
 import { useManageableBilling } from "#hooks/use-manageable-billing.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
@@ -23,8 +23,6 @@ import {
   emptyUpdateProjectFormValues,
   UpdateProjectForm,
 } from "./update-project-form.ts";
-
-export const projectPropertiesPanelId = "project-properties-panel";
 
 const styles = stylex.create({
   scroll: {
@@ -51,6 +49,18 @@ const styles = stylex.create({
   },
 });
 
+export function ProjectPropertiesPanelToggle() {
+  const [isOpen, setIsOpen] = useAtom(projectDetailsPanelOpenAtom);
+
+  return (
+    <AppPanelToggle
+      label="properties"
+      isOpen={isOpen}
+      onOpenChange={setIsOpen}
+    />
+  );
+}
+
 export const ProjectPropertiesPanel = withForm({
   defaultValues: emptyUpdateProjectFormValues,
   // oxlint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
@@ -60,7 +70,7 @@ export const ProjectPropertiesPanel = withForm({
     const manageableBilling = useManageableBilling();
 
     return (
-      <AppPanel id={projectPropertiesPanelId} isOpen={isOpen}>
+      <AppPanel isOpen={isOpen}>
         <aside {...stylex.props(styles.scroll)}>
           <div {...stylex.props(styles.card)}>
             <h2 {...stylex.props(styles.title)}>Properties</h2>
