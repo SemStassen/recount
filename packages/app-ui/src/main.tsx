@@ -6,6 +6,7 @@ import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { Cause, Effect } from "effect";
 import { MotionConfig } from "motion/react";
 import { useLayoutEffect } from "react";
+import type { RootOptions } from "react-dom/client";
 
 import { appAtomRegistry } from "./atoms/registry.ts";
 import { themePreferenceAtom } from "./atoms/settings.ts";
@@ -46,6 +47,13 @@ declare module "@tanstack/react-router" {
     router: typeof router;
   }
 }
+
+/** Options for the React root: a render error that no error boundary catches is reported too. */
+export const appRootOptions: RootOptions = {
+  onUncaughtError: (error) => {
+    reportUnexpectedFailure(Cause.die(error));
+  },
+};
 
 interface AppProps {
   readonly host: AppHost;
