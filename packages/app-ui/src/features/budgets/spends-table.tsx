@@ -3,7 +3,7 @@ import { projectShare, SpendTarget } from "@recount/domain/spend";
 import type { ProjectId } from "@recount/kernel";
 import { Badge } from "@recount/ui/badge";
 import { MenuItem } from "@recount/ui/menu";
-import { $color, $spacing } from "@recount/ui/tokens.stylex";
+import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Array, BigDecimal, DateTime, Order } from "effect";
 
@@ -21,7 +21,6 @@ import { formatSpendPeriod } from "./spend-period.ts";
 interface SpendAmounts {
   /** The part this table counts: the Project's share, or the whole Spend. */
   readonly counted: BigDecimal.BigDecimal;
-  readonly amount: BigDecimal.BigDecimal;
   readonly isPartlyUnassigned: boolean;
 }
 
@@ -47,9 +46,6 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
   },
-  muted: {
-    color: $color.mutedForeground,
-  },
 });
 
 interface SpendAmountProps {
@@ -59,14 +55,10 @@ interface SpendAmountProps {
 
 function SpendAmount({ row, currency }: SpendAmountProps) {
   const { format } = makeMoneyFormat(currency);
-  const isPart = !BigDecimal.equals(row.counted, row.amount);
 
   return (
     <span {...stylex.props(styles.amount)}>
       {format(row.counted)}
-      {isPart && (
-        <span {...stylex.props(styles.muted)}>of {format(row.amount)}</span>
-      )}
       {row.isPartlyUnassigned && <Badge>Unassigned</Badge>}
     </span>
   );
@@ -94,7 +86,6 @@ function groupByVendor(
       projectId === undefined
         ? spend.amount
         : projectShare(spend.allocation, projectId),
-    amount: spend.amount,
     isPartlyUnassigned: !BigDecimal.isZero(spend.allocation.unassigned),
     subRows: [],
   }));
@@ -112,7 +103,6 @@ function groupByVendor(
         id: `vendor:${key}`,
         vendor: first.spend.vendor,
         counted: BigDecimal.sumAll(rows.map((row) => row.counted)),
-        amount: BigDecimal.sumAll(rows.map((row) => row.amount)),
         isPartlyUnassigned: rows.some((row) => row.isPartlyUnassigned),
         subRows: Array.sort(rows, byPeriodDescending),
       };
@@ -164,16 +154,9 @@ export function SpendsTable({ currency, spends, projectId }: SpendsTableProps) {
 
           return (
             <cell.ExpandableCell>
-              {original.kind === "vendor" ? (
-                <>
-                  {original.vendor}
-                  <span {...stylex.props(styles.muted)}>
-                    {original.subRows.length}
-                  </span>
-                </>
-              ) : (
-                formatSpendPeriod(original.spend.period, zone)
-              )}
+              {original.kind === "vendor"
+                ? original.vendor
+                : formatSpendPeriod(original.spend.period, zone)}
             </cell.ExpandableCell>
           );
         },
