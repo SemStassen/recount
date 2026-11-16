@@ -14,7 +14,10 @@ export const analyticsBuildEnv = (options: { readonly isRelease: boolean }) => {
     return posthogEnv;
   }
 
+  // Vite also reads .env.production into this build, so analytics is turned off by name.
   return Config.option(posthogEnv).pipe(
-    Config.map(Option.getOrElse(() => ({})))
+    Config.map(
+      Option.getOrElse(() => ({ VITE_POSTHOG_KEY: "", VITE_POSTHOG_HOST: "" }))
+    )
   );
 };
