@@ -2,6 +2,7 @@ export {
   CurrencyCode,
   currencyMinorUnits,
   MoneyAmount,
+  MoneyAmountFromString,
   roundToCurrency,
 } from "./currency.ts";
 

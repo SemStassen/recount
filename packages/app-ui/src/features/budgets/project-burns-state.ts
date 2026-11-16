@@ -38,13 +38,15 @@ export const getViewableProjectBurnsQuery = Atom.family(
 
         return Option.some<ProjectBurns>({
           currency: billing.settings.currency,
-          // The server lists only Projects with time or a Project Budget.
+          // The server lists only Projects with time, Spend or a Project Budget.
           forProject: (projectId) =>
             burnByProject.get(projectId) ?? {
               projectId,
               budget: null,
               timeAmount: zero,
               unpricedDuration: Duration.zero,
+              spend: zero,
+              estimatedSpend: zero,
               spent: zero,
               isOverspent: false,
             },

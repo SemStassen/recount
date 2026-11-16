@@ -3,6 +3,7 @@ import { BillingOperations } from "@recount/domain/billing";
 import { BudgetOperations } from "@recount/domain/budget";
 import { ClientOperations } from "@recount/domain/client";
 import { ProjectOperations } from "@recount/domain/project";
+import { SpendOperations } from "@recount/domain/spend";
 import { SyncCommandOperations } from "@recount/domain/sync";
 import { TimeEntryOperations } from "@recount/domain/time-entry";
 import { WorkspaceOperations } from "@recount/domain/workspace";
@@ -63,6 +64,7 @@ import {
   projectLookupRepositoryPgLayer,
   projectRepositoryPgLayer,
 } from "#capabilities/project/adapters";
+import { spendRepositoryPgLayer } from "#capabilities/spend/adapters";
 import { SupportOperations } from "#capabilities/support";
 import { TimeEntryQueries } from "#capabilities/time-entry";
 import { timeEntryRepositoryPgLayer } from "#capabilities/time-entry/adapters";
@@ -98,6 +100,7 @@ const repositoriesLayer = Layer.mergeAll(
   FileRepository.layer,
   projectRepositoryPgLayer,
   projectLookupRepositoryPgLayer,
+  spendRepositoryPgLayer,
   timeEntryRepositoryPgLayer,
   workspaceRepositoryPgLayer,
   workspaceMemberRepositoryPgLayer,
@@ -118,6 +121,7 @@ const syncLayer = CommandDispatcher.layer.pipe(
           BudgetOperations.layer,
           ClientOperations.layer,
           ProjectOperations.layer,
+          SpendOperations.layer,
           TimeEntryOperations.layer,
           WorkspaceOperations.layer,
           WorkspaceMemberOperations.layer

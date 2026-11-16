@@ -112,6 +112,15 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
             {format(burn.timeAmount)}
           </dd>
         </div>
+        <div {...stylex.props(styles.figure)}>
+          <dt {...stylex.props(styles.figureLabel)}>Spend</dt>
+          <dd {...stylex.props(styles.figureValue)}>{format(burn.spend)}</dd>
+          {!BigDecimal.isZero(burn.estimatedSpend) && (
+            <dd {...stylex.props(styles.figureDetail)}>
+              {format(burn.estimatedSpend)} estimated from hours
+            </dd>
+          )}
+        </div>
         {burn.budget != null && !burn.isOverspent && (
           <div {...stylex.props(styles.figure)}>
             <dt {...stylex.props(styles.figureLabel)}>Remaining</dt>

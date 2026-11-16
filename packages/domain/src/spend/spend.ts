@@ -1,0 +1,192 @@
+import { ProjectId, SpendId, WorkspaceMemberId } from "@recount/kernel";
+import {
+  Array,
+  BigDecimal,
+  DateTime,
+  Duration,
+  Effect,
+  Order,
+  Schema,
+} from "effect";
+
+import { currencyMinorUnits, MoneyAmount } from "#billing";
+import type { CurrencyCode } from "#billing";
+
+export const SpendTarget = Schema.Union([
+  Schema.TaggedStruct("Project", { projectId: ProjectId }),
+  Schema.TaggedStruct("WorkspaceMember", {
+    workspaceMemberId: WorkspaceMemberId,
+  }),
+]).pipe(Schema.toTaggedUnion("_tag"));
+
+export type SpendTarget = typeof SpendTarget.Type;
+
+/** The instants [start, end) that the Spend paid for. */
+export const SpendPeriod = Schema.Struct({
+  start: Schema.DateTimeUtc,
+  end: Schema.DateTimeUtc,
+}).check(
+  Schema.makeFilter(({ start, end }) =>
+    DateTime.isLessThan(start, end)
+      ? true
+      : { path: ["end"], issue: "End the period after it starts" }
+  )
+);
+
+export type SpendPeriod = typeof SpendPeriod.Type;
+
+export const SpendVendor = Schema.Trim.check(Schema.isMinLength(1)).pipe(
+  Schema.brand("SpendVendor")
+);
+
+export type SpendVendor = typeof SpendVendor.Type;
+
+export const Spend = Schema.Struct({
+  id: SpendId,
+  target: SpendTarget,
+  period: SpendPeriod,
+  amount: MoneyAmount,
+  vendor: SpendVendor,
+  note: Schema.Trim.pipe(Schema.withConstructorDefault(Effect.succeed(""))),
+});
+
+export type Spend = typeof Spend.Type;
+
+export const SpendPatch = Schema.Struct({
+  target: Schema.optionalKey(SpendTarget),
+  period: Schema.optionalKey(SpendPeriod),
+  amount: Schema.optionalKey(MoneyAmount),
+  vendor: Schema.optionalKey(SpendVendor),
+  note: Schema.optionalKey(Schema.Trim),
+});
+
+export type SpendPatch = typeof SpendPatch.Type;
+
+export interface ProjectTime {
+  readonly projectId: ProjectId;
+  readonly duration: Duration.Duration;
+}
+
+interface SpendShare {
+  readonly projectId: ProjectId;
+  readonly amount: BigDecimal.BigDecimal;
+  /** True when the share follows logged time, not a Project the Spend names. */
+  readonly isEstimate: boolean;
+}
+
+export interface SpendAllocation {
+  readonly shares: ReadonlyArray<SpendShare>;
+  /** What no Project carries: a Workspace Member's Spend in a period without Project time. */
+  readonly unassigned: BigDecimal.BigDecimal;
+}
+
+const zero = BigDecimal.fromBigInt(0n);
+
+/**
+ * A Project's Spend goes to that Project. A Workspace Member's Spend is split by their Project time
+ * in its period, rounded to the currency so the shares add up to the Spend.
+ */
+export function allocateSpend(
+  { target, amount }: Pick<Spend, "target" | "amount">,
+  memberTime: ReadonlyArray<ProjectTime>,
+  currency: CurrencyCode
+): SpendAllocation {
+  return SpendTarget.match(target, {
+    Project: ({ projectId }) => ({
+      shares: [{ projectId, amount, isEstimate: false }],
+      unassigned: zero,
+    }),
+    WorkspaceMember: () => splitByTime(amount, memberTime, currency),
+  });
+}
+
+function splitByTime(
+  amount: MoneyAmount,
+  memberTime: ReadonlyArray<ProjectTime>,
+  currency: CurrencyCode
+): SpendAllocation {
+  const timed = memberTime.filter(({ duration }) => !Duration.isZero(duration));
+
+  if (!Array.isArrayNonEmpty(timed)) {
+    return { shares: [], unassigned: amount };
+  }
+
+  const scale = currencyMinorUnits(currency);
+  const minorUnit = BigDecimal.make(1n, scale);
+
+  const totalMillis = BigDecimal.fromNumberUnsafe(
+    Duration.toMillis(
+      Array.reduce(timed, Duration.zero, (total, { duration }) =>
+        Duration.sum(total, duration)
+      )
+    )
+  );
+
+  const parts = Array.map(timed, ({ projectId, duration }) => {
+    const exact = BigDecimal.divideUnsafe(
+      BigDecimal.multiply(
+        amount,
+        BigDecimal.fromNumberUnsafe(Duration.toMillis(duration))
+      ),
+      totalMillis
+    );
+
+    const roundedDown = BigDecimal.round(exact, { scale, mode: "floor" });
+
+    return {
+      projectId,
+      amount: roundedDown,
+      remainder: BigDecimal.subtract(exact, roundedDown),
+    };
+  });
+
+  // Largest remainder: each share rounds down, then the minor units left go to the shares that lost
+  // the most, so no share goes below its exact part by a unit or more.
+  const byRemainder = Array.sort(
+    parts,
+    Order.combine(
+      Order.flip(
+        Order.mapInput(
+          BigDecimal.Order,
+          (part: (typeof parts)[number]) => part.remainder
+        )
+      ),
+      // Equal remainders need a fixed order, or the extra unit moves between reads.
+      Order.mapInput(Order.String, (part) => part.projectId)
+    )
+  );
+
+  const extras = new Map<ProjectId, BigDecimal.BigDecimal>();
+
+  let left = BigDecimal.subtract(
+    amount,
+    BigDecimal.sumAll(parts.map((part) => part.amount))
+  );
+
+  for (const part of byRemainder) {
+    if (BigDecimal.isLessThan(left, minorUnit)) {
+      break;
+    }
+
+    extras.set(part.projectId, minorUnit);
+    left = BigDecimal.subtract(left, minorUnit);
+  }
+
+  // An amount finer than the currency, such as 100.5 JPY, leaves less than a unit.
+  const [first] = byRemainder;
+  extras.set(
+    first.projectId,
+    BigDecimal.sum(extras.get(first.projectId) ?? zero, left)
+  );
+
+  return {
+    shares: parts.flatMap(({ projectId, amount: roundedDown }) => {
+      const share = BigDecimal.sum(roundedDown, extras.get(projectId) ?? zero);
+
+      return BigDecimal.isZero(share)
+        ? []
+        : [{ projectId, amount: share, isEstimate: true }];
+    }),
+    unassigned: zero,
+  };
+}

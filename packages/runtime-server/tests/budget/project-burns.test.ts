@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { HourlyRateTarget } from "@recount/domain/billing";
+import { SpendTarget } from "@recount/domain/spend";
 import { BigDecimal, DateTime, Duration, Effect } from "effect";
 
 import { BudgetQueries } from "#capabilities/budget";
@@ -7,6 +8,7 @@ import { BudgetQueries } from "#capabilities/budget";
 import { seedHourlyRate } from "../../seed/hourly-rate.ts";
 import { seedProjectBudget } from "../../seed/project-budget.ts";
 import { seedProject } from "../../seed/project.ts";
+import { seedSpend } from "../../seed/spend.ts";
 import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -17,13 +19,18 @@ import {
 
 const at = (time: string) => DateTime.makeUnsafe(`2026-11-02T${time}Z`);
 
+const november = {
+  start: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
+  end: DateTime.makeUnsafe("2026-12-01T00:00:00Z"),
+};
+
 const listProjectBurns = BudgetQueries.pipe(
   Effect.flatMap((budgetQueries) => budgetQueries.listProjectBurns)
 );
 
 describe("project burns", () => {
   it.effect(
-    "count every Workspace Member's time at the Hourly Rate against the budget",
+    "count every Workspace Member's time at the Hourly Rate plus Spend against the budget",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -61,6 +68,15 @@ describe("project burns", () => {
           project: otherWorkspaceProject,
           amount: "500",
         });
+        yield* seedSpend({
+          workspace: otherWorkspace,
+          target: SpendTarget.cases.Project.make({
+            projectId: otherWorkspaceProject.id,
+          }),
+          period: november,
+          amount: "40",
+          vendor: "Review tool",
+        });
 
         yield* seedHourlyRate({
           workspace,
@@ -69,7 +85,7 @@ describe("project burns", () => {
           }),
           amount: "50",
         });
-        yield* seedProjectBudget({ workspace, project, amount: "120" });
+        yield* seedProjectBudget({ workspace, project, amount: "150" });
 
         yield* seedTimeEntry({
           member: teamMember,
@@ -96,6 +112,23 @@ describe("project burns", () => {
           stoppedAt: at("17:00:00"),
         });
 
+        yield* seedSpend({
+          workspace,
+          target: SpendTarget.cases.Project.make({ projectId: project.id }),
+          period: november,
+          amount: "60",
+          vendor: "Review tool",
+        });
+        yield* seedSpend({
+          workspace,
+          target: SpendTarget.cases.WorkspaceMember.make({
+            workspaceMemberId: teamMember.activeWorkspaceMember.id,
+          }),
+          period: november,
+          amount: "30",
+          vendor: "Agent seat",
+        });
+
         const burns = yield* listProjectBurns.pipe(asWorkspaceMember(owner));
 
         const summary = burns
@@ -104,6 +137,8 @@ describe("project burns", () => {
             isOverspent: burn.isOverspent,
             timeAmount: BigDecimal.format(burn.timeAmount),
             unpricedDuration: burn.unpricedDuration,
+            spend: BigDecimal.format(burn.spend),
+            estimatedSpend: BigDecimal.format(burn.estimatedSpend),
             spent: BigDecimal.format(burn.spent),
           }))
           .toSorted((a, b) => a.spent.localeCompare(b.spent));
@@ -114,14 +149,18 @@ describe("project burns", () => {
             isOverspent: false,
             timeAmount: "0",
             unpricedDuration: Duration.hours(2),
-            spent: "0",
+            spend: "15",
+            estimatedSpend: "15",
+            spent: "15",
           },
           {
             projectId: project.id,
             isOverspent: true,
             timeAmount: "150",
             unpricedDuration: Duration.zero,
-            spent: "150",
+            spend: "75",
+            estimatedSpend: "15",
+            spent: "225",
           },
         ]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
