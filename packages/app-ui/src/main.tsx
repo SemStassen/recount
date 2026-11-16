@@ -25,9 +25,6 @@ const router = createRouter({
   defaultPreload: "intent",
   defaultPreloadStaleTime: 0,
   defaultErrorComponent: RouteError,
-  defaultOnCatch: (error) => {
-    reportUnexpectedFailure(Cause.die(error));
-  },
   defaultNotFoundComponent: RouteNotFound,
   defaultPendingComponent: RoutePending,
 });
