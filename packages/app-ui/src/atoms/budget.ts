@@ -8,7 +8,6 @@ import { workspaceQuery } from "./workspace-rpc.ts";
 const ProjectBurnView = Schema.Struct({
   projectId: ProjectId,
   budget: Schema.NullOr(ProjectBudgetAmount),
-  timeAmount: Schema.BigDecimal,
   unpricedDuration: Schema.Duration,
   spent: Schema.BigDecimal,
   isOverspent: Schema.Boolean,

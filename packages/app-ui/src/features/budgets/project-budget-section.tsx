@@ -106,12 +106,6 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
             </dd>
           )}
         </div>
-        <div {...stylex.props(styles.figure)}>
-          <dt {...stylex.props(styles.figureLabel)}>Time</dt>
-          <dd {...stylex.props(styles.figureValue)}>
-            {format(burn.timeAmount)}
-          </dd>
-        </div>
         {burn.budget != null && !burn.isOverspent && (
           <div {...stylex.props(styles.figure)}>
             <dt {...stylex.props(styles.figureLabel)}>Remaining</dt>
@@ -132,7 +126,7 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
       {!Duration.isZero(burn.unpricedDuration) && (
         <p {...stylex.props(styles.hint)}>
           {formatDuration(burn.unpricedDuration)} of tracked time has no hourly
-          rate, so Time leaves it out.{" "}
+          rate, so Spent leaves it out.{" "}
           <Link from="/$workspaceSlug" to="/$workspaceSlug/settings/billing">
             Set a default rate
           </Link>

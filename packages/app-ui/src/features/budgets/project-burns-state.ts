@@ -1,13 +1,11 @@
 import type { CurrencyCode } from "@recount/domain/billing";
-import { hasPermission } from "@recount/kernel";
 import type { ProjectId, WorkspaceId } from "@recount/kernel";
 import { BigDecimal, Duration, Effect, Option } from "effect";
 import { Atom } from "effect/reactivity";
 
-import { getBillingQuery } from "#atoms/billing.ts";
+import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listProjectBurnsQuery } from "#atoms/budget.ts";
 import type { ProjectBurnView } from "#atoms/budget.ts";
-import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 
 export interface ProjectBurns {
   readonly currency: CurrencyCode;
@@ -21,15 +19,12 @@ export const getViewableProjectBurnsQuery = Atom.family(
   (workspaceId: WorkspaceId) =>
     Atom.make(
       Effect.fnUntraced(function* (get) {
-        const { role } = yield* get.result(
-          getSelfWorkspaceMemberQuery(workspaceId)
-        );
+        const billing = yield* get.result(getViewableBillingQuery(workspaceId));
 
-        if (!hasPermission(role, "viewRates")) {
+        if (Option.isNone(billing)) {
           return Option.none<ProjectBurns>();
         }
 
-        const billing = yield* get.result(getBillingQuery(workspaceId));
         const burns = yield* get.result(listProjectBurnsQuery(workspaceId));
 
         const burnByProject = new Map(
@@ -37,13 +32,12 @@ export const getViewableProjectBurnsQuery = Atom.family(
         );
 
         return Option.some<ProjectBurns>({
-          currency: billing.settings.currency,
+          currency: billing.value.settings.currency,
           // The server lists only Projects with time or a Project Budget.
           forProject: (projectId) =>
             burnByProject.get(projectId) ?? {
               projectId,
               budget: null,
-              timeAmount: zero,
               unpricedDuration: Duration.zero,
               spent: zero,
               isOverspent: false,
