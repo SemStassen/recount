@@ -43,51 +43,6 @@ const makePlugins = (): Array<PluginOption> => {
     },
   });
 
-  const sourceMapUpload = Effect.runSync(
-    Config.option(
-      Config.all({
-        personalApiKey: Config.NonEmptyString("POSTHOG_PERSONAL_API_KEY"),
-        projectId: Config.NonEmptyString("POSTHOG_PROJECT_ID"),
-        host: Config.NonEmptyString("VITE_POSTHOG_HOST"),
-      })
-    ).parse(ConfigProvider.fromEnv({ env: loadEnv("production", envDir, "") }))
-  );
-
-  // Uploads the source maps of a build that reports to PostHog, so its stack traces are readable,
-  // and leaves the maps out of the build. Every build can read .env.production, so the key the
-  // build ships decides: one that is not a release ships it empty. Alchemy sets a deploy's key
-  // through `define`, which wins over the env files.
-  const posthogPlugin = Option.map(
-    sourceMapUpload,
-    ({ personalApiKey, projectId, host }): Plugin => {
-      const plugin: Plugin = posthog({
-        personalApiKey,
-        projectId,
-        host,
-        // Deploys build from the repository root, where Bun links no posthog-cli binary.
-        cliBinaryPath: fileURLToPath(
-          import.meta.resolve("@posthog/cli/run-posthog-cli.js")
-        ),
-      });
-
-      return {
-        ...plugin,
-        apply: (config, { command, mode }) => {
-          const definedKey: unknown =
-            config.define?.["import.meta.env.VITE_POSTHOG_KEY"];
-
-          const posthogKey = Predicate.isString(definedKey)
-            ? Schema.decodeSync(Schema.fromJsonString(Schema.String))(
-                definedKey
-              )
-            : loadEnv(mode, envDir).VITE_POSTHOG_KEY;
-
-          return command === "build" && Predicate.isTruthy(posthogKey);
-        },
-      };
-    }
-  );
-
   return [
     // oxlint-disable-next-line recount/no-direct-env -- StyleX ties its CSS-update timer cleanup to an HTTP server that Vitest does not run.
     process.env.VITEST === "true" ? undefined : stylexPlugin,
@@ -131,8 +86,59 @@ const makePlugins = (): Array<PluginOption> => {
     babel({
       presets: [reactCompilerPreset()],
     }),
-    Option.getOrUndefined(posthogPlugin),
   ];
+};
+
+// Uploads the source maps of a build that reports to PostHog, so its stack traces are readable,
+// and leaves the maps out of the build. Every build can read .env.production, so the key the
+// build ships decides: one that is not a release ships it empty. Alchemy sets a deploy's key
+// through `define`, which wins over the env files. Each app names its release, so PostHog keeps
+// web and desktop maps apart; without a version, posthog-cli uses the git commit.
+export const sourceMapUploadPlugin = (release: {
+  readonly releaseName: string;
+  readonly releaseVersion?: string;
+}): Plugin | undefined => {
+  const sourceMapUpload = Effect.runSync(
+    Config.option(
+      Config.all({
+        personalApiKey: Config.NonEmptyString("POSTHOG_PERSONAL_API_KEY"),
+        projectId: Config.NonEmptyString("POSTHOG_PROJECT_ID"),
+        host: Config.NonEmptyString("VITE_POSTHOG_HOST"),
+      })
+    ).parse(ConfigProvider.fromEnv({ env: loadEnv("production", envDir, "") }))
+  );
+
+  return Option.map(
+    sourceMapUpload,
+    ({ personalApiKey, projectId, host }): Plugin => {
+      const plugin: Plugin = posthog({
+        personalApiKey,
+        projectId,
+        host,
+        // Deploys build from the repository root, where Bun links no posthog-cli binary.
+        cliBinaryPath: fileURLToPath(
+          import.meta.resolve("@posthog/cli/run-posthog-cli.js")
+        ),
+        sourcemaps: release,
+      });
+
+      return {
+        ...plugin,
+        apply: (config, { command, mode }) => {
+          const definedKey: unknown =
+            config.define?.["import.meta.env.VITE_POSTHOG_KEY"];
+
+          const posthogKey = Predicate.isString(definedKey)
+            ? Schema.decodeSync(Schema.fromJsonString(Schema.String))(
+                definedKey
+              )
+            : loadEnv(mode, envDir).VITE_POSTHOG_KEY;
+
+          return command === "build" && Predicate.isTruthy(posthogKey);
+        },
+      };
+    }
+  ).pipe(Option.getOrUndefined);
 };
 
 export default defineConfig({
