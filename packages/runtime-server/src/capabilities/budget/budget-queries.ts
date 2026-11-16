@@ -1,30 +1,21 @@
 import {
-  billingSettingsTable,
   Database,
-  hourlyRatesTable,
   projectBudgetsTable,
   projectsTable,
   spendsTable,
   timeEntriesTable,
 } from "@recount/db";
-import { BillingSettings } from "@recount/domain/billing";
 import { makeProjectBurns } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
 import { allocateSpend } from "@recount/domain/spend";
 import type { Spend, SpendAllocation } from "@recount/domain/spend";
-import {
-  ClientId,
-  ProjectId,
-  requirePermission,
-  SpendId,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { ClientId, ProjectId, SpendId, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
 import { and, desc, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
-import { Array, Context, Effect, Layer, Option, Schema } from "effect";
+import { Array, Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import { HourlyRateRow } from "#capabilities/billing/adapters";
+import { BillingQueries } from "#capabilities/billing";
 import { SpendRow } from "#capabilities/spend/adapters";
 
 import { ProjectBudgetRow } from "./project-budget-row.ts";
@@ -70,31 +61,8 @@ export class BudgetQueries extends Context.Service<
     BudgetQueries,
     Effect.gen(function* () {
       const database = yield* Database;
-      const workspaceActor = yield* WorkspaceActor;
-      const { workspaceId } = workspaceActor;
-
-      const findSettings = SqlSchema.findOneOption({
-        Request: Schema.Void,
-        Result: BillingSettings,
-        execute: () =>
-          database.drizzle
-            .select()
-            .from(billingSettingsTable)
-            .where(eq(billingSettingsTable.workspaceId, workspaceId))
-            .limit(1)
-            .execute(),
-      });
-
-      const listHourlyRates = SqlSchema.findAll({
-        Request: Schema.Void,
-        Result: HourlyRateRow,
-        execute: () =>
-          database.drizzle
-            .select()
-            .from(hourlyRatesTable)
-            .where(eq(hourlyRatesTable.workspaceId, workspaceId))
-            .execute(),
-      });
+      const billingQueries = yield* BillingQueries;
+      const { workspaceId } = yield* WorkspaceActor;
 
       const listProjectBudgets = SqlSchema.findAll({
         Request: Schema.Void,
@@ -170,40 +138,31 @@ export class BudgetQueries extends Context.Service<
       });
 
       const loadSpends = Effect.gen(function* () {
-        const { currency } = yield* findSettings().pipe(
-          Effect.map(Option.getOrElse(() => BillingSettings.make({})))
-        );
-
         const memberTime = yield* listSpendMemberTime().pipe(
           Effect.map(Array.groupBy(({ spendId }) => spendId))
         );
 
         const spends = yield* listSpendRows();
 
-        return {
-          currency,
-          spends: spends.map((spend) => ({
-            ...spend,
-            memberTime: (memberTime[spend.id] ?? []).map(
-              ({ projectId, duration }) => ({ projectId, duration })
-            ),
-          })),
-        };
+        return spends.map((spend) => ({
+          ...spend,
+          memberTime: memberTime[spend.id] ?? [],
+        }));
       }).pipe(Effect.orDie);
 
       return BudgetQueries.of({
         listProjectBurns: Effect.gen(function* () {
-          yield* requirePermission(workspaceActor, "viewRates");
+          const { settings, hourlyRates } = yield* billingQueries.get;
 
-          const { currency, spends } = yield* loadSpends;
+          const spends = yield* loadSpends;
 
-          const [projectTime, projectBudgets, hourlyRates] = yield* Effect.all(
-            [listProjectTime(), listProjectBudgets(), listHourlyRates()],
+          const [projectTime, projectBudgets] = yield* Effect.all(
+            [listProjectTime(), listProjectBudgets()],
             { concurrency: 1 }
           ).pipe(Effect.orDie);
 
           return makeProjectBurns({
-            currency,
+            currency: settings.currency,
             hourlyRates,
             projectBudgets,
             projectTime,
@@ -211,13 +170,12 @@ export class BudgetQueries extends Context.Service<
           });
         }).pipe(Effect.withSpan("BudgetQueries.listProjectBurns")),
         listSpends: Effect.gen(function* () {
-          yield* requirePermission(workspaceActor, "viewRates");
-
-          const { currency, spends } = yield* loadSpends;
+          const { settings } = yield* billingQueries.get;
+          const spends = yield* loadSpends;
 
           return spends.map(({ memberTime, ...spend }) => ({
             ...spend,
-            allocation: allocateSpend(spend, memberTime, currency),
+            allocation: allocateSpend(spend, memberTime, settings.currency),
           }));
         }).pipe(Effect.withSpan("BudgetQueries.listSpends")),
       });

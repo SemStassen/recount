@@ -17,6 +17,9 @@ const styles = stylex.create({
   overspent: {
     color: $color.destructive,
   },
+  overspentBar: {
+    backgroundColor: $color.destructive,
+  },
   // The gradient spans the whole budget, so a colour always means the same share of it.
   withinBudget: (share: number) => ({
     backgroundImage: `linear-gradient(to right in oklch, ${$color.success} 70%, ${$color.warning} 90%)`,
@@ -42,9 +45,10 @@ export function BudgetMeter({ budget, spent, isOverspent }: BudgetMeterProps) {
     <Meter value={Math.min(share, 1)} max={1} aria-valuetext={shareText}>
       <MeterLabel xstyle={a11yStyles.visuallyHidden}>Budget spent</MeterLabel>
       <MeterBar
-        tone={isOverspent ? "destructive" : "default"}
         xstyle={styles.bar}
-        indicatorXstyle={isOverspent ? undefined : styles.withinBudget(share)}
+        indicatorXstyle={
+          isOverspent ? styles.overspentBar : styles.withinBudget(share)
+        }
       />
       <span {...stylex.props(isOverspent && styles.overspent)}>
         {shareText}
