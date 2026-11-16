@@ -1,6 +1,6 @@
 import { ProjectLink } from "@recount/domain/connector";
 import { Project } from "@recount/domain/project";
-import { Duration, Schema } from "effect";
+import { Schema } from "effect";
 
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceQuery } from "./workspace-rpc.ts";
@@ -21,7 +21,6 @@ const projectsReactivityKeys = workspaceReactivityKeys("projects");
 export const listProjectsQuery = workspaceQuery("v1/project/list", {
   schema: Schema.Array(ProjectView),
   reactivityKeys: projectsReactivityKeys,
-  idleTTL: Duration.seconds(30),
 });
 
 export const getProjectQuery = workspaceQuery("v1/project/get", {
