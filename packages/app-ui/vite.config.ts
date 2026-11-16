@@ -8,14 +8,7 @@ import stylex from "@stylexjs/unplugin/vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
-import {
-  Config,
-  ConfigProvider,
-  Effect,
-  Option,
-  Predicate,
-  Schema,
-} from "effect";
+import { Config, ConfigProvider, Effect, Option } from "effect";
 import type { Plugin, PluginOption } from "vite-plus";
 import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
 
@@ -89,17 +82,15 @@ const makePlugins = (): Array<PluginOption> => {
   ];
 };
 
-// Uploads the source maps of a build that reports to PostHog, so its stack traces are readable,
-// and leaves the maps out of the build. The upload settings come from .env.production, which
-// every build can read, so the key the build ships decides: Alchemy passes a deploy's key through
-// `define`, package:macos through the process env, and a build that is not a release gets none.
-// Each app names its release, so PostHog keeps web and desktop maps apart; without a version,
-// posthog-cli uses the git commit.
+// Uploads the source maps of a build that ships a PostHog key, so its stack traces are readable,
+// and leaves the maps out of the build. Only releases get a key: Alchemy passes it through
+// `define`, package:macos through the process env. Without a version, posthog-cli uses the
+// git commit.
 export const sourceMapUploadPlugin = (release: {
   readonly releaseName: string;
   readonly releaseVersion?: string;
 }): Plugin | undefined => {
-  const sourceMapUpload = Effect.runSync(
+  const upload = Effect.runSync(
     Config.option(
       Config.all({
         personalApiKey: Config.NonEmptyString("POSTHOG_PERSONAL_API_KEY"),
@@ -111,37 +102,26 @@ export const sourceMapUploadPlugin = (release: {
     )
   );
 
-  return Option.map(
-    sourceMapUpload,
-    ({ personalApiKey, projectId, host }): Plugin => {
-      const plugin: Plugin = posthog({
-        personalApiKey,
-        projectId,
-        host,
-        // Deploys build from the repository root, where Bun links no posthog-cli binary.
-        cliBinaryPath: fileURLToPath(
-          import.meta.resolve("@posthog/cli/run-posthog-cli.js")
-        ),
-        sourcemaps: release,
-      });
+  if (Option.isNone(upload)) {
+    return undefined;
+  }
 
-      return {
-        ...plugin,
-        apply: (config, { command, mode }) => {
-          const definedKey: unknown =
-            config.define?.["import.meta.env.VITE_POSTHOG_KEY"];
+  const plugin: Plugin = posthog({
+    ...upload.value,
+    // Deploys build from the repository root, where Bun links no posthog-cli binary.
+    cliBinaryPath: fileURLToPath(
+      import.meta.resolve("@posthog/cli/run-posthog-cli.js")
+    ),
+    sourcemaps: release,
+  });
 
-          const posthogKey = Predicate.isString(definedKey)
-            ? Schema.decodeSync(Schema.fromJsonString(Schema.String))(
-                definedKey
-              )
-            : loadEnv(mode, false).VITE_POSTHOG_KEY;
-
-          return command === "build" && Predicate.isTruthy(posthogKey);
-        },
-      };
-    }
-  ).pipe(Option.getOrUndefined);
+  return {
+    ...plugin,
+    apply: (config, { command, mode }) =>
+      command === "build" &&
+      (config.define?.["import.meta.env.VITE_POSTHOG_KEY"] !== undefined ||
+        loadEnv(mode, false).VITE_POSTHOG_KEY !== undefined),
+  };
 };
 
 export default defineConfig({
