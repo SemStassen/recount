@@ -14,15 +14,15 @@ import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import { Array, BigDecimal, Duration, Option } from "effect";
 
+import { spendDialogHandle } from "#features/spend/spend-dialog.tsx";
+import { getViewableSpendsQuery } from "#features/spend/spends-state.ts";
+import { SpendsTable } from "#features/spend/spends-table.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
 import { BudgetMeter } from "./budget-meter.tsx";
 import { getViewableProjectBurnsQuery } from "./project-burns-state.ts";
-import { spendDialogHandle } from "./spend-dialog.tsx";
-import { getViewableSpendsQuery } from "./spends-state.ts";
-import { SpendsTable } from "./spends-table.tsx";
 
 const styles = stylex.create({
   root: {
