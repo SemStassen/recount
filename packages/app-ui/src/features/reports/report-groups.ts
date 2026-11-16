@@ -1,13 +1,17 @@
-import type { TimeEntry } from "@recount/domain/time-entry";
 import type { HexColor } from "@recount/kernel";
 import { Array, BigDecimal, Duration, Match, Order, Schema } from "effect";
 
-import type { Classification, ReportCatalog } from "./report-catalog.ts";
+import type {
+  ClassifiableTime,
+  Classification,
+  ReportCatalog,
+} from "./report-catalog.ts";
 
 export const ReportGrouping = Schema.Literals([
   "project",
   "client",
   "activity",
+  "workspaceMember",
 ]);
 
 export type ReportGrouping = typeof ReportGrouping.Type;
@@ -29,17 +33,18 @@ const levelsByGrouping = {
   project: ["project", "activity"],
   client: ["client", "project", "activity"],
   activity: ["activity", "project"],
+  workspaceMember: ["workspaceMember", "project", "activity"],
 } satisfies Record<ReportGrouping, ReadonlyArray<ReportGrouping>>;
 
 const noAmount = BigDecimal.fromBigInt(0n);
 
-export function groupTimeEntries(
-  timeEntries: ReadonlyArray<TimeEntry>,
+export function groupReportTime(
+  time: ReadonlyArray<ClassifiableTime>,
   grouping: ReportGrouping,
   catalog: ReportCatalog
 ) {
   const groups = groupLevel(
-    timeEntries.map(catalog.classify),
+    time.map(catalog.classify),
     levelsByGrouping[grouping],
     "report"
   );
@@ -64,7 +69,11 @@ export function groupTimeEntries(
     duration,
     billableDuration,
     billableAmount: amount,
-    timeEntryCount: timeEntries.length,
+    timeEntryCount: Array.reduce(
+      time,
+      0,
+      (count, row) => count + row.entryCount
+    ),
   };
 }
 
@@ -144,9 +153,14 @@ function groupLevel(
 }
 
 function dimension(level: ReportGrouping, classification: Classification) {
-  const { project, client, activity } = classification;
+  const { workspaceMember, project, client, activity } = classification;
 
   return Match.value(level).pipe(
+    Match.when("workspaceMember", () => ({
+      id: workspaceMember?.id ?? null,
+      name: workspaceMember?.username ?? "Unknown member",
+      color: null,
+    })),
     Match.when("project", () => ({
       id: project?.id ?? null,
       name: project?.name ?? "No project",

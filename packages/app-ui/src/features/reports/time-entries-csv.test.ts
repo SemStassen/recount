@@ -15,6 +15,7 @@ import {
   generateUuid,
   HexColor,
   ProjectId,
+  WorkspaceMemberId,
 } from "@recount/kernel";
 import { BigDecimal, DateTime, Option, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
@@ -44,8 +45,14 @@ const activity = Activity.make({
   name: Activity.fields.name.make("Design"),
 });
 
+const noor = {
+  id: WorkspaceMemberId.make(generateUuid()),
+  username: "noor",
+};
+
 const catalogIn = (currency: string, rate: string) =>
   makeReportCatalog({
+    workspaceMembers: Option.some([noor]),
     billing: Option.some({
       settings: { currency: CurrencyCode.make(currency) },
       hourlyRates: [
@@ -70,13 +77,14 @@ const entry = (
   assignment: Pick<TimeEntry, "projectId" | "activityId">
 ) =>
   makeTimeEntryFixture({
+    workspaceMemberId: noor.id,
     startedAt: DateTime.makeUnsafe(startedAt),
     stoppedAt: DateTime.makeUnsafe(stoppedAt),
     ...assignment,
   });
 
 describe("time entries CSV", () => {
-  it("leaves out rates and amounts when they are hidden", () => {
+  it("leaves out who logged each entry, rates and amounts when they are hidden", () => {
     const csv = formatTimeEntriesCsv(
       [
         entry("2026-10-12T07:00:00Z", "2026-10-12T08:30:00Z", {
@@ -86,6 +94,7 @@ describe("time entries CSV", () => {
       ],
       makeReportCatalog({
         billing: Option.none(),
+        workspaceMembers: Option.none(),
         projects: [project],
         clients: [client],
         activities: [activity],
@@ -99,7 +108,7 @@ describe("time entries CSV", () => {
     ]);
   });
 
-  it("writes local times, decimal hours, amounts, and escaped, formula-safe names in start order", () => {
+  it("writes who logged it, local times, decimal hours, amounts, and escaped, formula-safe names in start order", () => {
     const csv = formatTimeEntriesCsv(
       [
         entry("2026-10-13T08:00:00Z", "2026-10-13T08:20:00Z", {
@@ -116,9 +125,9 @@ describe("time entries CSV", () => {
     );
 
     expect(csv.split("\r\n")).toStrictEqual([
-      "Start,Stop,Hours,Project,Client,Activity,Billable,Rate (EUR),Amount (EUR)",
-      `2026-10-12 09:00,2026-10-12 10:30,1.50,'=HYPERLINK(1),"Acme, ""West""",Design,Yes,85.5,128.25`,
-      "2026-10-13 10:00,2026-10-13 10:20,0.33,,,,No,,",
+      "Member,Start,Stop,Hours,Project,Client,Activity,Billable,Rate (EUR),Amount (EUR)",
+      `noor,2026-10-12 09:00,2026-10-12 10:30,1.50,'=HYPERLINK(1),"Acme, ""West""",Design,Yes,85.5,128.25`,
+      "noor,2026-10-13 10:00,2026-10-13 10:20,0.33,,,,No,,",
     ]);
   });
 

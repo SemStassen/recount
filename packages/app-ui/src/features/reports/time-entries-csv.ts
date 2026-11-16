@@ -20,6 +20,7 @@ export function formatTimeEntriesCsv(
     Order.mapInput(DateTime.Order, (entry: TimeEntry) => entry.startedAt)
   ).map((entry) => {
     const {
+      workspaceMember,
       project,
       client,
       activity,
@@ -27,9 +28,14 @@ export function formatTimeEntriesCsv(
       duration,
       hourlyRate,
       billableAmount,
-    } = catalog.classify(entry);
+    } = catalog.classify({
+      ...entry,
+      entryDuration: DateTime.distance(entry.startedAt, entry.stoppedAt),
+      entryCount: 1,
+    });
 
     return [
+      ...(catalog.seesWhoLogged ? [workspaceMember?.username ?? ""] : []),
       localDateTime(entry.startedAt),
       localDateTime(entry.stoppedAt),
       Duration.toHours(duration).toFixed(2),
@@ -51,6 +57,7 @@ export function formatTimeEntriesCsv(
 
   return [
     [
+      ...(catalog.seesWhoLogged ? ["Member"] : []),
       "Start",
       "Stop",
       "Hours",

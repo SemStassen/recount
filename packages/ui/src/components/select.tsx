@@ -19,6 +19,13 @@ import { Icons } from "./icons.tsx";
 export { Select as SelectPrimitive } from "@base-ui/react/select";
 
 const styles = stylex.create({
+  groupLabel: {
+    paddingBlock: $spacing[1.5],
+    paddingInline: $spacing[2],
+    color: $color.mutedForeground,
+    fontSize: $fontSize.xs,
+    fontWeight: $fontWeight.medium,
+  },
   trigger: {
     borderColor: {
       default: $color.input,
@@ -203,7 +210,12 @@ export function SelectGroup(props: SelectGroupProps) {
 export type SelectGroupLabelProps = BaseProps<SelectPrimitive.GroupLabel.Props>;
 
 export function SelectGroupLabel(props: SelectGroupLabelProps) {
-  return <SelectPrimitive.GroupLabel {...props} />;
+  return (
+    <SelectPrimitive.GroupLabel
+      {...props}
+      {...stylex.props(styles.groupLabel)}
+    />
+  );
 }
 
 export type SelectScrollUpArrowProps =

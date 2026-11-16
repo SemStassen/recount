@@ -11,18 +11,23 @@ import {
   SelectValue,
 } from "@recount/ui/select";
 import { useToastManager } from "@recount/ui/toast";
-import { $fontSize, $fontWeight } from "@recount/ui/tokens.stylex";
+import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime, Effect, Option, Schema } from "effect";
-import { Atom, AsyncResult } from "effect/reactivity";
+import { DateTime, Exit } from "effect";
+import { AsyncResult, AtomRegistry } from "effect/reactivity";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
-import { listTimeEntriesQuery } from "#atoms/time-entries.ts";
+import { appAtomRegistry } from "#atoms/registry.ts";
+import {
+  listReportTimeQuery,
+  listTimeEntriesForExportQuery,
+} from "#atoms/time-entries.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import {
   AppPage,
@@ -34,44 +39,33 @@ import {
 import { QueryResult } from "#components/query-result.tsx";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import {
+  useWorkspace,
+  useWorkspaceAtom,
   useWorkspaceAtomSuspense,
   useWorkspaceAtomValue,
 } from "#hooks/workspace-atoms.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
 import { startOfDayInZone, weekdayIndex } from "#lib/utils/date-time.ts";
-import { localStorageAtomRuntime } from "#runtime/local-storage.ts";
-import { track } from "#runtime/runtime.ts";
+import { appRuntime, track } from "#runtime/runtime.ts";
 
 import { makeReportCatalog } from "./report-catalog.ts";
-import { ReportGrouping } from "./report-groups.ts";
+import { ReportEmptyState } from "./report-empty-state.tsx";
+import {
+  isReportFiltered,
+  matchesReportFilter,
+  noReportFilter,
+} from "./report-filter.ts";
+import { ReportFilters } from "./report-filters.tsx";
+import type { ReportGrouping } from "./report-groups.ts";
+import {
+  getReportWorkspaceMembersQuery,
+  reportFilterAtom,
+  reportViewAtom,
+  shownDayAtom,
+} from "./report-state.ts";
+import type { ReportPeriod } from "./report-state.ts";
 import { ReportSummary } from "./report-summary.tsx";
 import { formatTimeEntriesCsv } from "./time-entries-csv.ts";
-
-const ReportPeriod = Schema.Literals(["week", "month"]);
-
-type ReportPeriod = typeof ReportPeriod.Type;
-
-const ReportView = Schema.Struct({
-  period: ReportPeriod.pipe(
-    Schema.withDecodingDefaultKey(Effect.succeed("week" as const))
-  ),
-  grouping: ReportGrouping.pipe(
-    Schema.withDecodingDefaultKey(Effect.succeed("project" as const))
-  ),
-});
-
-const reportViewAtom = Atom.kvs({
-  runtime: localStorageAtomRuntime,
-  key: "recount.reports",
-  schema: ReportView,
-  defaultValue: () => Schema.decodeSync(ReportView)({}),
-  mode: "sync",
-}).pipe(Atom.keepAlive);
-
-// Kept for the session, so leaving Reports and coming back shows the same period.
-const shownDayAtom = Atom.make<DateTime.Zoned | null>(null).pipe(
-  Atom.keepAlive
-);
 
 const periodItems = [
   { value: "week", label: "Week" },
@@ -84,10 +78,21 @@ const groupingItems = [
   { value: "activity", label: "By activity" },
 ] satisfies ReadonlyArray<{ value: ReportGrouping; label: string }>;
 
+const workspaceMemberGroupingItem = {
+  value: "workspaceMember",
+  label: "By member",
+} satisfies { value: ReportGrouping; label: string };
+
 const styles = stylex.create({
   navigation: {
     alignItems: "center",
     display: "flex",
+  },
+  content: {
+    gap: $spacing[4],
+    display: "flex",
+    flexDirection: "column",
+    paddingBlockStart: $spacing[4],
   },
   title: {
     fontSize: $fontSize.sm,
@@ -97,7 +102,10 @@ const styles = stylex.create({
 
 export function ReportsPage() {
   const [view, setView] = useAtom(reportViewAtom);
-  const { period, grouping } = view;
+  const { period } = view;
+  const [filter, setFilter] = useWorkspaceAtom(reportFilterAtom);
+  const { id: workspaceId } = useWorkspace();
+  const self = useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
   const [shownDay, setShownDay] = useAtom(shownDayAtom);
   const nowUtc = useAtomValue(nowUtcMinuteAtom);
   const toastManager = useToastManager();
@@ -108,8 +116,13 @@ export function ReportsPage() {
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
   const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
 
+  const workspaceMembers = useWorkspaceAtomSuspense(
+    getReportWorkspaceMembersQuery
+  );
+
   const catalog = makeReportCatalog({
     billing,
+    workspaceMembers,
     projects,
     clients,
     activities,
@@ -130,42 +143,62 @@ export function ReportsPage() {
   const end = DateTime.startOf(DateTime.add(start, step), "day");
   const lastDay = DateTime.subtract(end, { days: 1 });
 
+  const shownGroupingItems = catalog.seesWhoLogged
+    ? [...groupingItems, workspaceMemberGroupingItem]
+    : groupingItems;
+
+  // A saved grouping the role no longer offers falls back to the default.
+  const grouping = shownGroupingItems.some(
+    (item) => item.value === view.grouping
+  )
+    ? view.grouping
+    : "project";
+
+  const periodLabel =
+    period === "month"
+      ? DateTime.format(start, { month: "long", year: "numeric" })
+      : `${DateTime.format(start, { month: "short", day: "numeric" })} – ${DateTime.format(lastDay, { month: "short", day: "numeric", year: "numeric" })}`;
+
+  const range = { start: DateTime.toUtc(start), end: DateTime.toUtc(end) };
+
+  const isShown = matchesReportFilter(filter, {
+    selfWorkspaceMemberId: self.id,
+    projects,
+  });
+
   const includesToday =
     !DateTime.isLessThan(today, start) && DateTime.isLessThan(today, end);
 
-  // The list also holds entries crossing the period's edges. One counts whole in the period it
-  // starts in.
-  const timeEntriesResult = AsyncResult.map(
-    useWorkspaceAtomValue((workspaceId) =>
-      listTimeEntriesQuery(workspaceId, {
-        start: DateTime.toUtc(start),
-        end: DateTime.toUtc(end),
-      })
-    ),
-    (timeEntries) =>
-      timeEntries.filter(
-        (entry) =>
-          !DateTime.isLessThan(entry.startedAt, start) &&
-          DateTime.isLessThan(entry.startedAt, end)
-      )
+  const reportResult = useWorkspaceAtomValue((id) =>
+    listReportTimeQuery(id, range)
   );
 
-  const handleExport = () => {
-    const timeEntries = AsyncResult.value(timeEntriesResult);
+  const handleExport = async () => {
+    const exit = await appRuntime.runPromiseExit(
+      AtomRegistry.getResult(
+        appAtomRegistry,
+        listTimeEntriesForExportQuery(workspaceId, range),
+        { suspendOnWaiting: true }
+      )
+    );
 
-    if (Option.isNone(timeEntries)) {
-      if (AsyncResult.isFailure(timeEntriesResult)) {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't export time entries",
-          description: sharedFailureMessage(timeEntriesResult.cause),
-        });
-      }
+    if (Exit.isFailure(exit)) {
+      toastManager.add({
+        type: "error",
+        title: "Couldn't export time entries",
+        description: sharedFailureMessage(exit.cause),
+      });
 
       return;
     }
 
-    const csv = formatTimeEntriesCsv(timeEntries.value, catalog, zone);
+    const timeEntries = exit.value.filter(
+      (entry) =>
+        (catalog.seesWhoLogged || entry.workspaceMemberId === self.id) &&
+        isShown({ ...entry, isOwn: entry.workspaceMemberId === self.id })
+    );
+
+    const csv = formatTimeEntriesCsv(timeEntries, catalog, zone);
 
     // The byte order mark makes Excel read the file as UTF-8.
     const url = URL.createObjectURL(
@@ -187,11 +220,7 @@ export function ReportsPage() {
       <AppPageHeader>
         <AppPageHeaderStart>
           <AppBreadcrumbs page="Reports" />
-          <h1 {...stylex.props(styles.title)}>
-            {period === "month"
-              ? DateTime.format(start, { month: "long", year: "numeric" })
-              : `${DateTime.format(start, { month: "short", day: "numeric" })} – ${DateTime.format(lastDay, { month: "short", day: "numeric", year: "numeric" })}`}
-          </h1>
+          <h1 {...stylex.props(styles.title)}>{periodLabel}</h1>
           <div {...stylex.props(styles.navigation)}>
             <Button
               aria-label={`Previous ${period}`}
@@ -249,7 +278,7 @@ export function ReportsPage() {
             </SelectContent>
           </Select>
           <Select
-            items={groupingItems}
+            items={shownGroupingItems}
             value={grouping}
             onValueChange={(next: ReportGrouping | null) => {
               if (next !== null) {
@@ -261,7 +290,7 @@ export function ReportsPage() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent align="end">
-              {groupingItems.map((item) => (
+              {shownGroupingItems.map((item) => (
                 <SelectItem key={item.value} value={item.value}>
                   <SelectItemText>{item.label}</SelectItemText>
                   <SelectItemIndicator />
@@ -271,26 +300,74 @@ export function ReportsPage() {
           </Select>
           <Button
             variant="secondary"
-            disabled={AsyncResult.isInitial(timeEntriesResult)}
-            onClick={handleExport}
+            aria-label={
+              catalog.seesWhoLogged ? "Export CSV" : "Export my time as CSV"
+            }
+            disabled={AsyncResult.isInitial(reportResult)}
+            onClick={() => {
+              void handleExport();
+            }}
           >
             <Icons.Download />
           </Button>
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="wide">
-        <QueryResult
-          result={timeEntriesResult}
-          failureTitle="Couldn't load the report"
-        >
-          {(timeEntries) => (
-            <ReportSummary
-              timeEntries={timeEntries}
-              grouping={grouping}
-              catalog={catalog}
-            />
-          )}
-        </QueryResult>
+        <div {...stylex.props(styles.content)}>
+          <ReportFilters />
+          <QueryResult
+            result={reportResult}
+            failureTitle="Couldn't load the report"
+          >
+            {({ hasTimeEntries, time }) => {
+              const shownTime = time.filter(isShown);
+
+              if (shownTime.length > 0) {
+                return (
+                  <ReportSummary
+                    time={shownTime}
+                    grouping={grouping}
+                    catalog={catalog}
+                  />
+                );
+              }
+
+              if (!hasTimeEntries) {
+                return <ReportEmptyState reason={{ kind: "newWorkspace" }} />;
+              }
+
+              if (time.length > 0 && isReportFiltered(filter)) {
+                return (
+                  <ReportEmptyState
+                    reason={{
+                      kind: "filteredOut",
+                      onClearFilters: () => {
+                        setFilter(noReportFilter);
+                      },
+                    }}
+                  />
+                );
+              }
+
+              return (
+                <ReportEmptyState
+                  reason={{
+                    kind: "quietPeriod",
+                    periodLabel,
+                    backToCurrent: includesToday
+                      ? null
+                      : {
+                          label: period === "week" ? "This week" : "This month",
+                          onClick: () => {
+                            setShownDay(null);
+                          },
+                        },
+                  }}
+                />
+              );
+            }}
+          </QueryResult>
+        </div>
       </AppPageContent>
     </AppPage>
   );

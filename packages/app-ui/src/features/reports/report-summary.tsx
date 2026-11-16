@@ -1,4 +1,3 @@
-import type { TimeEntry } from "@recount/domain/time-entry";
 import type { HexColor } from "@recount/kernel";
 import { Meter, MeterBar, MeterLabel, MeterValue } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
@@ -10,15 +9,14 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Array, BigDecimal, Duration, Option } from "effect";
+import { BigDecimal, Duration, Option } from "effect";
 
-import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
-import type { ReportCatalog } from "./report-catalog.ts";
-import { groupTimeEntries } from "./report-groups.ts";
+import type { ClassifiableTime, ReportCatalog } from "./report-catalog.ts";
+import { groupReportTime } from "./report-groups.ts";
 import type { ReportGroup, ReportGrouping } from "./report-groups.ts";
 
 const columnHelper = createAppColumnHelper<ReportGroup>();
@@ -27,10 +25,11 @@ const groupingLabels = {
   project: "Project",
   client: "Client",
   activity: "Activity",
+  workspaceMember: "Member",
 } satisfies Record<ReportGrouping, string>;
 
 interface ReportSummaryProps {
-  readonly timeEntries: ReadonlyArray<TimeEntry>;
+  readonly time: ReadonlyArray<ClassifiableTime>;
   readonly grouping: ReportGrouping;
   readonly catalog: ReportCatalog;
 }
@@ -68,15 +67,11 @@ const styles = stylex.create({
   },
 });
 
-export function ReportSummary({
-  timeEntries,
-  grouping,
-  catalog,
-}: ReportSummaryProps) {
+export function ReportSummary({ time, grouping, catalog }: ReportSummaryProps) {
   const moneyFormat = Option.map(catalog.currency, makeMoneyFormat);
 
   const { groups, duration, billableDuration, billableAmount, timeEntryCount } =
-    groupTimeEntries(timeEntries, grouping, catalog);
+    groupReportTime(time, grouping, catalog);
 
   const columns = columnHelper.columns([
     columnHelper.accessor("name", {
@@ -153,15 +148,6 @@ export function ReportSummary({
     },
     () => null
   );
-
-  if (Array.isReadonlyArrayEmpty(groups)) {
-    return (
-      <AppEmptyState
-        title="No time in this period"
-        description="Time entries that start in this period appear here."
-      />
-    );
-  }
 
   return (
     <div {...stylex.props(styles.root)}>

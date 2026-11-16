@@ -7,20 +7,20 @@ import {
 } from "@recount/domain/billing";
 import { Client } from "@recount/domain/client";
 import { Project } from "@recount/domain/project";
-import { makeTimeEntryFixture } from "@recount/domain/tests/fixtures/time-entry";
-import type { TimeEntry } from "@recount/domain/time-entry";
 import {
   ActivityId,
   ClientId,
   generateUuid,
   HexColor,
   ProjectId,
+  WorkspaceMemberId,
 } from "@recount/kernel";
-import { BigDecimal, DateTime, Duration, Option, Schema } from "effect";
+import { BigDecimal, Duration, Option, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeReportCatalog } from "./report-catalog.ts";
-import { groupTimeEntries } from "./report-groups.ts";
+import type { ClassifiableTime } from "./report-catalog.ts";
+import { groupReportTime } from "./report-groups.ts";
 import type { ReportGroup } from "./report-groups.ts";
 
 const rate = (target: HourlyRateTarget, amount: string) =>
@@ -65,29 +65,34 @@ const development = Activity.make({
 
 const catalog = makeReportCatalog({
   billing: Option.some(billing),
+  workspaceMembers: Option.none(),
   projects: [billableProject],
   clients: [client],
   activities: [design, development],
 });
 
-const entry = (
+const time = (
   minutes: number,
-  assignment: Pick<TimeEntry, "projectId" | "activityId">
-) => {
-  const startedAt = DateTime.makeUnsafe("2026-10-12T09:00:00Z");
+  assignment: Pick<ClassifiableTime, "projectId" | "activityId">,
+  {
+    entryCount = 1,
+    workspaceMemberId = null,
+  }: Partial<Pick<ClassifiableTime, "entryCount" | "workspaceMemberId">> = {}
+): ClassifiableTime => ({
+  ...assignment,
+  workspaceMemberId,
+  entryDuration: Duration.minutes(minutes),
+  entryCount,
+});
 
-  return makeTimeEntryFixture({
-    startedAt,
-    stoppedAt: DateTime.add(startedAt, { minutes }),
-    ...assignment,
-  });
-};
-
-const timeEntries = [
-  entry(30, { projectId: billableProject.id, activityId: design.id }),
-  entry(30, { projectId: billableProject.id, activityId: design.id }),
-  entry(120, { projectId: billableProject.id, activityId: development.id }),
-  entry(60, { projectId: null, activityId: null }),
+const reportTime = [
+  time(
+    30,
+    { projectId: billableProject.id, activityId: design.id },
+    { entryCount: 2 }
+  ),
+  time(120, { projectId: billableProject.id, activityId: development.id }),
+  time(60, { projectId: null, activityId: null }),
 ];
 
 const outline = (groups: ReadonlyArray<ReportGroup>): Array<unknown> =>
@@ -119,7 +124,7 @@ const ratedProject = (
 
 describe("report groups", () => {
   it("nests Projects and Activities under Clients, largest first, with shares on top-level rows only", () => {
-    const report = groupTimeEntries(timeEntries, "client", catalog);
+    const report = groupReportTime(reportTime, "client", catalog);
 
     expect(Duration.toMinutes(report.duration)).toBe(240);
     expect(Duration.toMinutes(report.billableDuration)).toBe(180);
@@ -168,7 +173,7 @@ describe("report groups", () => {
   it.each(["project", "activity"] as const)(
     "starts from the %s and gives every row a distinct id",
     (grouping) => {
-      const { groups } = groupTimeEntries(timeEntries, grouping, catalog);
+      const { groups } = groupReportTime(reportTime, grouping, catalog);
 
       const ids = groups.flatMap((group) => [
         group.id,
@@ -193,9 +198,9 @@ describe("report groups", () => {
 
     const projects = [clientRateProject, notBillableProject];
 
-    const report = groupTimeEntries(
+    const report = groupReportTime(
       projects.map((rated) =>
-        entry(90, { projectId: rated.id, activityId: null })
+        time(90, { projectId: rated.id, activityId: null })
       ),
       "project",
       makeReportCatalog({
@@ -209,6 +214,7 @@ describe("report groups", () => {
             ),
           ],
         }),
+        workspaceMembers: Option.none(),
         projects,
         clients: [client],
         activities: [],
@@ -226,16 +232,77 @@ describe("report groups", () => {
     ]);
   });
 
-  it("adds up each entry's amount rounded to the currency, like the CSV", () => {
-    const report = groupTimeEntries(
-      [7, 7, 7].map((minutes) =>
-        entry(minutes, { projectId: billableProject.id, activityId: null })
-      ),
+  it("prices each of a row's entries rounded to the currency, like the CSV", () => {
+    const report = groupReportTime(
+      [
+        time(
+          7,
+          { projectId: billableProject.id, activityId: null },
+          { entryCount: 3 }
+        ),
+      ],
       "project",
       catalog
     );
 
     // 7 minutes at 100 per hour is 11.666…, which rounds to 11.67 per entry.
     expect(BigDecimal.format(report.billableAmount)).toBe("35.01");
+  });
+
+  it("nests each Workspace Member's Projects under them", () => {
+    const noor = {
+      id: WorkspaceMemberId.make(generateUuid()),
+      username: "noor",
+    };
+
+    const sem = { id: WorkspaceMemberId.make(generateUuid()), username: "sem" };
+
+    const { groups } = groupReportTime(
+      [
+        time(
+          60,
+          { projectId: billableProject.id, activityId: null },
+          { workspaceMemberId: noor.id }
+        ),
+        time(
+          30,
+          { projectId: null, activityId: null },
+          { workspaceMemberId: sem.id }
+        ),
+      ],
+      "workspaceMember",
+      makeReportCatalog({
+        billing: Option.none(),
+        workspaceMembers: Option.some([noor, sem]),
+        projects: [billableProject],
+        clients: [client],
+        activities: [],
+      })
+    );
+
+    expect(outline(groups)).toStrictEqual([
+      {
+        name: "noor",
+        minutes: 60,
+        billableMinutes: 60,
+        share: 2 / 3,
+        subGroups: [
+          {
+            name: "Website",
+            minutes: 60,
+            billableMinutes: 60,
+            share: null,
+            subGroups: [],
+          },
+        ],
+      },
+      {
+        name: "sem",
+        minutes: 30,
+        billableMinutes: 0,
+        share: 1 / 3,
+        subGroups: [],
+      },
+    ]);
   });
 });
