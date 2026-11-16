@@ -44,6 +44,10 @@ export const TimeEntryId = UuidV7.pipe(Schema.brand("TimeEntryId"));
 
 export type TimeEntryId = typeof TimeEntryId.Type;
 
+export const SpendId = UuidV7.pipe(Schema.brand("SpendId"));
+
+export type SpendId = typeof SpendId.Type;
+
 export const IntegrationId = UuidV7.pipe(Schema.brand("IntegrationId"));
 
 export type IntegrationId = typeof IntegrationId.Type;

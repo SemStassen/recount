@@ -1,21 +1,45 @@
 import { describe, expect, it } from "@effect/vitest";
-import { generateUuid, ProjectId } from "@recount/kernel";
-import { BigDecimal, Duration, Schema } from "effect";
+import {
+  generateUuid,
+  ProjectId,
+  SpendId,
+  WorkspaceMemberId,
+} from "@recount/kernel";
+import { BigDecimal, DateTime, Duration, Schema } from "effect";
 
 import {
   CurrencyCode,
   HourlyRate,
   HourlyRateAmountFromString,
   HourlyRateTarget,
+  MoneyAmountFromString,
 } from "#billing";
 import {
   makeProjectBurns,
   ProjectBudget,
   ProjectBudgetAmountFromString,
 } from "#budget";
+import { Spend, SpendTarget } from "#spend";
 
 const ratedProject = ProjectId.make(generateUuid());
 const unratedProject = ProjectId.make(generateUuid());
+
+const spend = (target: SpendTarget, amount: string) => ({
+  ...Spend.make({
+    id: SpendId.make(generateUuid()),
+    target,
+    period: {
+      start: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
+      end: DateTime.makeUnsafe("2026-12-01T00:00:00Z"),
+    },
+    amount: Schema.decodeSync(MoneyAmountFromString)(amount),
+    vendor: Spend.fields.vendor.make("Anthropic"),
+  }),
+  memberTime: [
+    { projectId: ratedProject, duration: Duration.hours(3) },
+    { projectId: unratedProject, duration: Duration.hours(1) },
+  ],
+});
 
 const burns = makeProjectBurns({
   currency: CurrencyCode.make("EUR"),
@@ -28,7 +52,7 @@ const burns = makeProjectBurns({
   projectBudgets: [
     ProjectBudget.make({
       projectId: ratedProject,
-      amount: Schema.decodeSync(ProjectBudgetAmountFromString)("900"),
+      amount: Schema.decodeSync(ProjectBudgetAmountFromString)("1200"),
     }),
   ],
   projectTime: [
@@ -45,6 +69,15 @@ const burns = makeProjectBurns({
       entryCount: 1,
     },
   ],
+  spends: [
+    spend(SpendTarget.cases.Project.make({ projectId: ratedProject }), "200"),
+    spend(
+      SpendTarget.cases.WorkspaceMember.make({
+        workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
+      }),
+      "100"
+    ),
+  ],
 });
 
 const { format } = BigDecimal;
@@ -53,18 +86,22 @@ const burnFor = (projectId: ProjectId) =>
   burns.find((burn) => burn.projectId === projectId);
 
 describe(makeProjectBurns, () => {
-  it("burns a budget with time at the Hourly Rate", () => {
+  it("burns a budget with time at the Hourly Rate plus the Project's spend", () => {
     const burn = burnFor(ratedProject);
 
     expect(
       burn && {
         timeAmount: format(burn.timeAmount),
+        spend: format(burn.spend),
+        estimatedSpend: format(burn.estimatedSpend),
         spent: format(burn.spent),
         isOverspent: burn.isOverspent,
       }
     ).toStrictEqual({
       timeAmount: "1000",
-      spent: "1000",
+      spend: "275",
+      estimatedSpend: "75",
+      spent: "1275",
       isOverspent: true,
     });
   });
@@ -87,6 +124,7 @@ describe(makeProjectBurns, () => {
           entryCount: 3,
         },
       ],
+      spends: [],
     });
 
     // 7 minutes at 100 per hour is 11.666…, which rounds to 11.67 per entry.
@@ -106,7 +144,7 @@ describe(makeProjectBurns, () => {
     ).toStrictEqual({
       budget: null,
       unpricedHours: 4,
-      spent: "0",
+      spent: "25",
       isOverspent: false,
     });
   });

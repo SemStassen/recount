@@ -10,6 +10,8 @@ const ProjectBurnView = Schema.Struct({
   budget: Schema.NullOr(ProjectBudgetAmount),
   timeAmount: Schema.BigDecimal,
   unpricedDuration: Schema.Duration,
+  spend: Schema.BigDecimal,
+  estimatedSpend: Schema.BigDecimal,
   spent: Schema.BigDecimal,
   isOverspent: Schema.Boolean,
 });

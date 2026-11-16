@@ -18,4 +18,16 @@ export const budgetRpcHandlersLayer = BudgetRpcs.toLayer({
         Effect.fail(new HttpApiError.Forbidden()),
     })
   ),
+  "v1/budget/list-spends": Effect.fn("Rpc.Budget.listSpends")(
+    function* () {
+      const budgetQueries = yield* BudgetQueries;
+
+      return yield* budgetQueries.listSpends;
+    },
+    withWorkspaceExecution,
+    Effect.catchTags({
+      "authorization/AuthorizationError": () =>
+        Effect.fail(new HttpApiError.Forbidden()),
+    })
+  ),
 });
