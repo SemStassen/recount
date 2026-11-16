@@ -14,9 +14,7 @@ import { AnimatePresence, motion } from "motion/react";
 
 import { $appPage, $appPageHeader } from "./app-page.stylex.ts";
 
-interface AppPageProps {
-  children: React.ReactNode;
-}
+type AppPageProps = useRender.ComponentProps<"section">;
 
 const styles = stylex.create({
   root: {
@@ -65,16 +63,15 @@ const styles = stylex.create({
     flex: 1,
     overflow: "hidden",
     display: "flex",
-    position: "relative",
     minHeight: 0,
   },
-  bodyActions: {
+  toolbar: {
     gap: $spacing[2],
+    paddingBlock: $spacing[2],
+    paddingInline: $appPageHeader.paddingInline,
     alignItems: "center",
     display: "flex",
-    insetBlockStart: $spacing[2],
-    insetInlineEnd: $spacing[4],
-    position: "absolute",
+    justifyContent: "flex-end",
   },
   panel: {
     overflow: "hidden",
@@ -97,8 +94,13 @@ const styles = stylex.create({
   },
 });
 
-export function AppPage({ children }: AppPageProps) {
-  return <section {...stylex.props(styles.root)}>{children}</section>;
+/** Render it as a form when the whole page edits one thing, so the toolbar can hold the submit button. */
+export function AppPage({ render, ...props }: AppPageProps) {
+  return useRender({
+    defaultTagName: "section",
+    render,
+    props: { ...props, ...stylex.props(styles.root) },
+  });
 }
 
 interface AppPageBackLinkProps {
@@ -166,24 +168,22 @@ export function AppPageContent({ children, width }: AppPageContentProps) {
   );
 }
 
-type AppPageBodyProps = useRender.ComponentProps<"div">;
-
-/** The area below the header: the content, and a panel beside it. Render it as a form when one form spans both. */
-export function AppPageBody({ render, ...props }: AppPageBodyProps) {
-  return useRender({
-    defaultTagName: "div",
-    render,
-    props: { ...props, ...stylex.props(styles.body) },
-  });
-}
-
-interface AppPageBodyActionsProps {
+interface AppPageToolbarProps {
   children: React.ReactNode;
 }
 
-/** Actions at the top end of the body, above a panel, such as the toggle that opens it. */
-export function AppPageBodyActions({ children }: AppPageBodyActionsProps) {
-  return <div {...stylex.props(styles.bodyActions)}>{children}</div>;
+/** A row below the header for actions on the page's content: view controls, the submit button, a panel toggle. */
+export function AppPageToolbar({ children }: AppPageToolbarProps) {
+  return <div {...stylex.props(styles.toolbar)}>{children}</div>;
+}
+
+interface AppPageBodyProps {
+  children: React.ReactNode;
+}
+
+/** The area below the header and toolbar: the content, and a panel beside it. */
+export function AppPageBody({ children }: AppPageBodyProps) {
+  return <div {...stylex.props(styles.body)}>{children}</div>;
 }
 
 interface AppPagePanelProps {

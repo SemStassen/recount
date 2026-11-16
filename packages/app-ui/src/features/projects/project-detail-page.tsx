@@ -21,10 +21,10 @@ import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageBody,
-  AppPageBodyActions,
   AppPageContent,
   AppPageHeader,
   AppPageHeaderStart,
+  AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
@@ -144,59 +144,75 @@ export function ProjectDetailPage() {
   });
 
   return (
-    <AppPage>
-      <AppPageHeader>
-        <AppPageHeaderStart>
-          <AppBreadcrumbs
-            links={[
-              {
-                label: "Projects",
-                linkOptions: {
-                  from: "/$workspaceSlug",
-                  to: "/$workspaceSlug/projects",
+    <form.AppForm>
+      <AppPage render={<form.Form />}>
+        <AppPageHeader>
+          <AppPageHeaderStart>
+            <AppBreadcrumbs
+              links={[
+                {
+                  label: "Projects",
+                  linkOptions: {
+                    from: "/$workspaceSlug",
+                    to: "/$workspaceSlug/projects",
+                  },
                 },
-              },
-            ]}
-            page={project.name}
-          />
-        </AppPageHeaderStart>
-        <AppPageHeaderEnd>
-          {project.archivedAt == null ? (
+              ]}
+              page={project.name}
+            />
+          </AppPageHeaderStart>
+          <AppPageHeaderEnd>
+            {project.archivedAt == null ? (
+              <Button
+                variant="ghost"
+                disabled={projectArchive.isPending}
+                onClick={() => {
+                  void projectArchive.archive(project.id);
+                }}
+              >
+                <Icons.Archive />
+                Archive
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                disabled={projectArchive.isPending}
+                onClick={() => {
+                  void projectArchive.unarchive(project.id);
+                }}
+              >
+                <Icons.Unarchive />
+                Unarchive
+              </Button>
+            )}
             <Button
               variant="ghost"
-              disabled={projectArchive.isPending}
               onClick={() => {
-                void projectArchive.archive(project.id);
+                deleteProjectDialogHandle.openWithPayload(project.id);
               }}
             >
-              <Icons.Archive />
-              Archive
+              <Icons.Delete />
+              Delete
             </Button>
-          ) : (
-            <Button
-              variant="ghost"
-              disabled={projectArchive.isPending}
-              onClick={() => {
-                void projectArchive.unarchive(project.id);
-              }}
-            >
-              <Icons.Unarchive />
-              Unarchive
-            </Button>
-          )}
+          </AppPageHeaderEnd>
+        </AppPageHeader>
+        <AppPageToolbar>
+          <form.SubmitButton variant="primary" size="sm">
+            Update project
+          </form.SubmitButton>
           <Button
             variant="ghost"
+            size="icon-sm"
+            aria-label={isPanelOpen ? "Close properties" : "Open properties"}
+            aria-expanded={isPanelOpen}
             onClick={() => {
-              deleteProjectDialogHandle.openWithPayload(project.id);
+              setIsPanelOpen(!isPanelOpen);
             }}
           >
-            <Icons.Delete />
-            Delete
+            <Icons.PanelRight />
           </Button>
-        </AppPageHeaderEnd>
-      </AppPageHeader>
-      <form.AppForm>
-        <AppPageBody render={<form.Form />}>
+        </AppPageToolbar>
+        <AppPageBody>
           <AppPageContent width="wide">
             <div {...stylex.props(styles.heading)}>
               <div {...stylex.props(styles.projectHeading)}>
@@ -244,25 +260,9 @@ export function ProjectDetailPage() {
               />
             </div>
           </AppPageContent>
-          <AppPageBodyActions>
-            <form.SubmitButton variant="primary" size="sm">
-              Update project
-            </form.SubmitButton>
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              aria-label={isPanelOpen ? "Close properties" : "Open properties"}
-              aria-expanded={isPanelOpen}
-              onClick={() => {
-                setIsPanelOpen(!isPanelOpen);
-              }}
-            >
-              <Icons.PanelRight />
-            </Button>
-          </AppPageBodyActions>
           <ProjectPropertiesPanel form={form} />
         </AppPageBody>
-      </form.AppForm>
-    </AppPage>
+      </AppPage>
+    </form.AppForm>
   );
 }
