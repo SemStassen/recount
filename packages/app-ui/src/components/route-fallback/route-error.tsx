@@ -7,12 +7,11 @@ import { sharedFailureMessage } from "#lib/failure-message.ts";
 import { AppEmptyState } from "../app-empty-state.tsx";
 import { RouteFallback } from "./route-fallback.tsx";
 
-// A route shows its first failed read here, so the same rule decides what is reported.
 export function RouteError({ error }: ErrorComponentProps) {
   return (
     <RouteFallback>
       <AppEmptyState
-        title="Couldn't load this page"
+        title="This page ran into a problem"
         description={sharedFailureMessage(Cause.fail(error))}
         actions={
           <Button
