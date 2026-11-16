@@ -1,5 +1,5 @@
 import type * as Cloudflare from "@alchemy.run/cloudflare";
-import { analyticsBuildEnv } from "@recount/deployment/analytics";
+import { analyticsBuildEnv } from "@recount/app-ui/analytics-build-env";
 import { webDomainForStage } from "@recount/deployment/domains";
 import { previewAccess } from "@recount/deployment/preview-access";
 import { isPreviewStage, productionStage } from "@recount/deployment/stage";

@@ -3,7 +3,7 @@ import { createRequire } from "node:module";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
-import { analyticsBuildEnv } from "@recount/deployment/analytics";
+import { analyticsBuildEnv } from "@recount/app-ui/analytics-build-env";
 import {
   productionApiDomain,
   productionUploadsDomain,
