@@ -32,18 +32,14 @@ const flattenDecoded = <Success, Failure>(
     )
   );
 
-export const routeLoaderIdleTtl = Duration.seconds(30);
-
 export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
   tag: Tag,
   {
     schema,
     reactivityKeys,
-    idleTTL,
   }: {
     readonly schema: Schema.ConstraintDecoder<Decoded>;
     readonly reactivityKeys?: ReadonlyArray<string>;
-    readonly idleTTL?: Duration.Input | undefined;
   }
 ) => {
   type Source = ReturnType<typeof AppRpcClient.query<Tag>>;
@@ -60,7 +56,7 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
     mapped(
       AppRpcClient.query(tag, payload, {
         reactivityKeys,
-        timeToLive: idleTTL,
+        timeToLive: Duration.seconds(30),
         ...options,
       })
     );

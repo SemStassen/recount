@@ -5,7 +5,7 @@ import { Schema, Struct } from "effect";
 import { AppRpcClient } from "#runtime/rpc-client.ts";
 
 import { workspacesReactivityKeys } from "./reactivity-keys.ts";
-import { routeLoaderIdleTtl, rpcMutation, rpcQuery } from "./rpc.ts";
+import { rpcMutation, rpcQuery } from "./rpc.ts";
 
 const WorkspaceView = Schema.Struct({
   ...Struct.omit(Workspace.fields, ["logoFileId"]),
@@ -17,7 +17,6 @@ export type WorkspaceView = typeof WorkspaceView.Type;
 export const listWorkspacesQuery = rpcQuery("v1/workspace/list", {
   schema: Schema.Array(WorkspaceView),
   reactivityKeys: workspacesReactivityKeys(),
-  idleTTL: routeLoaderIdleTtl,
 })();
 
 export const createWorkspaceMutation = rpcMutation(

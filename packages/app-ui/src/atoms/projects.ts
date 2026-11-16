@@ -3,7 +3,6 @@ import { Project } from "@recount/domain/project";
 import { Schema } from "effect";
 
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
-import { routeLoaderIdleTtl } from "./rpc.ts";
 import { workspaceQuery } from "./workspace-rpc.ts";
 
 const ProjectView = Schema.Struct({
@@ -22,11 +21,9 @@ const projectsReactivityKeys = workspaceReactivityKeys("projects");
 export const listProjectsQuery = workspaceQuery("v1/project/list", {
   schema: Schema.Array(ProjectView),
   reactivityKeys: projectsReactivityKeys,
-  idleTTL: routeLoaderIdleTtl,
 });
 
 export const getProjectQuery = workspaceQuery("v1/project/get", {
   schema: ProjectView,
   reactivityKeys: projectsReactivityKeys,
-  idleTTL: routeLoaderIdleTtl,
 });
