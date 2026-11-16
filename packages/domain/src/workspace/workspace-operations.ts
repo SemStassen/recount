@@ -27,7 +27,7 @@ export class WorkspaceOperations extends Context.Service<
           Effect.fn("WorkspaceOperations.update")(function* ({
             input: { patch },
           }) {
-            const workspace = yield* workspaceRepository.get;
+            const workspace = yield* workspaceRepository.getActingWorkspace;
 
             return yield* workspaceRepository.update(
               Workspace.make({ ...workspace, ...patch })
