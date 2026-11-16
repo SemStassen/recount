@@ -36,7 +36,10 @@ import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
-import { ProjectPropertiesPanel } from "./project-properties-panel.tsx";
+import {
+  ProjectPropertiesPanel,
+  projectPropertiesPanelId,
+} from "./project-properties-panel.tsx";
 import { UpdateProjectForm } from "./update-project-form.ts";
 import type { UpdateProjectFormValues } from "./update-project-form.ts";
 import { useProjectArchive } from "./use-project-archive.ts";
@@ -204,6 +207,7 @@ export function ProjectDetailPage() {
             variant="ghost"
             size="icon-sm"
             aria-label={isPanelOpen ? "Close properties" : "Open properties"}
+            aria-controls={projectPropertiesPanelId}
             aria-expanded={isPanelOpen}
             onClick={() => {
               setIsPanelOpen(!isPanelOpen);

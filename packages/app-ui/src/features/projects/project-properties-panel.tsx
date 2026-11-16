@@ -24,6 +24,8 @@ import {
   UpdateProjectForm,
 } from "./update-project-form.ts";
 
+export const projectPropertiesPanelId = "project-properties-panel";
+
 const styles = stylex.create({
   scroll: {
     paddingInline: $spacing[4],
@@ -58,7 +60,7 @@ export const ProjectPropertiesPanel = withForm({
     const manageableBilling = useManageableBilling();
 
     return (
-      <AppPagePanel isOpen={isOpen}>
+      <AppPagePanel id={projectPropertiesPanelId} isOpen={isOpen}>
         <aside {...stylex.props(styles.scroll)}>
           <div {...stylex.props(styles.card)}>
             <h2 {...stylex.props(styles.title)}>Properties</h2>

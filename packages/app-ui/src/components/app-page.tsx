@@ -188,15 +188,18 @@ export function AppPageBody({ children }: AppPageBodyProps) {
 
 interface AppPagePanelProps {
   children: React.ReactNode;
+  /** Lets the toggle that opens the panel point at it with `aria-controls`. */
+  id?: string;
   isOpen: boolean;
 }
 
 /** A panel at the end of the body that slides open and closed. */
-export function AppPagePanel({ children, isOpen }: AppPagePanelProps) {
+export function AppPagePanel({ children, id, isOpen }: AppPagePanelProps) {
   return (
     <AnimatePresence initial={false}>
       {isOpen && (
         <motion.div
+          id={id}
           initial={{ width: 0 }}
           animate={{ width: "auto" }}
           exit={{ width: 0 }}
