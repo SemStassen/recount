@@ -3,9 +3,10 @@ import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { Toaster, ToastProvider } from "@recount/ui/toast";
 import { TooltipProvider } from "@recount/ui/tooltip";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
-import { Effect } from "effect";
+import { Cause, Effect } from "effect";
 import { MotionConfig } from "motion/react";
 import { useLayoutEffect } from "react";
+import type { RootOptions } from "react-dom/client";
 
 import { appAtomRegistry } from "./atoms/registry.ts";
 import { themePreferenceAtom } from "./atoms/settings.ts";
@@ -16,7 +17,7 @@ import { AppHostProvider } from "./host/app-host.tsx";
 import type { AppHost } from "./host/app-host.tsx";
 import { routeTree } from "./routeTree.gen.ts";
 import { Analytics } from "./runtime/analytics.ts";
-import { appRuntime } from "./runtime/runtime.ts";
+import { appRuntime, reportUnexpectedFailure } from "./runtime/runtime.ts";
 
 const router = createRouter({
   routeTree,
@@ -43,6 +44,13 @@ declare module "@tanstack/react-router" {
     router: typeof router;
   }
 }
+
+/** Options for the React root: a render error that no error boundary catches is reported too. */
+export const appRootOptions: RootOptions = {
+  onUncaughtError: (error) => {
+    reportUnexpectedFailure(Cause.die(error));
+  },
+};
 
 interface AppProps {
   readonly host: AppHost;
