@@ -20,13 +20,13 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
-import { Array, Effect, Option, Schema } from "effect";
-import { Atom } from "effect/reactivity";
+import { Array, Option, Schema } from "effect";
 import { AnimatePresence, motion } from "motion/react";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { getProjectQuery } from "#atoms/projects.ts";
+import { projectDetailsPanelOpenAtom } from "#atoms/settings.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
@@ -42,7 +42,6 @@ import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
-import { localStorageAtomRuntime } from "#runtime/local-storage.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
@@ -61,20 +60,6 @@ const UpdateProjectForm = Schema.Struct({
 const projectRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/"
 );
-
-const ProjectPageView = Schema.Struct({
-  isPropertiesOpen: Schema.Boolean.pipe(
-    Schema.withDecodingDefaultKey(Effect.succeed(true))
-  ),
-});
-
-const projectPageViewAtom = Atom.kvs({
-  runtime: localStorageAtomRuntime,
-  key: "recount.projects",
-  schema: ProjectPageView,
-  defaultValue: () => Schema.decodeSync(ProjectPageView)({}),
-  mode: "sync",
-}).pipe(Atom.keepAlive);
 
 const styles = stylex.create({
   body: {
@@ -168,7 +153,7 @@ export function ProjectDetailPage() {
   });
 
   const update = usePushCommands();
-  const [view, setView] = useAtom(projectPageViewAtom);
+  const [isPanelOpen, setIsPanelOpen] = useAtom(projectDetailsPanelOpenAtom);
 
   const projectArchive = useProjectArchive();
 
@@ -342,19 +327,17 @@ export function ProjectDetailPage() {
             <Button
               variant="ghost"
               size="icon-sm"
-              aria-label={
-                view.isPropertiesOpen ? "Close properties" : "Open properties"
-              }
-              aria-expanded={view.isPropertiesOpen}
+              aria-label={isPanelOpen ? "Close properties" : "Open properties"}
+              aria-expanded={isPanelOpen}
               onClick={() => {
-                setView({ isPropertiesOpen: !view.isPropertiesOpen });
+                setIsPanelOpen(!isPanelOpen);
               }}
             >
               <Icons.PanelRight />
             </Button>
           </div>
           <AnimatePresence initial={false}>
-            {view.isPropertiesOpen && (
+            {isPanelOpen && (
               <motion.div
                 key="project-properties"
                 initial={{ width: 0 }}
