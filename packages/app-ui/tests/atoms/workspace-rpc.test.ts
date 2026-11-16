@@ -70,12 +70,9 @@ describe("workspace RPC context", () => {
     const query = workspaceQuery("v1/activity/get", {
       schema: Activity,
       reactivityKeys: workspaceReactivityKeys("activities"),
-      idleTTL: Duration.seconds(30),
     });
 
     const result = query(first, { id });
-
-    expect(result.idleTTL).toBe(30_000);
 
     expect(request).toHaveBeenCalledExactlyOnceWith(
       "v1/activity/get",
@@ -83,6 +80,7 @@ describe("workspace RPC context", () => {
       {
         headers: { [workspaceIdHeader]: first },
         reactivityKeys: [`workspace:${first}:activities`],
+        timeToLive: Duration.seconds(30),
       }
     );
     expectTypeOf<

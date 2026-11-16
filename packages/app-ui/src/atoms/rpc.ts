@@ -1,6 +1,5 @@
 import type { AppRpcs } from "@recount/protocol/rpc/v1";
-import { Exit, Schema } from "effect";
-import type { Duration } from "effect";
+import { Duration, Exit, Schema } from "effect";
 import type { Headers } from "effect/http";
 import { AsyncResult, Atom } from "effect/reactivity";
 import type { Rpc, RpcGroup } from "effect/rpc";
@@ -38,32 +37,28 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
   {
     schema,
     reactivityKeys,
-    idleTTL,
   }: {
     readonly schema: Schema.ConstraintDecoder<Decoded>;
     readonly reactivityKeys?: ReadonlyArray<string>;
-    readonly idleTTL?: Duration.Input | undefined;
   }
 ) => {
   type Source = ReturnType<typeof AppRpcClient.query<Tag>>;
 
-  const mapped = Atom.family((source: Source) => {
-    const query = source.pipe(
+  const mapped = Atom.family((source: Source) =>
+    source.pipe(
       Atom.mapResult(Schema.decodeUnknownExit(schema)),
       Atom.map(flattenDecoded),
       withRevalidation
-    );
-
-    return idleTTL === undefined ? query : Atom.setIdleTTL(query, idleTTL);
-  });
+    )
+  );
 
   return (payload: RpcPayload<Tag>, options: QueryOptions = {}) =>
     mapped(
-      AppRpcClient.query(
-        tag,
-        payload,
-        reactivityKeys === undefined ? options : { reactivityKeys, ...options }
-      )
+      AppRpcClient.query(tag, payload, {
+        reactivityKeys,
+        timeToLive: Duration.seconds(30),
+        ...options,
+      })
     );
 };
 
