@@ -9,66 +9,79 @@ import floatIcon from "./icons/float.svg";
 import harvestIcon from "./icons/harvest.svg";
 import togglIcon from "./icons/toggl.svg";
 
+/** What each import step needs from one source. A step the source skips is null or false. */
 interface ImportSourceConfig<Source extends ImportSource> {
   readonly label: string;
   readonly icon: string;
-  readonly description: string;
-  /** How the connect step names the secrets, such as "API key and secret". */
-  readonly secretsName: string;
-  readonly secretLabels: Record<
-    keyof Extract<
-      ImportSourceCredentials,
-      { readonly provider: Source }
-    >["secrets"],
-    string
-  >;
-  readonly importsClients: boolean;
-  /** The source's own word for its external scope, such as "Workspace", or null when its credentials reach only one. */
-  readonly externalScopeLabel: Source extends ExternalScopeListCredentials["provider"]
-    ? string
+  readonly intro: string;
+  readonly connect: {
+    /** How the copy names the secrets, such as "API key and secret". */
+    readonly secretsName: string;
+    readonly fields: Record<
+      keyof Extract<
+        ImportSourceCredentials,
+        { readonly provider: Source }
+      >["secrets"],
+      string
+    >;
+  };
+  readonly externalScope: Source extends ExternalScopeListCredentials["provider"]
+    ? {
+        /** The source's own word for its external scope, such as "Workspace". */
+        readonly label: string;
+      }
     : null;
+  readonly clients: boolean;
 }
 
 export const importSources = {
   float: {
     label: "Float",
     icon: floatIcon,
-    description:
+    intro:
       "Connect Float, pick the projects you want, and match their clients to yours. Nothing changes in Float.",
-    secretsName: "API key",
-    secretLabels: { apiKey: "API key" },
-    importsClients: true,
-    externalScopeLabel: null,
+    connect: {
+      secretsName: "API key",
+      fields: { apiKey: "API key" },
+    },
+    externalScope: null,
+    clients: true,
   },
   early: {
     label: "Early",
     icon: earlyIcon,
-    description:
+    intro:
       "Connect Early and pick the activities you want as projects. Nothing changes in Early.",
-    secretsName: "API key and secret",
-    secretLabels: { apiKey: "API key", apiSecret: "API secret" },
+    connect: {
+      secretsName: "API key and secret",
+      fields: { apiKey: "API key", apiSecret: "API secret" },
+    },
+    externalScope: null,
     // Early has no clients, so its activities import as projects without one.
-    importsClients: false,
-    externalScopeLabel: null,
+    clients: false,
   },
   toggl: {
     label: "Toggl",
     icon: togglIcon,
-    description:
+    intro:
       "Connect Toggl, pick the projects you want, and match their clients to yours. Nothing changes in Toggl.",
-    secretsName: "API token",
-    secretLabels: { apiKey: "API token" },
-    importsClients: true,
-    externalScopeLabel: "Workspace",
+    connect: {
+      secretsName: "API token",
+      fields: { apiKey: "API token" },
+    },
+    externalScope: { label: "Workspace" },
+    clients: true,
   },
   harvest: {
     label: "Harvest",
     icon: harvestIcon,
-    description:
+    intro:
       "Connect Harvest, pick the projects you want, and match their clients to yours. Nothing changes in Harvest.",
-    secretsName: "personal access token",
-    secretLabels: { accessToken: "Personal access token" },
-    importsClients: true,
-    externalScopeLabel: "Account",
+    connect: {
+      secretsName: "personal access token",
+      fields: { accessToken: "Personal access token" },
+    },
+    externalScope: { label: "Account" },
+    clients: true,
   },
 } satisfies { readonly [Source in ImportSource]: ImportSourceConfig<Source> };

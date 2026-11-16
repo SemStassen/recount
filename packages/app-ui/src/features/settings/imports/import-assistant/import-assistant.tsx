@@ -168,13 +168,16 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
     { id: "connect", label: "Connect" },
   ];
 
-  if (importSource.externalScopeLabel !== null) {
-    steps.push({ id: "externalScope", label: importSource.externalScopeLabel });
+  if (importSource.externalScope !== null) {
+    steps.push({
+      id: "externalScope",
+      label: importSource.externalScope.label,
+    });
   }
 
   steps.push({ id: "projects", label: "Projects" });
 
-  if (importSource.importsClients) {
+  if (importSource.clients) {
     steps.push({ id: "clients", label: "Clients" });
   }
 
@@ -225,7 +228,7 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
       {step.id === "intro" && (
         <IntroStep
           sourceLabel={importSource.label}
-          description={importSource.description}
+          description={importSource.intro}
           onContinue={() => {
             setStep({ id: "connect", connection: step.connection });
           }}
@@ -253,8 +256,8 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
         <ExternalScopeStep
           sourceLabel={importSource.label}
           scopeLabel={
-            importSources[step.connection.credentials.provider]
-              .externalScopeLabel
+            importSources[step.connection.credentials.provider].externalScope
+              .label
           }
           credentials={step.connection.credentials}
           externalScopes={step.connection.externalScopes}
@@ -406,7 +409,7 @@ function ConnectStep({
   const defaultValues: Record<string, string> =
     connection === null
       ? Object.fromEntries(
-          Object.keys(importSource.secretLabels).map((name) => [name, ""])
+          Object.keys(importSource.connect.fields).map((name) => [name, ""])
         )
       : Object.fromEntries(
           Object.entries(connection.credentials.secrets).map(
@@ -417,7 +420,7 @@ function ConnectStep({
   const connectFailure = {
     failure: `Couldn't connect to ${importSource.label}`,
     errorMessages: {
-      BadRequest: `Check the ${importSource.secretsName} and try again.`,
+      BadRequest: `Check the ${importSource.connect.secretsName} and try again.`,
     },
   };
 
@@ -429,7 +432,7 @@ function ConnectStep({
       onDynamic: Schema.toStandardSchemaV1(secretsSchema),
     },
     onSubmit: async ({ value }) => {
-      if (importSource.externalScopeLabel !== null) {
+      if (importSource.externalScope !== null) {
         const credentials = await appRuntime.runPromise(
           Schema.decodeUnknownEffect(ExternalScopeListCredentials)({
             provider: source,
@@ -469,15 +472,15 @@ function ConnectStep({
     },
   });
 
-  const secretLabels = Object.entries(importSource.secretLabels);
+  const fields = Object.entries(importSource.connect.fields);
 
   return (
     <form.AppForm>
       <AssistantStep
         title={`Connect ${importSource.label}`}
-        description={plural(secretLabels.length, {
-          one: `Your ${importSource.label} ${importSource.secretsName} is only used for this import and isn't saved.`,
-          other: `Your ${importSource.label} ${importSource.secretsName} are only used for this import and aren't saved.`,
+        description={plural(fields.length, {
+          one: `Your ${importSource.label} ${importSource.connect.secretsName} is only used for this import and isn't saved.`,
+          other: `Your ${importSource.label} ${importSource.connect.secretsName} are only used for this import and aren't saved.`,
         })}
         actions={
           <>
@@ -490,7 +493,7 @@ function ConnectStep({
         }
       >
         <form.Form id={formId}>
-          {secretLabels.map(([name, label]) => (
+          {fields.map(([name, label]) => (
             <form.AppField
               key={name}
               name={name}
