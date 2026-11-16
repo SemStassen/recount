@@ -8,6 +8,7 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { useSelector } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
 
 import { listClientsQuery } from "#atoms/clients.ts";
@@ -16,8 +17,6 @@ import { withForm } from "#components/app-form.tsx";
 import { AppPanel, AppPanelToggle } from "#components/app-panel.tsx";
 import { useManageableBilling } from "#hooks/use-manageable-billing.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
-import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
 import {
   emptyUpdateProjectFormValues,
@@ -69,6 +68,10 @@ export const ProjectPropertiesPanel = withForm({
     const clients = useWorkspaceAtomSuspense(listClientsQuery);
     const manageableBilling = useManageableBilling();
 
+    const clientId = Schema.decodeSync(UpdateProjectForm.fields.clientId)(
+      useSelector(form.store, (state) => state.values.clientId)
+    );
+
     return (
       <AppPanel isOpen={isOpen}>
         <aside {...stylex.props(styles.scroll)}>
@@ -100,30 +103,16 @@ export const ProjectPropertiesPanel = withForm({
             {Option.match(manageableBilling, {
               onNone: () => null,
               onSome: ({ settings, hourlyRates }) => (
-                <form.Subscribe
-                  selector={(state) =>
-                    Schema.decodeSync(UpdateProjectForm.fields.clientId)(
-                      state.values.clientId
-                    )
-                  }
-                  children={(clientId) => (
-                    <form.AppField
-                      name="hourlyRate"
-                      children={(field) => (
-                        <field.InputGroup
-                          label={{ children: "Rate" }}
-                          prefix={makeMoneyFormat(settings.currency).symbol}
-                          suffix="per hour"
-                          input={{
-                            placeholder: Schema.encodeSync(HourlyRateInput)(
-                              effectiveHourlyRate(hourlyRates, {
-                                projectId: null,
-                                clientId,
-                              })
-                            ),
-                          }}
-                        />
-                      )}
+                <form.AppField
+                  name="hourlyRate"
+                  children={(field) => (
+                    <field.HourlyRate
+                      label={{ children: "Rate" }}
+                      currency={settings.currency}
+                      inheritedRate={effectiveHourlyRate(hourlyRates, {
+                        projectId: null,
+                        clientId,
+                      })}
                     />
                   )}
                 />

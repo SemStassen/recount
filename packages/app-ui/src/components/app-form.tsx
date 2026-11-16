@@ -1,3 +1,4 @@
+import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import { HexColor } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import type { ComboboxProps, ComboboxTriggerProps } from "@recount/ui/combobox";
@@ -57,7 +58,9 @@ import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { DateTime, Option, Schema } from "effect";
 import type { ComponentProps, PropsWithChildren } from "react";
 
+import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
 import { zonedFromMillis } from "#lib/utils/date-time.ts";
+import { currencySymbol } from "#lib/utils/money-format.ts";
 
 import { ColorPickerPopover } from "./color-picker-popover.tsx";
 import { TimeCombobox } from "./time-combobox.tsx";
@@ -70,6 +73,7 @@ export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     Input: FormInput,
     InputGroup: FormInputGroup,
+    HourlyRate: FormHourlyRate,
     Textarea: FormTextarea,
     Select: FormSelect,
     Combobox: FormCombobox,
@@ -252,6 +256,27 @@ function FormInputGroup({
         )}
       </InputGroup>
     </FormField>
+  );
+}
+
+interface FormHourlyRateProps extends FormFieldProps {
+  currency: CurrencyCode;
+  /** The rate that applies while the field is empty, shown as its placeholder. */
+  inheritedRate?: HourlyRateAmount | null;
+}
+
+function FormHourlyRate({
+  currency,
+  inheritedRate = null,
+  ...props
+}: FormHourlyRateProps) {
+  return (
+    <FormInputGroup
+      {...props}
+      prefix={currencySymbol(currency)}
+      suffix="per hour"
+      input={{ placeholder: Schema.encodeSync(HourlyRateInput)(inheritedRate) }}
+    />
   );
 }
 
