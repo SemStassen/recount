@@ -14,7 +14,6 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema } from "effect";
 
-import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { getClientQuery } from "#atoms/clients.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -25,8 +24,8 @@ import {
   AppPageHeaderStart,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
+import { useEditableBilling } from "#hooks/use-editable-billing.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
@@ -67,9 +66,7 @@ export function ClientDetailPage() {
     getClientQuery(workspaceId, { id: clientId })
   );
 
-  const viewableBilling = useWorkspaceAtomSuspense(getViewableBillingQuery);
-  const canManageBilling = useWorkspacePermission("manageBilling");
-  const editableBilling = canManageBilling ? viewableBilling : Option.none();
+  const editableBilling = useEditableBilling();
 
   const rateTarget = HourlyRateTarget.cases.Client.make({
     clientId: client.id,
