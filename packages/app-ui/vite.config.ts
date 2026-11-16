@@ -21,7 +21,7 @@ import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
 
 import { routes } from "./tsr.routes.ts";
 
-const envDir = fileURLToPath(new URL("../..", import.meta.url));
+const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 /* oxlint-disable typescript/no-unsafe-assignment,  -- @stylexjs/unplugin and @posthog/rollup-plugin lack a Vite return type. */
 const makePlugins = (): Array<PluginOption> => {
@@ -90,10 +90,11 @@ const makePlugins = (): Array<PluginOption> => {
 };
 
 // Uploads the source maps of a build that reports to PostHog, so its stack traces are readable,
-// and leaves the maps out of the build. Every build can read .env.production, so the key the
-// build ships decides: one that is not a release ships it empty. Alchemy sets a deploy's key
-// through `define`, which wins over the env files. Each app names its release, so PostHog keeps
-// web and desktop maps apart; without a version, posthog-cli uses the git commit.
+// and leaves the maps out of the build. The upload settings come from .env.production, which
+// every build can read, so the key the build ships decides: Alchemy passes a deploy's key through
+// `define`, package:macos through the process env, and a build that is not a release gets none.
+// Each app names its release, so PostHog keeps web and desktop maps apart; without a version,
+// posthog-cli uses the git commit.
 export const sourceMapUploadPlugin = (release: {
   readonly releaseName: string;
   readonly releaseVersion?: string;
@@ -105,7 +106,9 @@ export const sourceMapUploadPlugin = (release: {
         projectId: Config.NonEmptyString("POSTHOG_PROJECT_ID"),
         host: Config.NonEmptyString("VITE_POSTHOG_HOST"),
       })
-    ).parse(ConfigProvider.fromEnv({ env: loadEnv("production", envDir, "") }))
+    ).parse(
+      ConfigProvider.fromEnv({ env: loadEnv("production", repositoryRoot, "") })
+    )
   );
 
   return Option.map(
@@ -132,7 +135,7 @@ export const sourceMapUploadPlugin = (release: {
             ? Schema.decodeSync(Schema.fromJsonString(Schema.String))(
                 definedKey
               )
-            : loadEnv(mode, envDir).VITE_POSTHOG_KEY;
+            : loadEnv(mode, false).VITE_POSTHOG_KEY;
 
           return command === "build" && Predicate.isTruthy(posthogKey);
         },
@@ -142,7 +145,9 @@ export const sourceMapUploadPlugin = (release: {
 };
 
 export default defineConfig({
-  envDir,
+  // The app env comes only from the deploy or packaging program that runs the build, never
+  // from an env file Vite picks by mode: Alchemy builds every stage in production mode.
+  envDir: false,
   resolve: { tsconfigPaths: true },
   publicDir: fileURLToPath(new URL("public", import.meta.url)),
   plugins: lazyPlugins(makePlugins) ?? [],

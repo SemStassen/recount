@@ -18,7 +18,7 @@ export const env = createEnv({
       Schema.optional(HttpUrlString)
     ),
   },
-  // oxlint-disable-next-line recount/no-direct-env -- Vite selects the development or production env file.
+  // oxlint-disable-next-line recount/no-direct-env -- The program that runs the Vite build passes these values.
   runtimeEnv: import.meta.env,
   emptyStringAsUndefined: true,
 });
