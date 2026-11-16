@@ -41,10 +41,10 @@ export function CaptureControls() {
   } = useCaptureControls();
 
   return (
-    <SettingsSection title="Screen Capture">
+    <SettingsSection title="Screen capture">
       {AsyncResult.match(captureStatusResult, {
         onInitial: () => (
-          <output aria-label="Checking Screen Capture status">
+          <output aria-label="Checking screen capture status">
             <Spinner size="sm" />
           </output>
         ),
@@ -54,7 +54,7 @@ export function CaptureControls() {
           return (
             <SettingsGroup>
               <SettingsGroupRow
-                label="Screen Capture"
+                label="Screen capture"
                 description={
                   <>
                     <div>
@@ -139,9 +139,9 @@ export function CaptureControls() {
         onFailure: () => (
           <SettingsGroup>
             <SettingsGroupRow
-              label="Screen Capture"
+              label="Screen capture"
               description={
-                <span role="alert">Could not check Screen Capture status.</span>
+                <span role="alert">Could not check screen capture status.</span>
               }
             >
               <Button

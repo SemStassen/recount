@@ -53,7 +53,7 @@ export function SettingsSidebar() {
             from="/$workspaceSlug"
             to="/$workspaceSlug/settings/recorded-activity"
           >
-            Recorded Activity
+            Recorded activity
           </SidebarLink>
         </SidebarGroup>
         {(canManageWorkspace ||
