@@ -20,6 +20,8 @@ import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
+  AppPageBody,
+  AppPageBodyActions,
   AppPageContent,
   AppPageHeader,
   AppPageHeaderStart,
@@ -44,31 +46,6 @@ const projectRoute = getRouteApi(
 );
 
 const styles = stylex.create({
-  body: {
-    flex: 1,
-    overflow: "hidden",
-    display: "flex",
-    position: "relative",
-    minHeight: 0,
-  },
-  actions: {
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-    insetBlockStart: $spacing[2],
-    insetInlineEnd: $spacing[4],
-    position: "absolute",
-  },
-  main: {
-    flex: 1,
-    display: "flex",
-    minWidth: 0,
-  },
-  content: {
-    gap: $spacing[8],
-    display: "flex",
-    flexDirection: "column",
-  },
   heading: {
     gap: $spacing[3],
     display: "flex",
@@ -219,59 +196,55 @@ export function ProjectDetailPage() {
         </AppPageHeaderEnd>
       </AppPageHeader>
       <form.AppForm>
-        <form.Form {...stylex.props(styles.body)}>
-          <div {...stylex.props(styles.main)}>
-            <AppPageContent width="wide">
-              <div {...stylex.props(styles.content)}>
-                <div {...stylex.props(styles.heading)}>
-                  <div {...stylex.props(styles.projectHeading)}>
-                    <form.AppField
-                      name="color"
-                      children={(field) => (
-                        <field.ColorPicker
-                          label={{
-                            children: "Color",
-                            xstyle: a11yStyles.visuallyHidden,
-                          }}
-                        />
-                      )}
+        <AppPageBody render={<form.Form />}>
+          <AppPageContent width="wide">
+            <div {...stylex.props(styles.heading)}>
+              <div {...stylex.props(styles.projectHeading)}>
+                <form.AppField
+                  name="color"
+                  children={(field) => (
+                    <field.ColorPicker
+                      label={{
+                        children: "Color",
+                        xstyle: a11yStyles.visuallyHidden,
+                      }}
                     />
-                    <form.AppField
-                      name="name"
-                      children={(field) => (
-                        <field.Input
-                          field={{
-                            xstyle: styles.nameField,
-                          }}
-                          label={{
-                            children: "Name",
-                            xstyle: a11yStyles.visuallyHidden,
-                          }}
-                          input={{ type: "text", size: "xl", variant: "ghost" }}
-                        />
-                      )}
+                  )}
+                />
+                <form.AppField
+                  name="name"
+                  children={(field) => (
+                    <field.Input
+                      field={{
+                        xstyle: styles.nameField,
+                      }}
+                      label={{
+                        children: "Name",
+                        xstyle: a11yStyles.visuallyHidden,
+                      }}
+                      input={{ type: "text", size: "xl", variant: "ghost" }}
                     />
-                  </div>
-                  <form.AppField
-                    name="summary"
-                    children={(field) => (
-                      <field.Textarea
-                        label={{
-                          children: "Summary",
-                          xstyle: a11yStyles.visuallyHidden,
-                        }}
-                        textarea={{
-                          variant: "ghost",
-                          placeholder: "Add a short summary...",
-                        }}
-                      />
-                    )}
-                  />
-                </div>
+                  )}
+                />
               </div>
-            </AppPageContent>
-          </div>
-          <div {...stylex.props(styles.actions)}>
+              <form.AppField
+                name="summary"
+                children={(field) => (
+                  <field.Textarea
+                    label={{
+                      children: "Summary",
+                      xstyle: a11yStyles.visuallyHidden,
+                    }}
+                    textarea={{
+                      variant: "ghost",
+                      placeholder: "Add a short summary...",
+                    }}
+                  />
+                )}
+              />
+            </div>
+          </AppPageContent>
+          <AppPageBodyActions>
             <form.SubmitButton variant="primary" size="sm">
               Update project
             </form.SubmitButton>
@@ -286,9 +259,9 @@ export function ProjectDetailPage() {
             >
               <Icons.PanelRight />
             </Button>
-          </div>
+          </AppPageBodyActions>
           <ProjectPropertiesPanel form={form} />
-        </form.Form>
+        </AppPageBody>
       </form.AppForm>
     </AppPage>
   );

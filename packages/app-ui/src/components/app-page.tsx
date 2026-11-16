@@ -1,5 +1,7 @@
+import { useRender } from "@base-ui/react/use-render";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
+import { motionTransitions } from "@recount/ui/motion";
 import {
   $color,
   $duration,
@@ -8,6 +10,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
+import { AnimatePresence, motion } from "motion/react";
 
 import { $appPage, $appPageHeader } from "./app-page.stylex.ts";
 
@@ -58,9 +61,30 @@ const styles = stylex.create({
     display: "flex",
     flexShrink: 0,
   },
+  body: {
+    flex: 1,
+    overflow: "hidden",
+    display: "flex",
+    position: "relative",
+    minHeight: 0,
+  },
+  bodyActions: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+    insetBlockStart: $spacing[2],
+    insetInlineEnd: $spacing[4],
+    position: "absolute",
+  },
+  panel: {
+    overflow: "hidden",
+    display: "flex",
+    flexShrink: 0,
+  },
   content: {
     marginInline: "auto",
     paddingInline: $spacing[4],
+    minWidth: 0,
     overflowY: "scroll",
     paddingTop: $spacing[10],
     width: "100%",
@@ -139,5 +163,49 @@ export function AppPageContent({ children, width }: AppPageContentProps) {
     >
       {children}
     </div>
+  );
+}
+
+type AppPageBodyProps = useRender.ComponentProps<"div">;
+
+/** The area below the header: the content, and a panel beside it. Render it as a form when one form spans both. */
+export function AppPageBody({ render, ...props }: AppPageBodyProps) {
+  return useRender({
+    defaultTagName: "div",
+    render,
+    props: { ...props, ...stylex.props(styles.body) },
+  });
+}
+
+interface AppPageBodyActionsProps {
+  children: React.ReactNode;
+}
+
+/** Actions at the top end of the body, above a panel, such as the toggle that opens it. */
+export function AppPageBodyActions({ children }: AppPageBodyActionsProps) {
+  return <div {...stylex.props(styles.bodyActions)}>{children}</div>;
+}
+
+interface AppPagePanelProps {
+  children: React.ReactNode;
+  isOpen: boolean;
+}
+
+/** A panel at the end of the body that slides open and closed. */
+export function AppPagePanel({ children, isOpen }: AppPagePanelProps) {
+  return (
+    <AnimatePresence initial={false}>
+      {isOpen && (
+        <motion.div
+          initial={{ width: 0 }}
+          animate={{ width: "auto" }}
+          exit={{ width: 0 }}
+          transition={motionTransitions.standard}
+          {...stylex.props(styles.panel)}
+        >
+          {children}
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 }
