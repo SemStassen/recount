@@ -30,6 +30,7 @@ import { useManageableBilling } from "#hooks/use-manageable-billing.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
+import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
@@ -211,13 +212,18 @@ export function ClientDetailPage() {
                   <form.AppField
                     name="hourlyRate"
                     children={(field) => (
-                      <field.HourlyRate
+                      <field.InputGroup
                         label={{ children: "Rate" }}
-                        currency={settings.currency}
-                        inheritedRate={effectiveHourlyRate(hourlyRates, {
-                          projectId: null,
-                          clientId: null,
-                        })}
+                        prefix={makeMoneyFormat(settings.currency).symbol}
+                        suffix="per hour"
+                        input={{
+                          placeholder: Schema.encodeSync(HourlyRateInput)(
+                            effectiveHourlyRate(hourlyRates, {
+                              projectId: null,
+                              clientId: null,
+                            })
+                          ),
+                        }}
                       />
                     )}
                   />
