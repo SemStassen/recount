@@ -18,7 +18,14 @@ function telemetryLayer() {
     env.VITE_POSTHOG_KEY === undefined ||
     env.VITE_POSTHOG_HOST === undefined
   ) {
-    return Analytics.noopLayer;
+    return Layer.merge(
+      Analytics.noopLayer,
+      Layer.effectDiscard(
+        Effect.logInfo(
+          "Analytics is not configured. Product events and error reports are not sent."
+        )
+      )
+    );
   }
 
   return analyticsPosthogLayer({
