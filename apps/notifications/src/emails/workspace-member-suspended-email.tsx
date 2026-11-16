@@ -2,18 +2,18 @@ import { Text } from "react-email";
 
 import { EmailLayout } from "./email-layout.tsx";
 
-interface WorkspaceMemberRemovedEmailProps {
+interface WorkspaceMemberSuspendedEmailProps {
   readonly workspaceName: string;
 }
 
-export function WorkspaceMemberRemovedEmail({
+export function WorkspaceMemberSuspendedEmail({
   workspaceName,
-}: WorkspaceMemberRemovedEmailProps) {
+}: WorkspaceMemberSuspendedEmailProps) {
   return (
-    <EmailLayout title="You were removed from a Recount workspace">
+    <EmailLayout title="You were suspended from a Recount workspace">
       <Text>
-        An admin removed you from {workspaceName} on Recount. You no longer have
-        access to it.
+        An admin suspended you from {workspaceName} on Recount. You no longer
+        have access to it.
       </Text>
       <Text>
         Your time entries stay in the workspace. If you are invited again, you

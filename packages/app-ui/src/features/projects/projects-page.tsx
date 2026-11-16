@@ -44,7 +44,7 @@ export function ProjectsPage() {
           ) : (
             <AppEmptyState
               title="No projects yet"
-              description="Create a project to organize tracked time."
+              description="Create a project to organize time entries."
             />
           )}
         </div>

@@ -12,7 +12,10 @@ import { seedSpend } from "../../seed/spend.ts";
 import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asWorkspaceMember,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 const at = (time: string) => DateTime.makeUnsafe(`2026-11-02T${time}Z`);
 
@@ -126,7 +129,7 @@ describe("project burns", () => {
           vendor: "Agent seat",
         });
 
-        const burns = yield* listProjectBurns.pipe(asMember(owner));
+        const burns = yield* listProjectBurns.pipe(asWorkspaceMember(owner));
 
         const summary = burns
           .map((burn) => ({
@@ -170,7 +173,10 @@ describe("project burns", () => {
         role: "member",
       });
 
-      const error = yield* listProjectBurns.pipe(asMember(member), Effect.flip);
+      const error = yield* listProjectBurns.pipe(
+        asWorkspaceMember(member),
+        Effect.flip
+      );
 
       expect(error._tag).toBe("authorization/AuthorizationError");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))

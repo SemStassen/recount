@@ -1,4 +1,8 @@
-import { membersWith, ProjectId, TaggedCommand } from "@recount/kernel";
+import {
+  workspaceMembersWith,
+  ProjectId,
+  TaggedCommand,
+} from "@recount/kernel";
 import { Schema } from "effect";
 
 import { ProjectNotFoundError } from "#project";
@@ -12,7 +16,7 @@ export const SetProjectBudgetCommand = TaggedCommand(
     amount: Schema.NullOr(ProjectBudgetAmount),
   },
   {
-    access: membersWith("manageBilling"),
+    access: workspaceMembersWith("manageBilling"),
     rejects: [ProjectNotFoundError],
   }
 );

@@ -66,8 +66,8 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
               or(
                 sql`lower(${usersTable.email}) = ${email}`,
                 and(
-                  // A claimed Member keeps its links, and only its own User claims it again. So a
-                  // link email finds a Member only while it has no User.
+                  // A claimed Workspace Member keeps its links, and only its own User claims it again. So a
+                  // link email finds a Workspace Member only while it has no User.
                   eq(workspaceMembersTable.status, "inactive"),
                   isNull(workspaceMembersTable.userId),
                   inArray(

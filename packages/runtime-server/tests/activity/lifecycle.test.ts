@@ -23,7 +23,7 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ActivityQueries } from "../../src/capabilities/activity/activity-queries.ts";
 import {
-  asMember,
+  asWorkspaceMember,
   pgliteRuntimeTestLayer,
   dispatchAs,
 } from "../harness/runtime.ts";
@@ -34,7 +34,7 @@ const setup = Effect.gen(function* () {
 
   return {
     workspace,
-    ownerMember: yield* seedUserWithWorkspaceMembership({
+    ownerWorkspaceMember: yield* seedUserWithWorkspaceMembership({
       workspace,
       role: "owner",
     }),
@@ -51,12 +51,12 @@ describe("activity lifecycle and workspace isolation", () => {
     "persists archive/unarchive, preserves the first archive time, and exposes archived activities in reads",
     () =>
       Effect.gen(function* () {
-        const { ownerMember, workspaceActivity } = yield* setup;
+        const { ownerWorkspaceMember, workspaceActivity } = yield* setup;
 
-        const dispatch = dispatchAs(ownerMember);
+        const dispatch = dispatchAs(ownerWorkspaceMember);
 
         const activityQueries = yield* ActivityQueries.pipe(
-          asMember(ownerMember)
+          asWorkspaceMember(ownerWorkspaceMember)
         );
 
         const firstArchivedAt = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
@@ -118,12 +118,12 @@ describe("activity lifecycle and workspace isolation", () => {
     "creates, renames, preserves empty patches, and deletes activities",
     () =>
       Effect.gen(function* () {
-        const { ownerMember, workspaceActivity } = yield* setup;
+        const { ownerWorkspaceMember, workspaceActivity } = yield* setup;
 
-        const dispatch = dispatchAs(ownerMember);
+        const dispatch = dispatchAs(ownerWorkspaceMember);
 
         const activityQueries = yield* ActivityQueries.pipe(
-          asMember(ownerMember)
+          asWorkspaceMember(ownerWorkspaceMember)
         );
 
         const command = yield* CreateActivityCommand.makeEffect({
@@ -183,15 +183,18 @@ describe("activity lifecycle and workspace isolation", () => {
     "isolates reads and mutations from other-Workspace and missing activities",
     () =>
       Effect.gen(function* () {
-        const { ownerMember, workspaceActivity, otherWorkspaceActivity } =
-          yield* setup;
+        const {
+          ownerWorkspaceMember,
+          workspaceActivity,
+          otherWorkspaceActivity,
+        } = yield* setup;
 
         const database = yield* Database;
 
-        const dispatch = dispatchAs(ownerMember);
+        const dispatch = dispatchAs(ownerWorkspaceMember);
 
         const activityQueries = yield* ActivityQueries.pipe(
-          asMember(ownerMember)
+          asWorkspaceMember(ownerWorkspaceMember)
         );
 
         const missingId = ActivityId.make(generateUuid());
@@ -261,18 +264,19 @@ describe("activity lifecycle and workspace isolation", () => {
 
   it.effect("deletes only activities without time entries", () =>
     Effect.gen(function* () {
-      const { workspace, ownerMember, workspaceActivity } = yield* setup;
+      const { workspace, ownerWorkspaceMember, workspaceActivity } =
+        yield* setup;
 
-      const dispatch = dispatchAs(ownerMember);
+      const dispatch = dispatchAs(ownerWorkspaceMember);
 
       const activityQueries = yield* ActivityQueries.pipe(
-        asMember(ownerMember)
+        asWorkspaceMember(ownerWorkspaceMember)
       );
 
       const unusedActivity = yield* seedActivity({ workspace, name: "Unused" });
 
       yield* seedTimeEntry({
-        member: ownerMember,
+        member: ownerWorkspaceMember,
         activity: workspaceActivity,
         startedAt: DateTime.makeUnsafe("2026-10-08T09:00:00Z"),
         stoppedAt: DateTime.makeUnsafe("2026-10-08T10:00:00Z"),
@@ -298,9 +302,9 @@ describe("activity lifecycle and workspace isolation", () => {
 
   it.effect("rejects new time entries for an archived activity", () =>
     Effect.gen(function* () {
-      const { ownerMember, workspaceActivity } = yield* setup;
+      const { ownerWorkspaceMember, workspaceActivity } = yield* setup;
 
-      const dispatch = dispatchAs(ownerMember);
+      const dispatch = dispatchAs(ownerWorkspaceMember);
 
       yield* dispatch(
         ArchiveActivityCommand.make({
@@ -314,7 +318,7 @@ describe("activity lifecycle and workspace isolation", () => {
       const createError = yield* dispatch(
         CreateTimeEntryCommand.make({
           input: {
-            workspaceMemberId: ownerMember.activeWorkspaceMember.id,
+            workspaceMemberId: ownerWorkspaceMember.activeWorkspaceMember.id,
             activityId: workspaceActivity.id,
             startedAt: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
             stoppedAt: DateTime.makeUnsafe("2026-10-02T10:00:00Z"),

@@ -27,8 +27,8 @@ import {
 import { AppRpcClient } from "../../src/runtime/rpc-client.ts";
 
 type FlatCall = (
-  tag: "v1/integration/delete",
-  payload: RpcPayload<"v1/integration/delete">,
+  tag: "v1/integration/disconnect",
+  payload: RpcPayload<"v1/integration/disconnect">,
   options: { readonly headers: Headers.Input | undefined }
 ) => Effect.Effect<unknown>;
 
@@ -120,7 +120,7 @@ describe("workspace RPC context", () => {
     });
 
     const mutation = workspaceMutation(
-      AppRpcClient.mutation("v1/integration/delete"),
+      AppRpcClient.mutation("v1/integration/disconnect"),
       {
         schema: Schema.Void,
         reactivityKeys: workspaceReactivityKeys("integrations"),
@@ -147,7 +147,7 @@ describe("workspace RPC context", () => {
       for (const [index, workspaceId] of workspaceIds.entries()) {
         expect(call).toHaveBeenNthCalledWith(
           index + 1,
-          "v1/integration/delete",
+          "v1/integration/disconnect",
           { id: integrationId },
           { headers: { [workspaceIdHeader]: workspaceId } }
         );

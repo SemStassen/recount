@@ -5,7 +5,7 @@ import {
   WorkspaceInvitationNotPendingError,
 } from "@recount/protocol/rpc/v1/errors";
 import {
-  InviteWorkspaceMemberCommand,
+  SendWorkspaceInvitationCommand,
   ResendWorkspaceInvitationCommand,
   RevokeWorkspaceInvitationCommand,
   WorkspaceInvitationManagementOperations,
@@ -33,18 +33,16 @@ export const workspaceInvitationManagementRpcHandlersLayer =
           Effect.fail(new HttpApiError.Forbidden()),
       })
     ),
-    "v1/workspace-invitation/invite": Effect.fn(
-      "Rpc.WorkspaceInvitation.invite"
-    )(
+    "v1/workspace-invitation/send": Effect.fn("Rpc.WorkspaceInvitation.send")(
       function* (payload) {
         const workspaceInvitationManagementOperations =
           yield* WorkspaceInvitationManagementOperations;
 
-        const command = yield* InviteWorkspaceMemberCommand.makeEffect({
+        const command = yield* SendWorkspaceInvitationCommand.makeEffect({
           input: payload,
         });
 
-        return yield* workspaceInvitationManagementOperations.invite(command);
+        return yield* workspaceInvitationManagementOperations.send(command);
       },
       withWorkspaceExecution,
       Effect.catchIf(SchemaIssue.isIssue, () =>

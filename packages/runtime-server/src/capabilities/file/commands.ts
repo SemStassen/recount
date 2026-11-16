@@ -1,5 +1,5 @@
 import {
-  anyMember,
+  anyWorkspaceMember,
   FileId,
   generateUuid,
   TaggedCommand,
@@ -18,7 +18,7 @@ export const CreateFileCommand = TaggedCommand(
     ),
     contentType: File.fields.contentType,
   },
-  { access: anyMember, rejects: [] }
+  { access: anyWorkspaceMember, rejects: [] }
 );
 
 export type CreateFileCommand = typeof CreateFileCommand.Type;

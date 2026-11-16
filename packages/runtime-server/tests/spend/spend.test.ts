@@ -21,7 +21,7 @@ import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
-  asMember,
+  asWorkspaceMember,
   dispatchAs,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
@@ -80,7 +80,7 @@ describe("spend", () => {
 
       const updated = yield* listSpends.pipe(
         Effect.map(Array.map(Struct.omit(["allocation"]))),
-        asMember(owner)
+        asWorkspaceMember(owner)
       );
 
       yield* dispatch(DeleteSpendCommand.make({ input: { id: spendId } }));
@@ -152,7 +152,7 @@ describe("spend", () => {
           })
         );
 
-        const [spend] = yield* listSpends.pipe(asMember(owner));
+        const [spend] = yield* listSpends.pipe(asWorkspaceMember(owner));
 
         expect(
           spend?.allocation.shares.map((share) => ({
@@ -273,7 +273,10 @@ describe("spend", () => {
         role: "member",
       });
 
-      const error = yield* listSpends.pipe(asMember(member), Effect.flip);
+      const error = yield* listSpends.pipe(
+        asWorkspaceMember(member),
+        Effect.flip
+      );
 
       expect(error._tag).toBe("authorization/AuthorizationError");
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))

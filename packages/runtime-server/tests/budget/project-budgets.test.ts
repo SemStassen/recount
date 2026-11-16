@@ -12,7 +12,7 @@ import { seedProject } from "../../seed/project.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
-  asMember,
+  asWorkspaceMember,
   dispatchAs,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
@@ -59,7 +59,7 @@ describe("project budgets", () => {
         })
       );
 
-      const burns = yield* listProjectBurns.pipe(asMember(owner));
+      const burns = yield* listProjectBurns.pipe(asWorkspaceMember(owner));
 
       expect(
         burns.map((burn) => ({
