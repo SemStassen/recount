@@ -136,6 +136,7 @@
     "packages/app-ui": {
       "name": "@recount/app-ui",
       "dependencies": {
+        "@base-ui/react": "^1.9.0",
         "@effect/atom-react": "catalog:effect",
         "@fontsource-variable/geist": "^5.3.0",
         "@fontsource-variable/geist-mono": "^5.3.0",
