@@ -1,30 +1,19 @@
 import { useAtom } from "@effect/atom-react";
 import {
-  effectiveHourlyRate,
   HourlyRateTarget,
   ownHourlyRate,
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
-import { Project, UpdateProjectCommand } from "@recount/domain/project";
+import { UpdateProjectCommand } from "@recount/domain/project";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
-import { motionTransitions } from "@recount/ui/motion";
-import {
-  $color,
-  $fontSize,
-  $fontWeight,
-  $radius,
-  $spacing,
-} from "@recount/ui/tokens.stylex";
+import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema } from "effect";
-import { AnimatePresence, motion } from "motion/react";
 
-import { getViewableBillingQuery } from "#atoms/billing.ts";
-import { listClientsQuery } from "#atoms/clients.ts";
 import { getProjectQuery } from "#atoms/projects.ts";
 import { projectDetailsPanelOpenAtom } from "#atoms/settings.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
@@ -36,26 +25,19 @@ import {
   AppPageHeaderStart,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
+import { useEditableBilling } from "#hooks/use-editable-billing.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
-import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
+import { ProjectPropertiesPanel } from "./project-properties-panel.tsx";
+import { UpdateProjectForm } from "./update-project-form.ts";
+import type { UpdateProjectFormValues } from "./update-project-form.ts";
 import { useProjectArchive } from "./use-project-archive.ts";
-
-const UpdateProjectForm = Schema.Struct({
-  clientId: Project.fields.clientId,
-  name: Project.fields.name,
-  isBillable: Project.fields.isBillable,
-  hourlyRate: HourlyRateInput,
-  color: Project.fields.color,
-  summary: Project.fields.summary,
-});
 
 const projectRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/"
@@ -100,34 +82,6 @@ const styles = stylex.create({
     flex: 1,
     minWidth: 0,
   },
-  propertiesShell: {
-    overflow: "hidden",
-    display: "flex",
-    flexShrink: 0,
-  },
-  propertiesScroll: {
-    paddingInline: $spacing[4],
-    flexShrink: 0,
-    paddingBlockEnd: $spacing[4],
-    paddingBlockStart: $spacing[12],
-    overflowY: "auto",
-    width: 320,
-  },
-  properties: {
-    padding: $spacing[4],
-    borderColor: $color.border,
-    borderRadius: $radius.lg,
-    borderStyle: "solid",
-    borderWidth: 1,
-    gap: $spacing[4],
-    display: "flex",
-    flexDirection: "column",
-  },
-  propertiesTitle: {
-    margin: 0,
-    fontSize: $fontSize.md,
-    fontWeight: $fontWeight.medium,
-  },
 });
 
 export function ProjectDetailPage() {
@@ -138,10 +92,7 @@ export function ProjectDetailPage() {
     getProjectQuery(workspaceId, { id: projectId })
   );
 
-  const clients = useWorkspaceAtomSuspense(listClientsQuery);
-  const viewableBilling = useWorkspaceAtomSuspense(getViewableBillingQuery);
-  const canManageBilling = useWorkspacePermission("manageBilling");
-  const editableBilling = canManageBilling ? viewableBilling : Option.none();
+  const editableBilling = useEditableBilling();
 
   const rateTarget = HourlyRateTarget.cases.Project.make({
     projectId: project.id,
@@ -157,7 +108,7 @@ export function ProjectDetailPage() {
 
   const projectArchive = useProjectArchive();
 
-  const defaultValues: typeof UpdateProjectForm.Encoded = {
+  const defaultValues: UpdateProjectFormValues = {
     clientId: project.clientId,
     name: project.name,
     isBillable: project.isBillable,
@@ -336,85 +287,7 @@ export function ProjectDetailPage() {
               <Icons.PanelRight />
             </Button>
           </div>
-          <AnimatePresence initial={false}>
-            {isPanelOpen && (
-              <motion.div
-                key="project-properties"
-                initial={{ width: 0 }}
-                animate={{ width: "auto" }}
-                exit={{ width: 0 }}
-                transition={motionTransitions.standard}
-                {...stylex.props(styles.propertiesShell)}
-              >
-                <aside {...stylex.props(styles.propertiesScroll)}>
-                  <div {...stylex.props(styles.properties)}>
-                    <h2 {...stylex.props(styles.propertiesTitle)}>
-                      Properties
-                    </h2>
-                    <form.AppField
-                      name="clientId"
-                      children={(field) => (
-                        <field.Select
-                          label={{ children: "Client" }}
-                          select={{
-                            items: [
-                              { label: "No client", value: null },
-                              ...clients.map((c) => ({
-                                label: c.name,
-                                value: c.id,
-                              })),
-                            ],
-                          }}
-                        />
-                      )}
-                    />
-                    <form.AppField
-                      name="isBillable"
-                      children={(field) => (
-                        <field.Switch label={{ children: "Billable" }} />
-                      )}
-                    />
-                    {Option.match(editableBilling, {
-                      onNone: () => null,
-                      onSome: ({ settings, hourlyRates }) => (
-                        <form.Subscribe
-                          selector={(state) =>
-                            Schema.decodeSync(
-                              UpdateProjectForm.fields.clientId
-                            )(state.values.clientId)
-                          }
-                          children={(clientId) => (
-                            <form.AppField
-                              name="hourlyRate"
-                              children={(field) => (
-                                <field.InputGroup
-                                  label={{ children: "Rate" }}
-                                  prefix={
-                                    makeMoneyFormat(settings.currency).symbol
-                                  }
-                                  suffix="per hour"
-                                  input={{
-                                    placeholder: Schema.encodeSync(
-                                      HourlyRateInput
-                                    )(
-                                      effectiveHourlyRate(hourlyRates, {
-                                        projectId: null,
-                                        clientId,
-                                      })
-                                    ),
-                                  }}
-                                />
-                              )}
-                            />
-                          )}
-                        />
-                      ),
-                    })}
-                  </div>
-                </aside>
-              </motion.div>
-            )}
-          </AnimatePresence>
+          <ProjectPropertiesPanel form={form} />
         </form.Form>
       </form.AppForm>
     </AppPage>
