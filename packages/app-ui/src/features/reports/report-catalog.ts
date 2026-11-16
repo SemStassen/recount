@@ -1,5 +1,5 @@
 import type { Activity } from "@recount/domain/activity";
-import { billableAmount, effectiveHourlyRate } from "@recount/domain/billing";
+import { amountForTime, effectiveHourlyRate } from "@recount/domain/billing";
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
 import type { TimeEntry } from "@recount/domain/time-entry";
@@ -78,7 +78,7 @@ export function makeReportCatalog({
 
           return {
             hourlyRate,
-            amount: billableAmount(duration, hourlyRate, settings.currency),
+            amount: amountForTime(duration, hourlyRate, settings.currency),
           };
         },
       });

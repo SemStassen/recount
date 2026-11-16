@@ -1,5 +1,6 @@
 import { ActivityRpcs } from "./activity.ts";
 import { BillingRpcs } from "./billing.ts";
+import { BudgetRpcs } from "./budget.ts";
 import { ClientRpcs } from "./client.ts";
 import { FileRpcs } from "./file.ts";
 import { ImportRpcs } from "./import.ts";
@@ -50,6 +51,8 @@ export {
 
 export { ProjectRpcs } from "./project.ts";
 
+export { BudgetRpcs } from "./budget.ts";
+
 export { SupportRpcs } from "./support.ts";
 
 export { CommandOutcome, SyncRpcs } from "./sync.ts";
@@ -73,6 +76,7 @@ export class AppRpcs extends ClientRpcs.merge(
   FileRpcs,
   BillingRpcs,
   ProjectRpcs,
+  BudgetRpcs,
   ImportRpcs,
   IntegrationRpcs,
   SupportRpcs,

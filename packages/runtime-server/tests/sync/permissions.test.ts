@@ -13,6 +13,7 @@ import {
   SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
+import { SetProjectBudgetCommand } from "@recount/domain/budget";
 import {
   ArchiveClientCommand,
   ClientName,
@@ -60,6 +61,7 @@ const commandsMembersCannotPush = [
   SetHourlyRateCommand.make({
     input: { target: HourlyRateTarget.cases.Workspace.make({}), amount: null },
   }),
+  SetProjectBudgetCommand.make({ input: { projectId, amount: null } }),
   UpdateBillingSettingsCommand.make({ input: { patch: {} } }),
   CreateClientCommand.make({ input: { name: ClientName.make("Acme") } }),
   UpdateClientCommand.make({ input: { id: clientId, patch: {} } }),
