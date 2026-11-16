@@ -85,7 +85,13 @@ const styles = stylex.create({
     flex: 1,
     overflow: "hidden",
     display: "flex",
+    position: "relative",
     minHeight: 0,
+  },
+  propertiesToggle: {
+    insetBlockStart: $spacing[2],
+    insetInlineEnd: $spacing[4],
+    position: "absolute",
   },
   main: {
     flex: 1,
@@ -116,8 +122,10 @@ const styles = stylex.create({
     flexShrink: 0,
   },
   propertiesScroll: {
-    padding: $spacing[4],
+    paddingInline: $spacing[4],
     flexShrink: 0,
+    paddingBlockEnd: $spacing[4],
+    paddingBlockStart: $spacing[12],
     overflowY: "auto",
     width: 320,
   },
@@ -288,19 +296,6 @@ export function ProjectDetailPage() {
             <Icons.Delete />
             Delete
           </Button>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={
-              view.isPropertiesOpen ? "Close properties" : "Open properties"
-            }
-            aria-expanded={view.isPropertiesOpen}
-            onClick={() => {
-              setView({ isPropertiesOpen: !view.isPropertiesOpen });
-            }}
-          >
-            <Icons.PanelRight />
-          </Button>
         </AppPageHeaderEnd>
       </AppPageHeader>
       <form.AppForm>
@@ -357,6 +352,20 @@ export function ProjectDetailPage() {
               </div>
             </AppPageContent>
           </div>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            xstyle={styles.propertiesToggle}
+            aria-label={
+              view.isPropertiesOpen ? "Close properties" : "Open properties"
+            }
+            aria-expanded={view.isPropertiesOpen}
+            onClick={() => {
+              setView({ isPropertiesOpen: !view.isPropertiesOpen });
+            }}
+          >
+            <Icons.PanelRight />
+          </Button>
           <AnimatePresence initial={false}>
             {view.isPropertiesOpen && (
               <motion.div
