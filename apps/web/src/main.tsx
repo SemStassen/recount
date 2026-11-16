@@ -1,4 +1,4 @@
-import { App } from "@recount/app-ui";
+import { App, appRootOptions } from "@recount/app-ui";
 import type { AppHost } from "@recount/app-ui/host";
 import { StrictMode } from "react";
 import ReactDOM from "react-dom/client";
@@ -12,7 +12,7 @@ const host: AppHost = {
 const rootElement = document.querySelector("#root");
 
 if (rootElement && rootElement.innerHTML === "") {
-  ReactDOM.createRoot(rootElement).render(
+  ReactDOM.createRoot(rootElement, appRootOptions).render(
     <StrictMode>
       <App host={host} />
     </StrictMode>
