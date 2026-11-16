@@ -1,9 +1,10 @@
 import type * as Cloudflare from "@alchemy.run/cloudflare";
+import { analyticsBuildEnv } from "@recount/app-ui/analytics-build-env";
 import { webDomainForStage } from "@recount/deployment/domains";
 import { previewAccess } from "@recount/deployment/preview-access";
 import { isPreviewStage, productionStage } from "@recount/deployment/stage";
 import * as Alchemy from "alchemy";
-import { Config, Effect } from "effect";
+import { Effect } from "effect";
 
 import { ApiWorker } from "../api/deployment.ts";
 import { WebWorker } from "./deployment.ts";
@@ -16,22 +17,9 @@ export default WebWorker.make(
     const apiWorker = yield* ApiWorker;
     const domain = webDomainForStage(stack.stage);
 
-    const posthog = yield* Config.all({
-      key: Config.String("VITE_POSTHOG_KEY").pipe(Config.withDefault("")),
-      host: Config.String("VITE_POSTHOG_HOST").pipe(Config.withDefault("")),
+    const analyticsEnv = yield* analyticsBuildEnv({
+      isRelease: stack.stage === productionStage,
     });
-
-    // Without both, analytics is off. Production must not ship that way unnoticed.
-    if (
-      stack.stage === productionStage &&
-      (posthog.key === "" || posthog.host === "")
-    ) {
-      return yield* Effect.die(
-        new Error(
-          "Set VITE_POSTHOG_KEY and VITE_POSTHOG_HOST in .env.production before deploying."
-        )
-      );
-    }
 
     return {
       name: `web-app-${stack.stage}`,
@@ -46,8 +34,7 @@ export default WebWorker.make(
       assets: { notFoundHandling: "single-page-application" },
       env: {
         VITE_BACKEND_URL: apiWorker.url.as<string>(),
-        VITE_POSTHOG_KEY: posthog.key,
-        VITE_POSTHOG_HOST: posthog.host,
+        ...analyticsEnv,
         VITE_DEVELOPER_TOOLS: isPreviewStage(stack.stage) ? "true" : "",
       },
     } satisfies Cloudflare.WorkerProps;
