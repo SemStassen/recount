@@ -1,31 +1,17 @@
-import { Config, Effect } from "effect";
+import { Config, Option } from "effect";
 
-/**
- * The PostHog settings an interface build is given. A release dies without them, so it cannot
- * ship without analytics and error reports.
- */
-export const analyticsBuildEnv = Effect.fn("analyticsBuildEnv")(
-  function* (options: { readonly isRelease: boolean }) {
-    const env = yield* Config.all({
-      VITE_POSTHOG_KEY: Config.String("VITE_POSTHOG_KEY").pipe(
-        Config.withDefault("")
-      ),
-      VITE_POSTHOG_HOST: Config.String("VITE_POSTHOG_HOST").pipe(
-        Config.withDefault("")
-      ),
-    });
+const posthogEnv = Config.all({
+  VITE_POSTHOG_KEY: Config.NonEmptyString("VITE_POSTHOG_KEY"),
+  VITE_POSTHOG_HOST: Config.NonEmptyString("VITE_POSTHOG_HOST"),
+});
 
-    if (
-      options.isRelease &&
-      (env.VITE_POSTHOG_KEY === "" || env.VITE_POSTHOG_HOST === "")
-    ) {
-      return yield* Effect.die(
-        new Error(
-          "Set VITE_POSTHOG_KEY and VITE_POSTHOG_HOST in .env.production before a release."
-        )
-      );
-    }
-
-    return env;
+/** A release must report to PostHog. Any other build sends nothing when the settings are left out. */
+export const analyticsBuildEnv = (options: { readonly isRelease: boolean }) => {
+  if (options.isRelease) {
+    return posthogEnv;
   }
-);
+
+  return Config.option(posthogEnv).pipe(
+    Config.map(Option.getOrElse(() => ({})))
+  );
+};
