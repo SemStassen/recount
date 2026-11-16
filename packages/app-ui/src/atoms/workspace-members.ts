@@ -50,8 +50,8 @@ export const listWorkspaceMembersQuery = workspaceQuery(
   }
 );
 
-export const removeWorkspaceMemberMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace-member/remove"),
+export const suspendWorkspaceMemberMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/workspace-member/suspend"),
   { schema: Schema.Void, reactivityKeys: membersReactivityKeys }
 );
 
@@ -69,7 +69,7 @@ export const developerRoleOverrideAtom = Atom.make<WorkspaceRole | null>(
   null
 ).pipe(Atom.keepAlive);
 
-/** The signed-in Member with the role the UI decides by. The server always checks the real role. */
+/** The signed-in Workspace Member with the role the UI decides by. The server always checks the real role. */
 export const getSelfWorkspaceMemberQuery = Atom.family(
   (workspaceId: WorkspaceId) => {
     const query = workspaceQuery("v1/workspace-member/get-self", {

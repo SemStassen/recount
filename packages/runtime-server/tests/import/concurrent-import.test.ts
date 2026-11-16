@@ -14,7 +14,10 @@ import {
   ClientImport,
 } from "../../src/capabilities/import/commands.ts";
 import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
-import { asMember, postgresRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asWorkspaceMember,
+  postgresRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 // Both Float projects belong to one Float client, so both Imports try to create its Client.
 const floatHttpClientLayer = Layer.succeed(
@@ -45,16 +48,16 @@ describe("Concurrent Float imports", () => {
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
 
-        const ownerMember = yield* seedUserWithWorkspaceMembership({
+        const ownerWorkspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "owner",
         });
 
         const importProject = (externalProjectId: string) =>
           ImportOperations.pipe(
-            asMember(ownerMember),
+            asWorkspaceMember(ownerWorkspaceMember),
             Effect.flatMap((importOperations) =>
-              importOperations.applyImport(
+              importOperations.apply(
                 ApplyImportCommand.make({
                   input: {
                     credentials: {
@@ -85,7 +88,7 @@ describe("Concurrent Float imports", () => {
                 lockHeld.open.pipe(Effect.andThen(releaseLock.await))
               )
             ),
-            asMember(ownerMember)
+            asWorkspaceMember(ownerWorkspaceMember)
           )
         );
 
@@ -103,7 +106,9 @@ describe("Concurrent Float imports", () => {
         yield* Fiber.join(lockHolder);
         yield* Fiber.join(imports);
 
-        const clientQueries = yield* ClientQueries.pipe(asMember(ownerMember));
+        const clientQueries = yield* ClientQueries.pipe(
+          asWorkspaceMember(ownerWorkspaceMember)
+        );
 
         expect(
           (yield* clientQueries.list).map((client) => client.name)

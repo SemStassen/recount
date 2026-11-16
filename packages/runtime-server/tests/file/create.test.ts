@@ -11,7 +11,7 @@ import {
 } from "../../src/capabilities/file/index.ts";
 import { FileStorage } from "../../src/file-storage/file-storage.ts";
 import {
-  asMember,
+  asWorkspaceMember,
   dispatchAs,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
@@ -39,7 +39,7 @@ describe("creating a File", () => {
             CreateFileCommand.make({ input: { contentType: "image/webp" } })
           )
         ),
-        asMember(member)
+        asWorkspaceMember(member)
       );
 
       expect(file.signedUploadUrl).toBe(
@@ -65,7 +65,7 @@ describe("creating a File", () => {
         role: "member",
       });
 
-      const otherMember = yield* seedUserWithWorkspaceMembership({
+      const otherWorkspaceMember = yield* seedUserWithWorkspaceMembership({
         workspace: otherWorkspace,
         role: "owner",
       });
@@ -76,10 +76,10 @@ describe("creating a File", () => {
             CreateFileCommand.make({ input: { contentType: "image/png" } })
           )
         ),
-        asMember(member)
+        asWorkspaceMember(member)
       );
 
-      const exit = yield* dispatchAs(otherMember)(
+      const exit = yield* dispatchAs(otherWorkspaceMember)(
         UpdateWorkspaceCommand.make({
           input: { patch: { logoFileId: file.id } },
         })

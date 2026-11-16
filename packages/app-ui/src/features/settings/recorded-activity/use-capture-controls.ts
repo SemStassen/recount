@@ -44,7 +44,7 @@ export function useCaptureControls() {
   const { recordedActivity } = useAppHost();
 
   if (recordedActivity.kind === "unsupported") {
-    throw new Error("Recorded Activity is not supported by this host.");
+    throw new Error("Recorded activity is not supported by this host.");
   }
 
   const atoms = captureControlsAtoms(recordedActivity.operations);

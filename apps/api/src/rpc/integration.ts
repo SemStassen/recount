@@ -1,8 +1,8 @@
 import { IntegrationRpcs } from "@recount/protocol/rpc/v1";
 import { IntegrationNotFoundError } from "@recount/protocol/rpc/v1/errors";
 import {
-  CreateIntegrationCommand,
-  DeleteIntegrationCommand,
+  ConnectIntegrationCommand,
+  DisconnectIntegrationCommand,
   IntegrationOperations,
   IntegrationQueries,
 } from "@recount/runtime-server/integration";
@@ -12,15 +12,15 @@ import { HttpApiError } from "effect/http-api";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
-  "v1/integration/create": Effect.fn("Rpc.Integration.create")(
+  "v1/integration/connect": Effect.fn("Rpc.Integration.connect")(
     function* (payload) {
       const integrationOperations = yield* IntegrationOperations;
 
-      const command = yield* CreateIntegrationCommand.makeEffect({
+      const command = yield* ConnectIntegrationCommand.makeEffect({
         input: payload,
       });
 
-      return yield* integrationOperations.create(command);
+      return yield* integrationOperations.connect(command);
     },
     withWorkspaceExecution,
     Effect.catchIf(SchemaIssue.isIssue, () =>
@@ -33,15 +33,15 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         Effect.fail(new HttpApiError.BadRequest()),
     })
   ),
-  "v1/integration/delete": Effect.fn("Rpc.Integration.delete")(
+  "v1/integration/disconnect": Effect.fn("Rpc.Integration.disconnect")(
     function* (payload) {
       const integrationOperations = yield* IntegrationOperations;
 
-      const command = yield* DeleteIntegrationCommand.makeEffect({
+      const command = yield* DisconnectIntegrationCommand.makeEffect({
         input: payload,
       });
 
-      return yield* integrationOperations.delete(command);
+      return yield* integrationOperations.disconnect(command);
     },
     withWorkspaceExecution,
     Effect.catchIf(SchemaIssue.isIssue, () =>

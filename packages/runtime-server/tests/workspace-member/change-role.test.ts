@@ -20,7 +20,10 @@ import {
   LeaveWorkspaceCommand,
   WorkspaceMemberManagementOperations,
 } from "../../src/capabilities/workspace-member/index.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asWorkspaceMember,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 const changeRole = (
   by: WorkspaceMemberSeed,
@@ -35,7 +38,7 @@ const changeRole = (
         })
       )
     ),
-    asMember(by)
+    asWorkspaceMember(by)
   );
 
 const storedRole = Effect.fnUntraced(function* (
@@ -127,7 +130,7 @@ describe("changing a Workspace Member's role", () => {
       ).pipe(Effect.flip);
 
       expect(refusal).toStrictEqual(
-        new AuthorizationError({ permission: "manageMembers" })
+        new AuthorizationError({ permission: "manageWorkspaceMembers" })
       );
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
@@ -173,7 +176,7 @@ describe("changing a Workspace Member's role", () => {
           Effect.flatMap((operations) =>
             operations.leave(LeaveWorkspaceCommand.make({ input: {} }))
           ),
-          asMember(owner)
+          asWorkspaceMember(owner)
         );
 
         const successorRole = yield* storedRole(

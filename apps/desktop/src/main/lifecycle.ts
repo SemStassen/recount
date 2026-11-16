@@ -60,7 +60,7 @@ export const desktopLifecycle = Effect.gen(function* () {
         label: "Recount",
         submenu: [
           {
-            label: "Screen Capture continues when the dashboard closes",
+            label: "Screen capture continues when the dashboard closes",
             enabled: false,
           },
           { type: "separator" },
