@@ -212,3 +212,33 @@ export function AppPagePanel({ children, id, isOpen }: AppPagePanelProps) {
     </AnimatePresence>
   );
 }
+
+interface AppPagePanelToggleProps {
+  isOpen: boolean;
+  /** What the panel holds, in lower case: the button reads "Open properties" or "Close properties". */
+  label: string;
+  onOpenChange: (isOpen: boolean) => void;
+  panelId: string;
+}
+
+export function AppPagePanelToggle({
+  isOpen,
+  label,
+  onOpenChange,
+  panelId,
+}: AppPagePanelToggleProps) {
+  return (
+    <Button
+      variant="ghost"
+      size="icon-sm"
+      aria-label={isOpen ? `Close ${label}` : `Open ${label}`}
+      aria-controls={panelId}
+      aria-expanded={isOpen}
+      onClick={() => {
+        onOpenChange(!isOpen);
+      }}
+    >
+      <Icons.PanelRight />
+    </Button>
+  );
+}
