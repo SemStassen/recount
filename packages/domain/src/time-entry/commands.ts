@@ -1,5 +1,5 @@
 import {
-  anyMember,
+  anyWorkspaceMember,
   AuthorizationError,
   generateUuid,
   TaggedCommand,
@@ -42,7 +42,7 @@ export const CreateTimeEntryCommand = TaggedCommand(
     ),
   },
   {
-    access: anyMember,
+    access: anyWorkspaceMember,
     rejects: [
       AuthorizationError,
       InvalidTimeEntryIntervalError,
@@ -63,7 +63,7 @@ export const UpdateTimeEntryCommand = TaggedCommand(
     patch: TimeEntryPatch,
   },
   {
-    access: anyMember,
+    access: anyWorkspaceMember,
     rejects: [
       TimeEntryNotFoundError,
       InvalidTimeEntryIntervalError,
@@ -82,7 +82,7 @@ export const DeleteTimeEntryCommand = TaggedCommand(
   {
     id: TimeEntryId,
   },
-  { access: anyMember, rejects: [TimeEntryNotFoundError] }
+  { access: anyWorkspaceMember, rejects: [TimeEntryNotFoundError] }
 );
 
 export type DeleteTimeEntryCommand = typeof DeleteTimeEntryCommand.Type;

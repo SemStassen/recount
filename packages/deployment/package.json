@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "exports": {
+    "./analytics": "./src/analytics.ts",
     "./database": "./src/database.ts",
     "./domains": "./src/domains.ts",
     "./email": "./src/email.ts",

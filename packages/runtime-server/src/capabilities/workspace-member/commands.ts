@@ -3,9 +3,9 @@ import {
   WorkspaceMemberNotFoundError,
 } from "@recount/domain/workspace-member";
 import {
-  anyMember,
+  anyWorkspaceMember,
   AuthorizationError,
-  membersWith,
+  workspaceMembersWith,
   TaggedCommand,
   UserId,
   WorkspaceId,
@@ -32,32 +32,32 @@ export const AdmitWorkspaceMemberCommand = Schema.Struct({
 export type AdmitWorkspaceMemberCommand =
   typeof AdmitWorkspaceMemberCommand.Type;
 
-/** Every Member may leave. Server-only, like an invitation: access changes never replay from a device. */
+/** Every Workspace Member may leave. Server-only, like an invitation: access changes never replay from a device. */
 export const LeaveWorkspaceCommand = TaggedCommand(
   "workspace-member/LeaveWorkspace",
   {},
-  { access: anyMember, rejects: [LastWorkspaceOwnerError] }
+  { access: anyWorkspaceMember, rejects: [LastWorkspaceOwnerError] }
 );
 
 export type LeaveWorkspaceCommand = typeof LeaveWorkspaceCommand.Type;
 
-export const RemoveWorkspaceMemberCommand = TaggedCommand(
-  "workspace-member/RemoveWorkspaceMember",
+export const SuspendWorkspaceMemberCommand = TaggedCommand(
+  "workspace-member/SuspendWorkspaceMember",
   { workspaceMemberId: WorkspaceMemberId },
   {
-    access: membersWith("manageMembers"),
+    access: workspaceMembersWith("manageWorkspaceMembers"),
     rejects: [AuthorizationError, WorkspaceMemberNotFoundError],
   }
 );
 
-export type RemoveWorkspaceMemberCommand =
-  typeof RemoveWorkspaceMemberCommand.Type;
+export type SuspendWorkspaceMemberCommand =
+  typeof SuspendWorkspaceMemberCommand.Type;
 
 export const ChangeWorkspaceMemberRoleCommand = TaggedCommand(
   "workspace-member/ChangeWorkspaceMemberRole",
   { workspaceMemberId: WorkspaceMemberId, role: WorkspaceRole },
   {
-    access: membersWith("manageMembers"),
+    access: workspaceMembersWith("manageWorkspaceMembers"),
     rejects: [
       AuthorizationError,
       WorkspaceMemberNotFoundError,

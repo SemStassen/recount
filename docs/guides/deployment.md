@@ -14,14 +14,14 @@ Local development needs no credentials. Remote deployment uses two Alchemy profi
 
 | Profile | Used by | Providers |
 | --- | --- | --- |
-| `prod` | `deploy:prod`, `deploy:plan` | Cloudflare (OAuth), PlanetScale (OAuth) |
-| `default` | `deploy:preview`, `destroy:preview`, `deploy:github` | Cloudflare (OAuth), PlanetScale (OAuth), GitHub (GitHub CLI) |
+| `recount-prod` | `deploy:prod`, `deploy:plan` | Cloudflare (OAuth), PlanetScale (OAuth) |
+| `recount-preview` | `deploy:preview`, `destroy:preview`, `deploy:github` | Cloudflare (OAuth), PlanetScale (OAuth), GitHub (GitHub CLI) |
 
 - Cloudflare OAuth needs **All Scopes**. The basic scopes do not include Email Sending, Access and Account API Token Provisioning. The account needs an active `recount.dev` zone and a Workers subdomain.
-- `default` needs GitHub for two reasons. A local run on a preview that the workflow created deletes its pull request comment. `deploy:github` writes the repository secrets.
+- `recount-preview` needs GitHub for two reasons. A local run on a preview that the workflow created deletes its pull request comment. `deploy:github` writes the repository secrets.
 - Exported provider credentials override profiles. Do not set them.
 
-Copy `.env.production.example` to `.env.production` for the analytics settings, the source map upload and the `CI_*` tokens. With `POSTHOG_PERSONAL_API_KEY` and `POSTHOG_PROJECT_ID` set, the web and desktop builds upload their source maps to PostHog and leave them out of the built files. Without them, stack traces in PostHog stay minified. Previews read the committed `.env.preview`, which keeps analytics off. Domains come from the [domain declarations](../../packages/deployment/src/domains.ts).
+Copy `.env.production.example` to `.env.production` for the analytics settings, the source map upload and the `CI_*` tokens. The production deploy and `package:macos` stop when `VITE_POSTHOG_KEY` or `VITE_POSTHOG_HOST` is empty, so no release ships without analytics and error reports. With `POSTHOG_PERSONAL_API_KEY` and `POSTHOG_PROJECT_ID` set, the web and desktop builds upload their source maps to PostHog and leave them out of the built files. Without them, stack traces in PostHog stay minified. Previews read the committed `.env.preview`, which keeps analytics off. Domains come from the [domain declarations](../../packages/deployment/src/domains.ts).
 
 ## Production secrets
 

@@ -15,7 +15,7 @@ import { projectsTable } from "./project.ts";
 import { workspaceMembersTable } from "./workspace-member.ts";
 import { workspacesTable } from "./workspace.ts";
 
-/** Links between Projects and provider sources. A link does not depend on credentials or Connected Integrations. */
+/** Links between Projects and provider sources. A link does not depend on credentials or Integrations. */
 export const projectLinksTable = pgTable(
   "project_links",
   {
@@ -51,7 +51,7 @@ export const projectLinksTable = pgTable(
   ]
 );
 
-/** Links between Clients and provider sources. A link does not depend on credentials or Connected Integrations. */
+/** Links between Clients and provider sources. A link does not depend on credentials or Integrations. */
 export const clientLinksTable = pgTable(
   "client_links",
   {
@@ -87,7 +87,7 @@ export const clientLinksTable = pgTable(
   ]
 );
 
-/** Links between Workspace Members and the people in provider sources. A link does not depend on credentials or Connected Integrations. */
+/** Links between Workspace Members and the people in provider sources. A link does not depend on credentials or Integrations. */
 export const workspaceMemberLinksTable = pgTable(
   "workspace_member_links",
   {
@@ -102,7 +102,7 @@ export const workspaceMemberLinksTable = pgTable(
     provider: text("provider").notNull(),
     externalScopeId: text("external_scope_id").notNull(),
     externalPersonId: text("external_person_id").notNull(),
-    // The email the source had for this person. An Inactive Member without a User is claimed with it.
+    // The email the source had for this person. An Inactive Workspace Member without a User is claimed with it.
     email: text("email"),
     ...metadataColumns(),
   },

@@ -50,7 +50,7 @@ interface ImportQueriesShape {
     ReadonlyArray<ExternalScope>,
     AuthorizationError | ProviderCredentialsRejectedError
   >;
-  readonly previewImport: (
+  readonly preview: (
     credentials: ImportSourceCredentials
   ) => Effect.Effect<
     ImportPreview,
@@ -131,46 +131,44 @@ export class ImportQueries extends Context.Service<
             return yield* connectors.listExternalScopes(credentials);
           }
         ),
-        previewImport: Effect.fn("ImportQueries.previewImport")(
-          function* (credentials) {
-            yield* requirePermission(workspaceActor, "manageImports");
+        preview: Effect.fn("ImportQueries.preview")(function* (credentials) {
+          yield* requirePermission(workspaceActor, "manageImports");
 
-            const externalRecords =
-              yield* importReader.readExternalRecords(credentials);
+          const externalRecords =
+            yield* importReader.readExternalRecords(credentials);
 
-            const externalScope = {
-              provider: externalRecords.provider,
-              externalScopeId: externalRecords.externalScopeId,
-            };
+          const externalScope = {
+            provider: externalRecords.provider,
+            externalScopeId: externalRecords.externalScopeId,
+          };
 
-            const links = yield* Effect.all(
-              {
-                clients: listClientLinks(externalScope),
-                projects: listProjectLinks(externalScope),
-              },
-              { concurrency: "unbounded" }
-            ).pipe(Effect.orDie);
+          const links = yield* Effect.all(
+            {
+              clients: listClientLinks(externalScope),
+              projects: listProjectLinks(externalScope),
+            },
+            { concurrency: "unbounded" }
+          ).pipe(Effect.orDie);
 
-            const { clients, projects } = linkExternalRecords(
-              externalRecords,
-              links
-            );
+          const { clients, projects } = linkExternalRecords(
+            externalRecords,
+            links
+          );
 
-            return {
-              clients: clients.map((client) => ({
-                externalId: client.externalId,
-                name: client.name,
-                clientId: client.clientId,
-              })),
-              projects: projects.map((project) => ({
-                externalId: project.externalId,
-                name: project.name,
-                externalClientId: project.externalClientId,
-                projectId: project.projectId,
-              })),
-            };
-          }
-        ),
+          return {
+            clients: clients.map((client) => ({
+              externalId: client.externalId,
+              name: client.name,
+              clientId: client.clientId,
+            })),
+            projects: projects.map((project) => ({
+              externalId: project.externalId,
+              name: project.name,
+              externalClientId: project.externalClientId,
+              projectId: project.projectId,
+            })),
+          };
+        }),
       });
     })
   );

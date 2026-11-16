@@ -6,14 +6,14 @@ import {
 import {
   EmailAddress,
   generateUuid,
-  membersWith,
+  workspaceMembersWith,
   TaggedCommand,
   WorkspaceInvitationId,
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
-export const InviteWorkspaceMemberCommand = TaggedCommand(
-  "workspace-invitation/InviteWorkspaceMember",
+export const SendWorkspaceInvitationCommand = TaggedCommand(
+  "workspace-invitation/SendWorkspaceInvitation",
   {
     id: WorkspaceInvitationId.pipe(
       Schema.withConstructorDefault(
@@ -23,19 +23,19 @@ export const InviteWorkspaceMemberCommand = TaggedCommand(
     email: EmailAddress,
   },
   {
-    access: membersWith("manageMembers"),
+    access: workspaceMembersWith("manageWorkspaceMembers"),
     rejects: [WorkspaceInvitationAlreadyMemberError],
   }
 );
 
-export type InviteWorkspaceMemberCommand =
-  typeof InviteWorkspaceMemberCommand.Type;
+export type SendWorkspaceInvitationCommand =
+  typeof SendWorkspaceInvitationCommand.Type;
 
 export const ResendWorkspaceInvitationCommand = TaggedCommand(
   "workspace-invitation/ResendWorkspaceInvitation",
   { id: WorkspaceInvitationId },
   {
-    access: membersWith("manageMembers"),
+    access: workspaceMembersWith("manageWorkspaceMembers"),
     rejects: [
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,
@@ -50,7 +50,7 @@ export const RevokeWorkspaceInvitationCommand = TaggedCommand(
   "workspace-invitation/RevokeWorkspaceInvitation",
   { id: WorkspaceInvitationId },
   {
-    access: membersWith("manageMembers"),
+    access: workspaceMembersWith("manageWorkspaceMembers"),
     rejects: [
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,

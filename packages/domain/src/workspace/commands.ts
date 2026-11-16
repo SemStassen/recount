@@ -1,4 +1,4 @@
-import { membersWith, TaggedCommand } from "@recount/kernel";
+import { workspaceMembersWith, TaggedCommand } from "@recount/kernel";
 
 import { WorkspacePatch } from "./workspace.ts";
 
@@ -7,7 +7,7 @@ export const UpdateWorkspaceCommand = TaggedCommand(
   {
     patch: WorkspacePatch,
   },
-  { access: membersWith("manageWorkspace"), rejects: [] }
+  { access: workspaceMembersWith("manageWorkspace"), rejects: [] }
 );
 
 export type UpdateWorkspaceCommand = typeof UpdateWorkspaceCommand.Type;

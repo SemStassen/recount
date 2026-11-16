@@ -13,7 +13,7 @@ import { appMemoMap } from "./atom-runtime.ts";
 import { BetterAuthClient } from "./better-auth-client.ts";
 import { AppRpcClient } from "./rpc-client.ts";
 
-function telemetryLayer() {
+function analyticsLayer() {
   if (
     env.VITE_POSTHOG_KEY === undefined ||
     env.VITE_POSTHOG_HOST === undefined
@@ -37,7 +37,7 @@ function telemetryLayer() {
 const appRuntimeLayer = Layer.mergeAll(
   CommandOutbox.layer.pipe(Layer.provideMerge(AppRpcClient.layer)),
   BetterAuthClient.layer,
-  telemetryLayer()
+  analyticsLayer()
 ).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
