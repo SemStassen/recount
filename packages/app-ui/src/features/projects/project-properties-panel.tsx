@@ -13,7 +13,7 @@ import { Option, Schema } from "effect";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { projectDetailsPanelOpenAtom } from "#atoms/settings.ts";
 import { withForm } from "#components/app-form.tsx";
-import { AppPagePanel } from "#components/app-page.tsx";
+import { AppPanel } from "#components/app-panel.tsx";
 import { useManageableBilling } from "#hooks/use-manageable-billing.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
@@ -60,7 +60,7 @@ export const ProjectPropertiesPanel = withForm({
     const manageableBilling = useManageableBilling();
 
     return (
-      <AppPagePanel id={projectPropertiesPanelId} isOpen={isOpen}>
+      <AppPanel id={projectPropertiesPanelId} isOpen={isOpen}>
         <aside {...stylex.props(styles.scroll)}>
           <div {...stylex.props(styles.card)}>
             <h2 {...stylex.props(styles.title)}>Properties</h2>
@@ -121,7 +121,7 @@ export const ProjectPropertiesPanel = withForm({
             })}
           </div>
         </aside>
-      </AppPagePanel>
+      </AppPanel>
     );
   },
 });

@@ -1,7 +1,6 @@
 import { useRender } from "@base-ui/react/use-render";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
-import { motionTransitions } from "@recount/ui/motion";
 import {
   $color,
   $duration,
@@ -10,7 +9,6 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
-import { AnimatePresence, motion } from "motion/react";
 
 import { $appPage, $appPageHeader } from "./app-page.stylex.ts";
 
@@ -72,11 +70,6 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
     justifyContent: "flex-end",
-  },
-  panel: {
-    overflow: "hidden",
-    display: "flex",
-    flexShrink: 0,
   },
   content: {
     marginInline: "auto",
@@ -184,61 +177,4 @@ interface AppPageBodyProps {
 /** The area below the header and toolbar: the content, and a panel beside it. */
 export function AppPageBody({ children }: AppPageBodyProps) {
   return <div {...stylex.props(styles.body)}>{children}</div>;
-}
-
-interface AppPagePanelProps {
-  children: React.ReactNode;
-  /** Lets the toggle that opens the panel point at it with `aria-controls`. */
-  id?: string;
-  isOpen: boolean;
-}
-
-/** A panel at the end of the body that slides open and closed. */
-export function AppPagePanel({ children, id, isOpen }: AppPagePanelProps) {
-  return (
-    <AnimatePresence initial={false}>
-      {isOpen && (
-        <motion.div
-          id={id}
-          initial={{ width: 0 }}
-          animate={{ width: "auto" }}
-          exit={{ width: 0 }}
-          transition={motionTransitions.standard}
-          {...stylex.props(styles.panel)}
-        >
-          {children}
-        </motion.div>
-      )}
-    </AnimatePresence>
-  );
-}
-
-interface AppPagePanelToggleProps {
-  isOpen: boolean;
-  /** What the panel holds, in lower case: the button reads "Open properties" or "Close properties". */
-  label: string;
-  onOpenChange: (isOpen: boolean) => void;
-  panelId: string;
-}
-
-export function AppPagePanelToggle({
-  isOpen,
-  label,
-  onOpenChange,
-  panelId,
-}: AppPagePanelToggleProps) {
-  return (
-    <Button
-      variant="ghost"
-      size="icon-sm"
-      aria-label={isOpen ? `Close ${label}` : `Open ${label}`}
-      aria-controls={panelId}
-      aria-expanded={isOpen}
-      onClick={() => {
-        onOpenChange(!isOpen);
-      }}
-    >
-      <Icons.PanelRight />
-    </Button>
-  );
 }
