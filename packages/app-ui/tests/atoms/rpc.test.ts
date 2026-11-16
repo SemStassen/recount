@@ -1,7 +1,7 @@
 import { Activity } from "@recount/domain/activity";
 import { Workspace } from "@recount/domain/workspace";
 import { ActivityId, generateUuid, Slug, WorkspaceId } from "@recount/kernel";
-import { Cause, Effect, Layer, Option, Schema } from "effect";
+import { Cause, Duration, Effect, Layer, Option, Schema } from "effect";
 import type { Headers } from "effect/http";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 import {
@@ -131,7 +131,11 @@ describe("unscoped RPC wrappers", () => {
     expect(request).toHaveBeenCalledExactlyOnceWith(
       "v1/activity/list",
       payload,
-      { ...options, reactivityKeys: ["activities"] }
+      {
+        ...options,
+        reactivityKeys: ["activities"],
+        timeToLive: Duration.seconds(30),
+      }
     );
     expect(mapped(payload, options)).toBe(query);
     expectTypeOf<

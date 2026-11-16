@@ -9,7 +9,7 @@ This folder changes recorded evidence into stored suggestions. The [desktop READ
 3. [Preparation](work-suggestion-preparation.ts) cuts focused activity into candidate blocks. Its limits are provisional. A moment with two focused contexts is ambiguous, and preparation never sends it to the classifier.
 4. [Generation](work-suggestion-generation.ts) classifies each block against the Workspace's Projects and in-use Activities. It validates each answer and merges adjacent blocks of the same work.
 
-If the classifier fails on one block, that block names no Project or Activity. If the classifier fails on all blocks, the run fails with the classifier's reason. Then the run stores nothing, and the next run tries again. A run without recorded work starts no classifier. The `acquireClassifier` dependency of the workflow lets you replace the classifier.
+If the classifier fails on one block, that block names no Project or Activity. If the classifier fails on all blocks, the run fails with the classifier's reason. Then the run stores nothing, and the next run tries again. A run without Recorded Activity starts no classifier. The `acquireClassifier` dependency of the workflow lets you replace the classifier.
 
 [work-suggestion-host.ts](work-suggestion-host.ts) runs one generation at a time. A second request fails with `busy`. The host reports progress and cancels a run on request. It admits the next run only after the old run completes its cleanup.
 

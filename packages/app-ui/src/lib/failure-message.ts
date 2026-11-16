@@ -1,6 +1,8 @@
 import { Cause, Option, Predicate, Schema } from "effect";
 import { RpcClientError } from "effect/rpc";
 
+import { reportUnexpectedFailure } from "#runtime/runtime.ts";
+
 type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }
   ? Tag
   : never;
@@ -68,6 +70,7 @@ const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
 ]);
 
+// A failure that only gets the generic text was not expected, so it is also reported.
 export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
   const error = Cause.findErrorOption(cause);
 
@@ -75,15 +78,26 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
     Option.isSome(error) &&
     Schema.is(RpcClientError.RpcClientError)(error.value)
   ) {
-    return isTransportFailure(error.value)
-      ? sharedMessages.offline
-      : sharedMessages.unavailable;
+    if (isTransportFailure(error.value)) {
+      return sharedMessages.offline;
+    }
+
+    // Any other client failure means the request or response was not what the contract says.
+    reportUnexpectedFailure(cause);
+
+    return sharedMessages.unavailable;
   }
 
   const tag = failureTag(cause);
 
-  return (
-    (tag === undefined ? undefined : sharedMessagesByTag.get(tag)) ??
-    sharedMessages.unexpected
-  );
+  const sharedMessage =
+    tag === undefined ? undefined : sharedMessagesByTag.get(tag);
+
+  if (sharedMessage !== undefined) {
+    return sharedMessage;
+  }
+
+  reportUnexpectedFailure(cause);
+
+  return sharedMessages.unexpected;
 }

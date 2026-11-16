@@ -1,3 +1,4 @@
+import { analyticsBuildEnv } from "@recount/app-ui/analytics-build-env";
 import * as Command from "alchemy/Command";
 import { Effect } from "effect";
 
@@ -5,6 +6,7 @@ import { ApiWorker, uploadsUrl } from "../api/deployment.ts";
 
 export const desktopDev = Effect.gen(function* () {
   const apiWorker = yield* ApiWorker;
+  const analyticsEnv = yield* analyticsBuildEnv({ isRelease: false });
 
   return yield* Command.Dev("Desktop", {
     command: "vp run dev",
@@ -12,6 +14,7 @@ export const desktopDev = Effect.gen(function* () {
     env: {
       VITE_BACKEND_URL: apiWorker.url.as<string>(),
       VITE_UPLOADS_URL: yield* uploadsUrl,
+      ...analyticsEnv,
     },
   });
 });

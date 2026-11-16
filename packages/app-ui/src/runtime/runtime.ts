@@ -1,4 +1,5 @@
-import { Effect, Layer, ManagedRuntime } from "effect";
+import { Effect, ErrorReporter, Layer, ManagedRuntime } from "effect";
+import type { Cause } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/registry.ts";
@@ -6,21 +7,28 @@ import { env } from "#env.ts";
 import { CommandOutbox } from "#sync/command-outbox.ts";
 
 import type { AnalyticsEvent } from "./analytics-event.ts";
+import { analyticsPosthogLayer } from "./analytics.posthog.ts";
 import { Analytics } from "./analytics.ts";
 import { appMemoMap } from "./atom-runtime.ts";
 import { BetterAuthClient } from "./better-auth-client.ts";
 import { AppRpcClient } from "./rpc-client.ts";
-import { tracerLayer } from "./telemetry.ts";
 
 function analyticsLayer() {
   if (
     env.VITE_POSTHOG_KEY === undefined ||
     env.VITE_POSTHOG_HOST === undefined
   ) {
-    return Analytics.noopLayer;
+    return Layer.merge(
+      Analytics.noopLayer,
+      Layer.effectDiscard(
+        Effect.logInfo(
+          "Analytics is not configured. Product events and error reports are not sent."
+        )
+      )
+    );
   }
 
-  return Analytics.posthogLayer({
+  return analyticsPosthogLayer({
     key: env.VITE_POSTHOG_KEY,
     host: env.VITE_POSTHOG_HOST,
   });
@@ -29,13 +37,17 @@ function analyticsLayer() {
 const appRuntimeLayer = Layer.mergeAll(
   CommandOutbox.layer.pipe(Layer.provideMerge(AppRpcClient.layer)),
   BetterAuthClient.layer,
-  analyticsLayer(),
-  tracerLayer
+  analyticsLayer()
 ).pipe(
   Layer.provideMerge(
     Layer.mergeAll(
       Reactivity.layer,
-      Layer.succeed(AtomRegistry.AtomRegistry, appAtomRegistry)
+      Layer.succeed(AtomRegistry.AtomRegistry, appAtomRegistry),
+      ErrorReporter.layer([
+        ErrorReporter.make(({ error }) => {
+          console.error(error);
+        }),
+      ])
     )
   )
 );
@@ -49,6 +61,14 @@ export const track = (event: AnalyticsEvent): void => {
   appRuntime.runFork(
     Analytics.pipe(Effect.flatMap((analytics) => analytics.track(event)))
   );
+};
+
+/**
+ * Reports a failure the app did not expect: to the console, and to PostHog when it is configured.
+ * A Cause or error object is reported once, however often it is passed.
+ */
+export const reportUnexpectedFailure = (cause: Cause.Cause<unknown>): void => {
+  appRuntime.runFork(ErrorReporter.report(cause));
 };
 
 if (import.meta.hot) {

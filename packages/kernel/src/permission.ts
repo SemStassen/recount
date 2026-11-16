@@ -6,7 +6,7 @@ import type { WorkspaceRole } from "./primitives.ts";
 /** What a Workspace Role may do. A check names a permission, never a role. */
 export const WorkspacePermission = Schema.Literals([
   "manageWorkspace",
-  "manageMembers",
+  "manageWorkspaceMembers",
   "manageProjects",
   "manageClients",
   "manageActivities",
@@ -33,7 +33,7 @@ const roleRank: Record<WorkspaceRole, number> = {
 
 const minimumRole: Record<WorkspacePermission, WorkspaceRole> = {
   manageWorkspace: "admin",
-  manageMembers: "admin",
+  manageWorkspaceMembers: "admin",
   manageProjects: "admin",
   manageClients: "admin",
   manageActivities: "admin",
@@ -76,13 +76,13 @@ export interface CommandAccess<
 }
 
 /** Every Workspace Member may run the Command, so authorization never refuses it. */
-export const anyMember: CommandAccess<readonly [], readonly []> = {
+export const anyWorkspaceMember: CommandAccess<readonly [], readonly []> = {
   permissions: [],
   rejects: [],
   authorize: () => Effect.void,
 };
 
-export const membersWith = <
+export const workspaceMembersWith = <
   const Permissions extends readonly [
     WorkspacePermission,
     ...Array<WorkspacePermission>,

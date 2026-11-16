@@ -50,7 +50,7 @@ import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep } from "./projects-step.tsx";
 
 /** Credentials that reach several external scopes, with the one chosen last. */
-interface ExternalScopeConnection {
+interface ExternalScopeList {
   readonly credentials: ExternalScopeListCredentials;
   readonly externalScopes: ReadonlyArray<ExternalScope>;
   readonly externalScopeId: ExternalScopeId | null;
@@ -61,26 +61,26 @@ interface SourcePreview {
   readonly preview: ImportPreview;
 }
 
-/** A source whose credentials reach one external scope reads it on connect. */
-type Connection = ExternalScopeConnection | SourcePreview;
+/** A source whose credentials reach one external scope reads it as soon as the credentials are accepted. */
+type SourceRead = ExternalScopeList | SourcePreview;
 
 /** The steps after the preview, which all carry the same choices. */
 const PreviewStepId = Schema.Literals(["projects", "clients", "confirm"]);
 
 interface PreviewStep {
   readonly id: typeof PreviewStepId.Type;
-  readonly connection: Connection;
+  readonly sourceRead: SourceRead;
   readonly sourcePreview: SourcePreview;
 }
 
 type ImportStep =
   | {
-      readonly id: "intro" | "connect";
-      readonly connection: Connection | null;
+      readonly id: "intro" | "credentials";
+      readonly sourceRead: SourceRead | null;
     }
   | {
       readonly id: "externalScope";
-      readonly connection: ExternalScopeConnection;
+      readonly sourceRead: ExternalScopeList;
     }
   | PreviewStep;
 
@@ -134,7 +134,7 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
   // The credentials stay in memory for this import only.
   const [step, setStep] = useState<ImportStep>({
     id: "intro",
-    connection: null,
+    sourceRead: null,
   });
 
   const [selectedProjectIds, setSelectedProjectIds] = useState<
@@ -156,16 +156,16 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
     });
 
   const startProjects = (
-    connection: Connection,
+    sourceRead: SourceRead,
     sourcePreview: SourcePreview
   ) => {
     setSelectedProjectIds(unimportedProjectIds(sourcePreview.preview));
     setClientChoices(new Map());
-    setStep({ id: "projects", connection, sourcePreview });
+    setStep({ id: "projects", sourceRead, sourcePreview });
   };
 
   const steps: Array<{ id: ImportStep["id"]; label: string }> = [
-    { id: "connect", label: "Connect" },
+    { id: "credentials", label: importSource.credentials.stepLabel },
   ];
 
   if (importSource.externalScope !== null) {
@@ -191,7 +191,7 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
     if (Schema.is(PreviewStepId)(id)) {
       setStep({
         id,
-        connection: current.connection,
+        sourceRead: current.sourceRead,
         sourcePreview: current.sourcePreview,
       });
 
@@ -199,13 +199,13 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
     }
 
     // Before the preview steps comes the step that read the preview.
-    if ("externalScopes" in current.connection) {
-      setStep({ id: "externalScope", connection: current.connection });
+    if ("externalScopes" in current.sourceRead) {
+      setStep({ id: "externalScope", sourceRead: current.sourceRead });
 
       return;
     }
 
-    setStep({ id: "connect", connection: current.connection });
+    setStep({ id: "credentials", sourceRead: current.sourceRead });
   };
 
   return (
@@ -230,23 +230,23 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
           sourceLabel={importSource.label}
           description={importSource.intro}
           onContinue={() => {
-            setStep({ id: "connect", connection: step.connection });
+            setStep({ id: "credentials", sourceRead: step.sourceRead });
           }}
         />
       )}
 
-      {step.id === "connect" && (
-        <ConnectStep
+      {step.id === "credentials" && (
+        <CredentialsStep
           source={source}
-          connection={step.connection}
+          sourceRead={step.sourceRead}
           onBack={() => {
-            setStep({ id: "intro", connection: step.connection });
+            setStep({ id: "intro", sourceRead: step.sourceRead });
           }}
-          onConnected={(connection) => {
-            if ("externalScopes" in connection) {
-              setStep({ id: "externalScope", connection });
+          onSourceRead={(sourceRead) => {
+            if ("externalScopes" in sourceRead) {
+              setStep({ id: "externalScope", sourceRead });
             } else {
-              startProjects(connection, connection);
+              startProjects(sourceRead, sourceRead);
             }
           }}
         />
@@ -256,19 +256,19 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
         <ExternalScopeStep
           sourceLabel={importSource.label}
           scopeLabel={
-            importSources[step.connection.credentials.provider].externalScope
+            importSources[step.sourceRead.credentials.provider].externalScope
               .label
           }
-          credentials={step.connection.credentials}
-          externalScopes={step.connection.externalScopes}
-          externalScopeId={step.connection.externalScopeId}
+          credentials={step.sourceRead.credentials}
+          externalScopes={step.sourceRead.externalScopes}
+          externalScopeId={step.sourceRead.externalScopeId}
           onBack={() => {
-            setStep({ id: "connect", connection: step.connection });
+            setStep({ id: "credentials", sourceRead: step.sourceRead });
           }}
           onContinue={(credentials, preview) => {
             startProjects(
               {
-                ...step.connection,
+                ...step.sourceRead,
                 externalScopeId: credentials.externalScopeId,
               },
               { credentials, preview }
@@ -377,19 +377,19 @@ function unimportedProjectIds(
   );
 }
 
-interface ConnectStepProps {
+interface CredentialsStepProps {
   source: ImportSource;
-  connection: Connection | null;
+  sourceRead: SourceRead | null;
   onBack: () => void;
-  onConnected: (connection: Connection) => void;
+  onSourceRead: (sourceRead: SourceRead) => void;
 }
 
-function ConnectStep({
+function CredentialsStep({
   source,
-  connection,
+  sourceRead,
   onBack,
-  onConnected,
-}: ConnectStepProps) {
+  onSourceRead,
+}: CredentialsStepProps) {
   const importSource = importSources[source];
 
   const exitToast = useExitToast();
@@ -402,25 +402,25 @@ function ConnectStep({
     mode: "promiseExit",
   });
 
-  const formId = `import-${source}-connect`;
+  const formId = `import-${source}-credentials`;
 
   const secretsSchema = ImportSourceCredentials.cases[source].fields.secrets;
 
   const defaultValues: Record<string, string> =
-    connection === null
+    sourceRead === null
       ? Object.fromEntries(
-          Object.keys(importSource.connect.fields).map((name) => [name, ""])
+          Object.keys(importSource.credentials.fields).map((name) => [name, ""])
         )
       : Object.fromEntries(
-          Object.entries(connection.credentials.secrets).map(
+          Object.entries(sourceRead.credentials.secrets).map(
             ([name, secret]) => [name, Redacted.value(secret)]
           )
         );
 
-  const connectFailure = {
-    failure: `Couldn't connect to ${importSource.label}`,
+  const readFailure = {
+    failure: `Couldn't read from ${importSource.label}`,
     errorMessages: {
-      BadRequest: `Check the ${importSource.connect.secretsName} and try again.`,
+      BadRequest: `Check the ${importSource.credentials.secretsName} and try again.`,
     },
   };
 
@@ -442,10 +442,10 @@ function ConnectStep({
 
         const exit = await listExternalScopes({ credentials });
 
-        exitToast(exit, connectFailure);
+        exitToast(exit, readFailure);
 
         if (Exit.isSuccess(exit)) {
-          onConnected({
+          onSourceRead({
             credentials,
             externalScopes: exit.value,
             externalScopeId: null,
@@ -464,23 +464,23 @@ function ConnectStep({
 
       const exit = await previewImport({ credentials });
 
-      exitToast(exit, connectFailure);
+      exitToast(exit, readFailure);
 
       if (Exit.isSuccess(exit)) {
-        onConnected({ credentials, preview: exit.value });
+        onSourceRead({ credentials, preview: exit.value });
       }
     },
   });
 
-  const fields = Object.entries(importSource.connect.fields);
+  const fields = Object.entries(importSource.credentials.fields);
 
   return (
     <form.AppForm>
       <AssistantStep
-        title={`Connect ${importSource.label}`}
+        title={importSource.credentials.title}
         description={plural(fields.length, {
-          one: `Your ${importSource.label} ${importSource.connect.secretsName} is only used for this import and isn't saved.`,
-          other: `Your ${importSource.label} ${importSource.connect.secretsName} are only used for this import and aren't saved.`,
+          one: `Your ${importSource.label} ${importSource.credentials.secretsName} is only used for this import and isn't saved.`,
+          other: `Your ${importSource.label} ${importSource.credentials.secretsName} are only used for this import and aren't saved.`,
         })}
         actions={
           <>

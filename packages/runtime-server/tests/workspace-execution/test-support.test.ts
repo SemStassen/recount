@@ -16,7 +16,10 @@ import {
 } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asWorkspaceMember,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 class RequestLabel extends Context.Service<RequestLabel, string>()(
   "@recount/runtime-server/RequestLabel"
@@ -63,7 +66,7 @@ describe("runtime test harness", () => {
         });
 
         const actor = yield* WorkspaceActor.pipe(
-          asMember(secondWorkspaceMembership)
+          asWorkspaceMember(secondWorkspaceMembership)
         );
 
         expect(actor).toStrictEqual(secondWorkspaceMembership.actor);
@@ -194,8 +197,12 @@ describe("runtime test harness", () => {
           role: "member",
         });
 
-        const asMemberWithEntry = asMember(memberWithEntry);
-        const memberWithoutEntryRead = read.pipe(asMember(memberWithoutEntry));
+        const asMemberWithEntry = asWorkspaceMember(memberWithEntry);
+
+        const memberWithoutEntryRead = read.pipe(
+          asWorkspaceMember(memberWithoutEntry)
+        );
+
         expectTypeOf<
           Extract<Effect.Services<typeof memberWithoutEntryRead>, RequestLabel>
         >().toEqualTypeOf<RequestLabel>();

@@ -16,7 +16,7 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
 
-    const getActingWorkspaceMember = SqlSchema.findOne({
+    const getSelf = SqlSchema.findOne({
       Request: Schema.Void,
       Result: ActiveWorkspaceMember,
       execute: () =>
@@ -84,10 +84,10 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
     });
 
     return WorkspaceMemberRepository.of({
-      // The Workspace middleware verified the acting membership, so a missing row is a defect.
-      getActingWorkspaceMember: getActingWorkspaceMember().pipe(
+      // The Workspace middleware verified the actor's own Workspace Member, so a missing row is a defect.
+      getSelf: getSelf().pipe(
         Effect.orDie,
-        Effect.withSpan("WorkspaceMemberRepository.getActingWorkspaceMember")
+        Effect.withSpan("WorkspaceMemberRepository.getSelf")
       ),
       getById: Effect.fn("WorkspaceMemberRepository.getById")(
         function* (workspaceMemberId) {
@@ -106,11 +106,11 @@ export const workspaceMemberRepositoryPgLayer = Layer.effect(
         Effect.withSpan("WorkspaceMemberRepository.listActive")
       ),
       update: Effect.fn("WorkspaceMemberRepository.update")(function* <
-        Member extends WorkspaceMember,
-      >(workspaceMember: Member) {
+        Variant extends WorkspaceMember,
+      >(workspaceMember: Variant) {
         yield* updateWorkspaceMember(workspaceMember).pipe(Effect.orDie);
 
-        // The update sets every column, so the stored Member is the one given, in its variant.
+        // The update sets every column, so the stored Workspace Member is the one given, in its variant.
         return workspaceMember;
       }),
     });

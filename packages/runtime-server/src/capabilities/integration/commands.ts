@@ -1,7 +1,7 @@
 import {
   generateUuid,
   IntegrationId,
-  membersWith,
+  workspaceMembersWith,
   TaggedCommand,
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
@@ -13,8 +13,8 @@ import {
 
 import { IntegrationNotFoundError } from "./integration-errors.ts";
 
-export const CreateIntegrationCommand = TaggedCommand(
-  "integration/CreateIntegration",
+export const ConnectIntegrationCommand = TaggedCommand(
+  "integration/ConnectIntegration",
   {
     id: IntegrationId.pipe(
       Schema.withConstructorDefault(
@@ -24,20 +24,21 @@ export const CreateIntegrationCommand = TaggedCommand(
     credentials: LinearCredentials,
   },
   {
-    access: membersWith("manageIntegrations"),
+    access: workspaceMembersWith("manageIntegrations"),
     rejects: [ProviderCredentialsRejectedError],
   }
 );
 
-export type CreateIntegrationCommand = typeof CreateIntegrationCommand.Type;
+export type ConnectIntegrationCommand = typeof ConnectIntegrationCommand.Type;
 
-export const DeleteIntegrationCommand = TaggedCommand(
-  "integration/DeleteIntegration",
+export const DisconnectIntegrationCommand = TaggedCommand(
+  "integration/DisconnectIntegration",
   { id: IntegrationId },
   {
-    access: membersWith("manageIntegrations"),
+    access: workspaceMembersWith("manageIntegrations"),
     rejects: [IntegrationNotFoundError],
   }
 );
 
-export type DeleteIntegrationCommand = typeof DeleteIntegrationCommand.Type;
+export type DisconnectIntegrationCommand =
+  typeof DisconnectIntegrationCommand.Type;

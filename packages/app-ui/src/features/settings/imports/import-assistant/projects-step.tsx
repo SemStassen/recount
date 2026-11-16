@@ -139,5 +139,3 @@ export function ProjectsStep({
     </AssistantStep>
   );
 }
-
-/** The projects an Import can still copy. The assistant selects them all after Connect. */

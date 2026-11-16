@@ -14,7 +14,9 @@ interface ImportSourceConfig<Source extends ImportSource> {
   readonly label: string;
   readonly icon: string;
   readonly intro: string;
-  readonly connect: {
+  readonly credentials: {
+    readonly stepLabel: string;
+    readonly title: string;
     /** How the copy names the secrets, such as "API key and secret". */
     readonly secretsName: string;
     readonly fields: Record<
@@ -39,8 +41,10 @@ export const importSources = {
     label: "Float",
     icon: floatIcon,
     intro:
-      "Connect Float, pick the projects you want, and match their clients to yours. Nothing changes in Float.",
-    connect: {
+      "Enter your Float API key, pick the projects you want, and match their clients to yours. Nothing changes in Float.",
+    credentials: {
+      stepLabel: "API key",
+      title: "Float API key",
       secretsName: "API key",
       fields: { apiKey: "API key" },
     },
@@ -51,8 +55,10 @@ export const importSources = {
     label: "Early",
     icon: earlyIcon,
     intro:
-      "Connect Early and pick the activities you want as projects. Nothing changes in Early.",
-    connect: {
+      "Enter your Early API key and pick the activities you want as projects. Nothing changes in Early.",
+    credentials: {
+      stepLabel: "API key",
+      title: "Early API key",
       secretsName: "API key and secret",
       fields: { apiKey: "API key", apiSecret: "API secret" },
     },
@@ -64,8 +70,10 @@ export const importSources = {
     label: "Toggl",
     icon: togglIcon,
     intro:
-      "Connect Toggl, pick the projects you want, and match their clients to yours. Nothing changes in Toggl.",
-    connect: {
+      "Enter your Toggl API token, pick the projects you want, and match their clients to yours. Nothing changes in Toggl.",
+    credentials: {
+      stepLabel: "API token",
+      title: "Toggl API token",
       secretsName: "API token",
       fields: { apiKey: "API token" },
     },
@@ -76,8 +84,10 @@ export const importSources = {
     label: "Harvest",
     icon: harvestIcon,
     intro:
-      "Connect Harvest, pick the projects you want, and match their clients to yours. Nothing changes in Harvest.",
-    connect: {
+      "Enter your Harvest personal access token, pick the projects you want, and match their clients to yours. Nothing changes in Harvest.",
+    credentials: {
+      stepLabel: "Access token",
+      title: "Harvest access token",
       secretsName: "personal access token",
       fields: { accessToken: "Personal access token" },
     },

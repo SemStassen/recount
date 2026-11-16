@@ -66,9 +66,9 @@ export class WorkspaceMemberQueries extends Context.Service<
             .execute(),
       });
 
-      // The emails an invitation can claim the Member with: its link emails while it has no User,
+      // The emails an invitation can claim the Workspace Member with: its link emails while it has no User,
       // else the email of its User. A separate query rather than a join, which would repeat a
-      // Member's row for each of its emails. The union drops an email that two sources share.
+      // Workspace Member's row for each of its emails. The union drops an email that two sources share.
       const listInactiveWorkspaceMemberEmails = database.drizzle
         .select({
           workspaceMemberId: workspaceMemberLinksTable.workspaceMemberId,

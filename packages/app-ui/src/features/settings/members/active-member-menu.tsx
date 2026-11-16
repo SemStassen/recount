@@ -1,6 +1,6 @@
 import {
   assignableWorkspaceRoles,
-  canRemoveWorkspaceMember,
+  canSuspendWorkspaceMember,
 } from "@recount/domain/workspace-member";
 import type { WorkspaceRole } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
@@ -29,7 +29,7 @@ import {
 } from "#hooks/workspace-atoms.ts";
 
 import { leaveWorkspaceDialogHandle } from "./leave-workspace-dialog.tsx";
-import { removeMemberDialogHandle } from "./remove-member-dialog.tsx";
+import { suspendMemberDialogHandle } from "./suspend-member-dialog.tsx";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
 
 interface ActiveMemberMenuProps {
@@ -77,7 +77,7 @@ export function ActiveMemberMenu({ workspaceMember }: ActiveMemberMenuProps) {
 
   if (
     !isSelf &&
-    !canRemoveWorkspaceMember(selfWorkspaceMember, workspaceMember)
+    !canSuspendWorkspaceMember(selfWorkspaceMember, workspaceMember)
   ) {
     return null;
   }
@@ -131,13 +131,13 @@ export function ActiveMemberMenu({ workspaceMember }: ActiveMemberMenuProps) {
         ) : (
           <MenuItem
             onClick={() => {
-              removeMemberDialogHandle.openWithPayload({
+              suspendMemberDialogHandle.openWithPayload({
                 workspaceMemberId: workspaceMember.id,
                 username: workspaceMember.username,
               });
             }}
           >
-            Remove from workspace
+            Suspend member
           </MenuItem>
         )}
       </MenuContent>

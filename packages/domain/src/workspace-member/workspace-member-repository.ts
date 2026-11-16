@@ -9,17 +9,17 @@ import type {
 } from "./workspace-member.ts";
 
 interface WorkspaceMemberRepositoryShape {
-  readonly getActingWorkspaceMember: Effect.Effect<ActiveWorkspaceMember>;
+  readonly getSelf: Effect.Effect<ActiveWorkspaceMember>;
   readonly getById: (
     workspaceMemberId: WorkspaceMemberId
   ) => Effect.Effect<WorkspaceMember, WorkspaceMemberNotFoundError>;
   readonly listActive: Effect.Effect<ReadonlyArray<ActiveWorkspaceMember>>;
-  readonly update: <Member extends WorkspaceMember>(
-    workspaceMember: Member
-  ) => Effect.Effect<Member>;
+  readonly update: <Variant extends WorkspaceMember>(
+    workspaceMember: Variant
+  ) => Effect.Effect<Variant>;
 }
 
-/** Reads and writes the Members of the trusted actor's Workspace only. */
+/** Reads and writes the Workspace Members of the trusted actor's Workspace only. */
 export class WorkspaceMemberRepository extends Context.Service<
   WorkspaceMemberRepository,
   WorkspaceMemberRepositoryShape
