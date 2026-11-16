@@ -1,4 +1,5 @@
 import { ProjectBudgetAmount } from "@recount/domain/budget";
+import { Spend } from "@recount/domain/spend";
 import { ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
 
@@ -22,6 +23,27 @@ export const listProjectBurnsQuery = workspaceQuery(
   "v1/budget/list-project-burns",
   {
     schema: Schema.Array(ProjectBurnView),
-    reactivityKeys: workspaceReactivityKeys("billing", "timeEntries"),
+    reactivityKeys: workspaceReactivityKeys("billing", "spends", "timeEntries"),
   }
 );
+
+const SpendView = Schema.Struct({
+  ...Spend.fields,
+  allocation: Schema.Struct({
+    shares: Schema.Array(
+      Schema.Struct({
+        projectId: ProjectId,
+        amount: Schema.BigDecimal,
+        isEstimate: Schema.Boolean,
+      })
+    ),
+    unassigned: Schema.BigDecimal,
+  }),
+});
+
+export type SpendView = typeof SpendView.Type;
+
+export const listSpendsQuery = workspaceQuery("v1/budget/list-spends", {
+  schema: Schema.Array(SpendView),
+  reactivityKeys: workspaceReactivityKeys("spends", "timeEntries"),
+});

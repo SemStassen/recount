@@ -348,11 +348,13 @@ interface FormComboboxProps<
     items: ReadonlyArray<FormComboboxItem<Value>>;
   };
   trigger?: ComboboxTriggerProps;
+  placeholder?: React.ReactNode;
 }
 
 function FormCombobox<Value extends FormComboboxValue>({
   combobox: { items, ...combobox },
   trigger,
+  placeholder,
   ...props
 }: FormComboboxProps<Value>) {
   const field = useFieldContext<Value | null>();
@@ -380,7 +382,7 @@ function FormCombobox<Value extends FormComboboxValue>({
         }}
       >
         <ComboboxTrigger {...trigger}>
-          <ComboboxValue />
+          <ComboboxValue placeholder={placeholder} />
         </ComboboxTrigger>
         <ComboboxContent>
           <ComboboxInput />
