@@ -25,8 +25,8 @@ import {
   AppPageHeaderStart,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import { useEditableBilling } from "#hooks/use-editable-billing.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { useManageableBilling } from "#hooks/use-manageable-billing.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
@@ -92,13 +92,13 @@ export function ProjectDetailPage() {
     getProjectQuery(workspaceId, { id: projectId })
   );
 
-  const editableBilling = useEditableBilling();
+  const manageableBilling = useManageableBilling();
 
   const rateTarget = HourlyRateTarget.cases.Project.make({
     projectId: project.id,
   });
 
-  const projectRate = Option.match(editableBilling, {
+  const projectRate = Option.match(manageableBilling, {
     onNone: () => null,
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
