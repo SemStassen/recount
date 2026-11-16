@@ -61,26 +61,3 @@ export const hourlyRatesTable = pgTable(
     ),
   ]
 );
-
-export const projectBudgetsTable = pgTable(
-  "project_budgets",
-  {
-    projectId: uuid("project_id").primaryKey(),
-    workspaceId: uuid("workspace_id")
-      .references(() => workspacesTable.id, {
-        name: "project_budgets_workspace_id_fkey",
-        onDelete: "cascade",
-      })
-      .notNull(),
-    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
-    ...metadataColumns(),
-  },
-  (table) => [
-    foreignKey({
-      name: "project_budgets_project_id_workspace_id_fkey",
-      columns: [table.projectId, table.workspaceId],
-      foreignColumns: [projectsTable.id, projectsTable.workspaceId],
-    }).onDelete("cascade"),
-    check("project_budgets_positive_amount_check", sql`${table.amount} > 0`),
-  ]
-);

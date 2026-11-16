@@ -1,18 +1,19 @@
 import type { ClientId, ProjectId } from "@recount/kernel";
-import { BigDecimal, Duration } from "effect";
+import { Array, BigDecimal, Duration } from "effect";
 
 import { amountForTime, effectiveHourlyRate } from "#billing";
-import type {
-  CurrencyCode,
-  HourlyRate,
-  ProjectBudget,
-  ProjectBudgetAmount,
-} from "#billing";
+import type { CurrencyCode, HourlyRate } from "#billing";
 import { allocateSpend } from "#spend";
 import type { ProjectTime, Spend } from "#spend";
 
-interface ProjectClientTime extends ProjectTime {
+import type { ProjectBudget, ProjectBudgetAmount } from "./project-budget.ts";
+
+/** The Time Entries of one Project that have the same duration. */
+interface ProjectEntryTime {
+  readonly projectId: ProjectId;
   readonly clientId: ClientId | null;
+  readonly entryDuration: Duration.Duration;
+  readonly entryCount: number;
 }
 
 /** A Spend with the Project time of its Workspace Member in its period, which splits it. */
@@ -51,7 +52,7 @@ export function makeProjectBurns({
   readonly currency: CurrencyCode;
   readonly hourlyRates: ReadonlyArray<HourlyRate>;
   readonly projectBudgets: ReadonlyArray<ProjectBudget>;
-  readonly projectTime: ReadonlyArray<ProjectClientTime>;
+  readonly projectTime: ReadonlyArray<ProjectEntryTime>;
   readonly spends: ReadonlyArray<SpendWithMemberTime>;
 }): ReadonlyArray<ProjectBurn> {
   const shares = spends.flatMap(
@@ -62,30 +63,38 @@ export function makeProjectBurns({
     projectBudgets.map(({ projectId, amount }) => [projectId, amount])
   );
 
-  const times = new Map(projectTime.map((time) => [time.projectId, time]));
+  const times = Array.groupBy(projectTime, ({ projectId }) => projectId);
 
   const projectIds = new Set([
-    ...times.keys(),
+    ...projectTime.map(({ projectId }) => projectId),
     ...budgets.keys(),
     ...shares.map(({ projectId }) => projectId),
   ]);
 
   return [...projectIds].map((projectId) => {
-    const time = times.get(projectId);
     let timeAmount = zero;
     let unpricedDuration = Duration.zero;
 
-    if (time !== undefined) {
+    for (const time of times[projectId] ?? []) {
       const hourlyRate = effectiveHourlyRate(hourlyRates, {
         projectId,
         clientId: time.clientId,
       });
 
       if (hourlyRate === null) {
-        unpricedDuration = time.duration;
+        unpricedDuration = Duration.sum(
+          unpricedDuration,
+          Duration.times(time.entryDuration, time.entryCount)
+        );
       } else {
-        // Priced on the total time, so it can differ by cents from a report, which rounds each Time Entry.
-        timeAmount = amountForTime(time.duration, hourlyRate, currency);
+        // Each Time Entry rounds alone, as in a report, so both show the same amount.
+        timeAmount = BigDecimal.sum(
+          timeAmount,
+          BigDecimal.multiply(
+            amountForTime(time.entryDuration, hourlyRate, currency),
+            BigDecimal.fromBigInt(BigInt(time.entryCount))
+          )
+        );
       }
     }
 

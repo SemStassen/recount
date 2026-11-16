@@ -18,11 +18,6 @@ const HourlyRate = Schema.Struct({
   amount: Schema.BigDecimal,
 }).annotate({ identifier: "RpcV1HourlyRate" });
 
-const ProjectBudget = Schema.Struct({
-  projectId: ProjectId,
-  amount: Schema.BigDecimal,
-}).annotate({ identifier: "RpcV1ProjectBudget" });
-
 const BillingSettings = Schema.Struct({
   currency: Currency,
 }).annotate({ identifier: "RpcV1BillingSettings" });
@@ -33,7 +28,6 @@ export class BillingRpcs extends RpcGroup.make(
     success: Schema.Struct({
       settings: BillingSettings,
       hourlyRates: Schema.Array(HourlyRate),
-      projectBudgets: Schema.Array(ProjectBudget),
     }),
     error: Schema.Union([
       HttpApiError.BadRequest,

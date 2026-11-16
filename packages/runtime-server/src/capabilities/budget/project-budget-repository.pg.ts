@@ -1,5 +1,5 @@
 import { Database, projectBudgetsTable } from "@recount/db";
-import { ProjectBudgetRepository } from "@recount/domain/billing/ports";
+import { ProjectBudgetRepository } from "@recount/domain/budget/ports";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";

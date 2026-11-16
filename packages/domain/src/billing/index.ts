@@ -16,17 +16,10 @@ export {
   HourlyRateTarget,
 } from "./hourly-rate.ts";
 
-export {
-  ProjectBudget,
-  ProjectBudgetAmount,
-  ProjectBudgetAmountFromString,
-} from "./project-budget.ts";
-
 export { BillingSettings } from "./billing-settings.ts";
 
 export {
   SetHourlyRateCommand,
-  SetProjectBudgetCommand,
   UpdateBillingSettingsCommand,
 } from "./commands.ts";
 

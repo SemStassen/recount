@@ -7,11 +7,8 @@ import {
   UnarchiveActivityCommand,
   UpdateActivityCommand,
 } from "#activity";
-import {
-  SetHourlyRateCommand,
-  SetProjectBudgetCommand,
-  UpdateBillingSettingsCommand,
-} from "#billing";
+import { SetHourlyRateCommand, UpdateBillingSettingsCommand } from "#billing";
+import { SetProjectBudgetCommand } from "#budget";
 import {
   ArchiveClientCommand,
   CreateClientCommand,

@@ -1,7 +1,7 @@
 import { ProjectId } from "@recount/kernel";
 import { BigDecimal, Schema } from "effect";
 
-import { MoneyAmount } from "./currency.ts";
+import { MoneyAmount } from "#billing";
 
 export const ProjectBudgetAmount = MoneyAmount.check(
   Schema.isGreaterThanBigDecimal(BigDecimal.fromBigInt(0n), {

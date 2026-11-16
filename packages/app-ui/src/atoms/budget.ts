@@ -1,4 +1,4 @@
-import { ProjectBudgetAmount } from "@recount/domain/billing";
+import { ProjectBudgetAmount } from "@recount/domain/budget";
 import { Spend } from "@recount/domain/spend";
 import { ProjectId } from "@recount/kernel";
 import { Schema } from "effect";

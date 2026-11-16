@@ -1,4 +1,4 @@
-import type { ProjectBudgetAmount } from "@recount/domain/billing";
+import type { ProjectBudgetAmount } from "@recount/domain/budget";
 import { Meter, MeterBar, MeterLabel } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $color } from "@recount/ui/tokens.stylex";

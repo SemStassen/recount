@@ -1,4 +1,4 @@
-import { membersWith, ProjectId, TaggedCommand } from "@recount/kernel";
+import { membersWith, TaggedCommand } from "@recount/kernel";
 import { Schema } from "effect";
 
 import { ClientNotFoundError } from "#client";
@@ -6,7 +6,6 @@ import { ProjectNotFoundError } from "#project";
 
 import { BillingSettingsPatch } from "./billing-settings.ts";
 import { HourlyRateAmount, HourlyRateTarget } from "./hourly-rate.ts";
-import { ProjectBudgetAmount } from "./project-budget.ts";
 
 export const SetHourlyRateCommand = TaggedCommand(
   "billing/SetHourlyRate",
@@ -32,17 +31,3 @@ export const UpdateBillingSettingsCommand = TaggedCommand(
 
 export type UpdateBillingSettingsCommand =
   typeof UpdateBillingSettingsCommand.Type;
-
-export const SetProjectBudgetCommand = TaggedCommand(
-  "billing/SetProjectBudget",
-  {
-    projectId: ProjectId,
-    amount: Schema.NullOr(ProjectBudgetAmount),
-  },
-  {
-    access: membersWith("manageBilling"),
-    rejects: [ProjectNotFoundError],
-  }
-);
-
-export type SetProjectBudgetCommand = typeof SetProjectBudgetCommand.Type;

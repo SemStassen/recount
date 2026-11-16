@@ -2,13 +2,13 @@ import { Database, projectBudgetsTable } from "@recount/db";
 import {
   ProjectBudget,
   ProjectBudgetAmountFromString,
-} from "@recount/domain/billing";
+} from "@recount/domain/budget";
 import type { Project } from "@recount/domain/project";
 import type { Workspace } from "@recount/domain/workspace";
 import { Transaction } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
-import { ProjectBudgetRow } from "#capabilities/billing/adapters";
+import { ProjectBudgetRow } from "#capabilities/budget/adapters";
 
 export const seedProjectBudget = Effect.fnUntraced(function* ({
   workspace,

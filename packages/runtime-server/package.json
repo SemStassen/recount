@@ -8,6 +8,7 @@
     "#capabilities/billing": "./src/capabilities/billing/index.ts",
     "#capabilities/billing/adapters": "./src/capabilities/billing/adapters.ts",
     "#capabilities/budget": "./src/capabilities/budget/index.ts",
+    "#capabilities/budget/adapters": "./src/capabilities/budget/adapters.ts",
     "#capabilities/client": "./src/capabilities/client/index.ts",
     "#capabilities/client/adapters": "./src/capabilities/client/adapters.ts",
     "#capabilities/connector": "./src/capabilities/connector/index.ts",

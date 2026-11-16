@@ -1,7 +1,7 @@
 import {
   ProjectBudget,
   ProjectBudgetAmountFromString,
-} from "@recount/domain/billing";
+} from "@recount/domain/budget";
 import { Schema } from "effect";
 
 export const ProjectBudgetRow = Schema.Struct({

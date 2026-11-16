@@ -1,8 +1,8 @@
 import {
   HourlyRateAmountFromString,
   MoneyAmountFromString,
-  ProjectBudgetAmountFromString,
 } from "@recount/domain/billing";
+import { ProjectBudgetAmountFromString } from "@recount/domain/budget";
 import { Schema, SchemaTransformation } from "effect";
 
 const AmountText = Schema.Trim.check(

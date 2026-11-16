@@ -20,6 +20,7 @@
     "./billing": "./src/billing/index.ts",
     "./billing/ports": "./src/billing/ports.ts",
     "./budget": "./src/budget/index.ts",
+    "./budget/ports": "./src/budget/ports.ts",
     "./client": "./src/client/index.ts",
     "./client/ports": "./src/client/ports.ts",
     "./connector": "./src/connector/index.ts",

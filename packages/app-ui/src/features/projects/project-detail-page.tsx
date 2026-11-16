@@ -3,8 +3,8 @@ import {
   HourlyRateTarget,
   ownHourlyRate,
   SetHourlyRateCommand,
-  SetProjectBudgetCommand,
 } from "@recount/domain/billing";
+import { SetProjectBudgetCommand } from "@recount/domain/budget";
 import { Project, UpdateProjectCommand } from "@recount/domain/project";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
@@ -28,6 +28,7 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { ProjectBudgetCard } from "#features/budgets/project-budget-card.tsx";
+import { getViewableProjectBurnsQuery } from "#features/budgets/project-burns-state.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
@@ -92,6 +93,8 @@ export function ProjectDetailPage() {
   const viewableBilling = useWorkspaceAtomSuspense(getViewableBillingQuery);
   const canManageBilling = useWorkspacePermission("manageBilling");
   const editableBilling = canManageBilling ? viewableBilling : Option.none();
+  const viewableBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
+  const editableBurns = canManageBilling ? viewableBurns : Option.none();
 
   const rateTarget = HourlyRateTarget.cases.Project.make({
     projectId: project.id,
@@ -102,11 +105,9 @@ export function ProjectDetailPage() {
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
 
-  const projectBudget = Option.match(editableBilling, {
+  const projectBudget = Option.match(editableBurns, {
     onNone: () => null,
-    onSome: ({ projectBudgets }) =>
-      projectBudgets.find((budget) => budget.projectId === project.id)
-        ?.amount ?? null,
+    onSome: ({ forProject }) => forProject(project.id).budget,
   });
 
   const update = usePushCommands();

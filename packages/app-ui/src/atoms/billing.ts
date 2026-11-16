@@ -1,8 +1,4 @@
-import {
-  BillingSettings,
-  HourlyRate,
-  ProjectBudget,
-} from "@recount/domain/billing";
+import { BillingSettings, HourlyRate } from "@recount/domain/billing";
 import { hasPermission } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
 import { Effect, Option, Schema } from "effect";
@@ -15,7 +11,6 @@ import { workspaceQuery } from "./workspace-rpc.ts";
 const BillingView = Schema.Struct({
   settings: BillingSettings,
   hourlyRates: Schema.Array(HourlyRate),
-  projectBudgets: Schema.Array(ProjectBudget),
 });
 
 export type BillingView = typeof BillingView.Type;

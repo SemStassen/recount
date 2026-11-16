@@ -12,9 +12,9 @@ import {
   HourlyRateTarget,
   MoneyAmount,
   SetHourlyRateCommand,
-  SetProjectBudgetCommand,
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
+import { SetProjectBudgetCommand } from "@recount/domain/budget";
 import {
   ArchiveClientCommand,
   ClientName,

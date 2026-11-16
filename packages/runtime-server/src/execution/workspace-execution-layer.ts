@@ -1,5 +1,6 @@
 import { ActivityOperations } from "@recount/domain/activity";
 import { BillingOperations } from "@recount/domain/billing";
+import { BudgetOperations } from "@recount/domain/budget";
 import { ClientOperations } from "@recount/domain/client";
 import { ProjectOperations } from "@recount/domain/project";
 import { SpendOperations } from "@recount/domain/spend";
@@ -18,9 +19,9 @@ import { BillingQueries } from "#capabilities/billing";
 import {
   billingSettingsRepositoryPgLayer,
   hourlyRateRepositoryPgLayer,
-  projectBudgetRepositoryPgLayer,
 } from "#capabilities/billing/adapters";
 import { BudgetQueries } from "#capabilities/budget";
+import { projectBudgetRepositoryPgLayer } from "#capabilities/budget/adapters";
 import { ClientQueries } from "#capabilities/client";
 import {
   clientLookupRepositoryPgLayer,
@@ -117,6 +118,7 @@ const syncLayer = CommandDispatcher.layer.pipe(
         Layer.mergeAll(
           ActivityOperations.layer,
           BillingOperations.layer,
+          BudgetOperations.layer,
           ClientOperations.layer,
           ProjectOperations.layer,
           SpendOperations.layer,

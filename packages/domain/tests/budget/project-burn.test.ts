@@ -13,10 +13,12 @@ import {
   HourlyRateAmountFromString,
   HourlyRateTarget,
   MoneyAmountFromString,
+} from "#billing";
+import {
+  makeProjectBurns,
   ProjectBudget,
   ProjectBudgetAmountFromString,
-} from "#billing";
-import { makeProjectBurns } from "#budget";
+} from "#budget";
 import { Spend, SpendTarget } from "#spend";
 
 const ratedProject = ProjectId.make(generateUuid());
@@ -54,8 +56,18 @@ const burns = makeProjectBurns({
     }),
   ],
   projectTime: [
-    { projectId: ratedProject, clientId: null, duration: Duration.hours(10) },
-    { projectId: unratedProject, clientId: null, duration: Duration.hours(4) },
+    {
+      projectId: ratedProject,
+      clientId: null,
+      entryDuration: Duration.hours(5),
+      entryCount: 2,
+    },
+    {
+      projectId: unratedProject,
+      clientId: null,
+      entryDuration: Duration.hours(4),
+      entryCount: 1,
+    },
   ],
   spends: [
     spend(SpendTarget.cases.Project.make({ projectId: ratedProject }), "200"),
@@ -92,6 +104,31 @@ describe(makeProjectBurns, () => {
       spent: "1275",
       isOverspent: true,
     });
+  });
+
+  it("rounds each Time Entry alone, so its time amount equals a report's", () => {
+    const [burn] = makeProjectBurns({
+      currency: CurrencyCode.make("EUR"),
+      hourlyRates: [
+        HourlyRate.make({
+          target: HourlyRateTarget.cases.Workspace.make({}),
+          amount: Schema.decodeSync(HourlyRateAmountFromString)("100"),
+        }),
+      ],
+      projectBudgets: [],
+      projectTime: [
+        {
+          projectId: ratedProject,
+          clientId: null,
+          entryDuration: Duration.minutes(7),
+          entryCount: 3,
+        },
+      ],
+      spends: [],
+    });
+
+    // 7 minutes at 100 per hour is 11.666…, which rounds to 11.67 per entry.
+    expect(burn && format(burn.timeAmount)).toBe("35.01");
   });
 
   it("leaves time without an Hourly Rate out of what a Project spent", () => {

@@ -2,11 +2,11 @@ import { describe, expect, it } from "@effect/vitest";
 import {
   ProjectBudgetAmountFromString,
   SetProjectBudgetCommand,
-} from "@recount/domain/billing";
+} from "@recount/domain/budget";
 import { ProjectNotFoundError } from "@recount/domain/project";
 import { Effect, Schema } from "effect";
 
-import { BillingQueries } from "#capabilities/billing";
+import { BudgetQueries } from "#capabilities/budget";
 
 import { seedProject } from "../../seed/project.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
@@ -20,8 +20,8 @@ import {
 const budget = (value: string) =>
   Schema.decodeSync(ProjectBudgetAmountFromString)(value);
 
-const getBilling = BillingQueries.pipe(
-  Effect.flatMap((billingQueries) => billingQueries.get)
+const listProjectBurns = BudgetQueries.pipe(
+  Effect.flatMap((budgetQueries) => budgetQueries.listProjectBurns)
 );
 
 describe("project budgets", () => {
@@ -59,11 +59,14 @@ describe("project budgets", () => {
         })
       );
 
-      const { projectBudgets } = yield* getBilling.pipe(asMember(owner));
+      const burns = yield* listProjectBurns.pipe(asMember(owner));
 
-      expect(projectBudgets).toStrictEqual([
-        { projectId: project.id, amount: budget("7500.50") },
-      ]);
+      expect(
+        burns.map((burn) => ({
+          projectId: burn.projectId,
+          budget: burn.budget,
+        }))
+      ).toStrictEqual([{ projectId: project.id, budget: budget("7500.50") }]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 

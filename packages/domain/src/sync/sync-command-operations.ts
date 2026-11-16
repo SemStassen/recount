@@ -3,6 +3,7 @@ import { Context, Effect, Layer } from "effect";
 
 import { ActivityOperations } from "#activity";
 import { BillingOperations } from "#billing";
+import { BudgetOperations } from "#budget";
 import { ClientOperations } from "#client";
 import { ProjectOperations } from "#project";
 import { SpendOperations } from "#spend";
@@ -41,6 +42,7 @@ export class SyncCommandOperations extends Context.Service<
     Effect.gen(function* () {
       const activityOperations = yield* ActivityOperations;
       const billingOperations = yield* BillingOperations;
+      const budgetOperations = yield* BudgetOperations;
       const clientOperations = yield* ClientOperations;
       const projectOperations = yield* ProjectOperations;
       const spendOperations = yield* SpendOperations;
@@ -55,8 +57,8 @@ export class SyncCommandOperations extends Context.Service<
         "activity/UnarchiveActivity": activityOperations.unarchive,
         "activity/DeleteActivity": activityOperations.delete,
         "billing/SetHourlyRate": billingOperations.setHourlyRate,
-        "billing/SetProjectBudget": billingOperations.setProjectBudget,
         "billing/UpdateBillingSettings": billingOperations.updateSettings,
+        "budget/SetProjectBudget": budgetOperations.setProjectBudget,
         "client/CreateClient": clientOperations.create,
         "client/UpdateClient": clientOperations.update,
         "client/ArchiveClient": clientOperations.archive,

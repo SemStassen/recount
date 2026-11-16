@@ -14,4 +14,4 @@ interface ProjectBudgetRepositoryShape {
 export class ProjectBudgetRepository extends Context.Service<
   ProjectBudgetRepository,
   ProjectBudgetRepositoryShape
->()("@recount/domain/billing/ProjectBudgetRepository") {}
+>()("@recount/domain/budget/ProjectBudgetRepository") {}

@@ -1,11 +1,6 @@
-import {
-  billingSettingsTable,
-  Database,
-  hourlyRatesTable,
-  projectBudgetsTable,
-} from "@recount/db";
+import { billingSettingsTable, Database, hourlyRatesTable } from "@recount/db";
 import { BillingSettings } from "@recount/domain/billing";
-import type { HourlyRate, ProjectBudget } from "@recount/domain/billing";
+import type { HourlyRate } from "@recount/domain/billing";
 import { requirePermission, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
 import { eq } from "drizzle-orm";
@@ -13,14 +8,12 @@ import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { HourlyRateRow } from "./hourly-rate-row.ts";
-import { ProjectBudgetRow } from "./project-budget-row.ts";
 
 interface BillingQueriesShape {
   readonly get: Effect.Effect<
     {
       readonly settings: BillingSettings;
       readonly hourlyRates: ReadonlyArray<HourlyRate>;
-      readonly projectBudgets: ReadonlyArray<ProjectBudget>;
     },
     AuthorizationError
   >;
@@ -61,19 +54,6 @@ export class BillingQueries extends Context.Service<
             .execute(),
       });
 
-      const listProjectBudgets = SqlSchema.findAll({
-        Request: Schema.Void,
-        Result: ProjectBudgetRow,
-        execute: () =>
-          database.drizzle
-            .select()
-            .from(projectBudgetsTable)
-            .where(
-              eq(projectBudgetsTable.workspaceId, workspaceActor.workspaceId)
-            )
-            .execute(),
-      });
-
       return BillingQueries.of({
         get: Effect.gen(function* () {
           yield* requirePermission(workspaceActor, "viewRates");
@@ -85,9 +65,8 @@ export class BillingQueries extends Context.Service<
           );
 
           const hourlyRates = yield* listHourlyRates().pipe(Effect.orDie);
-          const projectBudgets = yield* listProjectBudgets().pipe(Effect.orDie);
 
-          return { settings, hourlyRates, projectBudgets };
+          return { settings, hourlyRates };
         }).pipe(Effect.withSpan("BillingQueries.get")),
       });
     })

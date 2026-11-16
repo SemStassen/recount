@@ -34,7 +34,6 @@ const rate = (target: HourlyRateTarget, amount: string) =>
 const billing = {
   settings: { currency: CurrencyCode.make("EUR") },
   hourlyRates: [rate(HourlyRateTarget.cases.Workspace.make({}), "100")],
-  projectBudgets: [],
 };
 
 const client = Client.make({

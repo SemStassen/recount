@@ -24,11 +24,10 @@ import { and, desc, eq, gte, isNotNull, lt, sql } from "drizzle-orm";
 import { Array, Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-import {
-  HourlyRateRow,
-  ProjectBudgetRow,
-} from "#capabilities/billing/adapters";
+import { HourlyRateRow } from "#capabilities/billing/adapters";
 import { SpendRow } from "#capabilities/spend/adapters";
+
+import { ProjectBudgetRow } from "./project-budget-row.ts";
 
 interface AllocatedSpendView extends Spend {
   readonly allocation: SpendAllocation;
@@ -36,10 +35,13 @@ interface AllocatedSpendView extends Spend {
 
 const trackedMillis = sql<number>`(sum(extract(epoch from ${timeEntriesTable.stoppedAt} - ${timeEntriesTable.startedAt})) * 1000)::float8`;
 
-const ProjectTimeRow = Schema.Struct({
+const entryMillis = sql<number>`(extract(epoch from ${timeEntriesTable.stoppedAt} - ${timeEntriesTable.startedAt}) * 1000)::float8`;
+
+const ProjectEntryTimeRow = Schema.Struct({
   projectId: ProjectId,
   clientId: Schema.NullOr(ClientId),
-  duration: Schema.DurationFromMillis,
+  entryDuration: Schema.DurationFromMillis,
+  entryCount: Schema.Int,
 });
 
 const SpendMemberTimeRow = Schema.Struct({
@@ -107,13 +109,14 @@ export class BudgetQueries extends Context.Service<
 
       const listProjectTime = SqlSchema.findAll({
         Request: Schema.Void,
-        Result: ProjectTimeRow,
+        Result: ProjectEntryTimeRow,
         execute: () =>
           database.drizzle
             .select({
               projectId: projectsTable.id,
               clientId: projectsTable.clientId,
-              duration: trackedMillis,
+              entryDuration: entryMillis,
+              entryCount: sql<number>`count(*)::int`,
             })
             .from(timeEntriesTable)
             .innerJoin(
@@ -121,7 +124,7 @@ export class BudgetQueries extends Context.Service<
               eq(projectsTable.id, timeEntriesTable.projectId)
             )
             .where(eq(timeEntriesTable.workspaceId, workspaceId))
-            .groupBy(projectsTable.id)
+            .groupBy(projectsTable.id, entryMillis)
             .execute(),
       });
 

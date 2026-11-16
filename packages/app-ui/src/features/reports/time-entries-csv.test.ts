@@ -58,7 +58,6 @@ const catalogIn = (currency: string, rate: string) =>
           ),
         }),
       ],
-      projectBudgets: [],
     }),
     projects: [project],
     clients: [client],
