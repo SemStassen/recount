@@ -3,6 +3,8 @@ import { projectShare, SpendTarget } from "@recount/domain/spend";
 import type { ProjectId } from "@recount/kernel";
 import { Badge } from "@recount/ui/badge";
 import { MenuItem } from "@recount/ui/menu";
+import { $color, $spacing } from "@recount/ui/tokens.stylex";
+import * as stylex from "@stylexjs/stylex";
 import { BigDecimal, DateTime } from "effect";
 import type { Array } from "effect";
 
@@ -22,6 +24,39 @@ interface SpendRow extends SpendView {
   readonly counted: BigDecimal.BigDecimal;
 }
 
+const styles = stylex.create({
+  amount: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+  },
+  whole: {
+    color: $color.mutedForeground,
+  },
+});
+
+interface SpendAmountProps {
+  readonly spend: SpendRow;
+  readonly currency: CurrencyCode;
+}
+
+function SpendAmount({ spend, currency }: SpendAmountProps) {
+  const { format } = makeMoneyFormat(currency);
+  const isPartOfSpend = !BigDecimal.equals(spend.counted, spend.amount);
+
+  return (
+    <span {...stylex.props(styles.amount)}>
+      {format(spend.counted)}
+      {isPartOfSpend && (
+        <span {...stylex.props(styles.whole)}>of {format(spend.amount)}</span>
+      )}
+      {!BigDecimal.isZero(spend.allocation.unassigned) && (
+        <Badge>Unassigned</Badge>
+      )}
+    </span>
+  );
+}
+
 const columnHelper = createAppColumnHelper<SpendRow>();
 
 interface SpendsTableProps {
@@ -34,7 +69,6 @@ interface SpendsTableProps {
 export function SpendsTable({ currency, spends, projectId }: SpendsTableProps) {
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const members = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
-  const { format } = makeMoneyFormat(currency);
   const zone = DateTime.zoneMakeLocal();
 
   const projectNames = new Map(projects.map(({ id, name }) => [id, name]));
@@ -69,31 +103,11 @@ export function SpendsTable({ currency, spends, projectId }: SpendsTableProps) {
     ),
     columnHelper.accessor(({ counted }) => BigDecimal.toNumberUnsafe(counted), {
       id: "amount",
-      header: projectId === undefined ? "Amount" : "Share",
+      header: "Amount",
       sortFn: "number",
-      cell: ({ row }) => format(row.original.counted),
-    }),
-    columnHelper.display({
-      id: "split",
-      header: "Split",
-      cell: ({ row }) => {
-        const { allocation } = row.original;
-
-        if (!BigDecimal.isZero(allocation.unassigned)) {
-          return <Badge>Unassigned</Badge>;
-        }
-
-        if (allocation.shares.every((share) => !share.isEstimate)) {
-          return "—";
-        }
-
-        return allocation.shares
-          .map(
-            (share) =>
-              `${projectNames.get(share.projectId) ?? "Unknown project"} ${format(share.amount)}`
-          )
-          .join(", ");
-      },
+      cell: ({ row }) => (
+        <SpendAmount spend={row.original} currency={currency} />
+      ),
     }),
     columnHelper.display({
       id: "actions",

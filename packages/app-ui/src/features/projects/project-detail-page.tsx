@@ -9,7 +9,13 @@ import { Project, UpdateProjectCommand } from "@recount/domain/project";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
-import { $spacing } from "@recount/ui/tokens.stylex";
+import {
+  $color,
+  $fontSize,
+  $fontWeight,
+  $radius,
+  $spacing,
+} from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
@@ -27,7 +33,7 @@ import {
   AppPageHeaderStart,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import { ProjectBudgetCard } from "#features/budgets/project-budget-card.tsx";
+import { ProjectBudgetSection } from "#features/budgets/project-budget-section.tsx";
 import { getViewableProjectBurnsQuery } from "#features/budgets/project-burns-state.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
@@ -55,13 +61,24 @@ const projectRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/"
 );
 
+const singleColumn = "@media (width < 1100px)";
+
 const styles = stylex.create({
-  content: {
-    gap: $spacing[8],
-    display: "flex",
-    flexDirection: "column",
+  layout: {
+    alignItems: "start",
+    columnGap: $spacing[10],
+    display: "grid",
+    gridTemplateColumns: {
+      default: "minmax(0, 1fr) 17rem",
+      [singleColumn]: "minmax(0, 1fr)",
+    },
+    rowGap: $spacing[8],
   },
+  // The form's parts take their place in the page grid next to the budget.
   form: {
+    display: "contents",
+  },
+  heading: {
     gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
@@ -75,9 +92,22 @@ const styles = stylex.create({
     minWidth: 0,
   },
   properties: {
-    gap: $spacing[6],
+    padding: $spacing[4],
+    borderColor: $color.border,
+    borderRadius: $radius.lg,
+    borderStyle: "solid",
+    borderWidth: 1,
+    gap: $spacing[4],
+    gridColumn: { default: 2, [singleColumn]: "auto" },
+    gridRow: { default: "1 / span 2", [singleColumn]: "auto" },
     display: "flex",
-    flexWrap: "wrap",
+    flexDirection: "column",
+  },
+  propertiesTitle: {
+    margin: 0,
+    color: $color.mutedForeground,
+    fontSize: $fontSize.sm,
+    fontWeight: $fontWeight.medium,
   },
 });
 
@@ -233,53 +263,56 @@ export function ProjectDetailPage() {
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="wide">
-        <div {...stylex.props(styles.content)}>
+        <div {...stylex.props(styles.layout)}>
           <form.AppForm>
             <form.Form {...stylex.props(styles.form)}>
-              <div {...stylex.props(styles.projectHeading)}>
+              <div {...stylex.props(styles.heading)}>
+                <div {...stylex.props(styles.projectHeading)}>
+                  <form.AppField
+                    name="color"
+                    children={(field) => (
+                      <field.ColorPicker
+                        label={{
+                          children: "Color",
+                          xstyle: a11yStyles.visuallyHidden,
+                        }}
+                      />
+                    )}
+                  />
+                  <form.AppField
+                    name="name"
+                    children={(field) => (
+                      <field.Input
+                        field={{
+                          xstyle: styles.nameField,
+                        }}
+                        label={{
+                          children: "Name",
+                          xstyle: a11yStyles.visuallyHidden,
+                        }}
+                        input={{ type: "text", size: "xl", variant: "ghost" }}
+                      />
+                    )}
+                  />
+                </div>
                 <form.AppField
-                  name="color"
+                  name="summary"
                   children={(field) => (
-                    <field.ColorPicker
+                    <field.Textarea
                       label={{
-                        children: "Color",
+                        children: "Summary",
                         xstyle: a11yStyles.visuallyHidden,
                       }}
-                    />
-                  )}
-                />
-                <form.AppField
-                  name="name"
-                  children={(field) => (
-                    <field.Input
-                      field={{
-                        xstyle: styles.nameField,
+                      textarea={{
+                        variant: "ghost",
+                        placeholder: "Add a short summary...",
                       }}
-                      label={{
-                        children: "Name",
-                        xstyle: a11yStyles.visuallyHidden,
-                      }}
-                      input={{ type: "text", size: "xl", variant: "ghost" }}
                     />
                   )}
                 />
               </div>
-              <form.AppField
-                name="summary"
-                children={(field) => (
-                  <field.Textarea
-                    label={{
-                      children: "Summary",
-                      xstyle: a11yStyles.visuallyHidden,
-                    }}
-                    textarea={{
-                      variant: "ghost",
-                      placeholder: "Add a short summary...",
-                    }}
-                  />
-                )}
-              />
-              <div {...stylex.props(styles.properties)}>
+              <aside {...stylex.props(styles.properties)}>
+                <h2 {...stylex.props(styles.propertiesTitle)}>Properties</h2>
                 <form.AppField
                   name="clientId"
                   children={(field) => (
@@ -351,13 +384,13 @@ export function ProjectDetailPage() {
                     </>
                   ),
                 })}
-              </div>
-              <form.SubmitButton variant="primary">
-                Update project
-              </form.SubmitButton>
+                <form.SubmitButton variant="primary">
+                  Update project
+                </form.SubmitButton>
+              </aside>
             </form.Form>
           </form.AppForm>
-          <ProjectBudgetCard projectId={project.id} />
+          <ProjectBudgetSection projectId={project.id} />
         </div>
       </AppPageContent>
     </AppPage>
