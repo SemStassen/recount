@@ -2,17 +2,20 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import posthog from "@posthog/rollup-plugin";
 import babel from "@rolldown/plugin-babel";
 import stylex from "@stylexjs/unplugin/vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
 import type { PluginOption } from "vite-plus";
-import { defineConfig, lazyPlugins } from "vite-plus";
+import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
 
 import { routes } from "./tsr.routes.ts";
 
-/* oxlint-disable typescript/no-unsafe-assignment,  -- @stylexjs/unplugin lacks a Vite return type. */
+const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
+
+/* oxlint-disable typescript/no-unsafe-assignment,  -- @stylexjs/unplugin and @posthog/rollup-plugin lack a Vite return type. */
 const makePlugins = (): Array<PluginOption> => {
   const stylexPlugin: PluginOption = stylex({
     // Color tokens follow color-scheme through light-dark(). These browsers support it
@@ -29,6 +32,27 @@ const makePlugins = (): Array<PluginOption> => {
     useCSSLayers: {
       before: ["reset", "base"],
       prefix: "stylex",
+    },
+  });
+
+  const {
+    POSTHOG_PERSONAL_API_KEY = "",
+    POSTHOG_PROJECT_ID = "",
+    VITE_POSTHOG_HOST = "",
+  } = loadEnv("production", repositoryRoot, "");
+
+  // Uploads the source maps of a web or desktop build, so error stack traces are readable,
+  // and leaves the maps out of the build.
+  const posthogPlugin: PluginOption = posthog({
+    personalApiKey: POSTHOG_PERSONAL_API_KEY,
+    projectId: POSTHOG_PROJECT_ID,
+    host: VITE_POSTHOG_HOST,
+    // Deploys build from the repository root, where Bun links no posthog-cli binary.
+    cliBinaryPath: fileURLToPath(
+      import.meta.resolve("@posthog/cli/run-posthog-cli.js")
+    ),
+    sourcemaps: {
+      enabled: POSTHOG_PERSONAL_API_KEY !== "" && POSTHOG_PROJECT_ID !== "",
     },
   });
 
@@ -75,11 +99,14 @@ const makePlugins = (): Array<PluginOption> => {
     babel({
       presets: [reactCompilerPreset()],
     }),
+    posthogPlugin,
   ];
 };
 
 export default defineConfig({
-  envDir: fileURLToPath(new URL("../..", import.meta.url)),
+  // The app env comes only from the deploy or packaging program that runs the build, never
+  // from an env file Vite picks by mode: Alchemy builds every stage in production mode.
+  envDir: false,
   resolve: { tsconfigPaths: true },
   publicDir: fileURLToPath(new URL("public", import.meta.url)),
   plugins: lazyPlugins(makePlugins) ?? [],
