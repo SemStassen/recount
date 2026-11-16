@@ -15,7 +15,7 @@ import { AnimatePresence, motion } from "motion/react";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { projectDetailsPanelOpenAtom } from "#atoms/settings.ts";
 import { withForm } from "#components/app-form.tsx";
-import { useEditableBilling } from "#hooks/use-editable-billing.ts";
+import { useManageableBilling } from "#hooks/use-manageable-billing.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
@@ -62,7 +62,7 @@ export const ProjectPropertiesPanel = withForm({
   render: function Render({ form }) {
     const isOpen = useAtomValue(projectDetailsPanelOpenAtom);
     const clients = useWorkspaceAtomSuspense(listClientsQuery);
-    const editableBilling = useEditableBilling();
+    const manageableBilling = useManageableBilling();
 
     return (
       <AnimatePresence initial={false}>
@@ -101,7 +101,7 @@ export const ProjectPropertiesPanel = withForm({
                     <field.Switch label={{ children: "Billable" }} />
                   )}
                 />
-                {Option.match(editableBilling, {
+                {Option.match(manageableBilling, {
                   onNone: () => null,
                   onSome: ({ settings, hourlyRates }) => (
                     <form.Subscribe

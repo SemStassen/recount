@@ -24,8 +24,8 @@ import {
   AppPageHeaderStart,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import { useEditableBilling } from "#hooks/use-editable-billing.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { useManageableBilling } from "#hooks/use-manageable-billing.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
@@ -66,13 +66,13 @@ export function ClientDetailPage() {
     getClientQuery(workspaceId, { id: clientId })
   );
 
-  const editableBilling = useEditableBilling();
+  const manageableBilling = useManageableBilling();
 
   const rateTarget = HourlyRateTarget.cases.Client.make({
     clientId: client.id,
   });
 
-  const clientRate = Option.match(editableBilling, {
+  const clientRate = Option.match(manageableBilling, {
     onNone: () => null,
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
@@ -200,7 +200,7 @@ export function ClientDetailPage() {
               )}
             />
             <div {...stylex.props(styles.properties)}>
-              {Option.match(editableBilling, {
+              {Option.match(manageableBilling, {
                 onNone: () => null,
                 onSome: ({ settings, hourlyRates }) => (
                   <form.AppField
