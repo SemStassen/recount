@@ -1,3 +1,4 @@
+import { analyticsBuildEnv } from "@recount/app-ui/analytics-build-env";
 import * as Command from "alchemy/Command";
 import { Effect } from "effect";
 
@@ -12,6 +13,7 @@ export const desktopDev = Effect.gen(function* () {
     env: {
       VITE_BACKEND_URL: apiWorker.url.as<string>(),
       VITE_UPLOADS_URL: yield* uploadsUrl,
+      ...(yield* analyticsBuildEnv({ isRelease: false })),
     },
   });
 });
