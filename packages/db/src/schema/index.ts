@@ -4,11 +4,11 @@ export * from "./billing.ts";
 
 export * from "./client.ts";
 
+export * from "./connector.ts";
+
 export * from "./identity.ts";
 
 export * from "./integration.ts";
-
-export * from "./link.ts";
 
 export * from "./project.ts";
 

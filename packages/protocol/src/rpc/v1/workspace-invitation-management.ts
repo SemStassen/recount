@@ -25,7 +25,7 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/workspace-invitation/invite", {
+  Rpc.make("v1/workspace-invitation/send", {
     payload: Schema.Struct({ email: EmailAddress }),
     success: WorkspaceInvitation,
     error: Schema.Union([

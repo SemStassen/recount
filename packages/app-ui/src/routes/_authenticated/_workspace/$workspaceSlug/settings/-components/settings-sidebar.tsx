@@ -16,7 +16,10 @@ export function SettingsSidebar() {
   const canManageBilling = useWorkspacePermission("manageBilling");
   const canManageIntegrations = useWorkspacePermission("manageIntegrations");
   const canManageImports = useWorkspacePermission("manageImports");
-  const canManageMembers = useWorkspacePermission("manageMembers");
+
+  const canManageWorkspaceMembers = useWorkspacePermission(
+    "manageWorkspaceMembers"
+  );
 
   return (
     <Sidebar>
@@ -48,13 +51,13 @@ export function SettingsSidebar() {
           </SidebarLink>
           <SidebarLink
             from="/$workspaceSlug"
-            to="/$workspaceSlug/settings/recorder"
+            to="/$workspaceSlug/settings/recorded-activity"
           >
-            Recorder
+            Recorded activity
           </SidebarLink>
         </SidebarGroup>
         {(canManageWorkspace ||
-          canManageMembers ||
+          canManageWorkspaceMembers ||
           canManageBilling ||
           canManageIntegrations ||
           canManageImports) && (
@@ -67,7 +70,7 @@ export function SettingsSidebar() {
                 General
               </SidebarLink>
             )}
-            {canManageMembers && (
+            {canManageWorkspaceMembers && (
               <SidebarLink
                 from="/$workspaceSlug"
                 to="/$workspaceSlug/settings/members"

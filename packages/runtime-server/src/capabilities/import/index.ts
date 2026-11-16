@@ -1,4 +1,7 @@
-export { ApplyImportCommand, ImportAllProjectsCommand } from "./commands.ts";
+export {
+  ApplyImportCommand,
+  ApplyIntegrationImportCommand,
+} from "./commands.ts";
 
 export { ImportOperations } from "./import-operations.ts";
 

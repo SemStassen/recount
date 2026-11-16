@@ -10,7 +10,7 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ApplyImportCommand } from "../../src/capabilities/import/index.ts";
 import {
-  asMember,
+  asWorkspaceMember,
   dispatchAs,
   postgresRuntimeTestLayer,
 } from "../harness/runtime.ts";
@@ -48,7 +48,7 @@ describe("Command Log order", () => {
                 yield* commitFirst.await;
               })
             );
-          }).pipe(asMember(owner))
+          }).pipe(asWorkspaceMember(owner))
         );
 
         yield* firstLogged.await;

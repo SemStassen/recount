@@ -17,11 +17,11 @@ export type {
 } from "./command.ts";
 
 export {
-  anyMember,
+  anyWorkspaceMember,
   AuthorizationError,
   hasPermission,
   hasRoleAtLeast,
-  membersWith,
+  workspaceMembersWith,
   requirePermission,
   WorkspacePermission,
 } from "./permission.ts";

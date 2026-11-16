@@ -117,7 +117,7 @@ function GenerationControls({ dayRange, day }: GenerationControlsProps) {
 
     label = {
       none: "Generating…",
-      reading: "Reading activity…",
+      reading: "Reading recorded activity…",
       classifying: `Classifying block ${(progress?.completed ?? 0) + 1} of ${progress?.total ?? 0}…`,
       complete: "Finishing…",
     }[progress?.phase ?? "none"];

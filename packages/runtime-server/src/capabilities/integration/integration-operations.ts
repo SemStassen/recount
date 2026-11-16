@@ -9,18 +9,21 @@ import { Context, Effect, Layer } from "effect";
 import { Connectors } from "#capabilities/connector";
 
 import {
-  CreateIntegrationCommand,
-  DeleteIntegrationCommand,
+  ConnectIntegrationCommand,
+  DisconnectIntegrationCommand,
 } from "./commands.ts";
 import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
 
 interface IntegrationOperationsShape {
-  readonly create: CommandOperation<
-    typeof CreateIntegrationCommand,
+  readonly connect: CommandOperation<
+    typeof ConnectIntegrationCommand,
     Integration
   >;
-  readonly delete: CommandOperation<typeof DeleteIntegrationCommand, void>;
+  readonly disconnect: CommandOperation<
+    typeof DisconnectIntegrationCommand,
+    void
+  >;
 }
 
 export class IntegrationOperations extends Context.Service<
@@ -40,10 +43,10 @@ export class IntegrationOperations extends Context.Service<
       );
 
       return IntegrationOperations.of({
-        create: makeCommandOperation(
-          CreateIntegrationCommand,
+        connect: makeCommandOperation(
+          ConnectIntegrationCommand,
           workspaceActor,
-          Effect.fn("IntegrationOperations.create")(function* ({
+          Effect.fn("IntegrationOperations.connect")(function* ({
             input: { id, credentials },
           }) {
             yield* Effect.scoped(
@@ -76,10 +79,10 @@ export class IntegrationOperations extends Context.Service<
             );
           })
         ),
-        delete: makeCommandOperation(
-          DeleteIntegrationCommand,
+        disconnect: makeCommandOperation(
+          DisconnectIntegrationCommand,
           workspaceActor,
-          Effect.fn("IntegrationOperations.delete")(function* ({
+          Effect.fn("IntegrationOperations.disconnect")(function* ({
             input: { id },
           }) {
             const integration = yield* integrationRepository.getById(id);

@@ -10,14 +10,14 @@ interface WorkspaceMemberCreationRepositoryShape {
     workspaceId: WorkspaceId;
     workspaceMemberId: WorkspaceMemberId;
   }) => Effect.Effect<WorkspaceMember>;
-  readonly insert: <Member extends WorkspaceMember>(params: {
+  readonly insert: <Variant extends WorkspaceMember>(params: {
     workspaceId: WorkspaceId;
-    workspaceMember: Member;
-  }) => Effect.Effect<Member>;
-  readonly update: <Member extends WorkspaceMember>(params: {
+    workspaceMember: Variant;
+  }) => Effect.Effect<Variant>;
+  readonly update: <Variant extends WorkspaceMember>(params: {
     workspaceId: WorkspaceId;
-    workspaceMember: Member;
-  }) => Effect.Effect<Member>;
+    workspaceMember: Variant;
+  }) => Effect.Effect<Variant>;
 }
 
 export class WorkspaceMemberCreationRepository extends Context.Service<
@@ -88,17 +88,17 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
       });
 
       return WorkspaceMemberCreationRepository.of({
-        // An invitation references the Member with a foreign key, so a missing row is a defect.
+        // An invitation references the Workspace Member with a foreign key, so a missing row is a defect.
         getById: Effect.fn("WorkspaceMemberCreationRepository.getById")(
           function* (params) {
             return yield* getWorkspaceMember(params).pipe(Effect.orDie);
           }
         ),
-        // A write sets every column, so the stored Member is the one given, in its variant.
+        // A write sets every column, so the stored Workspace Member is the one given, in its variant.
         insert: Effect.fn("WorkspaceMemberCreationRepository.insert")(
-          function* <Member extends WorkspaceMember>(params: {
+          function* <Variant extends WorkspaceMember>(params: {
             workspaceId: WorkspaceId;
-            workspaceMember: Member;
+            workspaceMember: Variant;
           }) {
             yield* insertWorkspaceMember(params).pipe(Effect.orDie);
 
@@ -106,9 +106,9 @@ export class WorkspaceMemberCreationRepository extends Context.Service<
           }
         ),
         update: Effect.fn("WorkspaceMemberCreationRepository.update")(
-          function* <Member extends WorkspaceMember>(params: {
+          function* <Variant extends WorkspaceMember>(params: {
             workspaceId: WorkspaceId;
-            workspaceMember: Member;
+            workspaceMember: Variant;
           }) {
             yield* updateWorkspaceMember(params).pipe(Effect.orDie);
 

@@ -5,7 +5,7 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
-import { inviteWorkspaceMemberMutation } from "#atoms/workspace-invitations.ts";
+import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitations.ts";
 import type { InactiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
@@ -21,12 +21,12 @@ export function InactiveMemberMenu({
   const toastManager = useToastManager();
   const exitToast = useExitToast();
 
-  const inviteMember = useWorkspaceAtomSet(inviteWorkspaceMemberMutation, {
+  const sendInvitation = useWorkspaceAtomSet(sendWorkspaceInvitationMutation, {
     mode: "promiseExit",
   });
 
   const handleInvite = async (email: EmailAddress) => {
-    const exit = await inviteMember({ email });
+    const exit = await sendInvitation({ email });
 
     exitToast(exit, {
       failure: "Couldn't invite member",
@@ -39,7 +39,7 @@ export function InactiveMemberMenu({
       track({ name: "member_invited" });
       toastManager.add({
         type: "success",
-        title: "Invitation created",
+        title: "Invitation sent",
         description: `An invitation for ${email} has been created. They'll join as ${username}.`,
       });
     }

@@ -31,7 +31,7 @@ export const IntegrationCredentials = Schema.Struct({
 });
 
 export class IntegrationRpcs extends RpcGroup.make(
-  Rpc.make("v1/integration/create", {
+  Rpc.make("v1/integration/connect", {
     payload: Schema.Struct({
       credentials: IntegrationCredentials,
     }),
@@ -42,7 +42,7 @@ export class IntegrationRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/integration/delete", {
+  Rpc.make("v1/integration/disconnect", {
     payload: Schema.Struct({ id: IntegrationId }),
     success: Schema.Void,
     error: Schema.Union([

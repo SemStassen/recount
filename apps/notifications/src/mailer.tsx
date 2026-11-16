@@ -9,7 +9,7 @@ import type { EmailMessage } from "./email-delivery.ts";
 import { OtpEmail } from "./emails/otp-email.tsx";
 import { SupportMessageEmail } from "./emails/support-message-email.tsx";
 import { WorkspaceInvitationEmail } from "./emails/workspace-invitation-email.tsx";
-import { WorkspaceMemberRemovedEmail } from "./emails/workspace-member-removed-email.tsx";
+import { WorkspaceMemberSuspendedEmail } from "./emails/workspace-member-suspended-email.tsx";
 
 const MailerOptions = Schema.Struct({
   webAppOrigin: HttpUrlString,
@@ -95,14 +95,14 @@ export const mailerLayer = (options: typeof MailerOptions.Encoded) =>
             />
           ).pipe(Effect.annotateLogs({ invitationId: params.invitationId })),
 
-        sendWorkspaceMemberRemoved: (params) =>
+        sendWorkspaceMemberSuspended: (params) =>
           sendEmail(
-            "workspace-member-removed",
+            "workspace-member-suspended",
             {
               to: params.email,
-              subject: "You were removed from a Recount workspace",
+              subject: "You were suspended from a Recount workspace",
             },
-            <WorkspaceMemberRemovedEmail
+            <WorkspaceMemberSuspendedEmail
               workspaceName={params.workspace.name}
             />
           ).pipe(Effect.annotateLogs({ workspaceId: params.workspace.id })),
