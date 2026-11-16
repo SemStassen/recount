@@ -19,13 +19,13 @@ describe("renaming a Workspace", () => {
         const workspace = yield* seedWorkspace();
         const otherWorkspace = yield* seedWorkspace();
 
-        const actingMember = yield* seedUserWithWorkspaceMembership({
+        const selfWorkspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role,
         });
 
         for (const patch of [{ name: WorkspaceName.make("Renamed") }, {}]) {
-          yield* dispatchAs(actingMember)(
+          yield* dispatchAs(selfWorkspaceMember)(
             UpdateWorkspaceCommand.make({ input: { patch } })
           );
         }

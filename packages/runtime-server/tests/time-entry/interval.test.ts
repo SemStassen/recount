@@ -10,7 +10,7 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
 import {
-  asMember,
+  asWorkspaceMember,
   dispatchAs,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
@@ -53,7 +53,7 @@ describe("Time Entry interval on update", () => {
         Effect.flatMap((timeEntryQueries) =>
           timeEntryQueries.list({ start: nine, end: eleven })
         ),
-        asMember(member)
+        asWorkspaceMember(member)
       );
 
       expect(timeEntries).toStrictEqual([entry]);

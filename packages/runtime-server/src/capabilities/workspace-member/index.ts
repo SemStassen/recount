@@ -5,7 +5,7 @@ export { WorkspaceMemberQueries } from "./workspace-member-queries.ts";
 export {
   ChangeWorkspaceMemberRoleCommand,
   LeaveWorkspaceCommand,
-  RemoveWorkspaceMemberCommand,
+  SuspendWorkspaceMemberCommand,
 } from "./commands.ts";
 
 export { WorkspaceMemberManagementOperations } from "./workspace-member-management-operations.ts";

@@ -24,13 +24,13 @@ describe("menu bar item", () => {
       );
       yield* awaitToolTip("Screen capture disabled");
 
-      fakeElectron.tray?.contextMenu?.click("Enable Screen Capture");
+      fakeElectron.tray?.contextMenu?.click("Enable screen capture");
       yield* awaitToolTip("Screen capture ready");
 
       yield* harness.failCapture();
       yield* awaitToolTip("Screen capture failed");
       expect(fakeElectron.tray?.contextMenu?.labels()).toContain(
-        "Disable Screen Capture"
+        "Disable screen capture"
       );
     })
   );

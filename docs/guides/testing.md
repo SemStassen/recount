@@ -31,7 +31,7 @@ Share a helper when repeated setup has the same meaning. Keep these visible in t
   - Types do not tie a parent to a Workspace. A Client from a different Workspace type-checks. Only the Workspace-scoped foreign keys reject it.
   - Add a seed only when a test must start from that entity.
 - [`pgliteRuntimeTestLayer`](../../packages/runtime-server/tests/harness/runtime.ts) provides fresh, migrated PGlite storage on each provide. Its `Mailer` and `Encryption` die when called. A test that sends mail or encrypts provides its own before the layer. A test that expects one kind of mail spreads the exported `unexpectedMailer` and replaces that one method.
-- `asMember(member)` runs an effect through the production `workspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` of a seeded member. `asUser(user)` does the same with `userExecutionLayer`, for a person without Workspace authority, such as an invitation recipient. A test that provides an actor itself builds it with [`makeUserActor`](../../packages/runtime-server/tests/fixtures/user-actor.ts). A test that needs a Time Entry as input builds it with [`makeTimeEntryFixture`](../../packages/domain/tests/fixtures/time-entry.ts) and sets only the fields it asserts on.
+- `asWorkspaceMember(member)` runs an effect through the production `workspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` of a seeded member. `asUser(user)` does the same with `userExecutionLayer`, for a person without Workspace authority, such as an invitation recipient. A test that provides an actor itself builds it with [`makeUserActor`](../../packages/runtime-server/tests/fixtures/user-actor.ts). A test that needs a Time Entry as input builds it with [`makeTimeEntryFixture`](../../packages/domain/tests/fixtures/time-entry.ts) and sets only the fields it asserts on.
 
 Seed the world, act as one person, then assert:
 
@@ -39,7 +39,7 @@ Seed the world, act as one person, then assert:
 it.effect("a member cannot archive another Workspace's Activity", () =>
   Effect.gen(function* () {
     const workspace = yield* seedWorkspace();
-    const actingMember = yield* seedUserWithWorkspaceMembership({
+    const selfWorkspaceMember = yield* seedUserWithWorkspaceMembership({
       workspace,
       role: "member",
     });
@@ -47,7 +47,7 @@ it.effect("a member cannot archive another Workspace's Activity", () =>
       workspace: yield* seedWorkspace(),
     });
 
-    const error = yield* dispatchAs(actingMember)(
+    const error = yield* dispatchAs(selfWorkspaceMember)(
       ArchiveActivityCommand.make({
         input: { id: otherWorkspaceActivity.id },
       })
@@ -67,15 +67,15 @@ Seeds write rows directly, with no actor. They do not call operations, for these
 - A test of `archive` must not depend on `create`.
 - One actor cannot get to some starting states, such as the rows of a different Workspace.
 
-A test writes through `dispatchAs(member)(command)`, the same path as a push. Only the dispatcher reaches the Operations of synced data, so a test does not get `ActivityOperations` or `ClientOperations` from `asMember`. A test binds `CommandDispatcher` only when it needs `withTransaction`. Services capture their actor when they are built. Thus a test that reads as one person binds its queries once (`yield* ClientQueries.pipe(asMember(ownerMember))`). A test that changes between people wraps each effect (`read.pipe(asMember(memberWithEntry))`). `asMember` uses the database of the caller, so several people act on one database. A new `WorkspaceActor` on an operation that is already built does not bind its repositories again. Refer to [the ownership tests](../../packages/runtime-server/tests/time-entry/ownership.test.ts).
+A test writes through `dispatchAs(member)(command)`, the same path as a push. Only the dispatcher reaches the Operations of synced data, so a test does not get `ActivityOperations` or `ClientOperations` from `asWorkspaceMember`. A test binds `CommandDispatcher` only when it needs `withTransaction`. Services capture their actor when they are built. Thus a test that reads as one person binds its queries once (`yield* ClientQueries.pipe(asWorkspaceMember(ownerWorkspaceMember))`). A test that changes between people wraps each effect (`read.pipe(asWorkspaceMember(memberWithEntry))`). `asWorkspaceMember` uses the database of the caller, so several people act on one database. A new `WorkspaceActor` on an operation that is already built does not bind its repositories again. Refer to [the ownership tests](../../packages/runtime-server/tests/time-entry/ownership.test.ts).
 
-A test about a substituted dependency assembles that graph itself. For example, the invitation rollback test does this with a failing repository. To expect or fail `Mailer` or `Encryption`, provide it before `Effect.provide(pgliteRuntimeTestLayer)`. `asMember` selects authority. It does not authenticate. Request-composition tests use the real backend wrapper ([example](../../apps/api/tests/rpc/with-workspace-execution.test.ts)).
+A test about a substituted dependency assembles that graph itself. For example, the invitation rollback test does this with a failing repository. To expect or fail `Mailer` or `Encryption`, provide it before `Effect.provide(pgliteRuntimeTestLayer)`. `asWorkspaceMember` selects authority. It does not authenticate. Request-composition tests use the real backend wrapper ([example](../../apps/api/tests/rpc/with-workspace-execution.test.ts)).
 
 A Map repository or an identity `Transaction` stub proves nothing about Workspace predicates, constraints or rollback. Use the real adapters.
 
 ### Native PostgreSQL: concurrent transactions
 
-PGlite runs the real PostgreSQL engine, but it has one connection. Thus it cannot run two transactions at the same time, and a lock in it never waits. For a test that needs several connections, such as a lock or a race between two operations, provide `postgresRuntimeTestLayer` in place of `pgliteRuntimeTestLayer`. Seeds, `asMember` and the production graph stay the same. On `pgliteRuntimeTestLayer`, a test that starts a transaction while another one is open fails, so a race test cannot pass on PGlite by mistake.
+PGlite runs the real PostgreSQL engine, but it has one connection. Thus it cannot run two transactions at the same time, and a lock in it never waits. For a test that needs several connections, such as a lock or a race between two operations, provide `postgresRuntimeTestLayer` in place of `pgliteRuntimeTestLayer`. Seeds, `asWorkspaceMember` and the production graph stay the same. On `pgliteRuntimeTestLayer`, a test that starts a transaction while another one is open fails, so a race test cannot pass on PGlite by mistake.
 
 A race test must not depend on timing. Two forked operations can still run one after the other. Hold the lock in the test, start the operations, and check in `pg_locks` that all of them wait before you release it.
 

@@ -14,8 +14,8 @@ import { primaryIdColumn, metadataColumns } from "../snippets.ts";
 import { usersTable } from "./identity.ts";
 import { filesTable, workspacesTable } from "./workspace.ts";
 
-export const workspaceMemberRoleEnum = pgEnum(
-  "workspace_member_role",
+export const workspaceRoleEnum = pgEnum(
+  "workspace_role",
   WorkspaceRole.literals
 );
 
@@ -40,7 +40,7 @@ export const workspaceMembersTable = pgTable(
         onDelete: "cascade",
       })
       .notNull(),
-    role: workspaceMemberRoleEnum("role"),
+    role: workspaceRoleEnum("role"),
     username: text("username").notNull(),
     avatarFileId: uuid("avatar_file_id"),
     ...metadataColumns(),
