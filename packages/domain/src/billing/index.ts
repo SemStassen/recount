@@ -1,11 +1,12 @@
 export {
   CurrencyCode,
   currencyMinorUnits,
+  MoneyAmount,
   roundToCurrency,
 } from "./currency.ts";
 
 export {
-  billableAmount,
+  amountForTime,
   effectiveHourlyRate,
   ownHourlyRate,
   HourlyRate,

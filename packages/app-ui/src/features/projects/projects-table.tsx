@@ -9,8 +9,11 @@ import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
+import type { ProjectBurnView } from "#atoms/budget.ts";
 import type { ProjectView } from "#atoms/projects.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
+import { BudgetMeter } from "#features/budgets/budget-meter.tsx";
+import { getViewableProjectBurnsQuery } from "#features/budgets/project-burns-state.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
@@ -18,7 +21,10 @@ import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
 import { useProjectArchive } from "./use-project-archive.ts";
 
 const columnHelper = createAppColumnHelper<
-  ProjectView & { hourlyRate: HourlyRateAmount | null }
+  ProjectView & {
+    hourlyRate: HourlyRateAmount | null;
+    burn: ProjectBurnView | null;
+  }
 >();
 
 interface ProjectsTableProps {
@@ -42,6 +48,7 @@ const styles = stylex.create({
 
 export function ProjectsTable({ projects }: ProjectsTableProps) {
   const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
+  const burns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
   const projectArchive = useProjectArchive();
 
   const columns = columnHelper.columns([
@@ -82,6 +89,34 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                 row.original.hourlyRate === null
                   ? "—"
                   : moneyFormat.formatHourlyRate(row.original.hourlyRate),
+            }
+          ),
+          columnHelper.accessor(
+            ({ burn }) =>
+              burn?.budget == null
+                ? undefined
+                : BigDecimal.toNumberUnsafe(burn.spent) /
+                  BigDecimal.toNumberUnsafe(burn.budget),
+            {
+              id: "budget",
+              header: "Budget",
+              sortFn: "number",
+              sortUndefined: "last",
+              cell: ({ row }) => {
+                const { burn } = row.original;
+
+                if (burn?.budget == null) {
+                  return "—";
+                }
+
+                return (
+                  <BudgetMeter
+                    budget={burn.budget}
+                    spent={burn.spent}
+                    isOverspent={burn.isOverspent}
+                  />
+                );
+              },
             }
           ),
         ];
@@ -145,6 +180,10 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
               projectId: project.id,
               clientId: project.clientId,
             }),
+        }),
+        burn: Option.match(burns, {
+          onNone: () => null,
+          onSome: ({ forProject }) => forProject(project.id),
         }),
       })),
       getRowId: (project) => project.id,

@@ -23,6 +23,7 @@ import { betterAuthRouterLayer } from "./routes/better-auth.ts";
 import { localUploadsRouterLayer } from "./routes/local-uploads.ts";
 import { activityRpcHandlersLayer } from "./rpc/activity.ts";
 import { billingRpcHandlersLayer } from "./rpc/billing.ts";
+import { budgetRpcHandlersLayer } from "./rpc/budget.ts";
 import { clientRpcHandlersLayer } from "./rpc/client.ts";
 import { fileRpcHandlersLayer } from "./rpc/file.ts";
 import { importRpcHandlersLayer } from "./rpc/import.ts";
@@ -51,6 +52,7 @@ const minimumDesktopVersion = DesktopVersion.make("0.1.0");
 const rpcImplementationsLayer = Layer.mergeAll(
   activityRpcHandlersLayer,
   billingRpcHandlersLayer,
+  budgetRpcHandlersLayer,
   clientRpcHandlersLayer,
   fileRpcHandlersLayer,
   importRpcHandlersLayer,
