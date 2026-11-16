@@ -1,4 +1,4 @@
-import type { ClientId, WorkspaceMemberId } from "@recount/kernel";
+import type { WorkspaceMemberId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import {
   Select,
@@ -18,6 +18,7 @@ import { Array, Option, Order } from "effect";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
+import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
 import {
   useWorkspaceAtomSuspense,
   useWorkspaceAtom,
@@ -61,57 +62,28 @@ export function ReportFilters() {
 
   return (
     <div {...stylex.props(styles.root)}>
-      {Option.match(workspaceMembers, {
-        onNone: () => (
-          <OwnTimeSelect
-            isOwn={filter.workspaceMemberIds.includes(self.id)}
-            onIsOwnChange={(isOwn) => {
-              setFilter({
-                ...filter,
-                workspaceMemberIds: isOwn ? [self.id] : [],
-              });
-            }}
-          />
-        ),
-        onSome: (members) => {
-          const others = members.filter((member) => member.id !== self.id);
-
-          return (
-            <MultiSelectFilter
-              label="Member"
-              everything="Everyone"
-              countNoun="members"
-              groups={[
-                {
-                  label: null,
-                  options: [
-                    { value: self.id, label: "Me" },
-                    ...Array.sort(
-                      others
-                        .filter((member) => member.status === "active")
-                        .map(toMemberOption),
-                      byLabel
-                    ),
-                  ],
-                },
-                {
-                  label: "Inactive",
-                  options: Array.sort(
-                    others
-                      .filter((member) => member.status === "inactive")
-                      .map(toMemberOption),
-                    byLabel
-                  ),
-                },
-              ]}
-              value={filter.workspaceMemberIds}
-              onValueChange={(workspaceMemberIds) => {
-                setFilter({ ...filter, workspaceMemberIds });
-              }}
-            />
-          );
-        },
-      })}
+      <MultiSelectFilter
+        label="Member"
+        everything="Everyone"
+        countNoun="members"
+        groups={[
+          {
+            label: null,
+            options: [
+              { value: self.id, label: "Me" },
+              ...memberOptions(workspaceMembers, self.id, "active"),
+            ],
+          },
+          {
+            label: "Inactive",
+            options: memberOptions(workspaceMembers, self.id, "inactive"),
+          },
+        ]}
+        value={filter.workspaceMemberIds}
+        onValueChange={(workspaceMemberIds) => {
+          setFilter({ ...filter, workspaceMemberIds });
+        }}
+      />
       <MultiSelectFilter
         label="Client"
         everything="All clients"
@@ -130,17 +102,7 @@ export function ReportFilters() {
         ]}
         value={filter.clientIds}
         onValueChange={(clientIds) => {
-          setFilter({
-            ...filter,
-            clientIds,
-            projectIds: filter.projectIds.filter((projectId) =>
-              projects.some(
-                (project) =>
-                  project.id === projectId &&
-                  isOfPickedClient(project, clientIds)
-              )
-            ),
-          });
+          setFilter({ ...filter, clientIds });
         }}
       />
       <MultiSelectFilter
@@ -151,14 +113,10 @@ export function ReportFilters() {
           {
             label: null,
             options: Array.sort(
-              projects
-                .filter((project) =>
-                  isOfPickedClient(project, filter.clientIds)
-                )
-                .map((project) => ({
-                  value: project.id,
-                  label: project.name,
-                })),
+              projects.map((project) => ({
+                value: project.id,
+                label: project.name,
+              })),
               byLabel
             ),
           },
@@ -183,57 +141,17 @@ export function ReportFilters() {
   );
 }
 
-// With Clients picked, only their Projects can match.
-function isOfPickedClient(
-  project: { readonly clientId: ClientId | null },
-  clientIds: ReadonlyArray<ClientId>
-) {
-  return (
-    clientIds.length === 0 ||
-    (project.clientId !== null && clientIds.includes(project.clientId))
-  );
-}
-
-function toMemberOption(member: {
-  readonly id: WorkspaceMemberId;
-  readonly username: string;
-}): FilterOption<WorkspaceMemberId> {
-  return { value: member.id, label: member.username };
-}
-
-const ownTimeItems = [
-  { value: "everyone", label: "Everyone" },
-  { value: "own", label: "Me" },
-] as const;
-
-interface OwnTimeSelectProps {
-  readonly isOwn: boolean;
-  readonly onIsOwnChange: (isOwn: boolean) => void;
-}
-
-function OwnTimeSelect({ isOwn, onIsOwnChange }: OwnTimeSelectProps) {
-  return (
-    <Select
-      items={ownTimeItems}
-      value={isOwn ? "own" : "everyone"}
-      onValueChange={(next) => {
-        if (next !== null) {
-          onIsOwnChange(next === "own");
-        }
-      }}
-    >
-      <SelectTrigger aria-label="Member">
-        <SelectValue />
-      </SelectTrigger>
-      <SelectContent>
-        {ownTimeItems.map((item) => (
-          <SelectItem key={item.value} value={item.value}>
-            <SelectItemText>{item.label}</SelectItemText>
-            <SelectItemIndicator />
-          </SelectItem>
-        ))}
-      </SelectContent>
-    </Select>
+// A Member without the permission sees no colleagues, so only "Me" is offered.
+function memberOptions(
+  workspaceMembers: Option.Option<ReadonlyArray<WorkspaceMemberView>>,
+  selfId: WorkspaceMemberId,
+  status: WorkspaceMemberView["status"]
+): ReadonlyArray<FilterOption<WorkspaceMemberId>> {
+  return Array.sort(
+    Option.getOrElse(workspaceMembers, () => [])
+      .filter((member) => member.id !== selfId && member.status === status)
+      .map((member) => ({ value: member.id, label: member.username })),
+    byLabel
   );
 }
 

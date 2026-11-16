@@ -29,6 +29,7 @@ import {
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
+import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
   AppPage,
   AppPageContent,
@@ -49,12 +50,8 @@ import { startOfDayInZone, weekdayIndex } from "#lib/utils/date-time.ts";
 import { appRuntime, track } from "#runtime/runtime.ts";
 
 import { makeReportCatalog } from "./report-catalog.ts";
-import { ReportEmptyState } from "./report-empty-state.tsx";
-import {
-  isReportFiltered,
-  matchesReportFilter,
-  noReportFilter,
-} from "./report-filter.ts";
+import { NoReportTimeYet } from "./report-empty-state.tsx";
+import { matchesReportFilter, noReportFilter } from "./report-filter.ts";
 import { ReportFilters } from "./report-filters.tsx";
 import type { ReportGrouping } from "./report-groups.ts";
 import {
@@ -192,10 +189,8 @@ export function ReportsPage() {
       return;
     }
 
-    const timeEntries = exit.value.filter(
-      (entry) =>
-        (catalog.seesWhoLogged || entry.workspaceMemberId === self.id) &&
-        isShown({ ...entry, isOwn: entry.workspaceMemberId === self.id })
+    const timeEntries = exit.value.filter((entry) =>
+      isShown({ ...entry, isOwn: entry.workspaceMemberId === self.id })
     );
 
     const csv = formatTimeEntriesCsv(timeEntries, catalog, zone);
@@ -333,36 +328,43 @@ export function ReportsPage() {
               }
 
               if (!hasTimeEntries) {
-                return <ReportEmptyState reason={{ kind: "newWorkspace" }} />;
+                return <NoReportTimeYet />;
               }
 
-              if (time.length > 0 && isReportFiltered(filter)) {
+              if (time.length > 0) {
                 return (
-                  <ReportEmptyState
-                    reason={{
-                      kind: "filteredOut",
-                      onClearFilters: () => {
-                        setFilter(noReportFilter);
-                      },
-                    }}
+                  <AppEmptyState
+                    title="No time matches these filters"
+                    actions={
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          setFilter(noReportFilter);
+                        }}
+                      >
+                        Clear filters
+                      </Button>
+                    }
                   />
                 );
               }
 
               return (
-                <ReportEmptyState
-                  reason={{
-                    kind: "quietPeriod",
-                    periodLabel,
-                    backToCurrent: includesToday
-                      ? null
-                      : {
-                          label: period === "week" ? "This week" : "This month",
-                          onClick: () => {
-                            setShownDay(null);
-                          },
-                        },
-                  }}
+                <AppEmptyState
+                  title={`No time logged in ${periodLabel}`}
+                  description="Time entries that start in this period appear here."
+                  actions={
+                    includesToday ? undefined : (
+                      <Button
+                        variant="secondary"
+                        onClick={() => {
+                          setShownDay(null);
+                        }}
+                      >
+                        {period === "week" ? "This week" : "This month"}
+                      </Button>
+                    )
+                  }
                 />
               );
             }}
