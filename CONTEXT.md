@@ -24,7 +24,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Username**: The name a Workspace Member shows in one Workspace. It starts as the first word of the User's full name and can differ in each Workspace. _Avoid_: Display name, Nickname
 
-**Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Active Workspace Member has exactly one built-in Workspace Role: Member, Admin or Owner, each with more authority than the one before. On its own, Member means this role, never a Workspace Member.
+**Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Active Workspace Member has exactly one built-in Workspace Role: Member, Admin or Owner, each with more authority than the one before. On its own, Member means this role, never a Workspace Member. Team-specific roles are separate.
 
 **Workspace Permission**: Something a Workspace Role allows, such as managing Projects or seeing rates. Each permission has a lowest Workspace Role that grants it. A Member tracks time but does not manage Clients, Projects, Activities, members, billing, Imports or Integrations, and does not see rates or amounts. _Avoid_: Capability, Scope
 
