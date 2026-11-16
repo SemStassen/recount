@@ -1,6 +1,6 @@
 import { createFileRoute } from "@tanstack/react-router";
 
-import { SpendPage } from "#features/budgets/spend-page.tsx";
+import { SpendPage } from "#features/spend/spend-page.tsx";
 import { requireWorkspacePermission } from "#lib/workspace-permission.ts";
 
 export const Route = createFileRoute(
