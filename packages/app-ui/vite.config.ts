@@ -8,7 +8,15 @@ import stylex from "@stylexjs/unplugin/vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
-import type { PluginOption } from "vite-plus";
+import {
+  Config,
+  ConfigProvider,
+  Effect,
+  Option,
+  Predicate,
+  Schema,
+} from "effect";
+import type { Plugin, PluginOption } from "vite-plus";
 import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
 
 import { routes } from "./tsr.routes.ts";
@@ -35,26 +43,50 @@ const makePlugins = (): Array<PluginOption> => {
     },
   });
 
-  const {
-    POSTHOG_PERSONAL_API_KEY = "",
-    POSTHOG_PROJECT_ID = "",
-    VITE_POSTHOG_HOST = "",
-  } = loadEnv("production", envDir, "");
+  const sourceMapUpload = Effect.runSync(
+    Config.option(
+      Config.all({
+        personalApiKey: Config.NonEmptyString("POSTHOG_PERSONAL_API_KEY"),
+        projectId: Config.NonEmptyString("POSTHOG_PROJECT_ID"),
+        host: Config.NonEmptyString("VITE_POSTHOG_HOST"),
+      })
+    ).parse(ConfigProvider.fromEnv({ env: loadEnv("production", envDir, "") }))
+  );
 
-  // Uploads the source maps of a web or desktop build, so error stack traces are readable,
-  // and leaves the maps out of the build.
-  const posthogPlugin: PluginOption = posthog({
-    personalApiKey: POSTHOG_PERSONAL_API_KEY,
-    projectId: POSTHOG_PROJECT_ID,
-    host: VITE_POSTHOG_HOST,
-    // Deploys build from the repository root, where Bun links no posthog-cli binary.
-    cliBinaryPath: fileURLToPath(
-      import.meta.resolve("@posthog/cli/run-posthog-cli.js")
-    ),
-    sourcemaps: {
-      enabled: POSTHOG_PERSONAL_API_KEY !== "" && POSTHOG_PROJECT_ID !== "",
-    },
-  });
+  // Uploads the source maps of a build that reports to PostHog, so its stack traces are readable,
+  // and leaves the maps out of the build. Every build can read .env.production, so the key the
+  // build ships decides: one that is not a release ships it empty. Alchemy sets a deploy's key
+  // through `define`, which wins over the env files.
+  const posthogPlugin = Option.map(
+    sourceMapUpload,
+    ({ personalApiKey, projectId, host }): Plugin => {
+      const plugin: Plugin = posthog({
+        personalApiKey,
+        projectId,
+        host,
+        // Deploys build from the repository root, where Bun links no posthog-cli binary.
+        cliBinaryPath: fileURLToPath(
+          import.meta.resolve("@posthog/cli/run-posthog-cli.js")
+        ),
+      });
+
+      return {
+        ...plugin,
+        apply: (config, { command, mode }) => {
+          const definedKey: unknown =
+            config.define?.["import.meta.env.VITE_POSTHOG_KEY"];
+
+          const posthogKey = Predicate.isString(definedKey)
+            ? Schema.decodeSync(Schema.fromJsonString(Schema.String))(
+                definedKey
+              )
+            : loadEnv(mode, envDir).VITE_POSTHOG_KEY;
+
+          return command === "build" && Predicate.isTruthy(posthogKey);
+        },
+      };
+    }
+  );
 
   return [
     // oxlint-disable-next-line recount/no-direct-env -- StyleX ties its CSS-update timer cleanup to an HTTP server that Vitest does not run.
@@ -99,7 +131,7 @@ const makePlugins = (): Array<PluginOption> => {
     babel({
       presets: [reactCompilerPreset()],
     }),
-    posthogPlugin,
+    Option.getOrUndefined(posthogPlugin),
   ];
 };
 
