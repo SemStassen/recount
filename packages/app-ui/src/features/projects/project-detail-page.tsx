@@ -88,7 +88,10 @@ const styles = stylex.create({
     position: "relative",
     minHeight: 0,
   },
-  propertiesToggle: {
+  actions: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
     insetBlockStart: $spacing[2],
     insetInlineEnd: $spacing[4],
     position: "absolute",
@@ -352,20 +355,24 @@ export function ProjectDetailPage() {
               </div>
             </AppPageContent>
           </div>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            xstyle={styles.propertiesToggle}
-            aria-label={
-              view.isPropertiesOpen ? "Close properties" : "Open properties"
-            }
-            aria-expanded={view.isPropertiesOpen}
-            onClick={() => {
-              setView({ isPropertiesOpen: !view.isPropertiesOpen });
-            }}
-          >
-            <Icons.PanelRight />
-          </Button>
+          <div {...stylex.props(styles.actions)}>
+            <Button
+              variant="ghost"
+              size="icon-sm"
+              aria-label={
+                view.isPropertiesOpen ? "Close properties" : "Open properties"
+              }
+              aria-expanded={view.isPropertiesOpen}
+              onClick={() => {
+                setView({ isPropertiesOpen: !view.isPropertiesOpen });
+              }}
+            >
+              <Icons.PanelRight />
+            </Button>
+            <form.SubmitButton variant="primary" size="sm">
+              Update project
+            </form.SubmitButton>
+          </div>
           <AnimatePresence initial={false}>
             {view.isPropertiesOpen && (
               <motion.div
@@ -454,9 +461,6 @@ export function ProjectDetailPage() {
                         </>
                       ),
                     })}
-                    <form.SubmitButton variant="primary">
-                      Update project
-                    </form.SubmitButton>
                   </div>
                 </aside>
               </motion.div>
