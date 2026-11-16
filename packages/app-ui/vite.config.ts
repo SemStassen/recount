@@ -13,7 +13,7 @@ import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
 
 import { routes } from "./tsr.routes.ts";
 
-const envDir = fileURLToPath(new URL("../..", import.meta.url));
+const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 /* oxlint-disable typescript/no-unsafe-assignment,  -- @stylexjs/unplugin and @posthog/rollup-plugin lack a Vite return type. */
 const makePlugins = (): Array<PluginOption> => {
@@ -39,7 +39,7 @@ const makePlugins = (): Array<PluginOption> => {
     POSTHOG_PERSONAL_API_KEY = "",
     POSTHOG_PROJECT_ID = "",
     VITE_POSTHOG_HOST = "",
-  } = loadEnv("production", envDir, "");
+  } = loadEnv("production", repositoryRoot, "");
 
   // Uploads the source maps of a web or desktop build, so error stack traces are readable,
   // and leaves the maps out of the build.
@@ -104,7 +104,9 @@ const makePlugins = (): Array<PluginOption> => {
 };
 
 export default defineConfig({
-  envDir,
+  // The app env comes only from the deploy or packaging program that runs the build, never
+  // from an env file Vite picks by mode: Alchemy builds every stage in production mode.
+  envDir: false,
   resolve: { tsconfigPaths: true },
   publicDir: fileURLToPath(new URL("public", import.meta.url)),
   plugins: lazyPlugins(makePlugins) ?? [],
