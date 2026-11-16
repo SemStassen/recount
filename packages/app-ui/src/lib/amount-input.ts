@@ -1,4 +1,7 @@
-import { HourlyRateAmountFromString } from "@recount/domain/billing";
+import {
+  HourlyRateAmountFromString,
+  MoneyAmountFromString,
+} from "@recount/domain/billing";
 import { ProjectBudgetAmountFromString } from "@recount/domain/budget";
 import { Schema, SchemaTransformation } from "effect";
 
@@ -26,4 +29,8 @@ export const HourlyRateInput = AmountText.pipe(
 /** The text of a budget field. Empty text means no budget. */
 export const ProjectBudgetInput = AmountText.pipe(
   Schema.decodeTo(Schema.Union([EmptyAsNull, ProjectBudgetAmountFromString]))
+);
+
+export const MoneyAmountInput = AmountText.pipe(
+  Schema.decodeTo(MoneyAmountFromString)
 );

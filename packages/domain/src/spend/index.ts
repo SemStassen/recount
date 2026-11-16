@@ -1,5 +1,6 @@
 export {
   allocateSpend,
+  projectShare,
   Spend,
   SpendPeriod,
   SpendTarget,

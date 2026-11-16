@@ -44,6 +44,7 @@ export function AppSidebar() {
   const canManageProjects = useWorkspacePermission("manageProjects");
   const canManageClients = useWorkspacePermission("manageClients");
   const canManageActivities = useWorkspacePermission("manageActivities");
+  const canManageBilling = useWorkspacePermission("manageBilling");
 
   return (
     <Sidebar>
@@ -82,6 +83,12 @@ export function AppSidebar() {
             <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/activities">
               <Icons.Tag />
               Activities
+            </SidebarLink>
+          )}
+          {canManageBilling && (
+            <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/spend">
+              <Icons.Wallet />
+              Spend
             </SidebarLink>
           )}
         </SidebarGroup>
