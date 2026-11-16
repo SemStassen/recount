@@ -102,7 +102,6 @@ describe("project burns", () => {
           .map((burn) => ({
             projectId: burn.projectId,
             isOverspent: burn.isOverspent,
-            timeAmount: BigDecimal.format(burn.timeAmount),
             unpricedDuration: burn.unpricedDuration,
             spent: BigDecimal.format(burn.spent),
           }))
@@ -112,14 +111,12 @@ describe("project burns", () => {
           {
             projectId: otherProject.id,
             isOverspent: false,
-            timeAmount: "0",
             unpricedDuration: Duration.hours(2),
             spent: "0",
           },
           {
             projectId: project.id,
             isOverspent: true,
-            timeAmount: "150",
             unpricedDuration: Duration.zero,
             spent: "150",
           },

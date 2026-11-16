@@ -17,10 +17,9 @@ interface ProjectEntryTime {
 export interface ProjectBurn {
   readonly projectId: ProjectId;
   readonly budget: ProjectBudgetAmount | null;
-  /** Tracked time at the Project's effective Hourly Rate, billable or not. */
-  readonly timeAmount: BigDecimal.BigDecimal;
-  /** Tracked time that no Hourly Rate prices, which `timeAmount` leaves out. */
+  /** Tracked time that no Hourly Rate prices, which `spent` leaves out. */
   readonly unpricedDuration: Duration.Duration;
+  /** Tracked time at the Project's effective Hourly Rate, billable or not. */
   readonly spent: BigDecimal.BigDecimal;
   /** False without a budget. */
   readonly isOverspent: boolean;
@@ -55,7 +54,7 @@ export function makeProjectBurns({
   ]);
 
   return [...projectIds].map((projectId) => {
-    let timeAmount = zero;
+    let spent = zero;
     let unpricedDuration = Duration.zero;
 
     for (const time of times[projectId] ?? []) {
@@ -71,8 +70,8 @@ export function makeProjectBurns({
         );
       } else {
         // Each Time Entry rounds alone, as in a report, so both show the same amount.
-        timeAmount = BigDecimal.sum(
-          timeAmount,
+        spent = BigDecimal.sum(
+          spent,
           BigDecimal.multiply(
             amountForTime(time.entryDuration, hourlyRate, currency),
             BigDecimal.fromBigInt(BigInt(time.entryCount))
@@ -81,13 +80,11 @@ export function makeProjectBurns({
       }
     }
 
-    const spent = timeAmount;
     const budget = budgets.get(projectId) ?? null;
 
     return {
       projectId,
       budget,
-      timeAmount,
       unpricedDuration,
       spent,
       isOverspent: budget !== null && BigDecimal.isGreaterThan(spent, budget),

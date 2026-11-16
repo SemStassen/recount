@@ -58,18 +58,16 @@ describe(makeProjectBurns, () => {
 
     expect(
       burn && {
-        timeAmount: format(burn.timeAmount),
         spent: format(burn.spent),
         isOverspent: burn.isOverspent,
       }
     ).toStrictEqual({
-      timeAmount: "1000",
       spent: "1000",
       isOverspent: true,
     });
   });
 
-  it("rounds each Time Entry alone, so its time amount equals a report's", () => {
+  it("rounds each Time Entry alone, so what it spent equals a report's amount", () => {
     const [burn] = makeProjectBurns({
       currency: CurrencyCode.make("EUR"),
       hourlyRates: [
@@ -90,7 +88,7 @@ describe(makeProjectBurns, () => {
     });
 
     // 7 minutes at 100 per hour is 11.666…, which rounds to 11.67 per entry.
-    expect(burn && format(burn.timeAmount)).toBe("35.01");
+    expect(burn && format(burn.spent)).toBe("35.01");
   });
 
   it("leaves time without an Hourly Rate out of what a Project spent", () => {
