@@ -1,3 +1,4 @@
+import { useAtom } from "@effect/atom-react";
 import {
   effectiveHourlyRate,
   HourlyRateTarget,
@@ -9,6 +10,7 @@ import { Project, UpdateProjectCommand } from "@recount/domain/project";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
+import { motionTransitions } from "@recount/ui/motion";
 import {
   $color,
   $fontSize,
@@ -19,7 +21,9 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
-import { Array, Option, Schema } from "effect";
+import { Array, Effect, Option, Schema } from "effect";
+import { Atom } from "effect/reactivity";
+import { AnimatePresence, motion } from "motion/react";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
@@ -41,6 +45,7 @@ import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
+import { localStorageAtomRuntime } from "#runtime/local-storage.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
@@ -61,22 +66,36 @@ const projectRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/"
 );
 
-const singleColumn = "@media (width < 1100px)";
+const ProjectPageView = Schema.Struct({
+  isPropertiesOpen: Schema.Boolean.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(true))
+  ),
+});
+
+const projectPageViewAtom = Atom.kvs({
+  runtime: localStorageAtomRuntime,
+  key: "recount.projects",
+  schema: ProjectPageView,
+  defaultValue: () => Schema.decodeSync(ProjectPageView)({}),
+  mode: "sync",
+}).pipe(Atom.keepAlive);
 
 const styles = stylex.create({
-  layout: {
-    alignItems: "start",
-    columnGap: $spacing[10],
-    display: "grid",
-    gridTemplateColumns: {
-      default: "minmax(0, 1fr) 17rem",
-      [singleColumn]: "minmax(0, 1fr)",
-    },
-    rowGap: $spacing[8],
+  body: {
+    flex: 1,
+    overflow: "hidden",
+    display: "flex",
+    minHeight: 0,
   },
-  // The form's parts take their place in the page grid next to the budget.
-  form: {
-    display: "contents",
+  main: {
+    flex: 1,
+    display: "flex",
+    minWidth: 0,
+  },
+  content: {
+    gap: $spacing[8],
+    display: "flex",
+    flexDirection: "column",
   },
   heading: {
     gap: $spacing[3],
@@ -91,6 +110,17 @@ const styles = stylex.create({
     flex: 1,
     minWidth: 0,
   },
+  propertiesShell: {
+    overflow: "hidden",
+    display: "flex",
+    flexShrink: 0,
+  },
+  propertiesScroll: {
+    padding: $spacing[4],
+    flexShrink: 0,
+    overflowY: "auto",
+    width: 320,
+  },
   properties: {
     padding: $spacing[4],
     borderColor: $color.border,
@@ -98,15 +128,12 @@ const styles = stylex.create({
     borderStyle: "solid",
     borderWidth: 1,
     gap: $spacing[4],
-    gridColumn: { default: 2, [singleColumn]: "auto" },
-    gridRow: { default: "1 / span 2", [singleColumn]: "auto" },
     display: "flex",
     flexDirection: "column",
   },
   propertiesTitle: {
     margin: 0,
-    color: $color.mutedForeground,
-    fontSize: $fontSize.sm,
+    fontSize: $fontSize.md,
     fontWeight: $fontWeight.medium,
   },
 });
@@ -141,6 +168,7 @@ export function ProjectDetailPage() {
   });
 
   const update = usePushCommands();
+  const [view, setView] = useAtom(projectPageViewAtom);
 
   const projectArchive = useProjectArchive();
 
@@ -260,139 +288,173 @@ export function ProjectDetailPage() {
             <Icons.Delete />
             Delete
           </Button>
+          <Button
+            variant="ghost"
+            size="icon-sm"
+            aria-label={
+              view.isPropertiesOpen ? "Close properties" : "Open properties"
+            }
+            aria-expanded={view.isPropertiesOpen}
+            onClick={() => {
+              setView({ isPropertiesOpen: !view.isPropertiesOpen });
+            }}
+          >
+            <Icons.PanelRight />
+          </Button>
         </AppPageHeaderEnd>
       </AppPageHeader>
-      <AppPageContent width="wide">
-        <div {...stylex.props(styles.layout)}>
-          <form.AppForm>
-            <form.Form {...stylex.props(styles.form)}>
-              <div {...stylex.props(styles.heading)}>
-                <div {...stylex.props(styles.projectHeading)}>
+      <form.AppForm>
+        <form.Form {...stylex.props(styles.body)}>
+          <div {...stylex.props(styles.main)}>
+            <AppPageContent width="wide">
+              <div {...stylex.props(styles.content)}>
+                <div {...stylex.props(styles.heading)}>
+                  <div {...stylex.props(styles.projectHeading)}>
+                    <form.AppField
+                      name="color"
+                      children={(field) => (
+                        <field.ColorPicker
+                          label={{
+                            children: "Color",
+                            xstyle: a11yStyles.visuallyHidden,
+                          }}
+                        />
+                      )}
+                    />
+                    <form.AppField
+                      name="name"
+                      children={(field) => (
+                        <field.Input
+                          field={{
+                            xstyle: styles.nameField,
+                          }}
+                          label={{
+                            children: "Name",
+                            xstyle: a11yStyles.visuallyHidden,
+                          }}
+                          input={{ type: "text", size: "xl", variant: "ghost" }}
+                        />
+                      )}
+                    />
+                  </div>
                   <form.AppField
-                    name="color"
+                    name="summary"
                     children={(field) => (
-                      <field.ColorPicker
+                      <field.Textarea
                         label={{
-                          children: "Color",
+                          children: "Summary",
                           xstyle: a11yStyles.visuallyHidden,
                         }}
-                      />
-                    )}
-                  />
-                  <form.AppField
-                    name="name"
-                    children={(field) => (
-                      <field.Input
-                        field={{
-                          xstyle: styles.nameField,
+                        textarea={{
+                          variant: "ghost",
+                          placeholder: "Add a short summary...",
                         }}
-                        label={{
-                          children: "Name",
-                          xstyle: a11yStyles.visuallyHidden,
-                        }}
-                        input={{ type: "text", size: "xl", variant: "ghost" }}
                       />
                     )}
                   />
                 </div>
-                <form.AppField
-                  name="summary"
-                  children={(field) => (
-                    <field.Textarea
-                      label={{
-                        children: "Summary",
-                        xstyle: a11yStyles.visuallyHidden,
-                      }}
-                      textarea={{
-                        variant: "ghost",
-                        placeholder: "Add a short summary...",
-                      }}
-                    />
-                  )}
-                />
+                <ProjectBudgetSection projectId={project.id} />
               </div>
-              <aside {...stylex.props(styles.properties)}>
-                <h2 {...stylex.props(styles.propertiesTitle)}>Properties</h2>
-                <form.AppField
-                  name="clientId"
-                  children={(field) => (
-                    <field.Select
-                      label={{ children: "Client" }}
-                      select={{
-                        items: [
-                          { label: "No client", value: null },
-                          ...clients.map((c) => ({
-                            label: c.name,
-                            value: c.id,
-                          })),
-                        ],
-                      }}
+            </AppPageContent>
+          </div>
+          <AnimatePresence initial={false}>
+            {view.isPropertiesOpen && (
+              <motion.div
+                key="project-properties"
+                initial={{ width: 0 }}
+                animate={{ width: "auto" }}
+                exit={{ width: 0 }}
+                transition={motionTransitions.standard}
+                {...stylex.props(styles.propertiesShell)}
+              >
+                <aside {...stylex.props(styles.propertiesScroll)}>
+                  <div {...stylex.props(styles.properties)}>
+                    <h2 {...stylex.props(styles.propertiesTitle)}>
+                      Properties
+                    </h2>
+                    <form.AppField
+                      name="clientId"
+                      children={(field) => (
+                        <field.Select
+                          label={{ children: "Client" }}
+                          select={{
+                            items: [
+                              { label: "No client", value: null },
+                              ...clients.map((c) => ({
+                                label: c.name,
+                                value: c.id,
+                              })),
+                            ],
+                          }}
+                        />
+                      )}
                     />
-                  )}
-                />
-                <form.AppField
-                  name="isBillable"
-                  children={(field) => (
-                    <field.Switch label={{ children: "Billable" }} />
-                  )}
-                />
-                {Option.match(editableBilling, {
-                  onNone: () => null,
-                  onSome: ({ settings, hourlyRates }) => (
-                    <>
-                      <form.Subscribe
-                        selector={(state) =>
-                          Schema.decodeSync(UpdateProjectForm.fields.clientId)(
-                            state.values.clientId
-                          )
-                        }
-                        children={(clientId) => (
-                          <form.AppField
-                            name="hourlyRate"
-                            children={(field) => (
-                              <field.InputGroup
-                                label={{ children: "Rate" }}
-                                prefix={
-                                  makeMoneyFormat(settings.currency).symbol
-                                }
-                                suffix="per hour"
-                                input={{
-                                  placeholder: Schema.encodeSync(
-                                    HourlyRateInput
-                                  )(
-                                    effectiveHourlyRate(hourlyRates, {
-                                      projectId: null,
-                                      clientId,
-                                    })
-                                  ),
-                                }}
+                    <form.AppField
+                      name="isBillable"
+                      children={(field) => (
+                        <field.Switch label={{ children: "Billable" }} />
+                      )}
+                    />
+                    {Option.match(editableBilling, {
+                      onNone: () => null,
+                      onSome: ({ settings, hourlyRates }) => (
+                        <>
+                          <form.Subscribe
+                            selector={(state) =>
+                              Schema.decodeSync(
+                                UpdateProjectForm.fields.clientId
+                              )(state.values.clientId)
+                            }
+                            children={(clientId) => (
+                              <form.AppField
+                                name="hourlyRate"
+                                children={(field) => (
+                                  <field.InputGroup
+                                    label={{ children: "Rate" }}
+                                    prefix={
+                                      makeMoneyFormat(settings.currency).symbol
+                                    }
+                                    suffix="per hour"
+                                    input={{
+                                      placeholder: Schema.encodeSync(
+                                        HourlyRateInput
+                                      )(
+                                        effectiveHourlyRate(hourlyRates, {
+                                          projectId: null,
+                                          clientId,
+                                        })
+                                      ),
+                                    }}
+                                  />
+                                )}
                               />
                             )}
                           />
-                        )}
-                      />
-                      <form.AppField
-                        name="budget"
-                        children={(field) => (
-                          <field.InputGroup
-                            label={{ children: "Budget" }}
-                            prefix={makeMoneyFormat(settings.currency).symbol}
-                            input={{ placeholder: "No budget" }}
+                          <form.AppField
+                            name="budget"
+                            children={(field) => (
+                              <field.InputGroup
+                                label={{ children: "Budget" }}
+                                prefix={
+                                  makeMoneyFormat(settings.currency).symbol
+                                }
+                                input={{ placeholder: "No budget" }}
+                              />
+                            )}
                           />
-                        )}
-                      />
-                    </>
-                  ),
-                })}
-                <form.SubmitButton variant="primary">
-                  Update project
-                </form.SubmitButton>
-              </aside>
-            </form.Form>
-          </form.AppForm>
-          <ProjectBudgetSection projectId={project.id} />
-        </div>
-      </AppPageContent>
+                        </>
+                      ),
+                    })}
+                    <form.SubmitButton variant="primary">
+                      Update project
+                    </form.SubmitButton>
+                  </div>
+                </aside>
+              </motion.div>
+            )}
+          </AnimatePresence>
+        </form.Form>
+      </form.AppForm>
     </AppPage>
   );
 }
