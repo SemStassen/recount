@@ -22,6 +22,7 @@ import {
   AppPageContent,
   AppPageHeader,
   AppPageHeaderStart,
+  AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
@@ -46,7 +47,7 @@ const clientRoute = getRouteApi(
 );
 
 const styles = stylex.create({
-  form: {
+  fields: {
     gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
@@ -133,60 +134,65 @@ export function ClientDetailPage() {
   });
 
   return (
-    <AppPage>
-      <AppPageHeader>
-        <AppPageHeaderStart>
-          <AppBreadcrumbs
-            links={[
-              {
-                label: "Clients",
-                linkOptions: {
-                  from: "/$workspaceSlug",
-                  to: "/$workspaceSlug/clients",
+    <form.AppForm>
+      <AppPage render={<form.Form />}>
+        <AppPageHeader>
+          <AppPageHeaderStart>
+            <AppBreadcrumbs
+              links={[
+                {
+                  label: "Clients",
+                  linkOptions: {
+                    from: "/$workspaceSlug",
+                    to: "/$workspaceSlug/clients",
+                  },
                 },
-              },
-            ]}
-            page={client.name}
-          />
-        </AppPageHeaderStart>
-        <AppPageHeaderEnd>
-          {client.archivedAt == null ? (
+              ]}
+              page={client.name}
+            />
+          </AppPageHeaderStart>
+          <AppPageHeaderEnd>
+            {client.archivedAt == null ? (
+              <Button
+                variant="ghost"
+                disabled={clientArchive.isPending}
+                onClick={() => {
+                  void clientArchive.archive(client.id);
+                }}
+              >
+                <Icons.Archive />
+                Archive
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                disabled={clientArchive.isPending}
+                onClick={() => {
+                  void clientArchive.unarchive(client.id);
+                }}
+              >
+                <Icons.Unarchive />
+                Unarchive
+              </Button>
+            )}
             <Button
               variant="ghost"
-              disabled={clientArchive.isPending}
               onClick={() => {
-                void clientArchive.archive(client.id);
+                deleteClientDialogHandle.openWithPayload(client.id);
               }}
             >
-              <Icons.Archive />
-              Archive
+              <Icons.Delete />
+              Delete
             </Button>
-          ) : (
-            <Button
-              variant="ghost"
-              disabled={clientArchive.isPending}
-              onClick={() => {
-                void clientArchive.unarchive(client.id);
-              }}
-            >
-              <Icons.Unarchive />
-              Unarchive
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            onClick={() => {
-              deleteClientDialogHandle.openWithPayload(client.id);
-            }}
-          >
-            <Icons.Delete />
-            Delete
-          </Button>
-        </AppPageHeaderEnd>
-      </AppPageHeader>
-      <AppPageContent width="wide">
-        <form.AppForm>
-          <form.Form {...stylex.props(styles.form)}>
+          </AppPageHeaderEnd>
+        </AppPageHeader>
+        <AppPageToolbar>
+          <form.SubmitButton variant="primary" size="sm">
+            Update client
+          </form.SubmitButton>
+        </AppPageToolbar>
+        <AppPageContent width="wide">
+          <div {...stylex.props(styles.fields)}>
             <form.AppField
               name="name"
               children={(field) => (
@@ -224,12 +230,9 @@ export function ClientDetailPage() {
                 ),
               })}
             </div>
-            <form.SubmitButton variant="primary">
-              Update client
-            </form.SubmitButton>
-          </form.Form>
-        </form.AppForm>
-      </AppPageContent>
-    </AppPage>
+          </div>
+        </AppPageContent>
+      </AppPage>
+    </form.AppForm>
   );
 }

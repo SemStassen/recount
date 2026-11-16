@@ -29,7 +29,6 @@ const styles = stylex.create({
     paddingInline: $spacing[4],
     flexShrink: 0,
     paddingBlockEnd: $spacing[4],
-    paddingBlockStart: $spacing[12],
     overflowY: "auto",
     width: 320,
   },
