@@ -1,6 +1,6 @@
 import type { WorkspaceId } from "@recount/kernel";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
-import type { Duration, Schema } from "effect";
+import type { Schema } from "effect";
 import { Atom } from "effect/reactivity";
 import type { Rpc } from "effect/rpc";
 
@@ -40,14 +40,12 @@ export const workspaceQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
   {
     schema,
     reactivityKeys,
-    idleTTL,
   }: {
     readonly schema: Schema.ConstraintDecoder<Decoded>;
     readonly reactivityKeys: WorkspaceReactivityKeys;
-    readonly idleTTL?: Duration.Input;
   }
 ) => {
-  const query = rpcQuery(tag, { schema, idleTTL });
+  const query = rpcQuery(tag, { schema });
 
   return (workspaceId: WorkspaceId, payload: RpcPayload<Tag>) =>
     query(payload, {

@@ -8,7 +8,7 @@ import {
   workspaceReactivityKeys,
   workspacesReactivityKeys,
 } from "./reactivity-keys.ts";
-import { routeLoaderIdleTtl, rpcMutation, rpcQuery } from "./rpc.ts";
+import { rpcMutation, rpcQuery } from "./rpc.ts";
 import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
 const invitationsReactivityKeys = workspaceReactivityKeys("invitations");
@@ -50,7 +50,6 @@ export const getWorkspaceInvitationQuery = rpcQuery(
       ...WorkspaceInvitation.fields,
       workspaceName: Schema.String,
     }),
-    idleTTL: routeLoaderIdleTtl,
   }
 );
 

@@ -70,7 +70,6 @@ describe("workspace RPC context", () => {
     const query = workspaceQuery("v1/activity/get", {
       schema: Activity,
       reactivityKeys: workspaceReactivityKeys("activities"),
-      idleTTL: Duration.seconds(30),
     });
 
     const result = query(first, { id });
