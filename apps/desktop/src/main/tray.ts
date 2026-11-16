@@ -27,17 +27,17 @@ const captureStatusLabel = ({
   capture,
 }: RecordedActivityStatus) => {
   if (!isCaptureEnabled) {
-    return "Screen Capture disabled";
+    return "Screen capture disabled";
   }
 
   return CaptureStatus.match(capture, {
-    Stopped: () => "Screen Capture stopped",
-    Starting: () => "Screen Capture starting",
-    Ready: () => "Screen Capture ready",
+    Stopped: () => "Screen capture stopped",
+    Starting: () => "Screen capture starting",
+    Ready: () => "Screen capture ready",
     Failed: ({ reason }) =>
       ({
         permissionRequired: "Screen recording permission required",
-        unavailable: "Screen Capture failed",
+        unavailable: "Screen capture failed",
       })[reason],
   });
 };
@@ -71,8 +71,8 @@ export const trayLayer = Layer.effectDiscard(
         },
         {
           label: status.isCaptureEnabled
-            ? "Disable Screen Capture"
-            : "Enable Screen Capture",
+            ? "Disable screen capture"
+            : "Enable screen capture",
           click: () => {
             run(recorder.setCaptureEnabled(!status.isCaptureEnabled));
           },

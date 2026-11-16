@@ -12,7 +12,7 @@ export function RecordedActivitySettingsPage() {
   return (
     <AppPage>
       <AppPageContent width="narrow">
-        <SettingsContent title="Recorded Activity">
+        <SettingsContent title="Recorded activity">
           {recordedActivity.kind === "supported" ? (
             <>
               <CaptureControls />
@@ -22,7 +22,7 @@ export function RecordedActivitySettingsPage() {
             </>
           ) : (
             <AppEmptyState
-              title="Recorded Activity not available"
+              title="Recorded activity not available"
               description="Download our desktop app"
             />
           )}

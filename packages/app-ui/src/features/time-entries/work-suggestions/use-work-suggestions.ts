@@ -70,9 +70,9 @@ const workSuggestionFailureMessages: Record<
   modelNotReady:
     "Apple Intelligence is still getting ready on this Mac. Try again in a few minutes.",
   historyUnavailable:
-    "Recorded Activity is unavailable. Check Screen Capture in Settings › Recorded Activity, then try again.",
+    "Recorded activity is unavailable. Check screen capture in Settings › Recorded activity, then try again.",
   evidenceChanged:
-    "Recorded Activity changed while it was being read. Generate again.",
+    "Recorded activity changed while it was being read. Generate again.",
   limitExceeded:
     "This day has more recorded activity than suggestions can process at once.",
   invalidResult:

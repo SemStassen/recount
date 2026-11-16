@@ -102,7 +102,7 @@ export function DailyReviewSettings({ operations }: DailyReviewSettingsProps) {
                 <SettingsGroup>
                   <SettingsGroupRow
                     label="Background suggestions"
-                    description="Suggest time entries from your Recorded Activity throughout the day."
+                    description="Suggest time entries from your recorded activity throughout the day."
                   >
                     <Switch
                       aria-label="Background suggestions"
