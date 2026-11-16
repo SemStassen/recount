@@ -3,7 +3,7 @@ import { projectShare, SpendTarget } from "@recount/domain/spend";
 import type { ProjectId } from "@recount/kernel";
 import { Badge } from "@recount/ui/badge";
 import { MenuItem } from "@recount/ui/menu";
-import { $spacing } from "@recount/ui/tokens.stylex";
+import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Array, BigDecimal, DateTime, Order } from "effect";
 
@@ -41,6 +41,9 @@ interface SpendRow extends SpendAmounts {
 type SpendTableRow = VendorRow | SpendRow;
 
 const styles = stylex.create({
+  count: {
+    color: $color.mutedForeground,
+  },
   amount: {
     gap: $spacing[2],
     alignItems: "center",
@@ -154,9 +157,16 @@ export function SpendsTable({ currency, spends, projectId }: SpendsTableProps) {
 
           return (
             <cell.ExpandableCell>
-              {original.kind === "vendor"
-                ? original.vendor
-                : formatSpendPeriod(original.spend.period, zone)}
+              {original.kind === "vendor" ? (
+                <>
+                  {original.vendor}
+                  <span {...stylex.props(styles.count)}>
+                    {original.subRows.length}
+                  </span>
+                </>
+              ) : (
+                formatSpendPeriod(original.spend.period, zone)
+              )}
             </cell.ExpandableCell>
           );
         },
