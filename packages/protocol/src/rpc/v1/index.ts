@@ -37,7 +37,7 @@ export {
   ExternalScope,
   ImportSourceCredentials,
   type ImportSelection,
-  ImportProjectsResult,
+  IntegrationImportResult,
   ImportRpcs,
   ExternalScopeListCredentials,
 } from "./import.ts";

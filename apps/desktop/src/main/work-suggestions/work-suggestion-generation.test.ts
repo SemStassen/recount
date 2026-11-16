@@ -288,7 +288,7 @@ describe("work suggestion generation", () => {
         readEvidence: () =>
           Effect.succeed({ start, end: request.end, observations: [] }),
         acquireClassifier: Effect.die(
-          new Error("No classifier is needed without recorded work")
+          new Error("No classifier is needed without Recorded Activity")
         ),
         reportProgress: () => {},
       }).pipe(Effect.scoped);

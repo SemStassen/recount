@@ -5,7 +5,10 @@ import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asWorkspaceMember,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 const at = (time: string) => DateTime.makeUnsafe(`2026-10-09T${time}Z`);
 
@@ -41,7 +44,7 @@ describe("listing time entries by range", () => {
               end: at("12:00:00"),
             })
           ),
-          asMember(member)
+          asWorkspaceMember(member)
         );
 
         expect(

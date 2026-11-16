@@ -20,7 +20,10 @@ import { ImportOperations } from "../../src/capabilities/import/import-operation
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import { Encryption } from "../../src/encryption/encryption.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asWorkspaceMember,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 const credentials = {
   provider: "early",
@@ -117,17 +120,21 @@ describe("Early project import", () => {
     const requests: Array<string> = [];
 
     return Effect.gen(function* () {
-      const ownerMember = yield* setup;
+      const ownerWorkspaceMember = yield* setup;
 
-      const importQueries = yield* ImportQueries.pipe(asMember(ownerMember));
-
-      const importOperations = yield* ImportOperations.pipe(
-        asMember(ownerMember)
+      const importQueries = yield* ImportQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
       );
 
-      const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
+      const importOperations = yield* ImportOperations.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
 
-      const preview = yield* importQueries.previewImport(credentials);
+      const projectQueries = yield* ProjectQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
+
+      const preview = yield* importQueries.preview(credentials);
 
       expect(preview).toStrictEqual({
         clients: [],
@@ -153,7 +160,7 @@ describe("Early project import", () => {
         "POST /api/v4/developer/logout",
       ]);
 
-      const result = yield* importOperations.applyImport(
+      const result = yield* importOperations.apply(
         ApplyImportCommand.make({
           input: {
             credentials,
@@ -193,7 +200,7 @@ describe("Early project import", () => {
 
   it.effect("reports a rejected key pair and fails on other errors", () =>
     Effect.gen(function* () {
-      const ownerMember = yield* setup;
+      const ownerWorkspaceMember = yield* setup;
 
       const preview = (
         apiSecret: string,
@@ -201,9 +208,9 @@ describe("Early project import", () => {
         requests: Array<string> = []
       ) =>
         ImportQueries.pipe(
-          asMember(ownerMember),
+          asWorkspaceMember(ownerWorkspaceMember),
           Effect.flatMap((importQueries) =>
-            importQueries.previewImport({
+            importQueries.preview({
               ...credentials,
               secrets: {
                 ...credentials.secrets,
@@ -248,11 +255,13 @@ describe("Early project import", () => {
     const requests: Array<string> = [];
 
     return Effect.gen(function* () {
-      const ownerMember = yield* setup;
+      const ownerWorkspaceMember = yield* setup;
 
-      const importQueries = yield* ImportQueries.pipe(asMember(ownerMember));
+      const importQueries = yield* ImportQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
 
-      const preview = yield* importQueries.previewImport(credentials);
+      const preview = yield* importQueries.preview(credentials);
 
       expect(preview.projects).toHaveLength(2);
 

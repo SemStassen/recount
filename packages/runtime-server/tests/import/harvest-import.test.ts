@@ -18,7 +18,10 @@ import { ImportOperations } from "../../src/capabilities/import/import-operation
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import { Encryption } from "../../src/encryption/encryption.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asWorkspaceMember,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 const harvestProjects = [
   {
@@ -125,15 +128,19 @@ const setup = Effect.gen(function* () {
 describe("Harvest project import", () => {
   it.effect("imports active Harvest projects from the Harvest account", () =>
     Effect.gen(function* () {
-      const ownerMember = yield* setup;
+      const ownerWorkspaceMember = yield* setup;
 
-      const importQueries = yield* ImportQueries.pipe(asMember(ownerMember));
-
-      const importOperations = yield* ImportOperations.pipe(
-        asMember(ownerMember)
+      const importQueries = yield* ImportQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
       );
 
-      const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
+      const importOperations = yield* ImportOperations.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
+
+      const projectQueries = yield* ProjectQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
 
       const externalScopes = yield* importQueries.listExternalScopes({
         provider: "harvest",
@@ -144,7 +151,7 @@ describe("Harvest project import", () => {
         { externalScopeId: ExternalScopeId.make("42"), name: "Studio" },
       ]);
 
-      const preview = yield* importQueries.previewImport(credentials);
+      const preview = yield* importQueries.preview(credentials);
 
       expect(preview.clients.map((client) => client.name)).toStrictEqual([
         "Acme",
@@ -160,7 +167,7 @@ describe("Harvest project import", () => {
         { externalId: "203", externalClientId: "2" },
       ]);
 
-      const result = yield* importOperations.applyImport(
+      const result = yield* importOperations.apply(
         ApplyImportCommand.make({
           input: {
             credentials,
@@ -214,14 +221,14 @@ describe("Harvest project import", () => {
     "reports a rejected token, an account the token doesn't reach, or a token without a Harvest account, and fails on other errors",
     () =>
       Effect.gen(function* () {
-        const ownerMember = yield* setup;
+        const ownerWorkspaceMember = yield* setup;
 
         // The HTTP client is captured when the queries are built, so each case builds them.
         const importQueries = (
           httpClientLayer: Layer.Layer<HttpClient.HttpClient>
         ) =>
           ImportQueries.pipe(
-            asMember(ownerMember),
+            asWorkspaceMember(ownerWorkspaceMember),
             Effect.provide(httpClientLayer)
           );
 
@@ -231,7 +238,7 @@ describe("Harvest project import", () => {
         ) =>
           importQueries(httpClientLayer).pipe(
             Effect.flatMap((queries) =>
-              queries.previewImport({
+              queries.preview({
                 ...credentials,
                 externalScopeId: ExternalScopeId.make(externalScopeId),
               })

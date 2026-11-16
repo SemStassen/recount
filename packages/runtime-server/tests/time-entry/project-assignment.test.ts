@@ -13,7 +13,7 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
 import {
-  asMember,
+  asWorkspaceMember,
   pgliteRuntimeTestLayer,
   dispatchAs,
 } from "../harness/runtime.ts";
@@ -52,7 +52,9 @@ describe("Time Entry project assignment", () => {
 
         const dispatch = dispatchAs(member);
 
-        const timeEntryQueries = yield* TimeEntryQueries.pipe(asMember(member));
+        const timeEntryQueries = yield* TimeEntryQueries.pipe(
+          asWorkspaceMember(member)
+        );
 
         for (const projectId of [missingProjectId, otherWorkspaceProject.id]) {
           const error = yield* dispatch(
@@ -112,7 +114,9 @@ describe("Time Entry project assignment", () => {
 
         const dispatch = dispatchAs(member);
 
-        const timeEntryQueries = yield* TimeEntryQueries.pipe(asMember(member));
+        const timeEntryQueries = yield* TimeEntryQueries.pipe(
+          asWorkspaceMember(member)
+        );
 
         const entryId = TimeEntryId.make(generateUuid());
 

@@ -6,13 +6,13 @@ import { useAppHost } from "#host/app-host.tsx";
 import { CaptureControls } from "./capture-controls.tsx";
 import { DailyReviewSettings } from "./daily-review-settings.tsx";
 
-export function RecorderSettingsPage() {
+export function RecordedActivitySettingsPage() {
   const { recordedActivity, workSuggestions } = useAppHost();
 
   return (
     <AppPage>
       <AppPageContent width="narrow">
-        <SettingsContent title="Recorded Activity">
+        <SettingsContent title="Recorded activity">
           {recordedActivity.kind === "supported" ? (
             <>
               <CaptureControls />
@@ -22,7 +22,7 @@ export function RecorderSettingsPage() {
             </>
           ) : (
             <AppEmptyState
-              title="Recorded Activity not available"
+              title="Recorded activity not available"
               description="Download our desktop app"
             />
           )}

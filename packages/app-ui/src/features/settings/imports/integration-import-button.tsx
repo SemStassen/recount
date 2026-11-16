@@ -4,22 +4,22 @@ import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
-import { importAllProjectsMutation } from "#atoms/imports.ts";
+import { applyIntegrationImportMutation } from "#atoms/imports.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { track } from "#runtime/runtime.ts";
 
-interface ImportAllProjectsButtonProps {
+interface IntegrationImportButtonProps {
   integrationId: IntegrationId;
 }
 
-export function ImportAllProjectsButton({
+export function IntegrationImportButton({
   integrationId,
-}: ImportAllProjectsButtonProps) {
+}: IntegrationImportButtonProps) {
   const toastManager = useToastManager();
 
   const [importProjectsResult, importProjects] = useWorkspaceAtom(
-    importAllProjectsMutation,
+    applyIntegrationImportMutation,
     { mode: "promiseExit" }
   );
 

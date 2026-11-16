@@ -25,8 +25,8 @@ export const unexpectedMailer = Mailer.of({
     Effect.die(new Error("Unexpected password reset OTP")),
   sendWorkspaceInvitation: () =>
     Effect.die(new Error("Unexpected workspace invitation")),
-  sendWorkspaceMemberRemoved: () =>
-    Effect.die(new Error("Unexpected workspace member removal")),
+  sendWorkspaceMemberSuspended: () =>
+    Effect.die(new Error("Unexpected workspace member suspension")),
   sendSupportMessage: () => Effect.die(new Error("Unexpected support message")),
 });
 
@@ -77,11 +77,11 @@ export const postgresRuntimeTestLayer = Layer.mergeAll(
 );
 
 /**
- * Runs through the production capability graph as a seeded member. Each call
+ * Runs through the production capability graph as a seeded Workspace Member. Each call
  * builds a new graph in the test's scope. Services bound with
- * `yield* ClientOperations.pipe(asMember(member))` live until the test ends.
+ * `yield* ClientOperations.pipe(asWorkspaceMember(member))` live until the test ends.
  */
-export const asMember = ({ user, actor }: WorkspaceMemberSeed) => {
+export const asWorkspaceMember = ({ user, actor }: WorkspaceMemberSeed) => {
   const actorLayer = Layer.fresh(workspaceExecutionLayer).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
@@ -102,9 +102,9 @@ export const dispatchAs = (member: WorkspaceMemberSeed) =>
     const commandDispatcher = yield* CommandDispatcher;
 
     return yield* commandDispatcher.dispatch(command);
-  }, asMember(member));
+  }, asWorkspaceMember(member));
 
-/** Runs as a signed-in User with no Workspace authority. It builds into the test's scope, as `asMember` does. */
+/** Runs as a signed-in User with no Workspace authority. It builds into the test's scope, as `asWorkspaceMember` does. */
 export const asUser = (user: User) => {
   const actorLayer = Layer.fresh(userExecutionLayer).pipe(
     Layer.provideMerge(Layer.succeed(UserActor, makeUserActor(user)))

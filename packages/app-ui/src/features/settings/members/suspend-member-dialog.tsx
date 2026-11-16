@@ -12,48 +12,48 @@ import {
 } from "@recount/ui/dialog";
 import { Exit } from "effect";
 
-import { removeWorkspaceMemberMutation } from "#atoms/workspace-members.ts";
+import { suspendWorkspaceMemberMutation } from "#atoms/workspace-members.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 
-interface RemoveMemberPayload {
+interface SuspendMemberPayload {
   readonly workspaceMemberId: WorkspaceMemberId;
   readonly username: string;
 }
 
-export const removeMemberDialogHandle =
-  createDialogHandle<RemoveMemberPayload>();
+export const suspendMemberDialogHandle =
+  createDialogHandle<SuspendMemberPayload>();
 
-export function RemoveMemberDialog() {
+export function SuspendMemberDialog() {
   const exitToast = useExitToast();
 
-  const [removeResult, removeMember] = useWorkspaceAtom(
-    removeWorkspaceMemberMutation,
+  const [suspendResult, suspendMember] = useWorkspaceAtom(
+    suspendWorkspaceMemberMutation,
     { mode: "promiseExit" }
   );
 
-  const handleRemove = async ({ workspaceMemberId }: RemoveMemberPayload) => {
-    const exit = await removeMember({ workspaceMemberId });
+  const handleSuspend = async ({ workspaceMemberId }: SuspendMemberPayload) => {
+    const exit = await suspendMember({ workspaceMemberId });
 
     exitToast(exit, {
-      failure: "Couldn't remove member",
+      failure: "Couldn't suspend member",
       errorMessages: {
         "rpc/v1/WorkspaceMemberNotFoundError": "This member no longer exists.",
       },
     });
 
     if (Exit.isSuccess(exit)) {
-      removeMemberDialogHandle.close();
+      suspendMemberDialogHandle.close();
     }
   };
 
   return (
-    <Dialog handle={removeMemberDialogHandle}>
+    <Dialog handle={suspendMemberDialogHandle}>
       {({ payload }) =>
         payload && (
           <DialogContent>
             <DialogHeader>
-              <DialogTitle>Remove {payload.username}</DialogTitle>
+              <DialogTitle>Suspend {payload.username}</DialogTitle>
             </DialogHeader>
             <DialogBody>
               {payload.username} loses access to this workspace. Their time
@@ -64,12 +64,12 @@ export function RemoveMemberDialog() {
               <DialogClose render={<Button variant="ghost">Cancel</Button>} />
               <Button
                 variant="primary"
-                disabled={removeResult.waiting}
+                disabled={suspendResult.waiting}
                 onClick={() => {
-                  void handleRemove(payload);
+                  void handleSuspend(payload);
                 }}
               >
-                Remove member
+                Suspend member
               </Button>
             </DialogFooter>
           </DialogContent>

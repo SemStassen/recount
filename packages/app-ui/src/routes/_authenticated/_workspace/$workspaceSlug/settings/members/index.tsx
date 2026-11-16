@@ -6,6 +6,6 @@ import { requireWorkspacePermission } from "#lib/workspace-permission.ts";
 export const Route = createFileRoute(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/members/"
 )({
-  beforeLoad: requireWorkspacePermission("manageMembers"),
+  beforeLoad: requireWorkspacePermission("manageWorkspaceMembers"),
   component: MembersSettingsPage,
 });

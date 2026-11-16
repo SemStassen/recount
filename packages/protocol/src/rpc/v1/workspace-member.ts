@@ -79,7 +79,7 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/workspace-member/remove", {
+  Rpc.make("v1/workspace-member/suspend", {
     payload: Schema.Struct({ workspaceMemberId: WorkspaceMemberId }),
     success: Schema.Void,
     error: Schema.Union([
