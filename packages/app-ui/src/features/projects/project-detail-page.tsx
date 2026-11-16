@@ -356,6 +356,9 @@ export function ProjectDetailPage() {
             </AppPageContent>
           </div>
           <div {...stylex.props(styles.actions)}>
+            <form.SubmitButton variant="primary" size="sm">
+              Update project
+            </form.SubmitButton>
             <Button
               variant="ghost"
               size="icon-sm"
@@ -369,9 +372,6 @@ export function ProjectDetailPage() {
             >
               <Icons.PanelRight />
             </Button>
-            <form.SubmitButton variant="primary" size="sm">
-              Update project
-            </form.SubmitButton>
           </div>
           <AnimatePresence initial={false}>
             {view.isPropertiesOpen && (
