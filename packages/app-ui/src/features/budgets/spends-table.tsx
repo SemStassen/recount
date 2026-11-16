@@ -5,8 +5,7 @@ import { Badge } from "@recount/ui/badge";
 import { MenuItem } from "@recount/ui/menu";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { BigDecimal, DateTime } from "effect";
-import type { Array } from "effect";
+import { Array, BigDecimal, DateTime, Order } from "effect";
 
 import type { SpendView } from "#atoms/budget.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
@@ -19,10 +18,28 @@ import { deleteSpendDialogHandle } from "./delete-spend-dialog.tsx";
 import { spendDialogHandle } from "./spend-dialog.tsx";
 import { formatSpendPeriod } from "./spend-period.ts";
 
-interface SpendRow extends SpendView {
+interface SpendAmounts {
   /** The part this table counts: the Project's share, or the whole Spend. */
   readonly counted: BigDecimal.BigDecimal;
+  readonly amount: BigDecimal.BigDecimal;
+  readonly isPartlyUnassigned: boolean;
 }
+
+interface VendorRow extends SpendAmounts {
+  readonly kind: "vendor";
+  readonly id: string;
+  readonly vendor: string;
+  readonly subRows: ReadonlyArray<SpendRow>;
+}
+
+interface SpendRow extends SpendAmounts {
+  readonly kind: "spend";
+  readonly id: string;
+  readonly spend: SpendView;
+  readonly subRows: ReadonlyArray<never>;
+}
+
+type SpendTableRow = VendorRow | SpendRow;
 
 const styles = stylex.create({
   amount: {
@@ -30,34 +47,82 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
   },
-  whole: {
+  muted: {
     color: $color.mutedForeground,
   },
 });
 
 interface SpendAmountProps {
-  readonly spend: SpendRow;
+  readonly row: SpendAmounts;
   readonly currency: CurrencyCode;
 }
 
-function SpendAmount({ spend, currency }: SpendAmountProps) {
+function SpendAmount({ row, currency }: SpendAmountProps) {
   const { format } = makeMoneyFormat(currency);
-  const isPartOfSpend = !BigDecimal.equals(spend.counted, spend.amount);
+  const isPart = !BigDecimal.equals(row.counted, row.amount);
 
   return (
     <span {...stylex.props(styles.amount)}>
-      {format(spend.counted)}
-      {isPartOfSpend && (
-        <span {...stylex.props(styles.whole)}>of {format(spend.amount)}</span>
+      {format(row.counted)}
+      {isPart && (
+        <span {...stylex.props(styles.muted)}>of {format(row.amount)}</span>
       )}
-      {!BigDecimal.isZero(spend.allocation.unassigned) && (
-        <Badge>Unassigned</Badge>
-      )}
+      {row.isPartlyUnassigned && <Badge>Unassigned</Badge>}
     </span>
   );
 }
 
-const columnHelper = createAppColumnHelper<SpendRow>();
+const byCountedDescending = Order.mapInput(
+  Order.flip(BigDecimal.Order),
+  (row: SpendTableRow) => row.counted
+);
+
+const byPeriodDescending = Order.mapInput(
+  Order.flip(DateTime.Order),
+  (row: SpendRow) => row.spend.period.start
+);
+
+function groupByVendor(
+  spends: ReadonlyArray<SpendView>,
+  projectId: ProjectId | undefined
+): ReadonlyArray<VendorRow> {
+  const spendRows = spends.map((spend): SpendRow => ({
+    kind: "spend",
+    id: spend.id,
+    spend,
+    counted:
+      projectId === undefined
+        ? spend.amount
+        : projectShare(spend.allocation, projectId),
+    amount: spend.amount,
+    isPartlyUnassigned: !BigDecimal.isZero(spend.allocation.unassigned),
+    subRows: [],
+  }));
+
+  const byVendor = Array.groupBy(spendRows, (row) =>
+    row.spend.vendor.trim().toLowerCase()
+  );
+
+  const vendorRows = Object.entries(byVendor).map(
+    ([key, [first, ...rest]]): VendorRow => {
+      const rows = [first, ...rest];
+
+      return {
+        kind: "vendor",
+        id: `vendor:${key}`,
+        vendor: first.spend.vendor,
+        counted: BigDecimal.sumAll(rows.map((row) => row.counted)),
+        amount: BigDecimal.sumAll(rows.map((row) => row.amount)),
+        isPartlyUnassigned: rows.some((row) => row.isPartlyUnassigned),
+        subRows: Array.sort(rows, byPeriodDescending),
+      };
+    }
+  );
+
+  return Array.sort(vendorRows, byCountedDescending);
+}
+
+const columnHelper = createAppColumnHelper<SpendTableRow>();
 
 interface SpendsTableProps {
   readonly currency: CurrencyCode;
@@ -77,76 +142,99 @@ export function SpendsTable({ currency, spends, projectId }: SpendsTableProps) {
     members.map(({ id, username }) => [id, username])
   );
 
+  const paidFor = ({ target }: SpendView) =>
+    SpendTarget.match(target, {
+      Project: ({ projectId: id }) => projectNames.get(id) ?? "",
+      WorkspaceMember: ({ workspaceMemberId }) =>
+        memberNames.get(workspaceMemberId) ?? "",
+    });
+
   const columns = columnHelper.columns([
     columnHelper.accessor(
-      ({ period }) => DateTime.toEpochMillis(period.start),
+      (row) =>
+        row.kind === "vendor"
+          ? row.vendor
+          : formatSpendPeriod(row.spend.period, zone),
       {
-        id: "period",
-        header: "Period",
-        sortFn: "number",
-        cell: ({ row }) => formatSpendPeriod(row.original.period, zone),
+        id: "vendor",
+        header: "Vendor",
+        sortFn: "text",
+        cell: ({ cell, row }) => {
+          const { original } = row;
+
+          return (
+            <cell.ExpandableCell>
+              {original.kind === "vendor" ? (
+                <>
+                  {original.vendor}
+                  <span {...stylex.props(styles.muted)}>
+                    {original.subRows.length}
+                  </span>
+                </>
+              ) : (
+                formatSpendPeriod(original.spend.period, zone)
+              )}
+            </cell.ExpandableCell>
+          );
+        },
       }
     ),
-    columnHelper.accessor(({ vendor }) => vendor, {
-      id: "vendor",
-      header: "Vendor",
-      sortFn: "text",
-    }),
     columnHelper.accessor(
-      ({ target }) =>
-        SpendTarget.match(target, {
-          Project: ({ projectId: id }) => projectNames.get(id) ?? "",
-          WorkspaceMember: ({ workspaceMemberId }) =>
-            memberNames.get(workspaceMemberId) ?? "",
-        }),
-      { id: "paidFor", header: "Paid for", sortFn: "text" }
+      (row) => (row.kind === "vendor" ? undefined : paidFor(row.spend)),
+      {
+        id: "paidFor",
+        header: "Paid for",
+        sortFn: "text",
+        sortUndefined: "last",
+      }
     ),
     columnHelper.accessor(({ counted }) => BigDecimal.toNumberUnsafe(counted), {
       id: "amount",
       header: "Amount",
       sortFn: "number",
-      cell: ({ row }) => (
-        <SpendAmount spend={row.original} currency={currency} />
-      ),
+      cell: ({ row }) => <SpendAmount row={row.original} currency={currency} />,
     }),
     columnHelper.display({
       id: "actions",
       header: "Actions",
-      cell: ({ cell, row }) => (
-        <cell.MenuCell label={`Actions for ${row.original.vendor}`}>
-          <MenuItem
-            onClick={() => {
-              spendDialogHandle.openWithPayload({
-                kind: "edit",
-                spend: row.original,
-              });
-            }}
-          >
-            Edit
-          </MenuItem>
-          <MenuItem
-            onClick={() => {
-              deleteSpendDialogHandle.openWithPayload(row.original.id);
-            }}
-          >
-            Delete
-          </MenuItem>
-        </cell.MenuCell>
-      ),
+      cell: ({ cell, row }) => {
+        const { original } = row;
+
+        if (original.kind === "vendor") {
+          return null;
+        }
+
+        return (
+          <cell.MenuCell label={`Actions for ${original.spend.vendor}`}>
+            <MenuItem
+              onClick={() => {
+                spendDialogHandle.openWithPayload({
+                  kind: "edit",
+                  spend: original.spend,
+                });
+              }}
+            >
+              Edit
+            </MenuItem>
+            <MenuItem
+              onClick={() => {
+                deleteSpendDialogHandle.openWithPayload(original.spend.id);
+              }}
+            >
+              Delete
+            </MenuItem>
+          </cell.MenuCell>
+        );
+      },
     }),
   ]);
 
   const table = useAppTable(
     {
       columns,
-      data: spends.map((spend) => ({
-        ...spend,
-        counted:
-          projectId === undefined
-            ? spend.amount
-            : projectShare(spend.allocation, projectId),
-      })),
+      data: groupByVendor(spends, projectId),
       getRowId: ({ id }) => id,
+      getSubRows: (row) => row.subRows,
     },
     () => null
   );
