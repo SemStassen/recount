@@ -24,10 +24,10 @@ import {
   AppPageContent,
   AppPageHeader,
   AppPageHeaderStart,
-  AppPagePanelToggle,
   AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
+import { AppPanelToggle } from "#components/app-panel.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useManageableBilling } from "#hooks/use-manageable-billing.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
@@ -204,7 +204,7 @@ export function ProjectDetailPage() {
           <form.SubmitButton variant="primary" size="sm">
             Update project
           </form.SubmitButton>
-          <AppPagePanelToggle
+          <AppPanelToggle
             label="properties"
             panelId={projectPropertiesPanelId}
             isOpen={isPanelOpen}

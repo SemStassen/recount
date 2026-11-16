@@ -9,7 +9,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-import { AppPagePanel } from "#components/app-page.tsx";
+import { AppPanel } from "#components/app-panel.tsx";
 
 import { TimeEntryFormFields } from "./time-entry-form-fields.tsx";
 import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
@@ -45,7 +45,7 @@ export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
     selection?.kind === "edit" ? "Update time entry" : "Create time entry";
 
   return (
-    <AppPagePanel isOpen={selection !== null}>
+    <AppPanel isOpen={selection !== null}>
       {selection && (
         <div {...stylex.props(styles.root)}>
           <div {...stylex.props(styles.header)}>
@@ -102,6 +102,6 @@ export function TimeEntryPanel({ editor }: TimeEntryPanelProps) {
           </form.AppForm>
         </div>
       )}
-    </AppPagePanel>
+    </AppPanel>
   );
 }
