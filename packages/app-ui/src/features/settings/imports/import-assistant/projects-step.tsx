@@ -140,7 +140,7 @@ export function ProjectsStep({
   );
 }
 
-/** The projects an Import can still copy. The assistant selects them all after Connect. */
+/** The projects an Import can still copy. The assistant selects them all once the credentials are accepted. */
 export function unimportedProjectIds(
   preview: ImportPreview
 ): ReadonlySet<ExternalProjectId> {

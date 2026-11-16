@@ -23,7 +23,7 @@ import { seedWorkspace } from "../../seed/workspace.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
 import {
-  asMember,
+  asWorkspaceMember,
   pgliteRuntimeTestLayer,
   dispatchAs,
 } from "../harness/runtime.ts";
@@ -63,9 +63,13 @@ describe("project archive and delete", () => {
 
       const dispatch = dispatchAs(member);
 
-      const projectQueries = yield* ProjectQueries.pipe(asMember(member));
+      const projectQueries = yield* ProjectQueries.pipe(
+        asWorkspaceMember(member)
+      );
 
-      const timeEntryQueries = yield* TimeEntryQueries.pipe(asMember(member));
+      const timeEntryQueries = yield* TimeEntryQueries.pipe(
+        asWorkspaceMember(member)
+      );
 
       const createEntry = Effect.fnUntraced(function* (
         projectId: typeof project.id
@@ -134,7 +138,9 @@ describe("project archive and delete", () => {
 
         const dispatch = dispatchAs(member);
 
-        const timeEntryQueries = yield* TimeEntryQueries.pipe(asMember(member));
+        const timeEntryQueries = yield* TimeEntryQueries.pipe(
+          asWorkspaceMember(member)
+        );
 
         const entry = yield* seedTimeEntry({
           member,

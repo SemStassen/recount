@@ -71,8 +71,8 @@ export const trayLayer = Layer.effectDiscard(
         },
         {
           label: status.isCaptureEnabled
-            ? "Disable Screen Capture"
-            : "Enable Screen Capture",
+            ? "Disable screen capture"
+            : "Enable screen capture",
           click: () => {
             run(recorder.setCaptureEnabled(!status.isCaptureEnabled));
           },

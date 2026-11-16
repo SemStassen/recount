@@ -23,9 +23,9 @@ export const mailerViaWorkerLayer = Effect.gen(function* () {
         notificationsBinding.sendPasswordResetOtp(params).pipe(Effect.orDie),
       sendWorkspaceInvitation: (params) =>
         notificationsBinding.sendWorkspaceInvitation(params).pipe(Effect.orDie),
-      sendWorkspaceMemberRemoved: (params) =>
+      sendWorkspaceMemberSuspended: (params) =>
         notificationsBinding
-          .sendWorkspaceMemberRemoved(params)
+          .sendWorkspaceMemberSuspended(params)
           .pipe(Effect.orDie),
       sendSupportMessage: (params) =>
         notificationsBinding.sendSupportMessage(params).pipe(Effect.orDie),

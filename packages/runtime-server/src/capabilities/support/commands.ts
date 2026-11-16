@@ -1,10 +1,10 @@
-import { anyMember, TaggedCommand } from "@recount/kernel";
+import { anyWorkspaceMember, TaggedCommand } from "@recount/kernel";
 import { Schema } from "effect";
 
 export const SendSupportMessageCommand = TaggedCommand(
   "support/SendSupportMessage",
   { message: Schema.NonEmptyString },
-  { access: anyMember, rejects: [] }
+  { access: anyWorkspaceMember, rejects: [] }
 );
 
 export type SendSupportMessageCommand = typeof SendSupportMessageCommand.Type;

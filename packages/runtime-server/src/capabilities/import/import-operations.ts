@@ -25,7 +25,7 @@ import type { DispatchWithin } from "#sync";
 import {
   ApplyImportCommand,
   ClientImport,
-  ImportAllProjectsCommand,
+  ApplyIntegrationImportCommand,
 } from "./commands.ts";
 import type { ImportSelection } from "./commands.ts";
 import { linkExternalRecords } from "./import-links.ts";
@@ -34,11 +34,11 @@ import { ImportReader } from "./import-reader.ts";
 import type { ExternalRecords } from "./import-reader.ts";
 
 interface ImportOperationsShape {
-  readonly importAllProjects: CommandOperation<
-    typeof ImportAllProjectsCommand,
+  readonly applyIntegration: CommandOperation<
+    typeof ApplyIntegrationImportCommand,
     { imported: number; skipped: number }
   >;
-  readonly applyImport: CommandOperation<
+  readonly apply: CommandOperation<
     typeof ApplyImportCommand,
     { imported: number }
   >;
@@ -166,10 +166,10 @@ export class ImportOperations extends Context.Service<
       });
 
       return ImportOperations.of({
-        importAllProjects: makeCommandOperation(
-          ImportAllProjectsCommand,
+        applyIntegration: makeCommandOperation(
+          ApplyIntegrationImportCommand,
           workspaceActor,
-          Effect.fn("ImportOperations.importAllProjects")(function* ({
+          Effect.fn("ImportOperations.applyIntegration")(function* ({
             input: { id },
           }) {
             const credentials =
@@ -181,7 +181,7 @@ export class ImportOperations extends Context.Service<
 
             const imported = yield* commandDispatcher
               .withTransaction(
-                ImportAllProjectsCommand,
+                ApplyIntegrationImportCommand,
                 Effect.fnUntraced(function* (dispatch) {
                   const { plan, clientIds } = yield* planImportFromLinks(
                     externalRecords,
@@ -208,10 +208,10 @@ export class ImportOperations extends Context.Service<
             };
           })
         ),
-        applyImport: makeCommandOperation(
+        apply: makeCommandOperation(
           ApplyImportCommand,
           workspaceActor,
-          Effect.fn("ImportOperations.applyImport")(function* ({ input }) {
+          Effect.fn("ImportOperations.apply")(function* ({ input }) {
             const externalRecords = yield* importReader.readExternalRecords(
               input.credentials
             );

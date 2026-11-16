@@ -1,0 +1,1 @@
+ALTER TYPE "workspace_member_role" RENAME TO "workspace_role";

@@ -12,7 +12,7 @@ export const workspaceRepositoryPgLayer = Layer.effect(
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
 
-    const getActingWorkspace = SqlSchema.findOne({
+    const getActorWorkspace = SqlSchema.findOne({
       Request: Schema.Void,
       Result: Workspace,
       execute: () =>
@@ -37,10 +37,10 @@ export const workspaceRepositoryPgLayer = Layer.effect(
     });
 
     return WorkspaceRepository.of({
-      // The Workspace middleware verified the acting Workspace, so a missing row is a defect.
-      getActingWorkspace: getActingWorkspace().pipe(
+      // The Workspace middleware verified the actor's Workspace, so a missing row is a defect.
+      getActorWorkspace: getActorWorkspace().pipe(
         Effect.orDie,
-        Effect.withSpan("WorkspaceRepository.getActingWorkspace")
+        Effect.withSpan("WorkspaceRepository.getActorWorkspace")
       ),
       update: Effect.fn("WorkspaceRepository.update")(function* (workspace) {
         return yield* updateWorkspace(workspace).pipe(Effect.orDie);

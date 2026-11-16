@@ -28,8 +28,8 @@ export const listPendingWorkspaceInvitationsQuery = workspaceQuery(
   }
 );
 
-export const inviteWorkspaceMemberMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace-invitation/invite"),
+export const sendWorkspaceInvitationMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/workspace-invitation/send"),
   { schema: WorkspaceInvitation, reactivityKeys: invitationsReactivityKeys }
 );
 

@@ -3,11 +3,19 @@ import { createRequire } from "node:module";
 import * as NodeCrypto from "@effect/platform-node/NodeCrypto";
 import * as NodeRuntime from "@effect/platform-node/NodeRuntime";
 import * as NodeServices from "@effect/platform-node/NodeServices";
+import { analyticsBuildEnv } from "@recount/deployment/analytics";
 import {
   productionApiDomain,
   productionUploadsDomain,
 } from "@recount/deployment/domains";
-import { Effect, FileSystem, Layer, Path, Stream } from "effect";
+import {
+  ConfigProvider,
+  Effect,
+  FileSystem,
+  Layer,
+  Path,
+  Stream,
+} from "effect";
 import { Digest } from "effect/crypto";
 import { Hex } from "effect/encoding";
 import { ChildProcess } from "effect/process";
@@ -28,6 +36,17 @@ const program = Effect.gen(function* () {
   }
 
   const desktop = path.resolve(import.meta.dirname, "..");
+
+  // The app reports to production, so it is built with the production analytics settings.
+  const analyticsEnv = yield* analyticsBuildEnv({ isRelease: true }).pipe(
+    Effect.provide(
+      ConfigProvider.layer(
+        ConfigProvider.fromDotEnv({
+          path: path.join(desktop, "../../.env.production"),
+        })
+      )
+    )
+  );
 
   // Stage outside the Bun workspace so Builder cannot collect repository tooling.
   const stage = yield* fileSystem.makeTempDirectoryScoped({
@@ -52,6 +71,7 @@ const program = Effect.gen(function* () {
           env: {
             VITE_BACKEND_URL: backendUrl.origin,
             VITE_UPLOADS_URL: uploadsUrl.origin,
+            ...analyticsEnv,
           },
         });
 

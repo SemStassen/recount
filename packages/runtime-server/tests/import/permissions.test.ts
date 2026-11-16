@@ -7,18 +7,21 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   ApplyImportCommand,
-  ImportAllProjectsCommand,
+  ApplyIntegrationImportCommand,
 } from "../../src/capabilities/import/commands.ts";
 import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import {
-  CreateIntegrationCommand,
-  DeleteIntegrationCommand,
+  ConnectIntegrationCommand,
+  DisconnectIntegrationCommand,
 } from "../../src/capabilities/integration/commands.ts";
 import { IntegrationOperations } from "../../src/capabilities/integration/integration-operations.ts";
 import { IntegrationQueries } from "../../src/capabilities/integration/integration-queries.ts";
 import { Encryption } from "../../src/encryption/encryption.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asWorkspaceMember,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 // A Member is refused before any request reaches a provider.
 const unreachableHttpClientLayer = Layer.succeed(
@@ -52,7 +55,7 @@ const memberRefusal = Effect.fnUntraced(
       role: "member",
     });
 
-    const error = yield* action.pipe(asMember(member), Effect.flip);
+    const error = yield* action.pipe(asWorkspaceMember(member), Effect.flip);
 
     return error._tag;
   },
@@ -69,7 +72,7 @@ describe("Import and Integration permissions", () => {
       const refusal = yield* memberRefusal(
         ImportOperations.pipe(
           Effect.flatMap((importOperations) =>
-            importOperations.applyImport(
+            importOperations.apply(
               ApplyImportCommand.make({
                 input: {
                   credentials: {
@@ -95,8 +98,10 @@ describe("Import and Integration permissions", () => {
       const refusal = yield* memberRefusal(
         ImportOperations.pipe(
           Effect.flatMap((importOperations) =>
-            importOperations.importAllProjects(
-              ImportAllProjectsCommand.make({ input: { id: integrationId } })
+            importOperations.applyIntegration(
+              ApplyIntegrationImportCommand.make({
+                input: { id: integrationId },
+              })
             )
           )
         )
@@ -111,8 +116,8 @@ describe("Import and Integration permissions", () => {
       const refusal = yield* memberRefusal(
         IntegrationOperations.pipe(
           Effect.flatMap((integrationOperations) =>
-            integrationOperations.create(
-              CreateIntegrationCommand.make({
+            integrationOperations.connect(
+              ConnectIntegrationCommand.make({
                 input: {
                   credentials: {
                     provider: "linear",
@@ -134,8 +139,10 @@ describe("Import and Integration permissions", () => {
       const refusal = yield* memberRefusal(
         IntegrationOperations.pipe(
           Effect.flatMap((integrationOperations) =>
-            integrationOperations.delete(
-              DeleteIntegrationCommand.make({ input: { id: integrationId } })
+            integrationOperations.disconnect(
+              DisconnectIntegrationCommand.make({
+                input: { id: integrationId },
+              })
             )
           )
         )
@@ -167,7 +174,7 @@ describe("Import and Integration permissions", () => {
       const refusal = yield* memberRefusal(
         ImportQueries.pipe(
           Effect.flatMap((importQueries) =>
-            importQueries.previewImport({
+            importQueries.preview({
               provider: "toggl",
               secrets: { apiKey: Redacted.make("toggl-token") },
               externalScopeId: ExternalScopeId.make("42"),

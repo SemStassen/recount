@@ -8,13 +8,13 @@ import { workspaceQuery, workspaceMutation } from "./workspace-rpc.ts";
 
 const integrationsReactivityKeys = workspaceReactivityKeys("integrations");
 
-export const createIntegrationMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/integration/create"),
+export const connectIntegrationMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/integration/connect"),
   { schema: IntegrationSummary, reactivityKeys: integrationsReactivityKeys }
 );
 
-export const deleteIntegrationMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/integration/delete"),
+export const disconnectIntegrationMutation = workspaceMutation(
+  AppRpcClient.mutation("v1/integration/disconnect"),
   { schema: Schema.Void, reactivityKeys: integrationsReactivityKeys }
 );
 
