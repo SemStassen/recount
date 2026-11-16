@@ -24,6 +24,7 @@ import {
   AppPageContent,
   AppPageHeader,
   AppPageHeaderStart,
+  AppPagePanelToggle,
   AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
@@ -203,18 +204,12 @@ export function ProjectDetailPage() {
           <form.SubmitButton variant="primary" size="sm">
             Update project
           </form.SubmitButton>
-          <Button
-            variant="ghost"
-            size="icon-sm"
-            aria-label={isPanelOpen ? "Close properties" : "Open properties"}
-            aria-controls={projectPropertiesPanelId}
-            aria-expanded={isPanelOpen}
-            onClick={() => {
-              setIsPanelOpen(!isPanelOpen);
-            }}
-          >
-            <Icons.PanelRight />
-          </Button>
+          <AppPagePanelToggle
+            label="properties"
+            panelId={projectPropertiesPanelId}
+            isOpen={isPanelOpen}
+            onOpenChange={setIsPanelOpen}
+          />
         </AppPageToolbar>
         <AppPageBody>
           <AppPageContent width="wide">
