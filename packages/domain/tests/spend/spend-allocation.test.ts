@@ -5,8 +5,10 @@ import { Array, BigDecimal, DateTime, Duration, Option } from "effect";
 import { CurrencyCode } from "#billing";
 import { allocateSpends, SpendTarget } from "#spend";
 import type { Spend } from "#spend";
+import type { TimeEntry } from "#time-entry";
 
 import { makeSpendFixture } from "../fixtures/spend.ts";
+import { makeTimeEntryFixture } from "../fixtures/time-entry.ts";
 
 const euro = CurrencyCode.make("EUR");
 
@@ -20,12 +22,13 @@ const timeEntry = (
   projectId: ProjectId | null,
   duration: Duration.Duration,
   startedAt = DateTime.makeUnsafe("2026-11-16T09:00:00Z")
-) => ({
-  workspaceMemberId,
-  projectId,
-  startedAt,
-  stoppedAt: DateTime.addDuration(startedAt, duration),
-});
+) =>
+  makeTimeEntryFixture({
+    workspaceMemberId,
+    projectId,
+    startedAt,
+    stoppedAt: DateTime.addDuration(startedAt, duration),
+  });
 
 // In id order, because the shares are allocated in id order.
 const firstProjectId = ProjectId.make("00000000-0000-7000-8000-000000000001");
@@ -34,7 +37,7 @@ const thirdProjectId = ProjectId.make("00000000-0000-7000-8000-000000000003");
 
 const allocateSpend = (
   oneSpend: Spend,
-  timeEntries: Parameters<typeof allocateSpends>[1],
+  timeEntries: ReadonlyArray<TimeEntry>,
   currency: CurrencyCode
 ) =>
   Option.getOrThrow(

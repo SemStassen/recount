@@ -18,6 +18,7 @@ import {
 import { SpendTarget } from "#spend";
 
 import { makeSpendFixture } from "../fixtures/spend.ts";
+import { makeTimeEntryFixture } from "../fixtures/time-entry.ts";
 
 const ratedProject = ProjectId.make(generateUuid());
 const unratedProject = ProjectId.make(generateUuid());
@@ -26,12 +27,13 @@ const workspaceMemberId = WorkspaceMemberId.make(generateUuid());
 
 const startedAt = DateTime.makeUnsafe("2026-11-16T09:00:00Z");
 
-const timeEntry = (projectId: ProjectId, duration: Duration.Duration) => ({
-  workspaceMemberId,
-  projectId,
-  startedAt,
-  stoppedAt: DateTime.addDuration(startedAt, duration),
-});
+const timeEntry = (projectId: ProjectId, duration: Duration.Duration) =>
+  makeTimeEntryFixture({
+    workspaceMemberId,
+    projectId,
+    startedAt,
+    stoppedAt: DateTime.addDuration(startedAt, duration),
+  });
 
 const euro = CurrencyCode.make("EUR");
 
