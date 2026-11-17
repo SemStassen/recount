@@ -4,7 +4,6 @@ import {
   ownHourlyRate,
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
-import type { CurrencyCode } from "@recount/domain/billing";
 import { Client, UpdateClientCommand } from "@recount/domain/client";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
@@ -29,7 +28,7 @@ import {
 } from "#components/app-page.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { amountFieldCurrency, makeAmountInputs } from "#lib/amount-input.ts";
+import { HourlyRateInput } from "#lib/amount-input.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
@@ -37,12 +36,10 @@ import { usePushCommands } from "#sync/use-push-commands.ts";
 import { deleteClientDialogHandle } from "./delete-client-dialog.tsx";
 import { useClientArchive } from "./use-client-archive.ts";
 
-function makeUpdateClientForm(currency: CurrencyCode) {
-  return Schema.Struct({
-    name: Client.fields.name,
-    hourlyRate: makeAmountInputs(currency).HourlyRateInput,
-  });
-}
+const UpdateClientForm = Schema.Struct({
+  name: Client.fields.name,
+  hourlyRate: HourlyRateInput,
+});
 
 const clientRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/$clientId/"
@@ -80,19 +77,13 @@ export function ClientDetailPage() {
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
 
-  const updateClientForm = makeUpdateClientForm(
-    amountFieldCurrency(manageableBilling)
-  );
-
   const update = usePushCommands();
 
   const clientArchive = useClientArchive();
 
-  const defaultValues: typeof updateClientForm.Encoded = {
+  const defaultValues: typeof UpdateClientForm.Encoded = {
     name: client.name,
-    hourlyRate: Schema.encodeSync(updateClientForm.fields.hourlyRate)(
-      clientHourlyRate
-    ),
+    hourlyRate: Schema.encodeSync(HourlyRateInput)(clientHourlyRate),
   };
 
   const form = useAppForm({
@@ -100,11 +91,11 @@ export function ClientDetailPage() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(updateClientForm),
+      onDynamic: Schema.toStandardSchemaV1(UpdateClientForm),
     },
     onSubmit: async ({ value }) => {
       const decoded = await appRuntime.runPromise(
-        Schema.decodeEffect(updateClientForm)(value)
+        Schema.decodeEffect(UpdateClientForm)(value)
       );
 
       const { hourlyRate, ...patch } = changedValues(

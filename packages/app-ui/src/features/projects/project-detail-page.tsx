@@ -30,7 +30,7 @@ import {
 } from "#components/app-page.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { amountFieldCurrency } from "#lib/amount-input.ts";
+import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
@@ -41,7 +41,7 @@ import {
   ProjectPropertiesPanel,
   ProjectPropertiesPanelToggle,
 } from "./project-properties-panel.tsx";
-import { makeUpdateProjectForm } from "./update-project-form-schema.ts";
+import { UpdateProjectForm } from "./update-project-form-schema.ts";
 import type { UpdateProjectFormValues } from "./update-project-form-schema.ts";
 import { useProjectArchive } from "./use-project-archive.ts";
 
@@ -94,10 +94,6 @@ export function ProjectDetailPage() {
       projectBurnByProject.get(project.id)?.budget ?? null,
   });
 
-  const updateProjectForm = makeUpdateProjectForm(
-    amountFieldCurrency(manageableBilling)
-  );
-
   const update = usePushCommands();
 
   const projectArchive = useProjectArchive();
@@ -106,10 +102,8 @@ export function ProjectDetailPage() {
     clientId: project.clientId,
     name: project.name,
     isBillable: project.isBillable,
-    hourlyRate: Schema.encodeSync(updateProjectForm.fields.hourlyRate)(
-      projectHourlyRate
-    ),
-    budget: Schema.encodeSync(updateProjectForm.fields.budget)(projectBudget),
+    hourlyRate: Schema.encodeSync(HourlyRateInput)(projectHourlyRate),
+    budget: Schema.encodeSync(ProjectBudgetInput)(projectBudget),
     color: project.color,
     summary: project.summary,
   };
@@ -119,11 +113,11 @@ export function ProjectDetailPage() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(updateProjectForm),
+      onDynamic: Schema.toStandardSchemaV1(UpdateProjectForm),
     },
     onSubmit: async ({ value }) => {
       const decoded = await appRuntime.runPromise(
-        Schema.decodeEffect(updateProjectForm)(value)
+        Schema.decodeEffect(UpdateProjectForm)(value)
       );
 
       const { hourlyRate, budget, ...patch } = changedValues(
