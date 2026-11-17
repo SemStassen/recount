@@ -1,4 +1,3 @@
-import type { CurrencyCode } from "@recount/domain/billing";
 import type { ProjectId, WorkspaceId } from "@recount/kernel";
 import { BigDecimal, Duration, Effect, Option } from "effect";
 import { Atom } from "effect/reactivity";
@@ -8,7 +7,6 @@ import { listProjectBurnsQuery } from "#atoms/budget.ts";
 import type { ProjectBurnView } from "#atoms/budget.ts";
 
 export interface ProjectBurns {
-  readonly currency: CurrencyCode;
   readonly forProject: (projectId: ProjectId) => ProjectBurnView;
 }
 
@@ -31,7 +29,6 @@ export const getViewableProjectBurnsQuery = Atom.family(
         );
 
         return Option.some<ProjectBurns>({
-          currency: billing.value.settings.currency,
           // The server lists only Projects with time or a Project Budget.
           forProject: (projectId) =>
             burnByProject.get(projectId) ?? {
