@@ -43,14 +43,11 @@ const styles = stylex.create({
     fontSize: $fontSize.md,
     fontWeight: $fontWeight.medium,
   },
-  budget: {
-    gap: $spacing[2],
-    alignItems: "center",
+  budgetAmount: {
     color: $color.mutedForeground,
-    display: "flex",
     fontSize: $fontSize.sm,
   },
-  spent: {
+  spentAmount: {
     margin: 0,
     fontSize: $fontSize.xl,
     fontWeight: $fontWeight.medium,
@@ -64,19 +61,19 @@ const styles = stylex.create({
     margin: 0,
     fontWeight: $fontWeight.medium,
   },
-  overspent: {
+  remainingOverspent: {
     color: $color.destructive,
   },
   bar: {
     height: $spacing[2],
   },
-  withinBudgetBar: {
+  barWithinBudget: {
     backgroundColor: $color.success,
   },
-  overspentBar: {
+  barOverspent: {
     backgroundColor: $color.destructive,
   },
-  hint: {
+  trackedDuration: {
     margin: 0,
     color: $color.mutedForeground,
     fontSize: $fontSize.sm,
@@ -110,19 +107,22 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
       <div {...stylex.props(styles.row)}>
         <h2 {...stylex.props(styles.title)}>Budget</h2>
         {projectBurn.budget != null && (
-          <div {...stylex.props(styles.budget)}>
+          <div {...stylex.props(styles.budgetAmount)}>
             {format(projectBurn.budget)}
           </div>
         )}
       </div>
       <div {...stylex.props(styles.row)}>
-        <p {...stylex.props(styles.spent)}>
+        <p {...stylex.props(styles.spentAmount)}>
           {format(projectBurn.spent)}{" "}
           <span {...stylex.props(styles.spentLabel)}>spent</span>
         </p>
         {projectBurn.budget != null && (
           <p
-            {...stylex.props(styles.remaining, isOverspent && styles.overspent)}
+            {...stylex.props(
+              styles.remaining,
+              isOverspent && styles.remainingOverspent
+            )}
           >
             {isOverspent
               ? `${format(BigDecimal.subtract(projectBurn.spent, projectBurn.budget))} over`
@@ -137,11 +137,11 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
         <MeterBar
           xstyle={styles.bar}
           indicatorXstyle={
-            isOverspent ? styles.overspentBar : styles.withinBudgetBar
+            isOverspent ? styles.barOverspent : styles.barWithinBudget
           }
         />
       </Meter>
-      <p {...stylex.props(styles.hint)}>
+      <p {...stylex.props(styles.trackedDuration)}>
         {formatDuration(projectBurn.trackedDuration)} tracked
       </p>
     </section>

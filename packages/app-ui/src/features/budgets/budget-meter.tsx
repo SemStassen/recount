@@ -12,14 +12,14 @@ const styles = stylex.create({
   bar: {
     minWidth: 80,
   },
-  overspent: {
+  percentOverspent: {
     color: $color.destructive,
   },
-  overspentBar: {
+  barOverspent: {
     backgroundColor: $color.destructive,
   },
   // The gradient spans the whole budget, so a colour always means the same share of it.
-  withinBudget: (spentShare: number) => ({
+  barWithinBudget: (spentShare: number) => ({
     backgroundImage: `linear-gradient(to right in oklch, ${$color.success} 70%, ${$color.warning} 90%)`,
     backgroundSize: `${100 / Math.max(spentShare, 0.01)}% 100%`,
   }),
@@ -48,10 +48,10 @@ export function BudgetMeter({ budget, spent }: BudgetMeterProps) {
       <MeterBar
         xstyle={styles.bar}
         indicatorXstyle={
-          isOverspent ? styles.overspentBar : styles.withinBudget(spentShare)
+          isOverspent ? styles.barOverspent : styles.barWithinBudget(spentShare)
         }
       />
-      <span {...stylex.props(isOverspent && styles.overspent)}>
+      <span {...stylex.props(isOverspent && styles.percentOverspent)}>
         {spentShareText}
       </span>
     </Meter>
