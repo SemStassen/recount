@@ -30,7 +30,7 @@ export const hourlyRateRepositoryPgLayer = Layer.effect(
               hourlyRatesTable.projectId,
               hourlyRatesTable.clientId,
             ],
-            set: { amount: row.amount },
+            set: row,
           })
           .returning()
           .execute(),
