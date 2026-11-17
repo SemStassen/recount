@@ -78,10 +78,10 @@ const styles = stylex.create({
     overflowY: "scroll",
     width: "100%",
   },
-  narrow: {
+  contentNarrow: {
     maxWidth: "44rem",
   },
-  wide: {
+  contentWide: {
     maxWidth: "72rem",
   },
 });
@@ -165,8 +165,8 @@ export function AppPageContent({
       {...stylex.props(
         styles.content,
         paddingTopStyles[paddingTop],
-        width === "narrow" && styles.narrow,
-        width === "wide" && styles.wide
+        width === "narrow" && styles.contentNarrow,
+        width === "wide" && styles.contentWide
       )}
     >
       {children}

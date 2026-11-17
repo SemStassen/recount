@@ -203,7 +203,7 @@ export function ProjectDetailPage() {
           <ProjectPropertiesPanelToggle />
         </AppPageToolbar>
         <AppPageBody>
-          <AppPageContent width="wide" paddingTop="none">
+          <AppPageContent width="narrow" paddingTop="none">
             <div {...stylex.props(styles.heading)}>
               <div {...stylex.props(styles.projectHeading)}>
                 <form.AppField
