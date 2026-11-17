@@ -50,7 +50,9 @@ export const getManageableBillingQuery = Atom.family(
           return Option.none<BillingView>();
         }
 
-        return yield* get.result(getViewableBillingQuery(workspaceId));
+        const billing = yield* get.result(getBillingQuery(workspaceId));
+
+        return Option.some(billing);
       })
     )
 );
