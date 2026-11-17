@@ -1,7 +1,7 @@
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
 import {
-  projectBudgetSpentShare,
+  projectBudgetSpentRatio,
   projectBurnSpent,
 } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
@@ -101,7 +101,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                 return undefined;
               }
 
-              return projectBudgetSpentShare({
+              return projectBudgetSpentRatio({
                 budget: projectBurn.budget,
                 spent: projectBurnSpent(projectBurn),
               });

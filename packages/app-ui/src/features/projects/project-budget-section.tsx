@@ -90,7 +90,7 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
 
   const { format } = makeMoneyFormat(billing.value.settings.currency);
 
-  const { budget, trackedDuration, spentOnTime, spend, estimatedSpend } =
+  const { budget, trackedDuration, timeAtHourlyRate, spend, estimatedSpend } =
     projectBurn.value;
 
   const spent = projectBurnSpent(projectBurn.value);
@@ -127,7 +127,8 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
         <ProjectBudgetMeter budget={budget} spent={spent} size="large" />
       )}
       <p {...stylex.props(styles.breakdown)}>
-        Time {format(spentOnTime)} · {formatDuration(trackedDuration)} tracked
+        Time {format(timeAtHourlyRate)} · {formatDuration(trackedDuration)}{" "}
+        tracked
       </p>
       <p {...stylex.props(styles.breakdown)}>
         Spend {format(spend)}

@@ -66,6 +66,8 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Spend**: Money paid for tools, such as AI subscriptions or API usage, entered by hand for a period of days. It is paid for one Project or one Workspace Member. A Workspace Member's Spend is split across Projects by their time that starts in the period, and that split is an estimate. Spend is never billed to a Client. _Avoid_: Expense, Cost
 
+**Spend Share**: The part of a Spend that one Project carries. A Project's Spend is one Spend Share of the whole amount. A Workspace Member's Spend splits into estimated Spend Shares by their time, rounded so they add up to the Spend.
+
 **Unassigned Spend**: The part of a Workspace Member's Spend that no Project carries, because they tracked no Project time in its period. It burns no Project Budget.
 
 **Project Burn**: What a Project has spent so far: its tracked time at its Hourly Rate, plus its Spend. A Project has a Project Burn with or without a Project Budget; with one, the Project Burn carries that Project Budget, which is overspent once the Project Burn passes it. _Avoid_: Usage, Cost
