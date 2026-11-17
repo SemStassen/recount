@@ -76,7 +76,7 @@ export function effectiveHourlyRate(
   return ownHourlyRate(hourlyRates, HourlyRateTarget.cases.Workspace.make({}));
 }
 
-export function amountForTime(
+export function amountAtHourlyRate(
   duration: Duration.Duration,
   hourlyRate: HourlyRateAmount,
   currency: CurrencyCode

@@ -4,7 +4,7 @@ import { BigDecimal, Duration, Schema } from "effect";
 
 import { CurrencyCode } from "./currency.ts";
 import {
-  amountForTime,
+  amountAtHourlyRate,
   effectiveHourlyRate,
   HourlyRate,
   HourlyRateAmountFromString,
@@ -65,14 +65,14 @@ describe("effective hourly rate", () => {
   });
 });
 
-describe("amount for time", () => {
+describe("amount at hourly rate", () => {
   it.each([
     ["EUR", "rounds halves away from zero", "0.01", 30, "0.01"],
     ["EUR", "rounds to cents", "100.00", 7, "11.67"],
     ["JPY", "rounds to whole yen", "100.50", 60, "101"],
     ["BHD", "keeps three decimals", "1.00", 20, "0.333"],
   ])("in %s %s", (currency, _, hourlyRate, minutes, expected) => {
-    const amount = amountForTime(
+    const amount = amountAtHourlyRate(
       Duration.minutes(minutes),
       Schema.decodeSync(HourlyRateAmountFromString)(hourlyRate),
       CurrencyCode.make(currency)
