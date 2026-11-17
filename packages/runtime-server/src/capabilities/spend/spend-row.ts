@@ -12,7 +12,7 @@ const spendColumns = {
   periodEnd: Schema.DateTimeUtcFromDate,
   amount: SpendAmountFromString,
   vendor: Spend.fields.vendor,
-  notes: Schema.String,
+  notes: Spend.fields.notes,
 };
 
 export const SpendRow = Schema.Union([

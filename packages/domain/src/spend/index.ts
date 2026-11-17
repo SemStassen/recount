@@ -1,7 +1,6 @@
 export {
   allocateSpend,
   Spend,
-  SpendAmount,
   SpendAmountFromString,
   SpendTarget,
 } from "./spend.ts";

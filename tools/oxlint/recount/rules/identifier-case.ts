@@ -5,8 +5,8 @@ const screamingCase = /^[A-Z][A-Z0-9]*(?:_[A-Z0-9]+)*$/u;
 
 const capitalizedAcronym = /[A-Z]{3,}/u;
 
-// `optionUser`, `nullableRow`: the type already says the value may be missing. `maybeX` stays
-// allowed for an Option that is narrowed into `x`, as in Effect's own Option docs.
+// `optionUser`, `nullableRow`: the type already says the value may be missing. `maybeX` names an
+// Option that is narrowed into `x`.
 const typePrefix = /^(?:option|opt|nullable)[A-Z]/u;
 
 // `Schema.Struct`, `Schema.Finite`: Schema names its schema constructors in
