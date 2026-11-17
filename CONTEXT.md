@@ -64,7 +64,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Project Budget**: One total amount of the Workspace currency that a Project may spend. It burns with the Project's tracked time at its Hourly Rate, billable or not, plus the Project's Spend. Rates are live: a change also changes what past time burned. It is overspent past 100%. _Avoid_: Estimate, Cap
 
-**Spend**: Money paid for tools, such as AI subscriptions or API usage, entered by hand for a period of days. It is paid for one Project or one Workspace Member. A Workspace Member's Spend is split across Projects by their time that starts in the period, and that split is an estimate. Spend is never billed to a Client. _Avoid_: Expense, Cost
+**Spend**: Money paid for tools, such as AI subscriptions or API usage, entered by hand for a period of days. It is paid for one Project or one Workspace Member. A Workspace Member's Spend is split across Projects by their time that starts in the period, and that split is an estimate. Spend is never billed to a Client. It may name an archived Project or an inactive Workspace Member, because invoices arrive late. _Avoid_: Expense, Cost
 
 **Spend Share**: The part of a Spend that one Project carries. A Project's Spend is one Spend Share of the whole amount. A Workspace Member's Spend splits into estimated Spend Shares by their time, rounded so they add up to the Spend.
 

@@ -48,7 +48,6 @@ const formatShares = (allocation: ReturnType<typeof allocateSpend>) =>
   allocation.shares.map((share) => [
     share.projectId,
     BigDecimal.format(share.amount),
-    share.isEstimate,
   ]);
 
 describe(allocateSpends, () => {
@@ -62,10 +61,7 @@ describe(allocateSpends, () => {
       euro
     );
 
-    expect(formatShares(allocation)).toStrictEqual([
-      [firstProjectId, "120", false],
-    ]);
-    expect(BigDecimal.isZero(allocation.unassigned)).toBe(true);
+    expect(formatShares(allocation)).toStrictEqual([[firstProjectId, "120"]]);
   });
 
   it("splits a Workspace Member's Spend by their Project time, rounded so the shares add up to it", () => {
@@ -81,9 +77,9 @@ describe(allocateSpends, () => {
 
     // Rounded alone, the shares are 16.67 + 16.67 + 66.67 = 100.01.
     expect(formatShares(allocation)).toStrictEqual([
-      [firstProjectId, "16.66", true],
-      [secondProjectId, "16.67", true],
-      [thirdProjectId, "66.67", true],
+      [firstProjectId, "16.66"],
+      [secondProjectId, "16.67"],
+      [thirdProjectId, "66.67"],
     ]);
     expect(
       BigDecimal.format(
@@ -108,11 +104,10 @@ describe(allocateSpends, () => {
         )
       ).find(([projectId]) => projectId === thirdProjectId);
 
-    expect(shareOfThird(time)).toStrictEqual([thirdProjectId, "33.34", true]);
+    expect(shareOfThird(time)).toStrictEqual([thirdProjectId, "33.34"]);
     expect(shareOfThird(time.toReversed())).toStrictEqual([
       thirdProjectId,
       "33.34",
-      true,
     ]);
   });
 
@@ -140,9 +135,7 @@ describe(allocateSpends, () => {
       CurrencyCode.make("JPY")
     );
 
-    expect(formatShares(allocation)).toStrictEqual([
-      [firstProjectId, "100.5", true],
-    ]);
+    expect(formatShares(allocation)).toStrictEqual([[firstProjectId, "100.5"]]);
   });
 
   it("gives no share for time without a Project", () => {
@@ -155,9 +148,7 @@ describe(allocateSpends, () => {
       euro
     );
 
-    expect(formatShares(allocation)).toStrictEqual([
-      [firstProjectId, "60", true],
-    ]);
+    expect(formatShares(allocation)).toStrictEqual([[firstProjectId, "60"]]);
   });
 
   it("leaves the Spend unassigned when the Workspace Member has no Project time in its period", () => {
@@ -179,6 +170,5 @@ describe(allocateSpends, () => {
     );
 
     expect(allocation.shares).toStrictEqual([]);
-    expect(BigDecimal.format(allocation.unassigned)).toBe("40");
   });
 });

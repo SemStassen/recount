@@ -12,7 +12,7 @@ import {
   SpendTarget,
   UpdateSpendCommand,
 } from "@recount/domain/spend";
-import { Array, BigDecimal, DateTime, Effect, Schema, Struct } from "effect";
+import { Array, BigDecimal, DateTime, Effect, Schema } from "effect";
 
 import { SpendQueries } from "#capabilities/spend";
 
@@ -80,7 +80,7 @@ describe("spend", () => {
       );
 
       const updated = yield* listSpends.pipe(
-        Effect.map(Array.map(Struct.omit(["allocation"]))),
+        Effect.map(Array.map(({ spend }) => spend)),
         asWorkspaceMember(owner)
       );
 
@@ -126,7 +126,7 @@ describe("spend", () => {
 
       const spends = yield* listSpends.pipe(asWorkspaceMember(owner));
 
-      expect(spends.map((spend) => spend.period)).toStrictEqual([period]);
+      expect(spends.map(({ spend }) => spend.period)).toStrictEqual([period]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -179,16 +179,16 @@ describe("spend", () => {
           })
         );
 
-        const [spend] = yield* listSpends.pipe(asWorkspaceMember(owner));
+        const [spendAllocation] = yield* listSpends.pipe(
+          asWorkspaceMember(owner)
+        );
 
         expect(
-          spend?.allocation.shares.map((share) => ({
+          spendAllocation?.shares.map((share) => ({
             ...share,
             amount: BigDecimal.format(share.amount),
           }))
-        ).toStrictEqual([
-          { projectId: project.id, amount: "40", isEstimate: true },
-        ]);
+        ).toStrictEqual([{ projectId: project.id, amount: "40" }]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
