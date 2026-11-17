@@ -8,6 +8,7 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 const ProjectBurn = Schema.Struct({
   projectId: ProjectId,
   budget: Schema.NullOr(Schema.BigDecimal),
+  trackedDuration: Schema.DurationFromMillis,
   unpricedDuration: Schema.DurationFromMillis,
   spent: Schema.BigDecimal,
   isOverspent: Schema.Boolean,

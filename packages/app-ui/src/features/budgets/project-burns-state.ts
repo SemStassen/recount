@@ -37,6 +37,7 @@ export const getViewableProjectBurnsQuery = Atom.family(
             burnByProject.get(projectId) ?? {
               projectId,
               budget: null,
+              trackedDuration: Duration.zero,
               unpricedDuration: Duration.zero,
               spent: zero,
               isOverspent: false,
