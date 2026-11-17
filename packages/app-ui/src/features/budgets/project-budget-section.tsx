@@ -15,7 +15,7 @@ import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
-import { formatPercent } from "#lib/utils/percent-format.ts";
+import { percentFormat } from "#lib/utils/percent-format.ts";
 
 import { getViewableProjectBurnsQuery } from "./project-burns-state.ts";
 
@@ -127,7 +127,7 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
               ? `${format(BigDecimal.subtract(burn.spent, burn.budget))} over`
               : `${format(BigDecimal.subtract(burn.budget, burn.spent))} left`}
             {" · "}
-            {share != null && formatPercent(share)}
+            {share != null && percentFormat.format(share)}
           </p>
         )}
       </div>
