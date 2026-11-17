@@ -17,8 +17,8 @@ import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { BudgetMeter } from "#components/budget-meter.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { makeMoneyFormat } from "#lib/money-format.ts";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
-import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
 import type { ReportCatalog } from "./report-catalog.ts";
 import { groupTimeEntries } from "./report-groups.ts";

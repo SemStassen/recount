@@ -52,7 +52,7 @@ Behavior without UI is a hook. The component that owns the behavior calls it. Us
 
 Styling follows [StyleX](stylex.md): neutral hover and selection surfaces, orange for primary actions and emphasis, status colors always with text.
 
-Create an `Intl` formatter once, not in each call: at module level and exported directly, such as `percentFormat`, or once for each currency in `makeMoneyFormat`.
+Create an `Intl` formatter once, not in each call: at module level and exported directly, such as `percentFormat`, or once for each currency in [makeMoneyFormat](../../packages/app-ui/src/lib/money-format.ts).
 
 ## Folder structure
 

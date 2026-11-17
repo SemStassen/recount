@@ -18,8 +18,8 @@ import { BigDecimal, Option } from "effect";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { makeMoneyFormat } from "#lib/money-format.ts";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
-import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 import { percentFormat } from "#lib/utils/percent-format.ts";
 
 const styles = stylex.create({

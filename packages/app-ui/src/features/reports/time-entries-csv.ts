@@ -1,7 +1,7 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
 import { Array, BigDecimal, DateTime, Duration, Option, Order } from "effect";
 
-import { makeMoneyFormat } from "#lib/utils/money-format.ts";
+import { makeMoneyFormat } from "#lib/money-format.ts";
 
 import type { ReportCatalog } from "./report-catalog.ts";
 
