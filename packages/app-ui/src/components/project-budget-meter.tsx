@@ -15,7 +15,10 @@ import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { BigDecimal } from "effect";
 
-import { percentFormat } from "#lib/utils/percent-format.ts";
+const percentFormat = new Intl.NumberFormat(undefined, {
+  style: "percent",
+  maximumFractionDigits: 0,
+});
 
 const styles = stylex.create({
   track: {
