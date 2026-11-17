@@ -64,6 +64,8 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Project Budget**: One total amount of the Workspace currency that a Project may spend. It burns with the Project's tracked time at its Hourly Rate, billable or not. Rates are live: a change also changes what past time burned. It is overspent past 100%. _Avoid_: Estimate, Cap
 
+**Project Burn**: What a Project has spent so far: its tracked time at its Hourly Rate. A Project has a Project Burn with or without a Project Budget; with one, the Project Budget is overspent once the Project Burn passes it. _Avoid_: Usage, Cost
+
 **Billing Settings**: The billing configuration of one Workspace, such as its currency.
 
 **Time Entry**: A stable record of one interval during which a Workspace Member worked. It has a start and a stop, and its stop is not before its start. It can have zero duration when both are the same instant. It may be assigned to one Project in the same Workspace. It can have Notes, free text about the work. Time Entries can overlap each other, and multiple Time Entries can represent work on the same thing. _Avoid_: Tracked Time
