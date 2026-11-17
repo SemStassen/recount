@@ -1,12 +1,12 @@
 import { useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
-import * as stylex from "@stylexjs/stylex";
 import { Option } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import {
   AppPage,
+  AppPageBody,
   AppPageHeader,
   AppPageHeaderEnd,
   AppPageHeaderStart,
@@ -22,15 +22,6 @@ import { CalendarTimeline } from "./calendar/calendar-timeline.tsx";
 import { CalendarViewMenu } from "./calendar/calendar-view-menu.tsx";
 import { TimeEntryPanel } from "./time-entry-editor/time-entry-panel.tsx";
 import { useTimeEntryEditor } from "./time-entry-editor/use-time-entry-editor.ts";
-
-const styles = stylex.create({
-  content: {
-    flex: 1,
-    overflow: "hidden",
-    display: "flex",
-    minHeight: 0,
-  },
-});
 
 export function TimeEntriesPage() {
   const { focusedDay } = useAtomValue(calendarSelectionAtom);
@@ -64,7 +55,7 @@ export function TimeEntriesPage() {
           <CalendarViewMenu />
         </AppPageHeaderEnd>
       </AppPageHeader>
-      <div {...stylex.props(styles.content)}>
+      <AppPageBody>
         <QueryResult
           result={timeEntriesResult}
           failureTitle="Couldn't load time entries"
@@ -75,7 +66,7 @@ export function TimeEntriesPage() {
           )}
         </QueryResult>
         <TimeEntryPanel editor={editor} />
-      </div>
+      </AppPageBody>
     </AppPage>
   );
 }
