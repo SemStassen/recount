@@ -1,7 +1,7 @@
 import { BigDecimal, Exit, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { ProjectBudgetInput } from "../../src/lib/amount-input.ts";
+import { ProjectBudgetInput } from "./amount-input.ts";
 
 const decode = (text: string) => {
   const exit = Schema.decodeExit(ProjectBudgetInput)(text);
