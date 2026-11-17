@@ -1,6 +1,12 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
 import type { HexColor } from "@recount/kernel";
-import { Meter, MeterBar, MeterLabel, MeterValue } from "@recount/ui/meter";
+import {
+  Meter,
+  MeterIndicator,
+  MeterLabel,
+  MeterTrack,
+  MeterValue,
+} from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import {
   $color,
@@ -66,7 +72,7 @@ const styles = stylex.create({
     height: 8,
     width: 8,
   }),
-  shareBar: {
+  shareTrack: {
     width: 80,
   },
 });
@@ -141,7 +147,9 @@ export function ReportSummary({
         row.original.share == null ? null : (
           <Meter value={row.original.share} max={1}>
             <MeterLabel xstyle={a11yStyles.visuallyHidden}>Share</MeterLabel>
-            <MeterBar xstyle={styles.shareBar} />
+            <MeterTrack xstyle={styles.shareTrack}>
+              <MeterIndicator />
+            </MeterTrack>
             <MeterValue />
           </Meter>
         ),

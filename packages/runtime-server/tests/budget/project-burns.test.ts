@@ -119,7 +119,7 @@ describe("project burns", () => {
           .map((projectBurn) => ({
             projectId: projectBurn.projectId,
             isOverspent: isProjectBudgetOverspent(projectBurn),
-            unpricedDuration: projectBurn.unpricedDuration,
+            trackedDuration: projectBurn.trackedDuration,
             spent: BigDecimal.format(projectBurn.spent),
           }))
           .toSorted((a, b) => a.projectId.localeCompare(b.projectId));
@@ -129,19 +129,19 @@ describe("project burns", () => {
             {
               projectId: otherProject.id,
               isOverspent: false,
-              unpricedDuration: Duration.hours(2),
+              trackedDuration: Duration.hours(2),
               spent: "0",
             },
             {
               projectId: project.id,
               isOverspent: true,
-              unpricedDuration: Duration.zero,
+              trackedDuration: Duration.hours(3),
               spent: "150",
             },
             {
               projectId: clientProject.id,
               isOverspent: false,
-              unpricedDuration: Duration.zero,
+              trackedDuration: Duration.hours(1),
               spent: "40",
             },
           ].toSorted((a, b) => a.projectId.localeCompare(b.projectId))

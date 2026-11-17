@@ -15,7 +15,7 @@ export const projectBudgetsTable = pgTable(
         onDelete: "cascade",
       })
       .notNull(),
-    amount: numeric("amount", { precision: 15, scale: 2 }).notNull(),
+    amount: numeric("amount").notNull(),
     ...metadataColumns(),
   },
   (table) => [

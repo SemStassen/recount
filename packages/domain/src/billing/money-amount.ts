@@ -2,7 +2,7 @@ import { BigDecimal, Schema } from "effect";
 
 export const MoneyAmount = Schema.BigDecimal.check(
   Schema.isGreaterThanOrEqualToBigDecimal(BigDecimal.fromBigInt(0n)),
-  // PostgreSQL stores amounts as numeric(15, 2): cents stay exact when Intl formats the amount as a float.
+  // The app formats amounts as floats, which keep cents exact only below about 9 × 10^13.
   Schema.isLessThanBigDecimal(BigDecimal.fromBigInt(10_000_000_000_000n), {
     message: "Use an amount below 10,000,000,000,000",
   }),

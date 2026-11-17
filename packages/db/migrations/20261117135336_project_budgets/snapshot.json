@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "9936573a-912e-4435-9885-11131b7a7f27",
+  "id": "4ef477cc-feda-4e16-bb48-1fe6d893e768",
   "prevIds": ["9d6b50a0-8f41-489a-b0d4-ae2a226cbe32"],
   "ddl": [
     {
@@ -873,7 +873,7 @@
       "table": "hourly_rates"
     },
     {
-      "type": "numeric(15,2)",
+      "type": "numeric",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
@@ -1094,7 +1094,7 @@
       "table": "project_budgets"
     },
     {
-      "type": "numeric(15,2)",
+      "type": "numeric",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,

@@ -45,7 +45,7 @@ describe("project budgets", () => {
       );
       yield* dispatch(
         SetProjectBudgetCommand.make({
-          input: { projectId: project.id, amount: budget("7500.50") },
+          input: { projectId: project.id, amount: budget("7500.5") },
         })
       );
       yield* dispatch(
@@ -72,7 +72,7 @@ describe("project budgets", () => {
 
       expect(budgetByProject).toStrictEqual(
         new Map([
-          [project.id, budget("7500.50")],
+          [project.id, budget("7500.5")],
           [otherProject.id, null],
         ])
       );
