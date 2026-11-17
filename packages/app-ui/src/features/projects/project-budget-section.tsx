@@ -15,7 +15,7 @@ import { BigDecimal, Option } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
-import { BudgetMeter } from "#components/budget-meter.tsx";
+import { ProjectBudgetMeter } from "#components/project-budget-meter.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
@@ -125,7 +125,7 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
           </p>
         )}
       </div>
-      <BudgetMeter budget={budget} spent={spent} size="large" />
+      <ProjectBudgetMeter budget={budget} spent={spent} size="large" />
       <p {...stylex.props(styles.trackedDuration)}>
         {formatDuration(trackedDuration)} tracked
       </p>

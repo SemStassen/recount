@@ -1,8 +1,9 @@
 import { ClientId, ProjectId } from "@recount/kernel";
 import { BigDecimal, Duration, Equal, Schema } from "effect";
 
-import { MoneyAmount, roundToCurrency } from "./currency.ts";
+import { roundToCurrency } from "./currency.ts";
 import type { CurrencyCode } from "./currency.ts";
+import { MoneyAmount } from "./money-amount.ts";
 
 export const HourlyRateAmount = MoneyAmount.pipe(
   Schema.brand("HourlyRateAmount")

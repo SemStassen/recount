@@ -14,7 +14,7 @@ import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import type { ProjectView } from "#atoms/projects.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { BudgetMeter } from "#components/budget-meter.tsx";
+import { ProjectBudgetMeter } from "#components/project-budget-meter.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
 
@@ -116,7 +116,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                 }
 
                 return (
-                  <BudgetMeter
+                  <ProjectBudgetMeter
                     budget={projectBurn.budget}
                     spent={projectBurn.spent}
                   />
