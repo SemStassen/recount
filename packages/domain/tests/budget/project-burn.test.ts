@@ -137,12 +137,14 @@ describe(makeProjectBurns, () => {
     expect(
       burn && {
         budget: burn.budget,
+        trackedHours: Duration.toHours(burn.trackedDuration),
         unpricedHours: Duration.toHours(burn.unpricedDuration),
         spent: format(burn.spent),
         isOverspent: burn.isOverspent,
       }
     ).toStrictEqual({
       budget: null,
+      trackedHours: 4,
       unpricedHours: 4,
       spent: "25",
       isOverspent: false,
