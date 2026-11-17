@@ -1,7 +1,4 @@
-import {
-  isProjectBudgetOverspent,
-  projectBudgetSpentShare,
-} from "@recount/domain/budget";
+import { isProjectBudgetOverspent } from "@recount/domain/budget";
 import type { ProjectId } from "@recount/kernel";
 import {
   $color,
@@ -19,7 +16,6 @@ import { ProjectBudgetMeter } from "#components/project-budget-meter.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
-import { percentFormat } from "#lib/utils/percent-format.ts";
 
 const styles = stylex.create({
   card: {
@@ -94,9 +90,6 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
 
   const isOverspent = isProjectBudgetOverspent({ budget, spent });
 
-  const spentShare =
-    budget === null ? 0 : projectBudgetSpentShare({ budget, spent });
-
   return (
     <section {...stylex.props(styles.card)}>
       <div {...stylex.props(styles.row)}>
@@ -120,8 +113,6 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
             {isOverspent
               ? `${format(BigDecimal.subtract(spent, budget))} over`
               : `${format(BigDecimal.subtract(budget, spent))} left`}
-            {" · "}
-            {percentFormat.format(spentShare)}
           </p>
         )}
       </div>

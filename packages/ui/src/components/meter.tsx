@@ -70,8 +70,9 @@ export function MeterIndicator({ xstyle, ...props }: MeterIndicatorProps) {
   );
 }
 
-type MeterValueProps = BaseProps<MeterPrimitive.Value.Props>;
+interface MeterValueProps
+  extends BaseProps<MeterPrimitive.Value.Props>, StyleXProps {}
 
-export function MeterValue(props: MeterValueProps) {
-  return <MeterPrimitive.Value {...props} />;
+export function MeterValue({ xstyle, ...props }: MeterValueProps) {
+  return <MeterPrimitive.Value {...props} {...stylex.props(xstyle)} />;
 }

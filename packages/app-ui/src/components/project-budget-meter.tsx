@@ -8,6 +8,7 @@ import {
   MeterIndicator,
   MeterLabel,
   MeterTrack,
+  MeterValue,
 } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
@@ -23,7 +24,7 @@ const styles = stylex.create({
   trackLarge: {
     height: $spacing[2],
   },
-  percentOverspent: {
+  valueOverspent: {
     color: $color.destructive,
   },
   indicatorOverspent: {
@@ -39,7 +40,6 @@ const styles = stylex.create({
 interface ProjectBudgetMeterProps {
   readonly budget: ProjectBudgetAmount;
   readonly spent: BigDecimal.BigDecimal;
-  /** A large meter leaves the percent to the text around it. */
   readonly size?: "small" | "large";
 }
 
@@ -72,11 +72,9 @@ export function ProjectBudgetMeter({
           }
         />
       </MeterTrack>
-      {size === "small" && (
-        <span {...stylex.props(isOverspent && styles.percentOverspent)}>
-          {spentShareText}
-        </span>
-      )}
+      <MeterValue xstyle={isOverspent && styles.valueOverspent}>
+        {() => spentShareText}
+      </MeterValue>
     </Meter>
   );
 }
