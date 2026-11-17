@@ -7,7 +7,7 @@
 
 A test sits in `src` only when it exercises one file. Mirror that file's name and import only it and libraries. Put every other test in the package's `tests/` directory, grouped by capability. Use `fixtures` for values and `harness` for resources with a lifetime. Put seeds in the package's `seed/` directory because tests and preview deployments both use them. Name process-spawning tests `*.process.test.ts`.
 
-Test the public surface. Do not export a value only for a test. If logic needs its own test, move it into a module that production code imports. A type that names part of a public signature can be exported for tests. `knip --production --exclude types` enforces production exports. `ready` also fails on unused exports of entry points (barrels and package `exports`). `packages/ui` is excluded, because it exports the full API of each component.
+Test the public surface. Do not export anything only for a test, a type included: a test names a type through the code it tests (`ScreenpipeClient["Service"]["getHealth"]`, `Spend["period"]`, `Spend.fields.vendor`). If logic needs its own test, move it into a module that production code imports. `ready` runs knip in production mode with entry exports, so an export that only tests, seeds or other test helpers use fails, also on barrels and package `exports`. Test harnesses and seeds may export to tests. `packages/ui` is excluded, because it exports the full API of each component.
 
 ## Test structure
 
@@ -129,5 +129,5 @@ it.effect("capture starts only when the user enables it", () =>
 - Use `it.effect` for controlled Effect time and test services. Use `it.live` only when real scheduling is the subject. Native `Date`, Vitest timers and the Effect clock are not interchangeable.
 - In Effect 4, `it.effect` scopes each test. **`layer(...)` and `it.layer(...)` share acquired services across their block**, although each inner test has its own scope. Do not move stateful tests to those blocks without an explicit reset or isolation strategy.
 - Pair acquisition with cleanup before assertions. Close runtimes, fibers, servers or child processes before you remove their files. Do not use arbitrary sleeps as readiness signals.
-- Pure schemas, entity functions, synchronous atoms and value utilities need no test Layers. Test a domain rule next to its file (for example [`time-entry.test.ts`](../../packages/domain/src/time-entry/time-entry.test.ts)).
+- Pure schemas, entity functions, synchronous atoms and value utilities need no test Layers. Test a domain rule next to its file (for example [`primitives.test.ts`](../../packages/kernel/src/primitives.test.ts)).
 - Use `it.prop` when a rule holds for every input, such as date and interval arithmetic. Generate inputs from Schemas. Before you trust a new property, put a bug in the code and make sure that the property fails (for example [`date-time.test.ts`](../../packages/app-ui/src/lib/utils/date-time.test.ts)).

@@ -14,7 +14,11 @@
     "packages/db/drizzle-dev.config.ts": ["exports"],
     "packages/db/src/schema/**": ["exports"],
     "tools/oxlint/anti-slop/**": ["exports", "types"],
-    "tools/oxlint/recount/index.ts": ["exports"]
+    "tools/oxlint/recount/index.ts": ["exports"],
+    "packages/*/tests/**": ["exports"],
+    "packages/runtime-server/seed/**": ["exports"],
+    "tools/oxfmt/config.ts": ["exports"],
+    "tools/oxlint/config.ts": ["exports"]
   },
   "workspaces": {
     ".": {
@@ -23,35 +27,35 @@
     },
     "apps/api": {
       "entry": ["src/worker.ts!"],
-      "project": ["src/**/*.ts!", "*.ts", "tests/**/*.ts"]
+      "project": ["src/**/*.ts!", "*.ts!", "tests/**/*.ts"]
     },
     "apps/desktop": {
-      "entry": ["src/main/index.ts!", "src/preload/main.ts!"],
+      "entry": ["src/main/index.ts!", "src/preload/main.ts!", "scripts/*.ts!"],
       "project": [
         "src/**/*.{ts,tsx}!",
-        "*.ts",
+        "*.ts!",
         "scripts/**/*.ts",
         "tests/**/*.ts"
       ]
     },
     "apps/landing": {
       "entry": ["worker.ts!", "src/routes/**/*.tsx!"],
-      "project": ["src/**/*.{ts,tsx}!", "*.ts"]
+      "project": ["src/**/*.{ts,tsx}!", "*.ts!"]
     },
     "apps/notifications": {
       "entry": ["src/worker.ts!"],
-      "project": ["src/**/*.{ts,tsx}!", "*.ts", "tests/**/*.{ts,tsx}"]
+      "project": ["src/**/*.{ts,tsx}!", "*.ts!", "tests/**/*.{ts,tsx}"]
     },
     "apps/web": {
       "entry": ["worker.ts!"],
-      "project": ["src/**/*.{ts,tsx}!", "*.ts"]
+      "project": ["src/**/*.{ts,tsx}!", "*.ts!"]
     },
     "packages/app-ui": {
       "project": ["src/**/*.{ts,tsx}!", "*.ts", "tests/**/*.{ts,tsx}"]
     },
     "packages/db": {
-      "entry": ["drizzle-dev.config.ts"],
-      "project": ["src/**/*.ts!", "*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
+      "entry": ["drizzle-dev.config.ts!", "scripts/*.ts!"],
+      "project": ["src/**/*.ts!", "*.ts!", "scripts/**/*.ts", "tests/**/*.ts"]
     },
     "packages/ui": {
       "includeEntryExports": false
