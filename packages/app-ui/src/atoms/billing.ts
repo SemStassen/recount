@@ -28,7 +28,7 @@ export const getViewableBillingQuery = Atom.family((workspaceId: WorkspaceId) =>
       );
 
       if (!hasPermission(role, "viewRates")) {
-        return Option.none<BillingView>();
+        return Option.none();
       }
 
       const billing = yield* get.result(getBillingQuery(workspaceId));
@@ -47,7 +47,7 @@ export const getManageableBillingQuery = Atom.family(
         );
 
         if (!hasPermission(role, "manageBilling")) {
-          return Option.none<BillingView>();
+          return Option.none();
         }
 
         const billing = yield* get.result(getBillingQuery(workspaceId));

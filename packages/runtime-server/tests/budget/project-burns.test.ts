@@ -1,10 +1,15 @@
 import { describe, expect, it } from "@effect/vitest";
 import { HourlyRateTarget } from "@recount/domain/billing";
+import {
+  isProjectBudgetOverspent,
+  projectBurnSpent,
+} from "@recount/domain/budget";
 import { SpendTarget } from "@recount/domain/spend";
 import { BigDecimal, DateTime, Duration, Effect } from "effect";
 
 import { BudgetQueries } from "#capabilities/budget";
 
+import { seedClient } from "../../seed/client.ts";
 import { seedHourlyRate } from "../../seed/hourly-rate.ts";
 import { seedProjectBudget } from "../../seed/project-budget.ts";
 import { seedProject } from "../../seed/project.ts";
@@ -30,12 +35,14 @@ const listProjectBurns = BudgetQueries.pipe(
 
 describe("project burns", () => {
   it.effect(
-    "count every Workspace Member's time at the Hourly Rate plus Spend against the budget",
+    "count every Workspace Member's time at the effective Hourly Rate plus Spend, for every Project",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
         const project = yield* seedProject({ workspace });
         const otherProject = yield* seedProject({ workspace });
+        const client = yield* seedClient({ workspace });
+        const clientProject = yield* seedProject({ workspace, client });
 
         const owner = yield* seedUserWithWorkspaceMembership({
           workspace,
@@ -85,7 +92,12 @@ describe("project burns", () => {
           }),
           amount: "50",
         });
-        yield* seedProjectBudget({ workspace, project, amount: "150" });
+        yield* seedProjectBudget({ workspace, project, amount: "120" });
+        yield* seedHourlyRate({
+          workspace,
+          target: HourlyRateTarget.cases.Client.make({ clientId: client.id }),
+          amount: "40",
+        });
 
         yield* seedTimeEntry({
           member: teamMember,
@@ -98,6 +110,12 @@ describe("project burns", () => {
           project: otherProject,
           startedAt: at("12:00:00"),
           stoppedAt: at("14:00:00"),
+        });
+        yield* seedTimeEntry({
+          member: teamMember,
+          project: clientProject,
+          startedAt: at("15:00:00"),
+          stoppedAt: at("16:00:00"),
         });
         yield* seedTimeEntry({
           member: owner,
@@ -119,6 +137,7 @@ describe("project burns", () => {
           amount: "60",
           vendor: "Review tool",
         });
+        // Split 2 : 2 : 1 by the Workspace Member's time on three Projects.
         yield* seedSpend({
           workspace,
           target: SpendTarget.cases.WorkspaceMember.make({
@@ -129,40 +148,52 @@ describe("project burns", () => {
           vendor: "Agent seat",
         });
 
-        const burns = yield* listProjectBurns.pipe(asWorkspaceMember(owner));
+        const projectBurns = yield* listProjectBurns.pipe(
+          asWorkspaceMember(owner)
+        );
 
-        const summary = burns
-          .map((burn) => ({
-            projectId: burn.projectId,
-            isOverspent: burn.isOverspent,
-            timeAmount: BigDecimal.format(burn.timeAmount),
-            unpricedDuration: burn.unpricedDuration,
-            spend: BigDecimal.format(burn.spend),
-            estimatedSpend: BigDecimal.format(burn.estimatedSpend),
-            spent: BigDecimal.format(burn.spent),
+        const summary = projectBurns
+          .map((projectBurn) => ({
+            projectId: projectBurn.projectId,
+            isOverspent: isProjectBudgetOverspent({
+              budget: projectBurn.budget,
+              spent: projectBurnSpent(projectBurn),
+            }),
+            trackedDuration: projectBurn.trackedDuration,
+            spentOnTime: BigDecimal.format(projectBurn.spentOnTime),
+            spend: BigDecimal.format(projectBurn.spend),
+            estimatedSpend: BigDecimal.format(projectBurn.estimatedSpend),
           }))
-          .toSorted((a, b) => a.spent.localeCompare(b.spent));
+          .toSorted((a, b) => a.projectId.localeCompare(b.projectId));
 
-        expect(summary).toStrictEqual([
-          {
-            projectId: otherProject.id,
-            isOverspent: false,
-            timeAmount: "0",
-            unpricedDuration: Duration.hours(2),
-            spend: "15",
-            estimatedSpend: "15",
-            spent: "15",
-          },
-          {
-            projectId: project.id,
-            isOverspent: true,
-            timeAmount: "150",
-            unpricedDuration: Duration.zero,
-            spend: "75",
-            estimatedSpend: "15",
-            spent: "225",
-          },
-        ]);
+        expect(summary).toStrictEqual(
+          [
+            {
+              projectId: otherProject.id,
+              isOverspent: false,
+              trackedDuration: Duration.hours(2),
+              spentOnTime: "0",
+              spend: "12",
+              estimatedSpend: "12",
+            },
+            {
+              projectId: project.id,
+              isOverspent: true,
+              trackedDuration: Duration.hours(3),
+              spentOnTime: "150",
+              spend: "72",
+              estimatedSpend: "12",
+            },
+            {
+              projectId: clientProject.id,
+              isOverspent: false,
+              trackedDuration: Duration.hours(1),
+              spentOnTime: "40",
+              spend: "6",
+              estimatedSpend: "6",
+            },
+          ].toSorted((a, b) => a.projectId.localeCompare(b.projectId))
+        );
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 

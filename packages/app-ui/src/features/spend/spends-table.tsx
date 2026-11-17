@@ -1,18 +1,18 @@
-import type { CurrencyCode } from "@recount/domain/billing";
 import { projectShare, SpendTarget } from "@recount/domain/spend";
+import type { AllocatedSpend } from "@recount/domain/spend";
 import type { ProjectId } from "@recount/kernel";
 import { Badge } from "@recount/ui/badge";
 import { MenuItem } from "@recount/ui/menu";
 import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Array, BigDecimal, DateTime, Order } from "effect";
+import { Array, BigDecimal, DateTime, Option, Order } from "effect";
 
-import type { SpendView } from "#atoms/budget.ts";
+import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { makeMoneyFormat } from "#lib/utils/money-format.ts";
+import { makeMoneyFormat } from "#lib/money-format.ts";
 
 import { deleteSpendDialogHandle } from "./delete-spend-dialog.tsx";
 import { spendDialogHandle } from "./spend-dialog.tsx";
@@ -34,7 +34,7 @@ interface VendorRow extends SpendAmounts {
 interface SpendRow extends SpendAmounts {
   readonly kind: "spend";
   readonly id: string;
-  readonly spend: SpendView;
+  readonly spend: AllocatedSpend;
   readonly subRows: ReadonlyArray<never>;
 }
 
@@ -53,11 +53,16 @@ const styles = stylex.create({
 
 interface SpendAmountProps {
   readonly row: SpendAmounts;
-  readonly currency: CurrencyCode;
 }
 
-function SpendAmount({ row, currency }: SpendAmountProps) {
-  const { format } = makeMoneyFormat(currency);
+function SpendAmount({ row }: SpendAmountProps) {
+  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
+
+  if (Option.isNone(billing)) {
+    return null;
+  }
+
+  const { format } = makeMoneyFormat(billing.value.settings.currency);
 
   return (
     <span {...stylex.props(styles.amount)}>
@@ -78,7 +83,7 @@ const byPeriodDescending = Order.mapInput(
 );
 
 function groupByVendor(
-  spends: ReadonlyArray<SpendView>,
+  spends: ReadonlyArray<AllocatedSpend>,
   projectId: ProjectId | undefined
 ): ReadonlyArray<VendorRow> {
   const spendRows = spends.map((spend): SpendRow => ({
@@ -118,13 +123,12 @@ function groupByVendor(
 const columnHelper = createAppColumnHelper<SpendTableRow>();
 
 interface SpendsTableProps {
-  readonly currency: CurrencyCode;
-  readonly spends: Array.NonEmptyReadonlyArray<SpendView>;
+  readonly spends: Array.NonEmptyReadonlyArray<AllocatedSpend>;
   /** Shows each Spend's share of this Project instead of its whole amount. */
   readonly projectId?: ProjectId;
 }
 
-export function SpendsTable({ currency, spends, projectId }: SpendsTableProps) {
+export function SpendsTable({ spends, projectId }: SpendsTableProps) {
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const members = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
   const zone = DateTime.zoneMakeLocal();
@@ -135,7 +139,7 @@ export function SpendsTable({ currency, spends, projectId }: SpendsTableProps) {
     members.map(({ id, username }) => [id, username])
   );
 
-  const paidFor = ({ target }: SpendView) =>
+  const paidFor = ({ target }: AllocatedSpend) =>
     SpendTarget.match(target, {
       Project: ({ projectId: id }) => projectNames.get(id) ?? "",
       WorkspaceMember: ({ workspaceMemberId }) =>
@@ -185,7 +189,7 @@ export function SpendsTable({ currency, spends, projectId }: SpendsTableProps) {
       id: "amount",
       header: "Amount",
       sortFn: "number",
-      cell: ({ row }) => <SpendAmount row={row.original} currency={currency} />,
+      cell: ({ row }) => <SpendAmount row={row.original} />,
     }),
     columnHelper.display({
       id: "actions",

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { generateUuid, ProjectId, WorkspaceMemberId } from "@recount/kernel";
-import { BigDecimal, Duration, Schema } from "effect";
+import { BigDecimal, DateTime, Duration, Schema } from "effect";
 
 import { CurrencyCode, MoneyAmountFromString } from "#billing";
 import { allocateSpend, SpendTarget } from "#spend";
@@ -10,8 +10,26 @@ const euro = CurrencyCode.make("EUR");
 const amount = (value: string) =>
   Schema.decodeSync(MoneyAmountFromString)(value);
 
+const workspaceMemberId = WorkspaceMemberId.make(generateUuid());
+
 const memberTarget = SpendTarget.cases.WorkspaceMember.make({
-  workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
+  workspaceMemberId,
+});
+
+const period = {
+  start: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
+  end: DateTime.makeUnsafe("2026-12-01T00:00:00Z"),
+};
+
+const timeEntry = (
+  projectId: ProjectId,
+  duration: Duration.Duration,
+  startedAt = DateTime.makeUnsafe("2026-11-16T09:00:00Z")
+) => ({
+  workspaceMemberId,
+  projectId,
+  startedAt,
+  stoppedAt: DateTime.addDuration(startedAt, duration),
 });
 
 // In id order, because a tie between remainders goes to the lowest id.
@@ -32,8 +50,9 @@ describe(allocateSpend, () => {
       {
         target: SpendTarget.cases.Project.make({ projectId: firstProjectId }),
         amount: amount("120"),
+        period,
       },
-      [{ projectId: secondProjectId, duration: Duration.hours(3) }],
+      [timeEntry(secondProjectId, Duration.hours(3))],
       euro
     );
 
@@ -45,10 +64,10 @@ describe(allocateSpend, () => {
 
   it("splits a Workspace Member's Spend by their Project time", () => {
     const allocation = allocateSpend(
-      { target: memberTarget, amount: amount("100") },
+      { target: memberTarget, period, amount: amount("100") },
       [
-        { projectId: firstProjectId, duration: Duration.hours(6) },
-        { projectId: secondProjectId, duration: Duration.hours(4) },
+        timeEntry(firstProjectId, Duration.hours(6)),
+        timeEntry(secondProjectId, Duration.hours(4)),
       ],
       euro
     );
@@ -61,11 +80,11 @@ describe(allocateSpend, () => {
 
   it("rounds the shares so they add up to the Spend", () => {
     const allocation = allocateSpend(
-      { target: memberTarget, amount: amount("100") },
+      { target: memberTarget, period, amount: amount("100") },
       [
-        { projectId: firstProjectId, duration: Duration.hours(1) },
-        { projectId: secondProjectId, duration: Duration.hours(1) },
-        { projectId: thirdProjectId, duration: Duration.hours(4) },
+        timeEntry(firstProjectId, Duration.hours(1)),
+        timeEntry(secondProjectId, Duration.hours(1)),
+        timeEntry(thirdProjectId, Duration.hours(4)),
       ],
       euro
     );
@@ -85,16 +104,16 @@ describe(allocateSpend, () => {
 
   it("gives the extra unit of a tie to the same Project in any order of the time", () => {
     const time = [
-      { projectId: firstProjectId, duration: Duration.hours(1) },
-      { projectId: secondProjectId, duration: Duration.hours(1) },
-      { projectId: thirdProjectId, duration: Duration.hours(1) },
+      timeEntry(firstProjectId, Duration.hours(1)),
+      timeEntry(secondProjectId, Duration.hours(1)),
+      timeEntry(thirdProjectId, Duration.hours(1)),
     ];
 
-    const shareOfFirst = (memberTime: typeof time) =>
+    const shareOfFirst = (timeEntries: typeof time) =>
       formatShares(
         allocateSpend(
-          { target: memberTarget, amount: amount("100") },
-          memberTime,
+          { target: memberTarget, period, amount: amount("100") },
+          timeEntries,
           euro
         )
       ).find(([projectId]) => projectId === firstProjectId);
@@ -113,11 +132,8 @@ describe(allocateSpend, () => {
     );
 
     const allocation = allocateSpend(
-      { target: memberTarget, amount: amount("0.05") },
-      projectIds.map((projectId) => ({
-        projectId,
-        duration: Duration.hours(1),
-      })),
+      { target: memberTarget, period, amount: amount("0.05") },
+      projectIds.map((projectId) => timeEntry(projectId, Duration.hours(1))),
       euro
     );
 
@@ -128,8 +144,14 @@ describe(allocateSpend, () => {
 
   it("leaves the Spend unassigned when the Workspace Member has no Project time in its period", () => {
     const allocation = allocateSpend(
-      { target: memberTarget, amount: amount("40") },
-      [{ projectId: firstProjectId, duration: Duration.zero }],
+      { target: memberTarget, period, amount: amount("40") },
+      [
+        timeEntry(firstProjectId, Duration.hours(1), period.end),
+        {
+          ...timeEntry(secondProjectId, Duration.hours(1)),
+          workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
+        },
+      ],
       euro
     );
 

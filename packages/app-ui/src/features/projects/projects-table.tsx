@@ -1,5 +1,10 @@
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
+import {
+  projectBudgetSpentShare,
+  projectBurnSpent,
+} from "@recount/domain/budget";
+import type { ProjectBurn } from "@recount/domain/budget";
 import { MenuItem } from "@recount/ui/menu";
 import { textStyles } from "@recount/ui/mixins.stylex";
 import { $radius, $spacing } from "@recount/ui/tokens.stylex";
@@ -9,13 +14,12 @@ import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import type { ProjectBurnView } from "#atoms/budget.ts";
+import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import type { ProjectView } from "#atoms/projects.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { BudgetMeter } from "#features/budgets/budget-meter.tsx";
-import { getViewableProjectBurnsQuery } from "#features/budgets/project-burns-state.ts";
+import { ProjectBudgetMeter } from "#components/project-budget-meter.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { makeMoneyFormat } from "#lib/utils/money-format.ts";
+import { makeMoneyFormat } from "#lib/money-format.ts";
 
 import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
 import { useProjectArchive } from "./use-project-archive.ts";
@@ -23,7 +27,7 @@ import { useProjectArchive } from "./use-project-archive.ts";
 const columnHelper = createAppColumnHelper<
   ProjectView & {
     hourlyRate: HourlyRateAmount | null;
-    burn: ProjectBurnView | null;
+    projectBurn: ProjectBurn | null;
   }
 >();
 
@@ -48,7 +52,7 @@ const styles = stylex.create({
 
 export function ProjectsTable({ projects }: ProjectsTableProps) {
   const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
-  const burns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
+  const projectBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
   const projectArchive = useProjectArchive();
 
   const columns = columnHelper.columns([
@@ -92,28 +96,33 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
             }
           ),
           columnHelper.accessor(
-            ({ burn }) =>
-              burn?.budget == null
-                ? undefined
-                : BigDecimal.toNumberUnsafe(burn.spent) /
-                  BigDecimal.toNumberUnsafe(burn.budget),
+            ({ projectBurn }): number | undefined => {
+              if (projectBurn === null || projectBurn.budget === null) {
+                return undefined;
+              }
+
+              return projectBudgetSpentShare({
+                budget: projectBurn.budget,
+                spent: projectBurnSpent(projectBurn),
+              });
+            },
             {
               id: "budget",
               header: "Budget",
               sortFn: "number",
               sortUndefined: "last",
               cell: ({ row }) => {
-                const { burn } = row.original;
+                const { projectBurn } = row.original;
 
-                if (burn?.budget == null) {
+                if (projectBurn === null || projectBurn.budget === null) {
                   return "—";
                 }
 
                 return (
-                  <BudgetMeter
-                    budget={burn.budget}
-                    spent={burn.spent}
-                    isOverspent={burn.isOverspent}
+                  <ProjectBudgetMeter
+                    budget={projectBurn.budget}
+                    spent={projectBurnSpent(projectBurn)}
+                    size="small"
                   />
                 );
               },
@@ -181,9 +190,10 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
               clientId: project.clientId,
             }),
         }),
-        burn: Option.match(burns, {
+        projectBurn: Option.match(projectBurns, {
           onNone: () => null,
-          onSome: ({ forProject }) => forProject(project.id),
+          onSome: (projectBurnByProject) =>
+            projectBurnByProject.get(project.id) ?? null,
         }),
       })),
       getRowId: (project) => project.id,

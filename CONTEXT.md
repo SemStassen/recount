@@ -68,6 +68,8 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Unassigned Spend**: The part of a Workspace Member's Spend that no Project carries, because they tracked no Project time in its period. It burns no Project Budget.
 
+**Project Burn**: What a Project has spent so far: its tracked time at its Hourly Rate, plus its Spend. A Project has a Project Burn with or without a Project Budget; with one, the Project Burn carries that Project Budget, which is overspent once the Project Burn passes it. _Avoid_: Usage, Cost
+
 **Billing Settings**: The billing configuration of one Workspace, such as its currency.
 
 **Time Entry**: A stable record of one interval during which a Workspace Member worked. It has a start and a stop, and its stop is not before its start. It can have zero duration when both are the same instant. It may be assigned to one Project in the same Workspace. It can have Notes, free text about the work. Time Entries can overlap each other, and multiple Time Entries can represent work on the same thing. _Avoid_: Tracked Time

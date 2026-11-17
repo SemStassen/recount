@@ -1,8 +1,8 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "ff153d43-e5f0-4c8b-9e4d-aa01f74d8a05",
-  "prevIds": ["9d6b50a0-8f41-489a-b0d4-ae2a226cbe32"],
+  "id": "b2688bff-723d-492e-adf8-038883330449",
+  "prevIds": ["4ef477cc-feda-4e16-bb48-1fe6d893e768"],
   "ddl": [
     {
       "values": ["12h", "24h"],
@@ -123,6 +123,12 @@
     {
       "isRlsEnabled": false,
       "name": "sessions",
+      "entityType": "tables",
+      "schema": "public"
+    },
+    {
+      "isRlsEnabled": false,
+      "name": "spends",
       "entityType": "tables",
       "schema": "public"
     },
@@ -873,7 +879,7 @@
       "table": "hourly_rates"
     },
     {
-      "type": "numeric(12,2)",
+      "type": "numeric",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
@@ -1094,7 +1100,7 @@
       "table": "project_budgets"
     },
     {
-      "type": "numeric(12,2)",
+      "type": "numeric",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
@@ -1482,6 +1488,149 @@
       "entityType": "columns",
       "schema": "public",
       "table": "sessions"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "uuidv7()",
+      "generated": null,
+      "identity": null,
+      "name": "id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spends"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spends"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "project_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spends"
+    },
+    {
+      "type": "uuid",
+      "typeSchema": null,
+      "notNull": false,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "workspace_member_id",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spends"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "period_start",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spends"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "period_end",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spends"
+    },
+    {
+      "type": "numeric",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "amount",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spends"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": null,
+      "generated": null,
+      "identity": null,
+      "name": "vendor",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spends"
+    },
+    {
+      "type": "text",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "''",
+      "generated": null,
+      "identity": null,
+      "name": "note",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spends"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "created_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spends"
+    },
+    {
+      "type": "timestamp(0) with time zone",
+      "typeSchema": null,
+      "notNull": true,
+      "dimensions": 0,
+      "default": "now()",
+      "generated": null,
+      "identity": null,
+      "name": "updated_at",
+      "entityType": "columns",
+      "schema": "public",
+      "table": "spends"
     },
     {
       "type": "uuid",
@@ -2603,6 +2752,34 @@
       "nameExplicit": true,
       "columns": [
         {
+          "value": "workspace_id",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        },
+        {
+          "value": "period_start",
+          "isExpression": false,
+          "asc": true,
+          "nullsFirst": false,
+          "opclass": null
+        }
+      ],
+      "isUnique": false,
+      "where": null,
+      "with": "",
+      "method": "btree",
+      "concurrently": false,
+      "name": "spends_workspace_id_period_start_idx",
+      "entityType": "indexes",
+      "schema": "public",
+      "table": "spends"
+    },
+    {
+      "nameExplicit": true,
+      "columns": [
+        {
           "value": "workspace_member_id",
           "isExpression": false,
           "asc": true,
@@ -3129,6 +3306,45 @@
       "columnsTo": ["id"],
       "onUpdate": "NO ACTION",
       "onDelete": "CASCADE",
+      "name": "spends_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "spends"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["project_id", "workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "projects",
+      "columnsTo": ["id", "workspace_id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "RESTRICT",
+      "name": "spends_project_id_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "spends"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_member_id", "workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspace_members",
+      "columnsTo": ["id", "workspace_id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "RESTRICT",
+      "name": "spends_workspace_member_id_workspace_id_fkey",
+      "entityType": "fks",
+      "schema": "public",
+      "table": "spends"
+    },
+    {
+      "nameExplicit": true,
+      "columns": ["workspace_id"],
+      "schemaTo": "public",
+      "tableTo": "workspaces",
+      "columnsTo": ["id"],
+      "onUpdate": "NO ACTION",
+      "onDelete": "CASCADE",
       "name": "time_entries_workspace_id_fkey",
       "entityType": "fks",
       "schema": "public",
@@ -3405,6 +3621,14 @@
     {
       "columns": ["id"],
       "nameExplicit": false,
+      "name": "spends_pkey",
+      "schema": "public",
+      "table": "spends",
+      "entityType": "pks"
+    },
+    {
+      "columns": ["id"],
+      "nameExplicit": false,
       "name": "time_entries_pkey",
       "schema": "public",
       "table": "time_entries",
@@ -3497,6 +3721,27 @@
       "entityType": "checks",
       "schema": "public",
       "table": "project_budgets"
+    },
+    {
+      "value": "num_nonnulls(\"project_id\", \"workspace_member_id\") = 1",
+      "name": "spends_one_target_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "spends"
+    },
+    {
+      "value": "\"period_end\" > \"period_start\"",
+      "name": "spends_valid_period_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "spends"
+    },
+    {
+      "value": "\"amount\" >= 0",
+      "name": "spends_non_negative_amount_check",
+      "entityType": "checks",
+      "schema": "public",
+      "table": "spends"
     },
     {
       "value": "\"stopped_at\" >= \"started_at\"",

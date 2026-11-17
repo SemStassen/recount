@@ -15,6 +15,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema } from "effect";
 
 import { getManageableBillingQuery } from "#atoms/billing.ts";
+import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { getProjectQuery } from "#atoms/projects.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -27,8 +28,6 @@ import {
   AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import { ProjectBudgetSection } from "#features/budgets/project-budget-section.tsx";
-import { getViewableProjectBurnsQuery } from "#features/budgets/project-burns-state.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
@@ -37,10 +36,12 @@ import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
+import { ProjectBudgetSection } from "./project-budget-section.tsx";
 import {
   ProjectPropertiesPanel,
   ProjectPropertiesPanelToggle,
 } from "./project-properties-panel.tsx";
+import { ProjectSpendSection } from "./project-spend-section.tsx";
 import { UpdateProjectForm } from "./update-project-form-schema.ts";
 import type { UpdateProjectFormValues } from "./update-project-form-schema.ts";
 import { useProjectArchive } from "./use-project-archive.ts";
@@ -50,7 +51,7 @@ const projectRoute = getRouteApi(
 );
 
 const styles = stylex.create({
-  heading: {
+  content: {
     gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
@@ -79,20 +80,20 @@ export function ProjectDetailPage() {
     projectId: project.id,
   });
 
-  const projectRate = Option.match(manageableBilling, {
+  const projectHourlyRate = Option.match(manageableBilling, {
     onNone: () => null,
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
 
-  const viewableBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
-
-  const projectBudget = manageableBilling.pipe(
-    Option.flatMap(() => viewableBurns),
-    Option.match({
-      onNone: () => null,
-      onSome: ({ forProject }) => forProject(project.id).budget,
-    })
+  const viewableProjectBurns = useWorkspaceAtomSuspense(
+    getViewableProjectBurnsQuery
   );
+
+  const projectBudget = Option.match(viewableProjectBurns, {
+    onNone: () => null,
+    onSome: (projectBurnByProject) =>
+      projectBurnByProject.get(project.id)?.budget ?? null,
+  });
 
   const update = usePushCommands();
 
@@ -102,7 +103,7 @@ export function ProjectDetailPage() {
     clientId: project.clientId,
     name: project.name,
     isBillable: project.isBillable,
-    hourlyRate: Schema.encodeSync(HourlyRateInput)(projectRate),
+    hourlyRate: Schema.encodeSync(HourlyRateInput)(projectHourlyRate),
     budget: Schema.encodeSync(ProjectBudgetInput)(projectBudget),
     color: project.color,
     summary: project.summary,
@@ -121,7 +122,7 @@ export function ProjectDetailPage() {
       );
 
       const { hourlyRate, budget, ...patch } = changedValues(
-        { ...project, hourlyRate: projectRate, budget: projectBudget },
+        { ...project, hourlyRate: projectHourlyRate, budget: projectBudget },
         decoded
       );
 
@@ -225,7 +226,7 @@ export function ProjectDetailPage() {
         </AppPageToolbar>
         <AppPageBody>
           <AppPageContent width="narrow" paddingTop="none">
-            <div {...stylex.props(styles.heading)}>
+            <div {...stylex.props(styles.content)}>
               <div {...stylex.props(styles.projectHeading)}>
                 <form.AppField
                   name="color"
@@ -269,8 +270,9 @@ export function ProjectDetailPage() {
                   />
                 )}
               />
+              <ProjectBudgetSection projectId={project.id} />
+              <ProjectSpendSection projectId={project.id} />
             </div>
-            <ProjectBudgetSection projectId={project.id} />
           </AppPageContent>
           <ProjectPropertiesPanel form={form} />
         </AppPageBody>

@@ -26,7 +26,7 @@ import { usePushCommands } from "#sync/use-push-commands.ts";
 
 const BillingForm = Schema.Struct({
   currency: CurrencyCode,
-  defaultRate: HourlyRateInput,
+  defaultHourlyRate: HourlyRateInput,
 });
 
 const currencyItems = Intl.supportedValuesOf("currency").map((code) => {
@@ -48,7 +48,7 @@ export function BillingSettingsPage() {
 
   const defaultValues: typeof BillingForm.Encoded = {
     currency: billing.settings.currency,
-    defaultRate: Schema.encodeSync(HourlyRateInput)(
+    defaultHourlyRate: Schema.encodeSync(HourlyRateInput)(
       ownHourlyRate(billing.hourlyRates, workspaceTarget)
     ),
   };
@@ -65,10 +65,13 @@ export function BillingSettingsPage() {
         Schema.decodeEffect(BillingForm)(value)
       );
 
-      const { currency, defaultRate } = changedValues(
+      const { currency, defaultHourlyRate } = changedValues(
         {
           currency: billing.settings.currency,
-          defaultRate: ownHourlyRate(billing.hourlyRates, workspaceTarget),
+          defaultHourlyRate: ownHourlyRate(
+            billing.hourlyRates,
+            workspaceTarget
+          ),
         },
         decoded
       );
@@ -81,11 +84,11 @@ export function BillingSettingsPage() {
                 input: { patch: { currency } },
               }),
             ]),
-        ...(defaultRate === undefined
+        ...(defaultHourlyRate === undefined
           ? []
           : [
               SetHourlyRateCommand.make({
-                input: { target: workspaceTarget, amount: defaultRate },
+                input: { target: workspaceTarget, amount: defaultHourlyRate },
               }),
             ]),
       ];
@@ -132,12 +135,12 @@ export function BillingSettingsPage() {
                       </SettingsGroupRow>
                       <SettingsGroupRow>
                         <form.AppField
-                          name="defaultRate"
+                          name="defaultHourlyRate"
                           children={(field) => (
                             <field.HourlyRate
                               layout="horizontal"
                               label={{ children: "Default rate" }}
-                              inheritedRate={null}
+                              inheritedHourlyRate={null}
                               description={{
                                 children:
                                   "Applies to clients and projects without a rate of their own.",
