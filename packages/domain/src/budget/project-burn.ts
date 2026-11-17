@@ -1,10 +1,12 @@
-import type { ClientId, ProjectId } from "@recount/kernel";
-import { Array, BigDecimal, Duration } from "effect";
+import { ProjectId } from "@recount/kernel";
+import type { ClientId } from "@recount/kernel";
+import { Array, BigDecimal, Duration, Schema } from "effect";
 
 import { amountForTime, effectiveHourlyRate } from "#billing";
 import type { CurrencyCode, HourlyRate } from "#billing";
 
-import type { ProjectBudget, ProjectBudgetAmount } from "./project-budget.ts";
+import { ProjectBudgetAmount } from "./project-budget.ts";
+import type { ProjectBudget } from "./project-budget.ts";
 
 /** The Time Entries of one Project that have the same duration. */
 interface ProjectEntryTime {
@@ -14,15 +16,23 @@ interface ProjectEntryTime {
   readonly entryCount: number;
 }
 
-export interface ProjectBurn {
-  readonly projectId: ProjectId;
-  readonly budget: ProjectBudgetAmount | null;
-  readonly trackedDuration: Duration.Duration;
+export const ProjectBurn = Schema.Struct({
+  projectId: ProjectId,
+  budget: Schema.NullOr(ProjectBudgetAmount),
+  trackedDuration: Schema.Duration,
   /** Tracked time that no Hourly Rate prices, which `spent` leaves out. */
-  readonly unpricedDuration: Duration.Duration;
+  unpricedDuration: Schema.Duration,
   /** Tracked time at the Project's effective Hourly Rate, billable or not. */
-  readonly spent: BigDecimal.BigDecimal;
-  readonly isOverspent: boolean;
+  spent: Schema.BigDecimal,
+});
+
+export type ProjectBurn = typeof ProjectBurn.Type;
+
+export function isProjectBurnOverspent({
+  budget,
+  spent,
+}: Pick<ProjectBurn, "budget" | "spent">): boolean {
+  return budget !== null && BigDecimal.isGreaterThan(spent, budget);
 }
 
 const zero = BigDecimal.fromBigInt(0n);
@@ -92,7 +102,6 @@ export function makeProjectBurns({
       trackedDuration,
       unpricedDuration,
       spent,
-      isOverspent: budget !== null && BigDecimal.isGreaterThan(spent, budget),
     };
   });
 }

@@ -1,3 +1,4 @@
+import { isProjectBurnOverspent } from "@recount/domain/budget";
 import type { ProjectId } from "@recount/kernel";
 import { Meter, MeterBar, MeterLabel } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
@@ -96,6 +97,7 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
 
   const { format } = makeMoneyFormat(billing.value.settings.currency);
   const projectBurn = projectBurns.value.forProject(projectId);
+  const isOverspent = isProjectBurnOverspent(projectBurn);
 
   const spentShare =
     projectBurn.budget == null
@@ -120,12 +122,9 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
         </p>
         {projectBurn.budget != null && (
           <p
-            {...stylex.props(
-              styles.remaining,
-              projectBurn.isOverspent && styles.overspent
-            )}
+            {...stylex.props(styles.remaining, isOverspent && styles.overspent)}
           >
-            {projectBurn.isOverspent
+            {isOverspent
               ? `${format(BigDecimal.subtract(projectBurn.spent, projectBurn.budget))} over`
               : `${format(BigDecimal.subtract(projectBurn.budget, projectBurn.spent))} left`}
             {" · "}
@@ -138,9 +137,7 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
         <MeterBar
           xstyle={styles.bar}
           indicatorXstyle={
-            projectBurn.isOverspent
-              ? styles.overspentBar
-              : styles.withinBudgetBar
+            isOverspent ? styles.overspentBar : styles.withinBudgetBar
           }
         />
       </Meter>

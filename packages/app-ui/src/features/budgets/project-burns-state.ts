@@ -1,13 +1,13 @@
+import type { ProjectBurn } from "@recount/domain/budget";
 import type { ProjectId, WorkspaceId } from "@recount/kernel";
 import { BigDecimal, Duration, Effect, Option } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listProjectBurnsQuery } from "#atoms/budget.ts";
-import type { ProjectBurnView } from "#atoms/budget.ts";
 
 export interface ProjectBurns {
-  readonly forProject: (projectId: ProjectId) => ProjectBurnView;
+  readonly forProject: (projectId: ProjectId) => ProjectBurn;
 }
 
 const zero = BigDecimal.fromBigInt(0n);
@@ -42,7 +42,6 @@ export const getViewableProjectBurnsQuery = Atom.family(
               trackedDuration: Duration.zero,
               unpricedDuration: Duration.zero,
               spent: zero,
-              isOverspent: false,
             },
         });
       })

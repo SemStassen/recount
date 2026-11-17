@@ -1,3 +1,4 @@
+import { isProjectBurnOverspent } from "@recount/domain/budget";
 import type { ProjectBudgetAmount } from "@recount/domain/budget";
 import { Meter, MeterBar, MeterLabel } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
@@ -27,10 +28,11 @@ const styles = stylex.create({
 interface BudgetMeterProps {
   readonly budget: ProjectBudgetAmount;
   readonly spent: BigDecimal.BigDecimal;
-  readonly isOverspent: boolean;
 }
 
-export function BudgetMeter({ budget, spent, isOverspent }: BudgetMeterProps) {
+export function BudgetMeter({ budget, spent }: BudgetMeterProps) {
+  const isOverspent = isProjectBurnOverspent({ budget, spent });
+
   const spentShare =
     BigDecimal.toNumberUnsafe(spent) / BigDecimal.toNumberUnsafe(budget);
 
