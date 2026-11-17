@@ -37,10 +37,6 @@ const styles = stylex.create({
   }),
 });
 
-// Meter clamps its formatted value to max; the raw value still shows a share past 100%.
-const formatSpentShare = (_formattedValue: string, spentShare: number) =>
-  percentFormat.format(spentShare);
-
 interface ProjectBudgetMeterProps {
   readonly budget: ProjectBudgetAmount;
   readonly spent: BigDecimal.BigDecimal;
@@ -57,7 +53,7 @@ export function ProjectBudgetMeter({
   const spentShare = projectBudgetSpentShare({ budget, spent });
 
   return (
-    <Meter value={spentShare} max={1} getAriaValueText={formatSpentShare}>
+    <Meter value={spentShare} max={1}>
       <MeterLabel xstyle={a11yStyles.visuallyHidden}>Budget spent</MeterLabel>
       <MeterTrack
         xstyle={[styles.track, size === "large" && styles.trackLarge]}
@@ -71,7 +67,7 @@ export function ProjectBudgetMeter({
         />
       </MeterTrack>
       <MeterValue xstyle={isOverspent && styles.valueOverspent}>
-        {formatSpentShare}
+        {(_formattedValue, value) => percentFormat.format(value)}
       </MeterValue>
     </Meter>
   );
