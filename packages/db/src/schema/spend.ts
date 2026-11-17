@@ -37,7 +37,7 @@ export const spendsTable = pgTable(
     }).notNull(),
     amount: numeric("amount").notNull(),
     vendor: text("vendor").notNull(),
-    note: text("note").default("").notNull(),
+    notes: text("notes").default("").notNull(),
     ...metadataColumns(),
   },
   (table) => [

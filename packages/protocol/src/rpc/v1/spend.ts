@@ -21,7 +21,7 @@ const Spend = Schema.Struct({
   }),
   amount: Schema.BigDecimal,
   vendor: Schema.String,
-  note: Schema.String,
+  notes: Schema.String,
   allocation: Schema.Struct({
     shares: Schema.Array(
       Schema.Struct({

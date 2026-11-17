@@ -9,7 +9,7 @@ const spendColumns = {
   periodEnd: Schema.DateTimeUtcFromDate,
   amount: MoneyAmountFromString,
   vendor: Spend.fields.vendor,
-  note: Schema.String,
+  notes: Schema.String,
 };
 
 /** A row stores the target as two columns, exactly one of them set, and the period as two timestamps. */
@@ -39,7 +39,7 @@ export const SpendRow = Schema.Union([
         period: { start: row.periodStart, end: row.periodEnd },
         amount: row.amount,
         vendor: row.vendor,
-        note: row.note,
+        notes: row.notes,
       }),
       encode: ({ target, period, ...spend }) => ({
         ...spend,
