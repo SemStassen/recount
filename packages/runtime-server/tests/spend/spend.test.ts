@@ -63,6 +63,7 @@ describe("spend", () => {
           period: october,
           amount: amount("120"),
           vendor: Spend.fields.vendor.make("Review tool"),
+          notes: "October invoice",
         },
       });
 
@@ -73,7 +74,7 @@ describe("spend", () => {
         UpdateSpendCommand.make({
           input: {
             id: spendId,
-            patch: { amount: amount("99.5"), notes: "October invoice" },
+            patch: { amount: amount("99.5") },
           },
         })
       );
@@ -100,6 +101,32 @@ describe("spend", () => {
         },
       ]);
       expect(deleteAgain).toStrictEqual(new SpendNotFoundError({ spendId }));
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("keeps a period shorter than a second as given", () =>
+    Effect.gen(function* () {
+      const { project, owner } = yield* setup;
+
+      const period = {
+        start: DateTime.makeUnsafe("2026-10-01T00:00:00.100Z"),
+        end: DateTime.makeUnsafe("2026-10-01T00:00:00.400Z"),
+      };
+
+      yield* dispatchAs(owner)(
+        CreateSpendCommand.make({
+          input: {
+            target: SpendTarget.cases.Project.make({ projectId: project.id }),
+            period,
+            amount: amount("1"),
+            vendor: Spend.fields.vendor.make("Review tool"),
+          },
+        })
+      );
+
+      const spends = yield* listSpends.pipe(asWorkspaceMember(owner));
+
+      expect(spends.map((spend) => spend.period)).toStrictEqual([period]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 

@@ -1,5 +1,5 @@
 export {
-  allocateSpend,
+  allocateSpends,
   Spend,
   SpendAmountFromString,
   SpendTarget,

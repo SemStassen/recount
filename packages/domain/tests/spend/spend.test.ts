@@ -5,11 +5,11 @@ import {
   SpendId,
   WorkspaceMemberId,
 } from "@recount/kernel";
-import { BigDecimal, DateTime, Duration, Schema } from "effect";
+import { Array, BigDecimal, DateTime, Duration, Option, Schema } from "effect";
 
 import { CurrencyCode } from "#billing";
 import {
-  allocateSpend,
+  allocateSpends,
   Spend,
   SpendAmountFromString,
   SpendTarget,
@@ -53,6 +53,15 @@ const firstProjectId = ProjectId.make("00000000-0000-7000-8000-000000000001");
 const secondProjectId = ProjectId.make("00000000-0000-7000-8000-000000000002");
 const thirdProjectId = ProjectId.make("00000000-0000-7000-8000-000000000003");
 
+const allocateSpend = (
+  oneSpend: Spend,
+  timeEntries: Parameters<typeof allocateSpends>[1],
+  currency: CurrencyCode
+) =>
+  Option.getOrThrow(
+    Array.head(allocateSpends([oneSpend], timeEntries, currency))
+  );
+
 const formatShares = (allocation: ReturnType<typeof allocateSpend>) =>
   allocation.shares.map((share) => [
     share.projectId,
@@ -60,7 +69,7 @@ const formatShares = (allocation: ReturnType<typeof allocateSpend>) =>
     share.isEstimate,
   ]);
 
-describe(allocateSpend, () => {
+describe(allocateSpends, () => {
   it("gives a Project's Spend to that Project, exactly", () => {
     const allocation = allocateSpend(
       spend(
@@ -122,9 +131,7 @@ describe(allocateSpend, () => {
   });
 
   it("leaves out Projects whose share rounds to nothing", () => {
-    const projectIds = Array.from({ length: 10 }, () =>
-      ProjectId.make(generateUuid())
-    );
+    const projectIds = Array.makeBy(10, () => ProjectId.make(generateUuid()));
 
     const allocation = allocateSpend(
       spend(memberTarget, "0.05"),
@@ -135,6 +142,21 @@ describe(allocateSpend, () => {
     expect(
       allocation.shares.map((share) => BigDecimal.format(share.amount))
     ).toStrictEqual(["0.01", "0.01", "0.01", "0.01", "0.01"]);
+  });
+
+  it("gives nothing to a Project with only zero-length time", () => {
+    const allocation = allocateSpend(
+      spend(memberTarget, "100.50"),
+      [
+        timeEntry(firstProjectId, Duration.hours(1)),
+        timeEntry(thirdProjectId, Duration.zero),
+      ],
+      CurrencyCode.make("JPY")
+    );
+
+    expect(formatShares(allocation)).toStrictEqual([
+      [firstProjectId, "100.5", true],
+    ]);
   });
 
   it("leaves the Spend unassigned when the Workspace Member has no Project time in its period", () => {
