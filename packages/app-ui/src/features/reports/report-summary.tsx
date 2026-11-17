@@ -169,7 +169,6 @@ export function ReportSummary({
               <BudgetMeter
                 budget={projectBurn.budget}
                 spent={projectBurn.spent}
-                isOverspent={projectBurn.isOverspent}
               />
             );
           },

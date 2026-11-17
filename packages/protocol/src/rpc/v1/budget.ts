@@ -11,7 +11,6 @@ const ProjectBurn = Schema.Struct({
   trackedDuration: Schema.DurationFromMillis,
   unpricedDuration: Schema.DurationFromMillis,
   spent: Schema.BigDecimal,
-  isOverspent: Schema.Boolean,
 }).annotate({ identifier: "RpcV1ProjectBurn" });
 
 export class BudgetRpcs extends RpcGroup.make(

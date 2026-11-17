@@ -1,5 +1,6 @@
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
+import type { ProjectBurn } from "@recount/domain/budget";
 import { MenuItem } from "@recount/ui/menu";
 import { textStyles } from "@recount/ui/mixins.stylex";
 import { $radius, $spacing } from "@recount/ui/tokens.stylex";
@@ -9,7 +10,6 @@ import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import type { ProjectBurnView } from "#atoms/budget.ts";
 import type { ProjectView } from "#atoms/projects.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { BudgetMeter } from "#features/budgets/budget-meter.tsx";
@@ -23,7 +23,7 @@ import { useProjectArchive } from "./use-project-archive.ts";
 const columnHelper = createAppColumnHelper<
   ProjectView & {
     hourlyRate: HourlyRateAmount | null;
-    projectBurn: ProjectBurnView | null;
+    projectBurn: ProjectBurn | null;
   }
 >();
 
@@ -113,7 +113,6 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                   <BudgetMeter
                     budget={projectBurn.budget}
                     spent={projectBurn.spent}
-                    isOverspent={projectBurn.isOverspent}
                   />
                 );
               },
