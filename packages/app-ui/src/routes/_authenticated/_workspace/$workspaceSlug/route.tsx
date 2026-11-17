@@ -4,6 +4,7 @@ import { AtomRegistry } from "effect/reactivity";
 import { Fragment } from "react";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
+import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
@@ -77,6 +78,12 @@ export const Route = createFileRoute(
             getSelfWorkspaceMemberQuery(workspaceId),
             { suspendOnWaiting: true }
           ),
+          // Admins' pages read billing with Suspense; for Members this makes no request.
+          AtomRegistry.getResult(
+            appAtomRegistry,
+            getViewableBillingQuery(workspaceId),
+            { suspendOnWaiting: true }
+          ),
           // The calendar's week start reads it, so the first render is already right.
           AtomRegistry.getResult(appAtomRegistry, getUserPreferencesQuery, {
             suspendOnWaiting: true,
@@ -98,6 +105,7 @@ function RouteComponent() {
   useWorkspaceAtomSuspense(listProjectsQuery);
   useWorkspaceAtomSuspense(listClientsQuery);
   useWorkspaceAtomSuspense(listActivitiesQuery);
+  useWorkspaceAtomSuspense(getViewableBillingQuery);
   useReloadRoutesOnRoleChange();
   useShareActiveWorkspaceWithHost(workspace);
   useRequestedReviewDay(workspaces);
