@@ -125,7 +125,7 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
         BigDecimal.toNumberUnsafe(burn.budget);
 
   const timeColor = burn.isOverspent ? $color.destructive : $color.success;
-  const spendColor = `color-mix(in oklch, ${timeColor} 45%, transparent)`;
+  const spendColor = `color-mix(in oklch, ${timeColor} 45%, ${$color.background})`;
 
   const openBudgetField = () => {
     setPropertiesPanelOpen(true);
