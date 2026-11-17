@@ -1,5 +1,13 @@
 import type { ProjectId } from "@recount/kernel";
-import { Array, BigDecimal, DateTime, Duration, Order } from "effect";
+import {
+  Array,
+  BigDecimal,
+  DateTime,
+  Duration,
+  Number,
+  Order,
+  Record,
+} from "effect";
 
 import { currencyMinorUnits } from "#billing";
 import type { CurrencyCode } from "#billing";
@@ -42,27 +50,37 @@ export function allocateSpends(
         unassigned: BigDecimal.fromBigInt(0n),
       }),
       WorkspaceMember: ({ workspaceMemberId }) => {
-        const millisByProject = new Map<ProjectId, number>();
-
-        for (const timeEntry of timeEntriesByMember[workspaceMemberId] ?? []) {
+        const periodTime = (
+          timeEntriesByMember[workspaceMemberId] ?? []
+        ).flatMap(({ projectId, startedAt, stoppedAt }) => {
           if (
-            timeEntry.projectId === null ||
-            DateTime.isLessThan(timeEntry.startedAt, period.start) ||
-            !DateTime.isLessThan(timeEntry.startedAt, period.end)
+            projectId === null ||
+            DateTime.isLessThan(startedAt, period.start) ||
+            !DateTime.isLessThan(startedAt, period.end)
           ) {
-            continue;
+            return [];
           }
 
-          millisByProject.set(
-            timeEntry.projectId,
-            (millisByProject.get(timeEntry.projectId) ?? 0) +
-              Duration.toMillis(
-                DateTime.distance(timeEntry.startedAt, timeEntry.stoppedAt)
-              )
-          );
-        }
+          return [
+            {
+              projectId,
+              millis: Duration.toMillis(
+                DateTime.distance(startedAt, stoppedAt)
+              ),
+            },
+          ];
+        });
 
-        return splitByTime(amount, millisByProject, currency);
+        return splitByTime(
+          amount,
+          Record.values(
+            Array.groupBy(periodTime, ({ projectId }) => projectId)
+          ).map((projectTime) => ({
+            projectId: Array.headNonEmpty(projectTime).projectId,
+            millis: Number.sumAll(projectTime.map(({ millis }) => millis)),
+          })),
+          currency
+        );
       },
     })
   );
@@ -75,20 +93,19 @@ export function allocateSpends(
  */
 function splitByTime(
   amount: SpendAmount,
-  millisByProject: ReadonlyMap<ProjectId, number>,
+  projectTime: ReadonlyArray<{
+    readonly projectId: ProjectId;
+    readonly millis: number;
+  }>,
   currency: CurrencyCode
 ): SpendAllocation {
   const projectMillis = Array.sortWith(
-    [...millisByProject].filter(([, millis]) => millis > 0),
-    ([projectId]) => projectId,
+    projectTime.filter(({ millis }) => millis > 0),
+    ({ projectId }) => projectId,
     Order.String
   );
 
-  const totalMillis = Array.reduce(
-    projectMillis,
-    0,
-    (total, [, millis]) => total + millis
-  );
+  const totalMillis = Number.sumAll(projectMillis.map(({ millis }) => millis));
 
   if (totalMillis === 0) {
     return { shares: [], unassigned: amount };
@@ -97,7 +114,7 @@ function splitByTime(
   const [, shares] = Array.mapAccum(
     projectMillis,
     { millis: 0, allocated: BigDecimal.fromBigInt(0n) },
-    (soFar, [projectId, millis]) => {
+    (soFar, { projectId, millis }) => {
       const millisSoFar = soFar.millis + millis;
 
       // The last share takes the rest exactly, also when the amount is finer than the currency.
