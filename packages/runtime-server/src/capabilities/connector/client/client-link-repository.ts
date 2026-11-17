@@ -35,7 +35,7 @@ export class ClientLinkRepository extends Context.Service<
                 clientLinksTable.externalScopeId,
                 clientLinksTable.externalClientId,
               ],
-              set: { clientId: clientLink.clientId },
+              set: clientLink,
             })
             .returning()
             .execute(),

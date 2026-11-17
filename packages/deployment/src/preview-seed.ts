@@ -7,6 +7,7 @@ import { seedActivity } from "@recount/runtime-server/seed/activity";
 import { seedClient } from "@recount/runtime-server/seed/client";
 import { seedHourlyRate } from "@recount/runtime-server/seed/hourly-rate";
 import { seedProject } from "@recount/runtime-server/seed/project";
+import { seedProjectBudget } from "@recount/runtime-server/seed/project-budget";
 import { seedTimeEntry } from "@recount/runtime-server/seed/time-entry";
 import { seedUser } from "@recount/runtime-server/seed/user";
 import { seedWorkspace } from "@recount/runtime-server/seed/workspace";
@@ -178,6 +179,23 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       name: "Internal",
       color: "#64748b",
       isBillable: false,
+    });
+
+    yield* seedProjectBudget({
+      workspace,
+      project: websiteRedesign,
+      amount: "18000",
+    });
+
+    yield* seedProjectBudget({
+      workspace,
+      project: mobileApp,
+      amount: "12000",
+    });
+    yield* seedProjectBudget({
+      workspace,
+      project: brandRefresh,
+      amount: "16000",
     });
 
     const design = yield* seedActivity({ workspace, name: "Design" });
