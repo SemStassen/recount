@@ -22,7 +22,7 @@ export function AppPanel({ children, isOpen }: AppPanelProps) {
   return (
     <AnimatePresence initial={false}>
       {isOpen && (
-        <motion.div
+        <motion.aside
           initial={{ width: 0 }}
           animate={{ width: "auto" }}
           exit={{ width: 0 }}
@@ -30,7 +30,7 @@ export function AppPanel({ children, isOpen }: AppPanelProps) {
           {...stylex.props(styles.root)}
         >
           {children}
-        </motion.div>
+        </motion.aside>
       )}
     </AnimatePresence>
   );
@@ -38,22 +38,14 @@ export function AppPanel({ children, isOpen }: AppPanelProps) {
 
 interface AppPanelToggleProps {
   isOpen: boolean;
-  /** What the panel holds, in lower case: the button reads "Open properties" or "Close properties". */
-  label: string;
   onOpenChange: (isOpen: boolean) => void;
 }
 
-export function AppPanelToggle({
-  isOpen,
-  label,
-  onOpenChange,
-}: AppPanelToggleProps) {
+export function AppPanelToggle({ isOpen, onOpenChange }: AppPanelToggleProps) {
   return (
     <Button
       variant="ghost"
       size="icon-sm"
-      aria-label={isOpen ? `Close ${label}` : `Open ${label}`}
-      aria-expanded={isOpen}
       onClick={() => {
         onOpenChange(!isOpen);
       }}
