@@ -137,6 +137,7 @@ export function BillingSettingsPage() {
                             <field.HourlyRate
                               layout="horizontal"
                               label={{ children: "Default rate" }}
+                              inheritedRate={null}
                               description={{
                                 children:
                                   "Applies to clients and projects without a rate of their own.",

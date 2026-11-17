@@ -262,12 +262,12 @@ function FormInputGroup({
 interface FormHourlyRateProps extends FormFieldProps {
   currency: CurrencyCode;
   /** The rate that applies while the field is empty, shown as its placeholder. */
-  inheritedRate?: HourlyRateAmount | null;
+  inheritedRate: HourlyRateAmount | null;
 }
 
 function FormHourlyRate({
   currency,
-  inheritedRate = null,
+  inheritedRate,
   ...props
 }: FormHourlyRateProps) {
   return (
