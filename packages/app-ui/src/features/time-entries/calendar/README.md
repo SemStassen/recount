@@ -1,6 +1,6 @@
 # Calendar
 
-Calendar composition, draft and gesture lifetimes, interval geometry, and Work Suggestions scope. Instant and wall-clock rules: [time zones](../../../../../../docs/guides/time-zones.md). [TimeEntriesPage](../time-entries-page.tsx) renders `<CalendarTimeline />` and the navigation.
+Calendar composition, draft and gesture lifetimes, card geometry, and Work Suggestions scope. Instant and wall-clock rules: [time zones](../../../../../../docs/guides/time-zones.md). [TimeEntriesPage](../time-entries-page.tsx) renders `<CalendarTimeline />` and the navigation.
 
 Compositions and cards are at the root of this folder. Pure projection and geometry are in `layout/`. The gesture pipeline and drag primitives are in `interaction/`. Suggestions are in `../work-suggestions/`.
 
@@ -11,7 +11,7 @@ Compositions and cards are at the root of this folder. Pure projection and geome
 When the editor opens, it captures a day. Later navigation does not change that day.
 
 - New time entry uses the focused day and [fills the gap after its last entry](../time-entry-editor/new-time-entry-period.ts). Today, it ends at the next 15-minute step after now. On other days, it lasts one hour. An empty day starts one hour before now or at 09:00.
-- Edit and review use the original start date of the interval in the calendar zone. If the user selects a continuation on a different date, the original day stays.
+- Edit and review use the original start date of the period in the calendar zone. If the user selects a continuation on a different date, the original day stays.
 
 Update and review forms are keyed by entry or suggestion ID. Thus a different item resets the form, and the same item does not.
 
@@ -30,7 +30,7 @@ The timeline owns the grid tracks. Header and content rows inherit them through 
 - A click on the background of the time grid closes the panel and discards the draft.
 - The calendar preview shows the editable times and the Project assignment. It replaces the selected saved card in the collision layout.
 
-Drag empty space to select an interval. Drag the middle of a card to move it. Drag an invisible full-width endpoint area to resize.
+Drag empty space to select a period. Drag the middle of a card to move it. Drag an invisible full-width endpoint area to resize.
 
 - Mouse uses a 5px threshold and 15-minute steps. Touch and pen keep scrolling (`touch-action: pan-y`) and the click-to-edit flow.
 - A drag of the open draft updates its times continuously. All other gestures show a temporary preview next to the draft, and open the editor only after release. Thus the gesture does not move the week-column geometry, and a cancelled gesture changes nothing.
@@ -47,7 +47,7 @@ Drag empty space to select an interval. Drag the middle of a card to move it. Dr
 - Calendar day navigation and a change of the day count keep the draft open with its captured zone. When the user leaves Time Entries or changes the Workspace, the editor unmounts and discards the draft.
 - Previews never write query atoms. There is no gesture mutation path and no acknowledgment overlay. The `isWriting` flag of the editor is the only write gate.
 
-[Period proposals](./interaction/calendar-period-proposal.ts) keep the elapsed duration and the timestamp precision during a move, also when the user grabs a continuation. A resize keeps the opposite original endpoint fixed. When the dragged endpoint crosses it, the endpoints are sorted, so the interval can flip in either direction across dates. Only pieces with real endpoints get resize handles. Day clipping and visual minimums do not make timestamps. Create and resize can span visible recorded days. The inverse projection of the scale resolves repeated-hour occurrences and rejects skipped wall times.
+[Period proposals](./interaction/calendar-period-proposal.ts) keep the elapsed duration and the timestamp precision during a move, also when the user grabs a continuation. A resize keeps the opposite original endpoint fixed. When the dragged endpoint crosses it, the endpoints are sorted, so the period can flip in either direction across dates. Only pieces with real endpoints get resize handles. Day clipping and visual minimums do not make timestamps. Create and resize can span visible recorded days. The inverse projection of the scale resolves repeated-hour occurrences and rejects skipped wall times.
 
 [calendar-dom.ts](./interaction/calendar-dom.ts) owns the `data-calendar-*` attributes. With them, one delegated pointer handler finds the pressed entry, the day column under the pointer, and the scroller. No other code writes those names.
 
@@ -72,13 +72,13 @@ The host stores suggestions for each Workspace by instant. It returns a day as a
 
 | Term | Meaning |
 | --- | --- |
-| **Interval** | Original UTC start/stop pair |
+| **Period** | Original UTC start/end of an entry |
 | **Wall time** | A local clock reading, not a UTC instant |
 | **Wall-time band** (`CalendarWallTimeBand`) | Half-open local-minute range, split where the set of occurrences changes. Not always hourly. |
-| **Occurrence** (`CalendarWallTimeOccurrence`) | Actual UTC interval/offset for a band: none if skipped, one normally, two if repeated |
+| **Occurrence** (`CalendarWallTimeOccurrence`) | Actual UTC period/offset for a band: none if skipped, one normally, two if repeated |
 | **Offset transition** | Exact instant of an offset change. DST is one cause. |
 | **Clock-change band** (`CalendarClockChangeBand`) | View-specific overlay geometry, distinct from the bands used for layout |
-| **Layout piece** (`CalendarIntervalLayoutPiece`) | One projected part of an interval. `layoutPieces` belongs to one entry. `layoutPiecesByEntryId` is the layout map. |
+| **Layout piece** (`CalendarCardPiece`) | One projected part of a card. `layoutPieces` belongs to one entry. `layoutPiecesByEntryId` is the layout map. |
 | **Rectangle / surface / path** | Percentage geometry / joined card shape / serialized SVG shape |
 
 At the Amsterdam spring change, 02:00–03:00 has no occurrences. At the autumn change, it has two, with UTC+02:00 and UTC+01:00 offsets. An ordinary day can be one 00:00–24:00 band. [getCalendarWallTimeBands](./layout/calendar-time-scale.ts) uses [getOffsetTransitions](../../../lib/utils/date-time.ts). Developer presets use the same transition facts. They do not interpret rendered geometry.
@@ -87,12 +87,12 @@ Use `layoutPieces` rather than ambiguous `segments`. Style names identify anatom
 
 ## Projection and card geometry
 
-[makeCalendarScale(day, dayCount)](./layout/calendar-time-scale.ts) computes the bands once. It owns ticks, overlays, instant positions, visibility and interval layout. All geometry uses numeric percentages. Render styles add CSS units. The day of each lane stays explicit.
+[makeCalendarScale(day, dayCount)](./layout/calendar-time-scale.ts) computes the bands once. It owns ticks, overlays, instant positions, visibility and card layout. All geometry uses numeric percentages. Render styles add CSS units. The day of each lane stays explicit.
 
 - A single day uses a chronological 23/24/25-hour elapsed axis, omits skipped clock ranges, and stacks repeated occurrences vertically. Entries crossing a transition remain continuous. The same projection serves suggestions.
 - Several days keep shared 24-hour wall-clock rows with a 64px minimum hour height. Skipped ranges are shaded. Repeated occurrences get separate horizontal lanes with offset labels, even when one has no entries. Overlaps are calculated within each occurrence.
-- [Interval layout](./layout/calendar-interval-layout.ts) clips to the displayed day and occurrences, and returns pieces in time order. Visibility is decided before visual minimums. A visual minimum of 20 elapsed minutes applies before the split and collision calculation. Pieces can be smaller, and day bounds still clip them. Actual timestamps and duration do not change. Cards have no separate CSS minimum height that could cover a gap.
-- Entries and suggestions calculate collisions independently. [CalendarEntry](./calendar-entry.tsx) renders one native button, joined surface and keyboard target for each interval. It has recorded or suggested styles, Project labels, focus behavior and a shared right margin. Suggestions add a dashed border and a review accessible name. Labels describe the full original interval one time.
+- [Card layout](./layout/calendar-card-layout.ts) clips to the displayed day and occurrences, and returns pieces in time order. Visibility is decided before visual minimums. A visual minimum of 20 elapsed minutes applies before the split and collision calculation. Pieces can be smaller, and day bounds still clip them. Actual timestamps and duration do not change. Cards have no separate CSS minimum height that could cover a gap.
+- Entries and suggestions calculate collisions independently. [CalendarEntry](./calendar-entry.tsx) renders one native button, joined surface and keyboard target for each entry. It has recorded or suggested styles, Project labels, focus behavior and a shared right margin. Suggestions add a dashed border and a review accessible name. Labels describe the full original period one time.
 - [makeCalendarEntrySurface](./layout/calendar-entry-surface.ts) joins pieces into a stepped outline and keeps skipped-hour and collision gaps. Labels use the largest piece. Rectangular cards use CSS. Only non-rectangular surfaces need SVG and measurement for pixel-sized rounding and spacing.
 
 All pieces keep one entry identity. They highlight together and open the same editor. UTC endpoints own the elapsed duration. Visual height does not measure it. Query, privacy and editor intent stay with the owners of the recorded and suggestion lanes.

@@ -2,7 +2,7 @@ import type { Period } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
 import { timeEntryStep } from "../../time-entry-preview.ts";
-import type { CalendarIntervalLayoutPiece } from "../layout/calendar-interval-layout.ts";
+import type { CalendarCardPiece } from "../layout/calendar-card-layout.ts";
 
 const stepMillis = Duration.toMillis(timeEntryStep);
 
@@ -79,14 +79,14 @@ export function proposeCalendarPeriod(
   };
 }
 
-const contains = (piece: CalendarIntervalLayoutPiece, millis: number) =>
+const contains = (piece: CalendarCardPiece, millis: number) =>
   piece.startUtc.epochMilliseconds <= millis &&
   piece.endUtc.epochMilliseconds > millis;
 
 /** Padded layout pieces are geometry, never the source of persisted timestamps. */
 export function getCalendarResizePieces(
   period: Period,
-  pieces: ReadonlyArray<CalendarIntervalLayoutPiece>
+  pieces: ReadonlyArray<CalendarCardPiece>
 ) {
   const startMillis = period.start.epochMilliseconds;
 

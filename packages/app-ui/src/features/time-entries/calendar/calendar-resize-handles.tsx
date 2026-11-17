@@ -5,12 +5,12 @@ import * as stylex from "@stylexjs/stylex";
 import { $calendarLayer } from "./calendar-layout.stylex.ts";
 import { calendarEntryProps } from "./interaction/calendar-dom.ts";
 import { getCalendarResizePieces } from "./interaction/calendar-period-proposal.ts";
-import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-layout.ts";
+import type { CalendarCardPiece } from "./layout/calendar-card-layout.ts";
 
 interface CalendarResizeHandlesProps {
   readonly id: TimeEntryId;
   readonly period: Period;
-  readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
+  readonly layoutPieces: ReadonlyArray<CalendarCardPiece>;
   readonly onClick?: (() => void) | undefined;
 }
 

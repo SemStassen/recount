@@ -9,15 +9,15 @@ import {
   zonedDayBounds,
 } from "#lib/utils/date-time.ts";
 
-import { layoutCalendarIntervals } from "./calendar-interval-layout.ts";
-import type { CalendarInterval } from "./calendar-interval-layout.ts";
+import { layoutCalendarCards } from "./calendar-card-layout.ts";
+import type { CalendarCard } from "./calendar-card-layout.ts";
 
 /** A single day follows elapsed time; several days share fixed wall-clock rows. */
 const calendarHours = 24;
 
 export const calendarMinHourHeight = 64;
 
-/** Render short entries as 20 elapsed minutes; stored intervals stay unchanged. */
+/** Render short entries as 20 elapsed minutes; stored periods stay unchanged. */
 const calendarMinVisualDuration = Duration.minutes(20);
 
 /** Seven days show the week of the focused day; fewer days start at the focused day. */
@@ -230,13 +230,13 @@ export function makeCalendarScale(
         widthPercent: 100 / occurrenceCount,
       };
     },
-    layout<Id extends string>(intervals: ReadonlyArray<CalendarInterval<Id>>) {
-      // Visual padding must not bring an interval from outside this day into view.
-      const visualIntervals = intervals.flatMap((interval) => {
+    layout<Id extends string>(cards: ReadonlyArray<CalendarCard<Id>>) {
+      // Visual padding must not bring a card from outside this day into view.
+      const visualCards = cards.flatMap((card) => {
         const isVisible =
-          DateTime.isLessThan(interval.period.start, endUtc) &&
-          (DateTime.isGreaterThan(interval.period.end, start) ||
-            DateTime.Equivalence(interval.period.start, start));
+          DateTime.isLessThan(card.period.start, endUtc) &&
+          (DateTime.isGreaterThan(card.period.end, start) ||
+            DateTime.Equivalence(card.period.start, start));
 
         if (!isVisible) {
           return [];
@@ -244,13 +244,13 @@ export function makeCalendarScale(
 
         return [
           {
-            ...interval,
+            ...card,
             period: {
-              start: interval.period.start,
+              start: card.period.start,
               end: DateTime.max(
-                interval.period.end,
+                card.period.end,
                 DateTime.addDuration(
-                  interval.period.start,
+                  card.period.start,
                   calendarMinVisualDuration
                 )
               ),
@@ -259,11 +259,7 @@ export function makeCalendarScale(
         ];
       });
 
-      return layoutCalendarIntervals(
-        visualIntervals,
-        layoutBands,
-        totalScaleMinutes
-      );
+      return layoutCalendarCards(visualCards, layoutBands, totalScaleMinutes);
     },
   };
 }

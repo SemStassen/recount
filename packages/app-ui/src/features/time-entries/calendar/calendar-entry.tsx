@@ -20,8 +20,8 @@ import {
 
 import { $calendarLayer } from "./calendar-layout.stylex.ts";
 import { calendarEntryProps } from "./interaction/calendar-dom.ts";
+import type { CalendarCardPiece } from "./layout/calendar-card-layout.ts";
 import { makeCalendarEntrySurface } from "./layout/calendar-entry-surface.ts";
-import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-layout.ts";
 
 const entryGapPropertyName = "--calendar-entry-gap";
 
@@ -37,7 +37,7 @@ const tint = (color: HexColor, hoverShift: number) => {
 interface CalendarEntryProps {
   readonly variant: "recorded" | "suggested" | "preview";
   readonly entryId?: TimeEntryId | undefined;
-  readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
+  readonly layoutPieces: ReadonlyArray<CalendarCardPiece>;
   readonly entry: {
     readonly period: Period;
     readonly project: {
@@ -325,7 +325,7 @@ interface CalendarSurfaceSize {
 }
 
 function getEntryGeometry(
-  pieces: ReadonlyArray<CalendarIntervalLayoutPiece>,
+  pieces: ReadonlyArray<CalendarCardPiece>,
   size: CalendarSurfaceSize
 ) {
   const [first] = pieces;

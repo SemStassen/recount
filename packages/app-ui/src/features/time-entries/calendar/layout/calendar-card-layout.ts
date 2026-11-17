@@ -7,20 +7,18 @@ import type {
   CalendarWallTimeBand,
 } from "./calendar-time-scale.ts";
 
-export interface CalendarIntervalLayoutPiece extends CalendarRectangle {
+export interface CalendarCardPiece extends CalendarRectangle {
   readonly startUtc: DateTime.Utc;
   readonly endUtc: DateTime.Utc;
   readonly offset: string;
 }
 
-export interface CalendarInterval<Id extends string> {
+export interface CalendarCard<Id extends string> {
   readonly id: Id;
   readonly period: Period;
 }
 
-interface OccurrenceClippedInterval<
-  Id extends string,
-> extends CalendarInterval<Id> {
+interface OccurrenceClippedCard<Id extends string> extends CalendarCard<Id> {
   startUtc: DateTime.Utc;
   endUtc: DateTime.Utc;
   startMinute: number;
@@ -33,9 +31,9 @@ interface OverlapCluster<T> {
 }
 
 function clipEntriesToOccurrence<Id extends string>(
-  entries: ReadonlyArray<CalendarInterval<Id>>,
+  entries: ReadonlyArray<CalendarCard<Id>>,
   occurrence: CalendarWallTimeOccurrence
-): Array<OccurrenceClippedInterval<Id>> {
+): Array<OccurrenceClippedCard<Id>> {
   return entries.flatMap((entry) => {
     const start = Math.max(
       entry.period.start.epochMilliseconds,
@@ -69,13 +67,13 @@ function clipEntriesToOccurrence<Id extends string>(
 }
 
 function groupOverlappingEntries<Id extends string>(
-  entries: Array<OccurrenceClippedInterval<Id>>
-): Array<OverlapCluster<OccurrenceClippedInterval<Id>>> {
+  entries: Array<OccurrenceClippedCard<Id>>
+): Array<OverlapCluster<OccurrenceClippedCard<Id>>> {
   const sortedEntries = entries.toSorted(
     (a, b) => a.startMinute - b.startMinute
   );
 
-  const clusters: Array<OverlapCluster<OccurrenceClippedInterval<Id>>> = [];
+  const clusters: Array<OverlapCluster<OccurrenceClippedCard<Id>>> = [];
 
   for (const entry of sortedEntries) {
     const currentCluster = clusters.at(-1);
@@ -99,7 +97,7 @@ function groupOverlappingEntries<Id extends string>(
 }
 
 function layoutOverlapCluster<Id extends string>(
-  entries: Array<OccurrenceClippedInterval<Id>>,
+  entries: Array<OccurrenceClippedCard<Id>>,
   occurrenceIndex: number,
   occurrenceCount: number,
   offset: string,
@@ -108,7 +106,7 @@ function layoutOverlapCluster<Id extends string>(
   const laneEnds: Array<number> = [];
 
   const assignments: Array<{
-    entry: OccurrenceClippedInterval<Id>;
+    entry: OccurrenceClippedCard<Id>;
     lane: number;
   }> = [];
 
@@ -140,19 +138,16 @@ function layoutOverlapCluster<Id extends string>(
       startUtc: entry.startUtc,
       endUtc: entry.endUtc,
       offset,
-    } satisfies CalendarIntervalLayoutPiece,
+    } satisfies CalendarCardPiece,
   }));
 }
 
-export function layoutCalendarIntervals<Id extends string>(
-  entries: ReadonlyArray<CalendarInterval<Id>>,
+export function layoutCalendarCards<Id extends string>(
+  entries: ReadonlyArray<CalendarCard<Id>>,
   bands: ReadonlyArray<CalendarWallTimeBand>,
   totalScaleMinutes: number
 ) {
-  const layoutPiecesByEntryId = new Map<
-    Id,
-    Array<CalendarIntervalLayoutPiece>
-  >();
+  const layoutPiecesByEntryId = new Map<Id, Array<CalendarCardPiece>>();
 
   for (const band of bands) {
     for (const [occurrenceIndex, occurrence] of band.occurrences.entries()) {
@@ -176,7 +171,7 @@ export function layoutCalendarIntervals<Id extends string>(
     }
   }
 
-  return new Map<Id, Array<CalendarIntervalLayoutPiece>>(
+  return new Map<Id, Array<CalendarCardPiece>>(
     Array.from(layoutPiecesByEntryId, ([id, layoutPieces]) => [
       id,
       layoutPieces.toSorted(

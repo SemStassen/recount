@@ -4,7 +4,7 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { calendarDayCountAtom } from "../../../src/atoms/settings.ts";
 import { calendarScaleAtom } from "../../../src/features/time-entries/calendar/calendar-state.ts";
-import type { CalendarIntervalLayoutPiece } from "../../../src/features/time-entries/calendar/layout/calendar-interval-layout.ts";
+import type { CalendarCardPiece } from "../../../src/features/time-entries/calendar/layout/calendar-card-layout.ts";
 import {
   makeCalendarScale,
   getCalendarDays,
@@ -21,7 +21,7 @@ const entry = (id: string, start: string, end: string) => ({
   period: { start: DateTime.makeUnsafe(start), end: DateTime.makeUnsafe(end) },
 });
 
-const elapsedMinutes = (pieces: ReadonlyArray<CalendarIntervalLayoutPiece>) =>
+const elapsedMinutes = (pieces: ReadonlyArray<CalendarCardPiece>) =>
   pieces.reduce(
     (total, piece) =>
       total +
