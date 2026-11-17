@@ -1,19 +1,26 @@
+import type { CurrencyCode } from "@recount/domain/billing";
 import { Project } from "@recount/domain/project";
 import { Schema } from "effect";
 
-import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
+import { makeAmountInputs } from "#lib/amount-input.ts";
 
-export const UpdateProjectForm = Schema.Struct({
-  clientId: Project.fields.clientId,
-  name: Project.fields.name,
-  isBillable: Project.fields.isBillable,
-  hourlyRate: HourlyRateInput,
-  budget: ProjectBudgetInput,
-  color: Project.fields.color,
-  summary: Project.fields.summary,
-});
+export function makeUpdateProjectForm(currency: CurrencyCode) {
+  const { HourlyRateInput, ProjectBudgetInput } = makeAmountInputs(currency);
 
-export type UpdateProjectFormValues = typeof UpdateProjectForm.Encoded;
+  return Schema.Struct({
+    clientId: Project.fields.clientId,
+    name: Project.fields.name,
+    isBillable: Project.fields.isBillable,
+    hourlyRate: HourlyRateInput,
+    budget: ProjectBudgetInput,
+    color: Project.fields.color,
+    summary: Project.fields.summary,
+  });
+}
+
+export type UpdateProjectFormValues = ReturnType<
+  typeof makeUpdateProjectForm
+>["Encoded"];
 
 export const emptyUpdateProjectFormValues: UpdateProjectFormValues = {
   clientId: null,

@@ -68,7 +68,6 @@ describe("hourly rates", () => {
       yield* setHourlyRate(projectTarget, "0.01");
       yield* setHourlyRate(clientTarget, null);
 
-      // PostgreSQL returns every amount with two decimals.
       const replaced = yield* getHourlyRates;
 
       yield* setHourlyRate(workspaceTarget, null);
