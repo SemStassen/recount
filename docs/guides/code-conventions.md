@@ -18,7 +18,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Property names follow their data, such as `Project.fields.name`. Preserve names required by a library, such as `export const Route`.
 - Write acronyms as words: `HttpUrl`, `generateUuid`, `DesktopIpcError`.
 - Write the full glossary term in a name, also when the type already says it: `projectHourlyRate`, not `projectRate`; `projectBurns`, not `burns`. The Hourly Rate and the Project Budget are amounts, so a binding that holds the amount takes the term's name. The entity that pairs a target with that amount is `HourlyRate` or `ProjectBudget`, and its amount type is `HourlyRateAmount` or `ProjectBudgetAmount`. A field inside an entity's own struct takes the short name its entity gives context for: `ProjectBurn.budget`, `HourlyRate.amount`.
-- Name values for their contents: `project`, not `maybeProject` or `optionProject`. Name boolean properties as predicates unless an external shape sets the name.
+- Name values for their contents: `project`, not `maybeProject` or `optionProject`. When you narrow an `Option` and use its value more than once, name the Option `projectOption` and bind `const project = projectOption.value`, then read fields from it (`project.budget`) instead of destructuring them. Name boolean properties as predicates unless an external shape sets the name.
 - Put the unit in plain numeric names, such as `edgePixels` or `topPercent`. Use `Duration` for time spans where possible.
 - Write RPC tags as `v<n>/<capability>/<operation>` in kebab-case, such as `v1/time-entry/list`. (lint: `recount/rpc-tag-case`)
 - Name files in kebab-case. These binding and schema rules use `recount/identifier-case` where supported.
