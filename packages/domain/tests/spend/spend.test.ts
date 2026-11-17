@@ -72,23 +72,7 @@ describe(allocateSpend, () => {
     expect(BigDecimal.isZero(allocation.unassigned)).toBe(true);
   });
 
-  it("splits a Workspace Member's Spend by their Project time", () => {
-    const allocation = allocateSpend(
-      spend(memberTarget, "100"),
-      [
-        timeEntry(firstProjectId, Duration.hours(6)),
-        timeEntry(secondProjectId, Duration.hours(4)),
-      ],
-      euro
-    );
-
-    expect(formatShares(allocation)).toStrictEqual([
-      [firstProjectId, "60", true],
-      [secondProjectId, "40", true],
-    ]);
-  });
-
-  it("rounds the shares so they add up to the Spend", () => {
+  it("splits a Workspace Member's Spend by their Project time, rounded so the shares add up to it", () => {
     const allocation = allocateSpend(
       spend(memberTarget, "100"),
       [
@@ -132,7 +116,7 @@ describe(allocateSpend, () => {
     ]);
   });
 
-  it("never gives a share less than nothing when the Spend is smaller than its Projects", () => {
+  it("leaves out Projects whose share rounds to nothing", () => {
     const projectIds = Array.from({ length: 10 }, () =>
       ProjectId.make(generateUuid())
     );
