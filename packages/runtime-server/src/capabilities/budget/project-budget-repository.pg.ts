@@ -22,7 +22,7 @@ export const projectBudgetRepositoryPgLayer = Layer.effect(
           .values({ ...row, workspaceId: workspaceActor.workspaceId })
           .onConflictDoUpdate({
             target: projectBudgetsTable.projectId,
-            set: { amount: row.amount },
+            set: row,
           })
           .returning()
           .execute(),

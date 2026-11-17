@@ -4,9 +4,13 @@ export {
   ProjectBudgetAmountFromString,
 } from "./project-budget.ts";
 
-export { makeProjectBurns } from "./project-burn.ts";
-
-export type { ProjectBurn } from "./project-burn.ts";
+export {
+  isProjectBudgetOverspent,
+  makeProjectBurns,
+  ProjectBurn,
+  projectBudgetSpentShare,
+  projectBurnSpent,
+} from "./project-burn.ts";
 
 export { SetProjectBudgetCommand } from "./commands.ts";
 

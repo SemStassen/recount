@@ -7,14 +7,25 @@ export const CurrencyCode = Schema.String.check(
 
 export type CurrencyCode = typeof CurrencyCode.Type;
 
+const minorUnitsByCurrency = new Map<CurrencyCode, number>();
+
 /** The decimals of the currency's minor unit: 2 for EUR, 0 for JPY. */
 export function currencyMinorUnits(currency: CurrencyCode): number {
-  return (
+  const existing = minorUnitsByCurrency.get(currency);
+
+  if (existing !== undefined) {
+    return existing;
+  }
+
+  const minorUnits =
     new Intl.NumberFormat("en-US", {
       style: "currency",
       currency,
-    }).resolvedOptions().maximumFractionDigits ?? 2
-  );
+    }).resolvedOptions().maximumFractionDigits ?? 2;
+
+  minorUnitsByCurrency.set(currency, minorUnits);
+
+  return minorUnits;
 }
 
 /** Rounds to the currency's minor unit, halves away from zero, as invoices do. */
@@ -27,21 +38,3 @@ export function roundToCurrency(
     mode: "half-from-zero",
   });
 }
-
-export const MoneyAmount = Schema.BigDecimal.check(
-  Schema.isGreaterThanOrEqualToBigDecimal(BigDecimal.fromBigInt(0n)),
-  // PostgreSQL stores amounts as numeric(12, 2).
-  Schema.isLessThanBigDecimal(BigDecimal.fromBigInt(10_000_000_000n), {
-    message: "Use an amount below 10,000,000,000",
-  }),
-  Schema.makeFilter(
-    (amount: BigDecimal.BigDecimal) => BigDecimal.normalize(amount).scale <= 2,
-    { message: "Use at most two decimals" }
-  )
-).pipe(Schema.brand("MoneyAmount"));
-
-export type MoneyAmount = typeof MoneyAmount.Type;
-
-export const MoneyAmountFromString = Schema.BigDecimalFromString.pipe(
-  Schema.decodeTo(MoneyAmount)
-);

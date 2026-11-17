@@ -5,7 +5,7 @@ CREATE TABLE "spends" (
 	"workspace_member_id" uuid,
 	"period_start" timestamp(0) with time zone NOT NULL,
 	"period_end" timestamp(0) with time zone NOT NULL,
-	"amount" numeric(12,2) NOT NULL,
+	"amount" numeric NOT NULL,
 	"vendor" text NOT NULL,
 	"note" text DEFAULT '' NOT NULL,
 	"created_at" timestamp(0) with time zone DEFAULT now() NOT NULL,

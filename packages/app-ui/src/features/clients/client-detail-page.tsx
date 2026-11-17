@@ -72,7 +72,7 @@ export function ClientDetailPage() {
     clientId: client.id,
   });
 
-  const clientRate = Option.match(manageableBilling, {
+  const clientHourlyRate = Option.match(manageableBilling, {
     onNone: () => null,
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
@@ -83,7 +83,7 @@ export function ClientDetailPage() {
 
   const defaultValues: typeof UpdateClientForm.Encoded = {
     name: client.name,
-    hourlyRate: Schema.encodeSync(HourlyRateInput)(clientRate),
+    hourlyRate: Schema.encodeSync(HourlyRateInput)(clientHourlyRate),
   };
 
   const form = useAppForm({
@@ -99,7 +99,7 @@ export function ClientDetailPage() {
       );
 
       const { hourlyRate, ...patch } = changedValues(
-        { ...client, hourlyRate: clientRate },
+        { ...client, hourlyRate: clientHourlyRate },
         decoded
       );
 
@@ -214,7 +214,7 @@ export function ClientDetailPage() {
                       <field.HourlyRate
                         label={{ children: "Rate" }}
                         currency={settings.currency}
-                        inheritedRate={effectiveHourlyRate(hourlyRates, {
+                        inheritedHourlyRate={effectiveHourlyRate(hourlyRates, {
                           projectId: null,
                           clientId: null,
                         })}

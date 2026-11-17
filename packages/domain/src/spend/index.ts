@@ -1,4 +1,5 @@
 export {
+  AllocatedSpend,
   allocateSpend,
   projectShare,
   Spend,
@@ -7,7 +8,7 @@ export {
   SpendVendor,
 } from "./spend.ts";
 
-export type { ProjectTime, SpendAllocation } from "./spend.ts";
+export type { ProjectTimeEntry } from "./spend.ts";
 
 export * from "./spend-errors.ts";
 

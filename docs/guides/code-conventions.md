@@ -17,12 +17,14 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Use camelCase for other bindings: functions, hooks, layers, atoms, tables, resources and constants. Do not use SCREAMING_CASE.
 - Property names follow their data, such as `Project.fields.name`. Preserve names required by a library, such as `export const Route`.
 - Write acronyms as words: `HttpUrl`, `generateUuid`, `DesktopIpcError`.
+- Write the full glossary term in a name, also when the type already says it: `projectHourlyRate`, not `projectRate`; `projectBurns`, not `burns`. The Hourly Rate and the Project Budget are amounts, so a binding that holds the amount takes the term's name. The entity that pairs a target with that amount is `HourlyRate` or `ProjectBudget`, and its amount type is `HourlyRateAmount` or `ProjectBudgetAmount`. A field inside an entity's own struct takes the short name its entity gives context for: `ProjectBurn.budget`, `HourlyRate.amount`.
 - Name values for their contents: `project`, not `maybeProject` or `optionProject`. Name boolean properties as predicates unless an external shape sets the name.
 - Put the unit in plain numeric names, such as `edgePixels` or `topPercent`. Use `Duration` for time spans where possible.
 - Write RPC tags as `v<n>/<capability>/<operation>` in kebab-case, such as `v1/time-entry/list`. (lint: `recount/rpc-tag-case`)
 - Name files in kebab-case. These binding and schema rules use `recount/identifier-case` where supported.
 - Type from schemas, library runtime exports, or a `Record` over a literal union. Narrow with schemas or guards, not casts.
 - Define each type once. Import or derive it, for example with `typeof X.Type` or schema fields. A protocol schema and its mapped server Command are deliberate copies at a contract seam.
+- Compute a derived value with one pure domain function that server and client both call, such as `isProjectBudgetOverspent` or `projectBudgetSpentShare`. Do not send it on the wire, keep it in an atom, or compute it again in another file.
 - Store persisted and wire enums as names, such as `"monday"`, not numbers with conventional meanings.
 
 ## Services and Layers
@@ -57,7 +59,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Check whether end handling catches failures that already have the correct type. Put the handler on the step if it would wrap an error in another error of the same type.
 - Call schema decoders, encoders and guards where used: `Schema.decodeUnknownOption(DesktopVersion)(value)`. Do not bind a codec to a name. Name a long schema instead. (lint: `recount/no-bound-schema-codec`)
 - Store settings that have defaults, such as User Preferences or Billing Settings, in an optional row. The entity schema declares the defaults with `withConstructorDefault`. Reads use `X.make({})` when no row exists, and saves upsert. Do not create the row together with its owner, and do not backfill it.
-- Take the columns of a query on a stored entity from the table or the entity, not from a hand-written list. Nothing checks a query's rows against its result schema, so a hand-written column list compiles without a new field and fails at runtime. Read with `select()` or `getTableColumns(table)`. Update with the whole row (`.set(row)`). Insert with `{ ...row, workspaceId }`. Projections, such as one id, keep their columns.
+- Take the columns of a query on a stored entity from the table or the entity, not from a hand-written list. Nothing checks a query's rows against its result schema, so a hand-written column list compiles without a new field and fails at runtime. Read with `select()` or `getTableColumns(table)`. Update with the whole row (`.set(row)`), also in an upsert (`onConflictDoUpdate({ target, set: row })`). Insert with `{ ...row, workspaceId }`. Projections, such as one id, keep their columns.
 - Keep RPC group internals private unless a caller needs them. Wire errors expose only recovery-relevant data.
 
 ## File order

@@ -2,6 +2,7 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Array, Option } from "effect";
 
+import { getViewableSpendsQuery } from "#atoms/budget.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
@@ -14,11 +15,10 @@ import {
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
 import { spendDialogHandle } from "./spend-dialog.tsx";
-import { getViewableSpendsQuery } from "./spends-state.ts";
 import { SpendsTable } from "./spends-table.tsx";
 
 export function SpendPage() {
-  const viewableSpends = useWorkspaceAtomSuspense(getViewableSpendsQuery);
+  const spends = useWorkspaceAtomSuspense(getViewableSpendsQuery);
 
   return (
     <AppPage>
@@ -42,11 +42,11 @@ export function SpendPage() {
       </AppPageHeader>
       <AppPageContent width="full">
         <div>
-          {Option.match(viewableSpends, {
+          {Option.match(spends, {
             onNone: () => null,
-            onSome: ({ currency, spends }) =>
-              Array.isReadonlyArrayNonEmpty(spends) ? (
-                <SpendsTable currency={currency} spends={spends} />
+            onSome: (viewableSpends) =>
+              Array.isReadonlyArrayNonEmpty(viewableSpends) ? (
+                <SpendsTable spends={viewableSpends} />
               ) : (
                 <AppEmptyState
                   title="No spend yet"

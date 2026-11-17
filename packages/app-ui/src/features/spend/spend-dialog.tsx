@@ -32,8 +32,8 @@ import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { MoneyAmountInput } from "#lib/amount-input.ts";
+import { makeMoneyFormat } from "#lib/money-format.ts";
 import { addCalendarDays, startOfDayInZone } from "#lib/utils/date-time.ts";
-import { currencySymbol } from "#lib/utils/money-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
@@ -256,7 +256,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
                 children={(field) => (
                   <field.InputGroup
                     label={{ children: "Amount" }}
-                    prefix={currencySymbol(settings.currency)}
+                    prefix={makeMoneyFormat(settings.currency).symbol}
                     input={{ placeholder: "0.00" }}
                   />
                 )}

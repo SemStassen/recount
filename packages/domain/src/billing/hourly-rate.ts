@@ -1,8 +1,9 @@
 import { ClientId, ProjectId } from "@recount/kernel";
 import { BigDecimal, Duration, Equal, Schema } from "effect";
 
-import { MoneyAmount, roundToCurrency } from "./currency.ts";
+import { roundToCurrency } from "./currency.ts";
 import type { CurrencyCode } from "./currency.ts";
+import { MoneyAmount } from "./money-amount.ts";
 
 export const HourlyRateAmount = MoneyAmount.pipe(
   Schema.brand("HourlyRateAmount")
@@ -52,31 +53,32 @@ export function effectiveHourlyRate(
   }
 ): HourlyRateAmount | null {
   if (projectId !== null) {
-    const projectRate = ownHourlyRate(
+    const projectHourlyRate = ownHourlyRate(
       hourlyRates,
       HourlyRateTarget.cases.Project.make({ projectId })
     );
 
-    if (projectRate !== null) {
-      return projectRate;
+    if (projectHourlyRate !== null) {
+      return projectHourlyRate;
     }
   }
 
   if (clientId !== null) {
-    const clientRate = ownHourlyRate(
+    const clientHourlyRate = ownHourlyRate(
       hourlyRates,
       HourlyRateTarget.cases.Client.make({ clientId })
     );
 
-    if (clientRate !== null) {
-      return clientRate;
+    if (clientHourlyRate !== null) {
+      return clientHourlyRate;
     }
   }
 
   return ownHourlyRate(hourlyRates, HourlyRateTarget.cases.Workspace.make({}));
 }
 
-export function amountForTime(
+/** What time is worth at an Hourly Rate, rounded per Time Entry so the lines of a bill add up to its total. */
+export function amountAtHourlyRate(
   duration: Duration.Duration,
   hourlyRate: HourlyRateAmount,
   currency: CurrencyCode

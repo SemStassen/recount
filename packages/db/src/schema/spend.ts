@@ -35,7 +35,7 @@ export const spendsTable = pgTable(
       withTimezone: true,
       precision: 0,
     }).notNull(),
-    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    amount: numeric("amount").notNull(),
     vendor: text("vendor").notNull(),
     note: text("note").default("").notNull(),
     ...metadataColumns(),

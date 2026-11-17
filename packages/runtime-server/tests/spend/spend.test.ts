@@ -73,7 +73,7 @@ describe("spend", () => {
         UpdateSpendCommand.make({
           input: {
             id: spendId,
-            patch: { amount: amount("99.50"), note: "October invoice" },
+            patch: { amount: amount("99.5"), note: "October invoice" },
           },
         })
       );
@@ -94,7 +94,7 @@ describe("spend", () => {
           id: spendId,
           target,
           period: october,
-          amount: amount("99.50"),
+          amount: amount("99.5"),
           vendor: SpendVendor.make("Review tool"),
           note: "October invoice",
         },
