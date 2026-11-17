@@ -59,8 +59,8 @@ import { DateTime, Option, Schema } from "effect";
 import type { ComponentProps, PropsWithChildren } from "react";
 
 import { HourlyRateInput } from "#lib/amount-input.ts";
+import { currencySymbol } from "#lib/money-format.ts";
 import { zonedFromMillis } from "#lib/utils/date-time.ts";
-import { currencySymbol } from "#lib/utils/money-format.ts";
 
 import { ColorPickerPopover } from "./color-picker-popover.tsx";
 import { TimeCombobox } from "./time-combobox.tsx";
