@@ -50,7 +50,7 @@ const projectRoute = getRouteApi(
 );
 
 const styles = stylex.create({
-  heading: {
+  content: {
     gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
@@ -225,7 +225,7 @@ export function ProjectDetailPage() {
         </AppPageToolbar>
         <AppPageBody>
           <AppPageContent width="narrow" paddingTop="none">
-            <div {...stylex.props(styles.heading)}>
+            <div {...stylex.props(styles.content)}>
               <div {...stylex.props(styles.projectHeading)}>
                 <form.AppField
                   name="color"
@@ -269,8 +269,8 @@ export function ProjectDetailPage() {
                   />
                 )}
               />
+              <ProjectBudgetSection projectId={project.id} />
             </div>
-            <ProjectBudgetSection projectId={project.id} />
           </AppPageContent>
           <ProjectPropertiesPanel form={form} />
         </AppPageBody>
