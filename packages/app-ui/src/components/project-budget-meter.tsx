@@ -37,7 +37,7 @@ const styles = stylex.create({
 });
 
 interface ProjectBudgetMeterProps {
-  readonly budget: ProjectBudgetAmount | null;
+  readonly budget: ProjectBudgetAmount;
   readonly spent: BigDecimal.BigDecimal;
   /** A large meter leaves the percent to the text around it. */
   readonly size?: "small" | "large";
@@ -50,8 +50,7 @@ export function ProjectBudgetMeter({
 }: ProjectBudgetMeterProps) {
   const isOverspent = isProjectBudgetOverspent({ budget, spent });
 
-  const spentShare =
-    budget === null ? 0 : projectBudgetSpentShare({ budget, spent });
+  const spentShare = projectBudgetSpentShare({ budget, spent });
 
   const spentShareText = percentFormat.format(spentShare);
 
