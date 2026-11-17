@@ -1,3 +1,4 @@
+import { ProjectBudgetAmount } from "@recount/domain/budget";
 import { BigDecimal, Exit, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
@@ -24,5 +25,15 @@ describe(ProjectBudgetInput, () => {
     ["0", "refused"],
   ])("reads %j as %j", (text, expected) => {
     expect(decode(text)).toBe(expected);
+  });
+
+  it("shows every amount the domain stores", () => {
+    const smallest = ProjectBudgetAmount.make(
+      BigDecimal.fromStringUnsafe("0.01")
+    );
+
+    expect(decode(Schema.encodeSync(ProjectBudgetInput)(smallest))).toBe(
+      "0.01"
+    );
   });
 });
