@@ -13,12 +13,11 @@ import {
   WorkspaceActor,
 } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
-import { and, eq, isNotNull, sql } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { BillingQueries } from "#capabilities/billing";
-import { timeEntryDurationMillis } from "#capabilities/time-entry/adapters";
 
 import { ProjectBudgetRow } from "./project-budget-row.ts";
 
@@ -27,10 +26,10 @@ const ProjectRow = Schema.Struct({
   clientId: Schema.NullOr(ClientId),
 });
 
-const ProjectEntryTimeRow = Schema.Struct({
+const ProjectTimeEntryRow = Schema.Struct({
   projectId: ProjectId,
-  entryDuration: Schema.DurationFromMillis,
-  entryCount: Schema.Int,
+  startedAt: Schema.DateTimeUtcFromDate,
+  stoppedAt: Schema.DateTimeUtcFromDate,
 });
 
 interface BudgetQueriesShape {
@@ -75,15 +74,15 @@ export class BudgetQueries extends Context.Service<
             .execute(),
       });
 
-      const listProjectTime = SqlSchema.findAll({
+      const listProjectTimeEntries = SqlSchema.findAll({
         Request: Schema.Void,
-        Result: ProjectEntryTimeRow,
+        Result: ProjectTimeEntryRow,
         execute: () =>
           database.drizzle
             .select({
               projectId: timeEntriesTable.projectId,
-              entryDuration: timeEntryDurationMillis,
-              entryCount: sql<number>`count(*)::int`,
+              startedAt: timeEntriesTable.startedAt,
+              stoppedAt: timeEntriesTable.stoppedAt,
             })
             .from(timeEntriesTable)
             .where(
@@ -92,8 +91,6 @@ export class BudgetQueries extends Context.Service<
                 isNotNull(timeEntriesTable.projectId)
               )
             )
-            // One row per Project and duration, so each Time Entry can round alone.
-            .groupBy(timeEntriesTable.projectId, timeEntryDurationMillis)
             .execute(),
       });
 
@@ -103,8 +100,8 @@ export class BudgetQueries extends Context.Service<
 
           const { settings, hourlyRates } = yield* billingQueries.get;
 
-          const [projects, projectTime, projectBudgets] = yield* Effect.all(
-            [listProjects(), listProjectTime(), listProjectBudgets()],
+          const [projects, timeEntries, projectBudgets] = yield* Effect.all(
+            [listProjects(), listProjectTimeEntries(), listProjectBudgets()],
             { concurrency: 1 }
           ).pipe(Effect.orDie);
 
@@ -113,7 +110,7 @@ export class BudgetQueries extends Context.Service<
             hourlyRates,
             projects,
             projectBudgets,
-            projectTime,
+            timeEntries,
           });
         }).pipe(Effect.withSpan("BudgetQueries.listProjectBurns")),
       });
