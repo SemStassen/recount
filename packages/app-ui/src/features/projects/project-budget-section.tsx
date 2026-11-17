@@ -134,7 +134,7 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
         />
       )}
       <p {...stylex.props(styles.breakdown)}>
-        Time {format(projectBurn.time.amount)} ·{" "}
+        {format(projectBurn.time.amount)} ·{" "}
         {formatDuration(projectBurn.time.duration)} tracked
       </p>
       <p {...stylex.props(styles.breakdown)}>
