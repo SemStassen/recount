@@ -17,8 +17,6 @@ import { projectDetailsPanelOpenAtom } from "#atoms/settings.ts";
 import { withForm } from "#components/app-form.tsx";
 import { AppPanel, AppPanelToggle } from "#components/app-panel.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
-import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
 import {
   emptyUpdateProjectFormValues,
@@ -105,18 +103,13 @@ export const ProjectPropertiesPanel = withForm({
                 <form.AppField
                   name="hourlyRate"
                   children={(field) => (
-                    <field.InputGroup
+                    <field.HourlyRate
                       label={{ children: "Rate" }}
-                      prefix={makeMoneyFormat(settings.currency).symbol}
-                      suffix="per hour"
-                      input={{
-                        placeholder: Schema.encodeSync(HourlyRateInput)(
-                          effectiveHourlyRate(hourlyRates, {
-                            projectId: null,
-                            clientId,
-                          })
-                        ),
-                      }}
+                      currency={settings.currency}
+                      inheritedRate={effectiveHourlyRate(hourlyRates, {
+                        projectId: null,
+                        clientId,
+                      })}
                     />
                   )}
                 />
