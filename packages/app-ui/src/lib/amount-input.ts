@@ -21,12 +21,10 @@ const EmptyAsNull = Schema.Literal("").pipe(
   )
 );
 
-/** The text of an hourly rate field. Empty text means no rate of its own. */
 export const HourlyRateInput = AmountText.pipe(
   Schema.decodeTo(Schema.Union([EmptyAsNull, HourlyRateAmountFromString]))
 );
 
-/** The text of a budget field. Empty text means no budget. */
 export const ProjectBudgetInput = AmountText.pipe(
   Schema.decodeTo(Schema.Union([EmptyAsNull, ProjectBudgetAmountFromString]))
 );

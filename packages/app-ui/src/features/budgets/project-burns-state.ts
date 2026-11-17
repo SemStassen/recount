@@ -14,7 +14,6 @@ export interface ProjectBurns {
 
 const zero = BigDecimal.fromBigInt(0n);
 
-/** None when the Workspace Member may not see rates and amounts. */
 export const getViewableProjectBurnsQuery = Atom.family(
   (workspaceId: WorkspaceId) =>
     Atom.make(

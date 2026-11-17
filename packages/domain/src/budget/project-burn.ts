@@ -32,16 +32,11 @@ export interface ProjectBurn {
   /** The part of `spend` split from Workspace Members' Spend by their time. */
   readonly estimatedSpend: BigDecimal.BigDecimal;
   readonly spent: BigDecimal.BigDecimal;
-  /** False without a budget. */
   readonly isOverspent: boolean;
 }
 
 const zero = BigDecimal.fromBigInt(0n);
 
-/**
- * What each Project with time, Spend or a Project Budget has burned:
- * its time at its effective Hourly Rate plus its Spend.
- */
 export function makeProjectBurns({
   currency,
   hourlyRates,
