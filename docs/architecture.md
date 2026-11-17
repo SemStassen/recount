@@ -85,6 +85,7 @@ Three kinds of port use the database. Each kind knows a different amount.
 - The domain Schema is the mapping, because entity keys are column names. A read decodes the row, and a write sets the entity. There is no DTO layer.
 - When a column type differs from the entity, the adapter's `x-row.ts` in runtime-server holds the codec. Examples are `Date` columns (`ProjectRow`) and a target stored as two columns (`HourlyRateRow`). Domain holds no row schema.
 - User Preferences merge a patch in one statement, because User data has no write order. Better Auth owns the Session row, so `SessionRepository` sets only the column that Recount adds.
+- A Query service writes the SQL of its own screen and can join any table. It can also call the Query service of another capability for a view that capability already owns and guards, such as rates and currency from `BillingQueries` in `BudgetQueries`. It still checks the permission of its own screen itself. Operations never call a Query service.
 - Check constraints, unique indexes and foreign keys repeat the invariants as the last guard. The repository turns a violation into the owner's error (`ProjectInUseError`).
 
 ## Write path

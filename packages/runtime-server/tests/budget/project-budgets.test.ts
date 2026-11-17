@@ -45,7 +45,7 @@ describe("project budgets", () => {
       );
       yield* dispatch(
         SetProjectBudgetCommand.make({
-          input: { projectId: project.id, amount: budget("7500.50") },
+          input: { projectId: project.id, amount: budget("7500.5") },
         })
       );
       yield* dispatch(
@@ -59,14 +59,23 @@ describe("project budgets", () => {
         })
       );
 
-      const burns = yield* listProjectBurns.pipe(asWorkspaceMember(owner));
+      const projectBurns = yield* listProjectBurns.pipe(
+        asWorkspaceMember(owner)
+      );
 
-      expect(
-        burns.map((burn) => ({
-          projectId: burn.projectId,
-          budget: burn.budget,
-        }))
-      ).toStrictEqual([{ projectId: project.id, budget: budget("7500.50") }]);
+      const budgetByProject = new Map(
+        projectBurns.map((projectBurn) => [
+          projectBurn.projectId,
+          projectBurn.budget,
+        ])
+      );
+
+      expect(budgetByProject).toStrictEqual(
+        new Map([
+          [project.id, budget("7500.5")],
+          [otherProject.id, null],
+        ])
+      );
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 

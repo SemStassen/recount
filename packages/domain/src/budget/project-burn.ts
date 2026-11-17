@@ -1,125 +1,139 @@
-import type { ClientId, ProjectId } from "@recount/kernel";
-import { Array, BigDecimal, Duration } from "effect";
+import { ProjectId } from "@recount/kernel";
+import { Array, BigDecimal, DateTime, Duration, Schema } from "effect";
 
-import { amountForTime, effectiveHourlyRate } from "#billing";
+import { amountAtHourlyRate, effectiveHourlyRate } from "#billing";
 import type { CurrencyCode, HourlyRate } from "#billing";
+import type { Project } from "#project";
 import { allocateSpend } from "#spend";
-import type { ProjectTime, Spend } from "#spend";
+import type { ProjectTimeEntry, Spend } from "#spend";
 
-import type { ProjectBudget, ProjectBudgetAmount } from "./project-budget.ts";
+import { ProjectBudgetAmount } from "./project-budget.ts";
+import type { ProjectBudget } from "./project-budget.ts";
 
-/** The Time Entries of one Project that have the same duration. */
-interface ProjectEntryTime {
-  readonly projectId: ProjectId;
-  readonly clientId: ClientId | null;
-  readonly entryDuration: Duration.Duration;
-  readonly entryCount: number;
-}
-
-/** A Spend with the Project time of its Workspace Member in its period, which splits it. */
-type SpendWithMemberTime = Pick<Spend, "target" | "amount"> & {
-  readonly memberTime: ReadonlyArray<ProjectTime>;
-};
-
-export interface ProjectBurn {
-  readonly projectId: ProjectId;
-  readonly budget: ProjectBudgetAmount | null;
-  readonly trackedDuration: Duration.Duration;
-  /** Tracked time at the Project's effective Hourly Rate, billable or not. */
-  readonly timeAmount: BigDecimal.BigDecimal;
-  /** Tracked time that no Hourly Rate prices, which `timeAmount` leaves out. */
-  readonly unpricedDuration: Duration.Duration;
-  readonly spend: BigDecimal.BigDecimal;
+export const ProjectBurn = Schema.Struct({
+  projectId: ProjectId,
+  budget: Schema.NullOr(ProjectBudgetAmount),
+  trackedDuration: Schema.Duration,
+  /** Tracked time at the Project's effective Hourly Rate, billable or not. Zero without a rate. */
+  spentOnTime: Schema.BigDecimal,
+  /** The Project's Spend, with its shares of Workspace Members' Spend. */
+  spend: Schema.BigDecimal,
   /** The part of `spend` split from Workspace Members' Spend by their time. */
-  readonly estimatedSpend: BigDecimal.BigDecimal;
-  readonly spent: BigDecimal.BigDecimal;
-  readonly isOverspent: boolean;
+  estimatedSpend: Schema.BigDecimal,
+});
+
+export type ProjectBurn = typeof ProjectBurn.Type;
+
+/** What a Project has spent so far: its time and its Spend. */
+export function projectBurnSpent({
+  spentOnTime,
+  spend,
+}: Pick<ProjectBurn, "spentOnTime" | "spend">): BigDecimal.BigDecimal {
+  return BigDecimal.sum(spentOnTime, spend);
 }
 
-const zero = BigDecimal.fromBigInt(0n);
+export function isProjectBudgetOverspent({
+  budget,
+  spent,
+}: {
+  readonly budget: ProjectBudgetAmount | null;
+  readonly spent: BigDecimal.BigDecimal;
+}): boolean {
+  return budget !== null && BigDecimal.isGreaterThan(spent, budget);
+}
 
+/** What a Project spent as a share of its Project Budget: 1 is the whole budget. */
+export function projectBudgetSpentShare({
+  budget,
+  spent,
+}: {
+  readonly budget: ProjectBudgetAmount;
+  readonly spent: BigDecimal.BigDecimal;
+}): number {
+  return BigDecimal.toNumberUnsafe(spent) / BigDecimal.toNumberUnsafe(budget);
+}
+
+/** One Project Burn for each Project. */
 export function makeProjectBurns({
   currency,
   hourlyRates,
+  projects,
   projectBudgets,
-  projectTime,
   spends,
+  timeEntries,
 }: {
   readonly currency: CurrencyCode;
   readonly hourlyRates: ReadonlyArray<HourlyRate>;
+  readonly projects: ReadonlyArray<Pick<Project, "id" | "clientId">>;
   readonly projectBudgets: ReadonlyArray<ProjectBudget>;
-  readonly projectTime: ReadonlyArray<ProjectEntryTime>;
-  readonly spends: ReadonlyArray<SpendWithMemberTime>;
+  readonly spends: ReadonlyArray<Pick<Spend, "target" | "period" | "amount">>;
+  readonly timeEntries: ReadonlyArray<ProjectTimeEntry>;
 }): ReadonlyArray<ProjectBurn> {
-  const shares = spends.flatMap(
-    (spend) => allocateSpend(spend, spend.memberTime, currency).shares
+  const spendSharesByProject = Array.groupBy(
+    spends.flatMap(
+      (spend) => allocateSpend(spend, timeEntries, currency).shares
+    ),
+    ({ projectId }) => projectId
   );
 
-  const budgets = new Map(
+  const budgetByProject = new Map(
     projectBudgets.map(({ projectId, amount }) => [projectId, amount])
   );
 
-  const times = Array.groupBy(projectTime, ({ projectId }) => projectId);
+  const timeEntriesByProject = Array.groupBy(
+    timeEntries,
+    ({ projectId }) => projectId
+  );
 
-  const projectIds = new Set([
-    ...projectTime.map(({ projectId }) => projectId),
-    ...budgets.keys(),
-    ...shares.map(({ projectId }) => projectId),
-  ]);
-
-  return [...projectIds].map((projectId) => {
-    let timeAmount = zero;
-    let trackedDuration = Duration.zero;
-    let unpricedDuration = Duration.zero;
-
-    for (const time of times[projectId] ?? []) {
-      const duration = Duration.times(time.entryDuration, time.entryCount);
-      trackedDuration = Duration.sum(trackedDuration, duration);
-
-      const hourlyRate = effectiveHourlyRate(hourlyRates, {
-        projectId,
-        clientId: time.clientId,
-      });
-
-      if (hourlyRate === null) {
-        unpricedDuration = Duration.sum(unpricedDuration, duration);
-      } else {
-        // Each Time Entry rounds alone, as in a report, so both show the same amount.
-        timeAmount = BigDecimal.sum(
-          timeAmount,
-          BigDecimal.multiply(
-            amountForTime(time.entryDuration, hourlyRate, currency),
-            BigDecimal.fromBigInt(BigInt(time.entryCount))
-          )
-        );
-      }
-    }
-
-    const projectShares = shares.filter(
-      (share) => share.projectId === projectId
+  return projects.map(({ id: projectId, clientId }) => {
+    const entryDurations = (timeEntriesByProject[projectId] ?? []).map(
+      ({ startedAt, stoppedAt }) => DateTime.distance(startedAt, stoppedAt)
     );
 
-    const spend = BigDecimal.sumAll(projectShares.map(({ amount }) => amount));
+    const budget = budgetByProject.get(projectId) ?? null;
+    const spendShares = spendSharesByProject[projectId] ?? [];
+    const spend = BigDecimal.sumAll(spendShares.map(({ amount }) => amount));
 
     const estimatedSpend = BigDecimal.sumAll(
-      projectShares
+      spendShares
         .filter(({ isEstimate }) => isEstimate)
         .map(({ amount }) => amount)
     );
 
-    const spent = BigDecimal.sum(timeAmount, spend);
-    const budget = budgets.get(projectId) ?? null;
+    const trackedDuration = Array.reduce(
+      entryDurations,
+      Duration.zero,
+      (total, entryDuration) => Duration.sum(total, entryDuration)
+    );
+
+    const hourlyRate = effectiveHourlyRate(hourlyRates, {
+      projectId,
+      clientId,
+    });
+
+    if (hourlyRate === null) {
+      return {
+        projectId,
+        budget,
+        trackedDuration,
+        spentOnTime: BigDecimal.fromBigInt(0n),
+        spend,
+        estimatedSpend,
+      };
+    }
 
     return {
       projectId,
       budget,
       trackedDuration,
-      timeAmount,
-      unpricedDuration,
+      // Each Time Entry rounds alone, as in a report, so both show the same amount.
+      spentOnTime: BigDecimal.sumAll(
+        entryDurations.map((entryDuration) =>
+          amountAtHourlyRate(entryDuration, hourlyRate, currency)
+        )
+      ),
       spend,
       estimatedSpend,
-      spent,
-      isOverspent: budget !== null && BigDecimal.isGreaterThan(spent, budget),
     };
   });
 }

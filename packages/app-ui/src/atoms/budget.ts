@@ -1,28 +1,39 @@
-import { ProjectBudgetAmount } from "@recount/domain/budget";
-import { ProjectId } from "@recount/kernel";
-import { Schema } from "effect";
+import { ProjectBurn } from "@recount/domain/budget";
+import type { WorkspaceId } from "@recount/kernel";
+import { Effect, Option, Schema } from "effect";
+import { Atom } from "effect/reactivity";
 
+import { getViewableBillingQuery } from "./billing.ts";
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceQuery } from "./workspace-rpc.ts";
 
-const ProjectBurnView = Schema.Struct({
-  projectId: ProjectId,
-  budget: Schema.NullOr(ProjectBudgetAmount),
-  trackedDuration: Schema.Duration,
-  timeAmount: Schema.BigDecimal,
-  unpricedDuration: Schema.Duration,
-  spend: Schema.BigDecimal,
-  estimatedSpend: Schema.BigDecimal,
-  spent: Schema.BigDecimal,
-  isOverspent: Schema.Boolean,
+const listProjectBurnsQuery = workspaceQuery("v1/budget/list-project-burns", {
+  schema: Schema.Array(ProjectBurn),
+  reactivityKeys: workspaceReactivityKeys("billing", "timeEntries"),
 });
 
-export type ProjectBurnView = typeof ProjectBurnView.Type;
+export const getViewableProjectBurnsQuery = Atom.family(
+  (workspaceId: WorkspaceId) =>
+    Atom.make(
+      Effect.fnUntraced(function* (get) {
+        const billing = yield* get.result(getViewableBillingQuery(workspaceId));
 
-export const listProjectBurnsQuery = workspaceQuery(
-  "v1/budget/list-project-burns",
-  {
-    schema: Schema.Array(ProjectBurnView),
-    reactivityKeys: workspaceReactivityKeys("billing", "timeEntries"),
-  }
+        if (Option.isNone(billing)) {
+          return Option.none();
+        }
+
+        const projectBurns = yield* get.result(
+          listProjectBurnsQuery(workspaceId)
+        );
+
+        return Option.some(
+          new Map(
+            projectBurns.map((projectBurn) => [
+              projectBurn.projectId,
+              projectBurn,
+            ])
+          )
+        );
+      })
+    )
 );

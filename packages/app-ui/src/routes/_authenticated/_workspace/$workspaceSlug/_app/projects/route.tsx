@@ -1,8 +1,8 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { AtomRegistry } from "effect/reactivity";
 
+import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
-import { getViewableProjectBurnsQuery } from "#features/budgets/project-burns-state.ts";
 import { requireWorkspacePermission } from "#lib/workspace-permission.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 

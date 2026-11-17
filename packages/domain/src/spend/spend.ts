@@ -11,6 +11,7 @@ import {
 
 import { currencyMinorUnits, MoneyAmount } from "#billing";
 import type { CurrencyCode } from "#billing";
+import type { TimeEntry } from "#time-entry";
 
 export const SpendTarget = Schema.Union([
   Schema.TaggedStruct("Project", { projectId: ProjectId }),
@@ -62,7 +63,13 @@ export const SpendPatch = Schema.Struct({
 
 export type SpendPatch = typeof SpendPatch.Type;
 
-export interface ProjectTime {
+/** A Time Entry on a Project, which can split the Spend of its Workspace Member. */
+export type ProjectTimeEntry = Pick<
+  TimeEntry,
+  "workspaceMemberId" | "startedAt" | "stoppedAt"
+> & { readonly projectId: ProjectId };
+
+interface ProjectTime {
   readonly projectId: ProjectId;
   readonly duration: Duration.Duration;
 }
@@ -80,23 +87,44 @@ export interface SpendAllocation {
   readonly unassigned: BigDecimal.BigDecimal;
 }
 
-const zero = BigDecimal.fromBigInt(0n);
-
 /**
  * A Project's Spend goes to that Project. A Workspace Member's Spend is split by their Project time
- * in its period, rounded to the currency so the shares add up to the Spend.
+ * that starts in its period, rounded to the currency so the shares add up to the Spend.
  */
 export function allocateSpend(
-  { target, amount }: Pick<Spend, "target" | "amount">,
-  memberTime: ReadonlyArray<ProjectTime>,
+  { target, period, amount }: Pick<Spend, "target" | "period" | "amount">,
+  timeEntries: ReadonlyArray<ProjectTimeEntry>,
   currency: CurrencyCode
 ): SpendAllocation {
   return SpendTarget.match(target, {
     Project: ({ projectId }) => ({
       shares: [{ projectId, amount, isEstimate: false }],
-      unassigned: zero,
+      unassigned: BigDecimal.fromBigInt(0n),
     }),
-    WorkspaceMember: () => splitByTime(amount, memberTime, currency),
+    WorkspaceMember: ({ workspaceMemberId }) => {
+      const memberTimeEntries = timeEntries.filter(
+        (timeEntry) =>
+          timeEntry.workspaceMemberId === workspaceMemberId &&
+          !DateTime.isLessThan(timeEntry.startedAt, period.start) &&
+          DateTime.isLessThan(timeEntry.startedAt, period.end)
+      );
+
+      return splitByTime(
+        amount,
+        Object.values(
+          Array.groupBy(memberTimeEntries, ({ projectId }) => projectId)
+        ).map((projectTimeEntries) => ({
+          projectId: projectTimeEntries[0].projectId,
+          duration: Array.reduce(
+            projectTimeEntries,
+            Duration.zero,
+            (total, { startedAt, stoppedAt }) =>
+              Duration.sum(total, DateTime.distance(startedAt, stoppedAt))
+          ),
+        })),
+        currency
+      );
+    },
   });
 }
 
@@ -176,17 +204,23 @@ function splitByTime(
   const [first] = byRemainder;
   extras.set(
     first.projectId,
-    BigDecimal.sum(extras.get(first.projectId) ?? zero, left)
+    BigDecimal.sum(
+      extras.get(first.projectId) ?? BigDecimal.fromBigInt(0n),
+      left
+    )
   );
 
   return {
     shares: parts.flatMap(({ projectId, amount: roundedDown }) => {
-      const share = BigDecimal.sum(roundedDown, extras.get(projectId) ?? zero);
+      const share = BigDecimal.sum(
+        roundedDown,
+        extras.get(projectId) ?? BigDecimal.fromBigInt(0n)
+      );
 
       return BigDecimal.isZero(share)
         ? []
         : [{ projectId, amount: share, isEstimate: true }];
     }),
-    unassigned: zero,
+    unassigned: BigDecimal.fromBigInt(0n),
   };
 }
