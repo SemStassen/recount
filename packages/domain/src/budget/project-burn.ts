@@ -13,23 +13,26 @@ import type { ProjectBudget } from "./project-budget.ts";
 export const ProjectBurn = Schema.Struct({
   projectId: ProjectId,
   budget: Schema.NullOr(ProjectBudgetAmount),
-  trackedDuration: Schema.Duration,
-  /** Tracked time at the Project's effective Hourly Rate, billable or not. Zero without a rate. */
-  timeAtHourlyRate: Schema.BigDecimal,
-  /** The Project's Spend, with its shares of Workspace Members' Spend. */
-  spend: Schema.BigDecimal,
-  /** The part of `spend` split from Workspace Members' Spend by their time. */
-  estimatedSpend: Schema.BigDecimal,
+  /** Tracked time, billable or not, and its amount at the Project's effective Hourly Rate. Zero without a rate. */
+  time: Schema.Struct({
+    duration: Schema.Duration,
+    amount: Schema.BigDecimal,
+  }),
+  /** The Project's Spend Shares: exact for Spend paid for the Project, estimated when split by time. */
+  spend: Schema.Struct({
+    exact: Schema.BigDecimal,
+    estimated: Schema.BigDecimal,
+  }),
 });
 
 export type ProjectBurn = typeof ProjectBurn.Type;
 
 /** What a Project has spent so far: its time and its Spend. */
 export function projectBurnSpent({
-  timeAtHourlyRate,
+  time,
   spend,
 }: ProjectBurn): BigDecimal.BigDecimal {
-  return BigDecimal.sum(timeAtHourlyRate, spend);
+  return BigDecimal.sumAll([time.amount, spend.exact, spend.estimated]);
 }
 
 export function isProjectBudgetOverspent({
@@ -92,24 +95,7 @@ export function makeProjectBurns({
       ({ startedAt, stoppedAt }) => DateTime.distance(startedAt, stoppedAt)
     );
 
-    const budget = budgetByProject.get(projectId) ?? null;
     const projectSpendShares = spendSharesByProject[projectId] ?? [];
-
-    const spend = BigDecimal.sumAll(
-      projectSpendShares.map(({ amount }) => amount)
-    );
-
-    const estimatedSpend = BigDecimal.sumAll(
-      projectSpendShares
-        .filter(({ isEstimate }) => isEstimate)
-        .map(({ amount }) => amount)
-    );
-
-    const trackedDuration = Array.reduce(
-      entryDurations,
-      Duration.zero,
-      (total, entryDuration) => Duration.sum(total, entryDuration)
-    );
 
     const hourlyRate = effectiveHourlyRate(hourlyRates, {
       projectId,
@@ -118,18 +104,34 @@ export function makeProjectBurns({
 
     return {
       projectId,
-      budget,
-      trackedDuration,
-      // Each Time Entry rounds alone, as in a report, so both show the same amount.
-      timeAtHourlyRate: BigDecimal.sumAll(
-        hourlyRate === null
-          ? []
-          : entryDurations.map((entryDuration) =>
-              amountAtHourlyRate(entryDuration, hourlyRate, currency)
-            )
-      ),
-      spend,
-      estimatedSpend,
+      budget: budgetByProject.get(projectId) ?? null,
+      time: {
+        duration: Array.reduce(
+          entryDurations,
+          Duration.zero,
+          (total, entryDuration) => Duration.sum(total, entryDuration)
+        ),
+        // Each Time Entry rounds alone, as in a report, so both show the same amount.
+        amount: BigDecimal.sumAll(
+          hourlyRate === null
+            ? []
+            : entryDurations.map((entryDuration) =>
+                amountAtHourlyRate(entryDuration, hourlyRate, currency)
+              )
+        ),
+      },
+      spend: {
+        exact: BigDecimal.sumAll(
+          projectSpendShares
+            .filter(({ isEstimate }) => !isEstimate)
+            .map(({ amount }) => amount)
+        ),
+        estimated: BigDecimal.sumAll(
+          projectSpendShares
+            .filter(({ isEstimate }) => isEstimate)
+            .map(({ amount }) => amount)
+        ),
+      },
     };
   });
 }

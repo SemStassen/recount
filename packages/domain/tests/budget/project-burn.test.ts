@@ -96,9 +96,9 @@ describe(makeProjectBurns, () => {
 
     expect(
       projectBurn && {
-        timeAtHourlyRate: format(projectBurn.timeAtHourlyRate),
-        spend: format(projectBurn.spend),
-        estimatedSpend: format(projectBurn.estimatedSpend),
+        time: format(projectBurn.time.amount),
+        exactSpend: format(projectBurn.spend.exact),
+        estimatedSpend: format(projectBurn.spend.estimated),
         spent: format(projectBurnSpent(projectBurn)),
         isOverspent: isProjectBudgetOverspent({
           budget: projectBurn.budget,
@@ -106,8 +106,8 @@ describe(makeProjectBurns, () => {
         }),
       }
     ).toStrictEqual({
-      timeAtHourlyRate: "1000",
-      spend: "300",
+      time: "1000",
+      exactSpend: "200",
       estimatedSpend: "100",
       spent: "1300",
       isOverspent: false,
@@ -134,7 +134,7 @@ describe(makeProjectBurns, () => {
     });
 
     // 7 minutes at 100 per hour is 11.666…, which rounds to 11.67 per entry.
-    expect(projectBurn && format(projectBurn.timeAtHourlyRate)).toBe("35.01");
+    expect(projectBurn && format(projectBurn.time.amount)).toBe("35.01");
   });
 
   it("leaves time without an Hourly Rate out of what a Project spent, but not its Spend", () => {
@@ -143,15 +143,15 @@ describe(makeProjectBurns, () => {
     expect(
       projectBurn && {
         budget: projectBurn.budget,
-        trackedHours: Duration.toHours(projectBurn.trackedDuration),
-        timeAtHourlyRate: format(projectBurn.timeAtHourlyRate),
-        spend: format(projectBurn.spend),
+        trackedHours: Duration.toHours(projectBurn.time.duration),
+        time: format(projectBurn.time.amount),
+        estimatedSpend: format(projectBurn.spend.estimated),
       }
     ).toStrictEqual({
       budget: null,
       trackedHours: 4,
-      timeAtHourlyRate: "0",
-      spend: "40",
+      time: "0",
+      estimatedSpend: "40",
     });
   });
 });

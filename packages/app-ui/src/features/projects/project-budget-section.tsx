@@ -134,13 +134,13 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
         />
       )}
       <p {...stylex.props(styles.breakdown)}>
-        Time {format(projectBurn.timeAtHourlyRate)} ·{" "}
-        {formatDuration(projectBurn.trackedDuration)} tracked
+        Time {format(projectBurn.time.amount)} ·{" "}
+        {formatDuration(projectBurn.time.duration)} tracked
       </p>
       <p {...stylex.props(styles.breakdown)}>
-        Spend {format(projectBurn.spend)}
-        {!BigDecimal.isZero(projectBurn.estimatedSpend) &&
-          `, of which ${format(projectBurn.estimatedSpend)} estimated from hours`}
+        Spend {format(projectBurn.spend.exact)}
+        {!BigDecimal.isZero(projectBurn.spend.estimated) &&
+          ` + ${format(projectBurn.spend.estimated)} estimated from hours`}
       </p>
     </section>
   );
