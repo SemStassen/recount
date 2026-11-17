@@ -1,6 +1,4 @@
-import { useAtomSet } from "@effect/atom-react";
 import type { ProjectId } from "@recount/kernel";
-import { Button } from "@recount/ui/button";
 import { Meter, MeterBar, MeterLabel } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import {
@@ -11,11 +9,9 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Link } from "@tanstack/react-router";
-import { BigDecimal, Duration, Option } from "effect";
+import { BigDecimal, Option } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import { projectPropertiesPanelOpenAtom } from "#atoms/settings.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
@@ -92,15 +88,14 @@ interface ProjectBudgetSectionProps {
 
 export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
   const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
-  const burns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
-  const setPropertiesPanelOpen = useAtomSet(projectPropertiesPanelOpenAtom);
+  const projectBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
 
-  if (Option.isNone(billing) || Option.isNone(burns)) {
+  if (Option.isNone(billing) || Option.isNone(projectBurns)) {
     return null;
   }
 
   const { format } = makeMoneyFormat(billing.value.settings.currency);
-  const burn = burns.value.forProject(projectId);
+  const burn = projectBurns.value.forProject(projectId);
 
   const share =
     burn.budget == null
@@ -108,21 +103,12 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
       : BigDecimal.toNumberUnsafe(burn.spent) /
         BigDecimal.toNumberUnsafe(burn.budget);
 
-  const openBudgetField = () => {
-    setPropertiesPanelOpen(true);
-  };
-
   return (
     <section {...stylex.props(styles.card)}>
       <div {...stylex.props(styles.row)}>
         <h2 {...stylex.props(styles.title)}>Budget</h2>
         {burn.budget != null && (
-          <div {...stylex.props(styles.budget)}>
-            {format(burn.budget)}
-            <Button variant="ghost" size="sm" onClick={openBudgetField}>
-              Edit
-            </Button>
-          </div>
+          <div {...stylex.props(styles.budget)}>{format(burn.budget)}</div>
         )}
       </div>
       <div {...stylex.props(styles.row)}>
@@ -145,45 +131,18 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
           </p>
         )}
       </div>
-      {share != null && (
-        <Meter
-          value={Math.min(share, 1)}
-          max={1}
-          aria-valuetext={formatPercent(share)}
-        >
-          <MeterLabel xstyle={a11yStyles.visuallyHidden}>
-            Budget spent
-          </MeterLabel>
-          <MeterBar
-            xstyle={styles.bar}
-            indicatorXstyle={
-              burn.isOverspent ? styles.overspentBar : styles.withinBudgetBar
-            }
-          />
-        </Meter>
-      )}
+      <Meter value={share === null ? 0 : Math.min(share, 1)} max={1}>
+        <MeterLabel xstyle={a11yStyles.visuallyHidden}>Budget spent</MeterLabel>
+        <MeterBar
+          xstyle={styles.bar}
+          indicatorXstyle={
+            burn.isOverspent ? styles.overspentBar : styles.withinBudgetBar
+          }
+        />
+      </Meter>
       <p {...stylex.props(styles.hint)}>
         {formatDuration(burn.trackedDuration)} tracked
       </p>
-      {!Duration.isZero(burn.unpricedDuration) && (
-        <p {...stylex.props(styles.hint)}>
-          {formatDuration(burn.unpricedDuration)} of tracked time has no hourly
-          rate, so it is not counted.{" "}
-          <Link from="/$workspaceSlug" to="/$workspaceSlug/settings/billing">
-            Set a default rate
-          </Link>
-        </p>
-      )}
-      {burn.budget == null && (
-        <div {...stylex.props(styles.row)}>
-          <p {...stylex.props(styles.hint)}>
-            Set a budget to see how much is left.
-          </p>
-          <Button variant="outline" size="sm" onClick={openBudgetField}>
-            Set budget
-          </Button>
-        </div>
-      )}
     </section>
   );
 }
