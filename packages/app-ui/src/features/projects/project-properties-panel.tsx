@@ -11,11 +11,11 @@ import * as stylex from "@stylexjs/stylex";
 import { useSelector } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
 
+import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { projectDetailsPanelOpenAtom } from "#atoms/settings.ts";
 import { withForm } from "#components/app-form.tsx";
 import { AppPanel, AppPanelToggle } from "#components/app-panel.tsx";
-import { useManageableBilling } from "#hooks/use-manageable-billing.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
@@ -53,13 +53,7 @@ const styles = stylex.create({
 export function ProjectPropertiesPanelToggle() {
   const [isOpen, setIsOpen] = useAtom(projectDetailsPanelOpenAtom);
 
-  return (
-    <AppPanelToggle
-      label="properties"
-      isOpen={isOpen}
-      onOpenChange={setIsOpen}
-    />
-  );
+  return <AppPanelToggle isOpen={isOpen} onOpenChange={setIsOpen} />;
 }
 
 export const ProjectPropertiesPanel = withForm({
@@ -68,7 +62,10 @@ export const ProjectPropertiesPanel = withForm({
   render: function Render({ form }) {
     const isOpen = useAtomValue(projectDetailsPanelOpenAtom);
     const clients = useWorkspaceAtomSuspense(listClientsQuery);
-    const manageableBilling = useManageableBilling();
+
+    const manageableBilling = useWorkspaceAtomSuspense(
+      getManageableBillingQuery
+    );
 
     const clientId = Schema.decodeSync(UpdateProjectForm.fields.clientId)(
       useSelector(form.store, (state) => state.values.clientId)
@@ -76,7 +73,7 @@ export const ProjectPropertiesPanel = withForm({
 
     return (
       <AppPanel isOpen={isOpen}>
-        <aside {...stylex.props(styles.scroll)}>
+        <div {...stylex.props(styles.scroll)}>
           <div {...stylex.props(styles.card)}>
             <h2 {...stylex.props(styles.title)}>Properties</h2>
             <form.AppField
@@ -126,7 +123,7 @@ export const ProjectPropertiesPanel = withForm({
               ),
             })}
           </div>
-        </aside>
+        </div>
       </AppPanel>
     );
   },

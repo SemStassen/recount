@@ -13,6 +13,7 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema } from "effect";
 
+import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { getProjectQuery } from "#atoms/projects.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -26,7 +27,6 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useManageableBilling } from "#hooks/use-manageable-billing.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
@@ -70,7 +70,7 @@ export function ProjectDetailPage() {
     getProjectQuery(workspaceId, { id: projectId })
   );
 
-  const manageableBilling = useManageableBilling();
+  const manageableBilling = useWorkspaceAtomSuspense(getManageableBillingQuery);
 
   const rateTarget = HourlyRateTarget.cases.Project.make({
     projectId: project.id,
