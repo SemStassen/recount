@@ -62,7 +62,7 @@ describe("hourly rates", () => {
       }).pipe(asWorkspaceMember(owner));
 
       yield* setHourlyRate(workspaceTarget, "95.10");
-      yield* setHourlyRate(workspaceTarget, "90.00");
+      yield* setHourlyRate(workspaceTarget, "90");
       yield* setHourlyRate(clientTarget, "80");
       yield* setHourlyRate(projectTarget, "100");
       yield* setHourlyRate(projectTarget, "0.01");
@@ -76,7 +76,7 @@ describe("hourly rates", () => {
       expect(replaced).toHaveLength(2);
       expect(replaced).toContainEqual({
         target: workspaceTarget,
-        amount: amount("90.00"),
+        amount: amount("90"),
       });
       expect(replaced).toContainEqual({
         target: projectTarget,

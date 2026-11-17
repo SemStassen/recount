@@ -19,9 +19,7 @@ export const ProjectBurn = Schema.Struct({
   projectId: ProjectId,
   budget: Schema.NullOr(ProjectBudgetAmount),
   trackedDuration: Schema.Duration,
-  /** Tracked time that no Hourly Rate prices, which `spent` leaves out. */
-  unpricedDuration: Schema.Duration,
-  /** Tracked time at the Project's effective Hourly Rate, billable or not. */
+  /** Tracked time at the Project's effective Hourly Rate, billable or not. Zero without a rate. */
   spent: Schema.BigDecimal,
 });
 
@@ -69,41 +67,43 @@ export function makeProjectBurns({
   );
 
   return projects.map(({ id: projectId, clientId }) => {
+    const entryTimes = timeByProject[projectId] ?? [];
+    const budget = budgetByProject.get(projectId) ?? null;
+
+    const trackedDuration = Array.reduce(
+      entryTimes,
+      Duration.zero,
+      (total, { entryDuration, entryCount }) =>
+        Duration.sum(total, Duration.times(entryDuration, entryCount))
+    );
+
     const hourlyRate = effectiveHourlyRate(hourlyRates, {
       projectId,
       clientId,
     });
 
-    let spent = BigDecimal.fromBigInt(0n);
-    let trackedDuration = Duration.zero;
-    let unpricedDuration = Duration.zero;
-
-    for (const { entryDuration, entryCount } of timeByProject[projectId] ??
-      []) {
-      const duration = Duration.times(entryDuration, entryCount);
-
-      trackedDuration = Duration.sum(trackedDuration, duration);
-
-      if (hourlyRate === null) {
-        unpricedDuration = Duration.sum(unpricedDuration, duration);
-      } else {
-        // Each Time Entry rounds alone, as in a report, so both show the same amount.
-        spent = BigDecimal.sum(
-          spent,
-          BigDecimal.multiply(
-            amountAtHourlyRate(entryDuration, hourlyRate, currency),
-            BigDecimal.fromBigInt(BigInt(entryCount))
-          )
-        );
-      }
+    if (hourlyRate === null) {
+      return {
+        projectId,
+        budget,
+        trackedDuration,
+        spent: BigDecimal.fromBigInt(0n),
+      };
     }
 
     return {
       projectId,
-      budget: budgetByProject.get(projectId) ?? null,
+      budget,
       trackedDuration,
-      unpricedDuration,
-      spent,
+      // Each Time Entry rounds alone, as in a report, so both show the same amount.
+      spent: BigDecimal.sumAll(
+        entryTimes.map(({ entryDuration, entryCount }) =>
+          BigDecimal.multiply(
+            amountAtHourlyRate(entryDuration, hourlyRate, currency),
+            BigDecimal.fromBigInt(BigInt(entryCount))
+          )
+        )
+      ),
     };
   });
 }

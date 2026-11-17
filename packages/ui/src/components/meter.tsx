@@ -22,7 +22,7 @@ const styles = stylex.create({
     fontSize: $fontSize.sm,
     fontWeight: $fontWeight.medium,
   },
-  bar: {
+  track: {
     borderRadius: $radius.full,
     overflow: "hidden",
     backgroundColor: $color.muted,
@@ -49,19 +49,24 @@ export function MeterLabel({ xstyle, ...props }: MeterLabelProps) {
   );
 }
 
-interface MeterBarProps
-  extends BaseProps<Omit<MeterPrimitive.Track.Props, "children">>, StyleXProps {
-  indicatorXstyle?: stylex.StyleXStyles;
+interface MeterTrackProps
+  extends BaseProps<MeterPrimitive.Track.Props>, StyleXProps {}
+
+export function MeterTrack({ xstyle, ...props }: MeterTrackProps) {
+  return (
+    <MeterPrimitive.Track {...props} {...stylex.props(styles.track, xstyle)} />
+  );
 }
 
-/** The track and its fill; the fill never appears without the track. */
-export function MeterBar({ xstyle, indicatorXstyle, ...props }: MeterBarProps) {
+interface MeterIndicatorProps
+  extends BaseProps<MeterPrimitive.Indicator.Props>, StyleXProps {}
+
+export function MeterIndicator({ xstyle, ...props }: MeterIndicatorProps) {
   return (
-    <MeterPrimitive.Track {...props} {...stylex.props(styles.bar, xstyle)}>
-      <MeterPrimitive.Indicator
-        {...stylex.props(styles.indicator, indicatorXstyle)}
-      />
-    </MeterPrimitive.Track>
+    <MeterPrimitive.Indicator
+      {...props}
+      {...stylex.props(styles.indicator, xstyle)}
+    />
   );
 }
 

@@ -18,10 +18,9 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { BillingQueries } from "#capabilities/billing";
+import { timeEntryDurationMillis } from "#capabilities/time-entry/adapters";
 
 import { ProjectBudgetRow } from "./project-budget-row.ts";
-
-const entryMillis = sql<number>`(extract(epoch from ${timeEntriesTable.stoppedAt} - ${timeEntriesTable.startedAt}) * 1000)::float8`;
 
 const ProjectRow = Schema.Struct({
   id: ProjectId,
@@ -83,7 +82,7 @@ export class BudgetQueries extends Context.Service<
           database.drizzle
             .select({
               projectId: timeEntriesTable.projectId,
-              entryDuration: entryMillis,
+              entryDuration: timeEntryDurationMillis,
               entryCount: sql<number>`count(*)::int`,
             })
             .from(timeEntriesTable)
@@ -93,7 +92,8 @@ export class BudgetQueries extends Context.Service<
                 isNotNull(timeEntriesTable.projectId)
               )
             )
-            .groupBy(timeEntriesTable.projectId, entryMillis)
+            // One row per Project and duration, so each Time Entry can round alone.
+            .groupBy(timeEntriesTable.projectId, timeEntryDurationMillis)
             .execute(),
       });
 

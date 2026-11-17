@@ -101,14 +101,12 @@ describe(makeProjectBurns, () => {
       projectBurn && {
         budget: projectBurn.budget,
         trackedHours: Duration.toHours(projectBurn.trackedDuration),
-        unpricedHours: Duration.toHours(projectBurn.unpricedDuration),
         spent: format(projectBurn.spent),
         isOverspent: isProjectBudgetOverspent(projectBurn),
       }
     ).toStrictEqual({
       budget: null,
       trackedHours: 4,
-      unpricedHours: 4,
       spent: "0",
       isOverspent: false,
     });
