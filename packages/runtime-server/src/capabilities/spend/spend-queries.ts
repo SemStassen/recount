@@ -1,14 +1,14 @@
-import { Database, spendsTable } from "@recount/db";
+import { Database, spendsTable, timeEntriesTable } from "@recount/db";
 import { allocateSpend } from "@recount/domain/spend";
 import type { Spend, SpendAllocation } from "@recount/domain/spend";
 import { requirePermission, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
-import { desc, eq } from "drizzle-orm";
+import { and, desc, eq, isNotNull } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { BillingQueries } from "#capabilities/billing";
-import { makeListProjectTimeEntries } from "#capabilities/time-entry";
+import { ProjectTimeEntryRow } from "#capabilities/time-entry/adapters";
 
 import { SpendRow } from "./spend-row.ts";
 
@@ -47,10 +47,26 @@ export class SpendQueries extends Context.Service<
             .execute(),
       });
 
-      const listProjectTimeEntries = makeListProjectTimeEntries(
-        database,
-        workspaceActor.workspaceId
-      );
+      const listProjectTimeEntries = SqlSchema.findAll({
+        Request: Schema.Void,
+        Result: ProjectTimeEntryRow,
+        execute: () =>
+          database.drizzle
+            .select({
+              workspaceMemberId: timeEntriesTable.workspaceMemberId,
+              projectId: timeEntriesTable.projectId,
+              startedAt: timeEntriesTable.startedAt,
+              stoppedAt: timeEntriesTable.stoppedAt,
+            })
+            .from(timeEntriesTable)
+            .where(
+              and(
+                eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
+                isNotNull(timeEntriesTable.projectId)
+              )
+            )
+            .execute(),
+      });
 
       return SpendQueries.of({
         list: Effect.gen(function* () {
