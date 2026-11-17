@@ -10,6 +10,7 @@ export {
   canAssignActivity,
   canAssignProject,
   isInTimeEntryScope,
+  ProjectTimeEntry,
   TimeEntry,
   TimeEntryScope,
   timeEntryScope,

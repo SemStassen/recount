@@ -1,12 +1,13 @@
+export { allocateSpends } from "./spend-allocation.ts";
+
+export type { SpendAllocation } from "./spend-allocation.ts";
+
 export {
-  allocateSpends,
   Spend,
   SpendAmountFromString,
   SpendTarget,
   SpendVendor,
 } from "./spend.ts";
-
-export type { SpendAllocation } from "./spend.ts";
 
 export * from "./spend-errors.ts";
 
