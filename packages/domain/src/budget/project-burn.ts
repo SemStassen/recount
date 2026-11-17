@@ -15,7 +15,7 @@ export const ProjectBurn = Schema.Struct({
   budget: Schema.NullOr(ProjectBudgetAmount),
   trackedDuration: Schema.Duration,
   /** Tracked time at the Project's effective Hourly Rate, billable or not. Zero without a rate. */
-  spentOnTime: Schema.BigDecimal,
+  timeAtHourlyRate: Schema.BigDecimal,
   /** The Project's Spend, with its shares of Workspace Members' Spend. */
   spend: Schema.BigDecimal,
   /** The part of `spend` split from Workspace Members' Spend by their time. */
@@ -26,10 +26,10 @@ export type ProjectBurn = typeof ProjectBurn.Type;
 
 /** What a Project has spent so far: its time and its Spend. */
 export function projectBurnSpent({
-  spentOnTime,
+  timeAtHourlyRate,
   spend,
-}: Pick<ProjectBurn, "spentOnTime" | "spend">): BigDecimal.BigDecimal {
-  return BigDecimal.sum(spentOnTime, spend);
+}: Pick<ProjectBurn, "timeAtHourlyRate" | "spend">): BigDecimal.BigDecimal {
+  return BigDecimal.sum(timeAtHourlyRate, spend);
 }
 
 export function isProjectBudgetOverspent({
@@ -42,8 +42,8 @@ export function isProjectBudgetOverspent({
   return budget !== null && BigDecimal.isGreaterThan(spent, budget);
 }
 
-/** What a Project spent as a share of its Project Budget: 1 is the whole budget. */
-export function projectBudgetSpentShare({
+/** What a Project spent as a ratio of its Project Budget: 1 is the whole budget. */
+export function projectBudgetSpentRatio({
   budget,
   spent,
 }: {
@@ -116,7 +116,7 @@ export function makeProjectBurns({
         projectId,
         budget,
         trackedDuration,
-        spentOnTime: BigDecimal.fromBigInt(0n),
+        timeAtHourlyRate: BigDecimal.fromBigInt(0n),
         spend,
         estimatedSpend,
       };
@@ -127,7 +127,7 @@ export function makeProjectBurns({
       budget,
       trackedDuration,
       // Each Time Entry rounds alone, as in a report, so both show the same amount.
-      spentOnTime: BigDecimal.sumAll(
+      timeAtHourlyRate: BigDecimal.sumAll(
         entryDurations.map((entryDuration) =>
           amountAtHourlyRate(entryDuration, hourlyRate, currency)
         )
