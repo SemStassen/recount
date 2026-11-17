@@ -45,7 +45,7 @@ export const Spend = Schema.Struct({
   ),
   amount: SpendAmount,
   vendor: SpendVendor,
-  notes: Schema.String,
+  notes: Schema.Trim,
 });
 
 export type Spend = typeof Spend.Type;
