@@ -24,6 +24,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Name files in kebab-case. These binding and schema rules use `recount/identifier-case` where supported.
 - Type from schemas, library runtime exports, or a `Record` over a literal union. Narrow with schemas or guards, not casts.
 - Define each type once. Import or derive it, for example with `typeof X.Type` or schema fields. A protocol schema and its mapped server Command are deliberate copies at a contract seam.
+- A domain function takes the whole entity when every caller has it. It takes `Pick<Entity, ...>` only when a caller reaches it with part of an entity, such as a row that selects a few columns or the actor's `role`. Inputs from different sources form a plain object type, such as `{ budget, spent }`.
 - Compute a derived value with one pure domain function that server and client both call, such as `isProjectBudgetOverspent` or `projectBudgetSpentRatio`. Do not send it on the wire, keep it in an atom, or compute it again in another file.
 - Store persisted and wire enums as names, such as `"monday"`, not numbers with conventional meanings.
 
