@@ -1,7 +1,7 @@
 import { Database, spendsTable } from "@recount/db";
 import { MoneyAmountFromString } from "@recount/domain/billing";
 import { Spend } from "@recount/domain/spend";
-import type { SpendPeriod, SpendTarget } from "@recount/domain/spend";
+import type { SpendTarget } from "@recount/domain/spend";
 import type { Workspace } from "@recount/domain/workspace";
 import { generateUuid, SpendId, Transaction } from "@recount/kernel";
 import { Effect, Schema } from "effect";
@@ -17,7 +17,7 @@ export const seedSpend = Effect.fnUntraced(function* ({
 }: {
   readonly workspace: Workspace;
   readonly target: SpendTarget;
-  readonly period: SpendPeriod;
+  readonly period: Spend["period"];
   readonly amount: string;
   readonly vendor: string;
 }) {

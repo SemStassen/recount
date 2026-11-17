@@ -22,46 +22,36 @@ export const SpendTarget = Schema.Union([
 
 export type SpendTarget = typeof SpendTarget.Type;
 
-/** The instants [start, end) that the Spend paid for. */
-export const SpendPeriod = Schema.Struct({
-  start: Schema.DateTimeUtc,
-  end: Schema.DateTimeUtc,
-}).check(
-  Schema.makeFilter(({ start, end }) =>
-    DateTime.isLessThan(start, end)
-      ? true
-      : { path: ["end"], issue: "End the period after it starts" }
-  )
-);
-
-export type SpendPeriod = typeof SpendPeriod.Type;
-
-export const SpendVendor = Schema.Trim.check(Schema.isMinLength(1)).pipe(
-  Schema.brand("SpendVendor")
-);
-
-export type SpendVendor = typeof SpendVendor.Type;
-
 export const Spend = Schema.Struct({
   id: SpendId,
   target: SpendTarget,
-  period: SpendPeriod,
+  /** The instants [start, end) that the Spend paid for. */
+  period: Schema.Struct({
+    start: Schema.DateTimeUtc,
+    end: Schema.DateTimeUtc,
+  }).check(
+    Schema.makeFilter(({ start, end }) =>
+      DateTime.isLessThan(start, end)
+        ? true
+        : { path: ["end"], issue: "End the period after it starts" }
+    )
+  ),
   amount: MoneyAmount,
-  vendor: SpendVendor,
+  vendor: Schema.Trim.check(Schema.isMinLength(1)).pipe(
+    Schema.brand("SpendVendor")
+  ),
   note: Schema.Trim.pipe(Schema.withConstructorDefault(Effect.succeed(""))),
 });
 
 export type Spend = typeof Spend.Type;
 
 export const SpendPatch = Schema.Struct({
-  target: Schema.optionalKey(SpendTarget),
-  period: Schema.optionalKey(SpendPeriod),
-  amount: Schema.optionalKey(MoneyAmount),
-  vendor: Schema.optionalKey(SpendVendor),
+  target: Schema.optionalKey(Spend.fields.target),
+  period: Schema.optionalKey(Spend.fields.period),
+  amount: Schema.optionalKey(Spend.fields.amount),
+  vendor: Schema.optionalKey(Spend.fields.vendor),
   note: Schema.optionalKey(Schema.Trim),
 });
-
-export type SpendPatch = typeof SpendPatch.Type;
 
 /** A Time Entry on a Project, which can split the Spend of its Workspace Member. */
 type ProjectTimeEntry = Pick<
