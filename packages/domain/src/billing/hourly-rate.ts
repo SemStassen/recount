@@ -1,5 +1,5 @@
 import { ClientId, ProjectId } from "@recount/kernel";
-import { BigDecimal, Duration, Equal, Schema } from "effect";
+import { BigDecimal, Duration, Schema } from "effect";
 
 import { roundToCurrency } from "./currency.ts";
 import type { CurrencyCode } from "./currency.ts";
@@ -30,15 +30,38 @@ export const HourlyRate = Schema.Struct({
 
 export type HourlyRate = typeof HourlyRate.Type;
 
+function hourlyRateTargetKey(target: HourlyRateTarget): string {
+  return HourlyRateTarget.match(target, {
+    Workspace: () => "Workspace",
+    Client: ({ clientId }) => `Client:${clientId}`,
+    Project: ({ projectId }) => `Project:${projectId}`,
+  });
+}
+
+// Tables and burns look up a rate for every row, so each list of rates is indexed once.
+const hourlyRateByTargetKeyByList = new WeakMap<
+  ReadonlyArray<HourlyRate>,
+  ReadonlyMap<string, HourlyRateAmount>
+>();
+
 /** The rate set on this target itself, not one it inherits. */
 export function ownHourlyRate(
   hourlyRates: ReadonlyArray<HourlyRate>,
   target: HourlyRateTarget
 ): HourlyRateAmount | null {
-  return (
-    hourlyRates.find((hourlyRate) => Equal.equals(hourlyRate.target, target))
-      ?.amount ?? null
-  );
+  let hourlyRateByTargetKey = hourlyRateByTargetKeyByList.get(hourlyRates);
+
+  if (hourlyRateByTargetKey === undefined) {
+    hourlyRateByTargetKey = new Map(
+      hourlyRates.map(({ target: rateTarget, amount }) => [
+        hourlyRateTargetKey(rateTarget),
+        amount,
+      ])
+    );
+    hourlyRateByTargetKeyByList.set(hourlyRates, hourlyRateByTargetKey);
+  }
+
+  return hourlyRateByTargetKey.get(hourlyRateTargetKey(target)) ?? null;
 }
 
 /** The most specific rate applies: Project, then Client, then Workspace. */
