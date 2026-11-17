@@ -3,6 +3,7 @@ import {
   projectBudgetsTable,
   projectsTable,
   spendsTable,
+  timeEntriesTable,
 } from "@recount/db";
 import { makeProjectBurns } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
@@ -13,13 +14,13 @@ import {
   WorkspaceActor,
 } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
-import { eq } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { BillingQueries } from "#capabilities/billing";
 import { SpendRow } from "#capabilities/spend/adapters";
-import { makeListProjectTimeEntries } from "#capabilities/time-entry";
+import { ProjectTimeEntryRow } from "#capabilities/time-entry/adapters";
 
 import { ProjectBudgetRow } from "./project-budget-row.ts";
 
@@ -81,10 +82,26 @@ export class BudgetQueries extends Context.Service<
             .execute(),
       });
 
-      const listProjectTimeEntries = makeListProjectTimeEntries(
-        database,
-        workspaceActor.workspaceId
-      );
+      const listProjectTimeEntries = SqlSchema.findAll({
+        Request: Schema.Void,
+        Result: ProjectTimeEntryRow,
+        execute: () =>
+          database.drizzle
+            .select({
+              workspaceMemberId: timeEntriesTable.workspaceMemberId,
+              projectId: timeEntriesTable.projectId,
+              startedAt: timeEntriesTable.startedAt,
+              stoppedAt: timeEntriesTable.stoppedAt,
+            })
+            .from(timeEntriesTable)
+            .where(
+              and(
+                eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
+                isNotNull(timeEntriesTable.projectId)
+              )
+            )
+            .execute(),
+      });
 
       return BudgetQueries.of({
         listProjectBurns: Effect.gen(function* () {
