@@ -6,7 +6,7 @@ import type { CurrencyCode, HourlyRate } from "#billing";
 import type { Project } from "#project";
 import { allocateSpends } from "#spend";
 import type { Spend } from "#spend";
-import type { ProjectTimeEntry } from "#time-entry";
+import type { TimeEntry } from "#time-entry";
 
 import { ProjectBudgetAmount } from "./project-budget.ts";
 import type { ProjectBudget } from "./project-budget.ts";
@@ -69,7 +69,12 @@ export function makeProjectBurns({
   readonly projects: ReadonlyArray<Pick<Project, "id" | "clientId">>;
   readonly projectBudgets: ReadonlyArray<ProjectBudget>;
   readonly spends: ReadonlyArray<Spend>;
-  readonly timeEntries: ReadonlyArray<ProjectTimeEntry>;
+  readonly timeEntries: ReadonlyArray<
+    Pick<
+      TimeEntry,
+      "workspaceMemberId" | "projectId" | "startedAt" | "stoppedAt"
+    >
+  >;
 }): ReadonlyArray<ProjectBurn> {
   const spendSharesByProject = Array.groupBy(
     allocateSpends(spends, timeEntries, currency).flatMap(
@@ -83,7 +88,9 @@ export function makeProjectBurns({
   );
 
   const timeEntriesByProject = Array.groupBy(
-    timeEntries,
+    timeEntries.flatMap(({ projectId, startedAt, stoppedAt }) =>
+      projectId === null ? [] : [{ projectId, startedAt, stoppedAt }]
+    ),
     ({ projectId }) => projectId
   );
 

@@ -3,7 +3,7 @@ import { Array, BigDecimal, DateTime, Duration, Order } from "effect";
 
 import { currencyMinorUnits } from "#billing";
 import type { CurrencyCode } from "#billing";
-import type { ProjectTimeEntry } from "#time-entry";
+import type { TimeEntry } from "#time-entry";
 
 import { SpendTarget } from "./spend.ts";
 import type { Spend, SpendAmount } from "./spend.ts";
@@ -24,11 +24,16 @@ export interface SpendAllocation {
 /**
  * One allocation for each Spend, in order. A Project's Spend goes to that Project. A Workspace
  * Member's Spend is split by their Project time that starts in its period, rounded to the currency
- * so the shares add up to the Spend.
+ * so the shares add up to the Spend. Time without a Project takes no share.
  */
 export function allocateSpends(
   spends: ReadonlyArray<Spend>,
-  timeEntries: ReadonlyArray<ProjectTimeEntry>,
+  timeEntries: ReadonlyArray<
+    Pick<
+      TimeEntry,
+      "workspaceMemberId" | "projectId" | "startedAt" | "stoppedAt"
+    >
+  >,
   currency: CurrencyCode
 ): ReadonlyArray<SpendAllocation> {
   const timeEntriesByMember = Array.groupBy(
@@ -45,11 +50,17 @@ export function allocateSpends(
       WorkspaceMember: ({ workspaceMemberId }) => {
         const periodTimeEntries = (
           timeEntriesByMember[workspaceMemberId] ?? []
-        ).filter(
-          ({ startedAt }) =>
-            !DateTime.isLessThan(startedAt, period.start) &&
-            DateTime.isLessThan(startedAt, period.end)
-        );
+        ).flatMap(({ projectId, startedAt, stoppedAt }) => {
+          if (
+            projectId === null ||
+            DateTime.isLessThan(startedAt, period.start) ||
+            !DateTime.isLessThan(startedAt, period.end)
+          ) {
+            return [];
+          }
+
+          return [{ projectId, startedAt, stoppedAt }];
+        });
 
         return splitByTime(
           amount,
