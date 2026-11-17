@@ -1,5 +1,8 @@
-import { MoneyAmountFromString } from "@recount/domain/billing";
-import { Spend, SpendTarget } from "@recount/domain/spend";
+import {
+  Spend,
+  SpendAmountFromString,
+  SpendTarget,
+} from "@recount/domain/spend";
 import { ProjectId, WorkspaceMemberId } from "@recount/kernel";
 import { Schema, SchemaTransformation } from "effect";
 
@@ -7,7 +10,7 @@ const spendColumns = {
   id: Spend.fields.id,
   periodStart: Schema.DateTimeUtcFromDate,
   periodEnd: Schema.DateTimeUtcFromDate,
-  amount: MoneyAmountFromString,
+  amount: SpendAmountFromString,
   vendor: Spend.fields.vendor,
   notes: Schema.String,
 };

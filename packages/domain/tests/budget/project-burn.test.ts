@@ -12,7 +12,6 @@ import {
   HourlyRate,
   HourlyRateAmountFromString,
   HourlyRateTarget,
-  MoneyAmountFromString,
 } from "#billing";
 import {
   isProjectBudgetOverspent,
@@ -21,7 +20,7 @@ import {
   ProjectBudgetAmountFromString,
   projectBurnSpent,
 } from "#budget";
-import { Spend, SpendTarget } from "#spend";
+import { Spend, SpendAmountFromString, SpendTarget } from "#spend";
 
 const ratedProject = ProjectId.make(generateUuid());
 const unratedProject = ProjectId.make(generateUuid());
@@ -45,7 +44,7 @@ const spend = (target: SpendTarget, amount: string) =>
       start: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
       end: DateTime.makeUnsafe("2026-12-01T00:00:00Z"),
     },
-    amount: Schema.decodeSync(MoneyAmountFromString)(amount),
+    amount: Schema.decodeSync(SpendAmountFromString)(amount),
     vendor: Spend.fields.vendor.make("Anthropic"),
   });
 

@@ -4,7 +4,7 @@ export {
   roundToCurrency,
 } from "./currency.ts";
 
-export { MoneyAmount, MoneyAmountFromString } from "./money-amount.ts";
+export { MoneyAmount } from "./money-amount.ts";
 
 export {
   amountAtHourlyRate,

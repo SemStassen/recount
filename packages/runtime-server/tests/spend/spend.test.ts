@@ -1,5 +1,4 @@
 import { describe, expect, it } from "@effect/vitest";
-import { MoneyAmountFromString } from "@recount/domain/billing";
 import {
   DeleteProjectCommand,
   ProjectInUseError,
@@ -9,6 +8,7 @@ import {
   DeleteSpendCommand,
   SpendNotFoundError,
   Spend,
+  SpendAmountFromString,
   SpendTarget,
   UpdateSpendCommand,
 } from "@recount/domain/spend";
@@ -27,7 +27,7 @@ import {
 } from "../harness/runtime.ts";
 
 const amount = (value: string) =>
-  Schema.decodeSync(MoneyAmountFromString)(value);
+  Schema.decodeSync(SpendAmountFromString)(value);
 
 const october = {
   start: DateTime.makeUnsafe("2026-10-01T00:00:00Z"),

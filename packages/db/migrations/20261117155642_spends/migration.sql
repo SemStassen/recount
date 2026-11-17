@@ -12,7 +12,7 @@ CREATE TABLE "spends" (
 	"updated_at" timestamp(0) with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "spends_one_target_check" CHECK (num_nonnulls("project_id", "workspace_member_id") = 1),
 	CONSTRAINT "spends_valid_period_check" CHECK ("period_end" > "period_start"),
-	CONSTRAINT "spends_non_negative_amount_check" CHECK ("amount" >= 0)
+	CONSTRAINT "spends_positive_amount_check" CHECK ("amount" > 0)
 );
 --> statement-breakpoint
 CREATE INDEX "spends_workspace_id_period_start_idx" ON "spends" ("workspace_id","period_start");--> statement-breakpoint

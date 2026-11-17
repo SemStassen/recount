@@ -7,8 +7,13 @@ import {
 } from "@recount/kernel";
 import { BigDecimal, DateTime, Duration, Schema } from "effect";
 
-import { CurrencyCode, MoneyAmountFromString } from "#billing";
-import { allocateSpend, Spend, SpendTarget } from "#spend";
+import { CurrencyCode } from "#billing";
+import {
+  allocateSpend,
+  Spend,
+  SpendAmountFromString,
+  SpendTarget,
+} from "#spend";
 
 const euro = CurrencyCode.make("EUR");
 
@@ -28,7 +33,7 @@ const spend = (target: SpendTarget, amount: string) =>
     id: SpendId.make(generateUuid()),
     target,
     period,
-    amount: Schema.decodeSync(MoneyAmountFromString)(amount),
+    amount: Schema.decodeSync(SpendAmountFromString)(amount),
     vendor: Spend.fields.vendor.make("Anthropic"),
   });
 

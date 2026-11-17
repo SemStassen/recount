@@ -66,6 +66,6 @@ export const spendsTable = pgTable(
       "spends_valid_period_check",
       sql`${table.periodEnd} > ${table.periodStart}`
     ),
-    check("spends_non_negative_amount_check", sql`${table.amount} >= 0`),
+    check("spends_positive_amount_check", sql`${table.amount} > 0`),
   ]
 );
