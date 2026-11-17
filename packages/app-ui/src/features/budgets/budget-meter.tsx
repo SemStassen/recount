@@ -33,12 +33,10 @@ interface BudgetMeterProps {
   readonly isOverspent: boolean;
 }
 
-/** Green to amber up to the whole budget; an overspent budget shows a full bar in the destructive tone. */
 export function BudgetMeter({ budget, spent, isOverspent }: BudgetMeterProps) {
   const share =
     BigDecimal.toNumberUnsafe(spent) / BigDecimal.toNumberUnsafe(budget);
 
-  // The meter stops at its maximum, so the text says how far past it the budget went.
   const shareText = percentFormat.format(share);
 
   return (

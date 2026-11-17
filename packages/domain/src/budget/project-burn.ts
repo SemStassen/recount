@@ -21,16 +21,11 @@ export interface ProjectBurn {
   readonly unpricedDuration: Duration.Duration;
   /** Tracked time at the Project's effective Hourly Rate, billable or not. */
   readonly spent: BigDecimal.BigDecimal;
-  /** False without a budget. */
   readonly isOverspent: boolean;
 }
 
 const zero = BigDecimal.fromBigInt(0n);
 
-/**
- * What each Project with time or a Project Budget has burned:
- * its time at its effective Hourly Rate.
- */
 export function makeProjectBurns({
   currency,
   hourlyRates,
