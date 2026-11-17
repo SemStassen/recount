@@ -1,6 +1,5 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import { effectiveHourlyRate } from "@recount/domain/billing";
-import { Project } from "@recount/domain/project";
 import {
   $color,
   $fontSize,
@@ -20,7 +19,10 @@ import { AppPanel, AppPanelToggle } from "#components/app-panel.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
 
-import { emptyUpdateProjectFormValues } from "./update-project-form-schema.ts";
+import {
+  emptyUpdateProjectFormValues,
+  UpdateProjectForm,
+} from "./update-project-form-schema.ts";
 
 const styles = stylex.create({
   scroll: {
@@ -64,7 +66,7 @@ export const ProjectPropertiesPanel = withForm({
       getManageableBillingQuery
     );
 
-    const clientId = Schema.decodeSync(Project.fields.clientId)(
+    const clientId = Schema.decodeSync(UpdateProjectForm.fields.clientId)(
       useSelector(form.store, (state) => state.values.clientId)
     );
 

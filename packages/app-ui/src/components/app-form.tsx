@@ -58,7 +58,7 @@ import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { DateTime, Option, Schema } from "effect";
 import type { ComponentProps, PropsWithChildren } from "react";
 
-import { makeAmountInputs } from "#lib/amount-input.ts";
+import { HourlyRateInput } from "#lib/amount-input.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
 import { zonedFromMillis } from "#lib/utils/date-time.ts";
 
@@ -276,9 +276,7 @@ function FormHourlyRate({
       prefix={makeMoneyFormat(currency).symbol}
       suffix="per hour"
       input={{
-        placeholder: Schema.encodeSync(
-          makeAmountInputs(currency).HourlyRateInput
-        )(inheritedHourlyRate),
+        placeholder: Schema.encodeSync(HourlyRateInput)(inheritedHourlyRate),
       }}
     />
   );
