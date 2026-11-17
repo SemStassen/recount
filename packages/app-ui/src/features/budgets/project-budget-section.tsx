@@ -90,7 +90,6 @@ interface ProjectBudgetSectionProps {
   readonly projectId: ProjectId;
 }
 
-/** Shows nothing to a Workspace Member who may not see rates and amounts. */
 export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
   const burns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
   const viewableSpends = useWorkspaceAtomSuspense(getViewableSpendsQuery);

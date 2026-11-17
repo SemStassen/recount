@@ -28,7 +28,6 @@ export function roundToCurrency(
   });
 }
 
-/** An amount of the Workspace currency. */
 export const MoneyAmount = Schema.BigDecimal.check(
   Schema.isGreaterThanOrEqualToBigDecimal(BigDecimal.fromBigInt(0n)),
   // PostgreSQL stores amounts as numeric(12, 2).
