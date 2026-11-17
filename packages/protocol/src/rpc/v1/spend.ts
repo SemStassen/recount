@@ -22,23 +22,20 @@ const Spend = Schema.Struct({
   amount: Schema.BigDecimal,
   vendor: Schema.String,
   notes: Schema.String,
-  allocation: Schema.Struct({
-    shares: Schema.Array(
-      Schema.Struct({
-        projectId: ProjectId,
-        amount: Schema.BigDecimal,
-        isEstimate: Schema.Boolean,
-      })
-    ),
-    unassigned: Schema.BigDecimal,
-  }),
 }).annotate({ identifier: "RpcV1Spend" });
+
+const SpendAllocation = Schema.Struct({
+  spend: Spend,
+  shares: Schema.Array(
+    Schema.Struct({ projectId: ProjectId, amount: Schema.BigDecimal })
+  ),
+}).annotate({ identifier: "RpcV1SpendAllocation" });
 
 export class SpendRpcs extends RpcGroup.make(
   /** Latest period first. */
   Rpc.make("v1/spend/list", {
     payload: Schema.Void,
-    success: Schema.Array(Spend),
+    success: Schema.Array(SpendAllocation),
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.Forbidden,

@@ -25,7 +25,7 @@ Recount competes on two core subdomains. Spend design effort and tests there fir
 | Subdomain | Kind | Modules |
 | --- | --- | --- |
 | Work Reconstruction: Screen Capture, Recorded Activity, Work Suggestions, Daily Review | Core | desktop `recorder`, `work-suggestions`, `daily-review` |
-| Project Economics: Hourly Rates and reports | Core | `billing`, app-ui `reports` |
+| Project Economics: Hourly Rates, Project Budgets, Spend and reports | Core | `billing`, `budget`, `spend`, app-ui `reports` |
 | Time Tracking: Time Entries and Corrections | Supporting | `time-entry` |
 | Work Catalog: Projects, Clients, Activities | Supporting | `project`, `client`, `activity` |
 | Workspace and membership: Workspace Members, roles, invitations, Files | Supporting | `workspace`, `workspace-member`, `workspace-invitation`, `file`, kernel `permission.ts` |

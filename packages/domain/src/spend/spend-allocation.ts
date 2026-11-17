@@ -19,19 +19,17 @@ import type { Spend, SpendAmount } from "./spend.ts";
 export interface SpendShare {
   readonly projectId: ProjectId;
   readonly amount: BigDecimal.BigDecimal;
-  /** True when the share follows tracked time, not a Project the Spend names. */
-  readonly isEstimate: boolean;
 }
 
 export interface SpendAllocation {
+  readonly spend: Spend;
+  /** Empty for a Workspace Member's Spend in a period without Project time: it is Unassigned. */
   readonly shares: ReadonlyArray<SpendShare>;
-  /** What no Project carries: a Workspace Member's Spend in a period without Project time. */
-  readonly unassigned: BigDecimal.BigDecimal;
 }
 
 /**
- * One allocation for each Spend, in order. A Project's Spend goes to that Project. A Workspace
- * Member's Spend is split by their Project time that starts in its period.
+ * A Project's Spend goes to that Project. A Workspace Member's Spend is split by their Project time
+ * that starts in its period.
  */
 export function allocateSpends(
   spends: ReadonlyArray<Spend>,
@@ -43,21 +41,19 @@ export function allocateSpends(
     ({ workspaceMemberId }) => workspaceMemberId
   );
 
-  return spends.map(({ target, period, amount }) =>
-    SpendTarget.match(target, {
-      Project: ({ projectId }) => ({
-        shares: [{ projectId, amount, isEstimate: false }],
-        unassigned: BigDecimal.fromBigInt(0n),
-      }),
+  return spends.map((spend) => ({
+    spend,
+    shares: SpendTarget.match(spend.target, {
+      Project: ({ projectId }) => [{ projectId, amount: spend.amount }],
       WorkspaceMember: ({ workspaceMemberId }) => {
         const periodTime = (
           timeEntriesByMember[workspaceMemberId] ?? []
         ).flatMap(({ projectId, startedAt, stoppedAt }) => {
-          if (
-            projectId === null ||
-            DateTime.isLessThan(startedAt, period.start) ||
-            !DateTime.isLessThan(startedAt, period.end)
-          ) {
+          const startsInPeriod =
+            !DateTime.isLessThan(startedAt, spend.period.start) &&
+            DateTime.isLessThan(startedAt, spend.period.end);
+
+          if (projectId === null || !startsInPeriod) {
             return [];
           }
 
@@ -72,7 +68,7 @@ export function allocateSpends(
         });
 
         return splitByTime(
-          amount,
+          spend.amount,
           Record.values(
             Array.groupBy(periodTime, ({ projectId }) => projectId)
           ).map((projectTime) => ({
@@ -82,8 +78,8 @@ export function allocateSpends(
           currency
         );
       },
-    })
-  );
+    }),
+  }));
 }
 
 /**
@@ -98,7 +94,7 @@ function splitByTime(
     readonly millis: number;
   }>,
   currency: CurrencyCode
-): SpendAllocation {
+): ReadonlyArray<SpendShare> {
   const projectMillis = Array.sortWith(
     projectTime.filter(({ millis }) => millis > 0),
     ({ projectId }) => projectId,
@@ -108,7 +104,7 @@ function splitByTime(
   const totalMillis = Number.sumAll(projectMillis.map(({ millis }) => millis));
 
   if (totalMillis === 0) {
-    return { shares: [], unassigned: amount };
+    return [];
   }
 
   const [, shares] = Array.mapAccum(
@@ -137,14 +133,10 @@ function splitByTime(
         {
           projectId,
           amount: BigDecimal.subtract(allocated, soFar.allocated),
-          isEstimate: true,
         },
       ];
     }
   );
 
-  return {
-    shares: shares.filter((share) => !BigDecimal.isZero(share.amount)),
-    unassigned: BigDecimal.fromBigInt(0n),
-  };
+  return shares.filter((share) => !BigDecimal.isZero(share.amount));
 }
