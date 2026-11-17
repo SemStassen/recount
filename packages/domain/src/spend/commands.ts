@@ -24,7 +24,9 @@ export const CreateSpendCommand = TaggedCommand(
     period: Spend.fields.period,
     amount: Spend.fields.amount,
     vendor: Spend.fields.vendor,
-    notes: Spend.fields.notes,
+    notes: Spend.fields.notes.pipe(
+      Schema.withConstructorDefault(Effect.succeed(""))
+    ),
   },
   {
     access: workspaceMembersWith("manageBilling"),

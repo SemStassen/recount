@@ -3,6 +3,7 @@ export {
   Spend,
   SpendAmountFromString,
   SpendTarget,
+  SpendVendor,
 } from "./spend.ts";
 
 export type { SpendAllocation } from "./spend.ts";

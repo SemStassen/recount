@@ -33,8 +33,9 @@ import {
 import {
   CreateSpendCommand,
   DeleteSpendCommand,
-  Spend,
+  SpendAmountFromString,
   SpendTarget,
+  SpendVendor,
   UpdateSpendCommand,
 } from "@recount/domain/spend";
 import { SyncCommand } from "@recount/domain/sync";
@@ -47,7 +48,7 @@ import {
   ProjectId,
   SpendId,
 } from "@recount/kernel";
-import { BigDecimal, DateTime, Effect } from "effect";
+import { DateTime, Effect, Schema } from "effect";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -91,8 +92,8 @@ const commandsMembersCannotPush = [
         start: DateTime.makeUnsafe("2026-10-01T00:00:00Z"),
         end: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
       },
-      amount: Spend.fields.amount.make(BigDecimal.fromBigInt(40n)),
-      vendor: Spend.fields.vendor.make("Anthropic"),
+      amount: Schema.decodeSync(SpendAmountFromString)("40"),
+      vendor: SpendVendor.make("Anthropic"),
     },
   }),
   UpdateSpendCommand.make({ input: { id: spendId, patch: {} } }),

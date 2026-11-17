@@ -1,10 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import {
-  generateUuid,
-  ProjectId,
-  SpendId,
-  WorkspaceMemberId,
-} from "@recount/kernel";
+import { generateUuid, ProjectId, WorkspaceMemberId } from "@recount/kernel";
 import { BigDecimal, DateTime, Duration, Schema } from "effect";
 
 import {
@@ -20,7 +15,9 @@ import {
   ProjectBudgetAmountFromString,
   projectBurnSpent,
 } from "#budget";
-import { Spend, SpendAmountFromString, SpendTarget } from "#spend";
+import { SpendTarget } from "#spend";
+
+import { makeSpendFixture } from "../fixtures/spend.ts";
 
 const ratedProject = ProjectId.make(generateUuid());
 const unratedProject = ProjectId.make(generateUuid());
@@ -35,18 +32,6 @@ const timeEntry = (projectId: ProjectId, duration: Duration.Duration) => ({
   startedAt,
   stoppedAt: DateTime.addDuration(startedAt, duration),
 });
-
-const spend = (target: SpendTarget, amount: string) =>
-  Spend.make({
-    id: SpendId.make(generateUuid()),
-    target,
-    period: {
-      start: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
-      end: DateTime.makeUnsafe("2026-12-01T00:00:00Z"),
-    },
-    amount: Schema.decodeSync(SpendAmountFromString)(amount),
-    vendor: Spend.fields.vendor.make("Anthropic"),
-  });
 
 const euro = CurrencyCode.make("EUR");
 
@@ -75,9 +60,15 @@ const projectBurns = makeProjectBurns({
     }),
   ],
   spends: [
-    spend(SpendTarget.cases.Project.make({ projectId: ratedProject }), "200"),
+    makeSpendFixture({
+      target: SpendTarget.cases.Project.make({ projectId: ratedProject }),
+      amount: "200",
+    }),
     // Split 10 : 4 by the Workspace Member's time on the two Projects.
-    spend(SpendTarget.cases.WorkspaceMember.make({ workspaceMemberId }), "140"),
+    makeSpendFixture({
+      target: SpendTarget.cases.WorkspaceMember.make({ workspaceMemberId }),
+      amount: "140",
+    }),
   ],
   timeEntries,
 });
