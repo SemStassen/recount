@@ -8,7 +8,7 @@ import type { TimeEntry } from "#time-entry";
 import { SpendTarget } from "./spend.ts";
 import type { Spend, SpendAmount } from "./spend.ts";
 
-interface SpendShare {
+export interface SpendShare {
   readonly projectId: ProjectId;
   readonly amount: BigDecimal.BigDecimal;
   /** True when the share follows tracked time, not a Project the Spend names. */
@@ -23,17 +23,11 @@ export interface SpendAllocation {
 
 /**
  * One allocation for each Spend, in order. A Project's Spend goes to that Project. A Workspace
- * Member's Spend is split by their Project time that starts in its period, rounded to the currency
- * so the shares add up to the Spend. Time without a Project takes no share.
+ * Member's Spend is split by their Project time that starts in its period.
  */
 export function allocateSpends(
   spends: ReadonlyArray<Spend>,
-  timeEntries: ReadonlyArray<
-    Pick<
-      TimeEntry,
-      "workspaceMemberId" | "projectId" | "startedAt" | "stoppedAt"
-    >
-  >,
+  timeEntries: ReadonlyArray<TimeEntry>,
   currency: CurrencyCode
 ): ReadonlyArray<SpendAllocation> {
   const timeEntriesByMember = Array.groupBy(
@@ -48,99 +42,92 @@ export function allocateSpends(
         unassigned: BigDecimal.fromBigInt(0n),
       }),
       WorkspaceMember: ({ workspaceMemberId }) => {
-        const periodTimeEntries = (
-          timeEntriesByMember[workspaceMemberId] ?? []
-        ).flatMap(({ projectId, startedAt, stoppedAt }) => {
+        const millisByProject = new Map<ProjectId, number>();
+
+        for (const timeEntry of timeEntriesByMember[workspaceMemberId] ?? []) {
           if (
-            projectId === null ||
-            DateTime.isLessThan(startedAt, period.start) ||
-            !DateTime.isLessThan(startedAt, period.end)
+            timeEntry.projectId === null ||
+            DateTime.isLessThan(timeEntry.startedAt, period.start) ||
+            !DateTime.isLessThan(timeEntry.startedAt, period.end)
           ) {
-            return [];
+            continue;
           }
 
-          return [{ projectId, startedAt, stoppedAt }];
-        });
+          millisByProject.set(
+            timeEntry.projectId,
+            (millisByProject.get(timeEntry.projectId) ?? 0) +
+              Duration.toMillis(
+                DateTime.distance(timeEntry.startedAt, timeEntry.stoppedAt)
+              )
+          );
+        }
 
-        return splitByTime(
-          amount,
-          Object.values(
-            Array.groupBy(periodTimeEntries, ({ projectId }) => projectId)
-          ).map((projectTimeEntries) => ({
-            projectId: projectTimeEntries[0].projectId,
-            duration: Array.reduce(
-              projectTimeEntries,
-              Duration.zero,
-              (total, { startedAt, stoppedAt }) =>
-                Duration.sum(total, DateTime.distance(startedAt, stoppedAt))
-            ),
-          })),
-          currency
-        );
+        return splitByTime(amount, millisByProject, currency);
       },
     })
   );
 }
 
+/**
+ * Each share is the running total rounded down to the currency, minus the running total before it,
+ * so the shares add up to the Spend and each is within one minor unit of its exact part. Projects
+ * go in id order, so a spare unit stays on the same Project between reads.
+ */
 function splitByTime(
   amount: SpendAmount,
-  memberTime: ReadonlyArray<{
-    readonly projectId: ProjectId;
-    readonly duration: Duration.Duration;
-  }>,
+  millisByProject: ReadonlyMap<ProjectId, number>,
   currency: CurrencyCode
 ): SpendAllocation {
-  const trackedTime = memberTime.filter(
-    ({ duration }) => Duration.toMillis(duration) > 0
+  const projectMillis = Array.sortWith(
+    [...millisByProject].filter(([, millis]) => millis > 0),
+    ([projectId]) => projectId,
+    Order.String
   );
 
   const totalMillis = Array.reduce(
-    trackedTime,
+    projectMillis,
     0,
-    (total, { duration }) => total + Duration.toMillis(duration)
+    (total, [, millis]) => total + millis
   );
 
   if (totalMillis === 0) {
     return { shares: [], unassigned: amount };
   }
 
-  // Each share is the running total rounded down, minus the running total before it, so the shares
-  // add up to the Spend and each is within one minor unit of its exact part. A fixed order keeps a
-  // spare unit on the same Project between reads.
-  const byProjectId = Array.sortWith(
-    trackedTime,
-    ({ projectId }) => projectId,
-    Order.String
+  const [, shares] = Array.mapAccum(
+    projectMillis,
+    { millis: 0, allocated: BigDecimal.fromBigInt(0n) },
+    (soFar, [projectId, millis]) => {
+      const millisSoFar = soFar.millis + millis;
+
+      // The last share takes the rest exactly, also when the amount is finer than the currency.
+      const allocated =
+        millisSoFar === totalMillis
+          ? amount
+          : BigDecimal.round(
+              BigDecimal.divideUnsafe(
+                BigDecimal.multiply(
+                  amount,
+                  BigDecimal.fromNumberUnsafe(millisSoFar)
+                ),
+                BigDecimal.fromNumberUnsafe(totalMillis)
+              ),
+              { scale: currencyMinorUnits(currency), mode: "floor" }
+            );
+
+      return [
+        { millis: millisSoFar, allocated },
+        {
+          projectId,
+          amount: BigDecimal.subtract(allocated, soFar.allocated),
+          isEstimate: true,
+        },
+      ];
+    }
   );
 
-  let millisSoFar = 0;
-  let allocatedSoFar = BigDecimal.fromBigInt(0n);
-
-  const shares = byProjectId.flatMap(({ projectId, duration }, index) => {
-    millisSoFar += Duration.toMillis(duration);
-
-    // The last share takes the rest exactly, also when the amount is finer than the currency.
-    const allocated =
-      index === byProjectId.length - 1
-        ? amount
-        : BigDecimal.round(
-            BigDecimal.divideUnsafe(
-              BigDecimal.multiply(
-                amount,
-                BigDecimal.fromNumberUnsafe(millisSoFar)
-              ),
-              BigDecimal.fromNumberUnsafe(totalMillis)
-            ),
-            { scale: currencyMinorUnits(currency), mode: "floor" }
-          );
-
-    const share = BigDecimal.subtract(allocated, allocatedSoFar);
-    allocatedSoFar = allocated;
-
-    return BigDecimal.isZero(share)
-      ? []
-      : [{ projectId, amount: share, isEstimate: true }];
-  });
-
-  return { shares, unassigned: BigDecimal.fromBigInt(0n) };
+  return {
+    shares: shares.filter((share) => !BigDecimal.isZero(share.amount)),
+    unassigned: BigDecimal.fromBigInt(0n),
+  };
 }

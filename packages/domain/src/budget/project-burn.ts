@@ -5,7 +5,7 @@ import { amountAtHourlyRate, effectiveHourlyRate } from "#billing";
 import type { CurrencyCode, HourlyRate } from "#billing";
 import type { Project } from "#project";
 import { allocateSpends } from "#spend";
-import type { Spend } from "#spend";
+import type { Spend, SpendShare } from "#spend";
 import type { TimeEntry } from "#time-entry";
 
 import { ProjectBudgetAmount } from "./project-budget.ts";
@@ -69,13 +69,21 @@ export function makeProjectBurns({
   readonly projects: ReadonlyArray<Pick<Project, "id" | "clientId">>;
   readonly projectBudgets: ReadonlyArray<ProjectBudget>;
   readonly spends: ReadonlyArray<Spend>;
-  readonly timeEntries: ReadonlyArray<
-    Pick<
-      TimeEntry,
-      "workspaceMemberId" | "projectId" | "startedAt" | "stoppedAt"
-    >
-  >;
+  readonly timeEntries: ReadonlyArray<TimeEntry>;
 }): ReadonlyArray<ProjectBurn> {
+  const budgetByProject = new Map(
+    projectBudgets.map(({ projectId, amount }) => [projectId, amount])
+  );
+
+  const durationsByProject = Array.groupBy(
+    timeEntries.flatMap(({ projectId, startedAt, stoppedAt }) =>
+      projectId === null
+        ? []
+        : [{ projectId, duration: DateTime.distance(startedAt, stoppedAt) }]
+    ),
+    ({ projectId }) => projectId
+  );
+
   const spendSharesByProject = Array.groupBy(
     allocateSpends(spends, timeEntries, currency).flatMap(
       ({ shares }) => shares
@@ -83,23 +91,12 @@ export function makeProjectBurns({
     ({ projectId }) => projectId
   );
 
-  const budgetByProject = new Map(
-    projectBudgets.map(({ projectId, amount }) => [projectId, amount])
-  );
-
-  const timeEntriesByProject = Array.groupBy(
-    timeEntries.flatMap(({ projectId, startedAt, stoppedAt }) =>
-      projectId === null ? [] : [{ projectId, startedAt, stoppedAt }]
-    ),
-    ({ projectId }) => projectId
-  );
-
   return projects.map(({ id: projectId, clientId }) => {
-    const entryDurations = (timeEntriesByProject[projectId] ?? []).map(
-      ({ startedAt, stoppedAt }) => DateTime.distance(startedAt, stoppedAt)
+    const durations = (durationsByProject[projectId] ?? []).map(
+      ({ duration }) => duration
     );
 
-    const projectSpendShares = spendSharesByProject[projectId] ?? [];
+    const spendShares = spendSharesByProject[projectId] ?? [];
 
     const hourlyRate = effectiveHourlyRate(hourlyRates, {
       projectId,
@@ -110,32 +107,34 @@ export function makeProjectBurns({
       projectId,
       budget: budgetByProject.get(projectId) ?? null,
       time: {
-        duration: Array.reduce(
-          entryDurations,
-          Duration.zero,
-          (total, entryDuration) => Duration.sum(total, entryDuration)
+        duration: Array.reduce(durations, Duration.zero, (total, duration) =>
+          Duration.sum(total, duration)
         ),
         // Each Time Entry rounds alone, as in a report, so both show the same amount.
-        atHourlyRate: BigDecimal.sumAll(
+        atHourlyRate:
           hourlyRate === null
-            ? []
-            : entryDurations.map((entryDuration) =>
-                amountAtHourlyRate(entryDuration, hourlyRate, currency)
-              )
-        ),
+            ? BigDecimal.fromBigInt(0n)
+            : BigDecimal.sumAll(
+                durations.map((duration) =>
+                  amountAtHourlyRate(duration, hourlyRate, currency)
+                )
+              ),
       },
       spend: {
-        exact: BigDecimal.sumAll(
-          projectSpendShares
-            .filter(({ isEstimate }) => !isEstimate)
-            .map(({ amount }) => amount)
-        ),
-        estimated: BigDecimal.sumAll(
-          projectSpendShares
-            .filter(({ isEstimate }) => isEstimate)
-            .map(({ amount }) => amount)
-        ),
+        exact: sumSpendShares(spendShares, { isEstimate: false }),
+        estimated: sumSpendShares(spendShares, { isEstimate: true }),
       },
     };
   });
+}
+
+function sumSpendShares(
+  spendShares: ReadonlyArray<SpendShare>,
+  { isEstimate }: { readonly isEstimate: boolean }
+): BigDecimal.BigDecimal {
+  return BigDecimal.sumAll(
+    spendShares.flatMap((share) =>
+      share.isEstimate === isEstimate ? [share.amount] : []
+    )
+  );
 }
