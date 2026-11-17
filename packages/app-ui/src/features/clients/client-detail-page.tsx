@@ -14,7 +14,7 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema } from "effect";
 
-import { getViewableBillingQuery } from "#atoms/billing.ts";
+import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { getClientQuery } from "#atoms/clients.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -23,14 +23,13 @@ import {
   AppPageContent,
   AppPageHeader,
   AppPageHeaderStart,
+  AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
-import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
@@ -47,7 +46,7 @@ const clientRoute = getRouteApi(
 );
 
 const styles = stylex.create({
-  form: {
+  fields: {
     gap: $spacing[3],
     display: "flex",
     flexDirection: "column",
@@ -67,15 +66,13 @@ export function ClientDetailPage() {
     getClientQuery(workspaceId, { id: clientId })
   );
 
-  const viewableBilling = useWorkspaceAtomSuspense(getViewableBillingQuery);
-  const canManageBilling = useWorkspacePermission("manageBilling");
-  const editableBilling = canManageBilling ? viewableBilling : Option.none();
+  const manageableBilling = useWorkspaceAtomSuspense(getManageableBillingQuery);
 
   const rateTarget = HourlyRateTarget.cases.Client.make({
     clientId: client.id,
   });
 
-  const clientRate = Option.match(editableBilling, {
+  const clientRate = Option.match(manageableBilling, {
     onNone: () => null,
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
@@ -136,60 +133,65 @@ export function ClientDetailPage() {
   });
 
   return (
-    <AppPage>
-      <AppPageHeader>
-        <AppPageHeaderStart>
-          <AppBreadcrumbs
-            links={[
-              {
-                label: "Clients",
-                linkOptions: {
-                  from: "/$workspaceSlug",
-                  to: "/$workspaceSlug/clients",
+    <form.AppForm>
+      <AppPage render={<form.Form />}>
+        <AppPageHeader>
+          <AppPageHeaderStart>
+            <AppBreadcrumbs
+              links={[
+                {
+                  label: "Clients",
+                  linkOptions: {
+                    from: "/$workspaceSlug",
+                    to: "/$workspaceSlug/clients",
+                  },
                 },
-              },
-            ]}
-            page={client.name}
-          />
-        </AppPageHeaderStart>
-        <AppPageHeaderEnd>
-          {client.archivedAt == null ? (
+              ]}
+              page={client.name}
+            />
+          </AppPageHeaderStart>
+          <AppPageHeaderEnd>
+            {client.archivedAt == null ? (
+              <Button
+                variant="ghost"
+                disabled={clientArchive.isPending}
+                onClick={() => {
+                  void clientArchive.archive(client.id);
+                }}
+              >
+                <Icons.Archive />
+                Archive
+              </Button>
+            ) : (
+              <Button
+                variant="ghost"
+                disabled={clientArchive.isPending}
+                onClick={() => {
+                  void clientArchive.unarchive(client.id);
+                }}
+              >
+                <Icons.Unarchive />
+                Unarchive
+              </Button>
+            )}
             <Button
               variant="ghost"
-              disabled={clientArchive.isPending}
               onClick={() => {
-                void clientArchive.archive(client.id);
+                deleteClientDialogHandle.openWithPayload(client.id);
               }}
             >
-              <Icons.Archive />
-              Archive
+              <Icons.Delete />
+              Delete
             </Button>
-          ) : (
-            <Button
-              variant="ghost"
-              disabled={clientArchive.isPending}
-              onClick={() => {
-                void clientArchive.unarchive(client.id);
-              }}
-            >
-              <Icons.Unarchive />
-              Unarchive
-            </Button>
-          )}
-          <Button
-            variant="ghost"
-            onClick={() => {
-              deleteClientDialogHandle.openWithPayload(client.id);
-            }}
-          >
-            <Icons.Delete />
-            Delete
-          </Button>
-        </AppPageHeaderEnd>
-      </AppPageHeader>
-      <AppPageContent width="wide">
-        <form.AppForm>
-          <form.Form {...stylex.props(styles.form)}>
+          </AppPageHeaderEnd>
+        </AppPageHeader>
+        <AppPageToolbar>
+          <form.SubmitButton variant="primary" size="sm">
+            Update client
+          </form.SubmitButton>
+        </AppPageToolbar>
+        <AppPageContent width="wide">
+          <div {...stylex.props(styles.fields)}>
             <form.AppField
               name="name"
               children={(field) => (
@@ -203,36 +205,28 @@ export function ClientDetailPage() {
               )}
             />
             <div {...stylex.props(styles.properties)}>
-              {Option.match(editableBilling, {
+              {Option.match(manageableBilling, {
                 onNone: () => null,
                 onSome: ({ settings, hourlyRates }) => (
                   <form.AppField
                     name="hourlyRate"
                     children={(field) => (
-                      <field.InputGroup
+                      <field.HourlyRate
                         label={{ children: "Rate" }}
-                        prefix={makeMoneyFormat(settings.currency).symbol}
-                        suffix="per hour"
-                        input={{
-                          placeholder: Schema.encodeSync(HourlyRateInput)(
-                            effectiveHourlyRate(hourlyRates, {
-                              projectId: null,
-                              clientId: null,
-                            })
-                          ),
-                        }}
+                        currency={settings.currency}
+                        inheritedRate={effectiveHourlyRate(hourlyRates, {
+                          projectId: null,
+                          clientId: null,
+                        })}
                       />
                     )}
                   />
                 ),
               })}
             </div>
-            <form.SubmitButton variant="primary">
-              Update client
-            </form.SubmitButton>
-          </form.Form>
-        </form.AppForm>
-      </AppPageContent>
-    </AppPage>
+          </div>
+        </AppPageContent>
+      </AppPage>
+    </form.AppForm>
   );
 }
