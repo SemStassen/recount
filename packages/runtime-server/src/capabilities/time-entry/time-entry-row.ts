@@ -1,5 +1,5 @@
-import { ProjectTimeEntry, TimeEntry } from "@recount/domain/time-entry";
-import { Schema } from "effect";
+import { TimeEntry } from "@recount/domain/time-entry";
+import { Schema, Struct } from "effect";
 
 export const TimeEntryRow = Schema.Struct({
   ...TimeEntry.fields,
@@ -7,8 +7,11 @@ export const TimeEntryRow = Schema.Struct({
   stoppedAt: Schema.DateTimeUtcFromDate,
 });
 
-export const ProjectTimeEntryRow = Schema.Struct({
-  ...ProjectTimeEntry.fields,
-  startedAt: TimeEntryRow.fields.startedAt,
-  stoppedAt: TimeEntryRow.fields.stoppedAt,
-});
+export const ProjectTimeEntryRow = Schema.Struct(
+  Struct.pick(TimeEntryRow.fields, [
+    "workspaceMemberId",
+    "projectId",
+    "startedAt",
+    "stoppedAt",
+  ])
+);

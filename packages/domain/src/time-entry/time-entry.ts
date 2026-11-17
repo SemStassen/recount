@@ -44,15 +44,6 @@ export const makeTimeEntry = Effect.fnUntraced(function* (
   return TimeEntry.make(timeEntry, { disableChecks: true });
 });
 
-export const ProjectTimeEntry = Schema.Struct({
-  workspaceMemberId: TimeEntry.fields.workspaceMemberId,
-  projectId: ProjectId,
-  startedAt: TimeEntry.fields.startedAt,
-  stoppedAt: TimeEntry.fields.stoppedAt,
-});
-
-export type ProjectTimeEntry = typeof ProjectTimeEntry.Type;
-
 export const TimeEntryPatch = Schema.Struct({
   projectId: Schema.optionalKey(TimeEntry.fields.projectId),
   activityId: Schema.optionalKey(TimeEntry.fields.activityId),

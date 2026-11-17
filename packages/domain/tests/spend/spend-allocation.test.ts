@@ -17,7 +17,7 @@ const memberTarget = SpendTarget.cases.WorkspaceMember.make({
 });
 
 const timeEntry = (
-  projectId: ProjectId,
+  projectId: ProjectId | null,
   duration: Duration.Duration,
   startedAt = DateTime.makeUnsafe("2026-11-16T09:00:00Z")
 ) => ({
@@ -139,6 +139,21 @@ describe(allocateSpends, () => {
 
     expect(formatShares(allocation)).toStrictEqual([
       [firstProjectId, "100.5", true],
+    ]);
+  });
+
+  it("gives no share for time without a Project", () => {
+    const allocation = allocateSpend(
+      makeSpendFixture({ target: memberTarget, amount: "60" }),
+      [
+        timeEntry(firstProjectId, Duration.hours(1)),
+        timeEntry(null, Duration.hours(2)),
+      ],
+      euro
+    );
+
+    expect(formatShares(allocation)).toStrictEqual([
+      [firstProjectId, "60", true],
     ]);
   });
 
