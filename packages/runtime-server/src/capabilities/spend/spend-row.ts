@@ -12,7 +12,6 @@ const spendColumns = {
   notes: Schema.String,
 };
 
-/** A row stores the target as two columns, exactly one of them set, and the period as two timestamps. */
 export const SpendRow = Schema.Union([
   Schema.Struct({
     ...spendColumns,

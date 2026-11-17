@@ -28,7 +28,6 @@ export const ProjectBurn = Schema.Struct({
 
 export type ProjectBurn = typeof ProjectBurn.Type;
 
-/** What a Project has spent so far: its time and its Spend. */
 export function projectBurnSpent({
   time,
   spend,
@@ -46,7 +45,6 @@ export function isProjectBudgetOverspent({
   return budget !== null && BigDecimal.isGreaterThan(spent, budget);
 }
 
-/** What a Project spent as a ratio of its Project Budget: 1 is the whole budget. */
 export function projectBudgetSpentRatio({
   budget,
   spent,
