@@ -53,13 +53,7 @@ export const SpendPatch = Schema.Struct({
   note: Schema.optionalKey(Schema.Trim),
 });
 
-/** A Time Entry on a Project, which can split the Spend of its Workspace Member. */
-type ProjectTimeEntry = Pick<
-  TimeEntry,
-  "workspaceMemberId" | "startedAt" | "stoppedAt"
-> & { readonly projectId: ProjectId };
-
-export interface SpendShare {
+interface SpendShare {
   readonly projectId: ProjectId;
   readonly amount: BigDecimal.BigDecimal;
   /** True when the share follows logged time, not a Project the Spend names. */
@@ -78,7 +72,11 @@ export interface SpendAllocation {
  */
 export function allocateSpend(
   { target, period, amount }: Spend,
-  timeEntries: ReadonlyArray<ProjectTimeEntry>,
+  timeEntries: ReadonlyArray<
+    Pick<TimeEntry, "workspaceMemberId" | "startedAt" | "stoppedAt"> & {
+      readonly projectId: ProjectId;
+    }
+  >,
   currency: CurrencyCode
 ): SpendAllocation {
   return SpendTarget.match(target, {

@@ -2,7 +2,7 @@ import {
   Database,
   projectBudgetsTable,
   projectsTable,
-  timeEntriesTable,
+  spendsTable,
 } from "@recount/db";
 import { makeProjectBurns } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
@@ -13,24 +13,19 @@ import {
   WorkspaceActor,
 } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
-import { and, eq, isNotNull } from "drizzle-orm";
+import { eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { BillingQueries } from "#capabilities/billing";
-import { SpendQueries } from "#capabilities/spend";
+import { SpendRow } from "#capabilities/spend/adapters";
+import { makeListProjectTimeEntries } from "#capabilities/time-entry";
 
 import { ProjectBudgetRow } from "./project-budget-row.ts";
 
 const ProjectRow = Schema.Struct({
   id: ProjectId,
   clientId: Schema.NullOr(ClientId),
-});
-
-const ProjectTimeEntryRow = Schema.Struct({
-  projectId: ProjectId,
-  startedAt: Schema.DateTimeUtcFromDate,
-  stoppedAt: Schema.DateTimeUtcFromDate,
 });
 
 interface BudgetQueriesShape {
@@ -49,7 +44,6 @@ export class BudgetQueries extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
       const billingQueries = yield* BillingQueries;
-      const spendQueries = yield* SpendQueries;
       const workspaceActor = yield* WorkspaceActor;
 
       const listProjects = SqlSchema.findAll({
@@ -76,44 +70,45 @@ export class BudgetQueries extends Context.Service<
             .execute(),
       });
 
-      const listProjectTimeEntries = SqlSchema.findAll({
+      const listSpends = SqlSchema.findAll({
         Request: Schema.Void,
-        Result: ProjectTimeEntryRow,
+        Result: SpendRow,
         execute: () =>
           database.drizzle
-            .select({
-              projectId: timeEntriesTable.projectId,
-              startedAt: timeEntriesTable.startedAt,
-              stoppedAt: timeEntriesTable.stoppedAt,
-            })
-            .from(timeEntriesTable)
-            .where(
-              and(
-                eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
-                isNotNull(timeEntriesTable.projectId)
-              )
-            )
+            .select()
+            .from(spendsTable)
+            .where(eq(spendsTable.workspaceId, workspaceActor.workspaceId))
             .execute(),
       });
+
+      const listProjectTimeEntries = makeListProjectTimeEntries(
+        database,
+        workspaceActor.workspaceId
+      );
 
       return BudgetQueries.of({
         listProjectBurns: Effect.gen(function* () {
           yield* requirePermission(workspaceActor, "viewRates");
 
           const { settings, hourlyRates } = yield* billingQueries.get;
-          const spends = yield* spendQueries.list;
 
-          const [projects, timeEntries, projectBudgets] = yield* Effect.all(
-            [listProjects(), listProjectTimeEntries(), listProjectBudgets()],
-            { concurrency: 1 }
-          ).pipe(Effect.orDie);
+          const [projects, projectBudgets, spends, timeEntries] =
+            yield* Effect.all(
+              [
+                listProjects(),
+                listProjectBudgets(),
+                listSpends(),
+                listProjectTimeEntries(),
+              ],
+              { concurrency: 1 }
+            ).pipe(Effect.orDie);
 
           return makeProjectBurns({
             currency: settings.currency,
             hourlyRates,
             projects,
             projectBudgets,
-            spendShares: spends.flatMap(({ allocation }) => allocation.shares),
+            spends,
             timeEntries,
           });
         }).pipe(Effect.withSpan("BudgetQueries.listProjectBurns")),

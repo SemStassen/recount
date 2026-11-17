@@ -160,7 +160,7 @@ describe("project burns", () => {
               spent: projectBurnSpent(projectBurn),
             }),
             trackedDuration: projectBurn.time.duration,
-            time: BigDecimal.format(projectBurn.time.amount),
+            time: BigDecimal.format(projectBurn.time.atHourlyRate),
             exactSpend: BigDecimal.format(projectBurn.spend.exact),
             estimatedSpend: BigDecimal.format(projectBurn.spend.estimated),
           }))

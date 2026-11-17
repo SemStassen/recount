@@ -21,7 +21,7 @@ import {
   ProjectBudgetAmountFromString,
   projectBurnSpent,
 } from "#budget";
-import { allocateSpend, Spend, SpendTarget } from "#spend";
+import { Spend, SpendTarget } from "#spend";
 
 const ratedProject = ProjectId.make(generateUuid());
 const unratedProject = ProjectId.make(generateUuid());
@@ -75,13 +75,11 @@ const projectBurns = makeProjectBurns({
       amount: Schema.decodeSync(ProjectBudgetAmountFromString)("1300"),
     }),
   ],
-  spendShares: [
+  spends: [
     spend(SpendTarget.cases.Project.make({ projectId: ratedProject }), "200"),
     // Split 10 : 4 by the Workspace Member's time on the two Projects.
     spend(SpendTarget.cases.WorkspaceMember.make({ workspaceMemberId }), "140"),
-  ].flatMap(
-    (spendToSplit) => allocateSpend(spendToSplit, timeEntries, euro).shares
-  ),
+  ],
   timeEntries,
 });
 
@@ -96,7 +94,7 @@ describe(makeProjectBurns, () => {
 
     expect(
       projectBurn && {
-        time: format(projectBurn.time.amount),
+        time: format(projectBurn.time.atHourlyRate),
         exactSpend: format(projectBurn.spend.exact),
         estimatedSpend: format(projectBurn.spend.estimated),
         spent: format(projectBurnSpent(projectBurn)),
@@ -125,7 +123,7 @@ describe(makeProjectBurns, () => {
       ],
       projects: [{ id: ratedProject, clientId: null }],
       projectBudgets: [],
-      spendShares: [],
+      spends: [],
       timeEntries: [
         timeEntry(ratedProject, Duration.minutes(7)),
         timeEntry(ratedProject, Duration.minutes(7)),
@@ -134,7 +132,7 @@ describe(makeProjectBurns, () => {
     });
 
     // 7 minutes at 100 per hour is 11.666…, which rounds to 11.67 per entry.
-    expect(projectBurn && format(projectBurn.time.amount)).toBe("35.01");
+    expect(projectBurn && format(projectBurn.time.atHourlyRate)).toBe("35.01");
   });
 
   it("leaves time without an Hourly Rate out of what a Project spent, but not its Spend", () => {
@@ -144,7 +142,7 @@ describe(makeProjectBurns, () => {
       projectBurn && {
         budget: projectBurn.budget,
         trackedHours: Duration.toHours(projectBurn.time.duration),
-        time: format(projectBurn.time.amount),
+        time: format(projectBurn.time.atHourlyRate),
         estimatedSpend: format(projectBurn.spend.estimated),
       }
     ).toStrictEqual({

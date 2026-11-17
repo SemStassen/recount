@@ -4,7 +4,8 @@ import { Array, BigDecimal, DateTime, Duration, Schema } from "effect";
 import { amountAtHourlyRate, effectiveHourlyRate } from "#billing";
 import type { CurrencyCode, HourlyRate } from "#billing";
 import type { Project } from "#project";
-import type { SpendShare } from "#spend";
+import { allocateSpend } from "#spend";
+import type { Spend } from "#spend";
 import type { TimeEntry } from "#time-entry";
 
 import { ProjectBudgetAmount } from "./project-budget.ts";
@@ -13,10 +14,10 @@ import type { ProjectBudget } from "./project-budget.ts";
 export const ProjectBurn = Schema.Struct({
   projectId: ProjectId,
   budget: Schema.NullOr(ProjectBudgetAmount),
-  /** Tracked time, billable or not, and its amount at the Project's effective Hourly Rate. Zero without a rate. */
+  /** Tracked time, billable or not, and what it is worth at the Project's effective Hourly Rate. Zero without a rate. */
   time: Schema.Struct({
     duration: Schema.Duration,
-    amount: Schema.BigDecimal,
+    atHourlyRate: Schema.BigDecimal,
   }),
   /** The Project's Spend Shares: exact for Spend paid for the Project, estimated when split by time. */
   spend: Schema.Struct({
@@ -32,7 +33,7 @@ export function projectBurnSpent({
   time,
   spend,
 }: ProjectBurn): BigDecimal.BigDecimal {
-  return BigDecimal.sumAll([time.amount, spend.exact, spend.estimated]);
+  return BigDecimal.sumAll([time.atHourlyRate, spend.exact, spend.estimated]);
 }
 
 export function isProjectBudgetOverspent({
@@ -62,22 +63,24 @@ export function makeProjectBurns({
   hourlyRates,
   projects,
   projectBudgets,
-  spendShares,
+  spends,
   timeEntries,
 }: {
   readonly currency: CurrencyCode;
   readonly hourlyRates: ReadonlyArray<HourlyRate>;
   readonly projects: ReadonlyArray<Pick<Project, "id" | "clientId">>;
   readonly projectBudgets: ReadonlyArray<ProjectBudget>;
-  readonly spendShares: ReadonlyArray<SpendShare>;
+  readonly spends: ReadonlyArray<Spend>;
   readonly timeEntries: ReadonlyArray<
-    Pick<TimeEntry, "startedAt" | "stoppedAt"> & {
+    Pick<TimeEntry, "workspaceMemberId" | "startedAt" | "stoppedAt"> & {
       readonly projectId: ProjectId;
     }
   >;
 }): ReadonlyArray<ProjectBurn> {
   const spendSharesByProject = Array.groupBy(
-    spendShares,
+    spends.flatMap(
+      (spend) => allocateSpend(spend, timeEntries, currency).shares
+    ),
     ({ projectId }) => projectId
   );
 
@@ -112,7 +115,7 @@ export function makeProjectBurns({
           (total, entryDuration) => Duration.sum(total, entryDuration)
         ),
         // Each Time Entry rounds alone, as in a report, so both show the same amount.
-        amount: BigDecimal.sumAll(
+        atHourlyRate: BigDecimal.sumAll(
           hourlyRate === null
             ? []
             : entryDurations.map((entryDuration) =>
