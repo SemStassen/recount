@@ -1,5 +1,9 @@
 import { Database, spendsTable } from "@recount/db";
-import { Spend, SpendAmountFromString } from "@recount/domain/spend";
+import {
+  Spend,
+  SpendAmountFromString,
+  SpendVendor,
+} from "@recount/domain/spend";
 import type { SpendTarget } from "@recount/domain/spend";
 import type { Workspace } from "@recount/domain/workspace";
 import { generateUuid, SpendId, Transaction } from "@recount/kernel";
@@ -12,13 +16,13 @@ export const seedSpend = Effect.fnUntraced(function* ({
   target,
   period,
   amount,
-  vendor,
+  vendor = "Test vendor",
 }: {
   readonly workspace: Workspace;
   readonly target: SpendTarget;
   readonly period: Spend["period"];
   readonly amount: string;
-  readonly vendor: string;
+  readonly vendor?: string;
 }) {
   const database = yield* Database;
   const transaction = yield* Transaction;
@@ -28,7 +32,8 @@ export const seedSpend = Effect.fnUntraced(function* ({
     target,
     period,
     amount: yield* Schema.decodeEffect(SpendAmountFromString)(amount),
-    vendor: Spend.fields.vendor.make(vendor),
+    vendor: SpendVendor.make(vendor),
+    notes: "",
   });
 
   const row = yield* Schema.encodeEffect(SpendRow)(spend);

@@ -6,23 +6,23 @@ import {
 import { ProjectId, WorkspaceMemberId } from "@recount/kernel";
 import { Schema, SchemaTransformation } from "effect";
 
-const spendColumns = {
+const SpendRowFields = Schema.Struct({
   id: Spend.fields.id,
   periodStart: Schema.DateTimeUtcFromDate,
   periodEnd: Schema.DateTimeUtcFromDate,
   amount: SpendAmountFromString,
   vendor: Spend.fields.vendor,
   notes: Spend.fields.notes,
-};
+});
 
 export const SpendRow = Schema.Union([
   Schema.Struct({
-    ...spendColumns,
+    ...SpendRowFields.fields,
     projectId: ProjectId,
     workspaceMemberId: Schema.Null,
   }),
   Schema.Struct({
-    ...spendColumns,
+    ...SpendRowFields.fields,
     projectId: Schema.Null,
     workspaceMemberId: WorkspaceMemberId,
   }),

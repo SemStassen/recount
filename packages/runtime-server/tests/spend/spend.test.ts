@@ -7,7 +7,7 @@ import {
   CreateSpendCommand,
   DeleteSpendCommand,
   SpendNotFoundError,
-  Spend,
+  SpendVendor,
   SpendAmountFromString,
   SpendTarget,
   UpdateSpendCommand,
@@ -62,7 +62,7 @@ describe("spend", () => {
           target,
           period: october,
           amount: amount("120"),
-          vendor: Spend.fields.vendor.make("Review tool"),
+          vendor: SpendVendor.make("Review tool"),
           notes: "October invoice",
         },
       });
@@ -96,7 +96,7 @@ describe("spend", () => {
           target,
           period: october,
           amount: amount("99.5"),
-          vendor: Spend.fields.vendor.make("Review tool"),
+          vendor: SpendVendor.make("Review tool"),
           notes: "October invoice",
         },
       ]);
@@ -119,7 +119,7 @@ describe("spend", () => {
             target: SpendTarget.cases.Project.make({ projectId: project.id }),
             period,
             amount: amount("1"),
-            vendor: Spend.fields.vendor.make("Review tool"),
+            vendor: SpendVendor.make("Review tool"),
           },
         })
       );
@@ -174,7 +174,7 @@ describe("spend", () => {
               }),
               period: october,
               amount: amount("40"),
-              vendor: Spend.fields.vendor.make("Agent seat"),
+              vendor: SpendVendor.make("Agent seat"),
             },
           })
         );
@@ -219,7 +219,7 @@ describe("spend", () => {
             target,
             period: october,
             amount: amount("40"),
-            vendor: Spend.fields.vendor.make("Agent seat"),
+            vendor: SpendVendor.make("Agent seat"),
           },
         })
       ).pipe(Effect.flip);
@@ -242,7 +242,7 @@ describe("spend", () => {
           target: SpendTarget.cases.Project.make({ projectId: project.id }),
           period: october,
           amount: amount("40"),
-          vendor: Spend.fields.vendor.make("Review tool"),
+          vendor: SpendVendor.make("Review tool"),
         },
       });
 
@@ -276,7 +276,7 @@ describe("spend", () => {
             target: SpendTarget.cases.Project.make({ projectId: project.id }),
             period: october,
             amount: amount("120"),
-            vendor: Spend.fields.vendor.make("Review tool"),
+            vendor: SpendVendor.make("Review tool"),
           },
         })
       );

@@ -12,12 +12,11 @@ import { ProjectTimeEntryRow } from "#capabilities/time-entry/adapters";
 
 import { SpendRow } from "./spend-row.ts";
 
-interface SpendView extends Spend {
-  readonly allocation: SpendAllocation;
-}
-
 interface SpendQueriesShape {
-  readonly list: Effect.Effect<ReadonlyArray<SpendView>, AuthorizationError>;
+  readonly list: Effect.Effect<
+    ReadonlyArray<Spend & { readonly allocation: SpendAllocation }>,
+    AuthorizationError
+  >;
 }
 
 export class SpendQueries extends Context.Service<

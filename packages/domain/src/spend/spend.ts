@@ -1,13 +1,5 @@
 import { ProjectId, SpendId, WorkspaceMemberId } from "@recount/kernel";
-import {
-  Array,
-  BigDecimal,
-  DateTime,
-  Duration,
-  Effect,
-  Order,
-  Schema,
-} from "effect";
+import { Array, BigDecimal, DateTime, Duration, Order, Schema } from "effect";
 
 import { currencyMinorUnits, MoneyAmount } from "#billing";
 import type { CurrencyCode } from "#billing";
@@ -34,11 +26,11 @@ export const SpendAmountFromString = Schema.BigDecimalFromString.pipe(
   Schema.decodeTo(SpendAmount)
 );
 
-const SpendNotes = Schema.Trim;
-
-const SpendVendor = Schema.Trim.check(Schema.isMinLength(1)).pipe(
+export const SpendVendor = Schema.Trim.check(Schema.isMinLength(1)).pipe(
   Schema.brand("SpendVendor")
 );
+
+export type SpendVendor = typeof SpendVendor.Type;
 
 export const Spend = Schema.Struct({
   id: SpendId,
@@ -55,7 +47,7 @@ export const Spend = Schema.Struct({
   ),
   amount: SpendAmount,
   vendor: SpendVendor,
-  notes: SpendNotes.pipe(Schema.withConstructorDefault(Effect.succeed(""))),
+  notes: Schema.String,
 });
 
 export type Spend = typeof Spend.Type;
@@ -65,9 +57,10 @@ export const SpendPatch = Schema.Struct({
   period: Schema.optionalKey(Spend.fields.period),
   amount: Schema.optionalKey(Spend.fields.amount),
   vendor: Schema.optionalKey(Spend.fields.vendor),
-  // Without the create default, so a patch that leaves notes out keeps them.
-  notes: Schema.optionalKey(SpendNotes),
+  notes: Schema.optionalKey(Spend.fields.notes),
 });
+
+export type SpendPatch = typeof SpendPatch.Type;
 
 interface SpendShare {
   readonly projectId: ProjectId;

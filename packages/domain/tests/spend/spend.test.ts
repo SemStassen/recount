@@ -1,19 +1,12 @@
 import { describe, expect, it } from "@effect/vitest";
-import {
-  generateUuid,
-  ProjectId,
-  SpendId,
-  WorkspaceMemberId,
-} from "@recount/kernel";
-import { Array, BigDecimal, DateTime, Duration, Option, Schema } from "effect";
+import { generateUuid, ProjectId, WorkspaceMemberId } from "@recount/kernel";
+import { Array, BigDecimal, DateTime, Duration, Option } from "effect";
 
 import { CurrencyCode } from "#billing";
-import {
-  allocateSpends,
-  Spend,
-  SpendAmountFromString,
-  SpendTarget,
-} from "#spend";
+import { allocateSpends, SpendTarget } from "#spend";
+import type { Spend } from "#spend";
+
+import { makeSpendFixture } from "../fixtures/spend.ts";
 
 const euro = CurrencyCode.make("EUR");
 
@@ -22,20 +15,6 @@ const workspaceMemberId = WorkspaceMemberId.make(generateUuid());
 const memberTarget = SpendTarget.cases.WorkspaceMember.make({
   workspaceMemberId,
 });
-
-const period = {
-  start: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
-  end: DateTime.makeUnsafe("2026-12-01T00:00:00Z"),
-};
-
-const spend = (target: SpendTarget, amount: string) =>
-  Spend.make({
-    id: SpendId.make(generateUuid()),
-    target,
-    period,
-    amount: Schema.decodeSync(SpendAmountFromString)(amount),
-    vendor: Spend.fields.vendor.make("Anthropic"),
-  });
 
 const timeEntry = (
   projectId: ProjectId,
@@ -72,10 +51,10 @@ const formatShares = (allocation: ReturnType<typeof allocateSpend>) =>
 describe(allocateSpends, () => {
   it("gives a Project's Spend to that Project, exactly", () => {
     const allocation = allocateSpend(
-      spend(
-        SpendTarget.cases.Project.make({ projectId: firstProjectId }),
-        "120"
-      ),
+      makeSpendFixture({
+        target: SpendTarget.cases.Project.make({ projectId: firstProjectId }),
+        amount: "120",
+      }),
       [timeEntry(secondProjectId, Duration.hours(3))],
       euro
     );
@@ -88,7 +67,7 @@ describe(allocateSpends, () => {
 
   it("splits a Workspace Member's Spend by their Project time, rounded so the shares add up to it", () => {
     const allocation = allocateSpend(
-      spend(memberTarget, "100"),
+      makeSpendFixture({ target: memberTarget, amount: "100" }),
       [
         timeEntry(firstProjectId, Duration.hours(1)),
         timeEntry(secondProjectId, Duration.hours(1)),
@@ -119,7 +98,11 @@ describe(allocateSpends, () => {
 
     const shareOfThird = (timeEntries: typeof time) =>
       formatShares(
-        allocateSpend(spend(memberTarget, "100"), timeEntries, euro)
+        allocateSpend(
+          makeSpendFixture({ target: memberTarget, amount: "100" }),
+          timeEntries,
+          euro
+        )
       ).find(([projectId]) => projectId === thirdProjectId);
 
     expect(shareOfThird(time)).toStrictEqual([thirdProjectId, "33.34", true]);
@@ -134,7 +117,7 @@ describe(allocateSpends, () => {
     const projectIds = Array.makeBy(10, () => ProjectId.make(generateUuid()));
 
     const allocation = allocateSpend(
-      spend(memberTarget, "0.05"),
+      makeSpendFixture({ target: memberTarget, amount: "0.05" }),
       projectIds.map((projectId) => timeEntry(projectId, Duration.hours(1))),
       euro
     );
@@ -146,7 +129,7 @@ describe(allocateSpends, () => {
 
   it("gives nothing to a Project with only zero-length time", () => {
     const allocation = allocateSpend(
-      spend(memberTarget, "100.50"),
+      makeSpendFixture({ target: memberTarget, amount: "100.50" }),
       [
         timeEntry(firstProjectId, Duration.hours(1)),
         timeEntry(thirdProjectId, Duration.zero),
@@ -160,10 +143,15 @@ describe(allocateSpends, () => {
   });
 
   it("leaves the Spend unassigned when the Workspace Member has no Project time in its period", () => {
+    const memberSpend = makeSpendFixture({
+      target: memberTarget,
+      amount: "40",
+    });
+
     const allocation = allocateSpend(
-      spend(memberTarget, "40"),
+      memberSpend,
       [
-        timeEntry(firstProjectId, Duration.hours(1), period.end),
+        timeEntry(firstProjectId, Duration.hours(1), memberSpend.period.end),
         {
           ...timeEntry(secondProjectId, Duration.hours(1)),
           workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
