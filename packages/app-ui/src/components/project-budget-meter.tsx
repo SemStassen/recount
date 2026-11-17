@@ -40,13 +40,13 @@ const styles = stylex.create({
 interface ProjectBudgetMeterProps {
   readonly budget: ProjectBudgetAmount;
   readonly spent: BigDecimal.BigDecimal;
-  readonly size?: "small" | "large";
+  readonly size: "small" | "large";
 }
 
 export function ProjectBudgetMeter({
   budget,
   spent,
-  size = "small",
+  size,
 }: ProjectBudgetMeterProps) {
   const isOverspent = isProjectBudgetOverspent({ budget, spent });
 

@@ -176,6 +176,7 @@ export function ReportSummary({
               <ProjectBudgetMeter
                 budget={projectBurn.budget}
                 spent={projectBurn.spent}
+                size="small"
               />
             );
           },
