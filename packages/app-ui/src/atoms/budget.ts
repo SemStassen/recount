@@ -1,5 +1,5 @@
 import { ProjectBurn } from "@recount/domain/budget";
-import type { ProjectId, WorkspaceId } from "@recount/kernel";
+import type { WorkspaceId } from "@recount/kernel";
 import { Effect, Option, Schema } from "effect";
 import { Atom } from "effect/reactivity";
 
@@ -19,14 +19,14 @@ export const getViewableProjectBurnsQuery = Atom.family(
         const billing = yield* get.result(getViewableBillingQuery(workspaceId));
 
         if (Option.isNone(billing)) {
-          return Option.none<ReadonlyMap<ProjectId, ProjectBurn>>();
+          return Option.none();
         }
 
         const projectBurns = yield* get.result(
           listProjectBurnsQuery(workspaceId)
         );
 
-        return Option.some<ReadonlyMap<ProjectId, ProjectBurn>>(
+        return Option.some(
           new Map(
             projectBurns.map((projectBurn) => [
               projectBurn.projectId,
