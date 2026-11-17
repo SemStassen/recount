@@ -53,7 +53,15 @@ export function ProjectBudgetMeter({
   const spentShare = projectBudgetSpentShare({ budget, spent });
 
   return (
-    <Meter value={spentShare} max={1}>
+    <Meter
+      value={spentShare}
+      max={1}
+      getAriaValueText={(_formattedValue, value) =>
+        isOverspent
+          ? `${percentFormat.format(value)}, over budget`
+          : percentFormat.format(value)
+      }
+    >
       <MeterLabel xstyle={a11yStyles.visuallyHidden}>Budget spent</MeterLabel>
       <MeterTrack
         xstyle={[styles.track, size === "large" && styles.trackLarge]}
