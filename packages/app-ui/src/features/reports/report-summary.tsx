@@ -15,7 +15,7 @@ import { Array, BigDecimal, Duration, Option } from "effect";
 import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { BudgetMeter } from "#components/budget-meter.tsx";
+import { ProjectBudgetMeter } from "#components/project-budget-meter.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
@@ -165,7 +165,7 @@ export function ReportSummary({
             }
 
             return (
-              <BudgetMeter
+              <ProjectBudgetMeter
                 budget={projectBurn.budget}
                 spent={projectBurn.spent}
               />

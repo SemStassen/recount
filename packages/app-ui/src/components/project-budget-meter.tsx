@@ -31,18 +31,18 @@ const styles = stylex.create({
   }),
 });
 
-interface BudgetMeterProps {
+interface ProjectBudgetMeterProps {
   readonly budget: ProjectBudgetAmount | null;
   readonly spent: BigDecimal.BigDecimal;
   /** A large meter leaves the percent to the text around it. */
   readonly size?: "small" | "large";
 }
 
-export function BudgetMeter({
+export function ProjectBudgetMeter({
   budget,
   spent,
   size = "small",
-}: BudgetMeterProps) {
+}: ProjectBudgetMeterProps) {
   const isOverspent = isProjectBudgetOverspent({ budget, spent });
 
   const spentShare =
