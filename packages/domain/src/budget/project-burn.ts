@@ -38,15 +38,18 @@ export function makeProjectBurns({
   readonly projectBudgets: ReadonlyArray<ProjectBudget>;
   readonly projectTime: ReadonlyArray<ProjectEntryTime>;
 }): ReadonlyArray<ProjectBurn> {
-  const budgets = new Map(
+  const budgetByProject = new Map(
     projectBudgets.map(({ projectId, amount }) => [projectId, amount])
   );
 
-  const times = Array.groupBy(projectTime, ({ projectId }) => projectId);
+  const timeByProject = Array.groupBy(
+    projectTime,
+    ({ projectId }) => projectId
+  );
 
   const projectIds = new Set([
     ...projectTime.map(({ projectId }) => projectId),
-    ...budgets.keys(),
+    ...budgetByProject.keys(),
   ]);
 
   return [...projectIds].map((projectId) => {
@@ -54,13 +57,17 @@ export function makeProjectBurns({
     let trackedDuration = Duration.zero;
     let unpricedDuration = Duration.zero;
 
-    for (const time of times[projectId] ?? []) {
-      const duration = Duration.times(time.entryDuration, time.entryCount);
+    for (const entryTime of timeByProject[projectId] ?? []) {
+      const duration = Duration.times(
+        entryTime.entryDuration,
+        entryTime.entryCount
+      );
+
       trackedDuration = Duration.sum(trackedDuration, duration);
 
       const hourlyRate = effectiveHourlyRate(hourlyRates, {
         projectId,
-        clientId: time.clientId,
+        clientId: entryTime.clientId,
       });
 
       if (hourlyRate === null) {
@@ -70,14 +77,14 @@ export function makeProjectBurns({
         spent = BigDecimal.sum(
           spent,
           BigDecimal.multiply(
-            amountForTime(time.entryDuration, hourlyRate, currency),
-            BigDecimal.fromBigInt(BigInt(time.entryCount))
+            amountForTime(entryTime.entryDuration, hourlyRate, currency),
+            BigDecimal.fromBigInt(BigInt(entryTime.entryCount))
           )
         );
       }
     }
 
-    const budget = budgets.get(projectId) ?? null;
+    const budget = budgetByProject.get(projectId) ?? null;
 
     return {
       projectId,

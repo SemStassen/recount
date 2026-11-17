@@ -17,7 +17,7 @@ import {
 const ratedProject = ProjectId.make(generateUuid());
 const unratedProject = ProjectId.make(generateUuid());
 
-const burns = makeProjectBurns({
+const projectBurns = makeProjectBurns({
   currency: CurrencyCode.make("EUR"),
   hourlyRates: [
     HourlyRate.make({
@@ -49,17 +49,17 @@ const burns = makeProjectBurns({
 
 const { format } = BigDecimal;
 
-const burnFor = (projectId: ProjectId) =>
-  burns.find((burn) => burn.projectId === projectId);
+const projectBurnFor = (projectId: ProjectId) =>
+  projectBurns.find((projectBurn) => projectBurn.projectId === projectId);
 
 describe(makeProjectBurns, () => {
   it("burns a budget with time at the Hourly Rate", () => {
-    const burn = burnFor(ratedProject);
+    const projectBurn = projectBurnFor(ratedProject);
 
     expect(
-      burn && {
-        spent: format(burn.spent),
-        isOverspent: burn.isOverspent,
+      projectBurn && {
+        spent: format(projectBurn.spent),
+        isOverspent: projectBurn.isOverspent,
       }
     ).toStrictEqual({
       spent: "1000",
@@ -68,7 +68,7 @@ describe(makeProjectBurns, () => {
   });
 
   it("rounds each Time Entry alone, so what it spent equals a report's amount", () => {
-    const [burn] = makeProjectBurns({
+    const [projectBurn] = makeProjectBurns({
       currency: CurrencyCode.make("EUR"),
       hourlyRates: [
         HourlyRate.make({
@@ -88,19 +88,19 @@ describe(makeProjectBurns, () => {
     });
 
     // 7 minutes at 100 per hour is 11.666…, which rounds to 11.67 per entry.
-    expect(burn && format(burn.spent)).toBe("35.01");
+    expect(projectBurn && format(projectBurn.spent)).toBe("35.01");
   });
 
   it("leaves time without an Hourly Rate out of what a Project spent", () => {
-    const burn = burnFor(unratedProject);
+    const projectBurn = projectBurnFor(unratedProject);
 
     expect(
-      burn && {
-        budget: burn.budget,
-        trackedHours: Duration.toHours(burn.trackedDuration),
-        unpricedHours: Duration.toHours(burn.unpricedDuration),
-        spent: format(burn.spent),
-        isOverspent: burn.isOverspent,
+      projectBurn && {
+        budget: projectBurn.budget,
+        trackedHours: Duration.toHours(projectBurn.trackedDuration),
+        unpricedHours: Duration.toHours(projectBurn.unpricedDuration),
+        spent: format(projectBurn.spent),
+        isOverspent: projectBurn.isOverspent,
       }
     ).toStrictEqual({
       budget: null,
