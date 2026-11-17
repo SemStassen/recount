@@ -1,10 +1,10 @@
 import { Database, spendsTable, timeEntriesTable } from "@recount/db";
-import { allocateSpend } from "@recount/domain/spend";
+import { allocateSpends } from "@recount/domain/spend";
 import type { Spend, SpendAllocation } from "@recount/domain/spend";
 import { requirePermission, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
 import { and, desc, eq, isNotNull } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Array, Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { BillingQueries } from "#capabilities/billing";
@@ -75,10 +75,11 @@ export class SpendQueries extends Context.Service<
             { concurrency: 1 }
           ).pipe(Effect.orDie);
 
-          return spends.map((spend) => ({
-            ...spend,
-            allocation: allocateSpend(spend, timeEntries, settings.currency),
-          }));
+          return Array.zipWith(
+            spends,
+            allocateSpends(spends, timeEntries, settings.currency),
+            (spend, allocation) => ({ ...spend, allocation })
+          );
         }).pipe(Effect.withSpan("SpendQueries.list")),
       });
     })

@@ -29,11 +29,11 @@ export const spendsTable = pgTable(
     workspaceMemberId: uuid("workspace_member_id"),
     periodStart: timestamp("period_start", {
       withTimezone: true,
-      precision: 0,
+      precision: 3,
     }).notNull(),
     periodEnd: timestamp("period_end", {
       withTimezone: true,
-      precision: 0,
+      precision: 3,
     }).notNull(),
     amount: numeric("amount").notNull(),
     vendor: text("vendor").notNull(),

@@ -34,6 +34,8 @@ export const SpendAmountFromString = Schema.BigDecimalFromString.pipe(
   Schema.decodeTo(SpendAmount)
 );
 
+const SpendNotes = Schema.Trim;
+
 const SpendVendor = Schema.Trim.check(Schema.isMinLength(1)).pipe(
   Schema.brand("SpendVendor")
 );
@@ -53,7 +55,7 @@ export const Spend = Schema.Struct({
   ),
   amount: SpendAmount,
   vendor: SpendVendor,
-  notes: Schema.Trim.pipe(Schema.withConstructorDefault(Effect.succeed(""))),
+  notes: SpendNotes.pipe(Schema.withConstructorDefault(Effect.succeed(""))),
 });
 
 export type Spend = typeof Spend.Type;
@@ -63,7 +65,8 @@ export const SpendPatch = Schema.Struct({
   period: Schema.optionalKey(Spend.fields.period),
   amount: Schema.optionalKey(Spend.fields.amount),
   vendor: Schema.optionalKey(Spend.fields.vendor),
-  notes: Schema.optionalKey(Spend.fields.notes),
+  // Without the create default, so a patch that leaves notes out keeps them.
+  notes: Schema.optionalKey(SpendNotes),
 });
 
 interface SpendShare {
@@ -80,48 +83,57 @@ export interface SpendAllocation {
 }
 
 /**
- * A Project's Spend goes to that Project. A Workspace Member's Spend is split by their Project time
- * that starts in its period, rounded to the currency so the shares add up to the Spend.
+ * One allocation for each Spend, in order. A Project's Spend goes to that Project. A Workspace
+ * Member's Spend is split by their Project time that starts in its period, rounded to the currency
+ * so the shares add up to the Spend.
  */
-export function allocateSpend(
-  { target, period, amount }: Spend,
+export function allocateSpends(
+  spends: ReadonlyArray<Spend>,
   timeEntries: ReadonlyArray<
     Pick<TimeEntry, "workspaceMemberId" | "startedAt" | "stoppedAt"> & {
       readonly projectId: ProjectId;
     }
   >,
   currency: CurrencyCode
-): SpendAllocation {
-  return SpendTarget.match(target, {
-    Project: ({ projectId }) => ({
-      shares: [{ projectId, amount, isEstimate: false }],
-      unassigned: BigDecimal.fromBigInt(0n),
-    }),
-    WorkspaceMember: ({ workspaceMemberId }) => {
-      const memberTimeEntries = timeEntries.filter(
-        (timeEntry) =>
-          timeEntry.workspaceMemberId === workspaceMemberId &&
-          !DateTime.isLessThan(timeEntry.startedAt, period.start) &&
-          DateTime.isLessThan(timeEntry.startedAt, period.end)
-      );
+): ReadonlyArray<SpendAllocation> {
+  const timeEntriesByMember = Array.groupBy(
+    timeEntries,
+    ({ workspaceMemberId }) => workspaceMemberId
+  );
 
-      return splitByTime(
-        amount,
-        Object.values(
-          Array.groupBy(memberTimeEntries, ({ projectId }) => projectId)
-        ).map((projectTimeEntries) => ({
-          projectId: projectTimeEntries[0].projectId,
-          duration: Array.reduce(
-            projectTimeEntries,
-            Duration.zero,
-            (total, { startedAt, stoppedAt }) =>
-              Duration.sum(total, DateTime.distance(startedAt, stoppedAt))
-          ),
-        })),
-        currency
-      );
-    },
-  });
+  return spends.map(({ target, period, amount }) =>
+    SpendTarget.match(target, {
+      Project: ({ projectId }) => ({
+        shares: [{ projectId, amount, isEstimate: false }],
+        unassigned: BigDecimal.fromBigInt(0n),
+      }),
+      WorkspaceMember: ({ workspaceMemberId }) => {
+        const periodTimeEntries = (
+          timeEntriesByMember[workspaceMemberId] ?? []
+        ).filter(
+          ({ startedAt }) =>
+            !DateTime.isLessThan(startedAt, period.start) &&
+            DateTime.isLessThan(startedAt, period.end)
+        );
+
+        return splitByTime(
+          amount,
+          Object.values(
+            Array.groupBy(periodTimeEntries, ({ projectId }) => projectId)
+          ).map((projectTimeEntries) => ({
+            projectId: projectTimeEntries[0].projectId,
+            duration: Array.reduce(
+              projectTimeEntries,
+              Duration.zero,
+              (total, { startedAt, stoppedAt }) =>
+                Duration.sum(total, DateTime.distance(startedAt, stoppedAt))
+            ),
+          })),
+          currency
+        );
+      },
+    })
+  );
 }
 
 function splitByTime(
@@ -132,8 +144,12 @@ function splitByTime(
   }>,
   currency: CurrencyCode
 ): SpendAllocation {
+  const trackedTime = memberTime.filter(
+    ({ duration }) => Duration.toMillis(duration) > 0
+  );
+
   const totalMillis = Array.reduce(
-    memberTime,
+    trackedTime,
     0,
     (total, { duration }) => total + Duration.toMillis(duration)
   );
@@ -146,7 +162,7 @@ function splitByTime(
   // add up to the Spend and each is within one minor unit of its exact part. A fixed order keeps a
   // spare unit on the same Project between reads.
   const byProjectId = Array.sortWith(
-    memberTime,
+    trackedTime,
     ({ projectId }) => projectId,
     Order.String
   );

@@ -4,7 +4,7 @@ import { Array, BigDecimal, DateTime, Duration, Schema } from "effect";
 import { amountAtHourlyRate, effectiveHourlyRate } from "#billing";
 import type { CurrencyCode, HourlyRate } from "#billing";
 import type { Project } from "#project";
-import { allocateSpend } from "#spend";
+import { allocateSpends } from "#spend";
 import type { Spend } from "#spend";
 import type { TimeEntry } from "#time-entry";
 
@@ -76,8 +76,8 @@ export function makeProjectBurns({
   >;
 }): ReadonlyArray<ProjectBurn> {
   const spendSharesByProject = Array.groupBy(
-    spends.flatMap(
-      (spend) => allocateSpend(spend, timeEntries, currency).shares
+    allocateSpends(spends, timeEntries, currency).flatMap(
+      ({ shares }) => shares
     ),
     ({ projectId }) => projectId
   );

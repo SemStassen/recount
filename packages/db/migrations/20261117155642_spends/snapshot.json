@@ -1542,7 +1542,7 @@
       "table": "spends"
     },
     {
-      "type": "timestamp(0) with time zone",
+      "type": "timestamp(3) with time zone",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
@@ -1555,7 +1555,7 @@
       "table": "spends"
     },
     {
-      "type": "timestamp(0) with time zone",
+      "type": "timestamp(3) with time zone",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
