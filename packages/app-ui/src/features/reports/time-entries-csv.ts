@@ -1,7 +1,7 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
 import { Array, BigDecimal, DateTime, Duration, Option, Order } from "effect";
 
-import { formatMoneyDecimal } from "#lib/utils/money-format.ts";
+import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
 import type { ReportCatalog } from "./report-catalog.ts";
 
@@ -14,6 +14,8 @@ export function formatTimeEntriesCsv(
     DateTime.formatIsoOffset(DateTime.setZone(instant, zone))
       .slice(0, 16)
       .replace("T", " ");
+
+  const moneyFormat = Option.map(catalog.currency, makeMoneyFormat);
 
   const rows = Array.sort(
     timeEntries,
@@ -37,13 +39,11 @@ export function formatTimeEntriesCsv(
       client?.name ?? "",
       activity?.name ?? "",
       isBillable ? "Yes" : "No",
-      ...Option.match(catalog.currency, {
+      ...Option.match(moneyFormat, {
         onNone: () => [],
-        onSome: (currency) => [
+        onSome: ({ formatDecimal }) => [
           hourlyRate === null ? "" : BigDecimal.format(hourlyRate),
-          hourlyRate === null
-            ? ""
-            : formatMoneyDecimal(billableAmount, currency),
+          hourlyRate === null ? "" : formatDecimal(billableAmount),
         ],
       }),
     ];

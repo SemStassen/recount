@@ -262,12 +262,12 @@ function FormInputGroup({
 interface FormHourlyRateProps extends FormFieldProps {
   currency: CurrencyCode;
   /** The rate that applies while the field is empty, shown as its placeholder. */
-  inheritedRate: HourlyRateAmount | null;
+  inheritedHourlyRate: HourlyRateAmount | null;
 }
 
 function FormHourlyRate({
   currency,
-  inheritedRate,
+  inheritedHourlyRate,
   ...props
 }: FormHourlyRateProps) {
   return (
@@ -275,7 +275,9 @@ function FormHourlyRate({
       {...props}
       prefix={currencySymbol(currency)}
       suffix="per hour"
-      input={{ placeholder: Schema.encodeSync(HourlyRateInput)(inheritedRate) }}
+      input={{
+        placeholder: Schema.encodeSync(HourlyRateInput)(inheritedHourlyRate),
+      }}
     />
   );
 }

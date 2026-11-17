@@ -1,10 +1,13 @@
-import { isProjectBudgetOverspent } from "@recount/domain/budget";
+import {
+  isProjectBudgetOverspent,
+  projectBudgetSpentShare,
+} from "@recount/domain/budget";
 import type { ProjectBudgetAmount } from "@recount/domain/budget";
 import { Meter, MeterBar, MeterLabel } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $color } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { BigDecimal } from "effect";
+import type { BigDecimal } from "effect";
 
 import { percentFormat } from "#lib/utils/percent-format.ts";
 
@@ -33,8 +36,7 @@ interface BudgetMeterProps {
 export function BudgetMeter({ budget, spent }: BudgetMeterProps) {
   const isOverspent = isProjectBudgetOverspent({ budget, spent });
 
-  const spentShare =
-    BigDecimal.toNumberUnsafe(spent) / BigDecimal.toNumberUnsafe(budget);
+  const spentShare = projectBudgetSpentShare({ budget, spent });
 
   const spentShareText = percentFormat.format(spentShare);
 

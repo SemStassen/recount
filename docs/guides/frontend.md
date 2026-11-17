@@ -28,6 +28,7 @@ Controls convert between widget values and form input. Option values are stable 
 - Every user-visible failure goes through [failureMessage](../../packages/app-ui/src/lib/failure-message.ts). Its map is partial and keyed by the errors the RPC declares, so a stale or misspelled key fails to compile.
 - Queries revalidate on mount or window focus when they are older than ten seconds ([revalidation.ts](../../packages/app-ui/src/atoms/revalidation.ts)). Writes to Workspace data push their Commands with [usePushCommands](../../packages/app-ui/src/sync/use-push-commands.ts). An accepted push refreshes all mounted queries of the Workspace, because the server decides which tables a Command changes. Server-only mutations (imports, invitations, support) invalidate [reactivity keys](../../packages/app-ui/src/atoms/reactivity-keys.ts), scoped by Workspace and data kind. Writes do not patch cached queries.
 - Components subscribe to query atoms for changing data. Loaders prewarm, check existence, or compute route-owned metadata. Refresh the router only when that metadata must be computed again. Example: [project detail](../../packages/app-ui/src/routes/_authenticated/_workspace/$workspaceSlug/_app/projects/$projectId/index.tsx).
+- An atom holds data. A component reads display settings, such as the Workspace currency, from their own atom.
 - Every RPC query stays cached for 30 seconds after its last reader goes ([rpc.ts](../../packages/app-ui/src/atoms/rpc.ts)). The registry's [default idle TTL](../../packages/app-ui/src/atoms/registry.ts) is shorter than a slow route code download, so without it a component fetches again what its loader just read. The TTL sits on the RPC source, under `Atom.swr`, so revalidation on mount still runs.
 - The Workspace root preloads Projects, Clients and Activities, and keeps them subscribed while the Workspace is open. The Time entries route starts the calendar's load without awaiting it, so the page renders its empty calendar at once. The calendar also loads the weeks before and after the visible ones once those have loaded. Other data loads on demand.
 
@@ -50,6 +51,8 @@ Effect atom values belong to the registry: remounting does not reset them and id
 Behavior without UI is a hook. The component that owns the behavior calls it. Use a component that renders nothing only in two cases: the effect needs a provider that the same parent renders, or the effect needs its own lifetime (conditional mounting, a separate Suspense boundary). An example is `DocumentTheme` inside the registry provider of the app.
 
 Styling follows [StyleX](stylex.md): neutral hover and selection surfaces, orange for primary actions and emphasis, status colors always with text.
+
+Create an `Intl` formatter once, not in each call: at module level and exported directly, such as `percentFormat`, or once for each currency in `makeMoneyFormat`.
 
 ## Folder structure
 
