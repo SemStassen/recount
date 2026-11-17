@@ -1,9 +1,9 @@
 import { Database, timeEntriesTable } from "@recount/db";
 import type { TimeEntry } from "@recount/domain/time-entry";
-import { WorkspaceActor } from "@recount/kernel";
+import { PeriodFromDates, WorkspaceActor } from "@recount/kernel";
 import type { Period } from "@recount/kernel";
 import { and, eq, gt, lt } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { TimeEntryRow } from "./time-entry-row.ts";
@@ -24,10 +24,7 @@ export class TimeEntryQueries extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
 
       const listTimeEntriesInPeriod = SqlSchema.findAll({
-        Request: Schema.Struct({
-          start: Schema.DateTimeUtcFromDate,
-          end: Schema.DateTimeUtcFromDate,
-        }),
+        Request: PeriodFromDates,
         Result: TimeEntryRow,
         execute: ({ start, end }) =>
           database.drizzle
@@ -48,8 +45,8 @@ export class TimeEntryQueries extends Context.Service<
       });
 
       return TimeEntryQueries.of({
-        list: Effect.fn("TimeEntryQueries.list")(function* (range) {
-          return yield* listTimeEntriesInPeriod(range).pipe(Effect.orDie);
+        list: Effect.fn("TimeEntryQueries.list")(function* (period) {
+          return yield* listTimeEntriesInPeriod(period).pipe(Effect.orDie);
         }),
       });
     })

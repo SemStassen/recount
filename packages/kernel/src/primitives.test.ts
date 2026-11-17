@@ -92,7 +92,7 @@ describe(Period, () => {
 
   it("rejects an end before the start", () => {
     expect(() => Schema.decodeSync(Period)({ start: ten, end: nine })).toThrow(
-      "End the period after it starts"
+      "End the period at or after its start"
     );
   });
 });

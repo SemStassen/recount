@@ -3,6 +3,7 @@ import {
   canAssignActivity,
   canAssignProject,
 } from "@recount/domain/time-entry";
+import { subtractPeriods } from "@recount/kernel";
 import { useToastManager } from "@recount/ui/toast";
 import { DateTime, Duration, Effect, Exit, Struct } from "effect";
 import { use } from "react";
@@ -10,7 +11,6 @@ import { use } from "react";
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { subtractPeriods } from "#host/work-suggestions.ts";
 import type {
   ReviewedWorkSuggestion,
   WorkSuggestionDay,

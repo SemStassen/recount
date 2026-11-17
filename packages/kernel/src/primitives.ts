@@ -54,21 +54,51 @@ export const ClockFormat = Schema.Literals(["12h", "24h"]);
 
 export type ClockFormat = typeof ClockFormat.Type;
 
-/** The instants [start, end). An empty period, where end equals start, is allowed. */
+/** The instants [start, end). */
 export const Period = Schema.Struct({
   start: Schema.DateTimeUtc,
   end: Schema.DateTimeUtc,
 }).check(
   Schema.makeFilter(({ start, end }) =>
     DateTime.isLessThan(end, start)
-      ? { path: ["end"], issue: "End the period after it starts" }
+      ? { path: ["end"], issue: "End the period at or after its start" }
       : true
   )
 );
 
 export type Period = typeof Period.Type;
 
+export const PeriodFromDates = Schema.Struct({
+  start: Schema.DateTimeUtcFromDate,
+  end: Schema.DateTimeUtcFromDate,
+}).pipe(Schema.decodeTo(Period));
+
 export const PeriodFromMillis = Schema.Struct({
   start: Schema.DateTimeUtcFromMillis,
   end: Schema.DateTimeUtcFromMillis,
 }).pipe(Schema.decodeTo(Period));
+
+export const isPeriodOverlapping = (a: Period, b: Period) =>
+  DateTime.isLessThan(a.start, b.end) && DateTime.isLessThan(b.start, a.end);
+
+export function subtractPeriods(
+  period: Period,
+  removed: ReadonlyArray<Period>
+): Array<Period> {
+  let parts = [{ start: period.start, end: period.end }];
+
+  for (const covered of removed) {
+    parts = parts.flatMap((part) => {
+      if (!isPeriodOverlapping(part, covered)) {
+        return [part];
+      }
+
+      return [
+        { start: part.start, end: covered.start },
+        { start: covered.end, end: part.end },
+      ].filter(({ start, end }) => DateTime.isGreaterThan(end, start));
+    });
+  }
+
+  return parts;
+}

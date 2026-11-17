@@ -79,15 +79,14 @@ function validSnapshot(
   );
 }
 
-/** It stays in Recorder milliseconds until the run returns it. */
-interface Proposal extends Candidate {
+interface ClassifiedCandidate extends Candidate {
   readonly projectId: GeneratedSuggestion["projectId"];
   readonly activityId: GeneratedSuggestion["activityId"];
 }
 
 function canMerge(
-  previous: Proposal,
-  suggestion: Proposal,
+  previous: ClassifiedCandidate,
+  suggestion: ClassifiedCandidate,
   snapshot: RecordedActivityEvidence
 ) {
   const previousContext = previous.evidence.at(-1);
@@ -143,7 +142,7 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
     const { candidates } = prepareCandidates(snapshot);
 
     const classifier = yield* Effect.cached(dependencies.acquireClassifier);
-    const proposals: Array<Proposal> = [];
+    const proposals: Array<ClassifiedCandidate> = [];
     let unclassifiedBlocks = 0;
     let lastBlockFailure: WorkSuggestionError | null = null;
 
@@ -184,7 +183,7 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
         ? classified.success
         : { projectId: null, activityId: null };
 
-      const suggestion: Proposal = {
+      const suggestion: ClassifiedCandidate = {
         id: `${request.runId}:${candidate.id}`,
         start: candidate.start,
         end: candidate.end,

@@ -38,7 +38,10 @@ export {
   HttpUrlString,
   HttpUrlFromString,
   Period,
+  PeriodFromDates,
   PeriodFromMillis,
+  isPeriodOverlapping,
+  subtractPeriods,
 } from "./primitives.ts";
 
 export { generateUuid, plural } from "./utils.ts";

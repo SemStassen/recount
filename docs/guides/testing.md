@@ -7,7 +7,7 @@
 
 A test sits in `src` only when it exercises one file. Mirror that file's name and import only it and libraries. Put every other test in the package's `tests/` directory, grouped by capability. Use `fixtures` for values and `harness` for resources with a lifetime. Put seeds in the package's `seed/` directory because tests and preview deployments both use them. Name process-spawning tests `*.process.test.ts`.
 
-Test the public surface. Do not export anything only for a test, a type included: a test names a type through the code it tests (`ScreenpipeClient["Service"]["getHealth"]`, `Spend["period"]`, `Spend.fields.vendor`). If logic needs its own test, move it into a module that production code imports. `ready` runs knip in production mode with entry exports, so an export that only tests, seeds or other test helpers use fails, also on barrels and package `exports`. Test harnesses and seeds may export to tests. `packages/ui` is excluded, because it exports the full API of each component.
+Test the public surface. Do not export anything only for a test, a type included: a test names a type through the code it tests (`ScreenpipeClient["Service"]["getHealth"]`, `TimeEntry["period"]`, `TimeEntry.fields.notes`). If logic needs its own test, move it into a module that production code imports. `ready` runs knip in production mode with entry exports, so an export that only tests, seeds or other test helpers use fails, also on barrels and package `exports`. Test harnesses and seeds may export to tests. `packages/ui` is excluded, because it exports the full API of each component.
 
 ## Test structure
 

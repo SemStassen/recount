@@ -1,15 +1,15 @@
-import {
-  periodsOverlap,
-  ReviewedWorkSuggestion,
-  subtractPeriods,
-} from "@recount/app-ui/host";
+import { ReviewedWorkSuggestion } from "@recount/app-ui/host";
 import type {
   WorkSuggestionDay,
   WorkSuggestionDayRange,
   WorkSuggestionDecision,
 } from "@recount/app-ui/host";
 import type { Period } from "@recount/kernel";
-import { PeriodFromMillis } from "@recount/kernel";
+import {
+  isPeriodOverlapping,
+  PeriodFromMillis,
+  subtractPeriods,
+} from "@recount/kernel";
 import { DateTime, Duration, Equal, Order, Schema, Struct } from "effect";
 
 import type { WorkSuggestionResult } from "./ports.ts";
@@ -94,7 +94,7 @@ export const emptyWorkSuggestionTimeline: WorkSuggestionTimeline = {
 /** The point up to which runs finished in `range`. Null when no run covered a part of it. */
 function coveredThrough(timeline: WorkSuggestionTimeline, range: Period) {
   const last = timeline.covered.findLast((covered) =>
-    periodsOverlap(covered, range)
+    isPeriodOverlapping(covered, range)
   );
 
   return last === undefined ? null : DateTime.min(last.end, range.end);
@@ -108,7 +108,7 @@ export function dayView(
     ...dayRange,
     through: coveredThrough(timeline, dayRange.period),
     suggestions: timeline.suggestions.filter((suggestion) =>
-      periodsOverlap(suggestion.period, dayRange.period)
+      isPeriodOverlapping(suggestion.period, dayRange.period)
     ),
   };
 }

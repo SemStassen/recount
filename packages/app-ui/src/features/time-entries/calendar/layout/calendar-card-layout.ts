@@ -26,33 +26,33 @@ interface OccurrenceClippedCard<Id extends string> extends CalendarCard<Id> {
 }
 
 interface OverlapCluster<T> {
-  entries: Array<T>;
+  cards: Array<T>;
   endMinute: number;
 }
 
-function clipEntriesToOccurrence<Id extends string>(
-  entries: ReadonlyArray<CalendarCard<Id>>,
+function clipCardsToOccurrence<Id extends string>(
+  cards: ReadonlyArray<CalendarCard<Id>>,
   occurrence: CalendarWallTimeOccurrence
 ): Array<OccurrenceClippedCard<Id>> {
-  return entries.flatMap((entry) => {
+  return cards.flatMap((card) => {
     const start = Math.max(
-      entry.period.start.epochMilliseconds,
+      card.period.start.epochMilliseconds,
       occurrence.startUtc.epochMilliseconds
     );
 
     const end = Math.min(
-      entry.period.end.epochMilliseconds,
+      card.period.end.epochMilliseconds,
       occurrence.endUtc.epochMilliseconds
     );
 
-    // The scale already padded zero-duration entries. Touching edges do not overlap.
+    // The scale already padded zero-duration cards. Touching edges do not overlap.
     if (end <= start) {
       return [];
     }
 
     return [
       {
-        ...entry,
+        ...card,
         startUtc: DateTime.makeUnsafe(start),
         endUtc: DateTime.makeUnsafe(end),
         startMinute:
@@ -66,30 +66,28 @@ function clipEntriesToOccurrence<Id extends string>(
   });
 }
 
-function groupOverlappingEntries<Id extends string>(
-  entries: Array<OccurrenceClippedCard<Id>>
+function groupOverlappingCards<Id extends string>(
+  cards: Array<OccurrenceClippedCard<Id>>
 ): Array<OverlapCluster<OccurrenceClippedCard<Id>>> {
-  const sortedEntries = entries.toSorted(
-    (a, b) => a.startMinute - b.startMinute
-  );
+  const sortedCards = cards.toSorted((a, b) => a.startMinute - b.startMinute);
 
   const clusters: Array<OverlapCluster<OccurrenceClippedCard<Id>>> = [];
 
-  for (const entry of sortedEntries) {
+  for (const card of sortedCards) {
     const currentCluster = clusters.at(-1);
 
-    if (!currentCluster || entry.startMinute >= currentCluster.endMinute) {
+    if (!currentCluster || card.startMinute >= currentCluster.endMinute) {
       clusters.push({
-        entries: [entry],
-        endMinute: entry.endMinute,
+        cards: [card],
+        endMinute: card.endMinute,
       });
       continue;
     }
 
-    currentCluster.entries.push(entry);
+    currentCluster.cards.push(card);
     currentCluster.endMinute = Math.max(
       currentCluster.endMinute,
-      entry.endMinute
+      card.endMinute
     );
   }
 
@@ -97,7 +95,7 @@ function groupOverlappingEntries<Id extends string>(
 }
 
 function layoutOverlapCluster<Id extends string>(
-  entries: Array<OccurrenceClippedCard<Id>>,
+  cards: Array<OccurrenceClippedCard<Id>>,
   occurrenceIndex: number,
   occurrenceCount: number,
   offset: string,
@@ -106,12 +104,12 @@ function layoutOverlapCluster<Id extends string>(
   const laneEnds: Array<number> = [];
 
   const assignments: Array<{
-    entry: OccurrenceClippedCard<Id>;
+    card: OccurrenceClippedCard<Id>;
     lane: number;
   }> = [];
 
-  for (const entry of entries) {
-    const { startMinute, endMinute } = entry;
+  for (const card of cards) {
+    const { startMinute, endMinute } = card;
     let lane = laneEnds.findIndex((laneEnd) => laneEnd <= startMinute);
 
     if (lane === -1) {
@@ -121,29 +119,29 @@ function layoutOverlapCluster<Id extends string>(
       laneEnds[lane] = endMinute;
     }
 
-    assignments.push({ entry, lane });
+    assignments.push({ card, lane });
   }
 
   const laneCount = Math.max(1, laneEnds.length);
 
-  return assignments.map(({ entry, lane }) => ({
-    id: entry.id,
+  return assignments.map(({ card, lane }) => ({
+    id: card.id,
     layoutPiece: {
-      topPercent: (entry.startMinute / totalScaleMinutes) * 100,
+      topPercent: (card.startMinute / totalScaleMinutes) * 100,
       heightPercent:
-        ((entry.endMinute - entry.startMinute) / totalScaleMinutes) * 100,
+        ((card.endMinute - card.startMinute) / totalScaleMinutes) * 100,
       leftPercent:
         ((occurrenceIndex + lane / laneCount) / occurrenceCount) * 100,
       widthPercent: 100 / (laneCount * occurrenceCount),
-      startUtc: entry.startUtc,
-      endUtc: entry.endUtc,
+      startUtc: card.startUtc,
+      endUtc: card.endUtc,
       offset,
     } satisfies CalendarCardPiece,
   }));
 }
 
 export function layoutCalendarCards<Id extends string>(
-  entries: ReadonlyArray<CalendarCard<Id>>,
+  cards: ReadonlyArray<CalendarCard<Id>>,
   bands: ReadonlyArray<CalendarWallTimeBand>,
   totalScaleMinutes: number
 ) {
@@ -151,13 +149,13 @@ export function layoutCalendarCards<Id extends string>(
 
   for (const band of bands) {
     for (const [occurrenceIndex, occurrence] of band.occurrences.entries()) {
-      const clusters = groupOverlappingEntries(
-        clipEntriesToOccurrence(entries, occurrence)
+      const clusters = groupOverlappingCards(
+        clipCardsToOccurrence(cards, occurrence)
       );
 
       for (const cluster of clusters) {
         for (const { id, layoutPiece } of layoutOverlapCluster(
-          cluster.entries,
+          cluster.cards,
           occurrenceIndex,
           band.occurrences.length,
           occurrence.offset,

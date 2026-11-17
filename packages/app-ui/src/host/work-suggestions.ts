@@ -4,7 +4,6 @@ import {
   ProjectId,
   WorkspaceId,
 } from "@recount/kernel";
-import type { Period } from "@recount/kernel";
 import type { Effect } from "effect";
 import { DateTime, Duration, Schema } from "effect";
 
@@ -34,31 +33,6 @@ export function workSuggestionDayRange(
       end: DateTime.toUtc(DateTime.addDuration(end, Duration.millis(1))),
     },
   };
-}
-
-export const periodsOverlap = (a: Period, b: Period) =>
-  DateTime.isLessThan(a.start, b.end) && DateTime.isLessThan(b.start, a.end);
-
-export function subtractPeriods(
-  period: Period,
-  removed: ReadonlyArray<Period>
-): Array<Period> {
-  let parts = [{ start: period.start, end: period.end }];
-
-  for (const covered of removed) {
-    parts = parts.flatMap((part) => {
-      if (!periodsOverlap(part, covered)) {
-        return [part];
-      }
-
-      return [
-        { start: part.start, end: covered.start },
-        { start: covered.end, end: part.end },
-      ].filter(({ start, end }) => DateTime.isGreaterThan(end, start));
-    });
-  }
-
-  return parts;
 }
 
 export const WorkSuggestionCatalog = Schema.Struct({

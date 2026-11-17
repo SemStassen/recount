@@ -8,6 +8,7 @@ import { makeProjectBurns } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
 import {
   ClientId,
+  PeriodFromDates,
   ProjectId,
   requirePermission,
   WorkspaceActor,
@@ -28,10 +29,7 @@ const ProjectRow = Schema.Struct({
 
 const ProjectTimeEntryRow = Schema.Struct({
   projectId: ProjectId,
-  period: Schema.Struct({
-    start: Schema.DateTimeUtcFromDate,
-    end: Schema.DateTimeUtcFromDate,
-  }),
+  period: PeriodFromDates,
 });
 
 interface BudgetQueriesShape {
