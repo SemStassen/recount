@@ -22,7 +22,7 @@ const Settings = Schema.Struct({
   calendarDayCount: CalendarDayCount.pipe(
     Schema.withDecodingDefaultKey(Effect.succeed(1 as const))
   ),
-  isProjectDetailsPanelOpen: Schema.Boolean.pipe(
+  isProjectPropertiesPanelOpen: Schema.Boolean.pipe(
     Schema.withDecodingDefaultKey(Effect.succeed(true))
   ),
 });
@@ -52,6 +52,6 @@ export const sidebarOpenAtom = settingAtom("isSidebarOpen");
 
 export const calendarDayCountAtom = settingAtom("calendarDayCount");
 
-export const projectDetailsPanelOpenAtom = settingAtom(
-  "isProjectDetailsPanelOpen"
+export const projectPropertiesPanelOpenAtom = settingAtom(
+  "isProjectPropertiesPanelOpen"
 );

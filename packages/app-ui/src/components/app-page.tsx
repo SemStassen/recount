@@ -12,7 +12,10 @@ import { Link } from "@tanstack/react-router";
 
 import { $appPage, $appPageHeader } from "./app-page.stylex.ts";
 
-type AppPageProps = useRender.ComponentProps<"section">;
+type AppPageProps = Pick<
+  useRender.ComponentProps<"section">,
+  "children" | "render"
+>;
 
 const styles = stylex.create({
   root: {
@@ -94,11 +97,11 @@ const paddingTopStyles = stylex.create({
 });
 
 /** Render it as a form when the whole page edits one thing, so the toolbar can hold the submit button. */
-export function AppPage({ render, ...props }: AppPageProps) {
+export function AppPage({ children, render }: AppPageProps) {
   return useRender({
     defaultTagName: "section",
     render,
-    props: { ...props, ...stylex.props(styles.root) },
+    props: { children, ...stylex.props(styles.root) },
   });
 }
 

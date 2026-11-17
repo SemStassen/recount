@@ -13,7 +13,7 @@ import { Option, Schema } from "effect";
 
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
-import { projectDetailsPanelOpenAtom } from "#atoms/settings.ts";
+import { projectPropertiesPanelOpenAtom } from "#atoms/settings.ts";
 import { withForm } from "#components/app-form.tsx";
 import { AppPanel, AppPanelToggle } from "#components/app-panel.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
@@ -49,7 +49,7 @@ const styles = stylex.create({
 });
 
 export function ProjectPropertiesPanelToggle() {
-  const [isOpen, setIsOpen] = useAtom(projectDetailsPanelOpenAtom);
+  const [isOpen, setIsOpen] = useAtom(projectPropertiesPanelOpenAtom);
 
   return <AppPanelToggle isOpen={isOpen} onOpenChange={setIsOpen} />;
 }
@@ -58,7 +58,7 @@ export const ProjectPropertiesPanel = withForm({
   defaultValues: emptyUpdateProjectFormValues,
   // oxlint-disable-next-line eslint/func-name-matching -- Named for React DevTools.
   render: function Render({ form }) {
-    const isOpen = useAtomValue(projectDetailsPanelOpenAtom);
+    const isOpen = useAtomValue(projectPropertiesPanelOpenAtom);
     const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
     const manageableBilling = useWorkspaceAtomSuspense(
