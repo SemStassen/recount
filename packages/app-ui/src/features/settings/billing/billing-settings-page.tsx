@@ -21,7 +21,6 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
-import { currencySymbol } from "#lib/utils/money-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
@@ -135,15 +134,15 @@ export function BillingSettingsPage() {
                         <form.AppField
                           name="defaultRate"
                           children={(field) => (
-                            <field.InputGroup
+                            <field.HourlyRate
                               layout="horizontal"
                               label={{ children: "Default rate" }}
+                              inheritedRate={null}
                               description={{
                                 children:
                                   "Applies to clients and projects without a rate of their own.",
                               }}
-                              prefix={currencySymbol(currency)}
-                              suffix="per hour"
+                              currency={currency}
                             />
                           )}
                         />
