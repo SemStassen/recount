@@ -79,6 +79,9 @@ const styles = stylex.create({
     paddingTop: $spacing[10],
     width: "100%",
   },
+  noPaddingTop: {
+    paddingTop: 0,
+  },
   narrow: {
     maxWidth: "44rem",
   },
@@ -145,13 +148,20 @@ export function AppPageHeaderEnd({ children }: AppPageHeaderEndProps) {
 interface AppPageContentProps {
   children: React.ReactNode;
   width: "narrow" | "wide" | "full";
+  /** "none" lines the content up with a panel beside it. */
+  paddingTop?: "none";
 }
 
-export function AppPageContent({ children, width }: AppPageContentProps) {
+export function AppPageContent({
+  children,
+  width,
+  paddingTop,
+}: AppPageContentProps) {
   return (
     <div
       {...stylex.props(
         styles.content,
+        paddingTop === "none" && styles.noPaddingTop,
         width === "narrow" && styles.narrow,
         width === "wide" && styles.wide
       )}
