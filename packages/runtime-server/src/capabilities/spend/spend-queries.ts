@@ -17,7 +17,7 @@ interface AllocatedSpendView extends Spend {
 }
 
 interface SpendQueriesShape {
-  /** Every Spend, latest period first, with how it splits across Projects. */
+  /** Latest period first. */
   readonly list: Effect.Effect<
     ReadonlyArray<AllocatedSpendView>,
     AuthorizationError

@@ -25,7 +25,6 @@ export type SpendTarget = typeof SpendTarget.Type;
 export const Spend = Schema.Struct({
   id: SpendId,
   target: SpendTarget,
-  /** The instants [start, end) that the Spend paid for. */
   period: Schema.Struct({
     start: Schema.DateTimeUtc,
     end: Schema.DateTimeUtc,
