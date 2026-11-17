@@ -22,7 +22,12 @@ const Settings = Schema.Struct({
   calendarDayCount: CalendarDayCount.pipe(
     Schema.withDecodingDefaultKey(Effect.succeed(1 as const))
   ),
+  isProjectPropertiesPanelOpen: Schema.Boolean.pipe(
+    Schema.withDecodingDefaultKey(Effect.succeed(true))
+  ),
 });
+
+type Settings = typeof Settings.Type;
 
 const settingsAtom = Atom.kvs({
   runtime: localStorageAtomRuntime,
@@ -32,23 +37,21 @@ const settingsAtom = Atom.kvs({
   mode: "sync",
 }).pipe(Atom.keepAlive);
 
-export const themePreferenceAtom = Atom.writable(
-  (get) => get(settingsAtom).theme,
-  (ctx, theme: ThemePreference) => {
-    ctx.set(settingsAtom, { ...ctx.get(settingsAtom), theme });
-  }
-);
+function settingAtom<Key extends keyof Settings>(key: Key) {
+  return Atom.writable(
+    (get) => get(settingsAtom)[key],
+    (ctx, value: Settings[Key]) => {
+      ctx.set(settingsAtom, { ...ctx.get(settingsAtom), [key]: value });
+    }
+  );
+}
 
-export const sidebarOpenAtom = Atom.writable(
-  (get) => get(settingsAtom).isSidebarOpen,
-  (ctx, isSidebarOpen: boolean) => {
-    ctx.set(settingsAtom, { ...ctx.get(settingsAtom), isSidebarOpen });
-  }
-);
+export const themePreferenceAtom = settingAtom("theme");
 
-export const calendarDayCountAtom = Atom.writable(
-  (get) => get(settingsAtom).calendarDayCount,
-  (ctx, calendarDayCount: CalendarDayCount) => {
-    ctx.set(settingsAtom, { ...ctx.get(settingsAtom), calendarDayCount });
-  }
+export const sidebarOpenAtom = settingAtom("isSidebarOpen");
+
+export const calendarDayCountAtom = settingAtom("calendarDayCount");
+
+export const projectPropertiesPanelOpenAtom = settingAtom(
+  "isProjectPropertiesPanelOpen"
 );
