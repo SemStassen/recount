@@ -5,7 +5,7 @@ export {
 } from "./project-budget.ts";
 
 export {
-  isProjectBurnOverspent,
+  isProjectBudgetOverspent,
   makeProjectBurns,
   ProjectBurn,
 } from "./project-burn.ts";

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { HourlyRateTarget } from "@recount/domain/billing";
-import { isProjectBurnOverspent } from "@recount/domain/budget";
+import { isProjectBudgetOverspent } from "@recount/domain/budget";
 import { BigDecimal, DateTime, Duration, Effect } from "effect";
 
 import { BudgetQueries } from "#capabilities/budget";
@@ -104,7 +104,7 @@ describe("project burns", () => {
         const summary = projectBurns
           .map((projectBurn) => ({
             projectId: projectBurn.projectId,
-            isOverspent: isProjectBurnOverspent(projectBurn),
+            isOverspent: isProjectBudgetOverspent(projectBurn),
             unpricedDuration: projectBurn.unpricedDuration,
             spent: BigDecimal.format(projectBurn.spent),
           }))

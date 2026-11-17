@@ -9,7 +9,7 @@ import {
   HourlyRateTarget,
 } from "#billing";
 import {
-  isProjectBurnOverspent,
+  isProjectBudgetOverspent,
   makeProjectBurns,
   ProjectBudget,
   ProjectBudgetAmountFromString,
@@ -60,7 +60,7 @@ describe(makeProjectBurns, () => {
     expect(
       projectBurn && {
         spent: format(projectBurn.spent),
-        isOverspent: isProjectBurnOverspent(projectBurn),
+        isOverspent: isProjectBudgetOverspent(projectBurn),
       }
     ).toStrictEqual({
       spent: "1000",
@@ -101,7 +101,7 @@ describe(makeProjectBurns, () => {
         trackedHours: Duration.toHours(projectBurn.trackedDuration),
         unpricedHours: Duration.toHours(projectBurn.unpricedDuration),
         spent: format(projectBurn.spent),
-        isOverspent: isProjectBurnOverspent(projectBurn),
+        isOverspent: isProjectBudgetOverspent(projectBurn),
       }
     ).toStrictEqual({
       budget: null,

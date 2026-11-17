@@ -1,4 +1,4 @@
-import { isProjectBurnOverspent } from "@recount/domain/budget";
+import { isProjectBudgetOverspent } from "@recount/domain/budget";
 import type { ProjectId } from "@recount/kernel";
 import { Meter, MeterBar, MeterLabel } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
@@ -94,7 +94,7 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
 
   const { format } = makeMoneyFormat(billing.value.settings.currency);
   const projectBurn = projectBurns.value.forProject(projectId);
-  const isOverspent = isProjectBurnOverspent(projectBurn);
+  const isOverspent = isProjectBudgetOverspent(projectBurn);
 
   const spentShare =
     projectBurn.budget == null

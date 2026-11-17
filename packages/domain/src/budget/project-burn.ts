@@ -28,7 +28,7 @@ export const ProjectBurn = Schema.Struct({
 
 export type ProjectBurn = typeof ProjectBurn.Type;
 
-export function isProjectBurnOverspent({
+export function isProjectBudgetOverspent({
   budget,
   spent,
 }: Pick<ProjectBurn, "budget" | "spent">): boolean {
