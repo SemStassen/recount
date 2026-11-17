@@ -96,14 +96,16 @@ describe("project burns", () => {
           stoppedAt: at("17:00:00"),
         });
 
-        const burns = yield* listProjectBurns.pipe(asWorkspaceMember(owner));
+        const projectBurns = yield* listProjectBurns.pipe(
+          asWorkspaceMember(owner)
+        );
 
-        const summary = burns
-          .map((burn) => ({
-            projectId: burn.projectId,
-            isOverspent: burn.isOverspent,
-            unpricedDuration: burn.unpricedDuration,
-            spent: BigDecimal.format(burn.spent),
+        const summary = projectBurns
+          .map((projectBurn) => ({
+            projectId: projectBurn.projectId,
+            isOverspent: projectBurn.isOverspent,
+            unpricedDuration: projectBurn.unpricedDuration,
+            spent: BigDecimal.format(projectBurn.spent),
           }))
           .toSorted((a, b) => a.spent.localeCompare(b.spent));
 

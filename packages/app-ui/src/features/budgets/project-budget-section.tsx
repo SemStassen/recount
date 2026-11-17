@@ -95,53 +95,57 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
   }
 
   const { format } = makeMoneyFormat(billing.value.settings.currency);
-  const burn = projectBurns.value.forProject(projectId);
+  const projectBurn = projectBurns.value.forProject(projectId);
 
-  const share =
-    burn.budget == null
+  const spentShare =
+    projectBurn.budget == null
       ? null
-      : BigDecimal.toNumberUnsafe(burn.spent) /
-        BigDecimal.toNumberUnsafe(burn.budget);
+      : BigDecimal.toNumberUnsafe(projectBurn.spent) /
+        BigDecimal.toNumberUnsafe(projectBurn.budget);
 
   return (
     <section {...stylex.props(styles.card)}>
       <div {...stylex.props(styles.row)}>
         <h2 {...stylex.props(styles.title)}>Budget</h2>
-        {burn.budget != null && (
-          <div {...stylex.props(styles.budget)}>{format(burn.budget)}</div>
+        {projectBurn.budget != null && (
+          <div {...stylex.props(styles.budget)}>
+            {format(projectBurn.budget)}
+          </div>
         )}
       </div>
       <div {...stylex.props(styles.row)}>
         <p {...stylex.props(styles.spent)}>
-          {format(burn.spent)}{" "}
+          {format(projectBurn.spent)}{" "}
           <span {...stylex.props(styles.spentLabel)}>spent</span>
         </p>
-        {burn.budget != null && (
+        {projectBurn.budget != null && (
           <p
             {...stylex.props(
               styles.remaining,
-              burn.isOverspent && styles.overspent
+              projectBurn.isOverspent && styles.overspent
             )}
           >
-            {burn.isOverspent
-              ? `${format(BigDecimal.subtract(burn.spent, burn.budget))} over`
-              : `${format(BigDecimal.subtract(burn.budget, burn.spent))} left`}
+            {projectBurn.isOverspent
+              ? `${format(BigDecimal.subtract(projectBurn.spent, projectBurn.budget))} over`
+              : `${format(BigDecimal.subtract(projectBurn.budget, projectBurn.spent))} left`}
             {" · "}
-            {share != null && percentFormat.format(share)}
+            {spentShare != null && percentFormat.format(spentShare)}
           </p>
         )}
       </div>
-      <Meter value={share === null ? 0 : Math.min(share, 1)} max={1}>
+      <Meter value={spentShare === null ? 0 : Math.min(spentShare, 1)} max={1}>
         <MeterLabel xstyle={a11yStyles.visuallyHidden}>Budget spent</MeterLabel>
         <MeterBar
           xstyle={styles.bar}
           indicatorXstyle={
-            burn.isOverspent ? styles.overspentBar : styles.withinBudgetBar
+            projectBurn.isOverspent
+              ? styles.overspentBar
+              : styles.withinBudgetBar
           }
         />
       </Meter>
       <p {...stylex.props(styles.hint)}>
-        {formatDuration(burn.trackedDuration)} tracked
+        {formatDuration(projectBurn.trackedDuration)} tracked
       </p>
     </section>
   );

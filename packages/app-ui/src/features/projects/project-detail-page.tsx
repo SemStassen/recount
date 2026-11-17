@@ -84,10 +84,12 @@ export function ProjectDetailPage() {
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
 
-  const viewableBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
+  const viewableProjectBurns = useWorkspaceAtomSuspense(
+    getViewableProjectBurnsQuery
+  );
 
   const projectBudget = manageableBilling.pipe(
-    Option.flatMap(() => viewableBurns),
+    Option.flatMap(() => viewableProjectBurns),
     Option.match({
       onNone: () => null,
       onSome: ({ forProject }) => forProject(project.id).budget,

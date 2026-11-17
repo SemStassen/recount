@@ -22,16 +22,21 @@ export const getViewableProjectBurnsQuery = Atom.family(
           return Option.none<ProjectBurns>();
         }
 
-        const burns = yield* get.result(listProjectBurnsQuery(workspaceId));
+        const projectBurns = yield* get.result(
+          listProjectBurnsQuery(workspaceId)
+        );
 
-        const burnByProject = new Map(
-          burns.map((burn) => [burn.projectId, burn])
+        const projectBurnByProject = new Map(
+          projectBurns.map((projectBurn) => [
+            projectBurn.projectId,
+            projectBurn,
+          ])
         );
 
         return Option.some<ProjectBurns>({
           // The server lists only Projects with time or a Project Budget.
           forProject: (projectId) =>
-            burnByProject.get(projectId) ?? {
+            projectBurnByProject.get(projectId) ?? {
               projectId,
               budget: null,
               trackedDuration: Duration.zero,

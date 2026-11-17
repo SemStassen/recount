@@ -77,7 +77,7 @@ export function ReportSummary({
   catalog,
 }: ReportSummaryProps) {
   const moneyFormat = Option.map(catalog.currency, makeMoneyFormat);
-  const burns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
+  const projectBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
 
   const { groups, duration, billableDuration, billableAmount, timeEntryCount } =
     groupTimeEntries(timeEntries, grouping, catalog);
@@ -146,7 +146,7 @@ export function ReportSummary({
           </Meter>
         ),
     }),
-    ...Option.match(burns, {
+    ...Option.match(projectBurns, {
       onNone: () => [],
       onSome: ({ forProject }) => [
         columnHelper.display({
@@ -159,17 +159,17 @@ export function ReportSummary({
               return null;
             }
 
-            const burn = forProject(projectId);
+            const projectBurn = forProject(projectId);
 
-            if (burn.budget === null) {
+            if (projectBurn.budget === null) {
               return null;
             }
 
             return (
               <BudgetMeter
-                budget={burn.budget}
-                spent={burn.spent}
-                isOverspent={burn.isOverspent}
+                budget={projectBurn.budget}
+                spent={projectBurn.spent}
+                isOverspent={projectBurn.isOverspent}
               />
             );
           },

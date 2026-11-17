@@ -23,7 +23,7 @@ import { useProjectArchive } from "./use-project-archive.ts";
 const columnHelper = createAppColumnHelper<
   ProjectView & {
     hourlyRate: HourlyRateAmount | null;
-    burn: ProjectBurnView | null;
+    projectBurn: ProjectBurnView | null;
   }
 >();
 
@@ -48,7 +48,7 @@ const styles = stylex.create({
 
 export function ProjectsTable({ projects }: ProjectsTableProps) {
   const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
-  const burns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
+  const projectBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
   const projectArchive = useProjectArchive();
 
   const columns = columnHelper.columns([
@@ -92,28 +92,28 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
             }
           ),
           columnHelper.accessor(
-            ({ burn }) =>
-              burn?.budget == null
+            ({ projectBurn }) =>
+              projectBurn?.budget == null
                 ? undefined
-                : BigDecimal.toNumberUnsafe(burn.spent) /
-                  BigDecimal.toNumberUnsafe(burn.budget),
+                : BigDecimal.toNumberUnsafe(projectBurn.spent) /
+                  BigDecimal.toNumberUnsafe(projectBurn.budget),
             {
               id: "budget",
               header: "Budget",
               sortFn: "number",
               sortUndefined: "last",
               cell: ({ row }) => {
-                const { burn } = row.original;
+                const { projectBurn } = row.original;
 
-                if (burn?.budget == null) {
+                if (projectBurn?.budget == null) {
                   return "—";
                 }
 
                 return (
                   <BudgetMeter
-                    budget={burn.budget}
-                    spent={burn.spent}
-                    isOverspent={burn.isOverspent}
+                    budget={projectBurn.budget}
+                    spent={projectBurn.spent}
+                    isOverspent={projectBurn.isOverspent}
                   />
                 );
               },
@@ -181,7 +181,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
               clientId: project.clientId,
             }),
         }),
-        burn: Option.match(burns, {
+        projectBurn: Option.match(projectBurns, {
           onNone: () => null,
           onSome: ({ forProject }) => forProject(project.id),
         }),
