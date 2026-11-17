@@ -4,7 +4,7 @@ import { BigDecimal, Duration, Schema } from "effect";
 
 import { CurrencyCode } from "./currency.ts";
 import {
-  amountForTime,
+  amountAtHourlyRate,
   effectiveHourlyRate,
   HourlyRate,
   HourlyRateAmountFromString,
@@ -20,19 +20,30 @@ const rate = (target: HourlyRateTarget, amount: string) =>
     amount: Schema.decodeSync(HourlyRateAmountFromString)(amount),
   });
 
-const workspaceRate = rate(HourlyRateTarget.cases.Workspace.make({}), "100");
-const clientRate = rate(HourlyRateTarget.cases.Client.make({ clientId }), "80");
+const workspaceHourlyRate = rate(
+  HourlyRateTarget.cases.Workspace.make({}),
+  "100"
+);
 
-const projectRate = rate(
+const clientHourlyRate = rate(
+  HourlyRateTarget.cases.Client.make({ clientId }),
+  "80"
+);
+
+const projectHourlyRate = rate(
   HourlyRateTarget.cases.Project.make({ projectId }),
   "120"
 );
 
 describe("effective hourly rate", () => {
   it.each([
-    ["the Project's own rate", [workspaceRate, clientRate, projectRate], "120"],
-    ["its Client's rate", [workspaceRate, clientRate], "80"],
-    ["the Workspace rate", [workspaceRate], "100"],
+    [
+      "the Project's own rate",
+      [workspaceHourlyRate, clientHourlyRate, projectHourlyRate],
+      "120",
+    ],
+    ["its Client's rate", [workspaceHourlyRate, clientHourlyRate], "80"],
+    ["the Workspace rate", [workspaceHourlyRate], "100"],
   ])("is %s when that is the most specific", (_, hourlyRates, expected) => {
     const effective = effectiveHourlyRate(hourlyRates, {
       projectId,
@@ -46,7 +57,7 @@ describe("effective hourly rate", () => {
 
   it("is null when no rate applies", () => {
     expect(
-      effectiveHourlyRate([clientRate, projectRate], {
+      effectiveHourlyRate([clientHourlyRate, projectHourlyRate], {
         projectId: null,
         clientId: null,
       })
@@ -54,14 +65,14 @@ describe("effective hourly rate", () => {
   });
 });
 
-describe("amount for time", () => {
+describe("amount at hourly rate", () => {
   it.each([
     ["EUR", "rounds halves away from zero", "0.01", 30, "0.01"],
     ["EUR", "rounds to cents", "100.00", 7, "11.67"],
     ["JPY", "rounds to whole yen", "100.50", 60, "101"],
     ["BHD", "keeps three decimals", "1.00", 20, "0.333"],
   ])("in %s %s", (currency, _, hourlyRate, minutes, expected) => {
-    const amount = amountForTime(
+    const amount = amountAtHourlyRate(
       Duration.minutes(minutes),
       Schema.decodeSync(HourlyRateAmountFromString)(hourlyRate),
       CurrencyCode.make(currency)

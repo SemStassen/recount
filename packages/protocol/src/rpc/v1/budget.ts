@@ -9,12 +9,9 @@ const ProjectBurn = Schema.Struct({
   projectId: ProjectId,
   budget: Schema.NullOr(Schema.BigDecimal),
   trackedDuration: Schema.DurationFromMillis,
-  timeAmount: Schema.BigDecimal,
-  unpricedDuration: Schema.DurationFromMillis,
+  spentOnTime: Schema.BigDecimal,
   spend: Schema.BigDecimal,
   estimatedSpend: Schema.BigDecimal,
-  spent: Schema.BigDecimal,
-  isOverspent: Schema.Boolean,
 }).annotate({ identifier: "RpcV1ProjectBurn" });
 
 const SpendTarget = Schema.Union([

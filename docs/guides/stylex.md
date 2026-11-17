@@ -8,6 +8,7 @@ Project rules:
 - Prefer longhand properties and single-value shorthands.
 - Put conditions, media queries, and pseudo-classes inside their property values.
 - Use `null` to unset a property.
+- Name a style for its element, then its state: `indicator`, `indicatorOverspent`, `remainingOverspent`. Delete a style when its element goes.
 - Use `defineConsts` for shared static values and `defineVars` for themeable values.
 - Write each color token as a `light-dark(light, dark)` pair. Dark mode is the `color-scheme` on `<html>`, not a theme class. Thus the page has the correct colors before React mounts.
 - Do not combine `className` or inline `style` with a `stylex.props` spread on the same element.

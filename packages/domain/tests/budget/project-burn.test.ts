@@ -15,17 +15,30 @@ import {
   MoneyAmountFromString,
 } from "#billing";
 import {
+  isProjectBudgetOverspent,
   makeProjectBurns,
   ProjectBudget,
   ProjectBudgetAmountFromString,
+  projectBurnSpent,
 } from "#budget";
 import { Spend, SpendTarget } from "#spend";
 
 const ratedProject = ProjectId.make(generateUuid());
 const unratedProject = ProjectId.make(generateUuid());
 
-const spend = (target: SpendTarget, amount: string) => ({
-  ...Spend.make({
+const workspaceMemberId = WorkspaceMemberId.make(generateUuid());
+
+const startedAt = DateTime.makeUnsafe("2026-11-16T09:00:00Z");
+
+const timeEntry = (projectId: ProjectId, duration: Duration.Duration) => ({
+  workspaceMemberId,
+  projectId,
+  startedAt,
+  stoppedAt: DateTime.addDuration(startedAt, duration),
+});
+
+const spend = (target: SpendTarget, amount: string) =>
+  Spend.make({
     id: SpendId.make(generateUuid()),
     target,
     period: {
@@ -34,14 +47,9 @@ const spend = (target: SpendTarget, amount: string) => ({
     },
     amount: Schema.decodeSync(MoneyAmountFromString)(amount),
     vendor: Spend.fields.vendor.make("Anthropic"),
-  }),
-  memberTime: [
-    { projectId: ratedProject, duration: Duration.hours(3) },
-    { projectId: unratedProject, duration: Duration.hours(1) },
-  ],
-});
+  });
 
-const burns = makeProjectBurns({
+const projectBurns = makeProjectBurns({
   currency: CurrencyCode.make("EUR"),
   hourlyRates: [
     HourlyRate.make({
@@ -49,65 +57,59 @@ const burns = makeProjectBurns({
       amount: Schema.decodeSync(HourlyRateAmountFromString)("100"),
     }),
   ],
+  projects: [
+    { id: ratedProject, clientId: null },
+    { id: unratedProject, clientId: null },
+  ],
   projectBudgets: [
     ProjectBudget.make({
       projectId: ratedProject,
-      amount: Schema.decodeSync(ProjectBudgetAmountFromString)("1200"),
+      amount: Schema.decodeSync(ProjectBudgetAmountFromString)("1300"),
     }),
-  ],
-  projectTime: [
-    {
-      projectId: ratedProject,
-      clientId: null,
-      entryDuration: Duration.hours(5),
-      entryCount: 2,
-    },
-    {
-      projectId: unratedProject,
-      clientId: null,
-      entryDuration: Duration.hours(4),
-      entryCount: 1,
-    },
   ],
   spends: [
     spend(SpendTarget.cases.Project.make({ projectId: ratedProject }), "200"),
-    spend(
-      SpendTarget.cases.WorkspaceMember.make({
-        workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
-      }),
-      "100"
-    ),
+    // Split 10 : 4 by the Workspace Member's time on the two Projects.
+    spend(SpendTarget.cases.WorkspaceMember.make({ workspaceMemberId }), "140"),
+  ],
+  timeEntries: [
+    timeEntry(ratedProject, Duration.hours(5)),
+    timeEntry(ratedProject, Duration.hours(5)),
+    timeEntry(unratedProject, Duration.hours(4)),
   ],
 });
 
 const { format } = BigDecimal;
 
-const burnFor = (projectId: ProjectId) =>
-  burns.find((burn) => burn.projectId === projectId);
+const projectBurnFor = (projectId: ProjectId) =>
+  projectBurns.find((projectBurn) => projectBurn.projectId === projectId);
 
 describe(makeProjectBurns, () => {
-  it("burns a budget with time at the Hourly Rate plus the Project's spend", () => {
-    const burn = burnFor(ratedProject);
+  it("burns a budget with time at the Hourly Rate plus Spend, and spending all of it is not overspent", () => {
+    const projectBurn = projectBurnFor(ratedProject);
 
     expect(
-      burn && {
-        timeAmount: format(burn.timeAmount),
-        spend: format(burn.spend),
-        estimatedSpend: format(burn.estimatedSpend),
-        spent: format(burn.spent),
-        isOverspent: burn.isOverspent,
+      projectBurn && {
+        spentOnTime: format(projectBurn.spentOnTime),
+        spend: format(projectBurn.spend),
+        estimatedSpend: format(projectBurn.estimatedSpend),
+        spent: format(projectBurnSpent(projectBurn)),
+        isOverspent: isProjectBudgetOverspent({
+          budget: projectBurn.budget,
+          spent: projectBurnSpent(projectBurn),
+        }),
       }
     ).toStrictEqual({
-      timeAmount: "1000",
-      spend: "275",
-      estimatedSpend: "75",
-      spent: "1275",
-      isOverspent: true,
+      spentOnTime: "1000",
+      spend: "300",
+      estimatedSpend: "100",
+      spent: "1300",
+      isOverspent: false,
     });
   });
 
-  it("rounds each Time Entry alone, so its time amount equals a report's", () => {
-    const [burn] = makeProjectBurns({
+  it("rounds each Time Entry alone, so what it spent equals a report's amount", () => {
+    const [projectBurn] = makeProjectBurns({
       currency: CurrencyCode.make("EUR"),
       hourlyRates: [
         HourlyRate.make({
@@ -115,39 +117,35 @@ describe(makeProjectBurns, () => {
           amount: Schema.decodeSync(HourlyRateAmountFromString)("100"),
         }),
       ],
+      projects: [{ id: ratedProject, clientId: null }],
       projectBudgets: [],
-      projectTime: [
-        {
-          projectId: ratedProject,
-          clientId: null,
-          entryDuration: Duration.minutes(7),
-          entryCount: 3,
-        },
-      ],
       spends: [],
+      timeEntries: [
+        timeEntry(ratedProject, Duration.minutes(7)),
+        timeEntry(ratedProject, Duration.minutes(7)),
+        timeEntry(ratedProject, Duration.minutes(7)),
+      ],
     });
 
     // 7 minutes at 100 per hour is 11.666…, which rounds to 11.67 per entry.
-    expect(burn && format(burn.timeAmount)).toBe("35.01");
+    expect(projectBurn && format(projectBurn.spentOnTime)).toBe("35.01");
   });
 
-  it("leaves time without an Hourly Rate out of what a Project spent", () => {
-    const burn = burnFor(unratedProject);
+  it("leaves time without an Hourly Rate out of what a Project spent, but not its Spend", () => {
+    const projectBurn = projectBurnFor(unratedProject);
 
     expect(
-      burn && {
-        budget: burn.budget,
-        trackedHours: Duration.toHours(burn.trackedDuration),
-        unpricedHours: Duration.toHours(burn.unpricedDuration),
-        spent: format(burn.spent),
-        isOverspent: burn.isOverspent,
+      projectBurn && {
+        budget: projectBurn.budget,
+        trackedHours: Duration.toHours(projectBurn.trackedDuration),
+        spentOnTime: format(projectBurn.spentOnTime),
+        spend: format(projectBurn.spend),
       }
     ).toStrictEqual({
       budget: null,
       trackedHours: 4,
-      unpricedHours: 4,
-      spent: "25",
-      isOverspent: false,
+      spentOnTime: "0",
+      spend: "40",
     });
   });
 });

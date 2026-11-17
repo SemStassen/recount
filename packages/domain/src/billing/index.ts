@@ -1,13 +1,13 @@
 export {
   CurrencyCode,
   currencyMinorUnits,
-  MoneyAmount,
-  MoneyAmountFromString,
   roundToCurrency,
 } from "./currency.ts";
 
+export { MoneyAmount, MoneyAmountFromString } from "./money-amount.ts";
+
 export {
-  amountForTime,
+  amountAtHourlyRate,
   effectiveHourlyRate,
   ownHourlyRate,
   HourlyRate,
