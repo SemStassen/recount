@@ -79,30 +79,33 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
   const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
   const projectBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
 
-  const projectBurn = Option.flatMapNullishOr(
+  const projectBurnOption = Option.flatMapNullishOr(
     projectBurns,
     (projectBurnByProject) => projectBurnByProject.get(projectId)
   );
 
-  if (Option.isNone(billing) || Option.isNone(projectBurn)) {
+  if (Option.isNone(billing) || Option.isNone(projectBurnOption)) {
     return null;
   }
 
   const { format } = makeMoneyFormat(billing.value.settings.currency);
 
-  const { budget, trackedDuration, timeAtHourlyRate, spend, estimatedSpend } =
-    projectBurn.value;
+  const projectBurn = projectBurnOption.value;
+  const spent = projectBurnSpent(projectBurn);
 
-  const spent = projectBurnSpent(projectBurn.value);
-
-  const isOverspent = isProjectBudgetOverspent({ budget, spent });
+  const isOverspent = isProjectBudgetOverspent({
+    budget: projectBurn.budget,
+    spent,
+  });
 
   return (
     <section {...stylex.props(styles.card)}>
       <div {...stylex.props(styles.row)}>
         <h2 {...stylex.props(styles.title)}>Budget</h2>
-        {budget != null && (
-          <div {...stylex.props(styles.budgetAmount)}>{format(budget)}</div>
+        {projectBurn.budget != null && (
+          <div {...stylex.props(styles.budgetAmount)}>
+            {format(projectBurn.budget)}
+          </div>
         )}
       </div>
       <div {...stylex.props(styles.row)}>
@@ -110,7 +113,7 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
           {format(spent)}{" "}
           <span {...stylex.props(styles.spentLabel)}>spent</span>
         </p>
-        {budget != null && (
+        {projectBurn.budget != null && (
           <p
             {...stylex.props(
               styles.remaining,
@@ -118,22 +121,26 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
             )}
           >
             {isOverspent
-              ? `${format(BigDecimal.subtract(spent, budget))} over`
-              : `${format(BigDecimal.subtract(budget, spent))} left`}
+              ? `${format(BigDecimal.subtract(spent, projectBurn.budget))} over`
+              : `${format(BigDecimal.subtract(projectBurn.budget, spent))} left`}
           </p>
         )}
       </div>
-      {budget != null && (
-        <ProjectBudgetMeter budget={budget} spent={spent} size="large" />
+      {projectBurn.budget != null && (
+        <ProjectBudgetMeter
+          budget={projectBurn.budget}
+          spent={spent}
+          size="large"
+        />
       )}
       <p {...stylex.props(styles.breakdown)}>
-        Time {format(timeAtHourlyRate)} · {formatDuration(trackedDuration)}{" "}
-        tracked
+        Time {format(projectBurn.timeAtHourlyRate)} ·{" "}
+        {formatDuration(projectBurn.trackedDuration)} tracked
       </p>
       <p {...stylex.props(styles.breakdown)}>
-        Spend {format(spend)}
-        {!BigDecimal.isZero(estimatedSpend) &&
-          `, of which ${format(estimatedSpend)} estimated from hours`}
+        Spend {format(projectBurn.spend)}
+        {!BigDecimal.isZero(projectBurn.estimatedSpend) &&
+          `, of which ${format(projectBurn.estimatedSpend)} estimated from hours`}
       </p>
     </section>
   );
