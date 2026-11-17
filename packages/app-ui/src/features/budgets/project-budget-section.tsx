@@ -14,6 +14,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import { BigDecimal, Duration, Option } from "effect";
 
+import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { projectPropertiesPanelOpenAtom } from "#atoms/settings.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
@@ -94,14 +95,15 @@ interface ProjectBudgetSectionProps {
 }
 
 export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
+  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
   const burns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
   const setPropertiesPanelOpen = useAtomSet(projectPropertiesPanelOpenAtom);
 
-  if (Option.isNone(burns)) {
+  if (Option.isNone(billing) || Option.isNone(burns)) {
     return null;
   }
 
-  const { format } = makeMoneyFormat(burns.value.currency);
+  const { format } = makeMoneyFormat(billing.value.settings.currency);
   const burn = burns.value.forProject(projectId);
 
   const share =
