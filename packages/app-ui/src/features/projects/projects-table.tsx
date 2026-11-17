@@ -10,10 +10,10 @@ import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
+import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import type { ProjectView } from "#atoms/projects.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { BudgetMeter } from "#features/budgets/budget-meter.tsx";
-import { getViewableProjectBurnsQuery } from "#features/budgets/project-burns-state.ts";
+import { BudgetMeter } from "#components/budget-meter.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
