@@ -33,7 +33,7 @@ Recount competes on two core subdomains. Spend design effort and tests there fir
 | Integrations | Supporting | `integration`, `connector` |
 | Identity, mail, file storage, encryption | Generic | `identity`, `auth`, `notifications`, `file-storage`, `encryption` |
 
-Time Tracking is the hub that both core subdomains read and write, but recording an interval does not set Recount apart. Sync and the Command Log are architecture that every subdomain uses, so they are not a subdomain.
+Time Tracking is the hub that both core subdomains read and write, but recording a Period of work does not set Recount apart. Sync and the Command Log are architecture that every subdomain uses, so they are not a subdomain.
 
 ## Vendors
 
@@ -125,7 +125,7 @@ Shared UI depends on browser-safe contracts in `packages/app-ui/src/host`. Web a
 | **Recorder** (`apps/desktop/src/main/recorder`) | Main-process service. Owns Screen Capture and local history for the process lifetime. |
 | **RecordingEngine** (`recorder/recording-engine.ts`) | Port for capture and history. One RecordingEngineSession serves history and acquires scoped CaptureSessions. |
 | **Recorded Activity** (`packages/app-ui/src/host/recorded-activity.ts`) | Host capability for capture controls and captured history. Not related to the Activity classification of a Workspace. |
-| **Work Suggestions** (`apps/desktop/src/main/work-suggestions`) | Local evidence preparation, interval construction, classification validation and reviewable proposals. |
+| **Work Suggestions** (`apps/desktop/src/main/work-suggestions`) | Local evidence preparation, block construction, classification validation and reviewable proposals. |
 | **Work Classifier** (`native/work-classifier.swift`, `apple-work-classifier.ts`) | Private on-device model adapter. Chooses existing Project and Activity IDs, or unknown. |
 
 The Time Entry capability owns accepted Time Entries. It does not own capture or inference. When the user approves a Work Suggestion, only the edited Time Entry fields go through the normal create mutation. Evidence and model output do not leave the device. Refer to [the desktop guide](../apps/desktop/README.md).

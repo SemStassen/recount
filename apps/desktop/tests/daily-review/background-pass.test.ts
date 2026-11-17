@@ -43,7 +43,7 @@ const backgroundPasses = (
           isClassifierCrashing
             ? Effect.die(new Error("The work classifier stopped."))
             : Effect.succeed({
-                end: Math.min(request.end, now.epochMilliseconds),
+                end: DateTime.min(request.period.end, now),
                 suggestions: [],
               })
         )
@@ -67,7 +67,10 @@ const backgroundPasses = (
       yield* generateInBackground(now);
     }
 
-    return requests.map(({ start, end }) => ({ start, end }));
+    return requests.map(({ period }) => ({
+      start: period.start.epochMilliseconds,
+      end: period.end.epochMilliseconds,
+    }));
   }).pipe(
     Effect.provide(
       Layer.mergeAll(

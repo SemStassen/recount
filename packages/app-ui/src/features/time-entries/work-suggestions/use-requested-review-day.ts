@@ -1,6 +1,6 @@
 import { useAtomSet } from "@effect/atom-react";
 import { useNavigate } from "@tanstack/react-router";
-import { DateTime, Effect, Exit } from "effect";
+import { Effect, Exit } from "effect";
 import { useEffect, useEffectEvent } from "react";
 
 import type { WorkspaceView } from "#atoms/workspaces.ts";
@@ -33,10 +33,7 @@ export function useRequestedReviewDay(
     }
 
     setSelection((current) => ({
-      focusedDay: startOfDayInZone(
-        DateTime.makeUnsafe(day.start),
-        current.focusedDay.zone
-      ),
+      focusedDay: startOfDayInZone(day.period.start, current.focusedDay.zone),
       view: "day",
     }));
 

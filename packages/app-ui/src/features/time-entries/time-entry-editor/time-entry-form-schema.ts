@@ -1,12 +1,9 @@
 import { TimeEntry } from "@recount/domain/time-entry";
-import { Period } from "@recount/kernel";
+import { PeriodFromMillis } from "@recount/kernel";
 import { Schema } from "effect";
 
 export const TimeEntryFields = Schema.Struct({
-  period: Schema.Struct({
-    start: Schema.DateTimeUtcFromMillis,
-    end: Schema.DateTimeUtcFromMillis,
-  }).pipe(Schema.decodeTo(Period)),
+  period: PeriodFromMillis,
   projectId: TimeEntry.fields.projectId,
   activityId: TimeEntry.fields.activityId,
   notes: TimeEntry.fields.notes,

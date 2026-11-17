@@ -4,13 +4,13 @@ import {
   canAssignProject,
 } from "@recount/domain/time-entry";
 import { useToastManager } from "@recount/ui/toast";
-import { DateTime, Effect, Exit, Struct } from "effect";
+import { DateTime, Duration, Effect, Exit, Struct } from "effect";
 import { use } from "react";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { subtractIntervals } from "#host/work-suggestions.ts";
+import { subtractPeriods } from "#host/work-suggestions.ts";
 import type {
   ReviewedWorkSuggestion,
   WorkSuggestionDay,
@@ -24,7 +24,7 @@ import { useTimeEntryWrites } from "../time-entry-editor/use-time-entry-writes.t
 import { useWorkSuggestionsHost } from "./use-work-suggestions.ts";
 import { workSuggestionDayAtom } from "./work-suggestions-state.ts";
 
-const minimumUnloggedPartMillis = 60_000;
+const minimumUnloggedPart = Duration.minutes(1);
 
 function knownId<Id>(knownIds: ReadonlySet<Id>, id: Id | null) {
   if (id === null || !knownIds.has(id)) {
@@ -58,10 +58,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     activities.filter(canAssignActivity).map(({ id }) => id)
   );
 
-  const logged = timeEntries.map(({ period }) => ({
-    start: period.start.epochMilliseconds,
-    end: period.end.epochMilliseconds,
-  }));
+  const logged = timeEntries.map(({ period }) => period);
 
   const knownClassification = (suggestion: ReviewedWorkSuggestion) => ({
     projectId: knownId(projectIds, suggestion.projectId),
@@ -78,8 +75,11 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   };
 
   function unloggedParts(suggestion: ReviewedWorkSuggestion) {
-    return subtractIntervals(suggestion, logged).filter(
-      ({ start, end }) => end - start >= minimumUnloggedPartMillis
+    return subtractPeriods(suggestion.period, logged).filter(({ start, end }) =>
+      Duration.isGreaterThanOrEqualTo(
+        DateTime.distance(start, end),
+        minimumUnloggedPart
+      )
     );
   }
 
@@ -87,7 +87,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     day: WorkSuggestionDay,
     decision: WorkSuggestionDecision
   ) {
-    const dayRange = Struct.pick(day, ["workspaceId", "start", "end"]);
+    const dayRange = Struct.pick(day, ["workspaceId", "period"]);
 
     const exit = await Effect.runPromiseExit(
       host.recordDecision(dayRange, decision)
@@ -124,10 +124,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     for (const part of unloggedParts(suggestion)) {
       // oxlint-disable-next-line no-await-in-loop -- One write in flight keeps the parts in order.
       const isCreated = await writes.create({
-        period: {
-          start: DateTime.makeUnsafe(part.start),
-          end: DateTime.makeUnsafe(part.end),
-        },
+        period: part,
         notes: "",
         ...knownClassification(suggestion),
       });
@@ -154,15 +151,10 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   ) {
     const parts = unloggedParts(suggestion);
     const onlyPart = parts.length === 1 ? parts[0] : undefined;
-    const { start, end } = onlyPart ?? suggestion;
-
     editor.handleCreateFrom(
       zone,
       {
-        period: {
-          start: DateTime.makeUnsafe(start),
-          end: DateTime.makeUnsafe(end),
-        },
+        period: onlyPart ?? suggestion.period,
         ...knownClassification(suggestion),
       },
       {

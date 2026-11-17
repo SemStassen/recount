@@ -15,8 +15,10 @@ describe("work suggestion day range", () => {
 
     expect(workSuggestionDayRange(workspaceId, fallBack)).toStrictEqual({
       workspaceId,
-      start: Date.parse("2026-10-24T22:00:00Z"),
-      end: Date.parse("2026-10-25T23:00:00Z"),
+      period: {
+        start: DateTime.makeUnsafe("2026-10-24T22:00:00Z"),
+        end: DateTime.makeUnsafe("2026-10-25T23:00:00Z"),
+      },
     });
   });
 });

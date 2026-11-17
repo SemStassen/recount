@@ -1,81 +1,77 @@
 import {
+  periodsOverlap,
   ReviewedWorkSuggestion,
-  subtractIntervals,
+  subtractPeriods,
 } from "@recount/app-ui/host";
 import type {
   WorkSuggestionDay,
   WorkSuggestionDayRange,
   WorkSuggestionDecision,
 } from "@recount/app-ui/host";
-import { Duration, Schema, Struct } from "effect";
+import type { Period } from "@recount/kernel";
+import { PeriodFromMillis } from "@recount/kernel";
+import { DateTime, Duration, Equal, Order, Schema, Struct } from "effect";
 
 import type { WorkSuggestionResult } from "./ports.ts";
 import { preparationLimits } from "./work-suggestion-preparation.ts";
 
 const minimumSuggestionDuration = Duration.minutes(10);
 
-const Interval = Schema.Struct({
-  start: Schema.Finite,
-  end: Schema.Finite,
-});
+const periodsByStart = Order.mapInput(
+  DateTime.Order,
+  ({ start }: Period) => start
+);
 
-type Interval = typeof Interval.Type;
+const byStart = Order.mapInput(
+  periodsByStart,
+  ({ period }: { readonly period: Period }) => period
+);
 
-const overlaps = (a: Interval, b: Interval) =>
-  a.start < b.end && b.start < a.end;
-
-const byStart = (a: Interval, b: Interval) => a.start - b.start;
-
-/** The parts of `intervals` outside `removed`, plus `added`. Parts that touch are merged. */
+/** The parts of `periods` outside `removed`, plus `added`. Parts that touch are merged. */
 function withCovered(
-  intervals: ReadonlyArray<Interval>,
-  removed: Interval,
-  added: Interval
-): Array<Interval> {
-  const kept = intervals.flatMap((interval) =>
-    subtractIntervals(interval, [removed])
-  );
+  periods: ReadonlyArray<Period>,
+  removed: Period,
+  added: Period
+): Array<Period> {
+  const kept = periods.flatMap((period) => subtractPeriods(period, [removed]));
+  const merged: Array<Period> = [];
 
-  const merged: Array<Interval> = [];
-
-  for (const interval of [
+  for (const period of [
     ...kept,
-    ...(added.end > added.start ? [added] : []),
-  ].toSorted(byStart)) {
+    ...(DateTime.isGreaterThan(added.end, added.start) ? [added] : []),
+  ].toSorted(periodsByStart)) {
     const last = merged.at(-1);
 
-    if (last !== undefined && interval.start <= last.end) {
+    if (
+      last !== undefined &&
+      DateTime.isLessThanOrEqualTo(period.start, last.end)
+    ) {
       merged[merged.length - 1] = {
         start: last.start,
-        end: Math.max(last.end, interval.end),
+        end: DateTime.max(last.end, period.end),
       };
     } else {
-      merged.push(interval);
+      merged.push(period);
     }
   }
 
   return merged;
 }
 
-function partsOutside<S extends Interval & { readonly id: string }>(
-  suggestion: S,
-  settled: ReadonlyArray<Interval>
-): Array<S> {
-  const pieces = subtractIntervals(suggestion, settled);
+function partsOutside<
+  S extends { readonly id: string; readonly period: Period },
+>(suggestion: S, settled: ReadonlyArray<Period>): Array<S> {
+  const pieces = subtractPeriods(suggestion.period, settled);
   const [onlyPiece] = pieces;
 
-  if (
-    pieces.length === 1 &&
-    onlyPiece?.start === suggestion.start &&
-    onlyPiece.end === suggestion.end
-  ) {
+  if (pieces.length === 1 && Equal.equals(onlyPiece, suggestion.period)) {
     return [suggestion];
   }
 
   return pieces.map((piece) => ({
     ...suggestion,
-    ...piece,
-    id: `${suggestion.id}@${piece.start}`,
+    period: piece,
+    id: `${suggestion.id}@${piece.start.epochMilliseconds}`,
   }));
 }
 
@@ -84,7 +80,7 @@ function partsOutside<S extends Interval & { readonly id: string }>(
  * that the calendar shows is a range over it. `covered` is the time that runs finished.
  */
 export const WorkSuggestionTimeline = Schema.Struct({
-  covered: Schema.Array(Interval),
+  covered: Schema.Array(PeriodFromMillis),
   suggestions: Schema.Array(ReviewedWorkSuggestion),
 });
 
@@ -96,12 +92,12 @@ export const emptyWorkSuggestionTimeline: WorkSuggestionTimeline = {
 };
 
 /** The point up to which runs finished in `range`. Null when no run covered a part of it. */
-function coveredThrough(timeline: WorkSuggestionTimeline, range: Interval) {
-  const last = timeline.covered.findLast((interval) =>
-    overlaps(interval, range)
+function coveredThrough(timeline: WorkSuggestionTimeline, range: Period) {
+  const last = timeline.covered.findLast((covered) =>
+    periodsOverlap(covered, range)
   );
 
-  return last === undefined ? null : Math.min(last.end, range.end);
+  return last === undefined ? null : DateTime.min(last.end, range.end);
 }
 
 export function dayView(
@@ -110,16 +106,16 @@ export function dayView(
 ): WorkSuggestionDay {
   return {
     ...dayRange,
-    through: coveredThrough(timeline, dayRange),
+    through: coveredThrough(timeline, dayRange.period),
     suggestions: timeline.suggestions.filter((suggestion) =>
-      overlaps(suggestion, dayRange)
+      periodsOverlap(suggestion.period, dayRange.period)
     ),
   };
 }
 
 export function generationStart(
   timeline: WorkSuggestionTimeline,
-  day: Interval,
+  day: Period,
   scope: "remaining" | "day"
 ) {
   return (
@@ -135,22 +131,31 @@ export function generationStart(
 export function withGeneratedSuggestions(
   timeline: WorkSuggestionTimeline,
   generated: WorkSuggestionResult,
-  range: Interval
+  range: Period
 ): WorkSuggestionTimeline {
   let finished = generated.suggestions;
   let through = generated.end;
   const last = finished.at(-1);
 
-  if (generated.end < range.end) {
+  if (DateTime.isLessThan(generated.end, range.end)) {
     // Work shorter than a block is not a candidate yet. Thus the next run reads its start again.
-    through = Math.max(range.start, generated.end - preparationLimits.minimum);
+    through = DateTime.max(
+      range.start,
+      DateTime.subtractDuration(
+        generated.end,
+        Duration.millis(preparationLimits.minimum)
+      )
+    );
 
     if (
       last !== undefined &&
-      generated.end - last.end < preparationLimits.gap
+      Duration.isLessThan(
+        DateTime.distance(last.period.end, generated.end),
+        Duration.millis(preparationLimits.gap)
+      )
     ) {
       finished = finished.slice(0, -1);
-      through = last.start;
+      through = last.period.start;
     }
   }
 
@@ -164,10 +169,17 @@ export function withGeneratedSuggestions(
 
   const pending = finished
     .map((suggestion) => Struct.omit(suggestion, ["evidence"]))
-    .flatMap((suggestion) => partsOutside(suggestion, decided))
-    .filter(
-      ({ start, end }) =>
-        end - start >= Duration.toMillis(minimumSuggestionDuration)
+    .flatMap((suggestion) =>
+      partsOutside(
+        suggestion,
+        decided.map(({ period }) => period)
+      )
+    )
+    .filter(({ period }) =>
+      Duration.isGreaterThanOrEqualTo(
+        DateTime.distance(period.start, period.end),
+        minimumSuggestionDuration
+      )
     )
     .map((suggestion): ReviewedWorkSuggestion => ({
       ...suggestion,

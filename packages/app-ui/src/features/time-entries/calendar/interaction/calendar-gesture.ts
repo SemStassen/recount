@@ -1,6 +1,7 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
 import type { Period } from "@recount/kernel";
+import { Equal } from "effect";
 
 import type { TimeEntryPreview } from "../../time-entry-preview.ts";
 import { findCalendarScroller } from "./calendar-dom.ts";
@@ -115,7 +116,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
   function propose(hit: CalendarHit) {
     const period = proposeCalendarPeriod(intent, hit);
 
-    if (lastProposal && isSamePeriod(lastProposal, period)) {
+    if (lastProposal && Equal.equals(lastProposal, period)) {
       return period;
     }
 
@@ -195,10 +196,3 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
 }
 
 export type CalendarGesture = ReturnType<typeof startCalendarGesture>;
-
-function isSamePeriod(a: Period, b: Period) {
-  return (
-    a.start.epochMilliseconds === b.start.epochMilliseconds &&
-    a.end.epochMilliseconds === b.end.epochMilliseconds
-  );
-}

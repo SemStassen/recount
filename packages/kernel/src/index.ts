@@ -38,6 +38,7 @@ export {
   HttpUrlString,
   HttpUrlFromString,
   Period,
+  PeriodFromMillis,
 } from "./primitives.ts";
 
 export { generateUuid, plural } from "./utils.ts";

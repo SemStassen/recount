@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { WorkspaceId } from "@recount/kernel";
-import { Context, Effect, Fiber, Latch, Layer } from "effect";
+import { Context, DateTime, Effect, Fiber, Latch, Layer } from "effect";
 
 import { WorkSuggestionGeneration } from "../../src/main/work-suggestions/ports.ts";
 import { WorkSuggestionHost } from "../../src/main/work-suggestions/work-suggestion-host.ts";
@@ -10,8 +10,7 @@ const request = {
   runId: "first",
   scope: "day" as const,
   workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
-  start: 0,
-  end: 60_000,
+  period: { start: DateTime.makeUnsafe(0), end: DateTime.makeUnsafe(60_000) },
   projects: [],
   activities: [],
 };
@@ -30,7 +29,7 @@ describe("work suggestion cancellation", () => {
           WorkSuggestionHost.layer.pipe(
             Layer.provide(
               Layer.succeed(WorkSuggestionGeneration, {
-                generate: ({ end }) =>
+                generate: ({ period }) =>
                   Effect.suspend(() => {
                     runs += 1;
 
@@ -45,7 +44,10 @@ describe("work suggestion cancellation", () => {
                       );
                     }
 
-                    return Effect.succeed({ end, suggestions: [] });
+                    return Effect.succeed({
+                      end: period.end,
+                      suggestions: [],
+                    });
                   }),
               })
             ),

@@ -1,19 +1,22 @@
-import { ActivityId, ProjectId, WorkspaceId } from "@recount/kernel";
-import type { DateTime, Effect } from "effect";
-import { Schema } from "effect";
+import {
+  ActivityId,
+  PeriodFromMillis,
+  ProjectId,
+  WorkspaceId,
+} from "@recount/kernel";
+import type { Period } from "@recount/kernel";
+import type { Effect } from "effect";
+import { DateTime, Duration, Schema } from "effect";
 
 import { zonedDayBounds } from "#lib/utils/date-time.ts";
 
-const Instant = Schema.Finite;
-
 /**
- * One calendar day of a Workspace, in the calendar time zone. `end` is the start of the next day
- * (exclusive).
+ * One calendar day of a Workspace, in the calendar time zone. The period ends at the start of the
+ * next day.
  */
 export const WorkSuggestionDayRange = Schema.Struct({
   workspaceId: WorkspaceId,
-  start: Instant,
-  end: Instant,
+  period: PeriodFromMillis,
 });
 
 export type WorkSuggestionDayRange = typeof WorkSuggestionDayRange.Type;
@@ -26,27 +29,33 @@ export function workSuggestionDayRange(
 
   return {
     workspaceId,
-    start: start.epochMilliseconds,
-    end: end.epochMilliseconds + 1,
+    period: {
+      start: DateTime.toUtc(start),
+      end: DateTime.toUtc(DateTime.addDuration(end, Duration.millis(1))),
+    },
   };
 }
 
-export function subtractIntervals(
-  interval: { readonly start: number; readonly end: number },
-  removed: ReadonlyArray<{ readonly start: number; readonly end: number }>
-): Array<{ start: number; end: number }> {
-  let parts = [{ start: interval.start, end: interval.end }];
+export const periodsOverlap = (a: Period, b: Period) =>
+  DateTime.isLessThan(a.start, b.end) && DateTime.isLessThan(b.start, a.end);
+
+/** The parts of `period` that no period in `removed` covers, in order. */
+export function subtractPeriods(
+  period: Period,
+  removed: ReadonlyArray<Period>
+): Array<Period> {
+  let parts = [{ start: period.start, end: period.end }];
 
   for (const covered of removed) {
     parts = parts.flatMap((part) => {
-      if (covered.end <= part.start || covered.start >= part.end) {
+      if (!periodsOverlap(part, covered)) {
         return [part];
       }
 
       return [
         { start: part.start, end: covered.start },
         { start: covered.end, end: part.end },
-      ].filter(({ start, end }) => end > start);
+      ].filter(({ start, end }) => DateTime.isGreaterThan(end, start));
     });
   }
 
@@ -78,8 +87,7 @@ export type WorkSuggestionRequest = typeof WorkSuggestionRequest.Type;
 
 export const WorkSuggestion = Schema.Struct({
   id: Schema.String,
-  start: Instant,
-  end: Instant,
+  period: PeriodFromMillis,
   projectId: Schema.NullOr(ProjectId),
   activityId: Schema.NullOr(ActivityId),
 });
@@ -120,7 +128,7 @@ export const WorkSuggestionDay = Schema.Struct({
    * Suggestions are final up to this point. Work after it that is still in progress is not shown
    * yet. Null when no run covered a part of the day.
    */
-  through: Schema.NullOr(Instant),
+  through: Schema.NullOr(Schema.DateTimeUtcFromMillis),
   suggestions: Schema.Array(ReviewedWorkSuggestion),
 });
 

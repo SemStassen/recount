@@ -4,7 +4,16 @@ import type {
   WorkSuggestions,
   WorkSuggestionProgress,
 } from "@recount/app-ui/host";
-import { Cause, Context, Effect, Exit, Fiber, Latch, Layer } from "effect";
+import {
+  Cause,
+  Context,
+  DateTime,
+  Effect,
+  Exit,
+  Fiber,
+  Latch,
+  Layer,
+} from "effect";
 
 import { WorkSuggestionGeneration } from "./ports.ts";
 import { WorkSuggestionStore } from "./work-suggestion-store.ts";
@@ -68,15 +77,20 @@ export class WorkSuggestionHost extends Context.Service<
                   request.workspaceId
                 );
 
-                const from = generationStart(stored, request, request.scope);
-                const range = { start: from, end: request.end };
+                const from = generationStart(
+                  stored,
+                  request.period,
+                  request.scope
+                );
 
-                if (from >= request.end) {
+                if (DateTime.isGreaterThanOrEqualTo(from, request.period.end)) {
                   return dayView(stored, request);
                 }
 
+                const range = { start: from, end: request.period.end };
+
                 const result = yield* workSuggestionGeneration.generate(
-                  { ...request, start: from },
+                  { ...request, period: range },
                   (value) => {
                     progress = value;
                   }

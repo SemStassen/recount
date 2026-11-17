@@ -72,7 +72,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Time Entry**: A stable record of one Period during which a Workspace Member worked. It can have zero duration when the Period is empty. It may be assigned to one Project in the same Workspace. It can have Notes, free text about the work. Time Entries can overlap each other, and multiple Time Entries can represent work on the same thing. _Avoid_: Tracked Time
 
-**Work Suggestion**: A proposed, bounded interval of work, read from Recorded Activity. It suggests a Project and an Activity from the existing ones, or leaves them unknown when the evidence is not sufficient. It covers only work that is finished. After it is proposed, only the user's review or a regenerated day changes it. It is not a Time Entry. It becomes a Time Entry only after the user accepts it. The user can also dismiss it.
+**Work Suggestion**: A proposed Period of work, read from Recorded Activity. It suggests a Project and an Activity from the existing ones, or leaves them unknown when the evidence is not sufficient. It covers only work that is finished. After it is proposed, only the user's review or a regenerated day changes it. It is not a Time Entry. It becomes a Time Entry only after the user accepts it. The user can also dismiss it.
 
 **Daily Review**: The step where a User accepts or dismisses the Work Suggestions of one day. An optional reminder on workdays asks for it when suggestions are waiting.
 

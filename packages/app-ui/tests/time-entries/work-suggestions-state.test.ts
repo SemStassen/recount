@@ -1,5 +1,5 @@
 import { WorkspaceId } from "@recount/kernel";
-import { Effect, Latch } from "effect";
+import { DateTime, Effect, Latch } from "effect";
 import { AsyncResult, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 
@@ -19,8 +19,7 @@ import {
 
 const dayRange = {
   workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
-  start: 1000,
-  end: 2000,
+  period: { start: DateTime.makeUnsafe(1000), end: DateTime.makeUnsafe(2000) },
 };
 
 const request = {
@@ -48,12 +47,11 @@ function makeFakeHost() {
         completions.set(input.runId, () => {
           stored = {
             ...stored,
-            through: dayRange.end,
+            through: dayRange.period.end,
             suggestions: [
               {
                 id: input.runId,
-                start: dayRange.start,
-                end: dayRange.end,
+                period: dayRange.period,
                 projectId: null,
                 activityId: null,
                 status: { kind: "pending" },

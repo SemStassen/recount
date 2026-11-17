@@ -120,7 +120,7 @@ describe("clock-change calendar layout", () => {
     );
   });
 
-  it("renders the backwards-looking 30-minute interval as two chronological pieces", () => {
+  it("renders the backwards-looking 30-minute period as two chronological pieces", () => {
     const pieces =
       makeCalendarScale(day("2026-10-25T12:00:00Z"), 7)
         .layout([entry("a", "2026-10-25T00:45:00Z", "2026-10-25T01:15:00Z")])
