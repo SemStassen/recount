@@ -79,7 +79,7 @@ export function ProjectDetailPage() {
     projectId: project.id,
   });
 
-  const projectRate = Option.match(manageableBilling, {
+  const projectHourlyRate = Option.match(manageableBilling, {
     onNone: () => null,
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
@@ -104,7 +104,7 @@ export function ProjectDetailPage() {
     clientId: project.clientId,
     name: project.name,
     isBillable: project.isBillable,
-    hourlyRate: Schema.encodeSync(HourlyRateInput)(projectRate),
+    hourlyRate: Schema.encodeSync(HourlyRateInput)(projectHourlyRate),
     budget: Schema.encodeSync(ProjectBudgetInput)(projectBudget),
     color: project.color,
     summary: project.summary,
@@ -123,7 +123,7 @@ export function ProjectDetailPage() {
       );
 
       const { hourlyRate, budget, ...patch } = changedValues(
-        { ...project, hourlyRate: projectRate, budget: projectBudget },
+        { ...project, hourlyRate: projectHourlyRate, budget: projectBudget },
         decoded
       );
 
