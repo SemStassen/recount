@@ -119,6 +119,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                   <ProjectBudgetMeter
                     budget={projectBurn.budget}
                     spent={projectBurn.spent}
+                    size="small"
                   />
                 );
               },
