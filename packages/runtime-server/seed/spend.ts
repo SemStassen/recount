@@ -1,6 +1,5 @@
 import { Database, spendsTable } from "@recount/db";
-import { MoneyAmountFromString } from "@recount/domain/billing";
-import { Spend } from "@recount/domain/spend";
+import { Spend, SpendAmountFromString } from "@recount/domain/spend";
 import type { SpendTarget } from "@recount/domain/spend";
 import type { Workspace } from "@recount/domain/workspace";
 import { generateUuid, SpendId, Transaction } from "@recount/kernel";
@@ -28,7 +27,7 @@ export const seedSpend = Effect.fnUntraced(function* ({
     id: SpendId.make(generateUuid()),
     target,
     period,
-    amount: yield* Schema.decodeEffect(MoneyAmountFromString)(amount),
+    amount: yield* Schema.decodeEffect(SpendAmountFromString)(amount),
     vendor: Spend.fields.vendor.make(vendor),
   });
 

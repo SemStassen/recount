@@ -3737,8 +3737,8 @@
       "table": "spends"
     },
     {
-      "value": "\"amount\" >= 0",
-      "name": "spends_non_negative_amount_check",
+      "value": "\"amount\" > 0",
+      "name": "spends_positive_amount_check",
       "entityType": "checks",
       "schema": "public",
       "table": "spends"

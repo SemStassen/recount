@@ -10,7 +10,6 @@ import {
 } from "@recount/domain/activity";
 import {
   HourlyRateTarget,
-  MoneyAmount,
   SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
@@ -35,6 +34,7 @@ import {
   CreateSpendCommand,
   DeleteSpendCommand,
   Spend,
+  SpendAmount,
   SpendTarget,
   UpdateSpendCommand,
 } from "@recount/domain/spend";
@@ -92,7 +92,7 @@ const commandsMembersCannotPush = [
         start: DateTime.makeUnsafe("2026-10-01T00:00:00Z"),
         end: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
       },
-      amount: MoneyAmount.make(BigDecimal.fromBigInt(40n)),
+      amount: SpendAmount.make(BigDecimal.fromBigInt(40n)),
       vendor: Spend.fields.vendor.make("Anthropic"),
     },
   }),

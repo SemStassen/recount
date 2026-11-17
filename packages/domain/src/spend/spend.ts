@@ -22,6 +22,18 @@ export const SpendTarget = Schema.Union([
 
 export type SpendTarget = typeof SpendTarget.Type;
 
+export const SpendAmount = MoneyAmount.check(
+  Schema.isGreaterThanBigDecimal(BigDecimal.fromBigInt(0n), {
+    message: "Use an amount above 0",
+  })
+).pipe(Schema.brand("SpendAmount"));
+
+export type SpendAmount = typeof SpendAmount.Type;
+
+export const SpendAmountFromString = Schema.BigDecimalFromString.pipe(
+  Schema.decodeTo(SpendAmount)
+);
+
 export const Spend = Schema.Struct({
   id: SpendId,
   target: SpendTarget,
@@ -35,7 +47,7 @@ export const Spend = Schema.Struct({
         : { path: ["end"], issue: "End the period after it starts" }
     )
   ),
-  amount: MoneyAmount,
+  amount: SpendAmount,
   vendor: Schema.Trim.check(Schema.isMinLength(1)).pipe(
     Schema.brand("SpendVendor")
   ),
@@ -111,7 +123,7 @@ export function allocateSpend(
 }
 
 function splitByTime(
-  amount: MoneyAmount,
+  amount: SpendAmount,
   memberTime: ReadonlyArray<{
     readonly projectId: ProjectId;
     readonly duration: Duration.Duration;
