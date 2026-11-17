@@ -14,7 +14,7 @@ import {
 } from "@recount/domain/spend";
 import { Array, BigDecimal, DateTime, Effect, Schema, Struct } from "effect";
 
-import { BudgetQueries } from "#capabilities/budget";
+import { SpendQueries } from "#capabilities/spend";
 
 import { seedProject } from "../../seed/project.ts";
 import { seedTimeEntry } from "../../seed/time-entry.ts";
@@ -34,8 +34,8 @@ const october = {
   end: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
 };
 
-const listSpends = BudgetQueries.pipe(
-  Effect.flatMap((budgetQueries) => budgetQueries.listSpends)
+const listSpends = SpendQueries.pipe(
+  Effect.flatMap((spendQueries) => spendQueries.list)
 );
 
 const setup = Effect.gen(function* () {

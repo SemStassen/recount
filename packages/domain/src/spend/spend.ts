@@ -64,17 +64,12 @@ export const SpendPatch = Schema.Struct({
 export type SpendPatch = typeof SpendPatch.Type;
 
 /** A Time Entry on a Project, which can split the Spend of its Workspace Member. */
-export type ProjectTimeEntry = Pick<
+type ProjectTimeEntry = Pick<
   TimeEntry,
   "workspaceMemberId" | "startedAt" | "stoppedAt"
 > & { readonly projectId: ProjectId };
 
-interface ProjectTime {
-  readonly projectId: ProjectId;
-  readonly duration: Duration.Duration;
-}
-
-interface SpendShare {
+export interface SpendShare {
   readonly projectId: ProjectId;
   readonly amount: BigDecimal.BigDecimal;
   /** True when the share follows logged time, not a Project the Spend names. */
@@ -92,7 +87,7 @@ export interface SpendAllocation {
  * that starts in its period, rounded to the currency so the shares add up to the Spend.
  */
 export function allocateSpend(
-  { target, period, amount }: Pick<Spend, "target" | "period" | "amount">,
+  { target, period, amount }: Spend,
   timeEntries: ReadonlyArray<ProjectTimeEntry>,
   currency: CurrencyCode
 ): SpendAllocation {
@@ -130,7 +125,10 @@ export function allocateSpend(
 
 function splitByTime(
   amount: MoneyAmount,
-  memberTime: ReadonlyArray<ProjectTime>,
+  memberTime: ReadonlyArray<{
+    readonly projectId: ProjectId;
+    readonly duration: Duration.Duration;
+  }>,
   currency: CurrencyCode
 ): SpendAllocation {
   const totalMillis = Array.reduce(
@@ -146,9 +144,10 @@ function splitByTime(
   // Each share is the running total rounded down, minus the running total before it, so the shares
   // add up to the Spend and each is within one minor unit of its exact part. A fixed order keeps a
   // spare unit on the same Project between reads.
-  const byProjectId = Array.sort(
+  const byProjectId = Array.sortWith(
     memberTime,
-    Order.mapInput(Order.String, ({ projectId }: ProjectTime) => projectId)
+    ({ projectId }) => projectId,
+    Order.String
   );
 
   let millisSoFar = 0;

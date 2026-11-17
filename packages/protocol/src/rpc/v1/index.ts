@@ -7,6 +7,7 @@ import { ImportRpcs } from "./import.ts";
 import { IntegrationRpcs } from "./integration.ts";
 import { RpcErrorBoundaryMiddleware } from "./middleware.ts";
 import { ProjectRpcs } from "./project.ts";
+import { SpendRpcs } from "./spend.ts";
 import { SupportRpcs } from "./support.ts";
 import { SyncRpcs } from "./sync.ts";
 import { TimeEntryRpcs } from "./time-entry.ts";
@@ -53,6 +54,8 @@ export { ProjectRpcs } from "./project.ts";
 
 export { BudgetRpcs } from "./budget.ts";
 
+export { SpendRpcs } from "./spend.ts";
+
 export { SupportRpcs } from "./support.ts";
 
 export { CommandOutcome, SyncRpcs } from "./sync.ts";
@@ -77,6 +80,7 @@ export class AppRpcs extends ClientRpcs.merge(
   BillingRpcs,
   ProjectRpcs,
   BudgetRpcs,
+  SpendRpcs,
   ImportRpcs,
   IntegrationRpcs,
   SupportRpcs,
