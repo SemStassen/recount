@@ -10,7 +10,7 @@ const ProjectBurn = Schema.Struct({
   budget: Schema.NullOr(Schema.BigDecimal),
   time: Schema.Struct({
     duration: Schema.DurationFromMillis,
-    amount: Schema.BigDecimal,
+    atHourlyRate: Schema.BigDecimal,
   }),
   spend: Schema.Struct({
     exact: Schema.BigDecimal,

@@ -1,27 +1,16 @@
-import { Database, spendsTable, timeEntriesTable } from "@recount/db";
+import { Database, spendsTable } from "@recount/db";
 import { allocateSpend } from "@recount/domain/spend";
 import type { Spend, SpendAllocation } from "@recount/domain/spend";
-import {
-  ProjectId,
-  requirePermission,
-  WorkspaceActor,
-  WorkspaceMemberId,
-} from "@recount/kernel";
+import { requirePermission, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
-import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { desc, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { BillingQueries } from "#capabilities/billing";
+import { makeListProjectTimeEntries } from "#capabilities/time-entry";
 
 import { SpendRow } from "./spend-row.ts";
-
-const ProjectTimeEntryRow = Schema.Struct({
-  workspaceMemberId: WorkspaceMemberId,
-  projectId: ProjectId,
-  startedAt: Schema.DateTimeUtcFromDate,
-  stoppedAt: Schema.DateTimeUtcFromDate,
-});
 
 interface AllocatedSpendView extends Spend {
   readonly allocation: SpendAllocation;
@@ -58,26 +47,10 @@ export class SpendQueries extends Context.Service<
             .execute(),
       });
 
-      const listProjectTimeEntries = SqlSchema.findAll({
-        Request: Schema.Void,
-        Result: ProjectTimeEntryRow,
-        execute: () =>
-          database.drizzle
-            .select({
-              workspaceMemberId: timeEntriesTable.workspaceMemberId,
-              projectId: timeEntriesTable.projectId,
-              startedAt: timeEntriesTable.startedAt,
-              stoppedAt: timeEntriesTable.stoppedAt,
-            })
-            .from(timeEntriesTable)
-            .where(
-              and(
-                eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
-                isNotNull(timeEntriesTable.projectId)
-              )
-            )
-            .execute(),
-      });
+      const listProjectTimeEntries = makeListProjectTimeEntries(
+        database,
+        workspaceActor.workspaceId
+      );
 
       return SpendQueries.of({
         list: Effect.gen(function* () {
