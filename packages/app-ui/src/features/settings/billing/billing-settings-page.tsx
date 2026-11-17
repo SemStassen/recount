@@ -19,15 +19,17 @@ import {
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { HourlyRateInput } from "#lib/amount-input.ts";
+import { makeAmountInputs } from "#lib/amount-input.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
-const BillingForm = Schema.Struct({
-  currency: CurrencyCode,
-  defaultHourlyRate: HourlyRateInput,
-});
+function makeBillingForm(currency: CurrencyCode) {
+  return Schema.Struct({
+    currency: CurrencyCode,
+    defaultHourlyRate: makeAmountInputs(currency).HourlyRateInput,
+  });
+}
 
 const currencyItems = Intl.supportedValuesOf("currency").map((code) => {
   const currency = CurrencyCode.make(code);
@@ -46,9 +48,11 @@ export function BillingSettingsPage() {
 
   const { pushCommands } = usePushCommands();
 
-  const defaultValues: typeof BillingForm.Encoded = {
+  const billingForm = makeBillingForm(billing.settings.currency);
+
+  const defaultValues: typeof billingForm.Encoded = {
     currency: billing.settings.currency,
-    defaultHourlyRate: Schema.encodeSync(HourlyRateInput)(
+    defaultHourlyRate: Schema.encodeSync(billingForm.fields.defaultHourlyRate)(
       ownHourlyRate(billing.hourlyRates, workspaceTarget)
     ),
   };
@@ -58,11 +62,11 @@ export function BillingSettingsPage() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(BillingForm),
+      onDynamic: Schema.toStandardSchemaV1(billingForm),
     },
     onSubmit: async ({ value }) => {
       const decoded = await appRuntime.runPromise(
-        Schema.decodeEffect(BillingForm)(value)
+        Schema.decodeEffect(billingForm)(value)
       );
 
       const { currency, defaultHourlyRate } = changedValues(
@@ -114,7 +118,7 @@ export function BillingSettingsPage() {
             <form.Form>
               <form.Subscribe
                 selector={(state) =>
-                  Schema.decodeSync(BillingForm.fields.currency)(
+                  Schema.decodeSync(billingForm.fields.currency)(
                     state.values.currency
                   )
                 }
