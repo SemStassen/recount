@@ -110,7 +110,7 @@ export class BudgetQueries extends Context.Service<
             .execute(),
       });
 
-      const listSpendRows = SqlSchema.findAll({
+      const listSpends = SqlSchema.findAll({
         Request: Schema.Void,
         Result: SpendRow,
         execute: () =>
@@ -134,7 +134,7 @@ export class BudgetQueries extends Context.Service<
                 listProjects(),
                 listProjectTimeEntries(),
                 listProjectBudgets(),
-                listSpendRows(),
+                listSpends(),
               ],
               { concurrency: 1 }
             ).pipe(Effect.orDie);
@@ -154,7 +154,7 @@ export class BudgetQueries extends Context.Service<
           const { settings } = yield* billingQueries.get;
 
           const [spends, timeEntries] = yield* Effect.all(
-            [listSpendRows(), listProjectTimeEntries()],
+            [listSpends(), listProjectTimeEntries()],
             { concurrency: 1 }
           ).pipe(Effect.orDie);
 
