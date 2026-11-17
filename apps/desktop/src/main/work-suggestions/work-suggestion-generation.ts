@@ -79,7 +79,7 @@ function validSnapshot(
   );
 }
 
-/** A classified Candidate. It stays in Recorder milliseconds until the run returns it. */
+/** It stays in Recorder milliseconds until the run returns it. */
 interface Proposal extends Candidate {
   readonly projectId: GeneratedSuggestion["projectId"];
   readonly activityId: GeneratedSuggestion["activityId"];

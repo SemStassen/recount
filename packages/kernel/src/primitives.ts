@@ -68,7 +68,6 @@ export const Period = Schema.Struct({
 
 export type Period = typeof Period.Type;
 
-/** A Period encoded as epoch milliseconds. */
 export const PeriodFromMillis = Schema.Struct({
   start: Schema.DateTimeUtcFromMillis,
   end: Schema.DateTimeUtcFromMillis,

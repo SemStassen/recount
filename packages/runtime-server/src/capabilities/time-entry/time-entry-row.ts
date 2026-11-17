@@ -1,7 +1,6 @@
 import { TimeEntry } from "@recount/domain/time-entry";
 import { Schema, SchemaTransformation, Struct } from "effect";
 
-/** A row stores the period as two timestamps. */
 export const TimeEntryRow = Schema.Struct({
   ...Struct.omit(TimeEntry.fields, ["period"]),
   startedAt: Schema.DateTimeUtcFromDate,

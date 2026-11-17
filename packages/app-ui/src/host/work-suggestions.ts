@@ -39,7 +39,6 @@ export function workSuggestionDayRange(
 export const periodsOverlap = (a: Period, b: Period) =>
   DateTime.isLessThan(a.start, b.end) && DateTime.isLessThan(b.start, a.end);
 
-/** The parts of `period` that no period in `removed` covers, in order. */
 export function subtractPeriods(
   period: Period,
   removed: ReadonlyArray<Period>
