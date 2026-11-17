@@ -12,10 +12,10 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { Array, BigDecimal, Duration, Option } from "effect";
 
+import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { BudgetMeter } from "#features/budgets/budget-meter.tsx";
-import { getViewableProjectBurnsQuery } from "#features/budgets/project-burns-state.ts";
+import { BudgetMeter } from "#components/budget-meter.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
