@@ -6,7 +6,7 @@ export {
 } from "./currency.ts";
 
 export {
-  amountForTime,
+  amountAtHourlyRate,
   effectiveHourlyRate,
   ownHourlyRate,
   HourlyRate,

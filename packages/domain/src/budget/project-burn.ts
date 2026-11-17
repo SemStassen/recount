@@ -2,7 +2,7 @@ import { ProjectId } from "@recount/kernel";
 import type { ClientId } from "@recount/kernel";
 import { Array, BigDecimal, Duration, Schema } from "effect";
 
-import { amountForTime, effectiveHourlyRate } from "#billing";
+import { amountAtHourlyRate, effectiveHourlyRate } from "#billing";
 import type { CurrencyCode, HourlyRate } from "#billing";
 
 import { ProjectBudgetAmount } from "./project-budget.ts";
@@ -96,7 +96,7 @@ export function makeProjectBurns({
         spent = BigDecimal.sum(
           spent,
           BigDecimal.multiply(
-            amountForTime(entryTime.entryDuration, hourlyRate, currency),
+            amountAtHourlyRate(entryTime.entryDuration, hourlyRate, currency),
             BigDecimal.fromBigInt(BigInt(entryTime.entryCount))
           )
         );
