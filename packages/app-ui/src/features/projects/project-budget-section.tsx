@@ -3,8 +3,6 @@ import {
   projectBudgetSpentShare,
 } from "@recount/domain/budget";
 import type { ProjectId } from "@recount/kernel";
-import { Meter, MeterBar, MeterLabel } from "@recount/ui/meter";
-import { a11yStyles } from "@recount/ui/mixins.stylex";
 import {
   $color,
   $fontSize,
@@ -17,6 +15,7 @@ import { BigDecimal, Option } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
+import { BudgetMeter } from "#components/budget-meter.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
@@ -66,15 +65,6 @@ const styles = stylex.create({
   remainingOverspent: {
     color: $color.destructive,
   },
-  bar: {
-    height: $spacing[2],
-  },
-  barWithinBudget: {
-    backgroundColor: $color.success,
-  },
-  barOverspent: {
-    backgroundColor: $color.destructive,
-  },
   trackedDuration: {
     margin: 0,
     color: $color.mutedForeground,
@@ -90,14 +80,17 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
   const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
   const projectBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
 
-  if (Option.isNone(billing) || Option.isNone(projectBurns)) {
+  const projectBurn = Option.flatMapNullishOr(
+    projectBurns,
+    (projectBurnByProject) => projectBurnByProject.get(projectId)
+  );
+
+  if (Option.isNone(billing) || Option.isNone(projectBurn)) {
     return null;
   }
 
   const { format } = makeMoneyFormat(billing.value.settings.currency);
-
-  const { budget, spent, trackedDuration } =
-    projectBurns.value.forProject(projectId);
+  const { budget, spent, trackedDuration } = projectBurn.value;
 
   const isOverspent = isProjectBudgetOverspent({ budget, spent });
 
@@ -132,15 +125,7 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
           </p>
         )}
       </div>
-      <Meter value={Math.min(spentShare, 1)} max={1}>
-        <MeterLabel xstyle={a11yStyles.visuallyHidden}>Budget spent</MeterLabel>
-        <MeterBar
-          xstyle={styles.bar}
-          indicatorXstyle={
-            isOverspent ? styles.barOverspent : styles.barWithinBudget
-          }
-        />
-      </Meter>
+      <BudgetMeter budget={budget} spent={spent} size="large" />
       <p {...stylex.props(styles.trackedDuration)}>
         {formatDuration(trackedDuration)} tracked
       </p>

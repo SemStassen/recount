@@ -59,7 +59,7 @@ import { DateTime, Option, Schema } from "effect";
 import type { ComponentProps, PropsWithChildren } from "react";
 
 import { HourlyRateInput } from "#lib/amount-input.ts";
-import { currencySymbol } from "#lib/money-format.ts";
+import { makeMoneyFormat } from "#lib/money-format.ts";
 import { zonedFromMillis } from "#lib/utils/date-time.ts";
 
 import { ColorPickerPopover } from "./color-picker-popover.tsx";
@@ -273,7 +273,7 @@ function FormHourlyRate({
   return (
     <FormInputGroup
       {...props}
-      prefix={currencySymbol(currency)}
+      prefix={makeMoneyFormat(currency).symbol}
       suffix="per hour"
       input={{
         placeholder: Schema.encodeSync(HourlyRateInput)(inheritedHourlyRate),

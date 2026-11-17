@@ -148,24 +148,28 @@ export function ReportSummary({
     }),
     ...Option.match(projectBurns, {
       onNone: () => [],
-      onSome: ({ forProject }) => [
+      onSome: (projectBurnByProject) => [
         columnHelper.display({
           id: "budget",
           header: "Project budget",
           cell: ({ row }) => {
             const { projectId } = row.original;
 
-            if (projectId === null) {
+            const projectBurn =
+              projectId === null
+                ? undefined
+                : projectBurnByProject.get(projectId);
+
+            if (projectBurn === undefined || projectBurn.budget === null) {
               return null;
             }
 
-            const { budget, spent } = forProject(projectId);
-
-            if (budget === null) {
-              return null;
-            }
-
-            return <BudgetMeter budget={budget} spent={spent} />;
+            return (
+              <BudgetMeter
+                budget={projectBurn.budget}
+                spent={projectBurn.spent}
+              />
+            );
           },
         }),
       ],

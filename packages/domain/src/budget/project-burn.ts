@@ -1,9 +1,9 @@
 import { ProjectId } from "@recount/kernel";
-import type { ClientId } from "@recount/kernel";
 import { Array, BigDecimal, Duration, Schema } from "effect";
 
 import { amountAtHourlyRate, effectiveHourlyRate } from "#billing";
 import type { CurrencyCode, HourlyRate } from "#billing";
+import type { Project } from "#project";
 
 import { ProjectBudgetAmount } from "./project-budget.ts";
 import type { ProjectBudget } from "./project-budget.ts";
@@ -11,7 +11,6 @@ import type { ProjectBudget } from "./project-budget.ts";
 /** The Time Entries of one Project that have the same duration. */
 interface ProjectEntryTime {
   readonly projectId: ProjectId;
-  readonly clientId: ClientId | null;
   readonly entryDuration: Duration.Duration;
   readonly entryCount: number;
 }
@@ -46,14 +45,17 @@ export function projectBudgetSpentShare({
   return BigDecimal.toNumberUnsafe(spent) / BigDecimal.toNumberUnsafe(budget);
 }
 
+/** One Project Burn for each Project. */
 export function makeProjectBurns({
   currency,
   hourlyRates,
+  projects,
   projectBudgets,
   projectTime,
 }: {
   readonly currency: CurrencyCode;
   readonly hourlyRates: ReadonlyArray<HourlyRate>;
+  readonly projects: ReadonlyArray<Pick<Project, "id" | "clientId">>;
   readonly projectBudgets: ReadonlyArray<ProjectBudget>;
   readonly projectTime: ReadonlyArray<ProjectEntryTime>;
 }): ReadonlyArray<ProjectBurn> {
@@ -66,28 +68,21 @@ export function makeProjectBurns({
     ({ projectId }) => projectId
   );
 
-  const projectIds = new Set([
-    ...projectTime.map(({ projectId }) => projectId),
-    ...budgetByProject.keys(),
-  ]);
+  return projects.map(({ id: projectId, clientId }) => {
+    const hourlyRate = effectiveHourlyRate(hourlyRates, {
+      projectId,
+      clientId,
+    });
 
-  return [...projectIds].map((projectId) => {
     let spent = BigDecimal.fromBigInt(0n);
     let trackedDuration = Duration.zero;
     let unpricedDuration = Duration.zero;
 
-    for (const entryTime of timeByProject[projectId] ?? []) {
-      const duration = Duration.times(
-        entryTime.entryDuration,
-        entryTime.entryCount
-      );
+    for (const { entryDuration, entryCount } of timeByProject[projectId] ??
+      []) {
+      const duration = Duration.times(entryDuration, entryCount);
 
       trackedDuration = Duration.sum(trackedDuration, duration);
-
-      const hourlyRate = effectiveHourlyRate(hourlyRates, {
-        projectId,
-        clientId: entryTime.clientId,
-      });
 
       if (hourlyRate === null) {
         unpricedDuration = Duration.sum(unpricedDuration, duration);
@@ -96,8 +91,8 @@ export function makeProjectBurns({
         spent = BigDecimal.sum(
           spent,
           BigDecimal.multiply(
-            amountAtHourlyRate(entryTime.entryDuration, hourlyRate, currency),
-            BigDecimal.fromBigInt(BigInt(entryTime.entryCount))
+            amountAtHourlyRate(entryDuration, hourlyRate, currency),
+            BigDecimal.fromBigInt(BigInt(entryCount))
           )
         );
       }

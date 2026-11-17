@@ -6,9 +6,14 @@ import {
 } from "@recount/db";
 import { makeProjectBurns } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
-import { ClientId, ProjectId, WorkspaceActor } from "@recount/kernel";
+import {
+  ClientId,
+  ProjectId,
+  requirePermission,
+  WorkspaceActor,
+} from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
-import { eq, sql } from "drizzle-orm";
+import { and, eq, isNotNull, sql } from "drizzle-orm";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -18,9 +23,13 @@ import { ProjectBudgetRow } from "./project-budget-row.ts";
 
 const entryMillis = sql<number>`(extract(epoch from ${timeEntriesTable.stoppedAt} - ${timeEntriesTable.startedAt}) * 1000)::float8`;
 
+const ProjectRow = Schema.Struct({
+  id: ProjectId,
+  clientId: Schema.NullOr(ClientId),
+});
+
 const ProjectEntryTimeRow = Schema.Struct({
   projectId: ProjectId,
-  clientId: Schema.NullOr(ClientId),
   entryDuration: Schema.DurationFromMillis,
   entryCount: Schema.Int,
 });
@@ -41,7 +50,18 @@ export class BudgetQueries extends Context.Service<
     Effect.gen(function* () {
       const database = yield* Database;
       const billingQueries = yield* BillingQueries;
-      const { workspaceId } = yield* WorkspaceActor;
+      const workspaceActor = yield* WorkspaceActor;
+
+      const listProjects = SqlSchema.findAll({
+        Request: Schema.Void,
+        Result: ProjectRow,
+        execute: () =>
+          database.drizzle
+            .select({ id: projectsTable.id, clientId: projectsTable.clientId })
+            .from(projectsTable)
+            .where(eq(projectsTable.workspaceId, workspaceActor.workspaceId))
+            .execute(),
+      });
 
       const listProjectBudgets = SqlSchema.findAll({
         Request: Schema.Void,
@@ -50,7 +70,9 @@ export class BudgetQueries extends Context.Service<
           database.drizzle
             .select()
             .from(projectBudgetsTable)
-            .where(eq(projectBudgetsTable.workspaceId, workspaceId))
+            .where(
+              eq(projectBudgetsTable.workspaceId, workspaceActor.workspaceId)
+            )
             .execute(),
       });
 
@@ -60,33 +82,36 @@ export class BudgetQueries extends Context.Service<
         execute: () =>
           database.drizzle
             .select({
-              projectId: projectsTable.id,
-              clientId: projectsTable.clientId,
+              projectId: timeEntriesTable.projectId,
               entryDuration: entryMillis,
               entryCount: sql<number>`count(*)::int`,
             })
             .from(timeEntriesTable)
-            .innerJoin(
-              projectsTable,
-              eq(projectsTable.id, timeEntriesTable.projectId)
+            .where(
+              and(
+                eq(timeEntriesTable.workspaceId, workspaceActor.workspaceId),
+                isNotNull(timeEntriesTable.projectId)
+              )
             )
-            .where(eq(timeEntriesTable.workspaceId, workspaceId))
-            .groupBy(projectsTable.id, entryMillis)
+            .groupBy(timeEntriesTable.projectId, entryMillis)
             .execute(),
       });
 
       return BudgetQueries.of({
         listProjectBurns: Effect.gen(function* () {
+          yield* requirePermission(workspaceActor, "viewRates");
+
           const { settings, hourlyRates } = yield* billingQueries.get;
 
-          const [projectTime, projectBudgets] = yield* Effect.all(
-            [listProjectTime(), listProjectBudgets()],
+          const [projects, projectTime, projectBudgets] = yield* Effect.all(
+            [listProjects(), listProjectTime(), listProjectBudgets()],
             { concurrency: 1 }
           ).pipe(Effect.orDie);
 
           return makeProjectBurns({
             currency: settings.currency,
             hourlyRates,
+            projects,
             projectBudgets,
             projectTime,
           });
