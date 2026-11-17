@@ -76,11 +76,7 @@ const styles = stylex.create({
     paddingInline: $spacing[4],
     minWidth: 0,
     overflowY: "scroll",
-    paddingTop: $spacing[10],
     width: "100%",
-  },
-  noPaddingTop: {
-    paddingTop: 0,
   },
   narrow: {
     maxWidth: "44rem",
@@ -88,6 +84,13 @@ const styles = stylex.create({
   wide: {
     maxWidth: "72rem",
   },
+});
+
+const paddingTopStyles = stylex.create({
+  base: {
+    paddingTop: $spacing[10],
+  },
+  none: {},
 });
 
 /** Render it as a form when the whole page edits one thing, so the toolbar can hold the submit button. */
@@ -161,7 +164,7 @@ export function AppPageContent({
     <div
       {...stylex.props(
         styles.content,
-        paddingTop === "none" && styles.noPaddingTop,
+        paddingTopStyles[paddingTop],
         width === "narrow" && styles.narrow,
         width === "wide" && styles.wide
       )}
