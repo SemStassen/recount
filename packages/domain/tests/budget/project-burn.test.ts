@@ -21,7 +21,7 @@ import {
   ProjectBudgetAmountFromString,
   projectBurnSpent,
 } from "#budget";
-import { Spend, SpendTarget } from "#spend";
+import { allocateSpend, Spend, SpendTarget } from "#spend";
 
 const ratedProject = ProjectId.make(generateUuid());
 const unratedProject = ProjectId.make(generateUuid());
@@ -49,8 +49,16 @@ const spend = (target: SpendTarget, amount: string) =>
     vendor: Spend.fields.vendor.make("Anthropic"),
   });
 
+const euro = CurrencyCode.make("EUR");
+
+const timeEntries = [
+  timeEntry(ratedProject, Duration.hours(5)),
+  timeEntry(ratedProject, Duration.hours(5)),
+  timeEntry(unratedProject, Duration.hours(4)),
+];
+
 const projectBurns = makeProjectBurns({
-  currency: CurrencyCode.make("EUR"),
+  currency: euro,
   hourlyRates: [
     HourlyRate.make({
       target: HourlyRateTarget.cases.Project.make({ projectId: ratedProject }),
@@ -67,16 +75,14 @@ const projectBurns = makeProjectBurns({
       amount: Schema.decodeSync(ProjectBudgetAmountFromString)("1300"),
     }),
   ],
-  spends: [
+  spendShares: [
     spend(SpendTarget.cases.Project.make({ projectId: ratedProject }), "200"),
     // Split 10 : 4 by the Workspace Member's time on the two Projects.
     spend(SpendTarget.cases.WorkspaceMember.make({ workspaceMemberId }), "140"),
-  ],
-  timeEntries: [
-    timeEntry(ratedProject, Duration.hours(5)),
-    timeEntry(ratedProject, Duration.hours(5)),
-    timeEntry(unratedProject, Duration.hours(4)),
-  ],
+  ].flatMap(
+    (spendToSplit) => allocateSpend(spendToSplit, timeEntries, euro).shares
+  ),
+  timeEntries,
 });
 
 const { format } = BigDecimal;
@@ -119,7 +125,7 @@ describe(makeProjectBurns, () => {
       ],
       projects: [{ id: ratedProject, clientId: null }],
       projectBudgets: [],
-      spends: [],
+      spendShares: [],
       timeEntries: [
         timeEntry(ratedProject, Duration.minutes(7)),
         timeEntry(ratedProject, Duration.minutes(7)),

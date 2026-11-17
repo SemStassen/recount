@@ -6,7 +6,7 @@ export {
   SpendVendor,
 } from "./spend.ts";
 
-export type { ProjectTimeEntry, SpendAllocation } from "./spend.ts";
+export type { SpendAllocation, SpendShare } from "./spend.ts";
 
 export * from "./spend-errors.ts";
 
