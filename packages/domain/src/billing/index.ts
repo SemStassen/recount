@@ -4,8 +4,10 @@ export {
   roundToCurrency,
 } from "./currency.ts";
 
+export { MoneyAmount } from "./money-amount.ts";
+
 export {
-  billableAmount,
+  amountAtHourlyRate,
   effectiveHourlyRate,
   ownHourlyRate,
   HourlyRate,

@@ -17,6 +17,7 @@ import { projectPropertiesPanelOpenAtom } from "#atoms/settings.ts";
 import { withForm } from "#components/app-form.tsx";
 import { AppPanel, AppPanelToggle } from "#components/app-panel.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { makeMoneyFormat } from "#lib/money-format.ts";
 
 import {
   emptyUpdateProjectFormValues,
@@ -100,19 +101,31 @@ export const ProjectPropertiesPanel = withForm({
             {Option.match(manageableBilling, {
               onNone: () => null,
               onSome: ({ settings, hourlyRates }) => (
-                <form.AppField
-                  name="hourlyRate"
-                  children={(field) => (
-                    <field.HourlyRate
-                      label={{ children: "Rate" }}
-                      currency={settings.currency}
-                      inheritedRate={effectiveHourlyRate(hourlyRates, {
-                        projectId: null,
-                        clientId,
-                      })}
-                    />
-                  )}
-                />
+                <>
+                  <form.AppField
+                    name="hourlyRate"
+                    children={(field) => (
+                      <field.HourlyRate
+                        label={{ children: "Rate" }}
+                        currency={settings.currency}
+                        inheritedHourlyRate={effectiveHourlyRate(hourlyRates, {
+                          projectId: null,
+                          clientId,
+                        })}
+                      />
+                    )}
+                  />
+                  <form.AppField
+                    name="budget"
+                    children={(field) => (
+                      <field.InputGroup
+                        label={{ children: "Budget" }}
+                        prefix={makeMoneyFormat(settings.currency).symbol}
+                        input={{ placeholder: "No budget" }}
+                      />
+                    )}
+                  />
+                </>
               ),
             })}
           </div>

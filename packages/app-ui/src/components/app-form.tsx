@@ -58,9 +58,9 @@ import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { DateTime, Option, Schema } from "effect";
 import type { ComponentProps, PropsWithChildren } from "react";
 
-import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
+import { HourlyRateInput } from "#lib/amount-input.ts";
+import { makeMoneyFormat } from "#lib/money-format.ts";
 import { zonedFromMillis } from "#lib/utils/date-time.ts";
-import { currencySymbol } from "#lib/utils/money-format.ts";
 
 import { ColorPickerPopover } from "./color-picker-popover.tsx";
 import { TimeCombobox } from "./time-combobox.tsx";
@@ -262,20 +262,22 @@ function FormInputGroup({
 interface FormHourlyRateProps extends FormFieldProps {
   currency: CurrencyCode;
   /** The rate that applies while the field is empty, shown as its placeholder. */
-  inheritedRate: HourlyRateAmount | null;
+  inheritedHourlyRate: HourlyRateAmount | null;
 }
 
 function FormHourlyRate({
   currency,
-  inheritedRate,
+  inheritedHourlyRate,
   ...props
 }: FormHourlyRateProps) {
   return (
     <FormInputGroup
       {...props}
-      prefix={currencySymbol(currency)}
+      prefix={makeMoneyFormat(currency).symbol}
       suffix="per hour"
-      input={{ placeholder: Schema.encodeSync(HourlyRateInput)(inheritedRate) }}
+      input={{
+        placeholder: Schema.encodeSync(HourlyRateInput)(inheritedHourlyRate),
+      }}
     />
   );
 }

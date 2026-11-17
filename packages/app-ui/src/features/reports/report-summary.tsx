@@ -1,6 +1,12 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
 import type { HexColor } from "@recount/kernel";
-import { Meter, MeterBar, MeterLabel, MeterValue } from "@recount/ui/meter";
+import {
+  Meter,
+  MeterIndicator,
+  MeterLabel,
+  MeterTrack,
+  MeterValue,
+} from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import {
   $color,
@@ -12,10 +18,13 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { Array, BigDecimal, Duration, Option } from "effect";
 
+import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
+import { ProjectBudgetMeter } from "#components/project-budget-meter.tsx";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { makeMoneyFormat } from "#lib/money-format.ts";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
-import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
 import type { ReportCatalog } from "./report-catalog.ts";
 import { groupTimeEntries } from "./report-groups.ts";
@@ -63,7 +72,7 @@ const styles = stylex.create({
     height: 8,
     width: 8,
   }),
-  shareBar: {
+  shareTrack: {
     width: 80,
   },
 });
@@ -74,6 +83,7 @@ export function ReportSummary({
   catalog,
 }: ReportSummaryProps) {
   const moneyFormat = Option.map(catalog.currency, makeMoneyFormat);
+  const projectBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
 
   const { groups, duration, billableDuration, billableAmount, timeEntryCount } =
     groupTimeEntries(timeEntries, grouping, catalog);
@@ -137,10 +147,41 @@ export function ReportSummary({
         row.original.share == null ? null : (
           <Meter value={row.original.share} max={1}>
             <MeterLabel xstyle={a11yStyles.visuallyHidden}>Share</MeterLabel>
-            <MeterBar xstyle={styles.shareBar} />
+            <MeterTrack xstyle={styles.shareTrack}>
+              <MeterIndicator />
+            </MeterTrack>
             <MeterValue />
           </Meter>
         ),
+    }),
+    ...Option.match(projectBurns, {
+      onNone: () => [],
+      onSome: (projectBurnByProject) => [
+        columnHelper.display({
+          id: "budget",
+          header: "Project budget",
+          cell: ({ row }) => {
+            const { projectId } = row.original;
+
+            const projectBurn =
+              projectId === null
+                ? undefined
+                : projectBurnByProject.get(projectId);
+
+            if (projectBurn === undefined || projectBurn.budget === null) {
+              return null;
+            }
+
+            return (
+              <ProjectBudgetMeter
+                budget={projectBurn.budget}
+                spent={projectBurn.spent}
+                size="small"
+              />
+            );
+          },
+        }),
+      ],
     }),
   ]);
 

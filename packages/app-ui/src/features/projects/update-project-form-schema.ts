@@ -1,13 +1,14 @@
 import { Project } from "@recount/domain/project";
 import { Schema } from "effect";
 
-import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
+import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
 
 export const UpdateProjectForm = Schema.Struct({
   clientId: Project.fields.clientId,
   name: Project.fields.name,
   isBillable: Project.fields.isBillable,
   hourlyRate: HourlyRateInput,
+  budget: ProjectBudgetInput,
   color: Project.fields.color,
   summary: Project.fields.summary,
 });
@@ -19,6 +20,7 @@ export const emptyUpdateProjectFormValues: UpdateProjectFormValues = {
   name: "",
   isBillable: false,
   hourlyRate: "",
+  budget: "",
   color: "",
   summary: "",
 };

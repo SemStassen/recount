@@ -28,7 +28,7 @@ import {
 } from "#components/app-page.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { HourlyRateInput } from "#lib/hourly-rate-input.ts";
+import { HourlyRateInput } from "#lib/amount-input.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
@@ -72,7 +72,7 @@ export function ClientDetailPage() {
     clientId: client.id,
   });
 
-  const clientRate = Option.match(manageableBilling, {
+  const clientHourlyRate = Option.match(manageableBilling, {
     onNone: () => null,
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
@@ -83,7 +83,7 @@ export function ClientDetailPage() {
 
   const defaultValues: typeof UpdateClientForm.Encoded = {
     name: client.name,
-    hourlyRate: Schema.encodeSync(HourlyRateInput)(clientRate),
+    hourlyRate: Schema.encodeSync(HourlyRateInput)(clientHourlyRate),
   };
 
   const form = useAppForm({
@@ -99,7 +99,7 @@ export function ClientDetailPage() {
       );
 
       const { hourlyRate, ...patch } = changedValues(
-        { ...client, hourlyRate: clientRate },
+        { ...client, hourlyRate: clientHourlyRate },
         decoded
       );
 
@@ -214,7 +214,7 @@ export function ClientDetailPage() {
                       <field.HourlyRate
                         label={{ children: "Rate" }}
                         currency={settings.currency}
-                        inheritedRate={effectiveHourlyRate(hourlyRates, {
+                        inheritedHourlyRate={effectiveHourlyRate(hourlyRates, {
                           projectId: null,
                           clientId: null,
                         })}

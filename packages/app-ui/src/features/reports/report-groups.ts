@@ -1,5 +1,5 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
-import type { HexColor } from "@recount/kernel";
+import type { HexColor, ProjectId } from "@recount/kernel";
 import { Array, BigDecimal, Duration, Match, Order, Schema } from "effect";
 
 import type { Classification, ReportCatalog } from "./report-catalog.ts";
@@ -16,6 +16,7 @@ export interface ReportGroup {
   readonly id: string;
   readonly name: string;
   readonly color: HexColor | null;
+  readonly projectId: ProjectId | null;
   readonly duration: Duration.Duration;
   readonly billableDuration: Duration.Duration;
   /** The sum of the entries' rounded amounts, so it matches the CSV. */
@@ -82,6 +83,7 @@ function groupLevel(
     {
       readonly name: string;
       readonly color: HexColor | null;
+      readonly projectId: ProjectId | null;
       readonly entries: Array<Classification>;
     }
   >();
@@ -92,7 +94,12 @@ function groupLevel(
     const bucket = buckets.get(key);
 
     if (bucket === undefined) {
-      buckets.set(key, { name, color, entries: [entry] });
+      buckets.set(key, {
+        name,
+        color,
+        projectId: level === "project" ? (entry.project?.id ?? null) : null,
+        entries: [entry],
+      });
     } else {
       bucket.entries.push(entry);
     }
@@ -124,6 +131,7 @@ function groupLevel(
       id,
       name: bucket.name,
       color: bucket.color,
+      projectId: bucket.projectId,
       duration,
       billableDuration,
       billableAmount: amount,
