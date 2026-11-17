@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { generateUuid, ProjectId } from "@recount/kernel";
-import { BigDecimal, Duration, Schema } from "effect";
+import { BigDecimal, DateTime, Duration, Schema } from "effect";
 
 import {
   CurrencyCode,
@@ -17,6 +17,14 @@ import {
 
 const ratedProject = ProjectId.make(generateUuid());
 const unratedProject = ProjectId.make(generateUuid());
+
+const startedAt = DateTime.makeUnsafe("2026-11-16T09:00:00Z");
+
+const timeEntry = (projectId: ProjectId, duration: Duration.Duration) => ({
+  projectId,
+  startedAt,
+  stoppedAt: DateTime.addDuration(startedAt, duration),
+});
 
 const projectBurns = makeProjectBurns({
   currency: CurrencyCode.make("EUR"),
@@ -36,17 +44,10 @@ const projectBurns = makeProjectBurns({
       amount: Schema.decodeSync(ProjectBudgetAmountFromString)("1000"),
     }),
   ],
-  projectTime: [
-    {
-      projectId: ratedProject,
-      entryDuration: Duration.hours(5),
-      entryCount: 2,
-    },
-    {
-      projectId: unratedProject,
-      entryDuration: Duration.hours(4),
-      entryCount: 1,
-    },
+  timeEntries: [
+    timeEntry(ratedProject, Duration.hours(5)),
+    timeEntry(ratedProject, Duration.hours(5)),
+    timeEntry(unratedProject, Duration.hours(4)),
   ],
 });
 
@@ -81,12 +82,10 @@ describe(makeProjectBurns, () => {
       ],
       projects: [{ id: ratedProject, clientId: null }],
       projectBudgets: [],
-      projectTime: [
-        {
-          projectId: ratedProject,
-          entryDuration: Duration.minutes(7),
-          entryCount: 3,
-        },
+      timeEntries: [
+        timeEntry(ratedProject, Duration.minutes(7)),
+        timeEntry(ratedProject, Duration.minutes(7)),
+        timeEntry(ratedProject, Duration.minutes(7)),
       ],
     });
 
