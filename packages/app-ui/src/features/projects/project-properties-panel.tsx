@@ -23,7 +23,7 @@ import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 import {
   emptyUpdateProjectFormValues,
   UpdateProjectForm,
-} from "./update-project-form.ts";
+} from "./update-project-form-schema.ts";
 
 const styles = stylex.create({
   scroll: {

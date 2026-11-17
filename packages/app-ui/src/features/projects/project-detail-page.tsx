@@ -38,8 +38,8 @@ import {
   ProjectPropertiesPanel,
   ProjectPropertiesPanelToggle,
 } from "./project-properties-panel.tsx";
-import { UpdateProjectForm } from "./update-project-form.ts";
-import type { UpdateProjectFormValues } from "./update-project-form.ts";
+import { UpdateProjectForm } from "./update-project-form-schema.ts";
+import type { UpdateProjectFormValues } from "./update-project-form-schema.ts";
 import { useProjectArchive } from "./use-project-archive.ts";
 
 const projectRoute = getRouteApi(
