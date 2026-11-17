@@ -1,6 +1,6 @@
 import type { DateTime } from "effect";
 
-import type { CalendarProposalMode } from "./calendar-interval-proposal.ts";
+import type { CalendarProposalMode } from "./calendar-period-proposal.ts";
 
 /**
  * The DOM contract between calendar rendering and pointer hit testing. Rendered parts

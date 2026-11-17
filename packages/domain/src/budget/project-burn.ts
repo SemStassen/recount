@@ -50,7 +50,7 @@ export function makeProjectBurns({
   readonly projects: ReadonlyArray<Pick<Project, "id" | "clientId">>;
   readonly projectBudgets: ReadonlyArray<ProjectBudget>;
   readonly timeEntries: ReadonlyArray<
-    Pick<TimeEntry, "startedAt" | "stoppedAt"> & {
+    Pick<TimeEntry, "period"> & {
       readonly projectId: ProjectId;
     }
   >;
@@ -66,7 +66,7 @@ export function makeProjectBurns({
 
   return projects.map(({ id: projectId, clientId }) => {
     const entryDurations = (timeEntriesByProject[projectId] ?? []).map(
-      ({ startedAt, stoppedAt }) => DateTime.distance(startedAt, stoppedAt)
+      ({ period }) => DateTime.distance(period.start, period.end)
     );
 
     const budget = budgetByProject.get(projectId) ?? null;

@@ -1,54 +1,32 @@
 import {
   ActivityId,
   hasPermission,
+  Period,
   ProjectId,
   TimeEntryId,
   WorkspaceMemberId,
 } from "@recount/kernel";
 import type { WorkspaceActorShape } from "@recount/kernel";
-import { DateTime, Effect, Schema } from "effect";
+import { Schema } from "effect";
 
 import type { Activity } from "#activity";
 import type { Project } from "#project";
-
-import { InvalidTimeEntryIntervalError } from "./time-entry-errors.ts";
 
 export const TimeEntry = Schema.Struct({
   id: TimeEntryId,
   workspaceMemberId: WorkspaceMemberId,
   projectId: Schema.NullOr(ProjectId),
   activityId: Schema.NullOr(ActivityId),
-  startedAt: Schema.DateTimeUtc,
-  stoppedAt: Schema.DateTimeUtc,
+  period: Period,
   notes: Schema.String,
-}).check(
-  Schema.makeFilter((timeEntry) =>
-    hasValidInterval(timeEntry)
-      ? true
-      : {
-          path: ["stoppedAt"],
-          issue: "stoppedAt must not be before startedAt",
-        }
-  )
-);
+});
 
 export type TimeEntry = typeof TimeEntry.Type;
-
-export const makeTimeEntry = Effect.fnUntraced(function* (
-  timeEntry: Parameters<typeof TimeEntry.make>[0]
-): Effect.fn.Return<TimeEntry, InvalidTimeEntryIntervalError> {
-  if (!hasValidInterval(timeEntry)) {
-    return yield* new InvalidTimeEntryIntervalError();
-  }
-
-  return TimeEntry.make(timeEntry, { disableChecks: true });
-});
 
 export const TimeEntryPatch = Schema.Struct({
   projectId: Schema.optionalKey(TimeEntry.fields.projectId),
   activityId: Schema.optionalKey(TimeEntry.fields.activityId),
-  startedAt: Schema.optionalKey(TimeEntry.fields.startedAt),
-  stoppedAt: Schema.optionalKey(TimeEntry.fields.stoppedAt),
+  period: Schema.optionalKey(TimeEntry.fields.period),
   notes: Schema.optionalKey(TimeEntry.fields.notes),
 });
 
@@ -89,13 +67,4 @@ export function canAssignProject(project: Project): boolean {
 
 export function canAssignActivity(activity: Activity): boolean {
   return activity.archivedAt === null;
-}
-
-function hasValidInterval(
-  timeEntry: Pick<TimeEntry, "startedAt" | "stoppedAt">
-): boolean {
-  return DateTime.isGreaterThanOrEqualTo(
-    timeEntry.stoppedAt,
-    timeEntry.startedAt
-  );
 }

@@ -83,32 +83,27 @@ describe("project burns", () => {
         yield* seedTimeEntry({
           member: teamMember,
           project,
-          startedAt: at("09:00:00"),
-          stoppedAt: at("11:00:00"),
+          period: { start: at("09:00:00"), end: at("11:00:00") },
         });
         yield* seedTimeEntry({
           member: teamMember,
           project: otherProject,
-          startedAt: at("12:00:00"),
-          stoppedAt: at("14:00:00"),
+          period: { start: at("12:00:00"), end: at("14:00:00") },
         });
         yield* seedTimeEntry({
           member: teamMember,
           project: clientProject,
-          startedAt: at("15:00:00"),
-          stoppedAt: at("16:00:00"),
+          period: { start: at("15:00:00"), end: at("16:00:00") },
         });
         yield* seedTimeEntry({
           member: owner,
           project,
-          startedAt: at("09:00:00"),
-          stoppedAt: at("10:00:00"),
+          period: { start: at("09:00:00"), end: at("10:00:00") },
         });
         yield* seedTimeEntry({
           member: otherWorkspaceMember,
           project: otherWorkspaceProject,
-          startedAt: at("09:00:00"),
-          stoppedAt: at("17:00:00"),
+          period: { start: at("09:00:00"), end: at("17:00:00") },
         });
 
         const projectBurns = yield* listProjectBurns.pipe(

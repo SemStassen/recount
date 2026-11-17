@@ -28,8 +28,10 @@ const ProjectRow = Schema.Struct({
 
 const ProjectTimeEntryRow = Schema.Struct({
   projectId: ProjectId,
-  startedAt: Schema.DateTimeUtcFromDate,
-  stoppedAt: Schema.DateTimeUtcFromDate,
+  period: Schema.Struct({
+    start: Schema.DateTimeUtcFromDate,
+    end: Schema.DateTimeUtcFromDate,
+  }),
 });
 
 interface BudgetQueriesShape {
@@ -81,8 +83,10 @@ export class BudgetQueries extends Context.Service<
           database.drizzle
             .select({
               projectId: timeEntriesTable.projectId,
-              startedAt: timeEntriesTable.startedAt,
-              stoppedAt: timeEntriesTable.stoppedAt,
+              period: {
+                start: timeEntriesTable.startedAt,
+                end: timeEntriesTable.stoppedAt,
+              },
             })
             .from(timeEntriesTable)
             .where(

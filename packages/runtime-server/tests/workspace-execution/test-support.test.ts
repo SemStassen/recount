@@ -25,9 +25,10 @@ class RequestLabel extends Context.Service<RequestLabel, string>()(
   "@recount/runtime-server/RequestLabel"
 ) {}
 
-const startedAt = DateTime.makeUnsafe("2026-10-09T09:00:00Z");
-
-const stoppedAt = DateTime.makeUnsafe("2026-10-09T10:00:00Z");
+const period = {
+  start: DateTime.makeUnsafe("2026-10-09T09:00:00Z"),
+  end: DateTime.makeUnsafe("2026-10-09T10:00:00Z"),
+};
 
 const day = {
   start: DateTime.makeUnsafe("2026-10-09T00:00:00Z"),
@@ -218,8 +219,7 @@ describe("runtime test harness", () => {
 
         const entry = yield* seedTimeEntry({
           member: memberWithEntry,
-          startedAt,
-          stoppedAt,
+          period,
         });
 
         const memberWithEntryRead = read.pipe(asMemberWithEntry);

@@ -1,4 +1,4 @@
-import type { TimeEntryId } from "@recount/kernel";
+import type { Period, TimeEntryId } from "@recount/kernel";
 import { HexColor } from "@recount/kernel";
 import { focusStyles, textStyles } from "@recount/ui/mixins.stylex";
 import {
@@ -39,8 +39,7 @@ interface CalendarEntryProps {
   readonly entryId?: TimeEntryId | undefined;
   readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
   readonly entry: {
-    readonly startedAt: DateTime.Utc;
-    readonly stoppedAt: DateTime.Utc;
+    readonly period: Period;
     readonly project: {
       readonly name: string;
       readonly color: HexColor;
@@ -204,7 +203,7 @@ export function CalendarEntry({
   variant,
   entryId,
   layoutPieces,
-  entry: { startedAt, stoppedAt, project },
+  entry: { period, project },
   zone,
   onClick,
 }: CalendarEntryProps) {
@@ -250,8 +249,8 @@ export function CalendarEntry({
 
   const { surface, position } = geometry;
 
-  const startZoned = DateTime.setZone(startedAt, zone);
-  const endZoned = DateTime.setZone(stoppedAt, zone);
+  const startZoned = DateTime.setZone(period.start, zone);
+  const endZoned = DateTime.setZone(period.end, zone);
   const startTime = timeFormat.time(startZoned);
   const endTime = timeFormat.time(endZoned);
   const projectName = project?.name ?? "Unassigned";
@@ -260,12 +259,12 @@ export function CalendarEntry({
   const isPreview = variant === "preview";
   const isSplit = layoutPieces.length > 1;
 
-  const duration = formatDuration(DateTime.distance(startedAt, stoppedAt));
+  const duration = formatDuration(DateTime.distance(period.start, period.end));
 
   // The end is exclusive: stopping at the transition does not cross it.
   const lastInstantZoned = DateTime.setZone(
     DateTime.makeUnsafe(
-      Math.max(startedAt.epochMilliseconds, stoppedAt.epochMilliseconds - 1)
+      Math.max(period.start.epochMilliseconds, period.end.epochMilliseconds - 1)
     ),
     zone
   );

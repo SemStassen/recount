@@ -26,7 +26,7 @@ import {
   zonedFromMillis,
 } from "#lib/utils/date-time.ts";
 
-import { timeEntryStep } from "../time-entry-interval.ts";
+import { timeEntryStep } from "../time-entry-preview.ts";
 import { emptyTimeEntryFormValues } from "./time-entry-form-schema.ts";
 
 const stopChoicesWindow = Duration.hours(24);
@@ -52,14 +52,14 @@ const styles = stylex.create({
   timePropertiesTrigger: {
     justifyContent: "start",
   },
-  stoppedAtLabel: {
+  endLabel: {
     gap: $spacing[1],
     display: "flex",
   },
-  stoppedAtLabelTime: {
+  endLabelTime: {
     color: $color.foreground,
   },
-  stoppedAtLabelDuration: {
+  endLabelDuration: {
     color: $color.mutedForeground,
   },
 });
@@ -75,28 +75,28 @@ export const TimeEntryFormFields = withForm({
 
     const timeFormat = useTimeFormat();
 
-    const startedAt = useSelector(
+    const startMillis = useSelector(
       form.store,
-      (state) => state.values.startedAt
+      (state) => state.values.period.start
     );
 
     // Both fields hold epoch milliseconds. Only the start needs a zone, because both pickers build
     // their options from its day and time. The duration is elapsed time, so it needs none.
-    const start = zonedFromMillis(startedAt, zone);
+    const start = zonedFromMillis(startMillis, zone);
 
     const durationMillis = useSelector(
       form.store,
-      (state) => state.values.stoppedAt - state.values.startedAt
+      (state) => state.values.period.end - state.values.period.start
     );
 
     return (
       <div {...stylex.props(styles.root)}>
         <div {...stylex.props(styles.timeProperties)}>
           <form.AppField
-            name="startedAt"
+            name="period.start"
             listeners={{
               onChange: ({ value }) => {
-                form.setFieldValue("stoppedAt", value + durationMillis);
+                form.setFieldValue("period.end", value + durationMillis);
               },
             }}
             children={(field) => (
@@ -128,7 +128,7 @@ export const TimeEntryFormFields = withForm({
             )}
           />
           <form.AppField
-            name="stoppedAt"
+            name="period.end"
             children={(field) => (
               <field.TimeCombobox
                 field={{ xstyle: styles.timePropertiesField }}
@@ -148,11 +148,11 @@ export const TimeEntryFormFields = withForm({
                     ...clockTimesAfter(query, start),
                   ],
                   itemLabel: (time) => (
-                    <div {...stylex.props(styles.stoppedAtLabel)}>
-                      <span {...stylex.props(styles.stoppedAtLabelTime)}>
+                    <div {...stylex.props(styles.endLabel)}>
+                      <span {...stylex.props(styles.endLabelTime)}>
                         {timeFormat.time(time)}
                       </span>
-                      <span {...stylex.props(styles.stoppedAtLabelDuration)}>
+                      <span {...stylex.props(styles.endLabelDuration)}>
                         {formatDuration(DateTime.distance(start, time))}
                       </span>
                     </div>

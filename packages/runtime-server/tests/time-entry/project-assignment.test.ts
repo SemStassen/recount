@@ -20,11 +20,10 @@ import {
 
 const missingProjectId = ProjectId.make(generateUuid());
 
-const startedAt = DateTime.makeUnsafe("2026-10-08T09:00:00Z");
-
-const stoppedAt = DateTime.makeUnsafe("2026-10-08T10:00:00Z");
-
-const range = { start: startedAt, end: stoppedAt };
+const period = {
+  start: DateTime.makeUnsafe("2026-10-08T09:00:00Z"),
+  end: DateTime.makeUnsafe("2026-10-08T10:00:00Z"),
+};
 
 const setup = Effect.gen(function* () {
   const workspace = yield* seedWorkspace();
@@ -64,8 +63,7 @@ describe("Time Entry project assignment", () => {
                 workspaceMemberId: member.activeWorkspaceMember.id,
                 projectId,
                 activityId: null,
-                startedAt,
-                stoppedAt,
+                period,
               },
             })
           ).pipe(Effect.flip);
@@ -87,14 +85,13 @@ describe("Time Entry project assignment", () => {
               workspaceMemberId: member.activeWorkspaceMember.id,
               projectId,
               activityId: null,
-              startedAt,
-              stoppedAt,
+              period,
             },
           });
 
           yield* dispatch(command);
 
-          const timeEntries = yield* timeEntryQueries.list(range);
+          const timeEntries = yield* timeEntryQueries.list(period);
 
           expect(
             timeEntries.find(({ id }) => id === command.input.id)?.projectId
@@ -127,8 +124,7 @@ describe("Time Entry project assignment", () => {
               workspaceMemberId: member.activeWorkspaceMember.id,
               projectId: null,
               activityId: null,
-              startedAt,
-              stoppedAt,
+              period,
             },
           })
         );
@@ -164,7 +160,7 @@ describe("Time Entry project assignment", () => {
           })
         );
 
-        const [assigned] = yield* timeEntryQueries.list(range);
+        const [assigned] = yield* timeEntryQueries.list(period);
 
         expect(assigned?.projectId).toBe(workspaceProject.id);
 
@@ -177,7 +173,7 @@ describe("Time Entry project assignment", () => {
           })
         );
 
-        const afterEmptyPatch = yield* timeEntryQueries.list(range);
+        const afterEmptyPatch = yield* timeEntryQueries.list(period);
         expect(afterEmptyPatch).toStrictEqual([assigned]);
 
         yield* dispatch(
@@ -191,7 +187,7 @@ describe("Time Entry project assignment", () => {
           })
         );
 
-        const [unlinked] = yield* timeEntryQueries.list(range);
+        const [unlinked] = yield* timeEntryQueries.list(period);
         expect(unlinked?.projectId).toBeNull();
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );

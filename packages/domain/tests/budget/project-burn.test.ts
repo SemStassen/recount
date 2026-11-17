@@ -18,12 +18,11 @@ import {
 const ratedProject = ProjectId.make(generateUuid());
 const unratedProject = ProjectId.make(generateUuid());
 
-const startedAt = DateTime.makeUnsafe("2026-11-16T09:00:00Z");
+const start = DateTime.makeUnsafe("2026-11-16T09:00:00Z");
 
 const timeEntry = (projectId: ProjectId, duration: Duration.Duration) => ({
   projectId,
-  startedAt,
-  stoppedAt: DateTime.addDuration(startedAt, duration),
+  period: { start, end: DateTime.addDuration(start, duration) },
 });
 
 const projectBurns = makeProjectBurns({

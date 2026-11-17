@@ -37,6 +37,7 @@ export {
   ClockFormat,
   HttpUrlString,
   HttpUrlFromString,
+  Period,
 } from "./primitives.ts";
 
 export { generateUuid, plural } from "./utils.ts";

@@ -74,11 +74,10 @@ const entry = (
   minutes: number,
   assignment: Pick<TimeEntry, "projectId" | "activityId">
 ) => {
-  const startedAt = DateTime.makeUnsafe("2026-10-12T09:00:00Z");
+  const start = DateTime.makeUnsafe("2026-10-12T09:00:00Z");
 
   return makeTimeEntryFixture({
-    startedAt,
-    stoppedAt: DateTime.add(startedAt, { minutes }),
+    period: { start, end: DateTime.add(start, { minutes }) },
     ...assignment,
   });
 };

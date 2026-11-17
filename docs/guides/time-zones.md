@@ -21,18 +21,18 @@ A date-only value has no zone. Choose a zone when you must turn that date into a
 - Use `Utc` and `Zoned` where values with different time semantics meet or cross a boundary: `nowUtc`, `focusedDay` in `calendarSelectionAtom`, and layout fields such as `startUtc`. In short callbacks and typed props, names such as `day` and `time` are sufficient. The `DateTime.Zoned` type gives the detail.
 - Name numeric timestamp units explicitly, such as `selectedStartedAtMillis` or `developerClockOffsetMillisAtom`. A number does not carry a time zone.
 - Use `Zone` for a `DateTime.TimeZone` value, such as `calendarZone`. `Zoned` describes a `DateTime` value with a zone attached, not the zone object itself.
-- Keep domain and schema field names such as `startedAt` and `stoppedAt`. Their schema defines the type. The suffix helps at local conversion and display seams.
+- Keep domain and schema field names such as `period.start` and `period.end` without a suffix. Their schema defines the type. The suffix helps at local conversion and display seams.
 
 ## Recount's current rule
 
-Time Entries store exact instants as `DateTime.Utc` in the [domain schema](../../packages/domain/src/time-entry/time-entry.ts). The database edge uses `DateTimeUtcFromDate` in the [row schema](../../packages/runtime-server/src/capabilities/time-entry/time-entry-row.ts). The [time-entry form](../../packages/app-ui/src/features/time-entries/time-entry-editor/time-entry-form-fields.tsx) stores epoch milliseconds, with `DateTimeUtcFromMillis` as its form schema. Its time pickers show and choose `DateTime.Zoned` values in the form's zone. Convert at these edges.
+Time Entries store their `Period`, two exact instants as `DateTime.Utc`, in the [domain schema](../../packages/domain/src/time-entry/time-entry.ts). The database edge uses `DateTimeUtcFromDate` in the [row schema](../../packages/runtime-server/src/capabilities/time-entry/time-entry-row.ts). The [time-entry form](../../packages/app-ui/src/features/time-entries/time-entry-editor/time-entry-form-fields.tsx) stores epoch milliseconds, with `DateTimeUtcFromMillis` as its form schema. Its time pickers show and choose `DateTime.Zoned` values in the form's zone. Convert at these edges.
 
 The [calendar selection](../../packages/app-ui/src/features/time-entries/calendar/calendar-state.ts) holds a `focusedDay: DateTime.Zoned`. Visible days and ranges are derived from it and the calendar day count setting. The focused day's zone is the calendar's current display zone. The browser zone supplies the initial value today. Calendar views, “Today,” and the time-entry picker must use `focusedDay.zone`, rather than independently asking for the device zone. The background suggestions and the review reminder of the desktop app use the same zone to find days. The calendar sends this zone to the main process with the active Workspace.
 
 ```ts
-const startedAtUtc = entry.startedAt;
-const startedAtZoned = DateTime.setZone(startedAtUtc, focusedDay.zone);
-const label = formatTimeWithMinutes(startedAtZoned);
+const startUtc = entry.period.start;
+const startZoned = DateTime.setZone(startUtc, focusedDay.zone);
+const label = formatTimeWithMinutes(startZoned);
 ```
 
 ## Calendar days versus elapsed time

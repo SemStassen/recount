@@ -58,9 +58,9 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     activities.filter(canAssignActivity).map(({ id }) => id)
   );
 
-  const logged = timeEntries.map(({ startedAt, stoppedAt }) => ({
-    start: startedAt.epochMilliseconds,
-    end: stoppedAt.epochMilliseconds,
+  const logged = timeEntries.map(({ period }) => ({
+    start: period.start.epochMilliseconds,
+    end: period.end.epochMilliseconds,
   }));
 
   const knownClassification = (suggestion: ReviewedWorkSuggestion) => ({
@@ -124,8 +124,10 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     for (const part of unloggedParts(suggestion)) {
       // oxlint-disable-next-line no-await-in-loop -- One write in flight keeps the parts in order.
       const isCreated = await writes.create({
-        startedAt: DateTime.makeUnsafe(part.start),
-        stoppedAt: DateTime.makeUnsafe(part.end),
+        period: {
+          start: DateTime.makeUnsafe(part.start),
+          end: DateTime.makeUnsafe(part.end),
+        },
         notes: "",
         ...knownClassification(suggestion),
       });
@@ -157,8 +159,10 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
     editor.handleCreateFrom(
       zone,
       {
-        startedAt: DateTime.makeUnsafe(start),
-        stoppedAt: DateTime.makeUnsafe(end),
+        period: {
+          start: DateTime.makeUnsafe(start),
+          end: DateTime.makeUnsafe(end),
+        },
         ...knownClassification(suggestion),
       },
       {

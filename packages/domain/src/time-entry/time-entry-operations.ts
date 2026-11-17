@@ -15,11 +15,10 @@ import {
   ProjectNotAssignableError,
 } from "./time-entry-errors.ts";
 import { TimeEntryRepository } from "./time-entry-repository.ts";
-import type { TimeEntry } from "./time-entry.ts";
 import {
   canAssignActivity,
   canAssignProject,
-  makeTimeEntry,
+  TimeEntry,
 } from "./time-entry.ts";
 
 interface TimeEntryOperationsShape {
@@ -74,7 +73,7 @@ export class TimeEntryOperations extends Context.Service<
           CreateTimeEntryCommand,
           workspaceActor,
           Effect.fn("TimeEntryOperations.create")(function* ({ input }) {
-            const timeEntry = yield* makeTimeEntry(input);
+            const timeEntry = TimeEntry.make(input);
 
             if (timeEntry.projectId !== null) {
               yield* checkProjectAssignment(timeEntry.projectId);
@@ -95,7 +94,7 @@ export class TimeEntryOperations extends Context.Service<
           }) {
             const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
-            const updated = yield* makeTimeEntry({ ...timeEntry, ...patch });
+            const updated = TimeEntry.make({ ...timeEntry, ...patch });
 
             // Existing links stay valid after a Project or Activity is archived.
             if (

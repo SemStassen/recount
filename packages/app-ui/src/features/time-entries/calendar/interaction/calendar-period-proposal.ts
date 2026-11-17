@@ -1,7 +1,7 @@
+import type { Period } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
-import { timeEntryStep } from "../../time-entry-interval.ts";
-import type { TimeEntryInterval } from "../../time-entry-interval.ts";
+import { timeEntryStep } from "../../time-entry-preview.ts";
 import type { CalendarIntervalLayoutPiece } from "../layout/calendar-interval-layout.ts";
 
 const stepMillis = Duration.toMillis(timeEntryStep);
@@ -16,19 +16,19 @@ export interface CalendarHit {
 
 export interface CalendarProposalIntent {
   readonly mode: CalendarProposalMode;
-  readonly original: TimeEntryInterval;
+  readonly original: Period;
   readonly anchor: DateTime.Utc;
   readonly rangeStart: DateTime.Utc;
   readonly rangeEnd: DateTime.Utc;
 }
 
-/** Interval arithmetic for the UI only. The server owns persistence and authorization. */
-export function proposeCalendarInterval(
+/** Period arithmetic for the UI only. The server owns persistence and authorization. */
+export function proposeCalendarPeriod(
   intent: CalendarProposalIntent,
   hit: CalendarHit
-): TimeEntryInterval {
-  const originalStart = intent.original.startedAt.epochMilliseconds;
-  const originalStop = intent.original.stoppedAt.epochMilliseconds;
+): Period {
+  const originalStart = intent.original.start.epochMilliseconds;
+  const originalStop = intent.original.end.epochMilliseconds;
 
   const delta =
     Math.round(
@@ -39,8 +39,8 @@ export function proposeCalendarInterval(
   if (intent.mode === "move") {
     // Keep the grabbed point, including on a continuation, and preserve all precision.
     return {
-      startedAt: DateTime.makeUnsafe(originalStart + delta),
-      stoppedAt: DateTime.makeUnsafe(originalStop + delta),
+      start: DateTime.makeUnsafe(originalStart + delta),
+      end: DateTime.makeUnsafe(originalStop + delta),
     };
   }
 
@@ -59,23 +59,23 @@ export function proposeCalendarInterval(
   const start = Math.min(fixed, moving);
   let stop = Math.max(fixed, moving);
 
-  // Create and resize never make an empty interval. Keep at least one step.
+  // Create and resize never make an empty period. Keep at least one step.
   if (start === stop) {
     stop = Math.min(intent.rangeEnd.epochMilliseconds, start + stepMillis);
 
     if (stop === start) {
       return {
-        startedAt: DateTime.makeUnsafe(
+        start: DateTime.makeUnsafe(
           Math.max(intent.rangeStart.epochMilliseconds, start - stepMillis)
         ),
-        stoppedAt: DateTime.makeUnsafe(stop),
+        end: DateTime.makeUnsafe(stop),
       };
     }
   }
 
   return {
-    startedAt: DateTime.makeUnsafe(start),
-    stoppedAt: DateTime.makeUnsafe(stop),
+    start: DateTime.makeUnsafe(start),
+    end: DateTime.makeUnsafe(stop),
   };
 }
 
@@ -85,15 +85,12 @@ const contains = (piece: CalendarIntervalLayoutPiece, millis: number) =>
 
 /** Padded layout pieces are geometry, never the source of persisted timestamps. */
 export function getCalendarResizePieces(
-  interval: TimeEntryInterval,
+  period: Period,
   pieces: ReadonlyArray<CalendarIntervalLayoutPiece>
 ) {
-  const startMillis = interval.startedAt.epochMilliseconds;
+  const startMillis = period.start.epochMilliseconds;
 
-  const lastMillis = Math.max(
-    startMillis,
-    interval.stoppedAt.epochMilliseconds - 1
-  );
+  const lastMillis = Math.max(startMillis, period.end.epochMilliseconds - 1);
 
   return {
     start: pieces.find((piece) => contains(piece, startMillis)) ?? null,

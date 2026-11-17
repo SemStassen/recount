@@ -67,8 +67,10 @@ export function WorkSuggestionsLane({ editor }: WorkSuggestionsLaneProps) {
   const entries = pending.map((suggestion) => ({
     id: suggestion.id,
     suggestion,
-    startedAt: DateTime.makeUnsafe(suggestion.start),
-    stoppedAt: DateTime.makeUnsafe(suggestion.end),
+    period: {
+      start: DateTime.makeUnsafe(suggestion.start),
+      end: DateTime.makeUnsafe(suggestion.end),
+    },
     project:
       suggestion.projectId === null
         ? null

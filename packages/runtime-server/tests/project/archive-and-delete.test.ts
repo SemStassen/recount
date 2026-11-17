@@ -30,11 +30,10 @@ import {
 
 const archiveTime = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
 
-const startedAt = DateTime.makeUnsafe("2026-10-08T09:00:00Z");
-
-const stoppedAt = DateTime.makeUnsafe("2026-10-08T10:00:00Z");
-
-const range = { start: startedAt, end: stoppedAt };
+const period = {
+  start: DateTime.makeUnsafe("2026-10-08T09:00:00Z"),
+  end: DateTime.makeUnsafe("2026-10-08T10:00:00Z"),
+};
 
 const setup = Effect.gen(function* () {
   const workspace = yield* seedWorkspace();
@@ -80,14 +79,13 @@ describe("project archive and delete", () => {
             workspaceMemberId: member.activeWorkspaceMember.id,
             projectId,
             activityId: null,
-            startedAt,
-            stoppedAt,
+            period,
           },
         });
 
         yield* dispatch(command);
 
-        const timeEntries = yield* timeEntryQueries.list(range);
+        const timeEntries = yield* timeEntryQueries.list(period);
 
         return timeEntries.find(({ id }) => id === command.input.id);
       });
@@ -145,8 +143,7 @@ describe("project archive and delete", () => {
         const entry = yield* seedTimeEntry({
           member,
           project,
-          startedAt,
-          stoppedAt,
+          period,
         });
 
         yield* dispatch(
@@ -158,21 +155,24 @@ describe("project archive and delete", () => {
           })
         );
 
-        const updatedStoppedAt = DateTime.makeUnsafe("2026-10-08T11:00:00Z");
+        const updatedPeriod = {
+          ...period,
+          end: DateTime.makeUnsafe("2026-10-08T11:00:00Z"),
+        };
 
         yield* dispatch(
           UpdateTimeEntryCommand.make({
             input: {
               id: entry.id,
-              patch: { stoppedAt: updatedStoppedAt },
+              patch: { period: updatedPeriod },
             },
           })
         );
 
-        const timeEntries = yield* timeEntryQueries.list(range);
+        const timeEntries = yield* timeEntryQueries.list(period);
 
         expect(timeEntries).toStrictEqual([
-          { ...entry, stoppedAt: updatedStoppedAt },
+          { ...entry, period: updatedPeriod },
         ]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
@@ -188,8 +188,7 @@ describe("project archive and delete", () => {
       yield* seedTimeEntry({
         member,
         project,
-        startedAt,
-        stoppedAt,
+        period,
       });
 
       const deleteError = yield* dispatch(

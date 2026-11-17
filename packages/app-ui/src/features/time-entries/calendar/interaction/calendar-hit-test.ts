@@ -1,7 +1,7 @@
 import { Duration } from "effect";
 import type { DateTime } from "effect";
 
-import { timeEntryStep } from "../../time-entry-interval.ts";
+import { timeEntryStep } from "../../time-entry-preview.ts";
 import type { makeCalendarScale } from "../layout/calendar-time-scale.ts";
 import type { CalendarEntryAction } from "./calendar-dom.ts";
 import {
@@ -10,7 +10,7 @@ import {
   findCalendarDays,
   findCalendarScroller,
 } from "./calendar-dom.ts";
-import type { CalendarHit } from "./calendar-interval-proposal.ts";
+import type { CalendarHit } from "./calendar-period-proposal.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
 
 const interactiveSelector = "button, a, input, select, textarea";

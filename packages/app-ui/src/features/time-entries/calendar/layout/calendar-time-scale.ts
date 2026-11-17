@@ -234,9 +234,9 @@ export function makeCalendarScale(
       // Visual padding must not bring an interval from outside this day into view.
       const visualIntervals = intervals.flatMap((interval) => {
         const isVisible =
-          DateTime.isLessThan(interval.startedAt, endUtc) &&
-          (DateTime.isGreaterThan(interval.stoppedAt, start) ||
-            DateTime.Equivalence(interval.startedAt, start));
+          DateTime.isLessThan(interval.period.start, endUtc) &&
+          (DateTime.isGreaterThan(interval.period.end, start) ||
+            DateTime.Equivalence(interval.period.start, start));
 
         if (!isVisible) {
           return [];
@@ -245,13 +245,16 @@ export function makeCalendarScale(
         return [
           {
             ...interval,
-            stoppedAt: DateTime.max(
-              interval.stoppedAt,
-              DateTime.addDuration(
-                interval.startedAt,
-                calendarMinVisualDuration
-              )
-            ),
+            period: {
+              start: interval.period.start,
+              end: DateTime.max(
+                interval.period.end,
+                DateTime.addDuration(
+                  interval.period.start,
+                  calendarMinVisualDuration
+                )
+              ),
+            },
           },
         ];
       });

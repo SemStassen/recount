@@ -1,5 +1,6 @@
 import {
   ActivityId,
+  Period,
   ProjectId,
   TimeEntryId,
   WorkspaceMemberId,
@@ -15,18 +16,14 @@ const TimeEntry = Schema.Struct({
   workspaceMemberId: WorkspaceMemberId,
   projectId: Schema.NullOr(ProjectId),
   activityId: Schema.NullOr(ActivityId),
-  startedAt: Schema.DateTimeUtc,
-  stoppedAt: Schema.DateTimeUtc,
+  period: Period,
   notes: Schema.String,
 }).annotate({ identifier: "RpcV1TimeEntry" });
 
 export class TimeEntryRpcs extends RpcGroup.make(
-  /** Lists the Time Entries that overlap [start, end). */
+  /** Lists the Time Entries that overlap the period. */
   Rpc.make("v1/time-entry/list", {
-    payload: Schema.Struct({
-      start: Schema.DateTimeUtc,
-      end: Schema.DateTimeUtc,
-    }),
+    payload: Period,
     success: Schema.Array(TimeEntry),
     error: Schema.Union([
       HttpApiError.BadRequest,

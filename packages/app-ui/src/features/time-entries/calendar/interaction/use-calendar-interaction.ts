@@ -8,7 +8,7 @@ import { calendarDayCountAtom } from "#atoms/settings.ts";
 
 import type { TimeEntryEditor } from "../../time-entry-editor/use-time-entry-editor.ts";
 import { useTimeEntryPreview } from "../../time-entry-editor/use-time-entry-preview.ts";
-import type { TimeEntryPreview } from "../../time-entry-interval.ts";
+import type { TimeEntryPreview } from "../../time-entry-preview.ts";
 import { calendarSelectionAtom, calendarScaleAtom } from "../calendar-state.ts";
 import { getCalendarDays } from "../layout/calendar-time-scale.ts";
 import { startCalendarGesture } from "./calendar-gesture.ts";
@@ -33,7 +33,7 @@ type CalendarEditor = Pick<
   | "isWriting"
   | "handleCreateFrom"
   | "handleEdit"
-  | "handleIntervalChange"
+  | "handlePeriodChange"
   | "handleClose"
 >;
 
@@ -84,12 +84,12 @@ export function useCalendarInteraction({
   function commit(next: CalendarGestureCommit) {
     if (next.kind === "create") {
       editor.handleCreateFrom(focusedDay.zone, {
-        ...next.interval,
+        period: next.period,
         projectId: null,
         activityId: null,
       });
     } else {
-      editor.handleEdit(next.entry, focusedDay.zone, next.interval);
+      editor.handleEdit(next.entry, focusedDay.zone, next.period);
     }
   }
 
@@ -150,7 +150,7 @@ export function useCalendarInteraction({
         suppressClick.current = true;
       },
       onPreview: setGesturePreview,
-      onDraftInterval: editor.handleIntervalChange,
+      onDraftPeriod: editor.handlePeriodChange,
       onCommit: commit,
       onEnd: () => {
         gesture.current = null;

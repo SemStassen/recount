@@ -53,7 +53,7 @@ export function makeReportCatalog({
 
   return {
     currency: Option.map(billing, ({ settings }) => settings.currency),
-    classify: ({ projectId, activityId, startedAt, stoppedAt }) => {
+    classify: ({ projectId, activityId, period }) => {
       const project =
         projectId === null ? undefined : projectsById.get(projectId);
 
@@ -62,7 +62,7 @@ export function makeReportCatalog({
           ? undefined
           : clientsById.get(project.clientId);
 
-      const duration = DateTime.distance(startedAt, stoppedAt);
+      const duration = DateTime.distance(period.start, period.end);
 
       const rate = Option.match(billing, {
         onNone: () => null,

@@ -4,7 +4,7 @@ import { TimeEntry } from "#time-entry";
 
 /** A Time Entry with an empty assignment and notes, for tests that set only what they assert on. */
 export const makeTimeEntryFixture = (
-  timeEntry: Pick<TimeEntry, "startedAt" | "stoppedAt"> & Partial<TimeEntry>
+  timeEntry: Pick<TimeEntry, "period"> & Partial<TimeEntry>
 ) =>
   TimeEntry.make({
     id: TimeEntryId.make(generateUuid()),

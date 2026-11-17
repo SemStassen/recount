@@ -1,3 +1,4 @@
+import type { Period } from "@recount/kernel";
 import { DateTime } from "effect";
 
 import type { CalendarRectangle } from "./calendar-geometry.ts";
@@ -14,8 +15,7 @@ export interface CalendarIntervalLayoutPiece extends CalendarRectangle {
 
 export interface CalendarInterval<Id extends string> {
   readonly id: Id;
-  readonly startedAt: DateTime.Utc;
-  readonly stoppedAt: DateTime.Utc;
+  readonly period: Period;
 }
 
 interface OccurrenceClippedInterval<
@@ -38,12 +38,12 @@ function clipEntriesToOccurrence<Id extends string>(
 ): Array<OccurrenceClippedInterval<Id>> {
   return entries.flatMap((entry) => {
     const start = Math.max(
-      entry.startedAt.epochMilliseconds,
+      entry.period.start.epochMilliseconds,
       occurrence.startUtc.epochMilliseconds
     );
 
     const end = Math.min(
-      entry.stoppedAt.epochMilliseconds,
+      entry.period.end.epochMilliseconds,
       occurrence.endUtc.epochMilliseconds
     );
 

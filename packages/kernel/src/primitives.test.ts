@@ -1,10 +1,11 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Schema } from "effect";
+import { DateTime, Schema } from "effect";
 
 import {
   EmailAddress,
   HttpUrlFromString,
   HttpUrlString,
+  Period,
 } from "./primitives.ts";
 
 describe("HTTP URL schemas", () => {
@@ -71,6 +72,27 @@ describe("EmailAddress schema", () => {
   ])("rejects %s", (value) => {
     expect(() => Schema.decodeSync(EmailAddress)(value)).toThrow(
       Schema.SchemaError
+    );
+  });
+});
+
+describe(Period, () => {
+  const nine = DateTime.makeUnsafe("2026-10-19T09:00:00Z");
+  const ten = DateTime.makeUnsafe("2026-10-19T10:00:00Z");
+
+  it.each([
+    ["an end after the start", nine, ten],
+    ["an empty period", nine, nine],
+  ])("accepts %s", (_, start, end) => {
+    expect(Schema.decodeSync(Period)({ start, end })).toStrictEqual({
+      start,
+      end,
+    });
+  });
+
+  it("rejects an end before the start", () => {
+    expect(() => Schema.decodeSync(Period)({ start: ten, end: nine })).toThrow(
+      "End the period after it starts"
     );
   });
 });

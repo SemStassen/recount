@@ -1,4 +1,4 @@
-import { Schema, SchemaTransformation } from "effect";
+import { DateTime, Schema, SchemaTransformation } from "effect";
 
 export const HttpUrlString = Schema.String.check(
   Schema.makeFilter(
@@ -53,3 +53,17 @@ export type Weekday = typeof Weekday.Type;
 export const ClockFormat = Schema.Literals(["12h", "24h"]);
 
 export type ClockFormat = typeof ClockFormat.Type;
+
+/** The instants [start, end). An empty period, where end equals start, is allowed. */
+export const Period = Schema.Struct({
+  start: Schema.DateTimeUtc,
+  end: Schema.DateTimeUtc,
+}).check(
+  Schema.makeFilter(({ start, end }) =>
+    DateTime.isLessThan(end, start)
+      ? { path: ["end"], issue: "End the period after it starts" }
+      : true
+  )
+);
+
+export type Period = typeof Period.Type;

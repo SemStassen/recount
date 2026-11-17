@@ -16,10 +16,9 @@ const zone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");
 const day = (iso: string, timeZone = zone) =>
   startOfDayInZone(DateTime.makeUnsafe(iso), timeZone);
 
-const entry = (id: string, start: string, stop: string) => ({
+const entry = (id: string, start: string, end: string) => ({
   id,
-  startedAt: DateTime.makeUnsafe(start),
-  stoppedAt: DateTime.makeUnsafe(stop),
+  period: { start: DateTime.makeUnsafe(start), end: DateTime.makeUnsafe(end) },
 });
 
 const elapsedMinutes = (pieces: ReadonlyArray<CalendarIntervalLayoutPiece>) =>
@@ -72,8 +71,8 @@ describe("clock-change calendar layout", () => {
           .get("a") ?? [];
 
       expect(elapsedMinutes(pieces)).toBe(20);
-      expect(pieces[0]?.startUtc).toStrictEqual(short.startedAt);
-      expect(short.stoppedAt).toStrictEqual(
+      expect(pieces[0]?.startUtc).toStrictEqual(short.period.start);
+      expect(short.period.end).toStrictEqual(
         DateTime.makeUnsafe("2026-10-26T09:05:00Z")
       );
     }
@@ -171,7 +170,7 @@ describe("clock-change calendar layout", () => {
       widthPercent: 50,
     });
     expect(scale.layout([first]).get("a")?.[0]?.widthPercent).toBe(50);
-    expect(scale.getInstantPosition(second.startedAt)).toStrictEqual({
+    expect(scale.getInstantPosition(second.period.start)).toStrictEqual({
       topPercent: (120 / 1440) * 100,
       leftPercent: 50,
       widthPercent: 50,

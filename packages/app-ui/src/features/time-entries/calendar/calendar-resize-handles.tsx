@@ -1,16 +1,15 @@
-import type { TimeEntryId } from "@recount/kernel";
+import type { Period, TimeEntryId } from "@recount/kernel";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-import type { TimeEntryInterval } from "../time-entry-interval.ts";
 import { $calendarLayer } from "./calendar-layout.stylex.ts";
 import { calendarEntryProps } from "./interaction/calendar-dom.ts";
-import { getCalendarResizePieces } from "./interaction/calendar-interval-proposal.ts";
+import { getCalendarResizePieces } from "./interaction/calendar-period-proposal.ts";
 import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-layout.ts";
 
 interface CalendarResizeHandlesProps {
   readonly id: TimeEntryId;
-  readonly interval: TimeEntryInterval;
+  readonly period: Period;
   readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
   readonly onClick?: (() => void) | undefined;
 }
@@ -46,11 +45,11 @@ const styles = stylex.create({
  */
 export function CalendarResizeHandles({
   id,
-  interval,
+  period,
   layoutPieces,
   onClick,
 }: CalendarResizeHandlesProps) {
-  const pieces = getCalendarResizePieces(interval, layoutPieces);
+  const pieces = getCalendarResizePieces(period, layoutPieces);
 
   return (["start", "stop"] as const).map((endpoint) => {
     const piece = pieces[endpoint];

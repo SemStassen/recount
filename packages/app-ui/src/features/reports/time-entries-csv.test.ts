@@ -65,13 +65,15 @@ const catalogIn = (currency: string, rate: string) =>
   });
 
 const entry = (
-  startedAt: string,
-  stoppedAt: string,
+  start: string,
+  end: string,
   assignment: Pick<TimeEntry, "projectId" | "activityId">
 ) =>
   makeTimeEntryFixture({
-    startedAt: DateTime.makeUnsafe(startedAt),
-    stoppedAt: DateTime.makeUnsafe(stoppedAt),
+    period: {
+      start: DateTime.makeUnsafe(start),
+      end: DateTime.makeUnsafe(end),
+    },
     ...assignment,
   });
 

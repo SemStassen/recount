@@ -1,18 +1,15 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
-import type { DateTime } from "effect";
+import type { Period } from "@recount/kernel";
 
-import type {
-  TimeEntryInterval,
-  TimeEntryPreview,
-} from "../../time-entry-interval.ts";
+import type { TimeEntryPreview } from "../../time-entry-preview.ts";
 import { findCalendarScroller } from "./calendar-dom.ts";
 import type { CalendarEntryAction } from "./calendar-dom.ts";
-import { proposeCalendarInterval } from "./calendar-interval-proposal.ts";
+import { proposeCalendarPeriod } from "./calendar-period-proposal.ts";
 import type {
   CalendarHit,
   CalendarProposalIntent,
-} from "./calendar-interval-proposal.ts";
+} from "./calendar-period-proposal.ts";
 import { startDragAutoscroll } from "./drag/autoscroll.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
 import { startPointerDrag } from "./drag/pointer-drag.ts";
@@ -22,12 +19,12 @@ import type { DragPointerEvent } from "./drag/pointer-drag.ts";
 export type CalendarGestureCommit =
   | {
       readonly kind: "create";
-      readonly interval: TimeEntryInterval;
+      readonly period: Period;
     }
   | {
       readonly kind: "edit";
       readonly entry: TimeEntry;
-      readonly interval: TimeEntryInterval;
+      readonly period: Period;
     };
 
 export type CalendarGestureSubject =
@@ -48,16 +45,13 @@ export interface CalendarGestureOptions {
   readonly press: DragPointerEvent;
   readonly subject: CalendarGestureSubject;
   readonly firstHit: CalendarHit;
-  readonly range: {
-    readonly start: DateTime.Utc;
-    readonly end: DateTime.Utc;
-  };
+  readonly range: Period;
   readonly hit: (point: DragPoint) => CalendarHit | null;
   /** Called once the pointer passes the drag threshold. */
   readonly onActivate: () => void;
   readonly onPreview: (preview: TimeEntryPreview | null) => void;
   /** Writes times into the open draft while that draft itself is dragged. */
-  readonly onDraftInterval: (interval: TimeEntryInterval) => void;
+  readonly onDraftPeriod: (period: Period) => void;
   readonly onCommit: (commit: CalendarGestureCommit) => void;
   /** Called exactly once, after a release or a cancellation. */
   readonly onEnd: () => void;
@@ -68,17 +62,17 @@ export interface CalendarGestureOptions {
  *
  * A drag of the open draft edits the draft live. A cancel restores its times from before the drag.
  * All other gestures only show a preview, so a cancel changes nothing. A release opens the
- * editor with the proposed interval.
+ * editor with the proposed period.
  */
 export function startCalendarGesture(options: CalendarGestureOptions) {
   const { subject, firstHit } = options;
   const isDraggingDraft = subject.kind === "draft";
   const source = subject.kind === "entry" ? subject.entry : null;
 
-  const original: TimeEntryInterval =
+  const original: Period =
     subject.kind === "draft"
-      ? subject.draft
-      : (source ?? { startedAt: firstHit.floor, stoppedAt: firstHit.floor });
+      ? subject.draft.period
+      : (source?.period ?? { start: firstHit.floor, end: firstHit.floor });
 
   const intent: CalendarProposalIntent = {
     mode: subject.kind === "empty" ? "create" : subject.action,
@@ -91,7 +85,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
   const previewId = source?.id ?? TimeEntryId.make(generateUuid());
 
   let point: DragPoint = options.press;
-  let lastProposal: TimeEntryInterval | null = null;
+  let lastProposal: Period | null = null;
   let isActive = false;
   let isEnded = false;
   let autoscroll: ReturnType<typeof startDragAutoscroll> | null = null;
@@ -119,25 +113,25 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
   });
 
   function propose(hit: CalendarHit) {
-    const interval = proposeCalendarInterval(intent, hit);
+    const period = proposeCalendarPeriod(intent, hit);
 
-    if (lastProposal && isSameInterval(lastProposal, interval)) {
-      return interval;
+    if (lastProposal && isSamePeriod(lastProposal, period)) {
+      return period;
     }
 
-    lastProposal = interval;
+    lastProposal = period;
 
     if (isDraggingDraft) {
-      options.onDraftInterval(interval);
+      options.onDraftPeriod(period);
     } else {
       options.onPreview({
-        ...interval,
         id: previewId,
+        period,
         projectId: source?.projectId ?? null,
       });
     }
 
-    return interval;
+    return period;
   }
 
   function proposeAt(next: DragPoint) {
@@ -171,7 +165,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
     }
 
     if (isActive && isDraggingDraft) {
-      options.onDraftInterval(original);
+      options.onDraftPeriod(original);
     }
 
     end();
@@ -186,14 +180,14 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
       return;
     }
 
-    const interval = propose(hit);
+    const period = propose(hit);
     end();
 
     // A dragged draft was already edited live, so only the other subjects open the editor.
     if (subject.kind === "empty") {
-      options.onCommit({ kind: "create", interval });
+      options.onCommit({ kind: "create", period });
     } else if (subject.kind === "entry") {
-      options.onCommit({ kind: "edit", entry: subject.entry, interval });
+      options.onCommit({ kind: "edit", entry: subject.entry, period });
     }
   }
 
@@ -202,9 +196,9 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
 
 export type CalendarGesture = ReturnType<typeof startCalendarGesture>;
 
-function isSameInterval(a: TimeEntryInterval, b: TimeEntryInterval) {
+function isSamePeriod(a: Period, b: Period) {
   return (
-    a.startedAt.epochMilliseconds === b.startedAt.epochMilliseconds &&
-    a.stoppedAt.epochMilliseconds === b.stoppedAt.epochMilliseconds
+    a.start.epochMilliseconds === b.start.epochMilliseconds &&
+    a.end.epochMilliseconds === b.end.epochMilliseconds
   );
 }

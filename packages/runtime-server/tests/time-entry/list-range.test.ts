@@ -24,12 +24,8 @@ describe("listing time entries by range", () => {
           role: "member",
         });
 
-        const seed = (startedAt: string, stoppedAt: string) =>
-          seedTimeEntry({
-            member,
-            startedAt: at(startedAt),
-            stoppedAt: at(stoppedAt),
-          });
+        const seed = (start: string, end: string) =>
+          seedTimeEntry({ member, period: { start: at(start), end: at(end) } });
 
         yield* seed("07:00:00", "08:00:00");
         const crossingStart = yield* seed("07:30:00", "08:30:00");
@@ -50,7 +46,8 @@ describe("listing time entries by range", () => {
         expect(
           timeEntries.toSorted(
             (a, b) =>
-              a.startedAt.epochMilliseconds - b.startedAt.epochMilliseconds
+              a.period.start.epochMilliseconds -
+              b.period.start.epochMilliseconds
           )
         ).toStrictEqual([crossingStart, inside, crossingEnd]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))

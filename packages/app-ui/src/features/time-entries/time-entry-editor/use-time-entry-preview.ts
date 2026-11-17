@@ -1,7 +1,7 @@
 import { useSelector } from "@tanstack/react-form";
 import { Option, Schema, Struct } from "effect";
 
-import type { TimeEntryPreview } from "../time-entry-interval.ts";
+import type { TimeEntryPreview } from "../time-entry-preview.ts";
 import { TimeEntryFields } from "./time-entry-form-schema.ts";
 import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
 
@@ -14,8 +14,8 @@ export function useTimeEntryPreview({
   selection,
 }: Pick<TimeEntryEditor, "draftState" | "selection">): TimeEntryPreview | null {
   // Subscribe to primitives only, so unrelated form state does not re-render the calendar.
-  const startedAt = useSelector(draftState, (state) => state.values.startedAt);
-  const stoppedAt = useSelector(draftState, (state) => state.values.stoppedAt);
+  const start = useSelector(draftState, (state) => state.values.period.start);
+  const end = useSelector(draftState, (state) => state.values.period.end);
   const projectId = useSelector(draftState, (state) => state.values.projectId);
 
   if (!selection) {
@@ -24,18 +24,14 @@ export function useTimeEntryPreview({
 
   // Only the fields the card shows, so typing notes does not re-render the calendar.
   return Schema.decodeOption(
-    TimeEntryFields.mapFields(
-      Struct.pick(["startedAt", "stoppedAt", "projectId"])
-    )
+    TimeEntryFields.mapFields(Struct.pick(["period", "projectId"]))
   )({
-    startedAt,
-    stoppedAt,
+    period: { start, end },
     projectId,
   }).pipe(
     Option.map((draft) => ({
       id: selection.id,
-      startedAt: draft.startedAt,
-      stoppedAt: draft.stoppedAt,
+      period: draft.period,
       projectId: draft.projectId,
     })),
     Option.getOrNull
