@@ -1,4 +1,3 @@
-import { useAtomSet } from "@effect/atom-react";
 import {
   HourlyRateTarget,
   ownHourlyRate,
@@ -16,7 +15,6 @@ import { Array, Option, Schema } from "effect";
 
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { getProjectQuery } from "#atoms/projects.ts";
-import { projectPropertiesPanelOpenAtom } from "#atoms/settings.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
@@ -87,8 +85,6 @@ export function ProjectDetailPage() {
 
   const projectArchive = useProjectArchive();
 
-  const setIsPropertiesPanelOpen = useAtomSet(projectPropertiesPanelOpenAtom);
-
   const defaultValues: UpdateProjectFormValues = {
     clientId: project.clientId,
     name: project.name,
@@ -104,14 +100,6 @@ export function ProjectDetailPage() {
     validationLogic: revalidateLogic(),
     validators: {
       onDynamic: Schema.toStandardSchemaV1(UpdateProjectForm),
-    },
-    // The rate field lives in the properties panel, so open it to show the field's error.
-    onSubmitInvalid: ({ value }) => {
-      if (
-        Option.isNone(Schema.decodeOption(HourlyRateInput)(value.hourlyRate))
-      ) {
-        setIsPropertiesPanelOpen(true);
-      }
     },
     onSubmit: async ({ value }) => {
       const decoded = await appRuntime.runPromise(
