@@ -1,10 +1,4 @@
-export {
-  allocateSpend,
-  Spend,
-  SpendPeriod,
-  SpendTarget,
-  SpendVendor,
-} from "./spend.ts";
+export { allocateSpend, Spend, SpendTarget } from "./spend.ts";
 
 export type { SpendAllocation, SpendShare } from "./spend.ts";
 

@@ -8,8 +8,8 @@ import {
   CreateSpendCommand,
   DeleteSpendCommand,
   SpendNotFoundError,
+  Spend,
   SpendTarget,
-  SpendVendor,
   UpdateSpendCommand,
 } from "@recount/domain/spend";
 import { Array, BigDecimal, DateTime, Effect, Schema, Struct } from "effect";
@@ -62,7 +62,7 @@ describe("spend", () => {
           target,
           period: october,
           amount: amount("120"),
-          vendor: SpendVendor.make("Review tool"),
+          vendor: Spend.fields.vendor.make("Review tool"),
         },
       });
 
@@ -95,7 +95,7 @@ describe("spend", () => {
           target,
           period: october,
           amount: amount("99.5"),
-          vendor: SpendVendor.make("Review tool"),
+          vendor: Spend.fields.vendor.make("Review tool"),
           note: "October invoice",
         },
       ]);
@@ -147,7 +147,7 @@ describe("spend", () => {
               }),
               period: october,
               amount: amount("40"),
-              vendor: SpendVendor.make("Agent seat"),
+              vendor: Spend.fields.vendor.make("Agent seat"),
             },
           })
         );
@@ -192,7 +192,7 @@ describe("spend", () => {
             target,
             period: october,
             amount: amount("40"),
-            vendor: SpendVendor.make("Agent seat"),
+            vendor: Spend.fields.vendor.make("Agent seat"),
           },
         })
       ).pipe(Effect.flip);
@@ -215,7 +215,7 @@ describe("spend", () => {
           target: SpendTarget.cases.Project.make({ projectId: project.id }),
           period: october,
           amount: amount("40"),
-          vendor: SpendVendor.make("Review tool"),
+          vendor: Spend.fields.vendor.make("Review tool"),
         },
       });
 
@@ -249,7 +249,7 @@ describe("spend", () => {
             target: SpendTarget.cases.Project.make({ projectId: project.id }),
             period: october,
             amount: amount("120"),
-            vendor: SpendVendor.make("Review tool"),
+            vendor: Spend.fields.vendor.make("Review tool"),
           },
         })
       );

@@ -34,8 +34,8 @@ import {
 import {
   CreateSpendCommand,
   DeleteSpendCommand,
+  Spend,
   SpendTarget,
-  SpendVendor,
   UpdateSpendCommand,
 } from "@recount/domain/spend";
 import { SyncCommand } from "@recount/domain/sync";
@@ -93,7 +93,7 @@ const commandsMembersCannotPush = [
         end: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
       },
       amount: MoneyAmount.make(BigDecimal.fromBigInt(40n)),
-      vendor: SpendVendor.make("Anthropic"),
+      vendor: Spend.fields.vendor.make("Anthropic"),
     },
   }),
   UpdateSpendCommand.make({ input: { id: spendId, patch: {} } }),
