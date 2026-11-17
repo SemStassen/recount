@@ -19,13 +19,9 @@ import { projectPropertiesPanelOpenAtom } from "#atoms/settings.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/utils/money-format.ts";
+import { formatPercent } from "#lib/utils/percent-format.ts";
 
 import { getViewableProjectBurnsQuery } from "./project-burns-state.ts";
-
-const percentFormat = new Intl.NumberFormat(undefined, {
-  style: "percent",
-  maximumFractionDigits: 0,
-});
 
 const styles = stylex.create({
   card: {
@@ -145,7 +141,7 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
               ? `${format(BigDecimal.subtract(burn.spent, burn.budget))} over`
               : `${format(BigDecimal.subtract(burn.budget, burn.spent))} left`}
             {" · "}
-            {share != null && percentFormat.format(share)}
+            {share != null && formatPercent(share)}
           </p>
         )}
       </div>
@@ -153,7 +149,7 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
         <Meter
           value={Math.min(share, 1)}
           max={1}
-          aria-valuetext={percentFormat.format(share)}
+          aria-valuetext={formatPercent(share)}
         >
           <MeterLabel xstyle={a11yStyles.visuallyHidden}>
             Budget spent

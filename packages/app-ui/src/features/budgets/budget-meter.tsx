@@ -5,10 +5,7 @@ import { $color } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { BigDecimal } from "effect";
 
-const percentFormat = new Intl.NumberFormat(undefined, {
-  style: "percent",
-  maximumFractionDigits: 0,
-});
+import { formatPercent } from "#lib/utils/percent-format.ts";
 
 const styles = stylex.create({
   bar: {
@@ -37,7 +34,7 @@ export function BudgetMeter({ budget, spent, isOverspent }: BudgetMeterProps) {
   const share =
     BigDecimal.toNumberUnsafe(spent) / BigDecimal.toNumberUnsafe(budget);
 
-  const shareText = percentFormat.format(share);
+  const shareText = formatPercent(share);
 
   return (
     <Meter value={Math.min(share, 1)} max={1} aria-valuetext={shareText}>
