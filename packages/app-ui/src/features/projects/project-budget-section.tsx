@@ -125,7 +125,9 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
           </p>
         )}
       </div>
-      <ProjectBudgetMeter budget={budget} spent={spent} size="large" />
+      {budget != null && (
+        <ProjectBudgetMeter budget={budget} spent={spent} size="large" />
+      )}
       <p {...stylex.props(styles.trackedDuration)}>
         {formatDuration(trackedDuration)} tracked
       </p>
