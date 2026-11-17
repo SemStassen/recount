@@ -16,7 +16,6 @@ export interface ReportGroup {
   readonly id: string;
   readonly name: string;
   readonly color: HexColor | null;
-  /** Null when the row is not a Project. */
   readonly projectId: ProjectId | null;
   readonly duration: Duration.Duration;
   readonly billableDuration: Duration.Duration;
