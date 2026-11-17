@@ -22,16 +22,20 @@ export const SpendTarget = Schema.Union([
 
 export type SpendTarget = typeof SpendTarget.Type;
 
-export const SpendAmount = MoneyAmount.check(
+const SpendAmount = MoneyAmount.check(
   Schema.isGreaterThanBigDecimal(BigDecimal.fromBigInt(0n), {
     message: "Use an amount above 0",
   })
 ).pipe(Schema.brand("SpendAmount"));
 
-export type SpendAmount = typeof SpendAmount.Type;
+type SpendAmount = typeof SpendAmount.Type;
 
 export const SpendAmountFromString = Schema.BigDecimalFromString.pipe(
   Schema.decodeTo(SpendAmount)
+);
+
+const SpendVendor = Schema.Trim.check(Schema.isMinLength(1)).pipe(
+  Schema.brand("SpendVendor")
 );
 
 export const Spend = Schema.Struct({
@@ -48,9 +52,7 @@ export const Spend = Schema.Struct({
     )
   ),
   amount: SpendAmount,
-  vendor: Schema.Trim.check(Schema.isMinLength(1)).pipe(
-    Schema.brand("SpendVendor")
-  ),
+  vendor: SpendVendor,
   notes: Schema.Trim.pipe(Schema.withConstructorDefault(Effect.succeed(""))),
 });
 
@@ -67,7 +69,7 @@ export const SpendPatch = Schema.Struct({
 interface SpendShare {
   readonly projectId: ProjectId;
   readonly amount: BigDecimal.BigDecimal;
-  /** True when the share follows logged time, not a Project the Spend names. */
+  /** True when the share follows tracked time, not a Project the Spend names. */
   readonly isEstimate: boolean;
 }
 

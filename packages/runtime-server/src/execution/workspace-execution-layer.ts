@@ -191,9 +191,10 @@ export const workspaceExecutionLayer = Layer.mergeAll(
   integrationsLayer,
   syncLayer,
   ActivityQueries.layer,
-  BudgetQueries.layer.pipe(Layer.provideMerge(SpendQueries.layer)),
+  BudgetQueries.layer,
   ClientQueries.layer,
   ProjectQueries.layer,
+  SpendQueries.layer,
   TimeEntryQueries.layer,
   WorkspaceMemberQueries.layer,
   WorkspaceInvitationManagementQueries.layer

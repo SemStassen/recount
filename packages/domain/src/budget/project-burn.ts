@@ -14,9 +14,9 @@ import type { ProjectBudget } from "./project-budget.ts";
 export const ProjectBurn = Schema.Struct({
   projectId: ProjectId,
   budget: Schema.NullOr(ProjectBudgetAmount),
-  /** Tracked time, billable or not, and what it is worth at the Project's effective Hourly Rate. Zero without a rate. */
   time: Schema.Struct({
     duration: Schema.Duration,
+    /** Billable or not, at the Project's effective Hourly Rate. Zero without a rate. */
     atHourlyRate: Schema.BigDecimal,
   }),
   /** The Project's Spend Shares: exact for Spend paid for the Project, estimated when split by time. */
