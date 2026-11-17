@@ -133,94 +133,52 @@ function splitByTime(
   memberTime: ReadonlyArray<ProjectTime>,
   currency: CurrencyCode
 ): SpendAllocation {
-  const timed = memberTime.filter(({ duration }) => !Duration.isZero(duration));
+  const totalMillis = Array.reduce(
+    memberTime,
+    0,
+    (total, { duration }) => total + Duration.toMillis(duration)
+  );
 
-  if (!Array.isArrayNonEmpty(timed)) {
+  if (totalMillis === 0) {
     return { shares: [], unassigned: amount };
   }
 
-  const scale = currencyMinorUnits(currency);
-  const minorUnit = BigDecimal.make(1n, scale);
-
-  const totalMillis = BigDecimal.fromNumberUnsafe(
-    Duration.toMillis(
-      Array.reduce(timed, Duration.zero, (total, { duration }) =>
-        Duration.sum(total, duration)
-      )
-    )
+  // Each share is the running total rounded down, minus the running total before it, so the shares
+  // add up to the Spend and each is within one minor unit of its exact part. A fixed order keeps a
+  // spare unit on the same Project between reads.
+  const byProjectId = Array.sort(
+    memberTime,
+    Order.mapInput(Order.String, ({ projectId }: ProjectTime) => projectId)
   );
 
-  const parts = Array.map(timed, ({ projectId, duration }) => {
-    const exact = BigDecimal.divideUnsafe(
-      BigDecimal.multiply(
-        amount,
-        BigDecimal.fromNumberUnsafe(Duration.toMillis(duration))
-      ),
-      totalMillis
-    );
+  let millisSoFar = 0;
+  let allocatedSoFar = BigDecimal.fromBigInt(0n);
 
-    const roundedDown = BigDecimal.round(exact, { scale, mode: "floor" });
+  const shares = byProjectId.flatMap(({ projectId, duration }, index) => {
+    millisSoFar += Duration.toMillis(duration);
 
-    return {
-      projectId,
-      amount: roundedDown,
-      remainder: BigDecimal.subtract(exact, roundedDown),
-    };
+    // The last share takes the rest exactly, also when the amount is finer than the currency.
+    const allocated =
+      index === byProjectId.length - 1
+        ? amount
+        : BigDecimal.round(
+            BigDecimal.divideUnsafe(
+              BigDecimal.multiply(
+                amount,
+                BigDecimal.fromNumberUnsafe(millisSoFar)
+              ),
+              BigDecimal.fromNumberUnsafe(totalMillis)
+            ),
+            { scale: currencyMinorUnits(currency), mode: "floor" }
+          );
+
+    const share = BigDecimal.subtract(allocated, allocatedSoFar);
+    allocatedSoFar = allocated;
+
+    return BigDecimal.isZero(share)
+      ? []
+      : [{ projectId, amount: share, isEstimate: true }];
   });
 
-  // Largest remainder: each share rounds down, then the minor units left go to the shares that lost
-  // the most, so no share goes below its exact part by a unit or more.
-  const byRemainder = Array.sort(
-    parts,
-    Order.combine(
-      Order.flip(
-        Order.mapInput(
-          BigDecimal.Order,
-          (part: (typeof parts)[number]) => part.remainder
-        )
-      ),
-      // Equal remainders need a fixed order, or the extra unit moves between reads.
-      Order.mapInput(Order.String, (part) => part.projectId)
-    )
-  );
-
-  const extras = new Map<ProjectId, BigDecimal.BigDecimal>();
-
-  let left = BigDecimal.subtract(
-    amount,
-    BigDecimal.sumAll(parts.map((part) => part.amount))
-  );
-
-  for (const part of byRemainder) {
-    if (BigDecimal.isLessThan(left, minorUnit)) {
-      break;
-    }
-
-    extras.set(part.projectId, minorUnit);
-    left = BigDecimal.subtract(left, minorUnit);
-  }
-
-  // An amount finer than the currency, such as 100.5 JPY, leaves less than a unit.
-  const [first] = byRemainder;
-  extras.set(
-    first.projectId,
-    BigDecimal.sum(
-      extras.get(first.projectId) ?? BigDecimal.fromBigInt(0n),
-      left
-    )
-  );
-
-  return {
-    shares: parts.flatMap(({ projectId, amount: roundedDown }) => {
-      const share = BigDecimal.sum(
-        roundedDown,
-        extras.get(projectId) ?? BigDecimal.fromBigInt(0n)
-      );
-
-      return BigDecimal.isZero(share)
-        ? []
-        : [{ projectId, amount: share, isEstimate: true }];
-    }),
-    unassigned: BigDecimal.fromBigInt(0n),
-  };
+  return { shares, unassigned: BigDecimal.fromBigInt(0n) };
 }
