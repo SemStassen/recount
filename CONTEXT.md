@@ -68,7 +68,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Billing Settings**: The billing configuration of one Workspace, such as its currency.
 
-**Period**: The span of time from a start instant to an end instant, with the end excluded. Its end is never before its start. An empty Period starts and ends at the same instant. A Time Entry has one, and a list of Time Entries asks for those that overlap one. _Avoid_: Interval, Range
+**Period**: The span of time from a start instant to an end instant, with the end excluded. Its end is never before its start. An empty Period starts and ends at the same instant. A Time Entry has one, and a list of Time Entries asks for those that overlap one.
 
 **Time Entry**: A stable record of one Period during which a Workspace Member worked. It can have zero duration when the Period is empty. It may be assigned to one Project in the same Workspace. It can have Notes, free text about the work. Time Entries can overlap each other, and multiple Time Entries can represent work on the same thing. _Avoid_: Tracked Time
 

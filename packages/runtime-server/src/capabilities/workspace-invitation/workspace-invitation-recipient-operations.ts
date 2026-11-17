@@ -6,7 +6,7 @@ import type {
   WorkspaceInvitationExpiredError,
 } from "@recount/domain/workspace-invitation";
 import {
-  markWorkspaceInvitationAccepted,
+  acceptWorkspaceInvitation,
   requirePendingWorkspaceInvitation,
 } from "@recount/domain/workspace-invitation";
 import {
@@ -107,11 +107,10 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
                 const pendingInvitation =
                   yield* requirePendingWorkspaceInvitation(invitation);
 
-                const acceptedInvitation =
-                  yield* markWorkspaceInvitationAccepted(
-                    pendingInvitation,
-                    now
-                  );
+                const acceptedInvitation = yield* acceptWorkspaceInvitation(
+                  pendingInvitation,
+                  now
+                );
 
                 yield* workspaceInvitationRecipientRepository.update(
                   acceptedInvitation

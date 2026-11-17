@@ -9,7 +9,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - When the glossary has a verb for an action, use it for the Command, the Operation, the RPC path and the UI, such as `SuspendWorkspaceMember` or `v1/integration/connect`. Use `create`, `update` and `delete` only where the domain has no other verb.
 - "Member" alone names the Workspace Role. Name the person `workspaceMember`, also in tests and comments. UI copy can say "member".
 - UI copy uses the glossary words in plain English with sentence case: "Screen capture", "Enable screen capture". Capitalize glossary terms only in code, comments and docs.
-- Name functions by their operation or result. Name predicate functions with `is` or `has`.
+- Name functions by their operation or result. Name predicate functions with `is` or `has`. Name a transition by its verb and entity, as the Command is: `archiveProject`, `acceptWorkspaceInvitation`, `suspendWorkspaceMember`, not `markWorkspaceInvitationAccepted`.
 - Do not add “creates X unless you pass one” options.
 - `make…` builds a value and saves nothing. It can return an Effect. `create…` names a domain operation that persists.
 - Repository Shape methods start with `insert`, `update`, `upsert`, `delete`, `find`, `get` or `list`. (lint: `recount/repository-verbs`)
@@ -20,6 +20,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Write the full glossary term in a name, also when the type already says it: `projectHourlyRate`, not `projectRate`; `projectBurns`, not `burns`. The Hourly Rate and the Project Budget are amounts, so a binding that holds the amount takes the term's name. The entity that pairs a target with that amount is `HourlyRate` or `ProjectBudget`, and its amount type is `HourlyRateAmount` or `ProjectBudgetAmount`. A field inside an entity's own struct takes the short name its entity gives context for: `ProjectBurn.budget`, `HourlyRate.amount`.
 - Name values for their contents: `project`, not `maybeProject` or `optionProject`. Name boolean properties as predicates unless an external shape sets the name.
 - Put the unit in plain numeric names, such as `edgePixels` or `topPercent`. Use `Duration` for time spans where possible.
+- A span between two `DateTime` instants is a `Period` (`{ start, end }` from kernel), on entities, payloads and UI state alike, not two loose fields such as `startedAt` and `stoppedAt`.
 - Write RPC tags as `v<n>/<capability>/<operation>` in kebab-case, such as `v1/time-entry/list`. (lint: `recount/rpc-tag-case`)
 - Name files in kebab-case. These binding and schema rules use `recount/identifier-case` where supported.
 - Type from schemas, library runtime exports, or a `Record` over a literal union. Narrow with schemas or guards, not casts.

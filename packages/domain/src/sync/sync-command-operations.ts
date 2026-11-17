@@ -56,7 +56,7 @@ export class SyncCommandOperations extends Context.Service<
         "activity/DeleteActivity": activityOperations.delete,
         "billing/SetHourlyRate": billingOperations.setHourlyRate,
         "billing/UpdateBillingSettings": billingOperations.updateSettings,
-        "budget/SetProjectBudget": budgetOperations.setProjectBudget,
+        "budget/SetProjectBudget": budgetOperations.set,
         "client/CreateClient": clientOperations.create,
         "client/UpdateClient": clientOperations.update,
         "client/ArchiveClient": clientOperations.archive,

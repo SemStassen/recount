@@ -9,7 +9,7 @@ import { ProjectBudgetRepository } from "./project-budget-repository.ts";
 import { ProjectBudget } from "./project-budget.ts";
 
 interface BudgetOperationsShape {
-  readonly setProjectBudget: CommandOperation<
+  readonly set: CommandOperation<
     typeof SetProjectBudgetCommand,
     ProjectBudget | null
   >;
@@ -28,10 +28,10 @@ export class BudgetOperations extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
 
       return BudgetOperations.of({
-        setProjectBudget: makeCommandOperation(
+        set: makeCommandOperation(
           SetProjectBudgetCommand,
           workspaceActor,
-          Effect.fn("BudgetOperations.setProjectBudget")(function* ({
+          Effect.fn("BudgetOperations.set")(function* ({
             input: { projectId, amount },
           }) {
             yield* projectLookupRepository.getById(projectId);
