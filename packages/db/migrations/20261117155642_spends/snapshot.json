@@ -1601,7 +1601,7 @@
       "default": "''",
       "generated": null,
       "identity": null,
-      "name": "note",
+      "name": "notes",
       "entityType": "columns",
       "schema": "public",
       "table": "spends"

@@ -40,7 +40,7 @@ export const Spend = Schema.Struct({
   vendor: Schema.Trim.check(Schema.isMinLength(1)).pipe(
     Schema.brand("SpendVendor")
   ),
-  note: Schema.Trim.pipe(Schema.withConstructorDefault(Effect.succeed(""))),
+  notes: Schema.Trim.pipe(Schema.withConstructorDefault(Effect.succeed(""))),
 });
 
 export type Spend = typeof Spend.Type;
@@ -50,7 +50,7 @@ export const SpendPatch = Schema.Struct({
   period: Schema.optionalKey(Spend.fields.period),
   amount: Schema.optionalKey(Spend.fields.amount),
   vendor: Schema.optionalKey(Spend.fields.vendor),
-  note: Schema.optionalKey(Schema.Trim),
+  notes: Schema.optionalKey(Spend.fields.notes),
 });
 
 interface SpendShare {

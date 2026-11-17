@@ -7,7 +7,7 @@ CREATE TABLE "spends" (
 	"period_end" timestamp(0) with time zone NOT NULL,
 	"amount" numeric NOT NULL,
 	"vendor" text NOT NULL,
-	"note" text DEFAULT '' NOT NULL,
+	"notes" text DEFAULT '' NOT NULL,
 	"created_at" timestamp(0) with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp(0) with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "spends_one_target_check" CHECK (num_nonnulls("project_id", "workspace_member_id") = 1),

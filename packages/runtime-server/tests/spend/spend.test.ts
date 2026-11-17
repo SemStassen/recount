@@ -73,7 +73,7 @@ describe("spend", () => {
         UpdateSpendCommand.make({
           input: {
             id: spendId,
-            patch: { amount: amount("99.5"), note: "October invoice" },
+            patch: { amount: amount("99.5"), notes: "October invoice" },
           },
         })
       );
@@ -96,7 +96,7 @@ describe("spend", () => {
           period: october,
           amount: amount("99.5"),
           vendor: Spend.fields.vendor.make("Review tool"),
-          note: "October invoice",
+          notes: "October invoice",
         },
       ]);
       expect(deleteAgain).toStrictEqual(new SpendNotFoundError({ spendId }));
