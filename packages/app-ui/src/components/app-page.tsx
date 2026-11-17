@@ -149,13 +149,13 @@ interface AppPageContentProps {
   children: React.ReactNode;
   width: "narrow" | "wide" | "full";
   /** "none" lines the content up with a panel beside it. */
-  paddingTop?: "none";
+  paddingTop?: "base" | "none";
 }
 
 export function AppPageContent({
   children,
   width,
-  paddingTop,
+  paddingTop = "base",
 }: AppPageContentProps) {
   return (
     <div
