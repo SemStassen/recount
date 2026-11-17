@@ -214,7 +214,7 @@ export function ClientDetailPage() {
                       <field.HourlyRate
                         label={{ children: "Rate" }}
                         currency={settings.currency}
-                        inheritedRate={effectiveHourlyRate(hourlyRates, {
+                        inheritedHourlyRate={effectiveHourlyRate(hourlyRates, {
                           projectId: null,
                           clientId: null,
                         })}

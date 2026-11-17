@@ -52,24 +52,24 @@ export function effectiveHourlyRate(
   }
 ): HourlyRateAmount | null {
   if (projectId !== null) {
-    const projectRate = ownHourlyRate(
+    const projectHourlyRate = ownHourlyRate(
       hourlyRates,
       HourlyRateTarget.cases.Project.make({ projectId })
     );
 
-    if (projectRate !== null) {
-      return projectRate;
+    if (projectHourlyRate !== null) {
+      return projectHourlyRate;
     }
   }
 
   if (clientId !== null) {
-    const clientRate = ownHourlyRate(
+    const clientHourlyRate = ownHourlyRate(
       hourlyRates,
       HourlyRateTarget.cases.Client.make({ clientId })
     );
 
-    if (clientRate !== null) {
-      return clientRate;
+    if (clientHourlyRate !== null) {
+      return clientHourlyRate;
     }
   }
 

@@ -1,5 +1,6 @@
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
+import { projectBudgetSpentShare } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
 import { MenuItem } from "@recount/ui/menu";
 import { textStyles } from "@recount/ui/mixins.stylex";
@@ -92,11 +93,16 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
             }
           ),
           columnHelper.accessor(
-            ({ projectBurn }) =>
-              projectBurn?.budget == null
-                ? undefined
-                : BigDecimal.toNumberUnsafe(projectBurn.spent) /
-                  BigDecimal.toNumberUnsafe(projectBurn.budget),
+            ({ projectBurn }): number | undefined => {
+              if (projectBurn === null || projectBurn.budget === null) {
+                return undefined;
+              }
+
+              return projectBudgetSpentShare({
+                budget: projectBurn.budget,
+                spent: projectBurn.spent,
+              });
+            },
             {
               id: "budget",
               header: "Budget",
@@ -105,7 +111,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
               cell: ({ row }) => {
                 const { projectBurn } = row.original;
 
-                if (projectBurn?.budget == null) {
+                if (projectBurn === null || projectBurn.budget === null) {
                   return "—";
                 }
 

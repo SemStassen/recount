@@ -20,19 +20,30 @@ const rate = (target: HourlyRateTarget, amount: string) =>
     amount: Schema.decodeSync(HourlyRateAmountFromString)(amount),
   });
 
-const workspaceRate = rate(HourlyRateTarget.cases.Workspace.make({}), "100");
-const clientRate = rate(HourlyRateTarget.cases.Client.make({ clientId }), "80");
+const workspaceHourlyRate = rate(
+  HourlyRateTarget.cases.Workspace.make({}),
+  "100"
+);
 
-const projectRate = rate(
+const clientHourlyRate = rate(
+  HourlyRateTarget.cases.Client.make({ clientId }),
+  "80"
+);
+
+const projectHourlyRate = rate(
   HourlyRateTarget.cases.Project.make({ projectId }),
   "120"
 );
 
 describe("effective hourly rate", () => {
   it.each([
-    ["the Project's own rate", [workspaceRate, clientRate, projectRate], "120"],
-    ["its Client's rate", [workspaceRate, clientRate], "80"],
-    ["the Workspace rate", [workspaceRate], "100"],
+    [
+      "the Project's own rate",
+      [workspaceHourlyRate, clientHourlyRate, projectHourlyRate],
+      "120",
+    ],
+    ["its Client's rate", [workspaceHourlyRate, clientHourlyRate], "80"],
+    ["the Workspace rate", [workspaceHourlyRate], "100"],
   ])("is %s when that is the most specific", (_, hourlyRates, expected) => {
     const effective = effectiveHourlyRate(hourlyRates, {
       projectId,
@@ -46,7 +57,7 @@ describe("effective hourly rate", () => {
 
   it("is null when no rate applies", () => {
     expect(
-      effectiveHourlyRate([clientRate, projectRate], {
+      effectiveHourlyRate([clientHourlyRate, projectHourlyRate], {
         projectId: null,
         clientId: null,
       })

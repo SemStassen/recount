@@ -159,18 +159,13 @@ export function ReportSummary({
               return null;
             }
 
-            const projectBurn = forProject(projectId);
+            const { budget, spent } = forProject(projectId);
 
-            if (projectBurn.budget === null) {
+            if (budget === null) {
               return null;
             }
 
-            return (
-              <BudgetMeter
-                budget={projectBurn.budget}
-                spent={projectBurn.spent}
-              />
-            );
+            return <BudgetMeter budget={budget} spent={spent} />;
           },
         }),
       ],

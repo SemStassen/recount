@@ -1,4 +1,7 @@
-import { isProjectBudgetOverspent } from "@recount/domain/budget";
+import {
+  isProjectBudgetOverspent,
+  projectBudgetSpentShare,
+} from "@recount/domain/budget";
 import type { ProjectId } from "@recount/kernel";
 import { Meter, MeterBar, MeterLabel } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
@@ -92,31 +95,29 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
   }
 
   const { format } = makeMoneyFormat(billing.value.settings.currency);
-  const projectBurn = projectBurns.value.forProject(projectId);
-  const isOverspent = isProjectBudgetOverspent(projectBurn);
+
+  const { budget, spent, trackedDuration } =
+    projectBurns.value.forProject(projectId);
+
+  const isOverspent = isProjectBudgetOverspent({ budget, spent });
 
   const spentShare =
-    projectBurn.budget == null
-      ? null
-      : BigDecimal.toNumberUnsafe(projectBurn.spent) /
-        BigDecimal.toNumberUnsafe(projectBurn.budget);
+    budget === null ? 0 : projectBudgetSpentShare({ budget, spent });
 
   return (
     <section {...stylex.props(styles.card)}>
       <div {...stylex.props(styles.row)}>
         <h2 {...stylex.props(styles.title)}>Budget</h2>
-        {projectBurn.budget != null && (
-          <div {...stylex.props(styles.budgetAmount)}>
-            {format(projectBurn.budget)}
-          </div>
+        {budget != null && (
+          <div {...stylex.props(styles.budgetAmount)}>{format(budget)}</div>
         )}
       </div>
       <div {...stylex.props(styles.row)}>
         <p {...stylex.props(styles.spentAmount)}>
-          {format(projectBurn.spent)}{" "}
+          {format(spent)}{" "}
           <span {...stylex.props(styles.spentLabel)}>spent</span>
         </p>
-        {projectBurn.budget != null && (
+        {budget != null && (
           <p
             {...stylex.props(
               styles.remaining,
@@ -124,14 +125,14 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
             )}
           >
             {isOverspent
-              ? `${format(BigDecimal.subtract(projectBurn.spent, projectBurn.budget))} over`
-              : `${format(BigDecimal.subtract(projectBurn.budget, projectBurn.spent))} left`}
+              ? `${format(BigDecimal.subtract(spent, budget))} over`
+              : `${format(BigDecimal.subtract(budget, spent))} left`}
             {" · "}
-            {spentShare != null && percentFormat.format(spentShare)}
+            {percentFormat.format(spentShare)}
           </p>
         )}
       </div>
-      <Meter value={spentShare === null ? 0 : Math.min(spentShare, 1)} max={1}>
+      <Meter value={Math.min(spentShare, 1)} max={1}>
         <MeterLabel xstyle={a11yStyles.visuallyHidden}>Budget spent</MeterLabel>
         <MeterBar
           xstyle={styles.bar}
@@ -141,7 +142,7 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
         />
       </Meter>
       <p {...stylex.props(styles.trackedDuration)}>
-        {formatDuration(projectBurn.trackedDuration)} tracked
+        {formatDuration(trackedDuration)} tracked
       </p>
     </section>
   );

@@ -8,6 +8,7 @@ export {
   isProjectBudgetOverspent,
   makeProjectBurns,
   ProjectBurn,
+  projectBudgetSpentShare,
 } from "./project-burn.ts";
 
 export { SetProjectBudgetCommand } from "./commands.ts";

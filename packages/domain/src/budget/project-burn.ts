@@ -35,7 +35,16 @@ export function isProjectBudgetOverspent({
   return budget !== null && BigDecimal.isGreaterThan(spent, budget);
 }
 
-const zero = BigDecimal.fromBigInt(0n);
+/** What a Project spent as a share of its Project Budget: 1 is the whole budget. */
+export function projectBudgetSpentShare({
+  budget,
+  spent,
+}: {
+  readonly budget: ProjectBudgetAmount;
+  readonly spent: BigDecimal.BigDecimal;
+}): number {
+  return BigDecimal.toNumberUnsafe(spent) / BigDecimal.toNumberUnsafe(budget);
+}
 
 export function makeProjectBurns({
   currency,
@@ -63,7 +72,7 @@ export function makeProjectBurns({
   ]);
 
   return [...projectIds].map((projectId) => {
-    let spent = zero;
+    let spent = BigDecimal.fromBigInt(0n);
     let trackedDuration = Duration.zero;
     let unpricedDuration = Duration.zero;
 
@@ -94,11 +103,9 @@ export function makeProjectBurns({
       }
     }
 
-    const budget = budgetByProject.get(projectId) ?? null;
-
     return {
       projectId,
-      budget,
+      budget: budgetByProject.get(projectId) ?? null,
       trackedDuration,
       unpricedDuration,
       spent,
