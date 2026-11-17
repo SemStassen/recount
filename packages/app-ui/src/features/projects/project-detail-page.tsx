@@ -88,13 +88,11 @@ export function ProjectDetailPage() {
     getViewableProjectBurnsQuery
   );
 
-  const projectBudget = manageableBilling.pipe(
-    Option.flatMap(() => viewableProjectBurns),
-    Option.match({
-      onNone: () => null,
-      onSome: ({ forProject }) => forProject(project.id).budget,
-    })
-  );
+  const projectBudget = Option.match(viewableProjectBurns, {
+    onNone: () => null,
+    onSome: (projectBurnByProject) =>
+      projectBurnByProject.get(project.id)?.budget ?? null,
+  });
 
   const update = usePushCommands();
 

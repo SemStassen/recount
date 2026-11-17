@@ -5,7 +5,7 @@ import {
 import type { ProjectBudgetAmount } from "@recount/domain/budget";
 import { Meter, MeterBar, MeterLabel } from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
-import { $color } from "@recount/ui/tokens.stylex";
+import { $color, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { BigDecimal } from "effect";
 
@@ -14,6 +14,9 @@ import { percentFormat } from "#lib/utils/percent-format.ts";
 const styles = stylex.create({
   bar: {
     minWidth: 80,
+  },
+  barLarge: {
+    height: $spacing[2],
   },
   percentOverspent: {
     color: $color.destructive,
@@ -29,14 +32,21 @@ const styles = stylex.create({
 });
 
 interface BudgetMeterProps {
-  readonly budget: ProjectBudgetAmount;
+  readonly budget: ProjectBudgetAmount | null;
   readonly spent: BigDecimal.BigDecimal;
+  /** A large meter leaves the percent to the text around it. */
+  readonly size?: "small" | "large";
 }
 
-export function BudgetMeter({ budget, spent }: BudgetMeterProps) {
+export function BudgetMeter({
+  budget,
+  spent,
+  size = "small",
+}: BudgetMeterProps) {
   const isOverspent = isProjectBudgetOverspent({ budget, spent });
 
-  const spentShare = projectBudgetSpentShare({ budget, spent });
+  const spentShare =
+    budget === null ? 0 : projectBudgetSpentShare({ budget, spent });
 
   const spentShareText = percentFormat.format(spentShare);
 
@@ -48,14 +58,16 @@ export function BudgetMeter({ budget, spent }: BudgetMeterProps) {
     >
       <MeterLabel xstyle={a11yStyles.visuallyHidden}>Budget spent</MeterLabel>
       <MeterBar
-        xstyle={styles.bar}
+        xstyle={[styles.bar, size === "large" && styles.barLarge]}
         indicatorXstyle={
           isOverspent ? styles.barOverspent : styles.barWithinBudget(spentShare)
         }
       />
-      <span {...stylex.props(isOverspent && styles.percentOverspent)}>
-        {spentShareText}
-      </span>
+      {size === "small" && (
+        <span {...stylex.props(isOverspent && styles.percentOverspent)}>
+          {spentShareText}
+        </span>
+      )}
     </Meter>
   );
 }

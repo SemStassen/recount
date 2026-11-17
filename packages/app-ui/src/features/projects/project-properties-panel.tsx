@@ -17,7 +17,7 @@ import { projectPropertiesPanelOpenAtom } from "#atoms/settings.ts";
 import { withForm } from "#components/app-form.tsx";
 import { AppPanel, AppPanelToggle } from "#components/app-panel.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { currencySymbol } from "#lib/money-format.ts";
+import { makeMoneyFormat } from "#lib/money-format.ts";
 
 import {
   emptyUpdateProjectFormValues,
@@ -120,7 +120,7 @@ export const ProjectPropertiesPanel = withForm({
                     children={(field) => (
                       <field.InputGroup
                         label={{ children: "Budget" }}
-                        prefix={currencySymbol(settings.currency)}
+                        prefix={makeMoneyFormat(settings.currency).symbol}
                         input={{ placeholder: "No budget" }}
                       />
                     )}

@@ -26,22 +26,24 @@ const projectBurns = makeProjectBurns({
       amount: Schema.decodeSync(HourlyRateAmountFromString)("100"),
     }),
   ],
+  projects: [
+    { id: ratedProject, clientId: null },
+    { id: unratedProject, clientId: null },
+  ],
   projectBudgets: [
     ProjectBudget.make({
       projectId: ratedProject,
-      amount: Schema.decodeSync(ProjectBudgetAmountFromString)("900"),
+      amount: Schema.decodeSync(ProjectBudgetAmountFromString)("1000"),
     }),
   ],
   projectTime: [
     {
       projectId: ratedProject,
-      clientId: null,
       entryDuration: Duration.hours(5),
       entryCount: 2,
     },
     {
       projectId: unratedProject,
-      clientId: null,
       entryDuration: Duration.hours(4),
       entryCount: 1,
     },
@@ -54,7 +56,7 @@ const projectBurnFor = (projectId: ProjectId) =>
   projectBurns.find((projectBurn) => projectBurn.projectId === projectId);
 
 describe(makeProjectBurns, () => {
-  it("burns a budget with time at the Hourly Rate", () => {
+  it("burns a budget with time at the Hourly Rate, and spending all of it is not overspent", () => {
     const projectBurn = projectBurnFor(ratedProject);
 
     expect(
@@ -64,7 +66,7 @@ describe(makeProjectBurns, () => {
       }
     ).toStrictEqual({
       spent: "1000",
-      isOverspent: true,
+      isOverspent: false,
     });
   });
 
@@ -77,11 +79,11 @@ describe(makeProjectBurns, () => {
           amount: Schema.decodeSync(HourlyRateAmountFromString)("100"),
         }),
       ],
+      projects: [{ id: ratedProject, clientId: null }],
       projectBudgets: [],
       projectTime: [
         {
           projectId: ratedProject,
-          clientId: null,
           entryDuration: Duration.minutes(7),
           entryCount: 3,
         },

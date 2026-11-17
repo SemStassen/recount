@@ -1,6 +1,6 @@
 import { ProjectBurn } from "@recount/domain/budget";
 import type { ProjectId, WorkspaceId } from "@recount/kernel";
-import { BigDecimal, Duration, Effect, Option, Schema } from "effect";
+import { Effect, Option, Schema } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { getViewableBillingQuery } from "./billing.ts";
@@ -12,10 +12,6 @@ const listProjectBurnsQuery = workspaceQuery("v1/budget/list-project-burns", {
   reactivityKeys: workspaceReactivityKeys("billing", "timeEntries"),
 });
 
-interface ProjectBurns {
-  readonly forProject: (projectId: ProjectId) => ProjectBurn;
-}
-
 export const getViewableProjectBurnsQuery = Atom.family(
   (workspaceId: WorkspaceId) =>
     Atom.make(
@@ -23,31 +19,21 @@ export const getViewableProjectBurnsQuery = Atom.family(
         const billing = yield* get.result(getViewableBillingQuery(workspaceId));
 
         if (Option.isNone(billing)) {
-          return Option.none<ProjectBurns>();
+          return Option.none<ReadonlyMap<ProjectId, ProjectBurn>>();
         }
 
         const projectBurns = yield* get.result(
           listProjectBurnsQuery(workspaceId)
         );
 
-        const projectBurnByProject = new Map(
-          projectBurns.map((projectBurn) => [
-            projectBurn.projectId,
-            projectBurn,
-          ])
+        return Option.some<ReadonlyMap<ProjectId, ProjectBurn>>(
+          new Map(
+            projectBurns.map((projectBurn) => [
+              projectBurn.projectId,
+              projectBurn,
+            ])
+          )
         );
-
-        return Option.some<ProjectBurns>({
-          // The server lists only Projects with time or a Project Budget.
-          forProject: (projectId) =>
-            projectBurnByProject.get(projectId) ?? {
-              projectId,
-              budget: null,
-              trackedDuration: Duration.zero,
-              unpricedDuration: Duration.zero,
-              spent: BigDecimal.fromBigInt(0n),
-            },
-        });
       })
     )
 );

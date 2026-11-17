@@ -188,7 +188,8 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
         }),
         projectBurn: Option.match(projectBurns, {
           onNone: () => null,
-          onSome: ({ forProject }) => forProject(project.id),
+          onSome: (projectBurnByProject) =>
+            projectBurnByProject.get(project.id) ?? null,
         }),
       })),
       getRowId: (project) => project.id,

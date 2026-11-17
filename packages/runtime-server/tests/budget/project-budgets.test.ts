@@ -63,12 +63,19 @@ describe("project budgets", () => {
         asWorkspaceMember(owner)
       );
 
-      expect(
-        projectBurns.map((projectBurn) => ({
-          projectId: projectBurn.projectId,
-          budget: projectBurn.budget,
-        }))
-      ).toStrictEqual([{ projectId: project.id, budget: budget("7500.50") }]);
+      const budgetByProject = new Map(
+        projectBurns.map((projectBurn) => [
+          projectBurn.projectId,
+          projectBurn.budget,
+        ])
+      );
+
+      expect(budgetByProject).toStrictEqual(
+        new Map([
+          [project.id, budget("7500.50")],
+          [otherProject.id, null],
+        ])
+      );
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
