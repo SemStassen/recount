@@ -32,7 +32,7 @@ const timeEntry = (
   stoppedAt: DateTime.addDuration(startedAt, duration),
 });
 
-// In id order, because a tie between remainders goes to the lowest id.
+// In id order, because the shares are allocated in id order.
 const firstProjectId = ProjectId.make("00000000-0000-7000-8000-000000000001");
 const secondProjectId = ProjectId.make("00000000-0000-7000-8000-000000000002");
 const thirdProjectId = ProjectId.make("00000000-0000-7000-8000-000000000003");
@@ -91,9 +91,9 @@ describe(allocateSpend, () => {
 
     // Rounded alone, the shares are 16.67 + 16.67 + 66.67 = 100.01.
     expect(formatShares(allocation)).toStrictEqual([
-      [firstProjectId, "16.67", true],
+      [firstProjectId, "16.66", true],
       [secondProjectId, "16.67", true],
-      [thirdProjectId, "66.66", true],
+      [thirdProjectId, "66.67", true],
     ]);
     expect(
       BigDecimal.format(
@@ -102,25 +102,25 @@ describe(allocateSpend, () => {
     ).toBe("100");
   });
 
-  it("gives the extra unit of a tie to the same Project in any order of the time", () => {
+  it("gives the spare unit to the same Project in any order of the time", () => {
     const time = [
       timeEntry(firstProjectId, Duration.hours(1)),
       timeEntry(secondProjectId, Duration.hours(1)),
       timeEntry(thirdProjectId, Duration.hours(1)),
     ];
 
-    const shareOfFirst = (timeEntries: typeof time) =>
+    const shareOfThird = (timeEntries: typeof time) =>
       formatShares(
         allocateSpend(
           { target: memberTarget, period, amount: amount("100") },
           timeEntries,
           euro
         )
-      ).find(([projectId]) => projectId === firstProjectId);
+      ).find(([projectId]) => projectId === thirdProjectId);
 
-    expect(shareOfFirst(time)).toStrictEqual([firstProjectId, "33.34", true]);
-    expect(shareOfFirst(time.toReversed())).toStrictEqual([
-      firstProjectId,
+    expect(shareOfThird(time)).toStrictEqual([thirdProjectId, "33.34", true]);
+    expect(shareOfThird(time.toReversed())).toStrictEqual([
+      thirdProjectId,
       "33.34",
       true,
     ]);
