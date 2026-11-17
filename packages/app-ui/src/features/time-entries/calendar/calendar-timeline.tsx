@@ -1,6 +1,7 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { TimeEntry } from "@recount/domain/time-entry";
 import * as stylex from "@stylexjs/stylex";
+import { Suspense } from "react";
 
 import { calendarDayCountAtom } from "#atoms/settings.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
@@ -90,7 +91,10 @@ export function CalendarTimeline({
               onEdit={editor.handleEdit}
             />
           ) : (
-            <WorkSuggestionsLane editor={editor} />
+            // Accepting needs the logged time, so only this lane waits for it.
+            <Suspense fallback={null}>
+              <WorkSuggestionsLane editor={editor} />
+            </Suspense>
           )}
           <CalendarNowIndicator day={day} />
         </CalendarLane>
