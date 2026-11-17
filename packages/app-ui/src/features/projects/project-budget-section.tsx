@@ -79,18 +79,18 @@ export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
   const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
   const projectBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
 
-  const projectBurnOption = Option.flatMapNullishOr(
+  const maybeProjectBurn = Option.flatMapNullishOr(
     projectBurns,
     (projectBurnByProject) => projectBurnByProject.get(projectId)
   );
 
-  if (Option.isNone(billing) || Option.isNone(projectBurnOption)) {
+  if (Option.isNone(billing) || Option.isNone(maybeProjectBurn)) {
     return null;
   }
 
   const { format } = makeMoneyFormat(billing.value.settings.currency);
 
-  const projectBurn = projectBurnOption.value;
+  const projectBurn = maybeProjectBurn.value;
   const spent = projectBurnSpent(projectBurn);
 
   const isOverspent = isProjectBudgetOverspent({
