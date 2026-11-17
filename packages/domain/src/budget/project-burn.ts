@@ -17,6 +17,7 @@ interface ProjectEntryTime {
 export interface ProjectBurn {
   readonly projectId: ProjectId;
   readonly budget: ProjectBudgetAmount | null;
+  readonly trackedDuration: Duration.Duration;
   /** Tracked time that no Hourly Rate prices, which `spent` leaves out. */
   readonly unpricedDuration: Duration.Duration;
   /** Tracked time at the Project's effective Hourly Rate, billable or not. */
@@ -50,19 +51,20 @@ export function makeProjectBurns({
 
   return [...projectIds].map((projectId) => {
     let spent = zero;
+    let trackedDuration = Duration.zero;
     let unpricedDuration = Duration.zero;
 
     for (const time of times[projectId] ?? []) {
+      const duration = Duration.times(time.entryDuration, time.entryCount);
+      trackedDuration = Duration.sum(trackedDuration, duration);
+
       const hourlyRate = effectiveHourlyRate(hourlyRates, {
         projectId,
         clientId: time.clientId,
       });
 
       if (hourlyRate === null) {
-        unpricedDuration = Duration.sum(
-          unpricedDuration,
-          Duration.times(time.entryDuration, time.entryCount)
-        );
+        unpricedDuration = Duration.sum(unpricedDuration, duration);
       } else {
         // Each Time Entry rounds alone, as in a report, so both show the same amount.
         spent = BigDecimal.sum(
@@ -80,6 +82,7 @@ export function makeProjectBurns({
     return {
       projectId,
       budget,
+      trackedDuration,
       unpricedDuration,
       spent,
       isOverspent: budget !== null && BigDecimal.isGreaterThan(spent, budget),
