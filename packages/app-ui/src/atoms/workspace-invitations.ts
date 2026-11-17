@@ -35,12 +35,12 @@ export const sendWorkspaceInvitationMutation = workspaceMutation(
 
 export const resendWorkspaceInvitationMutation = workspaceMutation(
   AppRpcClient.mutation("v1/workspace-invitation/resend"),
-  { schema: Schema.Void, reactivityKeys: invitationsReactivityKeys }
+  { schema: WorkspaceInvitation, reactivityKeys: invitationsReactivityKeys }
 );
 
 export const revokeWorkspaceInvitationMutation = workspaceMutation(
   AppRpcClient.mutation("v1/workspace-invitation/revoke"),
-  { schema: Schema.Void, reactivityKeys: invitationsReactivityKeys }
+  { schema: WorkspaceInvitation, reactivityKeys: invitationsReactivityKeys }
 );
 
 export const getWorkspaceInvitationQuery = rpcQuery(

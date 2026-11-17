@@ -141,7 +141,7 @@ export function changeWorkspaceMemberRole({
   role,
   activeWorkspaceMembers,
 }: {
-  readonly actor: Pick<ActiveWorkspaceMember, "role">;
+  readonly actor: ActiveWorkspaceMember;
   readonly workspaceMember: ActiveWorkspaceMember;
   readonly role: WorkspaceRole;
   readonly activeWorkspaceMembers: ReadonlyArray<ActiveWorkspaceMember>;
@@ -177,7 +177,7 @@ export const canSuspendWorkspaceMember = (
 
 /** No Owner rule: an Owner who suspends another Owner is a second Owner, so only leaving can take the last one. */
 export function suspendWorkspaceMember(
-  actor: Pick<ActiveWorkspaceMember, "id" | "role">,
+  actor: ActiveWorkspaceMember,
   workspaceMember: ActiveWorkspaceMember
 ): Effect.Effect<InactiveWorkspaceMember, AuthorizationError> {
   if (!canSuspendWorkspaceMember(actor, workspaceMember)) {

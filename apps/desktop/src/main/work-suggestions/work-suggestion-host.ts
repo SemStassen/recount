@@ -15,13 +15,11 @@ import {
   withGeneratedSuggestions,
 } from "./work-suggestion-timeline.ts";
 
-interface WorkSuggestionHostShape {
-  readonly generate: WorkSuggestions["generate"];
-  readonly progress: WorkSuggestions["progress"];
-  readonly cancel: WorkSuggestions["cancel"];
-  readonly listForDay: WorkSuggestions["listForDay"];
-  readonly recordDecision: WorkSuggestions["recordDecision"];
-}
+/** The suggestion operations; settings and day notifications belong to the daily review. */
+type WorkSuggestionHostShape = Pick<
+  WorkSuggestions,
+  "generate" | "progress" | "cancel" | "listForDay" | "recordDecision"
+>;
 
 export class WorkSuggestionHost extends Context.Service<
   WorkSuggestionHost,

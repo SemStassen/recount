@@ -1,7 +1,7 @@
 import { Activity } from "@recount/domain/activity";
 import { Workspace } from "@recount/domain/workspace";
 import { ActivityId, generateUuid, Slug, WorkspaceId } from "@recount/kernel";
-import { Cause, Duration, Effect, Layer, Option, Schema } from "effect";
+import { Cause, Duration, Effect, Layer, Option, Schema, Struct } from "effect";
 import type { Headers } from "effect/http";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 import {
@@ -41,8 +41,13 @@ const workspace = {
   id: WorkspaceId.make(generateUuid()),
   name: "Design",
   slug: Slug.make("design"),
-  logoFileId: null,
+  logoUrl: null,
 };
+
+const WorkspaceView = Schema.Struct({
+  ...Struct.omit(Workspace.fields, ["logoFileId"]),
+  logoUrl: Schema.NullOr(Schema.String),
+});
 
 const decode = <A, E>(result: AsyncResult.AsyncResult<A, E>) => {
   const registry = AtomRegistry.make();
@@ -172,7 +177,7 @@ describe("unscoped RPC wrappers", () => {
     });
 
     const mutation = rpcMutation(AppRpcClient.mutation("v1/workspace/create"), {
-      schema: Workspace,
+      schema: WorkspaceView,
       reactivityKeys: ["workspaces"],
       headers: { "x-test": "value" },
     });
@@ -181,7 +186,7 @@ describe("unscoped RPC wrappers", () => {
       registry.mount(mutation);
       registry.set(mutation, { name: "Design", slug: workspace.slug });
 
-      const decoded = Schema.decodeSync(Workspace)(workspace);
+      const decoded = Schema.decodeSync(WorkspaceView)(workspace);
 
       await expect(
         Effect.runPromise(AtomRegistry.getResult(registry, mutation))
