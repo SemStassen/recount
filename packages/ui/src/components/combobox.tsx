@@ -15,7 +15,7 @@ import {
   $zIndex,
 } from "../tokens.stylex.ts";
 import { Icons } from "./icons.tsx";
-import { Input } from "./input.tsx";
+import { InputGroupInput } from "./input-group.tsx";
 
 export { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 
@@ -37,7 +37,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     maxHeight: 280,
-    minWidth: 220,
+    minWidth: "max(220px, var(--anchor-width))",
   },
   trigger: {
     borderColor: {
@@ -82,8 +82,28 @@ const styles = stylex.create({
     minHeight: 0,
     overflowY: "auto",
   },
-  input: {
+  search: {
+    gap: $spacing[2],
+    marginInline: `calc(-1 * ${$spacing[1]})`,
+    paddingInline: $spacing[3],
+    alignItems: "center",
+    color: $color.mutedForeground,
+    display: "flex",
     flexShrink: 0,
+    fontSize: $fontSize.sm,
+    borderBottomColor: $color.border,
+    borderBottomStyle: "solid",
+    borderBottomWidth: 1,
+    height: $controlHeight.md,
+    marginBottom: $spacing[1],
+    marginTop: `calc(-1 * ${$spacing[1]})`,
+  },
+  groupLabel: {
+    paddingBlock: $spacing[1.5],
+    paddingInline: $spacing[2],
+    color: $color.mutedForeground,
+    fontSize: $fontSize.xs,
+    fontWeight: $fontWeight.medium,
   },
   itemChildren: {
     flex: "1",
@@ -136,10 +156,14 @@ type ComboboxInputProps = BaseProps<
 
 export function ComboboxInput(props: ComboboxInputProps) {
   return (
-    <ComboboxPrimitive.Input
-      render={<Input xstyle={styles.input} />}
-      {...props}
-    />
+    <div {...stylex.props(styles.search)}>
+      <Icons.Search />
+      <ComboboxPrimitive.Input
+        render={<InputGroupInput />}
+        placeholder="Search..."
+        {...props}
+      />
+    </div>
   );
 }
 
@@ -190,6 +214,25 @@ type ComboboxListProps = BaseProps<ComboboxPrimitive.List.Props>;
 export function ComboboxList(props: ComboboxListProps) {
   return <ComboboxPrimitive.List {...props} {...stylex.props(styles.list)} />;
 }
+
+type ComboboxGroupProps = BaseProps<ComboboxPrimitive.Group.Props>;
+
+export function ComboboxGroup(props: ComboboxGroupProps) {
+  return <ComboboxPrimitive.Group {...props} />;
+}
+
+type ComboboxGroupLabelProps = BaseProps<ComboboxPrimitive.GroupLabel.Props>;
+
+export function ComboboxGroupLabel(props: ComboboxGroupLabelProps) {
+  return (
+    <ComboboxPrimitive.GroupLabel
+      {...props}
+      {...stylex.props(styles.groupLabel)}
+    />
+  );
+}
+
+export const ComboboxCollection = ComboboxPrimitive.Collection;
 
 export type ComboboxItemProps = BaseProps<ComboboxPrimitive.Item.Props>;
 
