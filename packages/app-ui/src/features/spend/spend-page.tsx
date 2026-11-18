@@ -2,7 +2,7 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Array, Option } from "effect";
 
-import { getViewableSpendsQuery } from "#atoms/budget.ts";
+import { getViewableSpendsQuery } from "#atoms/spend.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {

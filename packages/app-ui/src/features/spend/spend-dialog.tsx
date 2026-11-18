@@ -21,23 +21,25 @@ import { Popover, PopoverContent, PopoverTrigger } from "@recount/ui/popover";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
-import { DateTime, Exit, Schema } from "effect";
+import { DateTime, Exit, Option, Schema } from "effect";
 import { useState } from "react";
 
 import { getBillingQuery } from "#atoms/billing.ts";
-import { listSpendsQuery } from "#atoms/budget.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
+import { getViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { MoneyAmountInput } from "#lib/amount-input.ts";
+import {
+  useWorkspace,
+  useWorkspaceAtomSuspense,
+} from "#hooks/workspace-atoms.ts";
+import { SpendAmountInput } from "#lib/amount-input.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
-import { addCalendarDays, startOfDayInZone } from "#lib/utils/date-time.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
-import { formatSpendPeriod } from "./spend-period.ts";
+import { dateToDay, dayToDate, formatSpendPeriod } from "./spend-period.ts";
 
 type SpendDialogPayload =
   | { readonly kind: "create"; readonly target: SpendTarget | null }
@@ -54,22 +56,16 @@ function spendTargetKey(target: SpendTarget) {
   });
 }
 
-/** Local days, as the epoch milliseconds of their starts. The last day is included. */
-const LocalDays = Schema.Struct({
-  firstDay: Schema.Finite,
-  lastDay: Schema.Finite,
-});
-
 const SpendForm = Schema.Struct({
   target: Schema.NullOr(Schema.String).pipe(
     Schema.refine((key): key is string => key !== null, {
       message: "Choose a project or a person",
     })
   ),
-  days: LocalDays,
-  amount: MoneyAmountInput,
+  period: Spend.fields.period,
+  amount: SpendAmountInput,
   vendor: Spend.fields.vendor,
-  note: Spend.fields.note,
+  notes: Spend.fields.notes,
 });
 
 const styles = stylex.create({
@@ -106,14 +102,18 @@ interface SpendDialogFormProps {
 function SpendDialogForm({ payload }: SpendDialogFormProps) {
   const exitToast = useExitToast();
   const { pushCommands } = usePushCommands();
-  const zone = DateTime.zoneMakeLocal();
+  const workspace = useWorkspace();
 
   const { settings } = useWorkspaceAtomSuspense(getBillingQuery);
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const members = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
-  const spends = useWorkspaceAtomSuspense(listSpendsQuery);
+  const spends = useWorkspaceAtomSuspense(getViewableSpendsQuery);
 
-  const vendors = [...new Set(spends.map((spend) => spend.vendor))];
+  const vendors = [
+    ...new Set(
+      Option.getOrElse(spends, () => []).map(({ spend }) => spend.vendor)
+    ),
+  ];
 
   const initialTarget =
     payload.kind === "edit" ? payload.spend.target : payload.target;
@@ -152,17 +152,17 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
     payload.kind === "edit"
       ? {
           target: initialTargetKey,
-          days: localDays(payload.spend.period, zone),
-          amount: Schema.encodeSync(MoneyAmountInput)(payload.spend.amount),
+          period: payload.spend.period,
+          amount: Schema.encodeSync(SpendAmountInput)(payload.spend.amount),
           vendor: payload.spend.vendor,
-          note: payload.spend.note,
+          notes: payload.spend.notes,
         }
       : {
           target: initialTargetKey,
-          days: currentMonth(zone),
+          period: currentMonth(workspace.timeZone),
           amount: "",
           vendor: "",
-          note: "",
+          notes: "",
         };
 
   const form = useAppForm({
@@ -173,11 +173,9 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
       onDynamic: Schema.toStandardSchemaV1(SpendForm),
     },
     onSubmit: async ({ value }) => {
-      const {
-        target: targetKey,
-        days,
-        ...fields
-      } = await appRuntime.runPromise(Schema.decodeEffect(SpendForm)(value));
+      const { target: targetKey, ...fields } = await appRuntime.runPromise(
+        Schema.decodeEffect(SpendForm)(value)
+      );
 
       const target = targetsByKey.get(targetKey);
 
@@ -185,18 +183,13 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
         return;
       }
 
-      const input = { ...fields, target, period: periodOf(days, zone) };
-
-      // Days read in another zone than they were entered in would move an untouched period.
-      const isPeriodUnchanged =
-        days.firstDay === defaultValues.days.firstDay &&
-        days.lastDay === defaultValues.days.lastDay;
-
-      const patch = isPeriodUnchanged ? { ...fields, target } : input;
+      const input = { ...fields, target };
 
       const command =
         payload.kind === "edit"
-          ? UpdateSpendCommand.make({ input: { id: payload.spend.id, patch } })
+          ? UpdateSpendCommand.make({
+              input: { id: payload.spend.id, patch: input },
+            })
           : CreateSpendCommand.make({ input });
 
       const exit = await pushCommands([command]);
@@ -262,11 +255,10 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
                 )}
               />
               <form.Field
-                name="days"
+                name="period"
                 children={(field) => (
-                  <LocalDaysPicker
+                  <SpendPeriodPicker
                     value={field.state.value}
-                    zone={zone}
                     onChange={field.handleChange}
                   />
                 )}
@@ -293,10 +285,10 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
               ))}
             </datalist>
             <form.AppField
-              name="note"
+              name="notes"
               children={(field) => (
                 <field.Textarea
-                  label={{ children: "Note" }}
+                  label={{ children: "Notes" }}
                   textarea={{
                     placeholder: "Invoice number, what it paid for...",
                   }}
@@ -316,24 +308,22 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
   );
 }
 
-interface LocalDaysPickerProps {
-  readonly value: typeof LocalDays.Type;
-  readonly zone: DateTime.TimeZone;
-  readonly onChange: (value: typeof LocalDays.Type) => void;
+type SpendPeriodText = typeof Spend.fields.period.Encoded;
+
+interface SpendPeriodPickerProps {
+  readonly value: SpendPeriodText;
+  readonly onChange: (value: SpendPeriodText) => void;
 }
 
-function LocalDaysPicker({ value, zone, onChange }: LocalDaysPickerProps) {
+function SpendPeriodPicker({ value, onChange }: SpendPeriodPickerProps) {
   const [isOpen, setIsOpen] = useState(false);
-  const period = periodOf(value, zone);
 
   return (
     <Field>
       <FieldLabel>Period</FieldLabel>
       <Popover open={isOpen} onOpenChange={setIsOpen}>
         <PopoverTrigger
-          render={
-            <Button variant="outline">{formatSpendPeriod(period, zone)}</Button>
-          }
+          render={<Button variant="outline">{formatSpendPeriod(value)}</Button>}
         />
         <PopoverContent align="start">
           <Calendar
@@ -341,19 +331,19 @@ function LocalDaysPicker({ value, zone, onChange }: LocalDaysPickerProps) {
             mode="range"
             required
             selected={{
-              from: DateTime.toDate(DateTime.makeUnsafe(value.firstDay)),
-              to: DateTime.toDate(DateTime.makeUnsafe(value.lastDay)),
+              from: dayToDate(value.firstDay),
+              to: dayToDate(value.lastDay),
             }}
-            defaultMonth={DateTime.toDate(DateTime.makeUnsafe(value.firstDay))}
-            timeZone={DateTime.zoneToString(zone)}
+            defaultMonth={dayToDate(value.firstDay)}
+            timeZone="UTC"
             onSelect={(range) => {
               if (range.from === undefined) {
                 return;
               }
 
               onChange({
-                firstDay: localDayStart(range.from, zone),
-                lastDay: localDayStart(range.to ?? range.from, zone),
+                firstDay: dateToDay(range.from),
+                lastDay: dateToDay(range.to ?? range.from),
               });
             }}
           />
@@ -363,48 +353,11 @@ function LocalDaysPicker({ value, zone, onChange }: LocalDaysPickerProps) {
   );
 }
 
-function localDayStart(date: Date, zone: DateTime.TimeZone) {
-  return DateTime.toEpochMillis(
-    startOfDayInZone(DateTime.makeUnsafe(date), zone)
-  );
-}
-
-function currentMonth(zone: DateTime.TimeZone) {
-  const firstDay = DateTime.startOf(
-    DateTime.setZone(DateTime.nowUnsafe(), zone),
-    "month"
-  );
+function currentMonth(timeZone: DateTime.TimeZone): SpendPeriodText {
+  const today = DateTime.setZone(DateTime.nowUnsafe(), timeZone);
 
   return {
-    firstDay: DateTime.toEpochMillis(firstDay),
-    lastDay: DateTime.toEpochMillis(
-      addCalendarDays(
-        DateTime.startOf(DateTime.add(firstDay, { months: 1 }), "day"),
-        -1
-      )
-    ),
-  };
-}
-
-function localDays({ start, end }: Spend["period"], zone: DateTime.TimeZone) {
-  return {
-    firstDay: DateTime.toEpochMillis(startOfDayInZone(start, zone)),
-    lastDay: DateTime.toEpochMillis(
-      addCalendarDays(startOfDayInZone(end, zone), -1)
-    ),
-  };
-}
-
-function periodOf(
-  { firstDay, lastDay }: typeof LocalDays.Type,
-  zone: DateTime.TimeZone
-): Spend["period"] {
-  return {
-    start: DateTime.toUtc(
-      startOfDayInZone(DateTime.makeUnsafe(firstDay), zone)
-    ),
-    end: DateTime.toUtc(
-      addCalendarDays(startOfDayInZone(DateTime.makeUnsafe(lastDay), zone), 1)
-    ),
+    firstDay: DateTime.formatIsoDate(DateTime.startOf(today, "month")),
+    lastDay: DateTime.formatIsoDate(DateTime.endOf(today, "month")),
   };
 }
