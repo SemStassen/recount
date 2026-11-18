@@ -12,7 +12,6 @@ export const Workspace = Schema.Struct({
   name: WorkspaceName,
   slug: Slug,
   logoFileId: Schema.NullOr(FileId),
-  /** Where billing and reports draw day and month bounds, the same for every Workspace Member. */
   timeZone: Schema.TimeZoneNamed,
 });
 
