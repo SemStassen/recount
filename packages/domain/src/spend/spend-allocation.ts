@@ -1,4 +1,5 @@
 import type { CalendarDate, ProjectId } from "@recount/kernel";
+import type { Option } from "effect";
 import {
   Array,
   BigDecimal,
@@ -172,4 +173,15 @@ function splitByTime(
   );
 
   return shares.filter((share) => !BigDecimal.isZero(share.amount));
+}
+
+export function findSpendShare(
+  { shares }: SpendAllocation,
+  projectId: ProjectId
+): Option.Option<SpendShare> {
+  return Array.findFirst(shares, (share) => share.projectId === projectId);
+}
+
+export function isUnassignedSpend({ shares }: SpendAllocation): boolean {
+  return shares.length === 0;
 }
