@@ -16,8 +16,8 @@ import { routes } from "./tsr.routes.ts";
 
 const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
 
-/* oxlint-disable typescript/no-unsafe-assignment,  -- @stylexjs/unplugin and @posthog/rollup-plugin lack a Vite return type. */
 const makePlugins = (): Array<PluginOption> => {
+  // oxlint-disable-next-line typescript/no-unsafe-assignment -- This plugin lacks a Vite return type.
   const stylexPlugin: PluginOption = stylex({
     // Color tokens follow color-scheme through light-dark(). These browsers support it
     // natively. For older browsers, Lightning CSS polyfills it from the OS setting only,
@@ -106,6 +106,7 @@ export const sourceMapUploadPlugin = (release: {
     return undefined;
   }
 
+  // oxlint-disable-next-line typescript/no-unsafe-assignment -- This plugin lacks a Vite return type.
   const plugin: Plugin = posthog({
     ...upload.value,
     // Deploys build from the repository root, where Bun links no posthog-cli binary.
