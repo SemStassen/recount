@@ -1,7 +1,15 @@
 import { Activity } from "@recount/domain/activity";
 import { Workspace } from "@recount/domain/workspace";
 import { ActivityId, generateUuid, Slug, WorkspaceId } from "@recount/kernel";
-import { Cause, Duration, Effect, Layer, Option, Schema } from "effect";
+import {
+  DateTime,
+  Cause,
+  Duration,
+  Effect,
+  Layer,
+  Option,
+  Schema,
+} from "effect";
 import type { Headers } from "effect/http";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 import {
@@ -42,6 +50,7 @@ const workspace = {
   name: "Design",
   slug: Slug.make("design"),
   logoFileId: null,
+  timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
 };
 
 const decode = <A, E>(result: AsyncResult.AsyncResult<A, E>) => {
@@ -179,7 +188,11 @@ describe("unscoped RPC wrappers", () => {
 
     try {
       registry.mount(mutation);
-      registry.set(mutation, { name: "Design", slug: workspace.slug });
+      registry.set(mutation, {
+        name: "Design",
+        slug: workspace.slug,
+        timeZone: workspace.timeZone,
+      });
 
       const decoded = Schema.decodeSync(Workspace)(workspace);
 
@@ -188,7 +201,7 @@ describe("unscoped RPC wrappers", () => {
       ).resolves.toStrictEqual(decoded);
       expect(call).toHaveBeenCalledExactlyOnceWith(
         "v1/workspace/create",
-        { name: "Design", slug: workspace.slug },
+        { name: "Design", slug: workspace.slug, timeZone: workspace.timeZone },
         { headers: { "x-test": "value" } }
       );
     } finally {

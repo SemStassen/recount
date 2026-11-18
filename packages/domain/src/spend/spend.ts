@@ -1,5 +1,10 @@
-import { ProjectId, SpendId, WorkspaceMemberId } from "@recount/kernel";
-import { BigDecimal, DateTime, Schema } from "effect";
+import {
+  CalendarDate,
+  ProjectId,
+  SpendId,
+  WorkspaceMemberId,
+} from "@recount/kernel";
+import { BigDecimal, Schema } from "effect";
 
 import { MoneyAmount } from "#billing";
 
@@ -33,14 +38,18 @@ export type SpendVendor = typeof SpendVendor.Type;
 export const Spend = Schema.Struct({
   id: SpendId,
   target: SpendTarget,
+  /** Both days count, in the Workspace time zone. */
   period: Schema.Struct({
-    start: Schema.DateTimeUtc,
-    end: Schema.DateTimeUtc,
+    firstDay: CalendarDate,
+    lastDay: CalendarDate,
   }).check(
-    Schema.makeFilter(({ start, end }) =>
-      DateTime.isLessThan(start, end)
+    Schema.makeFilter(({ firstDay, lastDay }) =>
+      firstDay <= lastDay
         ? true
-        : { path: ["end"], issue: "End the period after it starts" }
+        : {
+            path: ["lastDay"],
+            issue: "End the period on or after its first day",
+          }
     )
   ),
   amount: SpendAmount,

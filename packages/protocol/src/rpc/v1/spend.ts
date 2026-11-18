@@ -1,4 +1,9 @@
-import { ProjectId, SpendId, WorkspaceMemberId } from "@recount/kernel";
+import {
+  CalendarDate,
+  ProjectId,
+  SpendId,
+  WorkspaceMemberId,
+} from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -16,8 +21,8 @@ const Spend = Schema.Struct({
   id: SpendId,
   target: SpendTarget,
   period: Schema.Struct({
-    start: Schema.DateTimeUtc,
-    end: Schema.DateTimeUtc,
+    firstDay: CalendarDate,
+    lastDay: CalendarDate,
   }),
   amount: Schema.BigDecimal,
   vendor: Schema.String,

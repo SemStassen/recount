@@ -12,6 +12,7 @@ import {
   SpendTarget,
   UpdateSpendCommand,
 } from "@recount/domain/spend";
+import { CalendarDate } from "@recount/kernel";
 import { Array, BigDecimal, DateTime, Effect, Schema } from "effect";
 
 import { SpendQueries } from "#capabilities/spend";
@@ -30,8 +31,8 @@ const amount = (value: string) =>
   Schema.decodeSync(SpendAmountFromString)(value);
 
 const october = {
-  start: DateTime.makeUnsafe("2026-10-01T00:00:00Z"),
-  end: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
+  firstDay: CalendarDate.make("2026-10-01"),
+  lastDay: CalendarDate.make("2026-10-31"),
 };
 
 const listSpends = SpendQueries.pipe(
@@ -104,13 +105,13 @@ describe("spend", () => {
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
-  it.effect("keeps a period shorter than a second as given", () =>
+  it.effect("keeps a one-day period as given", () =>
     Effect.gen(function* () {
       const { project, owner } = yield* setup;
 
       const period = {
-        start: DateTime.makeUnsafe("2026-10-01T00:00:00.100Z"),
-        end: DateTime.makeUnsafe("2026-10-01T00:00:00.400Z"),
+        firstDay: CalendarDate.make("2026-10-01"),
+        lastDay: CalendarDate.make("2026-10-01"),
       };
 
       yield* dispatchAs(owner)(

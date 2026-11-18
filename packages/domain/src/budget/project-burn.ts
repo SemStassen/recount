@@ -63,6 +63,7 @@ export function makeProjectBurns({
   projectBudgets,
   spends,
   timeEntries,
+  timeZone,
 }: {
   readonly currency: CurrencyCode;
   readonly hourlyRates: ReadonlyArray<HourlyRate>;
@@ -75,6 +76,7 @@ export function makeProjectBurns({
       "workspaceMemberId" | "projectId" | "startedAt" | "stoppedAt"
     >
   >;
+  readonly timeZone: DateTime.TimeZone;
 }): ReadonlyArray<ProjectBurn> {
   const budgetByProject = new Map(
     projectBudgets.map(({ projectId, amount }) => [projectId, amount])
@@ -89,7 +91,12 @@ export function makeProjectBurns({
     ({ projectId }) => projectId
   );
 
-  const spendAllocations = allocateSpends(spends, timeEntries, currency);
+  const spendAllocations = allocateSpends({
+    spends,
+    timeEntries,
+    currency,
+    timeZone,
+  });
 
   const exactSpendSharesByProject = spendSharesByProject(
     spendAllocations.filter(({ spend }) =>

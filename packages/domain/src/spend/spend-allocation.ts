@@ -1,4 +1,4 @@
-import type { ProjectId } from "@recount/kernel";
+import type { CalendarDate, ProjectId } from "@recount/kernel";
 import {
   Array,
   BigDecimal,
@@ -29,18 +29,25 @@ export interface SpendAllocation {
 
 /**
  * A Project's Spend goes to that Project. A Workspace Member's Spend is split by their Project time
- * that starts in its period.
+ * that starts in its days, from midnight of the first day to midnight after the last.
  */
-export function allocateSpends(
-  spends: ReadonlyArray<Spend>,
-  timeEntries: ReadonlyArray<
+export function allocateSpends({
+  spends,
+  timeEntries,
+  currency,
+  timeZone,
+}: {
+  readonly spends: ReadonlyArray<Spend>;
+  readonly timeEntries: ReadonlyArray<
     Pick<
       TimeEntry,
       "workspaceMemberId" | "projectId" | "startedAt" | "stoppedAt"
     >
-  >,
-  currency: CurrencyCode
-): ReadonlyArray<SpendAllocation> {
+  >;
+  readonly currency: CurrencyCode;
+  /** The Workspace time zone, in which a Spend's days start and end. */
+  readonly timeZone: DateTime.TimeZone;
+}): ReadonlyArray<SpendAllocation> {
   const timeEntriesByMember = Array.groupBy(
     timeEntries,
     ({ workspaceMemberId }) => workspaceMemberId
@@ -51,12 +58,15 @@ export function allocateSpends(
     shares: SpendTarget.match(spend.target, {
       Project: ({ projectId }) => [{ projectId, amount: spend.amount }],
       WorkspaceMember: ({ workspaceMemberId }) => {
+        const periodStart = midnight(spend.period.firstDay, timeZone, 0);
+        const periodEnd = midnight(spend.period.lastDay, timeZone, 1);
+
         const periodTime = (
           timeEntriesByMember[workspaceMemberId] ?? []
         ).flatMap(({ projectId, startedAt, stoppedAt }) => {
           const startsInPeriod =
-            !DateTime.isLessThan(startedAt, spend.period.start) &&
-            DateTime.isLessThan(startedAt, spend.period.end);
+            !DateTime.isLessThan(startedAt, periodStart) &&
+            DateTime.isLessThan(startedAt, periodEnd);
 
           if (projectId === null || !startsInPeriod) {
             return [];
@@ -85,6 +95,24 @@ export function allocateSpends(
       },
     }),
   }));
+}
+
+/** Midnight in the zone, `daysLater` calendar days after the given day. */
+function midnight(
+  day: CalendarDate,
+  timeZone: DateTime.TimeZone,
+  daysLater: number
+): DateTime.Utc {
+  const parts = DateTime.toPartsUtc(
+    DateTime.add(DateTime.makeUnsafe(`${day}T00:00:00Z`), { days: daysLater })
+  );
+
+  return DateTime.toUtc(
+    DateTime.makeZonedUnsafe(
+      { year: parts.year, month: parts.month, day: parts.day },
+      { timeZone, adjustForTimeZone: true }
+    )
+  );
 }
 
 /**
