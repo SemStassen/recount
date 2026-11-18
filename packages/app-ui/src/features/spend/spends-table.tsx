@@ -1,4 +1,8 @@
-import { SpendTarget } from "@recount/domain/spend";
+import {
+  findSpendShare,
+  isUnassignedSpend,
+  SpendTarget,
+} from "@recount/domain/spend";
 import type { SpendAllocation } from "@recount/domain/spend";
 import type { ProjectId } from "@recount/kernel";
 import { Badge } from "@recount/ui/badge";
@@ -81,7 +85,10 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
       (allocation) =>
         projectId === undefined
           ? allocation.spend.amount
-          : spendShareForProject(allocation, projectId),
+          : Option.match(findSpendShare(allocation, projectId), {
+              onNone: () => BigDecimal.fromBigInt(0n),
+              onSome: ({ amount }) => amount,
+            }),
       {
         id: "amount",
         header: "Amount",
@@ -96,13 +103,13 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
             amount={getValue()}
             includesUnassigned={row
               .getLeafRows()
-              .some(({ original }) => isUnassigned(original))}
+              .some(({ original }) => isUnassignedSpend(original))}
           />
         ),
         cell: ({ row, getValue }) => (
           <SpendAmount
             amount={getValue()}
-            includesUnassigned={isUnassigned(row.original)}
+            includesUnassigned={isUnassignedSpend(row.original)}
           />
         ),
       }
@@ -167,17 +174,6 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
   );
 }
 
-function spendShareForProject(
-  { shares }: SpendAllocation,
-  projectId: ProjectId
-) {
-  return BigDecimal.sumAll(
-    shares.flatMap((share) =>
-      share.projectId === projectId ? [share.amount] : []
-    )
-  );
-}
-
 interface SpendAmountProps {
   readonly amount: BigDecimal.BigDecimal;
   readonly includesUnassigned: boolean;
@@ -198,8 +194,4 @@ function SpendAmount({ amount, includesUnassigned }: SpendAmountProps) {
       {includesUnassigned && <Badge>Unassigned</Badge>}
     </span>
   );
-}
-
-function isUnassigned({ shares }: SpendAllocation) {
-  return shares.length === 0;
 }
