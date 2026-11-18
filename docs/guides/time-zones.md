@@ -71,10 +71,4 @@ The [time picker](../../packages/app-ui/src/components/time-combobox.tsx) offers
 
 A clock time without a date, such as the review reminder time, is not an instant. Its picker uses a day in a fixed UTC offset, so each clock time occurs exactly once.
 
-## A zone preference (not built yet)
-
-This section is a deferred design, not current setup guidance. Retain it here until a durable tracker owns the proposal.
-
-Persist `browser` or an IANA zone ID, not a numeric offset. Resolve `browser` with `DateTime.zoneMakeLocal()` at the UI edge. The selected day already has the zone. Keep it the only source. Do not add a display-zone value that can become different. On a zone change, keep the selected year-month-day and read it again in the new zone, because `DateTime.setZone` alone keeps the instant and can change the date. Test normal, spring-forward and fall-back days in a named zone, independent of the machine's zone.
-
-Calendar projection and clock-change geometry: [calendar reference](../../packages/app-ui/src/features/time-entries/calendar/README.md#projection-and-card-geometry).
+Calendar projection and clock-change geometry: [calendar reference](../../packages/app-ui/src/features/time-entries/calendar/AGENTS.md#projection-and-card-geometry).

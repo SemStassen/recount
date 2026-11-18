@@ -48,7 +48,6 @@ export const Route = createFileRoute("/invite/$invitationId/accept")({
     );
 
     if (workspace) {
-      /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router redirects are intentionally thrown. */
       throw redirect({
         to: "/$workspaceSlug",
         params: { workspaceSlug: workspace.slug },
