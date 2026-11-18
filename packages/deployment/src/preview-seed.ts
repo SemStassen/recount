@@ -1,8 +1,8 @@
 import type { Activity } from "@recount/domain/activity";
 import { HourlyRateTarget } from "@recount/domain/billing";
 import type { Project } from "@recount/domain/project";
-import { SpendTarget } from "@recount/domain/spend";
-import { Weekday } from "@recount/kernel";
+import { SpendTarget, SpendVendor } from "@recount/domain/spend";
+import { HexColor, Weekday } from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
 import { seedActivity } from "@recount/runtime-server/seed/activity";
 import { seedClient } from "@recount/runtime-server/seed/client";
@@ -99,9 +99,12 @@ const seedWorkStretch = Effect.fnUntraced(function* ({
       return;
     }
 
+    const work = yield* Random.choice(works);
+
     yield* seedTimeEntry({
       member,
-      ...(yield* Random.choice(works)),
+      projectId: work.project?.id ?? null,
+      activityId: work.activity.id,
       startedAt: DateTime.toUtc(entryStart),
       stoppedAt: DateTime.toUtc(entryStop),
     });
@@ -144,16 +147,16 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
 
     const websiteRedesign = yield* seedProject({
       workspace,
-      client: acme,
+      clientId: acme.id,
       name: "Website redesign",
-      color: "#2563eb",
+      color: HexColor.make("#2563eb"),
     });
 
     const mobileApp = yield* seedProject({
       workspace,
-      client: acme,
+      clientId: acme.id,
       name: "Mobile app",
-      color: "#7c3aed",
+      color: HexColor.make("#7c3aed"),
     });
 
     yield* seedHourlyRate({
@@ -164,39 +167,39 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
 
     const brandRefresh = yield* seedProject({
       workspace,
-      client: globex,
+      clientId: globex.id,
       name: "Brand refresh",
-      color: "#db2777",
+      color: HexColor.make("#db2777"),
     });
 
     const dataMigration = yield* seedProject({
       workspace,
-      client: initech,
+      clientId: initech.id,
       name: "Data migration",
-      color: "#ea580c",
+      color: HexColor.make("#ea580c"),
     });
 
     const internal = yield* seedProject({
       workspace,
       name: "Internal",
-      color: "#64748b",
+      color: HexColor.make("#64748b"),
       isBillable: false,
     });
 
     yield* seedProjectBudget({
       workspace,
-      project: websiteRedesign,
+      projectId: websiteRedesign.id,
       amount: "18000",
     });
 
     yield* seedProjectBudget({
       workspace,
-      project: mobileApp,
+      projectId: mobileApp.id,
       amount: "12000",
     });
     yield* seedProjectBudget({
       workspace,
-      project: brandRefresh,
+      projectId: brandRefresh.id,
       amount: "16000",
     });
 
@@ -245,7 +248,7 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       target: SpendTarget.cases.Project.make({ projectId: brandRefresh.id }),
       period: thisMonth,
       amount: "45",
-      vendor: "Figma",
+      vendor: SpendVendor.make("Figma"),
     });
 
     yield* seedSpend({
@@ -253,7 +256,7 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
       target: SpendTarget.cases.Project.make({ projectId: websiteRedesign.id }),
       period: thisMonth,
       amount: "240",
-      vendor: "Vercel",
+      vendor: SpendVendor.make("Vercel"),
     });
 
     for (const { email, fullName, role } of members) {
@@ -271,7 +274,7 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
         }),
         period: thisMonth,
         amount: "20",
-        vendor: "Cursor",
+        vendor: SpendVendor.make("Cursor"),
       });
 
       if (role === "admin") {
@@ -282,7 +285,7 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
           }),
           period: thisMonth,
           amount: "180",
-          vendor: "Anthropic",
+          vendor: SpendVendor.make("Anthropic"),
         });
       }
 

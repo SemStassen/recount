@@ -277,7 +277,7 @@ describe("activity lifecycle and workspace isolation", () => {
 
       yield* seedTimeEntry({
         member: ownerWorkspaceMember,
-        activity: workspaceActivity,
+        activityId: workspaceActivity.id,
         startedAt: DateTime.makeUnsafe("2026-10-08T09:00:00Z"),
         stoppedAt: DateTime.makeUnsafe("2026-10-08T10:00:00Z"),
       });

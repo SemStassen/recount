@@ -3,12 +3,11 @@ import { DateTime, Schema } from "effect";
 
 import { Spend, SpendAmountFromString, SpendVendor } from "#spend";
 
-/** A Spend over November 2026, for tests that set only what they assert on. */
-export const makeSpendFixture = ({
-  amount,
-  ...spend
-}: Pick<Spend, "target"> &
-  Partial<Omit<Spend, "amount">> & { readonly amount: string }) =>
+export type SpendSeedInput = Pick<Spend, "target"> &
+  Partial<Omit<Spend, "amount">> & { readonly amount: string };
+
+/** A Spend over November 2026, with defaults for everything a test or seed does not set. */
+export const makeSpendSeed = ({ amount, ...spend }: SpendSeedInput) =>
   Spend.make({
     id: SpendId.make(generateUuid()),
     period: {

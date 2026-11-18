@@ -55,7 +55,7 @@ const setup = Effect.gen(function* () {
     workspaceClient,
     projectWithClient: yield* seedProject({
       workspace,
-      client: workspaceClient,
+      clientId: workspaceClient.id,
     }),
     projectWithoutClient: yield* seedProject({
       workspace,

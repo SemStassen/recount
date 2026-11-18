@@ -7,8 +7,8 @@ import { allocateSpends, SpendTarget } from "#spend";
 import type { Spend } from "#spend";
 import type { TimeEntry } from "#time-entry";
 
-import { makeSpendFixture } from "../fixtures/spend.ts";
-import { makeTimeEntryFixture } from "../fixtures/time-entry.ts";
+import { makeSpendSeed } from "../../seed/spend.ts";
+import { makeTimeEntrySeed } from "../../seed/time-entry.ts";
 
 const euro = CurrencyCode.make("EUR");
 
@@ -23,7 +23,7 @@ const timeEntry = (
   duration: Duration.Duration,
   startedAt = DateTime.makeUnsafe("2026-11-16T09:00:00Z")
 ) =>
-  makeTimeEntryFixture({
+  makeTimeEntrySeed({
     workspaceMemberId,
     projectId,
     startedAt,
@@ -53,7 +53,7 @@ const formatShares = (allocation: ReturnType<typeof allocateSpend>) =>
 describe(allocateSpends, () => {
   it("gives a Project's Spend to that Project, exactly", () => {
     const allocation = allocateSpend(
-      makeSpendFixture({
+      makeSpendSeed({
         target: SpendTarget.cases.Project.make({ projectId: firstProjectId }),
         amount: "120",
       }),
@@ -66,7 +66,7 @@ describe(allocateSpends, () => {
 
   it("splits a Workspace Member's Spend by their Project time, rounded so the shares add up to it", () => {
     const allocation = allocateSpend(
-      makeSpendFixture({ target: memberTarget, amount: "100" }),
+      makeSpendSeed({ target: memberTarget, amount: "100" }),
       [
         timeEntry(firstProjectId, Duration.hours(1)),
         timeEntry(secondProjectId, Duration.hours(1)),
@@ -98,7 +98,7 @@ describe(allocateSpends, () => {
     const shareOfThird = (timeEntries: typeof time) =>
       formatShares(
         allocateSpend(
-          makeSpendFixture({ target: memberTarget, amount: "100" }),
+          makeSpendSeed({ target: memberTarget, amount: "100" }),
           timeEntries,
           euro
         )
@@ -115,7 +115,7 @@ describe(allocateSpends, () => {
     const projectIds = Array.makeBy(10, () => ProjectId.make(generateUuid()));
 
     const allocation = allocateSpend(
-      makeSpendFixture({ target: memberTarget, amount: "0.05" }),
+      makeSpendSeed({ target: memberTarget, amount: "0.05" }),
       projectIds.map((projectId) => timeEntry(projectId, Duration.hours(1))),
       euro
     );
@@ -127,7 +127,7 @@ describe(allocateSpends, () => {
 
   it("gives nothing to a Project with only zero-length time", () => {
     const allocation = allocateSpend(
-      makeSpendFixture({ target: memberTarget, amount: "100.50" }),
+      makeSpendSeed({ target: memberTarget, amount: "100.50" }),
       [
         timeEntry(firstProjectId, Duration.hours(1)),
         timeEntry(thirdProjectId, Duration.zero),
@@ -140,7 +140,7 @@ describe(allocateSpends, () => {
 
   it("gives no share for time without a Project", () => {
     const allocation = allocateSpend(
-      makeSpendFixture({ target: memberTarget, amount: "60" }),
+      makeSpendSeed({ target: memberTarget, amount: "60" }),
       [
         timeEntry(firstProjectId, Duration.hours(1)),
         timeEntry(null, Duration.hours(2)),
@@ -152,7 +152,7 @@ describe(allocateSpends, () => {
   });
 
   it("leaves the Spend unassigned when the Workspace Member has no Project time in its period", () => {
-    const memberSpend = makeSpendFixture({
+    const memberSpend = makeSpendSeed({
       target: memberTarget,
       amount: "40",
     });
