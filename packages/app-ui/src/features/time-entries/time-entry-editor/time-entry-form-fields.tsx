@@ -15,17 +15,17 @@ import { withForm } from "#components/app-form.tsx";
 import { noProjectOption, projectOption } from "#components/picker-options.tsx";
 import { useTimeFormat } from "#hooks/use-time-format.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { formatDuration } from "#lib/date-time-format.ts";
+import {
+  instantsEvery,
+  zonedDayBounds,
+  zonedFromMillis,
+} from "#lib/date-time.ts";
 import {
   clockTimesAfter,
   clockTimesOnDay,
   timesAfterDuration,
 } from "#lib/time-text.ts";
-import { formatDuration } from "#lib/utils/date-time-format.ts";
-import {
-  instantsEvery,
-  zonedDayBounds,
-  zonedFromMillis,
-} from "#lib/utils/date-time.ts";
 
 import { timeEntryStep } from "../time-entry-interval.ts";
 import { emptyTimeEntryFormValues } from "./time-entry-form-schema.ts";

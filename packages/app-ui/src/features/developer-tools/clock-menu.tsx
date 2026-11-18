@@ -23,7 +23,7 @@ import {
   getOffsetTransitions,
   startOfDayInZone,
   zonedDayBounds,
-} from "#lib/utils/date-time.ts";
+} from "#lib/date-time.ts";
 
 export function ClockMenu() {
   const [offsetMillis, setOffsetMillis] = useAtom(

@@ -1,6 +1,6 @@
 import { DateTime, Duration } from "effect";
 
-import { zonedDayBounds } from "#lib/utils/date-time.ts";
+import { zonedDayBounds } from "#lib/date-time.ts";
 
 import { timeEntryStep } from "../time-entry-interval.ts";
 import type { TimeEntryInterval } from "../time-entry-interval.ts";

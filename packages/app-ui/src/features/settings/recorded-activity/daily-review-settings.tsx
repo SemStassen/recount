@@ -22,8 +22,8 @@ import type {
   DailyReviewSettings as Settings,
   WorkSuggestions,
 } from "#host/work-suggestions.ts";
+import { instantsEvery } from "#lib/date-time.ts";
 import { clockTimesOnDay } from "#lib/time-text.ts";
-import { instantsEvery } from "#lib/utils/date-time.ts";
 
 const reminderTimeStep = Duration.minutes(15);
 

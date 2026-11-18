@@ -15,7 +15,7 @@ import {
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspace } from "#hooks/workspace-atoms.ts";
-import { changedValues } from "#lib/utils/changed-values.ts";
+import { changedValues } from "#lib/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 

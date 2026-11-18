@@ -10,7 +10,7 @@ Build form schemas from canonical entity fields. Form state is the schema's `Enc
 
 Render a form as `<form.AppForm><form.Form>`. `form.Form` stops the native submit, keeps it from reaching a form it renders inside, and calls `form.handleSubmit`, and `form.AppForm` gives `form.Form` and `form.SubmitButton` the form, so put it around both. When a submit button sits outside the form element, put `form.AppForm` around both and point the button at the form with `form={formId}`.
 
-For updates, validate all editable values. Then [changedValues](../../packages/app-ui/src/lib/utils/changed-values.ts) makes a sparse Patch:
+For updates, validate all editable values. Then [changedValues](../../packages/app-ui/src/lib/changed-values.ts) makes a sparse Patch:
 
 - An omitted field is unchanged.
 - An explicit `null` or `false` is intent.
@@ -40,7 +40,7 @@ Declare `interface <Component>Props` above each component. Do not use inline pro
 
 Compose with children before you add config props. Pass state and handlers as props before you use context. Context is for values that many unrelated descendants read, such as the app host. State lives in the component whose behavior it controls. Name props after state that the caller already has (`isSidebarOpen`), not after layout outcomes. Follow the documented composition of the library. If you do not follow it, say why.
 
-A component that shows one entity takes the whole entity as one prop, such as `workspaceMember`. Do not narrow it with `Pick` or split it into fields. A generic component takes plain values, such as `name` and `imageUrl` on `AppAvatar`. Do not pass a value that the component can derive from its props or from an atom.
+A component that shows one entity takes the whole entity as one prop, such as `workspaceMember`. Do not narrow it with `Pick` or split it into fields. A component that looks up another entity by key takes its id, such as `projectId`. A generic component takes plain values, such as `name` and `imageUrl` on `AppAvatar`. Do not pass a value that the component can derive from its props or from an atom.
 
 One place decides if a component renders. The parent decides which component fits its data, such as one menu for each row kind. The component returns `null` when it has no content to show, such as a menu with no actions. If the layout of the parent depends on the answer, the parent decides with a shared predicate.
 
@@ -56,9 +56,11 @@ Create an `Intl` formatter once, not in each call: at module level and exported 
 
 ## Folder structure
 
-- A route file holds only routing: `createFileRoute`, params, `beforeLoad`, the loader and `component: ProjectDetailPage`. The page reads its params with `getRouteApi`. A route `-components/` folder holds only the shell that its layout route renders, such as the app sidebar.
-- `features/` holds product areas, named as the user sees them in the sidebar and the URL: `time-entries`, `reports`, `projects`, `clients`, `activities`, `spend`, `settings`. Areas outside the sidebar use names that a user knows, such as `auth`, `onboarding` and `invitation`. Do not match a feature to a domain module only because the names are the same.
+- A route file holds only routing: `createFileRoute`, params, `beforeLoad`, the loader and `component: ProjectDetailPage`. The page reads its params with `getRouteApi`. A layout route may define its component inline only while that component just wraps `Outlet`. Anything more goes to the route's `-components/` folder, which holds only the shell that its layout route renders, such as the app sidebar.
+- `features/` holds product areas, named as the user sees them in the sidebar and the URL: `time-entries`, `reports`, `projects`, `clients`, `activities`, `spend`, `settings`. Entity areas are plural because the sidebar is; `spend` is singular because the sidebar and the glossary are. Areas outside the sidebar use names that a user knows, such as `auth`, `onboarding`, `invitation`, `support` and `developer-tools`. Do not match a feature to a domain module only because the names are the same.
 - `settings/` has one folder for each section, the same as `/settings/<section>`, also for a section with one file. The settings page parts are at the root of `settings/`.
-- Put code in the lowest folder that contains all its users. Code for one file stays in that file. Code for one area goes in that area. Code for two or more areas goes in `components/` (React components), `hooks/` (React hooks) or `lib/` (everything without React, such as codecs, parsers and helpers). `lib/utils/` holds only generic code that knows nothing about Recount, such as `slugify`.
-- `atoms/` is the exception: all server queries and mutations stay there, one file for each kind of data. The screens that read data change frequently, but the data does not. Features keep only atoms for screen state, such as `calendar-state.ts`.
+- Put code in the lowest folder that contains all its users. Code for one file stays in that file. Code for one area goes in that area, also a generic helper with one user, such as `slugify` in `onboarding/`. Code for two or more areas goes in `components/` (React components), `hooks/` (React hooks) or `lib/` (everything without React, such as codecs, parsers and formatters). `runtime/`, `sync/` and `host/` keep their own hooks.
+- An area owns the views of its entity, such as `spend/` for the Spends table that the project page also shows. Another area imports them from the top level of the owning area, never from its pages or subfolders. `components/` holds patterns and library adapters that know no entity, such as `AppTable` and `ColorDot`.
+- A dialog mounts in the page that holds its triggers. It mounts in the Workspace layout only when it navigates away from the page that opens it, or when two areas open it.
+- `atoms/` holds state that more than one area reads: server queries and mutations (one file for each kind of data), the session, the clock and device settings. The screens that read data change frequently, but the data does not. A feature keeps its own screen state, such as `calendar-state.ts`. At the local-first cut, `atoms/` merges with `sync/`.
 - Name files for what they are: `projects-page.tsx`, `project-detail-page.tsx`, `projects-table.tsx`, `create-project-dialog.tsx`, `billing-settings-page.tsx`. Make a subfolder for a part of an area with several files, such as `time-entries/calendar/`. Do not make folders for file kinds (`components/`, `hooks/`) in a feature, and do not add `index.ts` barrels.

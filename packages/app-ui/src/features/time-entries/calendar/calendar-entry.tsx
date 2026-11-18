@@ -13,10 +13,7 @@ import { DateTime } from "effect";
 import { useCallback, useId, useState } from "react";
 
 import { useTimeFormat } from "#hooks/use-time-format.ts";
-import {
-  formatDuration,
-  formatUtcOffset,
-} from "#lib/utils/date-time-format.ts";
+import { formatDuration, formatUtcOffset } from "#lib/date-time-format.ts";
 
 import { $calendarLayer } from "./calendar-layout.stylex.ts";
 import { calendarEntryProps } from "./interaction/calendar-dom.ts";

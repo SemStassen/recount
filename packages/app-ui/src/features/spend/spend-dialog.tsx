@@ -27,15 +27,18 @@ import { getViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { PendingIndicator } from "#components/pending-indicator.tsx";
-import { memberOption, projectOption } from "#components/picker-options.tsx";
+import {
+  workspaceMemberOption,
+  projectOption,
+} from "#components/picker-options.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
   useWorkspace,
   useWorkspaceAtomSuspense,
 } from "#hooks/workspace-atoms.ts";
 import { SpendAmountInput } from "#lib/amount-input.ts";
+import type { DayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
-import type { DayRange } from "#lib/utils/date-time-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
@@ -100,7 +103,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
 
   const { settings } = useWorkspaceAtomSuspense(getBillingQuery);
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
-  const members = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
+  const workspaceMembers = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
   const spends = useWorkspaceAtomSuspense(getViewableSpendsQuery);
 
   const vendors = Array.dedupe(
@@ -125,16 +128,18 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
     return [{ value, ...projectOption(project) }];
   });
 
-  const memberItems = members.map((member) => ({
+  const workspaceMemberItems = workspaceMembers.map((workspaceMember) => ({
     value: Schema.encodeSync(SpendTargetKey)(
-      SpendTarget.cases.WorkspaceMember.make({ workspaceMemberId: member.id })
+      SpendTarget.cases.WorkspaceMember.make({
+        workspaceMemberId: workspaceMember.id,
+      })
     ),
-    ...memberOption(member),
+    ...workspaceMemberOption(workspaceMember),
   }));
 
   const targetGroups = [
     { label: "Projects", items: projectItems },
-    { label: "People", items: memberItems },
+    { label: "People", items: workspaceMemberItems },
   ].filter(({ items }) => items.length > 0);
 
   const defaultValues: typeof SpendForm.Encoded =

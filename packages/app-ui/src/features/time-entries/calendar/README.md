@@ -81,7 +81,7 @@ The host stores suggestions for each Workspace by instant. It returns a day as a
 | **Layout piece** (`CalendarIntervalLayoutPiece`) | One projected part of an interval. `layoutPieces` belongs to one entry. `layoutPiecesByEntryId` is the layout map. |
 | **Rectangle / surface / path** | Percentage geometry / joined card shape / serialized SVG shape |
 
-At the Amsterdam spring change, 02:00–03:00 has no occurrences. At the autumn change, it has two, with UTC+02:00 and UTC+01:00 offsets. An ordinary day can be one 00:00–24:00 band. [getCalendarWallTimeBands](./layout/calendar-time-scale.ts) uses [getOffsetTransitions](../../../lib/utils/date-time.ts). Developer presets use the same transition facts. They do not interpret rendered geometry.
+At the Amsterdam spring change, 02:00–03:00 has no occurrences. At the autumn change, it has two, with UTC+02:00 and UTC+01:00 offsets. An ordinary day can be one 00:00–24:00 band. [getCalendarWallTimeBands](./layout/calendar-time-scale.ts) uses [getOffsetTransitions](../../../lib/date-time.ts). Developer presets use the same transition facts. They do not interpret rendered geometry.
 
 Use `layoutPieces` rather than ambiguous `segments`. Style names identify anatomy/concept, with meaningful modifiers such as `titleCompact`. General naming follows [code conventions](../../../../../../docs/guides/code-conventions.md#names-and-types).
 

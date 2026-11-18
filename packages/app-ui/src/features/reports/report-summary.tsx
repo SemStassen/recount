@@ -23,8 +23,8 @@ import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
 import { ProjectBudgetMeter } from "#components/project-budget-meter.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { formatDuration } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
-import { formatDuration } from "#lib/utils/date-time-format.ts";
 
 import type { ReportCatalog } from "./report-catalog.ts";
 import { groupTimeEntries } from "./report-groups.ts";

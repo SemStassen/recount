@@ -5,7 +5,7 @@ import { useEffect, useEffectEvent } from "react";
 
 import type { WorkspaceView } from "#atoms/workspaces.ts";
 import { useAppHost } from "#host/app-host.tsx";
-import { startOfDayInZone } from "#lib/utils/date-time.ts";
+import { startOfDayInZone } from "#lib/date-time.ts";
 
 import { calendarSelectionAtom } from "../calendar/calendar-state.ts";
 

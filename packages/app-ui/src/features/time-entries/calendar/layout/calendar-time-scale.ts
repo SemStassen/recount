@@ -7,7 +7,7 @@ import {
   weekdayIndex,
   getOffsetTransitions,
   zonedDayBounds,
-} from "#lib/utils/date-time.ts";
+} from "#lib/date-time.ts";
 
 import { layoutCalendarIntervals } from "./calendar-interval-layout.ts";
 import type { CalendarInterval } from "./calendar-interval-layout.ts";

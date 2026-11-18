@@ -2,7 +2,7 @@ import { DateTime } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { calendarDayCountAtom } from "#atoms/settings.ts";
-import { startOfDayInZone } from "#lib/utils/date-time.ts";
+import { startOfDayInZone } from "#lib/date-time.ts";
 
 import { makeCalendarScale } from "./layout/calendar-time-scale.ts";
 

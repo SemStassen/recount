@@ -1,7 +1,7 @@
 import { DateTime } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { startOfDayInZone } from "#lib/utils/date-time.ts";
+import { startOfDayInZone } from "#lib/date-time.ts";
 
 import { getNewTimeEntryInterval } from "../../src/features/time-entries/time-entry-editor/new-time-entry-interval.ts";
 

@@ -17,8 +17,8 @@ import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { ProjectBudgetMeter } from "#components/project-budget-meter.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { formatDuration } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
-import { formatDuration } from "#lib/utils/date-time-format.ts";
 
 const styles = stylex.create({
   card: {

@@ -19,8 +19,8 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
 import { useAppForm } from "#components/app-form.tsx";
+import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
-import { useResumeNavigation } from "#lib/return-navigation.ts";
 import {
   BetterAuthClientError,
   BetterAuthClient,

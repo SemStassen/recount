@@ -12,8 +12,8 @@ import { DateTime, Exit, Schema } from "effect";
 
 import { createWorkspaceMutation } from "#atoms/workspaces.ts";
 import { useAppForm, FormField } from "#components/app-form.tsx";
+import { slugify } from "#features/onboarding/slugify.ts";
 import { failureMessage } from "#lib/failure-message.ts";
-import { slugify } from "#lib/utils/slugify.ts";
 import { appRuntime, track } from "#runtime/runtime.ts";
 
 const CreateWorkspaceForm = Schema.Struct({

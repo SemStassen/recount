@@ -16,15 +16,15 @@ import { suspendWorkspaceMemberMutation } from "#atoms/workspace-members.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 
-interface SuspendMemberPayload {
+interface SuspendWorkspaceMemberPayload {
   readonly workspaceMemberId: WorkspaceMemberId;
   readonly username: string;
 }
 
-export const suspendMemberDialogHandle =
-  createDialogHandle<SuspendMemberPayload>();
+export const suspendWorkspaceMemberDialogHandle =
+  createDialogHandle<SuspendWorkspaceMemberPayload>();
 
-export function SuspendMemberDialog() {
+export function SuspendWorkspaceMemberDialog() {
   const exitToast = useExitToast();
 
   const [suspendResult, suspendMember] = useWorkspaceAtom(
@@ -32,7 +32,9 @@ export function SuspendMemberDialog() {
     { mode: "promiseExit" }
   );
 
-  const handleSuspend = async ({ workspaceMemberId }: SuspendMemberPayload) => {
+  const handleSuspend = async ({
+    workspaceMemberId,
+  }: SuspendWorkspaceMemberPayload) => {
     const exit = await suspendMember({ workspaceMemberId });
 
     exitToast(exit, {
@@ -43,12 +45,12 @@ export function SuspendMemberDialog() {
     });
 
     if (Exit.isSuccess(exit)) {
-      suspendMemberDialogHandle.close();
+      suspendWorkspaceMemberDialogHandle.close();
     }
   };
 
   return (
-    <Dialog handle={suspendMemberDialogHandle}>
+    <Dialog handle={suspendWorkspaceMemberDialogHandle}>
       {({ payload }) =>
         payload && (
           <DialogContent>

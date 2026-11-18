@@ -26,9 +26,9 @@ const InviteMemberForm = Schema.Struct({
   email: WorkspaceInvitation.fields.email,
 });
 
-const inviteMemberDialogHandle = createDialogHandle();
+const inviteWorkspaceMemberDialogHandle = createDialogHandle();
 
-export function InviteMemberDialog() {
+export function InviteWorkspaceMemberDialog() {
   const toastManager = useToastManager();
   const exitToast = useExitToast();
 
@@ -62,7 +62,7 @@ export function InviteMemberDialog() {
 
       if (Exit.isSuccess(exit)) {
         track({ name: "member_invited" });
-        inviteMemberDialogHandle.close();
+        inviteWorkspaceMemberDialogHandle.close();
         toastManager.add({
           type: "success",
           title: "Invitation sent",
@@ -73,7 +73,7 @@ export function InviteMemberDialog() {
   });
 
   return (
-    <Dialog handle={inviteMemberDialogHandle}>
+    <Dialog handle={inviteWorkspaceMemberDialogHandle}>
       <DialogTrigger
         render={
           <Button variant="primary">
