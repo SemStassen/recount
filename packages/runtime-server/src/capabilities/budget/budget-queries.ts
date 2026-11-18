@@ -15,14 +15,23 @@ import {
 } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
 import { and, eq, isNotNull } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Schema, Struct } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { BillingQueries } from "#capabilities/billing";
 import { SpendRow } from "#capabilities/spend/adapters";
-import { ProjectTimeEntryRow } from "#capabilities/time-entry/adapters";
+import { TimeEntryRow } from "#capabilities/time-entry/adapters";
 
 import { ProjectBudgetRow } from "./project-budget-row.ts";
+
+const ProjectTimeEntryRow = Schema.Struct({
+  ...Struct.pick(TimeEntryRow.fields, [
+    "workspaceMemberId",
+    "startedAt",
+    "stoppedAt",
+  ]),
+  projectId: ProjectId,
+});
 
 const ProjectRow = Schema.Struct({
   id: ProjectId,
