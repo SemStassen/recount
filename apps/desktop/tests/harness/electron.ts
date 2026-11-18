@@ -50,6 +50,7 @@ const notify = () => {
   });
 };
 
+/* oxlint-disable eslint/no-use-before-define -- The fakes below read and write this state, so the two refer to each other. */
 interface FakeElectronState {
   isPackaged: boolean;
   readonly paths: Map<string, string>;
@@ -66,6 +67,7 @@ interface FakeElectronState {
   readonly ipcHandlers: Map<string, IpcHandler>;
   readonly mainWorld: Map<string, DesktopBridge>;
 }
+/* oxlint-enable eslint/no-use-before-define */
 
 const initialState = (): FakeElectronState => ({
   isPackaged: false,

@@ -17,6 +17,23 @@ export class ProviderCredentialsRejectedError extends Schema.TaggedError<Provide
   { provider: IntegrationProvider }
 ) {}
 
+export const ExternalClient = Schema.Struct({
+  externalId: ExternalClientId,
+  name: Client.fields.name,
+});
+
+export type ExternalClient = typeof ExternalClient.Type;
+
+export const ExternalProject = Schema.Struct({
+  externalId: ExternalProjectId,
+  name: Project.fields.name,
+  color: Schema.NullOr(Project.fields.color),
+  summary: Schema.NullOr(Project.fields.summary),
+  externalClientId: Schema.NullOr(ExternalClientId),
+});
+
+export type ExternalProject = typeof ExternalProject.Type;
+
 interface ConnectorApi {
   /** Reads the external scope of the records. Opening or reading the records checks the credentials. */
   readonly getExternalScopeId: Effect.Effect<
@@ -37,6 +54,17 @@ export type OpenConnector<Provider extends ProviderCredentials["provider"]> = (
   credentials: Extract<ProviderCredentials, { readonly provider: Provider }>
 ) => Effect.Effect<ConnectorApi, ProviderCredentialsRejectedError, Scope.Scope>;
 
+export interface ConnectorShape<
+  Provider extends ProviderCredentials["provider"],
+> {
+  readonly open: OpenConnector<Provider>;
+}
+
+export interface ExternalScope {
+  readonly externalScopeId: ExternalScopeId;
+  readonly name: string;
+}
+
 /** Lists the external scopes that the credentials reach. This read checks the credentials. */
 export type ListExternalScopes<
   Provider extends ExternalScopeListCredentials["provider"],
@@ -50,36 +78,8 @@ export type ListExternalScopes<
   ProviderCredentialsRejectedError
 >;
 
-export interface ConnectorShape<
-  Provider extends ProviderCredentials["provider"],
-> {
-  readonly open: OpenConnector<Provider>;
-}
-
 export interface ExternalScopeConnectorShape<
   Provider extends ExternalScopeListCredentials["provider"],
 > extends ConnectorShape<Provider> {
   readonly listExternalScopes: ListExternalScopes<Provider>;
 }
-
-export interface ExternalScope {
-  readonly externalScopeId: ExternalScopeId;
-  readonly name: string;
-}
-
-export const ExternalClient = Schema.Struct({
-  externalId: ExternalClientId,
-  name: Client.fields.name,
-});
-
-export type ExternalClient = typeof ExternalClient.Type;
-
-export const ExternalProject = Schema.Struct({
-  externalId: ExternalProjectId,
-  name: Project.fields.name,
-  color: Schema.NullOr(Project.fields.color),
-  summary: Schema.NullOr(Project.fields.summary),
-  externalClientId: Schema.NullOr(ExternalClientId),
-});
-
-export type ExternalProject = typeof ExternalProject.Type;

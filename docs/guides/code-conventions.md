@@ -49,7 +49,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 
 ## File order
 
-- Define everything before its first use, so a file reads bottom-up: imports and re-exports, then helpers, sub-components, types and values, then the main export last. `eslint/no-use-before-define` checks values and functions. TanStack route files keep `export const Route` at the top.
+- Define everything before its first use, so a file reads bottom-up: imports and re-exports, then helpers, sub-components, types and values, then the main export last. `eslint/no-use-before-define` checks this, also for types. TanStack route files keep `export const Route` at the top.
 - Put each definition, such as StyleX `styles`, a schema or a helper, directly above its first use. Do not collect definitions at the top of the file.
 - Mutual recursion has no valid order. Disable the rule on that line and give the reason. Do not restructure working code only to satisfy the rule.
 - Export at the declaration: `export function X`, `export const x`. Re-export library parts at the top, such as `export { Dialog as DialogPrimitive } from "@base-ui/react/dialog"`. Do not add `export { ... }` lists at the end of a file.
