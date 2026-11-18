@@ -3,10 +3,8 @@ import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 
 import { useActionContext } from "#hooks/use-action-context.ts";
-import { bindAction } from "#lib/action.ts";
+import { runAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
-
-import { startAction } from "./confirm-action-dialog.tsx";
 
 interface ActionMenuProps<Subject> {
   /** The trigger's accessible name, such as "Actions for Website redesign". */
@@ -59,9 +57,9 @@ export function ActionMenu<Subject>({
         {children}
         {availableActions.map((action) => (
           <MenuItem
-            key={action.label}
+            key={action.id}
             onClick={() => {
-              void startAction(bindAction(action, subject), context);
+              void runAction(action, subject, context, "menu");
             }}
           >
             {action.label}

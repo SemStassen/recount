@@ -5,6 +5,7 @@ import { AtomRegistry } from "effect/reactivity";
 import { useContext } from "react";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
+import { confirmAction } from "#components/confirm-dialog.tsx";
 import type { ActionContext, RunMutation } from "#lib/action.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
@@ -43,5 +44,12 @@ export function useActionContext(): ActionContext {
     return exit;
   };
 
-  return { self, pushCommands, runMutation, exitToast, navigate };
+  return {
+    self,
+    pushCommands,
+    runMutation,
+    exitToast,
+    navigate,
+    confirm: confirmAction,
+  };
 }

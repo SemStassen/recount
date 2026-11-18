@@ -64,15 +64,16 @@ Create an `Intl` formatter once, not in each call: at module level and exported 
 
 ## Actions
 
-A verb a person runs on a record, such as Archive on a Project, is an action: `defineAction<Subject>` in `features/<area>/<entity>-actions.ts`, next to the area's dialogs. Start from [project-actions.ts](src/features/projects/project-actions.ts).
+A verb a person runs on a record, such as Archive on a Project, is an action: `defineAction<Subject>` in `features/<area>/<entity>-actions.ts`, next to the area's dialogs. Start from [project-actions.ts](src/features/projects/project-actions.ts). Its `id` is `<entity>.<verb>`, such as `project.delete`, and never changes once shipped.
 
-- `isAvailable` decides who sees it. Derive it from the Command with `mayRunCommand(self.role, Command)`, or from a domain predicate such as `canSuspendWorkspaceMember`, never from a permission name written again.
-- `run` does the write and its toast, and returns the write's `Exit`, so the [shared confirm dialog](src/components/confirm-action-dialog.tsx) stays open after a failure. Give a destructive action `confirm` instead of a dialog of its own.
+- `isAvailable` decides who sees it. Derive it from the Command with `mayRunCommand(self.role, Command)`, or from a domain predicate such as `canSuspendWorkspaceMember`, never from a permission name written again. A server mutation with no Command in kernel uses `hasPermission` with the permission its server check names.
+- `run` holds the whole verb, and surfaces call it through `runAction` with where it ran from, so a later hook such as telemetry sees every run. It does the write and its toast. A destructive action asks inside `run` with `context.confirm(question, write)`: the [shared confirm dialog](src/components/confirm-dialog.tsx) runs `write` and stays open when it fails. A question with its own body, such as typing a name or picking who takes over, is a feature dialog built on `ConfirmDialogContent` (export it with its first such dialog), opened by `run`.
 - Surfaces render the definition: [ActionMenu](src/components/action-menu.tsx) for a row, [ActionButtons](src/components/action-button.tsx) for a page header, `ActionButton` for one verb. Each hides an action that is not available, and a menu with nothing in it is not rendered.
+- An area adds its create actions and its record search to the command menu with one `<area>-command-menu.ts(x)` file, listed in [contributions.ts](src/features/command-menu/contributions.ts). The command menu imports the areas, never the other way.
 - A detail page calls [useActionScope](src/hooks/use-action-scope.ts) with its entity, so the [command menu](src/features/command-menu/command-menu.tsx) lists the entity's actions and their shortcuts work. Pass a module-level action list and an entity, never a value made during render.
 - Form submits, field controls and editor state (close a panel, dismiss a draft) stay where they are. They are not verbs on a record.
 
-Keyboard shortcuts use `@tanstack/react-hotkeys`, never a `keydown` listener. The command menu registers the shortcut of every action it lists, so the menu always prints the keys that work, and a shortcut does nothing while a text field has focus. The sidebar and the menu read the same pages from [useWorkspacePages](src/hooks/use-workspace-pages.ts).
+Keyboard shortcuts use `@tanstack/react-hotkeys`, never a `keydown` listener. The command menu registers the shortcut of every action it lists, so the menu always prints the keys that work, and a shortcut does nothing while a text field has focus. When two listed actions share a key, the innermost scope wins, so `Mod+Backspace` deletes what the page shows. [action-conventions.test.ts](src/lib/action-conventions.test.ts) checks ids, one hotkey per action list and per command menu group, and that no action key starts a page shortcut. The `recount/action-boundaries` lint rule keeps `defineAction` in action files and `confirmAction` behind `context.confirm`. The sidebar and the menu read the same pages from [useWorkspacePages](src/hooks/use-workspace-pages.ts).
 
 ## Folder structure
 
