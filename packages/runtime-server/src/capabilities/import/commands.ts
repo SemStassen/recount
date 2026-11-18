@@ -8,7 +8,10 @@ import {
 } from "@recount/kernel";
 import { Schema } from "effect";
 
-import { ImportSourceCredentials } from "#capabilities/connector";
+import {
+  ImportSourceCredentials,
+  ProviderCredentialsRejectedError,
+} from "#capabilities/connector";
 import { IntegrationNotFoundError } from "#capabilities/integration";
 
 // Each Import also needs the permissions of the Commands it dispatches.
@@ -45,7 +48,7 @@ export const ApplyImportCommand = TaggedCommand(
       "manageClients",
       "manageProjects"
     ),
-    rejects: [],
+    rejects: [ProviderCredentialsRejectedError],
   }
 );
 
