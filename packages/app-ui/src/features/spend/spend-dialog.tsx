@@ -45,20 +45,18 @@ type SpendDialogPayload =
 
 export const spendDialogHandle = createDialogHandle<SpendDialogPayload>();
 
-// A Combobox value is a string, so a target travels as its JSON text.
-const SpendTargetKey = Schema.NullOr(Schema.fromJsonString(SpendTarget));
+interface SpendDialogFormProps {
+  readonly payload: SpendDialogPayload;
+}
 
-const SpendForm = Schema.Struct({
-  target: SpendTargetKey.pipe(
-    Schema.refine((target): target is SpendTarget => target !== null, {
-      message: "Choose a project or a person",
-    })
-  ),
-  period: Spend.fields.period,
-  amount: SpendAmountInput,
-  vendor: Spend.fields.vendor,
-  notes: Spend.fields.notes,
-});
+function currentMonth(timeZone: DateTime.TimeZone): DayRange {
+  const today = DateTime.setZone(DateTime.nowUnsafe(), timeZone);
+
+  return {
+    firstDay: DateTime.formatIsoDate(DateTime.startOf(today, "month")),
+    lastDay: DateTime.formatIsoDate(DateTime.endOf(today, "month")),
+  };
+}
 
 const styles = stylex.create({
   body: {
@@ -73,18 +71,20 @@ const styles = stylex.create({
   },
 });
 
-function currentMonth(timeZone: DateTime.TimeZone): DayRange {
-  const today = DateTime.setZone(DateTime.nowUnsafe(), timeZone);
+// A Combobox value is a string, so a target travels as its JSON text.
+const SpendTargetKey = Schema.NullOr(Schema.fromJsonString(SpendTarget));
 
-  return {
-    firstDay: DateTime.formatIsoDate(DateTime.startOf(today, "month")),
-    lastDay: DateTime.formatIsoDate(DateTime.endOf(today, "month")),
-  };
-}
-
-interface SpendDialogFormProps {
-  readonly payload: SpendDialogPayload;
-}
+const SpendForm = Schema.Struct({
+  target: SpendTargetKey.pipe(
+    Schema.refine((target): target is SpendTarget => target !== null, {
+      message: "Choose a project or a person",
+    })
+  ),
+  period: Spend.fields.period,
+  amount: SpendAmountInput,
+  vendor: Spend.fields.vendor,
+  notes: Spend.fields.notes,
+});
 
 function SpendDialogForm({ payload }: SpendDialogFormProps) {
   const exitToast = useExitToast();

@@ -12,6 +12,20 @@ const sharedMessages = {
   unexpected: "Something went wrong. Try again.",
 };
 
+const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
+  ["Unauthorized", sharedMessages.signedOut],
+  ["Forbidden", sharedMessages.forbidden],
+  ["authorization/AuthorizationError", sharedMessages.forbidden],
+  ["InternalServerError", sharedMessages.unavailable],
+  ["TimeoutError", sharedMessages.offline],
+  ["BetterAuthTransportError", sharedMessages.offline],
+  ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
+]);
+
+const isTransportFailure = (error: RpcClientError.RpcClientError) =>
+  Predicate.isTagged(error.reason, "HttpError") &&
+  error.reason.kind === "TransportError";
+
 const failureTag = (cause: Cause.Cause<unknown>): string | undefined => {
   const error = Cause.findErrorOption(cause);
 
@@ -25,20 +39,6 @@ const failureTag = (cause: Cause.Cause<unknown>): string | undefined => {
 
   return undefined;
 };
-
-const isTransportFailure = (error: RpcClientError.RpcClientError) =>
-  Predicate.isTagged(error.reason, "HttpError") &&
-  error.reason.kind === "TransportError";
-
-const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
-  ["Unauthorized", sharedMessages.signedOut],
-  ["Forbidden", sharedMessages.forbidden],
-  ["authorization/AuthorizationError", sharedMessages.forbidden],
-  ["InternalServerError", sharedMessages.unavailable],
-  ["TimeoutError", sharedMessages.offline],
-  ["BetterAuthTransportError", sharedMessages.offline],
-  ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
-]);
 
 // A failure that only gets the generic text was not expected, so it is also reported.
 export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
@@ -76,10 +76,6 @@ type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }
   ? Tag
   : never;
 
-export type PartialFailureMessages<E> = Readonly<
-  Partial<Record<FailureTag<E>, string>>
->;
-
 /**
  * Messages for the operation's failures, keyed by error tag. A failure without a message gets
  * the shared text. Each key must name a failure of the operation. A misspelled tag, or an
@@ -88,6 +84,10 @@ export type PartialFailureMessages<E> = Readonly<
  */
 export type FailureMessages<E, M> = M &
   Readonly<Record<Exclude<keyof M, FailureTag<E>>, never>>;
+
+export type PartialFailureMessages<E> = Readonly<
+  Partial<Record<FailureTag<E>, string>>
+>;
 
 export function failureMessage<E, const M extends PartialFailureMessages<E>>(
   cause: Cause.Cause<E>,

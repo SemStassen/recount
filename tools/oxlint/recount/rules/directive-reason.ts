@@ -1,9 +1,7 @@
 import { defineRule } from "vite-plus/lint/plugins";
 
 const disableDirective =
-  /^\s*\*?\s*(?:oxlint|eslint)-disable(?:-next-line|-line)?\b/u;
-
-const lineDirective = /(?:oxlint|eslint)-disable-(?:next-)?line\b/u;
+  /^\s*\*?\s*(?:oxlint|eslint)-disable(?<scope>-next-line|-line)?\b/u;
 
 const reason = /\s--\s+\S/u;
 
@@ -26,11 +24,13 @@ export const directiveReasonRule = defineRule({
     return {
       Program() {
         for (const comment of context.sourceCode.getAllComments()) {
-          if (!disableDirective.test(comment.value)) {
+          const directive = disableDirective.exec(comment.value);
+
+          if (directive === null) {
             continue;
           }
 
-          if (!lineDirective.test(comment.value)) {
+          if (directive.groups?.scope === undefined) {
             context.report({ loc: comment.loc, messageId: "oneLine" });
           } else if (!reason.test(comment.value)) {
             context.report({ loc: comment.loc, messageId: "reason" });

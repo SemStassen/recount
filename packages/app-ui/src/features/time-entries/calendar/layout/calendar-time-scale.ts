@@ -12,13 +12,7 @@ import {
 import { layoutCalendarIntervals } from "./calendar-interval-layout.ts";
 import type { CalendarInterval } from "./calendar-interval-layout.ts";
 
-/** A single day follows elapsed time; several days share fixed wall-clock rows. */
-const calendarHours = 24;
-
 export const calendarMinHourHeight = 64;
-
-/** Render short entries as 20 elapsed minutes; stored intervals stay unchanged. */
-const calendarMinVisualDuration = Duration.minutes(20);
 
 /** Seven days show the week of the focused day; fewer days start at the focused day. */
 export function getCalendarDays(
@@ -36,6 +30,20 @@ export function getCalendarDays(
   return Array.makeBy(dayCount, (index) => addCalendarDays(start, index));
 }
 
+interface CalendarInstantPosition {
+  readonly topPercent: number;
+  readonly leftPercent: number;
+  readonly widthPercent: number;
+}
+
+interface CalendarClockChangeBand {
+  readonly key: number;
+  readonly topPercent: number;
+  readonly heightPercent: number;
+  readonly isSkipped: boolean;
+  readonly offsets: ReadonlyArray<string>;
+}
+
 export interface CalendarWallTimeOccurrence {
   readonly startUtc: DateTime.Utc;
   readonly endUtc: DateTime.Utc;
@@ -51,67 +59,8 @@ export interface CalendarWallTimeBand {
   readonly occurrences: ReadonlyArray<CalendarWallTimeOccurrence>;
 }
 
-interface CalendarTick {
-  readonly minute: number;
-  readonly hour: number;
-  readonly clockMinute: number;
-  readonly offset: string | null;
-}
-
-function getCalendarTicks(
-  bands: ReadonlyArray<CalendarWallTimeBand>,
-  isMultiDay: boolean,
-  getScaleMinute: (instant: DateTime.Utc) => number
-): Array<CalendarTick> {
-  if (isMultiDay) {
-    return Array.makeBy(23, (index) => ({
-      minute: (index + 1) * 60,
-      hour: index + 1,
-      clockMinute: 0,
-      offset: null,
-    }));
-  }
-
-  const ticks = bands.flatMap((band) =>
-    band.occurrences.flatMap((occurrence) => {
-      const boundaries = new Set([occurrence.startMinute]);
-
-      for (
-        let minute = Math.ceil(occurrence.startMinute / 60) * 60;
-        minute < occurrence.endMinute;
-        minute += 60
-      ) {
-        boundaries.add(minute);
-      }
-
-      return [...boundaries].map((clockMinute) => ({
-        minute: getScaleMinute(
-          DateTime.makeUnsafe(
-            occurrence.startUtc.epochMilliseconds +
-              (clockMinute - occurrence.startMinute) * 60_000
-          )
-        ),
-        hour: Math.floor(clockMinute / 60),
-        clockMinute: clockMinute % 60,
-        offset: band.occurrences.length > 1 ? occurrence.offset : null,
-      }));
-    })
-  );
-
-  return ticks
-    .filter((tick) => tick.minute > 0)
-    .toSorted((a, b) => a.minute - b.minute);
-}
-
-function getMinuteOfDayInZone(
-  instantUtc: DateTime.Utc,
-  calendarDay: DateTime.Zoned
-) {
-  const instantZoned = DateTime.setZone(instantUtc, calendarDay.zone);
-  const parts = DateTime.toParts(instantZoned);
-
-  return parts.hour * 60 + parts.minute + parts.second / 60;
-}
+/** A single day follows elapsed time; several days share fixed wall-clock rows. */
+const calendarHours = 24;
 
 function getCalendarWallTimeBands(
   day: DateTime.Zoned
@@ -187,19 +136,70 @@ function getCalendarWallTimeBands(
   });
 }
 
-interface CalendarClockChangeBand {
-  readonly key: number;
-  readonly topPercent: number;
-  readonly heightPercent: number;
-  readonly isSkipped: boolean;
-  readonly offsets: ReadonlyArray<string>;
+function getMinuteOfDayInZone(
+  instantUtc: DateTime.Utc,
+  calendarDay: DateTime.Zoned
+) {
+  const instantZoned = DateTime.setZone(instantUtc, calendarDay.zone);
+  const parts = DateTime.toParts(instantZoned);
+
+  return parts.hour * 60 + parts.minute + parts.second / 60;
 }
 
-interface CalendarInstantPosition {
-  readonly topPercent: number;
-  readonly leftPercent: number;
-  readonly widthPercent: number;
+interface CalendarTick {
+  readonly minute: number;
+  readonly hour: number;
+  readonly clockMinute: number;
+  readonly offset: string | null;
 }
+
+function getCalendarTicks(
+  bands: ReadonlyArray<CalendarWallTimeBand>,
+  isMultiDay: boolean,
+  getScaleMinute: (instant: DateTime.Utc) => number
+): Array<CalendarTick> {
+  if (isMultiDay) {
+    return Array.makeBy(23, (index) => ({
+      minute: (index + 1) * 60,
+      hour: index + 1,
+      clockMinute: 0,
+      offset: null,
+    }));
+  }
+
+  const ticks = bands.flatMap((band) =>
+    band.occurrences.flatMap((occurrence) => {
+      const boundaries = new Set([occurrence.startMinute]);
+
+      for (
+        let minute = Math.ceil(occurrence.startMinute / 60) * 60;
+        minute < occurrence.endMinute;
+        minute += 60
+      ) {
+        boundaries.add(minute);
+      }
+
+      return [...boundaries].map((clockMinute) => ({
+        minute: getScaleMinute(
+          DateTime.makeUnsafe(
+            occurrence.startUtc.epochMilliseconds +
+              (clockMinute - occurrence.startMinute) * 60_000
+          )
+        ),
+        hour: Math.floor(clockMinute / 60),
+        clockMinute: clockMinute % 60,
+        offset: band.occurrences.length > 1 ? occurrence.offset : null,
+      }));
+    })
+  );
+
+  return ticks
+    .filter((tick) => tick.minute > 0)
+    .toSorted((a, b) => a.minute - b.minute);
+}
+
+/** Render short entries as 20 elapsed minutes; stored intervals stay unchanged. */
+const calendarMinVisualDuration = Duration.minutes(20);
 
 export function makeCalendarScale(
   day: DateTime.Zoned,

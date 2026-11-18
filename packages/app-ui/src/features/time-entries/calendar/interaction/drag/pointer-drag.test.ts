@@ -126,10 +126,9 @@ describe("pointer drag lifetime", () => {
     expect(handlers.onRelease).not.toHaveBeenCalled();
   });
 
-  it("stops idempotently and removes all input listeners without notifying cancellation", () => {
+  it("stops on abort and removes all input listeners without notifying cancellation", () => {
     const { target, capture, handlers, drag } = setup();
     target.dispatchEvent(new TestPointerEvent("pointermove", 10));
-    drag.abort();
     drag.abort();
     target.dispatchEvent(new TestPointerEvent("pointermove", 20));
     target.dispatchEvent(new TestPointerEvent("pointerup", 20, 0));

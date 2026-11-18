@@ -25,7 +25,16 @@ import { formatDayRange } from "#lib/utils/date-time-format.ts";
 import { deleteSpendDialogHandle } from "./delete-spend-dialog.tsx";
 import { spendDialogHandle } from "./spend-dialog.tsx";
 
-const columnHelper = createAppColumnHelper<SpendAllocation>();
+interface SpendsTableProps {
+  readonly spends: Array.NonEmptyReadonlyArray<SpendAllocation>;
+  /** Shows each Spend's share of this Project instead of its whole amount. */
+  readonly projectId?: ProjectId;
+}
+
+interface SpendAmountProps {
+  readonly amount: BigDecimal.BigDecimal;
+  readonly includesUnassigned: boolean;
+}
 
 const styles = stylex.create({
   cell: {
@@ -34,11 +43,6 @@ const styles = stylex.create({
     display: "flex",
   },
 });
-
-interface SpendAmountProps {
-  readonly amount: BigDecimal.BigDecimal;
-  readonly includesUnassigned: boolean;
-}
 
 function SpendAmount({ amount, includesUnassigned }: SpendAmountProps) {
   const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
@@ -57,11 +61,7 @@ function SpendAmount({ amount, includesUnassigned }: SpendAmountProps) {
   );
 }
 
-interface SpendsTableProps {
-  readonly spends: Array.NonEmptyReadonlyArray<SpendAllocation>;
-  /** Shows each Spend's share of this Project instead of its whole amount. */
-  readonly projectId?: ProjectId;
-}
+const columnHelper = createAppColumnHelper<SpendAllocation>();
 
 export function SpendsTable({ spends, projectId }: SpendsTableProps) {
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);

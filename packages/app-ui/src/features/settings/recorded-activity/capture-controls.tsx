@@ -15,6 +15,10 @@ import type { RecordedActivityStatus } from "#host/recorded-activity.ts";
 
 import { useCaptureControls } from "./use-capture-controls.ts";
 
+interface ActionErrorProps {
+  result: AsyncResult.AsyncResult<RecordedActivityStatus>;
+}
+
 const styles = stylex.create({
   error: {
     color: $color.destructive,
@@ -27,10 +31,6 @@ const styles = stylex.create({
     display: "flex",
   },
 });
-
-interface ActionErrorProps {
-  result: AsyncResult.AsyncResult<RecordedActivityStatus>;
-}
 
 function ActionError({ result }: ActionErrorProps) {
   if (result.waiting || !AsyncResult.isFailure(result)) {

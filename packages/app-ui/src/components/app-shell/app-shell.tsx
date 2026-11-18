@@ -19,6 +19,11 @@ import { useIsMobile } from "#hooks/use-media-query.ts";
 import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 
+interface AppShellProps {
+  readonly isSidebarOpen: boolean;
+  readonly children: React.ReactNode;
+}
+
 const styles = stylex.create({
   root: {
     flex: "1",
@@ -68,11 +73,6 @@ const styles = stylex.create({
   },
 });
 
-interface AppShellProps {
-  readonly isSidebarOpen: boolean;
-  readonly children: React.ReactNode;
-}
-
 export function AppShell({ isSidebarOpen, children }: AppShellProps) {
   const isMobile = useIsMobile();
 
@@ -95,6 +95,14 @@ interface AppShellMainProps {
 
 export function AppShellMain({ children }: AppShellMainProps) {
   return <main {...stylex.props(styles.main)}>{children}</main>;
+}
+
+interface FixedSidebarProps {
+  readonly children: React.ReactNode;
+}
+
+interface SidebarSheetProps {
+  readonly children: React.ReactNode;
 }
 
 interface SidebarToggleProps extends Pick<
@@ -129,10 +137,6 @@ function SidebarToggle({ isOpen, onClick, render }: SidebarToggleProps) {
   );
 }
 
-interface SidebarSheetProps {
-  readonly children: React.ReactNode;
-}
-
 function SidebarSheet({ children }: SidebarSheetProps) {
   // The sheet covers the page, so it starts closed and is not remembered.
   const [isOpen, setIsOpen] = useState(false);
@@ -156,10 +160,6 @@ function SidebarSheet({ children }: SidebarSheetProps) {
       </DrawerContent>
     </Drawer>
   );
-}
-
-interface FixedSidebarProps {
-  readonly children: React.ReactNode;
 }
 
 /** On mobile the sidebar opens as a sheet over the page instead. */

@@ -27,6 +27,39 @@ import {
 } from "#runtime/better-auth-client.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
+type EmailCodeStep =
+  | { step: "choose-method" }
+  | { step: "enter-email" }
+  | { email: EmailAddress; step: "confirm-email" };
+
+/**
+ * Log in and sign up are one flow. Better Auth's email code sign-in creates the account
+ * if it does not exist. The intent changes only the text and the link to the other flow.
+ */
+type EmailCodeIntent = "login" | "signup";
+
+interface EmailCodeFlowProps {
+  readonly intent: EmailCodeIntent;
+}
+
+interface ConfirmEmailStepProps {
+  email: EmailAddress;
+  backLabel: string;
+  onBack: () => void;
+}
+
+const EmailOtpErrorCode = Schema.Literals(Struct.keys(EMAIL_OTP_ERROR_CODES));
+
+const codeFailureMessages: Record<typeof EmailOtpErrorCode.Type, string> = {
+  INVALID_OTP: "That code isn't right. Check the email and try again.",
+  OTP_EXPIRED: "That code has expired. Go back to request a new one.",
+  TOO_MANY_ATTEMPTS: "Too many wrong codes. Go back to request a new one.",
+};
+
+const CheckVerificationOtpForm = Schema.Struct({
+  otp: Schema.String.check(Schema.isBetweenLength(6, 6)),
+});
+
 const styles = stylex.create({
   root: {
     gap: $spacing[3],
@@ -51,163 +84,6 @@ const styles = stylex.create({
     fontSize: $fontSize.sm,
   },
 });
-
-const authRoute = getRouteApi("/_auth");
-
-/**
- * Log in and sign up are one flow. Better Auth's email code sign-in creates the account
- * if it does not exist. The intent changes only the text and the link to the other flow.
- */
-type EmailCodeIntent = "login" | "signup";
-
-interface ChooseMethodStepProps {
-  intent: EmailCodeIntent;
-  onChooseEmail: () => void;
-}
-
-function ChooseMethodStep({ intent, onChooseEmail }: ChooseMethodStepProps) {
-  const search = authRoute.useSearch();
-
-  return (
-    <>
-      <h1 {...stylex.props(styles.title)}>
-        {intent === "login" ? "Log in to Recount" : "Create your workspace"}
-      </h1>
-      <Button size="xl" onClick={onChooseEmail}>
-        Continue with email
-      </Button>
-      <p {...stylex.props(styles.prompt)}>
-        {intent === "login" ? (
-          <>
-            Don&apos;t have an account?{" "}
-            <Link to="/signup" search={search}>
-              Sign up
-            </Link>
-          </>
-        ) : (
-          <>
-            Already have an account?{" "}
-            <Link to="/login" search={search}>
-              Log in
-            </Link>
-          </>
-        )}
-      </p>
-    </>
-  );
-}
-
-const SendVerificationOtpForm = Schema.Struct({
-  email: User.fields.email,
-});
-
-interface EnterEmailStepProps {
-  backLabel: string;
-  onEnterEmail: (submittedEmail: EmailAddress) => void;
-  onBack: () => void;
-}
-
-function EnterEmailStep({
-  backLabel,
-  onEnterEmail,
-  onBack,
-}: EnterEmailStepProps) {
-  const { email } = authRoute.useSearch();
-  const toastManager = useToastManager();
-
-  const defaultValues: typeof SendVerificationOtpForm.Encoded = {
-    email: email ?? "",
-  };
-
-  const form = useAppForm({
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(SendVerificationOtpForm),
-    },
-    onSubmit: async ({ value }) => {
-      const exit = await appRuntime.runPromiseExit(
-        Effect.gen(function* () {
-          const input = yield* Schema.decodeEffect(SendVerificationOtpForm)(
-            value
-          );
-
-          const betterAuthClient = yield* BetterAuthClient;
-
-          yield* betterAuthClient.use(
-            async (client) =>
-              await client.emailOtp.sendVerificationOtp({
-                email: input.email,
-                type: "sign-in",
-              })
-          );
-
-          return input.email;
-        })
-      );
-
-      Exit.match(exit, {
-        onSuccess: onEnterEmail,
-        onFailure: (cause) => {
-          toastManager.add({
-            type: "error",
-            title: "Couldn't send a login code",
-            description: sharedFailureMessage(cause),
-          });
-        },
-      });
-    },
-  });
-
-  return (
-    <>
-      <h1 {...stylex.props(styles.title)}>What&apos;s your email address?</h1>
-      <form.AppForm>
-        <form.Form {...stylex.props(styles.form)}>
-          <form.AppField
-            name="email"
-            children={(field) => (
-              <field.Input
-                label={{
-                  children: "Enter your email",
-                  xstyle: a11yStyles.visuallyHidden,
-                }}
-                input={{
-                  size: "xl",
-                  type: "email",
-                  autoComplete: "email",
-                  placeholder: "Enter your email address...",
-                }}
-              />
-            )}
-          />
-          <form.SubmitButton size="xl">Continue with email</form.SubmitButton>
-        </form.Form>
-      </form.AppForm>
-      <Button variant="ghost" onClick={onBack}>
-        {backLabel}
-      </Button>
-    </>
-  );
-}
-
-const CheckVerificationOtpForm = Schema.Struct({
-  otp: Schema.String.check(Schema.isBetweenLength(6, 6)),
-});
-
-const EmailOtpErrorCode = Schema.Literals(Struct.keys(EMAIL_OTP_ERROR_CODES));
-
-const codeFailureMessages: Record<typeof EmailOtpErrorCode.Type, string> = {
-  INVALID_OTP: "That code isn't right. Check the email and try again.",
-  OTP_EXPIRED: "That code has expired. Go back to request a new one.",
-  TOO_MANY_ATTEMPTS: "Too many wrong codes. Go back to request a new one.",
-};
-
-interface ConfirmEmailStepProps {
-  email: EmailAddress;
-  backLabel: string;
-  onBack: () => void;
-}
 
 function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
   const resumeNavigation = useResumeNavigation();
@@ -299,14 +175,138 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
   );
 }
 
-interface EmailCodeFlowProps {
-  readonly intent: EmailCodeIntent;
+interface EnterEmailStepProps {
+  backLabel: string;
+  onEnterEmail: (submittedEmail: EmailAddress) => void;
+  onBack: () => void;
 }
 
-type EmailCodeStep =
-  | { step: "choose-method" }
-  | { step: "enter-email" }
-  | { email: EmailAddress; step: "confirm-email" };
+const SendVerificationOtpForm = Schema.Struct({
+  email: User.fields.email,
+});
+
+const authRoute = getRouteApi("/_auth");
+
+function EnterEmailStep({
+  backLabel,
+  onEnterEmail,
+  onBack,
+}: EnterEmailStepProps) {
+  const { email } = authRoute.useSearch();
+  const toastManager = useToastManager();
+
+  const defaultValues: typeof SendVerificationOtpForm.Encoded = {
+    email: email ?? "",
+  };
+
+  const form = useAppForm({
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(SendVerificationOtpForm),
+    },
+    onSubmit: async ({ value }) => {
+      const exit = await appRuntime.runPromiseExit(
+        Effect.gen(function* () {
+          const input = yield* Schema.decodeEffect(SendVerificationOtpForm)(
+            value
+          );
+
+          const betterAuthClient = yield* BetterAuthClient;
+
+          yield* betterAuthClient.use(
+            async (client) =>
+              await client.emailOtp.sendVerificationOtp({
+                email: input.email,
+                type: "sign-in",
+              })
+          );
+
+          return input.email;
+        })
+      );
+
+      Exit.match(exit, {
+        onSuccess: onEnterEmail,
+        onFailure: (cause) => {
+          toastManager.add({
+            type: "error",
+            title: "Couldn't send a login code",
+            description: sharedFailureMessage(cause),
+          });
+        },
+      });
+    },
+  });
+
+  return (
+    <>
+      <h1 {...stylex.props(styles.title)}>What&apos;s your email address?</h1>
+      <form.AppForm>
+        <form.Form {...stylex.props(styles.form)}>
+          <form.AppField
+            name="email"
+            children={(field) => (
+              <field.Input
+                label={{
+                  children: "Enter your email",
+                  xstyle: a11yStyles.visuallyHidden,
+                }}
+                input={{
+                  size: "xl",
+                  type: "email",
+                  autoComplete: "email",
+                  placeholder: "Enter your email address...",
+                }}
+              />
+            )}
+          />
+          <form.SubmitButton size="xl">Continue with email</form.SubmitButton>
+        </form.Form>
+      </form.AppForm>
+      <Button variant="ghost" onClick={onBack}>
+        {backLabel}
+      </Button>
+    </>
+  );
+}
+
+interface ChooseMethodStepProps {
+  intent: EmailCodeIntent;
+  onChooseEmail: () => void;
+}
+
+function ChooseMethodStep({ intent, onChooseEmail }: ChooseMethodStepProps) {
+  const search = authRoute.useSearch();
+
+  return (
+    <>
+      <h1 {...stylex.props(styles.title)}>
+        {intent === "login" ? "Log in to Recount" : "Create your workspace"}
+      </h1>
+      <Button size="xl" onClick={onChooseEmail}>
+        Continue with email
+      </Button>
+      <p {...stylex.props(styles.prompt)}>
+        {intent === "login" ? (
+          <>
+            Don&apos;t have an account?{" "}
+            <Link to="/signup" search={search}>
+              Sign up
+            </Link>
+          </>
+        ) : (
+          <>
+            Already have an account?{" "}
+            <Link to="/login" search={search}>
+              Log in
+            </Link>
+          </>
+        )}
+      </p>
+    </>
+  );
+}
 
 export function EmailCodeFlow({ intent }: EmailCodeFlowProps) {
   const [state, setState] = useState<EmailCodeStep>({

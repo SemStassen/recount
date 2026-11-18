@@ -39,7 +39,6 @@ const roleAccelerators = new Map([
   ["close", "CommandOrControl+W"],
 ]);
 
-// oxlint-disable-next-line unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 const changes = new EventEmitter();
 
 // Deferred so a waiting test sees the end of a synchronous series of calls,
@@ -93,7 +92,6 @@ let state = initialState();
 // oxlint-disable-next-line recount/no-module-level-mutable-state -- Like Electron, ids stay unique for the life of the process.
 let nextWebContentsId = 1;
 
-// oxlint-disable-next-line unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 export const app = Object.assign(new EventEmitter(), {
   isPackaged: false,
   dock: {
@@ -185,7 +183,6 @@ const activate = (item: MenuTemplateItem | undefined, name: string) => {
   }
 };
 
-// oxlint-disable-next-line unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 class FakeMenu extends EventEmitter {
   readonly template: ReadonlyArray<MenuTemplateItem>;
 
@@ -222,7 +219,6 @@ class FakeMenu extends EventEmitter {
   }
 }
 
-// oxlint-disable-next-line unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 class FakeTray extends EventEmitter {
   toolTip = "";
   contextMenu: FakeMenu | undefined;
@@ -250,7 +246,6 @@ class FakeTray extends EventEmitter {
   }
 }
 
-// oxlint-disable-next-line unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 class FakeWebContents extends EventEmitter {
   readonly id: number;
   isDestroyedFlag = false;
@@ -332,7 +327,6 @@ class FakeWebContents extends EventEmitter {
   }
 }
 
-// oxlint-disable-next-line unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 export class FakeBrowserWindow extends EventEmitter {
   readonly options: Electron.BrowserWindowConstructorOptions;
   readonly webContents = new FakeWebContents();
@@ -493,7 +487,6 @@ export const net = {
   },
 };
 
-// oxlint-disable-next-line unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 export const powerMonitor = Object.assign(new EventEmitter(), {
   getSystemIdleState: () => "active",
 });

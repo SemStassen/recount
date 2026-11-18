@@ -59,10 +59,13 @@ import { DayRangePicker } from "./day-range-picker.tsx";
 import { TimeCombobox } from "./time-combobox.tsx";
 import type { TimeComboboxProps } from "./time-combobox.tsx";
 
-const { fieldContext, formContext, useFieldContext, useFormContext } =
-  createFormHookContexts();
-
-const ValidationError = Schema.Struct({ message: Schema.String });
+interface FormFieldProps extends PropsWithChildren {
+  layout?: FieldProps["layout"];
+  field?: Omit<FieldProps, "dirty" | "invalid" | "layout" | "name" | "touched">;
+  label: Omit<FieldLabelProps, "children"> & { children: React.ReactNode };
+  description?: FieldDescriptionProps;
+  error?: Omit<FieldErrorProps, "children">;
+}
 
 const styles = stylex.create({
   submitLabel: {
@@ -91,13 +94,10 @@ const styles = stylex.create({
   },
 });
 
-interface FormFieldProps extends PropsWithChildren {
-  layout?: FieldProps["layout"];
-  field?: Omit<FieldProps, "dirty" | "invalid" | "layout" | "name" | "touched">;
-  label: Omit<FieldLabelProps, "children"> & { children: React.ReactNode };
-  description?: FieldDescriptionProps;
-  error?: Omit<FieldErrorProps, "children">;
-}
+const ValidationError = Schema.Struct({ message: Schema.String });
+
+const { fieldContext, formContext, useFieldContext, useFormContext } =
+  createFormHookContexts();
 
 export function FormField({
   layout = "vertical",
@@ -167,21 +167,111 @@ export function FormField({
   );
 }
 
-interface FormInputProps extends FormFieldProps {
-  input: Omit<InputProps, "name" | "value" | "onChange" | "onBlur">;
+type FormSubmitButtonProps = Omit<ComponentProps<typeof Button>, "type">;
+
+function FormSubmitButton({
+  children,
+  disabled = false,
+  ...props
+}: FormSubmitButtonProps) {
+  const form = useFormContext();
+
+  return (
+    <form.Subscribe selector={(state) => state.isSubmitting}>
+      {(isSubmitting) => (
+        <Button
+          {...props}
+          type="submit"
+          disabled={disabled || isSubmitting}
+          aria-busy={isSubmitting}
+        >
+          <span
+            {...stylex.props(
+              styles.submitLabel,
+              isSubmitting && styles.hiddenSubmitLabel
+            )}
+          >
+            {children}
+          </span>
+          {isSubmitting ? (
+            <span {...stylex.props(styles.submitSpinner)}>
+              <Spinner size="sm" />
+            </span>
+          ) : null}
+        </Button>
+      )}
+    </form.Subscribe>
+  );
 }
 
-function FormInput({ input, ...props }: FormInputProps) {
+type FormRootProps = Omit<ComponentProps<typeof Form>, "onSubmit">;
+
+function FormRoot(props: FormRootProps) {
+  const form = useFormContext();
+
+  return (
+    <Form
+      {...props}
+      onSubmit={(event) => {
+        event.preventDefault();
+        // React bubbles submit through portals, so a dialog form would also submit a form it renders inside.
+        event.stopPropagation();
+        void form.handleSubmit();
+      }}
+    />
+  );
+}
+
+type FormDayRangePickerProps = FormFieldProps;
+
+function FormDayRangePicker(props: FormDayRangePickerProps) {
+  const field = useFieldContext<DayRange>();
+
+  return (
+    <FormField {...props}>
+      <DayRangePicker
+        value={field.state.value}
+        onValueChange={field.handleChange}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) {
+            field.handleBlur();
+          }
+        }}
+      />
+    </FormField>
+  );
+}
+
+type FormColorPickerProps = FormFieldProps;
+
+function FormColorPicker(props: FormColorPickerProps) {
   const field = useFieldContext<string>();
 
   return (
     <FormField {...props}>
-      <Input
-        {...input}
+      <ColorPickerPopover
+        value={HexColor.make(field.state.value)}
+        onValueChange={field.handleChange}
+      />
+    </FormField>
+  );
+}
+
+interface FormSwitchProps extends FormFieldProps {
+  switch?: Omit<SwitchProps, "name" | "checked" | "onCheckedChange" | "onBlur">;
+}
+
+function FormSwitch({ switch: switchProps, ...props }: FormSwitchProps) {
+  const field = useFieldContext<boolean>();
+
+  return (
+    <FormField {...props}>
+      <Switch
+        {...switchProps}
         name={field.name}
-        value={field.state.value}
-        onChange={(event) => {
-          field.handleChange(event.target.value);
+        checked={field.state.value}
+        onCheckedChange={(checked) => {
+          field.handleChange(checked);
         }}
         onBlur={field.handleBlur}
       />
@@ -189,92 +279,64 @@ function FormInput({ input, ...props }: FormInputProps) {
   );
 }
 
-interface FormInputGroupProps extends FormFieldProps {
-  inputGroup?: Omit<InputGroupProps, "children">;
-  input?: Omit<
-    ComponentProps<typeof InputGroupInput>,
-    "name" | "value" | "onChange" | "onBlur"
-  >;
-  prefix?: React.ReactNode;
-  suffix?: React.ReactNode;
+interface FormTimeComboboxProps extends FormFieldProps {
+  /** The field stores epoch milliseconds. The zone turns them into the times that are shown. */
+  zone: DateTime.TimeZone;
+  timeCombobox: Omit<TimeComboboxProps, "value" | "onValueChange">;
 }
 
-function FormInputGroup({
-  inputGroup,
-  input,
-  prefix,
-  suffix,
+function FormTimeCombobox({
+  zone,
+  timeCombobox,
   ...props
-}: FormInputGroupProps) {
-  const field = useFieldContext<string>();
+}: FormTimeComboboxProps) {
+  const field = useFieldContext<number>();
 
   return (
     <FormField {...props}>
-      <InputGroup {...inputGroup}>
-        {prefix != null && (
-          <InputGroupAddon>
-            <InputGroupText>{prefix}</InputGroupText>
-          </InputGroupAddon>
-        )}
-        <InputGroupInput
-          {...input}
-          name={field.name}
-          value={field.state.value}
-          onChange={(event) => {
-            field.handleChange(event.target.value);
-          }}
-          onBlur={field.handleBlur}
-        />
-        {suffix != null && (
-          <InputGroupAddon align="inlineEnd">
-            <InputGroupText>{suffix}</InputGroupText>
-          </InputGroupAddon>
-        )}
-      </InputGroup>
+      <TimeCombobox
+        {...timeCombobox}
+        value={zonedFromMillis(field.state.value, zone)}
+        onValueChange={(time) => {
+          field.handleChange(DateTime.toEpochMillis(time));
+        }}
+        onOpenChange={(open, eventDetails) => {
+          if (!open) {
+            field.handleBlur();
+          }
+
+          timeCombobox.onOpenChange?.(open, eventDetails);
+        }}
+      />
     </FormField>
   );
 }
 
-interface FormHourlyRateProps extends FormFieldProps {
-  currency: CurrencyCode;
-  /** The rate that applies while the field is empty, shown as its placeholder. */
-  inheritedHourlyRate: HourlyRateAmount | null;
+interface FormComboboxProps<
+  Value extends AppComboboxValue,
+> extends FormFieldProps {
+  combobox: Omit<AppComboboxProps<Value>, "value" | "onValueChange">;
 }
 
-function FormHourlyRate({
-  currency,
-  inheritedHourlyRate,
+function FormCombobox<Value extends AppComboboxValue>({
+  combobox,
   ...props
-}: FormHourlyRateProps) {
-  return (
-    <FormInputGroup
-      {...props}
-      prefix={makeMoneyFormat(currency).symbol}
-      suffix="per hour"
-      input={{
-        placeholder: Schema.encodeSync(HourlyRateInput)(inheritedHourlyRate),
-      }}
-    />
-  );
-}
-
-interface FormTextareaProps extends FormFieldProps {
-  textarea: Omit<TextareaProps, "name" | "value" | "onChange" | "onBlur">;
-}
-
-function FormTextarea({ textarea, ...props }: FormTextareaProps) {
-  const field = useFieldContext<string>();
+}: FormComboboxProps<Value>) {
+  const field = useFieldContext<Value | null>();
 
   return (
     <FormField {...props}>
-      <Textarea
-        {...textarea}
-        name={field.name}
+      <AppCombobox
+        {...combobox}
         value={field.state.value}
-        onChange={(event) => {
-          field.handleChange(event.target.value);
+        onValueChange={field.handleChange}
+        onOpenChange={(open, eventDetails) => {
+          if (!open) {
+            field.handleBlur();
+          }
+
+          combobox.onOpenChange?.(open, eventDetails);
         }}
-        onBlur={field.handleBlur}
       />
     </FormField>
   );
@@ -334,84 +396,21 @@ function FormSelect<
   );
 }
 
-interface FormComboboxProps<
-  Value extends AppComboboxValue,
-> extends FormFieldProps {
-  combobox: Omit<AppComboboxProps<Value>, "value" | "onValueChange">;
+interface FormTextareaProps extends FormFieldProps {
+  textarea: Omit<TextareaProps, "name" | "value" | "onChange" | "onBlur">;
 }
 
-function FormCombobox<Value extends AppComboboxValue>({
-  combobox,
-  ...props
-}: FormComboboxProps<Value>) {
-  const field = useFieldContext<Value | null>();
+function FormTextarea({ textarea, ...props }: FormTextareaProps) {
+  const field = useFieldContext<string>();
 
   return (
     <FormField {...props}>
-      <AppCombobox
-        {...combobox}
-        value={field.state.value}
-        onValueChange={field.handleChange}
-        onOpenChange={(open, eventDetails) => {
-          if (!open) {
-            field.handleBlur();
-          }
-
-          combobox.onOpenChange?.(open, eventDetails);
-        }}
-      />
-    </FormField>
-  );
-}
-
-interface FormTimeComboboxProps extends FormFieldProps {
-  /** The field stores epoch milliseconds. The zone turns them into the times that are shown. */
-  zone: DateTime.TimeZone;
-  timeCombobox: Omit<TimeComboboxProps, "value" | "onValueChange">;
-}
-
-function FormTimeCombobox({
-  zone,
-  timeCombobox,
-  ...props
-}: FormTimeComboboxProps) {
-  const field = useFieldContext<number>();
-
-  return (
-    <FormField {...props}>
-      <TimeCombobox
-        {...timeCombobox}
-        value={zonedFromMillis(field.state.value, zone)}
-        onValueChange={(time) => {
-          field.handleChange(DateTime.toEpochMillis(time));
-        }}
-        onOpenChange={(open, eventDetails) => {
-          if (!open) {
-            field.handleBlur();
-          }
-
-          timeCombobox.onOpenChange?.(open, eventDetails);
-        }}
-      />
-    </FormField>
-  );
-}
-
-interface FormSwitchProps extends FormFieldProps {
-  switch?: Omit<SwitchProps, "name" | "checked" | "onCheckedChange" | "onBlur">;
-}
-
-function FormSwitch({ switch: switchProps, ...props }: FormSwitchProps) {
-  const field = useFieldContext<boolean>();
-
-  return (
-    <FormField {...props}>
-      <Switch
-        {...switchProps}
+      <Textarea
+        {...textarea}
         name={field.name}
-        checked={field.state.value}
-        onCheckedChange={(checked) => {
-          field.handleChange(checked);
+        value={field.state.value}
+        onChange={(event) => {
+          field.handleChange(event.target.value);
         }}
         onBlur={field.handleBlur}
       />
@@ -419,93 +418,94 @@ function FormSwitch({ switch: switchProps, ...props }: FormSwitchProps) {
   );
 }
 
-type FormColorPickerProps = FormFieldProps;
+interface FormHourlyRateProps extends FormFieldProps {
+  currency: CurrencyCode;
+  /** The rate that applies while the field is empty, shown as its placeholder. */
+  inheritedHourlyRate: HourlyRateAmount | null;
+}
 
-function FormColorPicker(props: FormColorPickerProps) {
+interface FormInputGroupProps extends FormFieldProps {
+  inputGroup?: Omit<InputGroupProps, "children">;
+  input?: Omit<
+    ComponentProps<typeof InputGroupInput>,
+    "name" | "value" | "onChange" | "onBlur"
+  >;
+  prefix?: React.ReactNode;
+  suffix?: React.ReactNode;
+}
+
+function FormInputGroup({
+  inputGroup,
+  input,
+  prefix,
+  suffix,
+  ...props
+}: FormInputGroupProps) {
   const field = useFieldContext<string>();
 
   return (
     <FormField {...props}>
-      <ColorPickerPopover
-        value={HexColor.make(field.state.value)}
-        onValueChange={field.handleChange}
-      />
+      <InputGroup {...inputGroup}>
+        {prefix != null && (
+          <InputGroupAddon>
+            <InputGroupText>{prefix}</InputGroupText>
+          </InputGroupAddon>
+        )}
+        <InputGroupInput
+          {...input}
+          name={field.name}
+          value={field.state.value}
+          onChange={(event) => {
+            field.handleChange(event.target.value);
+          }}
+          onBlur={field.handleBlur}
+        />
+        {suffix != null && (
+          <InputGroupAddon align="inlineEnd">
+            <InputGroupText>{suffix}</InputGroupText>
+          </InputGroupAddon>
+        )}
+      </InputGroup>
     </FormField>
   );
 }
 
-type FormDayRangePickerProps = FormFieldProps;
-
-function FormDayRangePicker(props: FormDayRangePickerProps) {
-  const field = useFieldContext<DayRange>();
-
+function FormHourlyRate({
+  currency,
+  inheritedHourlyRate,
+  ...props
+}: FormHourlyRateProps) {
   return (
-    <FormField {...props}>
-      <DayRangePicker
-        value={field.state.value}
-        onValueChange={field.handleChange}
-        onOpenChange={(isOpen) => {
-          if (!isOpen) {
-            field.handleBlur();
-          }
-        }}
-      />
-    </FormField>
-  );
-}
-
-type FormRootProps = Omit<ComponentProps<typeof Form>, "onSubmit">;
-
-function FormRoot(props: FormRootProps) {
-  const form = useFormContext();
-
-  return (
-    <Form
+    <FormInputGroup
       {...props}
-      onSubmit={(event) => {
-        event.preventDefault();
-        // React bubbles submit through portals, so a dialog form would also submit a form it renders inside.
-        event.stopPropagation();
-        void form.handleSubmit();
+      prefix={makeMoneyFormat(currency).symbol}
+      suffix="per hour"
+      input={{
+        placeholder: Schema.encodeSync(HourlyRateInput)(inheritedHourlyRate),
       }}
     />
   );
 }
 
-type FormSubmitButtonProps = Omit<ComponentProps<typeof Button>, "type">;
+interface FormInputProps extends FormFieldProps {
+  input: Omit<InputProps, "name" | "value" | "onChange" | "onBlur">;
+}
 
-function FormSubmitButton({
-  children,
-  disabled = false,
-  ...props
-}: FormSubmitButtonProps) {
-  const form = useFormContext();
+function FormInput({ input, ...props }: FormInputProps) {
+  const field = useFieldContext<string>();
 
   return (
-    <form.Subscribe selector={(state) => state.isSubmitting}>
-      {(isSubmitting) => (
-        <Button
-          {...props}
-          type="submit"
-          disabled={disabled || isSubmitting}
-          aria-busy={isSubmitting}
-        >
-          <span
-            {...stylex.props(
-              styles.submitLabel,
-              isSubmitting && styles.hiddenSubmitLabel
-            )}
-          >
-            {children}
-          </span>
-          {isSubmitting ? (
-            <span {...stylex.props(styles.submitSpinner)}>
-              <Spinner size="sm" />
-            </span>
-          ) : null}
-        </Button>
-      )}
-    </form.Subscribe>
+    <FormField {...props}>
+      <Input
+        {...input}
+        name={field.name}
+        value={field.state.value}
+        onChange={(event) => {
+          field.handleChange(event.target.value);
+        }}
+        onBlur={field.handleBlur}
+      />
+    </FormField>
   );
 }
 

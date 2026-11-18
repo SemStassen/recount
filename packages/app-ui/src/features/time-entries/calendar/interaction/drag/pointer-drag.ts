@@ -1,8 +1,5 @@
 import type { DragPoint } from "./drag-point.ts";
 
-/** Movement before a press becomes a drag, so a click stays a click. */
-const dragThresholdPixels = 5;
-
 export interface DragPointerEvent extends Event, DragPoint {
   readonly pointerId: number;
   readonly buttons: number;
@@ -15,13 +12,15 @@ interface PointerDragOptions {
     "setPointerCapture" | "hasPointerCapture" | "releasePointerCapture"
   >;
   readonly press: DragPointerEvent;
-  /** Aborting it stops the drag without calling `onCancel`. */
   readonly signal: AbortSignal;
   readonly onStart: (event: DragPointerEvent) => void;
   readonly onMove: (event: DragPointerEvent) => void;
   readonly onRelease: (event: DragPointerEvent, isActive: boolean) => void;
   readonly onCancel: () => void;
 }
+
+/** Movement before a press becomes a drag, so a click stays a click. */
+const dragThresholdPixels = 5;
 
 export function startPointerDrag(options: PointerDragOptions) {
   const { target, capture, press } = options;
