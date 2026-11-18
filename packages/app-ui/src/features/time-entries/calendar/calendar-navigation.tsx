@@ -10,7 +10,7 @@ import {
   addCalendarDays,
   isSameDayInZone,
   startOfDayInZone,
-} from "#lib/utils/date-time.ts";
+} from "#lib/date-time.ts";
 
 import { calendarSelectionAtom } from "./calendar-state.ts";
 

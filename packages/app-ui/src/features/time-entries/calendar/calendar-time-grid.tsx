@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { ReactNode } from "react";
 
 import { useTimeFormat } from "#hooks/use-time-format.ts";
-import { formatUtcOffset } from "#lib/utils/date-time-format.ts";
+import { formatUtcOffset } from "#lib/date-time-format.ts";
 
 import { CalendarNowIndicator } from "./calendar-now-indicator.tsx";
 import { calendarSelectionAtom, calendarScaleAtom } from "./calendar-state.ts";

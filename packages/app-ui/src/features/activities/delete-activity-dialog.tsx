@@ -19,12 +19,12 @@ import { usePushCommands } from "#sync/use-push-commands.ts";
 
 export const deleteActivityDialogHandle = createDialogHandle<ActivityId>();
 
-const activityRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/$activityId/"
+const workspaceRoute = getRouteApi(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
 export function DeleteActivityDialog() {
-  const navigate = activityRoute.useNavigate();
+  const navigate = workspaceRoute.useNavigate();
 
   const exitToast = useExitToast();
 

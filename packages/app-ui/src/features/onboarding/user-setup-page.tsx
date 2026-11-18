@@ -6,8 +6,8 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { Effect, Exit, Schema } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
+import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
-import { useResumeNavigation } from "#lib/return-navigation.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 

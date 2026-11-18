@@ -9,7 +9,7 @@ import {
   makeCalendarScale,
   getCalendarDays,
 } from "../../../src/features/time-entries/calendar/layout/calendar-time-scale.ts";
-import { startOfDayInZone } from "../../../src/lib/utils/date-time.ts";
+import { startOfDayInZone } from "../../../src/lib/date-time.ts";
 
 const zone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");
 

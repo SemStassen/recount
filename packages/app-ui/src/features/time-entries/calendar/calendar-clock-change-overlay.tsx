@@ -3,7 +3,7 @@ import { $color, $fontSize, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import type { DateTime } from "effect";
 
-import { formatUtcOffset } from "#lib/utils/date-time-format.ts";
+import { formatUtcOffset } from "#lib/date-time-format.ts";
 
 import { calendarScaleAtom } from "./calendar-state.ts";
 

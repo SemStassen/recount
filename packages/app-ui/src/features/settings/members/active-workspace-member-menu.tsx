@@ -22,21 +22,23 @@ import {
   getSelfWorkspaceMemberQuery,
 } from "#atoms/workspace-members.ts";
 import type { ActiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
+import { leaveWorkspaceDialogHandle } from "#features/settings/leave-workspace-dialog.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
   useWorkspaceAtomSet,
   useWorkspaceAtomSuspense,
 } from "#hooks/workspace-atoms.ts";
 
-import { leaveWorkspaceDialogHandle } from "./leave-workspace-dialog.tsx";
-import { suspendMemberDialogHandle } from "./suspend-member-dialog.tsx";
+import { suspendWorkspaceMemberDialogHandle } from "./suspend-workspace-member-dialog.tsx";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
 
-interface ActiveMemberMenuProps {
+interface ActiveWorkspaceMemberMenuProps {
   workspaceMember: ActiveWorkspaceMemberView;
 }
 
-export function ActiveMemberMenu({ workspaceMember }: ActiveMemberMenuProps) {
+export function ActiveWorkspaceMemberMenu({
+  workspaceMember,
+}: ActiveWorkspaceMemberMenuProps) {
   const selfWorkspaceMember = useWorkspaceAtomSuspense(
     getSelfWorkspaceMemberQuery
   );
@@ -131,7 +133,7 @@ export function ActiveMemberMenu({ workspaceMember }: ActiveMemberMenuProps) {
         ) : (
           <MenuItem
             onClick={() => {
-              suspendMemberDialogHandle.openWithPayload({
+              suspendWorkspaceMemberDialogHandle.openWithPayload({
                 workspaceMemberId: workspaceMember.id,
                 username: workspaceMember.username,
               });

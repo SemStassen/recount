@@ -19,12 +19,12 @@ import { usePushCommands } from "#sync/use-push-commands.ts";
 
 export const deleteClientDialogHandle = createDialogHandle<ClientId>();
 
-const clientRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/$clientId/"
+const workspaceRoute = getRouteApi(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 );
 
 export function DeleteClientDialog() {
-  const navigate = clientRoute.useNavigate();
+  const navigate = workspaceRoute.useNavigate();
 
   const exitToast = useExitToast();
 

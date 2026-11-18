@@ -9,7 +9,7 @@ import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
-import { isSameDayInZone } from "#lib/utils/date-time.ts";
+import { isSameDayInZone } from "#lib/date-time.ts";
 
 interface CalendarDayHeaderProps {
   readonly day: DateTime.Zoned;
