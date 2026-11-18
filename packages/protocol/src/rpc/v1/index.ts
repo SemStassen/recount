@@ -38,11 +38,12 @@ export {
   ImportPreview,
   ExternalScope,
   ImportSourceCredentials,
-  type ImportSelection,
   IntegrationImportResult,
   ImportRpcs,
   ExternalScopeListCredentials,
 } from "./import.ts";
+
+export type { ImportSelection } from "./import.ts";
 
 export {
   IntegrationCredentials,
