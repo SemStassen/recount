@@ -1,4 +1,4 @@
-import { SpendTarget } from "@recount/domain/spend";
+import { findSpendShare, SpendTarget } from "@recount/domain/spend";
 import type { ProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
@@ -42,8 +42,8 @@ export function ProjectSpendSection({ projectId }: ProjectSpendSectionProps) {
     return null;
   }
 
-  const projectSpends = spends.value.filter(({ shares }) =>
-    shares.some((share) => share.projectId === projectId)
+  const projectSpends = spends.value.filter((allocation) =>
+    Option.isSome(findSpendShare(allocation, projectId))
   );
 
   return (
