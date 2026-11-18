@@ -51,13 +51,22 @@ const styles = stylex.create({
     paddingInline: $spacing[2],
     alignItems: "center",
     backgroundColor: $color.background,
-    color: $color.foreground,
+    color: {
+      "[data-placeholder]": $color.mutedForeground,
+      default: $color.foreground,
+    },
     display: "inline-flex",
     fontFamily: "inherit",
     fontSize: $fontSize.sm,
-    fontWeight: $fontWeight.medium,
-    justifyContent: "space-between",
+    fontWeight: {
+      "[data-placeholder]": $fontWeight.regular,
+      default: $fontWeight.medium,
+    },
     height: $controlHeight.md,
+  },
+  icon: {
+    display: "flex",
+    marginInlineStart: "auto",
   },
   item: {
     borderRadius: $radius.md,
@@ -107,6 +116,9 @@ const styles = stylex.create({
   },
   itemChildren: {
     flex: "1",
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
   },
   itemIndicator: {
     color: $color.foreground,
@@ -150,19 +162,33 @@ export function ComboboxValue(props: ComboboxValueProps) {
   return <ComboboxPrimitive.Value {...props} />;
 }
 
-interface ComboboxInputProps extends BaseProps<
-  Omit<ComboboxPrimitive.Input.Props, "children">
-> {
-  icon?: React.ReactNode;
+type ComboboxIconProps = BaseProps<ComboboxPrimitive.Icon.Props>;
+
+export function ComboboxIcon(props: ComboboxIconProps) {
+  return (
+    <ComboboxPrimitive.Icon
+      render={<Icons.ChevronDown />}
+      {...props}
+      {...stylex.props(styles.icon)}
+    />
+  );
 }
 
-export function ComboboxInput({ icon, ...props }: ComboboxInputProps) {
+type ComboboxInputGroupProps = BaseProps<ComboboxPrimitive.InputGroup.Props>;
+
+/** The search row at the top of the popup. */
+export function ComboboxInputGroup(props: ComboboxInputGroupProps) {
   return (
-    <div {...stylex.props(styles.search)}>
-      {icon}
-      <ComboboxPrimitive.Input render={<InputGroupInput />} {...props} />
-    </div>
+    <ComboboxPrimitive.InputGroup {...props} {...stylex.props(styles.search)} />
   );
+}
+
+type ComboboxInputProps = BaseProps<
+  Omit<ComboboxPrimitive.Input.Props, "children">
+>;
+
+export function ComboboxInput(props: ComboboxInputProps) {
+  return <ComboboxPrimitive.Input render={<InputGroupInput />} {...props} />;
 }
 
 export interface ComboboxContentProps {

@@ -4,6 +4,7 @@ import {
   ComboboxContent,
   ComboboxEmpty,
   ComboboxInput,
+  ComboboxInputGroup,
   ComboboxItem,
   ComboboxList,
   ComboboxTrigger,
@@ -75,7 +76,10 @@ export function TimeCombobox({
         <ComboboxValue />
       </ComboboxTrigger>
       <ComboboxContent>
-        <ComboboxInput icon={<Icons.Clock />} placeholder="Type a time..." />
+        <ComboboxInputGroup>
+          <Icons.Clock />
+          <ComboboxInput placeholder="Type a time..." />
+        </ComboboxInputGroup>
         <ComboboxEmpty>No results found</ComboboxEmpty>
         <ComboboxList>
           {(time: DateTime.Zoned) => (

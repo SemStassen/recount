@@ -10,7 +10,7 @@ import {
   ListRow,
 } from "@recount/ui/list";
 import { Menu, MenuContent, MenuTrigger } from "@recount/ui/menu";
-import { $controlHeight, $spacing } from "@recount/ui/tokens.stylex";
+import { $color, $controlHeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import {
   columnFilteringFeature,
@@ -278,6 +278,9 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
   },
+  groupCount: {
+    color: $color.mutedForeground,
+  },
   expanderSpace: {
     flexShrink: 0,
     width: $controlHeight.sm,
@@ -315,6 +318,9 @@ function ExpandableCell({ children }: ExpandableCellProps) {
       )}
       <span id={contentId} {...stylex.props(styles.expandableContent)}>
         {children}
+        {row.getIsGrouped() && (
+          <span {...stylex.props(styles.groupCount)}>{row.subRows.length}</span>
+        )}
       </span>
     </span>
   );
