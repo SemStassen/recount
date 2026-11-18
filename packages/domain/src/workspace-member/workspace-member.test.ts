@@ -11,6 +11,7 @@ import {
 } from "./workspace-member.ts";
 
 const activeWorkspaceMember = ActiveWorkspaceMember.make({
+  avatarFileId: null,
   status: "active",
   id: WorkspaceMemberId.make(generateUuid()),
   username: WorkspaceMemberUsername.make("Active Person"),
@@ -19,13 +20,14 @@ const activeWorkspaceMember = ActiveWorkspaceMember.make({
 });
 
 const inactiveWorkspaceMember = InactiveWorkspaceMember.make({
+  avatarFileId: null,
   status: "inactive",
   id: WorkspaceMemberId.make(generateUuid()),
   username: WorkspaceMemberUsername.make("Inactive Person"),
 });
 
 describe(findWorkspaceMemberForEmail, () => {
-  it("prefers an Active Member over an Inactive one", () => {
+  it("prefers an Active Workspace Member over an Inactive one", () => {
     expect(
       findWorkspaceMemberForEmail([
         inactiveWorkspaceMember,
@@ -34,7 +36,7 @@ describe(findWorkspaceMemberForEmail, () => {
     ).toStrictEqual(Option.some(activeWorkspaceMember));
   });
 
-  it("falls back to an Inactive Member", () => {
+  it("falls back to an Inactive Workspace Member", () => {
     expect(
       findWorkspaceMemberForEmail([inactiveWorkspaceMember])
     ).toStrictEqual(Option.some(inactiveWorkspaceMember));
@@ -46,13 +48,13 @@ describe(findWorkspaceMemberForEmail, () => {
 });
 
 describe(claimWorkspaceMember, () => {
-  const removedWorkspaceMember = InactiveWorkspaceMember.make({
+  const suspendedWorkspaceMember = InactiveWorkspaceMember.make({
     ...activeWorkspaceMember,
     status: "inactive",
     role: null,
   });
 
-  it("lets any User claim an Inactive Member that has no User", () => {
+  it("lets any User claim an Inactive Workspace Member that has no User", () => {
     const userId = UserId.make(generateUuid());
 
     expect(
@@ -69,11 +71,11 @@ describe(claimWorkspaceMember, () => {
     );
   });
 
-  it("lets only its own User claim a removed Member", () => {
+  it("lets only its own User claim a suspended Workspace Member", () => {
     expect(
       Option.isSome(
         claimWorkspaceMember(
-          removedWorkspaceMember,
+          suspendedWorkspaceMember,
           activeWorkspaceMember.userId,
           "member"
         )
@@ -81,14 +83,14 @@ describe(claimWorkspaceMember, () => {
     ).toBe(true);
     expect(
       claimWorkspaceMember(
-        removedWorkspaceMember,
+        suspendedWorkspaceMember,
         UserId.make(generateUuid()),
         "member"
       )
     ).toStrictEqual(Option.none());
   });
 
-  it("never claims an Active Member", () => {
+  it("never claims an Active Workspace Member", () => {
     expect(
       claimWorkspaceMember(
         activeWorkspaceMember,

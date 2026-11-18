@@ -6,7 +6,7 @@ import { AtomRegistry } from "effect/reactivity";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { getWorkspaceInvitationQuery } from "#atoms/workspace-invitations.ts";
 import { listWorkspacesQuery } from "#atoms/workspaces.ts";
-import { AcceptInvitationPage } from "#features/invitation/accept-invitation-page.tsx";
+import { AcceptInvitationPage } from "#features/workspace-invitation/accept-invitation-page.tsx";
 import { appRuntime } from "#runtime/runtime.ts";
 
 export const Route = createFileRoute("/invite/$invitationId/accept")({
@@ -48,7 +48,6 @@ export const Route = createFileRoute("/invite/$invitationId/accept")({
     );
 
     if (workspace) {
-      /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router redirects are intentionally thrown. */
       throw redirect({
         to: "/$workspaceSlug",
         params: { workspaceSlug: workspace.slug },

@@ -31,7 +31,7 @@ import { ExternalScopeStep } from "./external-scope-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
 
-interface TogglConnection {
+interface TogglSource {
   readonly credentials: Extract<
     ExternalScopeListCredentials,
     { readonly provider: "toggl" }
@@ -45,27 +45,26 @@ type TogglExternalScopePreview = ExternalScopePreview<
 
 type TogglStep =
   | {
-      readonly id: "intro" | "connect";
-      readonly connection: TogglConnection | null;
+      readonly id: "intro" | "credentials";
+      readonly source: TogglSource | null;
     }
   | {
       readonly id: "externalScope";
-      readonly connection: TogglConnection;
+      readonly source: TogglSource;
       readonly externalScopePreview: TogglExternalScopePreview | null;
     }
   | {
       readonly id: "projects" | "clients" | "confirm";
-      readonly connection: TogglConnection;
+      readonly source: TogglSource;
       readonly externalScopePreview: TogglExternalScopePreview;
     };
 
 export function TogglImportAssistant() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
-  // The credentials stay in memory for this import only.
   const [step, setStep] = useState<TogglStep>({
     id: "intro",
-    connection: null,
+    source: null,
   });
 
   const [selectedProjectIds, setSelectedProjectIds] = useState<
@@ -89,7 +88,7 @@ export function TogglImportAssistant() {
   return (
     <AssistantCard
       steps={[
-        { id: "connect", label: "Connect" },
+        { id: "credentials", label: "API token" },
         { id: "externalScope", label: "Workspace" },
         { id: "projects", label: "Projects" },
         { id: "clients", label: "Clients" },
@@ -100,23 +99,23 @@ export function TogglImportAssistant() {
       {step.id === "intro" && (
         <IntroStep
           sourceLabel="Toggl"
-          description="Connect Toggl, pick the projects you want, and match their clients to yours. Nothing changes in Toggl."
+          description="Enter your Toggl API token, pick the projects you want, and match their clients to yours. Nothing changes in Toggl."
           onContinue={() => {
-            setStep({ id: "connect", connection: step.connection });
+            setStep({ id: "credentials", source: step.source });
           }}
         />
       )}
 
-      {step.id === "connect" && (
-        <TogglConnectStep
-          connection={step.connection}
+      {step.id === "credentials" && (
+        <TogglCredentialsStep
+          source={step.source}
           onBack={() => {
-            setStep({ id: "intro", connection: step.connection });
+            setStep({ id: "intro", source: step.source });
           }}
-          onConnected={(connection) => {
+          onSourceRead={(source) => {
             setStep({
               id: "externalScope",
-              connection,
+              source,
               externalScopePreview: null,
             });
           }}
@@ -127,16 +126,16 @@ export function TogglImportAssistant() {
         <ExternalScopeStep
           sourceLabel="Toggl"
           scopeLabel="Workspace"
-          externalScopes={step.connection.externalScopes}
+          externalScopes={step.source.externalScopes}
           externalScopeId={
             step.externalScopePreview?.credentials.externalScopeId ?? null
           }
           credentialsFor={(externalScopeId) => ({
-            ...step.connection.credentials,
+            ...step.source.credentials,
             externalScopeId,
           })}
           onBack={() => {
-            setStep({ id: "connect", connection: step.connection });
+            setStep({ id: "credentials", source: step.source });
           }}
           onContinue={(externalScopePreview) => {
             setSelectedProjectIds(
@@ -145,7 +144,7 @@ export function TogglImportAssistant() {
             setClientChoices(new Map());
             setStep({
               id: "projects",
-              connection: step.connection,
+              source: step.source,
               externalScopePreview,
             });
           }}
@@ -161,14 +160,14 @@ export function TogglImportAssistant() {
           onBack={() => {
             setStep({
               id: "externalScope",
-              connection: step.connection,
+              source: step.source,
               externalScopePreview: step.externalScopePreview,
             });
           }}
           onContinue={() => {
             setStep({
               id: "clients",
-              connection: step.connection,
+              source: step.source,
               externalScopePreview: step.externalScopePreview,
             });
           }}
@@ -188,14 +187,14 @@ export function TogglImportAssistant() {
           onBack={() => {
             setStep({
               id: "projects",
-              connection: step.connection,
+              source: step.source,
               externalScopePreview: step.externalScopePreview,
             });
           }}
           onContinue={() => {
             setStep({
               id: "confirm",
-              connection: step.connection,
+              source: step.source,
               externalScopePreview: step.externalScopePreview,
             });
           }}
@@ -209,7 +208,7 @@ export function TogglImportAssistant() {
           onBack={() => {
             setStep({
               id: "clients",
-              connection: step.connection,
+              source: step.source,
               externalScopePreview: step.externalScopePreview,
             });
           }}
@@ -219,33 +218,31 @@ export function TogglImportAssistant() {
   );
 }
 
-const ConnectTogglSchema =
+const TogglCredentialsForm =
   ExternalScopeListCredentials.cases.toggl.fields.secrets;
 
-interface TogglConnectStepProps {
-  connection: TogglConnection | null;
+interface TogglCredentialsStepProps {
+  source: TogglSource | null;
   onBack: () => void;
-  onConnected: (connection: TogglConnection) => void;
+  onSourceRead: (source: TogglSource) => void;
 }
 
-function TogglConnectStep({
-  connection,
+function TogglCredentialsStep({
+  source,
   onBack,
-  onConnected,
-}: TogglConnectStepProps) {
+  onSourceRead,
+}: TogglCredentialsStepProps) {
   const exitToast = useExitToast();
 
   const listExternalScopes = useWorkspaceAtomSet(listExternalScopesMutation, {
     mode: "promiseExit",
   });
 
-  const formId = "import-toggl-connect";
+  const formId = "import-toggl-credentials";
 
-  const defaultValues: typeof ConnectTogglSchema.Encoded = {
+  const defaultValues: typeof TogglCredentialsForm.Encoded = {
     apiKey:
-      connection === null
-        ? ""
-        : Redacted.value(connection.credentials.secrets.apiKey),
+      source === null ? "" : Redacted.value(source.credentials.secrets.apiKey),
   };
 
   const form = useAppForm({
@@ -253,11 +250,11 @@ function TogglConnectStep({
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(ConnectTogglSchema),
+      onDynamic: Schema.toStandardSchemaV1(TogglCredentialsForm),
     },
     onSubmit: async ({ value }) => {
       const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(ConnectTogglSchema)(value)
+        Schema.decodeEffect(TogglCredentialsForm)(value)
       );
 
       const credentials = { provider: "toggl", secrets } as const;
@@ -265,12 +262,12 @@ function TogglConnectStep({
       const exit = await listExternalScopes({ credentials });
 
       exitToast(exit, {
-        failure: "Couldn't connect to Toggl",
+        failure: "Couldn't read from Toggl",
         errorMessages: { BadRequest: "Check the API token and try again." },
       });
 
       if (Exit.isSuccess(exit)) {
-        onConnected({ credentials, externalScopes: exit.value });
+        onSourceRead({ credentials, externalScopes: exit.value });
       }
     },
   });
@@ -278,7 +275,7 @@ function TogglConnectStep({
   return (
     <form.AppForm>
       <AssistantStep
-        title="Connect Toggl"
+        title="Toggl API token"
         description="Your Toggl API token is only used for this import and isn't saved."
         actions={
           <>

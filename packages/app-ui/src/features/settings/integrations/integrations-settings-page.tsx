@@ -7,14 +7,14 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
 import {
-  createIntegrationMutation,
+  connectIntegrationMutation,
   listIntegrationsQuery,
 } from "#atoms/integrations.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
-import { ImportAllProjectsButton } from "#features/settings/imports/import-all-projects-button.tsx";
+import { IntegrationImportButton } from "#features/settings/imports/integration-import-button.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,
@@ -28,7 +28,7 @@ import {
 import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-import { deleteIntegrationDialogHandle } from "./delete-integration-dialog.tsx";
+import { disconnectIntegrationDialogHandle } from "./disconnect-integration-dialog.tsx";
 
 const providerLabels = {
   linear: "Linear",
@@ -47,7 +47,7 @@ export function IntegrationsSettingsPage() {
                 label="Linear"
                 description="Connect Linear, then import its projects as editable copies."
               >
-                <CreateIntegrationForm provider="linear" />
+                <ConnectIntegrationForm provider="linear" />
               </SettingsGroupRow>
             </SettingsGroup>
           </SettingsSection>
@@ -70,13 +70,13 @@ export function IntegrationsSettingsPage() {
                           label={providerLabels[integration.provider]}
                           description="Import accessible, unarchived projects. Existing imports and local edits are left untouched."
                         >
-                          <ImportAllProjectsButton
+                          <IntegrationImportButton
                             integrationId={integration.id}
                           />
                           <Button
                             aria-label={`Disconnect ${providerLabels[integration.provider]}`}
                             onClick={() => {
-                              deleteIntegrationDialogHandle.openWithPayload(
+                              disconnectIntegrationDialogHandle.openWithPayload(
                                 integration.id
                               );
                             }}
@@ -97,20 +97,20 @@ export function IntegrationsSettingsPage() {
   );
 }
 
-const CreateIntegrationSchema = IntegrationCredentials.fields.secrets;
+const ConnectIntegrationSchema = IntegrationCredentials.fields.secrets;
 
-interface CreateIntegrationFormProps {
+interface ConnectIntegrationFormProps {
   provider: IntegrationSummary["provider"];
 }
 
-function CreateIntegrationForm({ provider }: CreateIntegrationFormProps) {
+function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
   const toastManager = useToastManager();
 
-  const createIntegration = useWorkspaceAtomSet(createIntegrationMutation, {
+  const connectIntegration = useWorkspaceAtomSet(connectIntegrationMutation, {
     mode: "promiseExit",
   });
 
-  const defaultValues: typeof CreateIntegrationSchema.Encoded = {
+  const defaultValues: typeof ConnectIntegrationSchema.Encoded = {
     apiKey: "",
   };
 
@@ -119,14 +119,14 @@ function CreateIntegrationForm({ provider }: CreateIntegrationFormProps) {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(CreateIntegrationSchema),
+      onDynamic: Schema.toStandardSchemaV1(ConnectIntegrationSchema),
     },
     onSubmit: async ({ value }) => {
       const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(CreateIntegrationSchema)(value)
+        Schema.decodeEffect(ConnectIntegrationSchema)(value)
       );
 
-      const exit = await createIntegration({
+      const exit = await connectIntegration({
         credentials: { provider, secrets },
       });
 

@@ -16,8 +16,10 @@ import { CreateClientDialog } from "#features/clients/create-client-dialog.tsx";
 import { DeleteClientDialog } from "#features/clients/delete-client-dialog.tsx";
 import { CreateProjectDialog } from "#features/projects/create-project-dialog.tsx";
 import { DeleteProjectDialog } from "#features/projects/delete-project-dialog.tsx";
-import { DeleteIntegrationDialog } from "#features/settings/integrations/delete-integration-dialog.tsx";
+import { DisconnectIntegrationDialog } from "#features/settings/integrations/disconnect-integration-dialog.tsx";
 import { LeaveWorkspaceDialog } from "#features/settings/members/leave-workspace-dialog.tsx";
+import { DeleteSpendDialog } from "#features/spend/delete-spend-dialog.tsx";
+import { SpendDialog } from "#features/spend/spend-dialog.tsx";
 import { SupportDialog } from "#features/support/support-dialog.tsx";
 import { useRequestedReviewDay } from "#features/time-entries/work-suggestions/use-requested-review-day.ts";
 import { useShareActiveWorkspaceWithHost } from "#features/time-entries/work-suggestions/use-share-active-workspace-with-host.ts";
@@ -44,7 +46,6 @@ export const Route = createFileRoute(
     );
 
     if (!activeWorkspace) {
-      /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router notFound is intentionally thrown. */
       throw notFound();
     }
 
@@ -111,7 +112,9 @@ function RouteComponent() {
       <DeleteActivityDialog />
       <CreateClientDialog />
       <DeleteClientDialog />
-      <DeleteIntegrationDialog />
+      <SpendDialog />
+      <DeleteSpendDialog />
+      <DisconnectIntegrationDialog />
       <LeaveWorkspaceDialog />
       <SupportDialog />
     </Fragment>

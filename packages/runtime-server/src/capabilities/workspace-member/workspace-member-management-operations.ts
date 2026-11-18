@@ -2,7 +2,7 @@ import { WorkspaceLookupRepository } from "@recount/domain/workspace";
 import {
   changeWorkspaceMemberRole,
   leaveWorkspace,
-  removeWorkspaceMember,
+  suspendWorkspaceMember,
   WorkspaceMember,
   WorkspaceMemberLookupRepository,
   WorkspaceMemberNotFoundError,
@@ -22,7 +22,7 @@ import { Array, Context, Effect, Layer, Option } from "effect";
 import {
   ChangeWorkspaceMemberRoleCommand,
   LeaveWorkspaceCommand,
-  RemoveWorkspaceMemberCommand,
+  SuspendWorkspaceMemberCommand,
 } from "./commands.ts";
 
 interface WorkspaceMemberManagementOperationsShape {
@@ -31,7 +31,10 @@ interface WorkspaceMemberManagementOperationsShape {
     void
   >;
   readonly leave: CommandOperation<typeof LeaveWorkspaceCommand, void>;
-  readonly remove: CommandOperation<typeof RemoveWorkspaceMemberCommand, void>;
+  readonly suspend: CommandOperation<
+    typeof SuspendWorkspaceMemberCommand,
+    void
+  >;
 }
 
 export class WorkspaceMemberManagementOperations extends Context.Service<
@@ -124,13 +127,13 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
             yield* workspaceMemberRepository.update(inactiveWorkspaceMember);
           }, withTransaction)
         ),
-        remove: makeCommandOperation(
-          RemoveWorkspaceMemberCommand,
+        suspend: makeCommandOperation(
+          SuspendWorkspaceMemberCommand,
           workspaceActor,
-          Effect.fn("WorkspaceMemberManagementOperations.remove")(function* ({
+          Effect.fn("WorkspaceMemberManagementOperations.suspend")(function* ({
             input: { workspaceMemberId },
           }) {
-            const removalEmail = yield* withTransaction(
+            const suspensionEmail = yield* withTransaction(
               Effect.gen(function* () {
                 const activeWorkspaceMembers =
                   yield* workspaceMemberRepository.listActive;
@@ -148,7 +151,7 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
                   return yield* new AuthorizationError();
                 }
 
-                const inactiveWorkspaceMember = yield* removeWorkspaceMember(
+                const inactiveWorkspaceMember = yield* suspendWorkspaceMember(
                   actor.value,
                   workspaceMember
                 );
@@ -179,17 +182,17 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
               })
             );
 
-            if (Option.isNone(removalEmail)) {
+            if (Option.isNone(suspensionEmail)) {
               return;
             }
 
             // Delivery is best-effort until durable email delivery is introduced.
             yield* mailer
-              .sendWorkspaceMemberRemoved(removalEmail.value)
+              .sendWorkspaceMemberSuspended(suspensionEmail.value)
               .pipe(
                 Effect.catchCause((cause) =>
                   Effect.logError(
-                    "Workspace member removal delivery failed",
+                    "Workspace member suspension delivery failed",
                     cause
                   )
                 )

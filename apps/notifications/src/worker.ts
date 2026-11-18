@@ -103,12 +103,12 @@ export default NotificationsWorker.make(
 
         return yield* mailer.sendWorkspaceInvitation(params);
       }, provideMailer),
-      sendWorkspaceMemberRemoved: Effect.fn(
-        "NotificationsWorker.sendWorkspaceMemberRemoved"
+      sendWorkspaceMemberSuspended: Effect.fn(
+        "NotificationsWorker.sendWorkspaceMemberSuspended"
       )(function* (params) {
         const mailer = yield* Mailer;
 
-        return yield* mailer.sendWorkspaceMemberRemoved(params);
+        return yield* mailer.sendWorkspaceMemberSuspended(params);
       }, provideMailer),
       sendSupportMessage: Effect.fn("NotificationsWorker.sendSupportMessage")(
         function* (params) {

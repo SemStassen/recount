@@ -22,7 +22,7 @@ import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
 import { timeEntryRepositoryPgLayer } from "../../src/capabilities/time-entry/time-entry-repository.pg.ts";
 import {
-  asMember,
+  asWorkspaceMember,
   pgliteRuntimeTestLayer,
   dispatchAs,
 } from "../harness/runtime.ts";
@@ -48,7 +48,7 @@ describe("Time Entry ownership in one Workspace", () => {
           role: "member",
         });
 
-        const otherMember = yield* seedUserWithWorkspaceMembership({
+        const otherWorkspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
@@ -60,7 +60,7 @@ describe("Time Entry ownership in one Workspace", () => {
         });
 
         yield* Effect.gen(function* () {
-          const dispatch = dispatchAs(otherMember);
+          const dispatch = dispatchAs(otherWorkspaceMember);
           const timeEntryQueries = yield* TimeEntryQueries;
           const visibleEntries = yield* timeEntryQueries.list(day);
           expect(visibleEntries).toStrictEqual([]);
@@ -92,7 +92,7 @@ describe("Time Entry ownership in one Workspace", () => {
           expect(createError).toStrictEqual(
             new AuthorizationError({ permission: "manageTimeEntries" })
           );
-        }).pipe(asMember(otherMember));
+        }).pipe(asWorkspaceMember(otherWorkspaceMember));
 
         yield* Effect.gen(function* () {
           const timeEntryQueries = yield* TimeEntryQueries;
@@ -118,7 +118,7 @@ describe("Time Entry ownership in one Workspace", () => {
           const entriesAfterDelete = yield* timeEntryQueries.list(day);
 
           expect(entriesAfterDelete).toStrictEqual([]);
-        }).pipe(asMember(entryOwner));
+        }).pipe(asWorkspaceMember(entryOwner));
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -146,9 +146,9 @@ describe("Time Entry ownership in one Workspace", () => {
 
         const createdId = TimeEntryId.make(generateUuid());
 
-        const listAsMember = TimeEntryQueries.pipe(
+        const listAsWorkspaceMember = TimeEntryQueries.pipe(
           Effect.flatMap((timeEntryQueries) => timeEntryQueries.list(day)),
-          asMember(member)
+          asWorkspaceMember(member)
         );
 
         yield* Effect.gen(function* () {
@@ -161,7 +161,7 @@ describe("Time Entry ownership in one Workspace", () => {
             })
           );
 
-          const entriesAfterUpdate = yield* listAsMember;
+          const entriesAfterUpdate = yield* listAsWorkspaceMember;
 
           expect(entriesAfterUpdate).toStrictEqual([
             { ...memberEntry, stoppedAt: startedAt },
@@ -185,9 +185,9 @@ describe("Time Entry ownership in one Workspace", () => {
           // An admin's own timesheet lists only their own entries.
           const adminEntries = yield* timeEntryQueries.list(day);
           expect(adminEntries).toStrictEqual([]);
-        }).pipe(asMember(admin));
+        }).pipe(asWorkspaceMember(admin));
 
-        const memberEntries = yield* listAsMember;
+        const memberEntries = yield* listAsWorkspaceMember;
 
         expect(memberEntries.map((entry) => entry.id)).toStrictEqual([
           createdId,
@@ -206,7 +206,7 @@ describe("Time Entry ownership in one Workspace", () => {
           role: "member",
         });
 
-        const otherMember = yield* seedUserWithWorkspaceMembership({
+        const otherWorkspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role: "member",
         });
@@ -224,12 +224,12 @@ describe("Time Entry ownership in one Workspace", () => {
 
           return yield* timeEntryRepository.update({
             ...entry,
-            workspaceMemberId: otherMember.activeWorkspaceMember.id,
+            workspaceMemberId: otherWorkspaceMember.activeWorkspaceMember.id,
           });
         }).pipe(
           transaction.withTransaction(workspace.id),
           Effect.provide(timeEntryRepositoryPgLayer),
-          asMember(entryOwner),
+          asWorkspaceMember(entryOwner),
           Effect.exit
         );
 
@@ -239,7 +239,7 @@ describe("Time Entry ownership in one Workspace", () => {
 
         const entries = yield* TimeEntryQueries.pipe(
           Effect.flatMap((timeEntryQueries) => timeEntryQueries.list(day)),
-          asMember(entryOwner)
+          asWorkspaceMember(entryOwner)
         );
 
         expect(entries).toStrictEqual([entry]);

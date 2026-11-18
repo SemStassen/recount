@@ -30,7 +30,7 @@ type WorkspaceMemberRow =
   | ({ readonly kind: "inactive" } & InactiveWorkspaceMemberView)
   | ({
       readonly kind: "invitation";
-      /** The username of the Inactive Member that accepting claims. */
+      /** The username of the Inactive Workspace Member that accepting claims. */
       readonly joinsAs: string | undefined;
     } & WorkspaceInvitationView);
 
@@ -79,6 +79,7 @@ export function WorkspaceMembersTable({
                   : row.original.avatarUrl
               }
               name={getValue()}
+              size="sm"
             />
             {getValue()}
             {row.original.kind === "active" &&

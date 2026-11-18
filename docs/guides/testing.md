@@ -14,11 +14,7 @@ Test the public surface. Do not export a value only for a test. If logic needs i
 The name of test-support directories and subpaths is `tests`. Helpers are ordinary `.ts` files. Do not export helpers from a `*.test.ts` file.
 
 - Tests import from `@effect/vitest`, which adds `it.effect` and `it.prop`. Frontend packages (`app-ui`, `ui`) use plain Vitest from `vite-plus/test`, because `vi.mock` hoists only from that import. A frontend property test imports from `@effect/vitest`.
-- Run backend Effects through `it.effect` or `it.layer`, not `Effect.runPromise`. (lint: `recount/no-manual-effect-runtime-in-tests`)
-- Each file has a top-level `describe`.
-- Table cases use `it.each` or `it.effect.each`. Do not name tuple elements that only the title uses (`([, reason]) =>`).
-
-Lint enforces the imports, `describe` and `each`.
+- Do not name tuple elements of a table case that only the title uses (`([, reason]) =>`).
 
 Share a helper when repeated setup has the same meaning. Keep these visible in the test: unusual relationships, malformed payloads, the action under test, and the assertions.
 
@@ -31,7 +27,7 @@ Share a helper when repeated setup has the same meaning. Keep these visible in t
   - Types do not tie a parent to a Workspace. A Client from a different Workspace type-checks. Only the Workspace-scoped foreign keys reject it.
   - Add a seed only when a test must start from that entity.
 - [`pgliteRuntimeTestLayer`](../../packages/runtime-server/tests/harness/runtime.ts) provides fresh, migrated PGlite storage on each provide. Its `Mailer` and `Encryption` die when called. A test that sends mail or encrypts provides its own before the layer. A test that expects one kind of mail spreads the exported `unexpectedMailer` and replaces that one method.
-- `asMember(member)` runs an effect through the production `workspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` of a seeded member. `asUser(user)` does the same with `userExecutionLayer`, for a person without Workspace authority, such as an invitation recipient. A test that provides an actor itself builds it with [`makeUserActor`](../../packages/runtime-server/tests/fixtures/user-actor.ts). A test that needs a Time Entry as input builds it with [`makeTimeEntryFixture`](../../packages/domain/tests/fixtures/time-entry.ts) and sets only the fields it asserts on.
+- `asWorkspaceMember(member)` runs an effect through the production `workspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` of a seeded member. `asUser(user)` does the same with `userExecutionLayer`, for a person without Workspace authority, such as an invitation recipient. A test that provides an actor itself builds it with [`makeUserActor`](../../packages/runtime-server/tests/fixtures/user-actor.ts). A test that needs a Time Entry as input builds it with [`makeTimeEntryFixture`](../../packages/domain/tests/fixtures/time-entry.ts) and sets only the fields it asserts on.
 
 Seed the world, act as one person, then assert:
 
@@ -39,7 +35,7 @@ Seed the world, act as one person, then assert:
 it.effect("a member cannot archive another Workspace's Activity", () =>
   Effect.gen(function* () {
     const workspace = yield* seedWorkspace();
-    const actingMember = yield* seedUserWithWorkspaceMembership({
+    const selfWorkspaceMember = yield* seedUserWithWorkspaceMembership({
       workspace,
       role: "member",
     });
@@ -47,7 +43,7 @@ it.effect("a member cannot archive another Workspace's Activity", () =>
       workspace: yield* seedWorkspace(),
     });
 
-    const error = yield* dispatchAs(actingMember)(
+    const error = yield* dispatchAs(selfWorkspaceMember)(
       ArchiveActivityCommand.make({
         input: { id: otherWorkspaceActivity.id },
       })
@@ -67,15 +63,15 @@ Seeds write rows directly, with no actor. They do not call operations, for these
 - A test of `archive` must not depend on `create`.
 - One actor cannot get to some starting states, such as the rows of a different Workspace.
 
-A test writes through `dispatchAs(member)(command)`, the same path as a push. Only the dispatcher reaches the Operations of synced data, so a test does not get `ActivityOperations` or `ClientOperations` from `asMember`. A test binds `CommandDispatcher` only when it needs `withTransaction`. Services capture their actor when they are built. Thus a test that reads as one person binds its queries once (`yield* ClientQueries.pipe(asMember(ownerMember))`). A test that changes between people wraps each effect (`read.pipe(asMember(memberWithEntry))`). `asMember` uses the database of the caller, so several people act on one database. A new `WorkspaceActor` on an operation that is already built does not bind its repositories again. Refer to [the ownership tests](../../packages/runtime-server/tests/time-entry/ownership.test.ts).
+A test writes through `dispatchAs(member)(command)`, the same path as a push. Only the dispatcher reaches the Operations of synced data, so a test does not get `ActivityOperations` or `ClientOperations` from `asWorkspaceMember`. A test binds `CommandDispatcher` only when it needs `withTransaction`. Services capture their actor when they are built. Thus a test that reads as one person binds its queries once (`yield* ClientQueries.pipe(asWorkspaceMember(ownerWorkspaceMember))`). A test that changes between people wraps each effect (`read.pipe(asWorkspaceMember(memberWithEntry))`). `asWorkspaceMember` uses the database of the caller, so several people act on one database. A new `WorkspaceActor` on an operation that is already built does not bind its repositories again. Refer to [the ownership tests](../../packages/runtime-server/tests/time-entry/ownership.test.ts).
 
-A test about a substituted dependency assembles that graph itself. For example, the invitation rollback test does this with a failing repository. To expect or fail `Mailer` or `Encryption`, provide it before `Effect.provide(pgliteRuntimeTestLayer)`. `asMember` selects authority. It does not authenticate. Request-composition tests use the real backend wrapper ([example](../../apps/api/tests/rpc/with-workspace-execution.test.ts)).
+A test about a substituted dependency assembles that graph itself. For example, the invitation rollback test does this with a failing repository. To expect or fail `Mailer` or `Encryption`, provide it before `Effect.provide(pgliteRuntimeTestLayer)`. `asWorkspaceMember` selects authority. It does not authenticate. Request-composition tests use the real backend wrapper ([example](../../apps/api/tests/rpc/with-workspace-execution.test.ts)).
 
 A Map repository or an identity `Transaction` stub proves nothing about Workspace predicates, constraints or rollback. Use the real adapters.
 
 ### Native PostgreSQL: concurrent transactions
 
-PGlite runs the real PostgreSQL engine, but it has one connection. Thus it cannot run two transactions at the same time, and a lock in it never waits. For a test that needs several connections, such as a lock or a race between two operations, provide `postgresRuntimeTestLayer` in place of `pgliteRuntimeTestLayer`. Seeds, `asMember` and the production graph stay the same. On `pgliteRuntimeTestLayer`, a test that starts a transaction while another one is open fails, so a race test cannot pass on PGlite by mistake.
+PGlite runs the real PostgreSQL engine, but it has one connection. Thus it cannot run two transactions at the same time, and a lock in it never waits. For a test that needs several connections, such as a lock or a race between two operations, provide `postgresRuntimeTestLayer` in place of `pgliteRuntimeTestLayer`. Seeds, `asWorkspaceMember` and the production graph stay the same. On `pgliteRuntimeTestLayer`, a test that starts a transaction while another one is open fails, so a race test cannot pass on PGlite by mistake.
 
 A race test must not depend on timing. Two forked operations can still run one after the other. Hold the lock in the test, start the operations, and check in `pg_locks` that all of them wait before you release it.
 
@@ -95,10 +91,10 @@ Do not add a test that only restates the implementation.
 
 Tests that spawn processes run in their own Vitest project, so `vp test run --project unit` stays fast. The harness has four parts:
 
-- **Fake Electron.** Vitest aliases `electron` to [`tests/harness/electron.ts`](../../apps/desktop/tests/harness/electron.ts) A setup file resets it after each test, so no test mocks Electron itself. `fakeElectron` operates it as a user does (`press`, `invoke`, web contents `navigate`/`crash`, window `close`, menu `click`). It shows what the app registered (`registrations()`), so a test can assert that a quit removed everything. `waitFor` resolves on the next matching change. It does not poll.
-- **Scripted Recorder.** [`makeRecorderHarness`](../../apps/desktop/tests/harness/recorder.ts) runs the real Recorder over a scripted engine and an in-memory preference store. For each attempt, a script decides if the engine opens and if capture starts. Each can also fail, hang, or add cleanup. The harness keeps an ordered log of what opened, started, stopped and failed. `awaitStatus` waits for a status. `crashEngine`, `failCapture` and `shutdown` represent the outside world.
-- **Fake Screenpipe.** [`makeFakeScreenpipe`](../../apps/desktop/tests/harness/screenpipe/fake-screenpipe.ts) provides a spawner that runs [a fake engine](../../apps/desktop/tests/harness/screenpipe/fake-screenpipe-process.ts) in place of Screenpipe, with the same arguments, port and API key. The fake writes each start, request and owner exit to a JSON log. A mode selects its incorrect behavior, for example: it ignores SIGTERM, it is never ready, or it drops the first request. The fake imitates the watcher that Screenpipe runs on the PID from Recount. Thus a test proves that Recount sends the PID, not that the watcher works.
-- **Recorder host.** [`recorder-host-process.ts`](../../apps/desktop/tests/harness/screenpipe/recorder-host-process.ts) runs the production Recorder over the fake in its own process and prints `ready`. Thus a test can kill it without finalizers, as a crash does.
+- [Fake Electron](../../apps/desktop/tests/harness/electron.ts): Vitest aliases `electron` to it, so no test mocks Electron. Operate it as a user does, and wait on `waitFor`, which does not poll.
+- [Scripted Recorder](../../apps/desktop/tests/harness/recorder.ts): the real Recorder over a scripted engine. Its ordered log shows what opened, started, stopped and failed.
+- [Fake Screenpipe](../../apps/desktop/tests/harness/screenpipe/fake-screenpipe.ts): a fake engine with the same arguments, port and API key. A mode selects its incorrect behavior. It proves that Recount sends its PID, not that the Screenpipe watcher works.
+- [Recorder host](../../apps/desktop/tests/harness/screenpipe/recorder-host-process.ts): the production Recorder in its own process, so a test can kill it as a crash does.
 
 ```ts
 it.effect("capture starts only when the user enables it", () =>

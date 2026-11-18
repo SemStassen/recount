@@ -1,6 +1,5 @@
 import { Database, workspacesTable } from "@recount/db";
 import {
-  Workspace,
   WorkspaceNotFoundError,
   WorkspaceLookupRepository,
 } from "@recount/domain/workspace";
@@ -9,6 +8,8 @@ import { eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";
 import { SqlSchema } from "effect/sql";
 
+import { WorkspaceRow } from "./workspace-row.ts";
+
 export const workspaceLookupRepositoryPgLayer = Layer.effect(
   WorkspaceLookupRepository,
   Effect.gen(function* () {
@@ -16,7 +17,7 @@ export const workspaceLookupRepositoryPgLayer = Layer.effect(
 
     const getWorkspaceById = SqlSchema.findOneOption({
       Request: WorkspaceId,
-      Result: Workspace,
+      Result: WorkspaceRow,
       execute: (id) =>
         database.drizzle
           .select()

@@ -17,11 +17,11 @@
     "dev": "vpx alchemy dev --stage local",
     "dev:all": "RECOUNT_DESKTOP=true vp run dev",
     "prepare": "lefthook install && effect-tsgo patch --typescript --oxlint",
-    "deploy:prod": "vp run ready && vpx alchemy deploy --stage prod --profile prod",
-    "deploy:plan": "vpx alchemy plan --stage prod --profile prod",
-    "deploy:preview": "vpx alchemy deploy --profile default --stage",
-    "destroy:preview": "vpx alchemy destroy --profile default --stage",
-    "deploy:github": "vpx alchemy deploy --config stacks/github.ts --stage prod --profile default",
+    "deploy:prod": "vp run ready && vpx alchemy deploy --stage prod --profile recount-prod",
+    "deploy:plan": "vpx alchemy plan --stage prod --profile recount-prod",
+    "deploy:preview": "vpx alchemy deploy --profile recount-preview --stage",
+    "destroy:preview": "vpx alchemy destroy --profile recount-preview --stage",
+    "deploy:github": "vpx alchemy deploy --config stacks/github.ts --stage prod --profile recount-preview",
     "ready:all": "vp run ready && vp run @recount/desktop#ready:native"
   },
   "dependencies": {
@@ -97,6 +97,7 @@
       "effect": "4.1.2"
     },
     "react": {
+      "@base-ui/react": "^1.9.0",
       "@stylexjs/eslint-plugin": "^0.19.1",
       "@stylexjs/stylex": "^0.19.1",
       "@stylexjs/unplugin": "^0.19.1",

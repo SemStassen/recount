@@ -1,10 +1,11 @@
 import { Database, workspacesTable } from "@recount/db";
-import { Workspace } from "@recount/domain/workspace";
 import { WorkspaceRepository } from "@recount/domain/workspace/ports";
 import { WorkspaceActor } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
+
+import { WorkspaceRow } from "./workspace-row.ts";
 
 export const workspaceRepositoryPgLayer = Layer.effect(
   WorkspaceRepository,
@@ -12,9 +13,9 @@ export const workspaceRepositoryPgLayer = Layer.effect(
     const database = yield* Database;
     const workspaceActor = yield* WorkspaceActor;
 
-    const getActingWorkspace = SqlSchema.findOne({
+    const getActorWorkspace = SqlSchema.findOne({
       Request: Schema.Void,
-      Result: Workspace,
+      Result: WorkspaceRow,
       execute: () =>
         database.drizzle
           .select()
@@ -25,8 +26,8 @@ export const workspaceRepositoryPgLayer = Layer.effect(
     });
 
     const updateWorkspace = SqlSchema.findOne({
-      Request: Workspace,
-      Result: Workspace,
+      Request: WorkspaceRow,
+      Result: WorkspaceRow,
       execute: (workspace) =>
         database.drizzle
           .update(workspacesTable)
@@ -37,10 +38,10 @@ export const workspaceRepositoryPgLayer = Layer.effect(
     });
 
     return WorkspaceRepository.of({
-      // The Workspace middleware verified the acting Workspace, so a missing row is a defect.
-      getActingWorkspace: getActingWorkspace().pipe(
+      // The Workspace middleware verified the actor's Workspace, so a missing row is a defect.
+      getActorWorkspace: getActorWorkspace().pipe(
         Effect.orDie,
-        Effect.withSpan("WorkspaceRepository.getActingWorkspace")
+        Effect.withSpan("WorkspaceRepository.getActorWorkspace")
       ),
       update: Effect.fn("WorkspaceRepository.update")(function* (workspace) {
         return yield* updateWorkspace(workspace).pipe(Effect.orDie);

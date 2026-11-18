@@ -2,17 +2,21 @@
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
+import posthog from "@posthog/rollup-plugin";
 import babel from "@rolldown/plugin-babel";
 import stylex from "@stylexjs/unplugin/vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
-import type { PluginOption } from "vite-plus";
-import { defineConfig, lazyPlugins } from "vite-plus";
+import { Config, ConfigProvider, Effect, Option } from "effect";
+import type { Plugin, PluginOption } from "vite-plus";
+import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
 
 import { routes } from "./tsr.routes.ts";
 
-/* oxlint-disable typescript/no-unsafe-assignment,  -- @stylexjs/unplugin lacks a Vite return type. */
+const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
+
+/* oxlint-disable typescript/no-unsafe-assignment,  -- @stylexjs/unplugin and @posthog/rollup-plugin lack a Vite return type. */
 const makePlugins = (): Array<PluginOption> => {
   const stylexPlugin: PluginOption = stylex({
     // Color tokens follow color-scheme through light-dark(). These browsers support it
@@ -78,8 +82,52 @@ const makePlugins = (): Array<PluginOption> => {
   ];
 };
 
+// Uploads the source maps of a build that ships a PostHog key, so its stack traces are readable,
+// and leaves the maps out of the build. Only releases get a key: Alchemy passes it through
+// `define`, package:macos through the process env. Without a version, posthog-cli uses the
+// git commit.
+export const sourceMapUploadPlugin = (release: {
+  readonly releaseName: string;
+  readonly releaseVersion?: string;
+}): Plugin | undefined => {
+  const upload = Effect.runSync(
+    Config.option(
+      Config.all({
+        personalApiKey: Config.NonEmptyString("POSTHOG_PERSONAL_API_KEY"),
+        projectId: Config.NonEmptyString("POSTHOG_PROJECT_ID"),
+        host: Config.NonEmptyString("VITE_POSTHOG_HOST"),
+      })
+    ).parse(
+      ConfigProvider.fromEnv({ env: loadEnv("production", repositoryRoot, "") })
+    )
+  );
+
+  if (Option.isNone(upload)) {
+    return undefined;
+  }
+
+  const plugin: Plugin = posthog({
+    ...upload.value,
+    // Deploys build from the repository root, where Bun links no posthog-cli binary.
+    cliBinaryPath: fileURLToPath(
+      import.meta.resolve("@posthog/cli/run-posthog-cli.js")
+    ),
+    sourcemaps: release,
+  });
+
+  return {
+    ...plugin,
+    apply: (config, { command, mode }) =>
+      command === "build" &&
+      (config.define?.["import.meta.env.VITE_POSTHOG_KEY"] !== undefined ||
+        loadEnv(mode, false).VITE_POSTHOG_KEY !== undefined),
+  };
+};
+
 export default defineConfig({
-  envDir: fileURLToPath(new URL("../..", import.meta.url)),
+  // The app env comes only from the deploy or packaging program that runs the build, never
+  // from an env file Vite picks by mode: Alchemy builds every stage in production mode.
+  envDir: false,
   resolve: { tsconfigPaths: true },
   publicDir: fileURLToPath(new URL("public", import.meta.url)),
   plugins: lazyPlugins(makePlugins) ?? [],

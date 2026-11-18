@@ -7,6 +7,7 @@ import {
 import {
   WorkspaceMember,
   WorkspaceMemberLookupRepository,
+  WorkspaceMemberNotFoundError,
 } from "@recount/domain/workspace-member";
 import {
   EmailAddress,
@@ -31,6 +32,26 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
   Effect.gen(function* () {
     const database = yield* Database;
 
+    const getWorkspaceMemberById = SqlSchema.findOneOption({
+      Request: Schema.Struct({
+        workspaceId: WorkspaceId,
+        workspaceMemberId: WorkspaceMemberId,
+      }),
+      Result: WorkspaceMember,
+      execute: ({ workspaceId, workspaceMemberId }) =>
+        database.drizzle
+          .select()
+          .from(workspaceMembersTable)
+          .where(
+            and(
+              eq(workspaceMembersTable.workspaceId, workspaceId),
+              eq(workspaceMembersTable.id, workspaceMemberId)
+            )
+          )
+          .limit(1)
+          .execute(),
+    });
+
     const listWorkspaceMembersByEmail = SqlSchema.findAll({
       Request: Schema.Struct({ workspaceId: WorkspaceId, email: EmailAddress }),
       Result: WorkspaceMember,
@@ -45,8 +66,8 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
               or(
                 sql`lower(${usersTable.email}) = ${email}`,
                 and(
-                  // A claimed Member keeps its links, and only its own User claims it again. So a
-                  // link email finds a Member only while it has no User.
+                  // A claimed Workspace Member keeps its links, and only its own User claims it again. So a
+                  // link email finds a Workspace Member only while it has no User.
                   eq(workspaceMembersTable.status, "inactive"),
                   isNull(workspaceMembersTable.userId),
                   inArray(
@@ -116,6 +137,21 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
     });
 
     return WorkspaceMemberLookupRepository.of({
+      getById: Effect.fn("WorkspaceMemberLookupRepository.getById")(
+        function* (params) {
+          return yield* getWorkspaceMemberById(params).pipe(
+            Effect.orDie,
+            Effect.flatMap(
+              Effect.fromOption(
+                () =>
+                  new WorkspaceMemberNotFoundError({
+                    workspaceMemberId: params.workspaceMemberId,
+                  })
+              )
+            )
+          );
+        }
+      ),
       listByEmail: Effect.fn("WorkspaceMemberLookupRepository.listByEmail")(
         function* (params) {
           return yield* listWorkspaceMembersByEmail(params).pipe(Effect.orDie);

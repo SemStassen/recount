@@ -27,8 +27,8 @@ import {
 import { AppRpcClient } from "../../src/runtime/rpc-client.ts";
 
 type FlatCall = (
-  tag: "v1/integration/delete",
-  payload: RpcPayload<"v1/integration/delete">,
+  tag: "v1/integration/disconnect",
+  payload: RpcPayload<"v1/integration/disconnect">,
   options: { readonly headers: Headers.Input | undefined }
 ) => Effect.Effect<unknown>;
 
@@ -70,12 +70,9 @@ describe("workspace RPC context", () => {
     const query = workspaceQuery("v1/activity/get", {
       schema: Activity,
       reactivityKeys: workspaceReactivityKeys("activities"),
-      idleTTL: Duration.seconds(30),
     });
 
     const result = query(first, { id });
-
-    expect(result.idleTTL).toBe(30_000);
 
     expect(request).toHaveBeenCalledExactlyOnceWith(
       "v1/activity/get",
@@ -83,6 +80,7 @@ describe("workspace RPC context", () => {
       {
         headers: { [workspaceIdHeader]: first },
         reactivityKeys: [`workspace:${first}:activities`],
+        timeToLive: Duration.seconds(30),
       }
     );
     expectTypeOf<
@@ -120,7 +118,7 @@ describe("workspace RPC context", () => {
     });
 
     const mutation = workspaceMutation(
-      AppRpcClient.mutation("v1/integration/delete"),
+      AppRpcClient.mutation("v1/integration/disconnect"),
       {
         schema: Schema.Void,
         reactivityKeys: workspaceReactivityKeys("integrations"),
@@ -147,7 +145,7 @@ describe("workspace RPC context", () => {
       for (const [index, workspaceId] of workspaceIds.entries()) {
         expect(call).toHaveBeenNthCalledWith(
           index + 1,
-          "v1/integration/delete",
+          "v1/integration/disconnect",
           { id: integrationId },
           { headers: { [workspaceIdHeader]: workspaceId } }
         );

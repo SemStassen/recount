@@ -42,7 +42,7 @@ export function DeleteProjectDialog() {
       failure: "Couldn't delete project",
       errorMessages: {
         "project/ProjectInUseError":
-          "This project has time entries. Archive it instead.",
+          "This project has time entries or spend. Archive it instead.",
         "project/ProjectNotFoundError": "This project no longer exists.",
       },
     });

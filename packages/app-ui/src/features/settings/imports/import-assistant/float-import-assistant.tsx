@@ -25,7 +25,7 @@ import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
 
-interface FloatConnection {
+interface FloatSource {
   readonly credentials: Extract<
     ImportSourceCredentials,
     { readonly provider: "float" }
@@ -35,21 +35,20 @@ interface FloatConnection {
 
 type FloatStep =
   | {
-      readonly id: "intro" | "connect";
-      readonly connection: FloatConnection | null;
+      readonly id: "intro" | "credentials";
+      readonly source: FloatSource | null;
     }
   | {
       readonly id: "projects" | "clients" | "confirm";
-      readonly connection: FloatConnection;
+      readonly source: FloatSource;
     };
 
 export function FloatImportAssistant() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
-  // The credentials stay in memory for this import only.
   const [step, setStep] = useState<FloatStep>({
     id: "intro",
-    connection: null,
+    source: null,
   });
 
   const [selectedProjectIds, setSelectedProjectIds] = useState<
@@ -73,7 +72,7 @@ export function FloatImportAssistant() {
   return (
     <AssistantCard
       steps={[
-        { id: "connect", label: "Connect" },
+        { id: "credentials", label: "API key" },
         { id: "projects", label: "Projects" },
         { id: "clients", label: "Clients" },
         { id: "confirm", label: "Confirm" },
@@ -83,23 +82,23 @@ export function FloatImportAssistant() {
       {step.id === "intro" && (
         <IntroStep
           sourceLabel="Float"
-          description="Connect Float, pick the projects you want, and match their clients to yours. Nothing changes in Float."
+          description="Enter your Float API key, pick the projects you want, and match their clients to yours. Nothing changes in Float."
           onContinue={() => {
-            setStep({ id: "connect", connection: step.connection });
+            setStep({ id: "credentials", source: step.source });
           }}
         />
       )}
 
-      {step.id === "connect" && (
-        <FloatConnectStep
-          connection={step.connection}
+      {step.id === "credentials" && (
+        <FloatCredentialsStep
+          source={step.source}
           onBack={() => {
-            setStep({ id: "intro", connection: step.connection });
+            setStep({ id: "intro", source: step.source });
           }}
-          onConnected={(connection) => {
-            setSelectedProjectIds(unimportedProjectIds(connection.preview));
+          onSourceRead={(source) => {
+            setSelectedProjectIds(unimportedProjectIds(source.preview));
             setClientChoices(new Map());
-            setStep({ id: "projects", connection });
+            setStep({ id: "projects", source });
           }}
         />
       )}
@@ -107,14 +106,14 @@ export function FloatImportAssistant() {
       {step.id === "projects" && (
         <ProjectsStep
           sourceLabel="Float"
-          preview={step.connection.preview}
+          preview={step.source.preview}
           selectedProjectIds={selectedProjectIds}
           onSelectedProjectIdsChange={setSelectedProjectIds}
           onBack={() => {
-            setStep({ id: "connect", connection: step.connection });
+            setStep({ id: "credentials", source: step.source });
           }}
           onContinue={() => {
-            setStep({ id: "clients", connection: step.connection });
+            setStep({ id: "clients", source: step.source });
           }}
         />
       )}
@@ -122,26 +121,26 @@ export function FloatImportAssistant() {
       {step.id === "clients" && (
         <ClientsStep
           sourceLabel="Float"
-          externalClients={importPlan(step.connection.preview).externalClients}
+          externalClients={importPlan(step.source.preview).externalClients}
           clients={assignableClients}
           onChoiceChange={(externalId, choice) => {
             setClientChoices(new Map(clientChoices).set(externalId, choice));
           }}
           onBack={() => {
-            setStep({ id: "projects", connection: step.connection });
+            setStep({ id: "projects", source: step.source });
           }}
           onContinue={() => {
-            setStep({ id: "confirm", connection: step.connection });
+            setStep({ id: "confirm", source: step.source });
           }}
         />
       )}
 
       {step.id === "confirm" && (
         <ConfirmStep
-          credentials={step.connection.credentials}
-          selection={importPlan(step.connection.preview).selection}
+          credentials={step.source.credentials}
+          selection={importPlan(step.source.preview).selection}
           onBack={() => {
-            setStep({ id: "clients", connection: step.connection });
+            setStep({ id: "clients", source: step.source });
           }}
         />
       )}
@@ -149,32 +148,30 @@ export function FloatImportAssistant() {
   );
 }
 
-const ConnectFloatSchema = ImportSourceCredentials.cases.float.fields.secrets;
+const FloatCredentialsForm = ImportSourceCredentials.cases.float.fields.secrets;
 
-interface FloatConnectStepProps {
-  connection: FloatConnection | null;
+interface FloatCredentialsStepProps {
+  source: FloatSource | null;
   onBack: () => void;
-  onConnected: (connection: FloatConnection) => void;
+  onSourceRead: (source: FloatSource) => void;
 }
 
-function FloatConnectStep({
-  connection,
+function FloatCredentialsStep({
+  source,
   onBack,
-  onConnected,
-}: FloatConnectStepProps) {
+  onSourceRead,
+}: FloatCredentialsStepProps) {
   const exitToast = useExitToast();
 
   const previewImport = useWorkspaceAtomSet(previewImportMutation, {
     mode: "promiseExit",
   });
 
-  const formId = "import-float-connect";
+  const formId = "import-float-credentials";
 
-  const defaultValues: typeof ConnectFloatSchema.Encoded = {
+  const defaultValues: typeof FloatCredentialsForm.Encoded = {
     apiKey:
-      connection === null
-        ? ""
-        : Redacted.value(connection.credentials.secrets.apiKey),
+      source === null ? "" : Redacted.value(source.credentials.secrets.apiKey),
   };
 
   const form = useAppForm({
@@ -182,11 +179,11 @@ function FloatConnectStep({
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(ConnectFloatSchema),
+      onDynamic: Schema.toStandardSchemaV1(FloatCredentialsForm),
     },
     onSubmit: async ({ value }) => {
       const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(ConnectFloatSchema)(value)
+        Schema.decodeEffect(FloatCredentialsForm)(value)
       );
 
       const credentials = { provider: "float", secrets } as const;
@@ -194,12 +191,12 @@ function FloatConnectStep({
       const exit = await previewImport({ credentials });
 
       exitToast(exit, {
-        failure: "Couldn't connect to Float",
+        failure: "Couldn't read from Float",
         errorMessages: { BadRequest: "Check the API key and try again." },
       });
 
       if (Exit.isSuccess(exit)) {
-        onConnected({ credentials, preview: exit.value });
+        onSourceRead({ credentials, preview: exit.value });
       }
     },
   });
@@ -207,7 +204,7 @@ function FloatConnectStep({
   return (
     <form.AppForm>
       <AssistantStep
-        title="Connect Float"
+        title="Float API key"
         description="Your Float API key is only used for this import and isn't saved."
         actions={
           <>

@@ -1,6 +1,6 @@
 export {
-  CreateIntegrationCommand,
-  DeleteIntegrationCommand,
+  ConnectIntegrationCommand,
+  DisconnectIntegrationCommand,
 } from "./commands.ts";
 
 export { IntegrationNotFoundError } from "./integration-errors.ts";

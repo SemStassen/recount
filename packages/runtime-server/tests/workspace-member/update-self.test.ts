@@ -13,7 +13,7 @@ import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/workspace-member-queries.ts";
 import { workspaceMemberRepositoryPgLayer } from "../../src/capabilities/workspace-member/workspace-member-repository.pg.ts";
 import {
-  asMember,
+  asWorkspaceMember,
   pgliteRuntimeTestLayer,
   dispatchAs,
 } from "../harness/runtime.ts";
@@ -25,7 +25,7 @@ describe("updating one's own Workspace membership", () => {
       const otherWorkspace = yield* seedWorkspace();
       const actingUser = yield* seedUser();
 
-      const actingMember = yield* seedWorkspaceMember({
+      const selfWorkspaceMember = yield* seedWorkspaceMember({
         workspace,
         user: actingUser,
         username: "Original",
@@ -46,16 +46,16 @@ describe("updating one's own Workspace membership", () => {
         role: "member",
       });
 
-      const dispatch = dispatchAs(actingMember);
+      const dispatch = dispatchAs(selfWorkspaceMember);
 
       const workspaceMemberQueries = yield* WorkspaceMemberQueries.pipe(
-        asMember(actingMember)
+        asWorkspaceMember(selfWorkspaceMember)
       );
 
       // The repository is checked directly as well as through the operations.
       const workspaceMemberRepository = yield* WorkspaceMemberRepository.pipe(
         Effect.provide(workspaceMemberRepositoryPgLayer),
-        asMember(actingMember)
+        asWorkspaceMember(selfWorkspaceMember)
       );
 
       const database = yield* Database;
@@ -72,10 +72,10 @@ describe("updating one's own Workspace membership", () => {
         })
       );
 
-      const updated = yield* workspaceMemberRepository.getActingWorkspaceMember;
+      const updated = yield* workspaceMemberRepository.getSelf;
 
       expect(updated).toMatchObject({
-        id: actingMember.activeWorkspaceMember.id,
+        id: selfWorkspaceMember.activeWorkspaceMember.id,
         username: "Renamed",
         role: "member",
         userId: actingUser.id,
@@ -85,7 +85,7 @@ describe("updating one's own Workspace membership", () => {
 
       expect(
         members.find(
-          (member) => member.id === actingMember.activeWorkspaceMember.id
+          (member) => member.id === selfWorkspaceMember.activeWorkspaceMember.id
         )
       ).toMatchObject(updated);
 
@@ -106,10 +106,9 @@ describe("updating one's own Workspace membership", () => {
         })
       );
 
-      const storedMember =
-        yield* workspaceMemberRepository.getActingWorkspaceMember;
+      const storedWorkspaceMember = yield* workspaceMemberRepository.getSelf;
 
-      expect(storedMember).toStrictEqual(updated);
+      expect(storedWorkspaceMember).toStrictEqual(updated);
 
       const updateExit = yield* workspaceMemberRepository
         .update({

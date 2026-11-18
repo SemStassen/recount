@@ -15,7 +15,7 @@ import {
   $zIndex,
 } from "../tokens.stylex.ts";
 import { Icons } from "./icons.tsx";
-import { Input } from "./input.tsx";
+import { InputGroupInput } from "./input-group.tsx";
 
 export { Combobox as ComboboxPrimitive } from "@base-ui/react/combobox";
 
@@ -24,7 +24,6 @@ const styles = stylex.create({
     zIndex: $zIndex.overlay,
   },
   popup: {
-    padding: $spacing[1],
     borderColor: $color.border,
     borderRadius: $radius.lg,
     borderStyle: "solid",
@@ -37,7 +36,7 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
     maxHeight: 280,
-    minWidth: 220,
+    minWidth: "max(220px, var(--anchor-width))",
   },
   trigger: {
     borderColor: {
@@ -51,13 +50,21 @@ const styles = stylex.create({
     paddingInline: $spacing[2],
     alignItems: "center",
     backgroundColor: $color.background,
-    color: $color.foreground,
+    color: {
+      "[data-placeholder]": $color.mutedForeground,
+      default: $color.foreground,
+    },
     display: "inline-flex",
     fontFamily: "inherit",
     fontSize: $fontSize.sm,
-    fontWeight: $fontWeight.medium,
-    justifyContent: "space-between",
+    fontWeight: {
+      "[data-placeholder]": $fontWeight.regular,
+      default: $fontWeight.medium,
+    },
     height: $controlHeight.md,
+  },
+  icon: {
+    marginInlineStart: "auto",
   },
   item: {
     borderRadius: $radius.md,
@@ -74,19 +81,49 @@ const styles = stylex.create({
     cursor: "default",
     display: "flex",
     fontSize: $fontSize.sm,
-    justifyContent: "space-between",
     minHeight: $controlHeight.md,
   },
   list: {
+    padding: $spacing[1],
     flex: "1",
     minHeight: 0,
     overflowY: "auto",
   },
-  input: {
+  search: {
+    gap: $spacing[2],
+    paddingInline: $spacing[3],
+    alignItems: "center",
+    color: $color.mutedForeground,
+    display: "flex",
     flexShrink: 0,
+    fontSize: $fontSize.sm,
+    borderBottomColor: $color.border,
+    borderBottomStyle: "solid",
+    borderBottomWidth: 1,
+    height: $controlHeight.md,
+  },
+  groupLabel: {
+    paddingBlock: $spacing[1.5],
+    paddingInline: $spacing[2],
+    color: $color.mutedForeground,
+    fontSize: $fontSize.xs,
+    fontWeight: $fontWeight.medium,
   },
   itemChildren: {
     flex: "1",
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+  },
+  itemIcon: {
+    alignItems: "center",
+    display: "flex",
+    flexShrink: 0,
+    justifyContent: "center",
+    width: 20,
+  },
+  empty: {
+    margin: $spacing[1],
   },
   itemIndicator: {
     color: $color.foreground,
@@ -130,17 +167,33 @@ export function ComboboxValue(props: ComboboxValueProps) {
   return <ComboboxPrimitive.Value {...props} />;
 }
 
+type ComboboxIconProps = BaseProps<ComboboxPrimitive.Icon.Props>;
+
+export function ComboboxIcon(props: ComboboxIconProps) {
+  return (
+    <ComboboxPrimitive.Icon
+      render={<Icons.ChevronDown />}
+      {...props}
+      {...stylex.props(styles.icon)}
+    />
+  );
+}
+
+type ComboboxInputGroupProps = BaseProps<ComboboxPrimitive.InputGroup.Props>;
+
+/** The search row at the top of the popup. */
+export function ComboboxInputGroup(props: ComboboxInputGroupProps) {
+  return (
+    <ComboboxPrimitive.InputGroup {...props} {...stylex.props(styles.search)} />
+  );
+}
+
 type ComboboxInputProps = BaseProps<
   Omit<ComboboxPrimitive.Input.Props, "children">
 >;
 
 export function ComboboxInput(props: ComboboxInputProps) {
-  return (
-    <ComboboxPrimitive.Input
-      render={<Input xstyle={styles.input} />}
-      {...props}
-    />
-  );
+  return <ComboboxPrimitive.Input render={<InputGroupInput />} {...props} />;
 }
 
 export interface ComboboxContentProps {
@@ -180,7 +233,7 @@ type ComboboxEmptyProps = BaseProps<ComboboxPrimitive.Empty.Props>;
 export function ComboboxEmpty({ children, ...props }: ComboboxEmptyProps) {
   return (
     <ComboboxPrimitive.Empty {...props}>
-      <div {...stylex.props(styles.item)}>{children}</div>
+      <div {...stylex.props(styles.item, styles.empty)}>{children}</div>
     </ComboboxPrimitive.Empty>
   );
 }
@@ -190,6 +243,32 @@ type ComboboxListProps = BaseProps<ComboboxPrimitive.List.Props>;
 export function ComboboxList(props: ComboboxListProps) {
   return <ComboboxPrimitive.List {...props} {...stylex.props(styles.list)} />;
 }
+
+type ComboboxGroupProps = BaseProps<ComboboxPrimitive.Group.Props>;
+
+export function ComboboxGroup(props: ComboboxGroupProps) {
+  return <ComboboxPrimitive.Group {...props} />;
+}
+
+type ComboboxGroupLabelProps = BaseProps<ComboboxPrimitive.GroupLabel.Props>;
+
+export function ComboboxGroupLabel(props: ComboboxGroupLabelProps) {
+  return (
+    <ComboboxPrimitive.GroupLabel
+      {...props}
+      {...stylex.props(styles.groupLabel)}
+    />
+  );
+}
+
+type ComboboxItemIconProps = BaseProps<React.ComponentProps<"span">>;
+
+/** Gives every item's icon the same width, so labels line up whatever the icon's size. */
+export function ComboboxItemIcon(props: ComboboxItemIconProps) {
+  return <span {...props} {...stylex.props(styles.itemIcon)} />;
+}
+
+export const ComboboxCollection = ComboboxPrimitive.Collection;
 
 export type ComboboxItemProps = BaseProps<ComboboxPrimitive.Item.Props>;
 

@@ -4,7 +4,9 @@ import {
   UpdateWorkspaceCommand,
   WorkspaceName,
 } from "@recount/domain/workspace";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
+
+import { WorkspaceRow } from "#capabilities/workspace/adapters";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -19,13 +21,13 @@ describe("renaming a Workspace", () => {
         const workspace = yield* seedWorkspace();
         const otherWorkspace = yield* seedWorkspace();
 
-        const actingMember = yield* seedUserWithWorkspaceMembership({
+        const selfWorkspaceMember = yield* seedUserWithWorkspaceMembership({
           workspace,
           role,
         });
 
         for (const patch of [{ name: WorkspaceName.make("Renamed") }, {}]) {
-          yield* dispatchAs(actingMember)(
+          yield* dispatchAs(selfWorkspaceMember)(
             UpdateWorkspaceCommand.make({ input: { patch } })
           );
         }
@@ -35,13 +37,19 @@ describe("renaming a Workspace", () => {
           .from(workspacesTable)
           .execute();
 
+        const workspaceRow =
+          yield* Schema.encodeEffect(WorkspaceRow)(workspace);
+
+        const otherWorkspaceRow =
+          yield* Schema.encodeEffect(WorkspaceRow)(otherWorkspace);
+
         expect(stored.find((row) => row.id === workspace.id)).toMatchObject({
-          ...workspace,
+          ...workspaceRow,
           name: "Renamed",
         });
         expect(
           stored.find((row) => row.id === otherWorkspace.id)
-        ).toMatchObject(otherWorkspace);
+        ).toMatchObject(otherWorkspaceRow);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -67,7 +75,9 @@ describe("renaming a Workspace", () => {
         .execute();
 
       expect(error._tag).toBe("authorization/AuthorizationError");
-      expect(stored).toMatchObject([workspace]);
+      expect(stored).toMatchObject([
+        yield* Schema.encodeEffect(WorkspaceRow)(workspace),
+      ]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

@@ -9,7 +9,7 @@ import { FileUrls } from "@recount/runtime-server/file";
 import {
   ChangeWorkspaceMemberRoleCommand,
   LeaveWorkspaceCommand,
-  RemoveWorkspaceMemberCommand,
+  SuspendWorkspaceMemberCommand,
   WorkspaceMemberManagementOperations,
   WorkspaceMemberQueries,
 } from "@recount/runtime-server/workspace-member";
@@ -19,19 +19,19 @@ import { HttpApiError } from "effect/http-api";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 const toWorkspaceMemberResponse = Effect.fnUntraced(function* <
-  Member extends WorkspaceMember,
->(member: Member) {
+  Variant extends WorkspaceMember,
+>(workspaceMember: Variant) {
   const workspaceActor = yield* WorkspaceActor;
   const fileUrls = yield* FileUrls;
 
   return {
-    ...member,
+    ...workspaceMember,
     avatarUrl:
-      member.avatarFileId === null
+      workspaceMember.avatarFileId === null
         ? null
         : fileUrls.make({
             workspaceId: workspaceActor.workspaceId,
-            fileId: member.avatarFileId,
+            fileId: workspaceMember.avatarFileId,
           }),
   };
 });
@@ -54,7 +54,7 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
       const members = yield* workspaceMemberQueries.list;
 
       return yield* Effect.forEach(members, toWorkspaceMemberResponse, {
-        concurrency: "unbounded",
+        concurrency: 1,
       });
     },
     withWorkspaceExecution
@@ -100,16 +100,16 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
         Effect.fail(new LastWorkspaceOwnerError()),
     })
   ),
-  "v1/workspace-member/remove": Effect.fn("Rpc.WorkspaceMember.remove")(
+  "v1/workspace-member/suspend": Effect.fn("Rpc.WorkspaceMember.suspend")(
     function* (payload) {
       const workspaceMemberManagementOperations =
         yield* WorkspaceMemberManagementOperations;
 
-      const command = yield* RemoveWorkspaceMemberCommand.makeEffect({
+      const command = yield* SuspendWorkspaceMemberCommand.makeEffect({
         input: payload,
       });
 
-      return yield* workspaceMemberManagementOperations.remove(command);
+      return yield* workspaceMemberManagementOperations.suspend(command);
     },
     withWorkspaceExecution,
     Effect.catchIf(SchemaIssue.isIssue, () =>

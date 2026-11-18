@@ -18,7 +18,7 @@ import { seedProject } from "../../seed/project.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
-  asMember,
+  asWorkspaceMember,
   dispatchAs,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
@@ -59,16 +59,15 @@ describe("hourly rates", () => {
         const billingQueries = yield* BillingQueries;
 
         return (yield* billingQueries.get).hourlyRates;
-      }).pipe(asMember(owner));
+      }).pipe(asWorkspaceMember(owner));
 
       yield* setHourlyRate(workspaceTarget, "95.10");
-      yield* setHourlyRate(workspaceTarget, "90.00");
+      yield* setHourlyRate(workspaceTarget, "90");
       yield* setHourlyRate(clientTarget, "80");
       yield* setHourlyRate(projectTarget, "100");
       yield* setHourlyRate(projectTarget, "0.01");
       yield* setHourlyRate(clientTarget, null);
 
-      // PostgreSQL returns every amount with two decimals.
       const replaced = yield* getHourlyRates;
 
       yield* setHourlyRate(workspaceTarget, null);
@@ -76,7 +75,7 @@ describe("hourly rates", () => {
       expect(replaced).toHaveLength(2);
       expect(replaced).toContainEqual({
         target: workspaceTarget,
-        amount: amount("90.00"),
+        amount: amount("90"),
       });
       expect(replaced).toContainEqual({
         target: projectTarget,
@@ -243,7 +242,7 @@ describe("billing reads", () => {
         const billingQueries = yield* BillingQueries;
 
         return yield* billingQueries.get;
-      }).pipe(asMember(owner));
+      }).pipe(asWorkspaceMember(owner));
 
       expect(billing).toStrictEqual({
         settings: { currency: "EUR" },
@@ -267,7 +266,7 @@ describe("billing settings", () => {
         const billingQueries = yield* BillingQueries;
 
         return (yield* billingQueries.get).settings.currency;
-      }).pipe(asMember(owner));
+      }).pipe(asWorkspaceMember(owner));
 
       const initial = yield* getCurrency;
 
@@ -294,7 +293,7 @@ describe("billing settings", () => {
 
       const error = yield* BillingQueries.pipe(
         Effect.flatMap((billingQueries) => billingQueries.get),
-        asMember(member),
+        asWorkspaceMember(member),
         Effect.flip
       );
 

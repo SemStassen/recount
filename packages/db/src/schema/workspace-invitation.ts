@@ -29,7 +29,7 @@ export const workspaceInvitationsTable = pgTable(
         onDelete: "cascade",
       }),
     email: text("email").notNull(),
-    // The Inactive Member that accepting the invitation claims, chosen when it was sent.
+    // The Inactive Workspace Member that accepting the invitation claims, chosen when it was sent.
     inactiveWorkspaceMemberId: uuid("inactive_workspace_member_id"),
     status: workspaceInvitationStatusEnum("status")
       .default("pending")

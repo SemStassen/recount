@@ -31,7 +31,7 @@ import { ExternalScopeStep } from "./external-scope-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
 
-interface HarvestConnection {
+interface HarvestSource {
   readonly credentials: Extract<
     ExternalScopeListCredentials,
     { readonly provider: "harvest" }
@@ -45,27 +45,26 @@ type HarvestExternalScopePreview = ExternalScopePreview<
 
 type HarvestStep =
   | {
-      readonly id: "intro" | "connect";
-      readonly connection: HarvestConnection | null;
+      readonly id: "intro" | "credentials";
+      readonly source: HarvestSource | null;
     }
   | {
       readonly id: "externalScope";
-      readonly connection: HarvestConnection;
+      readonly source: HarvestSource;
       readonly externalScope: HarvestExternalScopePreview | null;
     }
   | {
       readonly id: "projects" | "clients" | "confirm";
-      readonly connection: HarvestConnection;
+      readonly source: HarvestSource;
       readonly externalScope: HarvestExternalScopePreview;
     };
 
 export function HarvestImportAssistant() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
-  // The credentials stay in memory for this import only.
   const [step, setStep] = useState<HarvestStep>({
     id: "intro",
-    connection: null,
+    source: null,
   });
 
   const [selectedProjectIds, setSelectedProjectIds] = useState<
@@ -89,7 +88,7 @@ export function HarvestImportAssistant() {
   return (
     <AssistantCard
       steps={[
-        { id: "connect", label: "Connect" },
+        { id: "credentials", label: "Access token" },
         { id: "externalScope", label: "Account" },
         { id: "projects", label: "Projects" },
         { id: "clients", label: "Clients" },
@@ -100,21 +99,21 @@ export function HarvestImportAssistant() {
       {step.id === "intro" && (
         <IntroStep
           sourceLabel="Harvest"
-          description="Connect Harvest, pick the projects you want, and match their clients to yours. Nothing changes in Harvest."
+          description="Enter your Harvest personal access token, pick the projects you want, and match their clients to yours. Nothing changes in Harvest."
           onContinue={() => {
-            setStep({ id: "connect", connection: step.connection });
+            setStep({ id: "credentials", source: step.source });
           }}
         />
       )}
 
-      {step.id === "connect" && (
-        <HarvestConnectStep
-          connection={step.connection}
+      {step.id === "credentials" && (
+        <HarvestCredentialsStep
+          source={step.source}
           onBack={() => {
-            setStep({ id: "intro", connection: step.connection });
+            setStep({ id: "intro", source: step.source });
           }}
-          onConnected={(connection) => {
-            setStep({ id: "externalScope", connection, externalScope: null });
+          onSourceRead={(source) => {
+            setStep({ id: "externalScope", source, externalScope: null });
           }}
         />
       )}
@@ -123,23 +122,23 @@ export function HarvestImportAssistant() {
         <ExternalScopeStep
           sourceLabel="Harvest"
           scopeLabel="Account"
-          externalScopes={step.connection.externalScopes}
+          externalScopes={step.source.externalScopes}
           externalScopeId={
             step.externalScope?.credentials.externalScopeId ?? null
           }
           credentialsFor={(externalScopeId) => ({
-            ...step.connection.credentials,
+            ...step.source.credentials,
             externalScopeId,
           })}
           onBack={() => {
-            setStep({ id: "connect", connection: step.connection });
+            setStep({ id: "credentials", source: step.source });
           }}
           onContinue={(externalScope) => {
             setSelectedProjectIds(unimportedProjectIds(externalScope.preview));
             setClientChoices(new Map());
             setStep({
               id: "projects",
-              connection: step.connection,
+              source: step.source,
               externalScope,
             });
           }}
@@ -155,14 +154,14 @@ export function HarvestImportAssistant() {
           onBack={() => {
             setStep({
               id: "externalScope",
-              connection: step.connection,
+              source: step.source,
               externalScope: step.externalScope,
             });
           }}
           onContinue={() => {
             setStep({
               id: "clients",
-              connection: step.connection,
+              source: step.source,
               externalScope: step.externalScope,
             });
           }}
@@ -182,14 +181,14 @@ export function HarvestImportAssistant() {
           onBack={() => {
             setStep({
               id: "projects",
-              connection: step.connection,
+              source: step.source,
               externalScope: step.externalScope,
             });
           }}
           onContinue={() => {
             setStep({
               id: "confirm",
-              connection: step.connection,
+              source: step.source,
               externalScope: step.externalScope,
             });
           }}
@@ -203,7 +202,7 @@ export function HarvestImportAssistant() {
           onBack={() => {
             setStep({
               id: "clients",
-              connection: step.connection,
+              source: step.source,
               externalScope: step.externalScope,
             });
           }}
@@ -213,33 +212,33 @@ export function HarvestImportAssistant() {
   );
 }
 
-const ConnectHarvestSchema =
+const HarvestCredentialsForm =
   ExternalScopeListCredentials.cases.harvest.fields.secrets;
 
-interface HarvestConnectStepProps {
-  connection: HarvestConnection | null;
+interface HarvestCredentialsStepProps {
+  source: HarvestSource | null;
   onBack: () => void;
-  onConnected: (connection: HarvestConnection) => void;
+  onSourceRead: (source: HarvestSource) => void;
 }
 
-function HarvestConnectStep({
-  connection,
+function HarvestCredentialsStep({
+  source,
   onBack,
-  onConnected,
-}: HarvestConnectStepProps) {
+  onSourceRead,
+}: HarvestCredentialsStepProps) {
   const exitToast = useExitToast();
 
   const listExternalScopes = useWorkspaceAtomSet(listExternalScopesMutation, {
     mode: "promiseExit",
   });
 
-  const formId = "import-harvest-connect";
+  const formId = "import-harvest-credentials";
 
-  const defaultValues: typeof ConnectHarvestSchema.Encoded = {
+  const defaultValues: typeof HarvestCredentialsForm.Encoded = {
     accessToken:
-      connection === null
+      source === null
         ? ""
-        : Redacted.value(connection.credentials.secrets.accessToken),
+        : Redacted.value(source.credentials.secrets.accessToken),
   };
 
   const form = useAppForm({
@@ -247,11 +246,11 @@ function HarvestConnectStep({
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(ConnectHarvestSchema),
+      onDynamic: Schema.toStandardSchemaV1(HarvestCredentialsForm),
     },
     onSubmit: async ({ value }) => {
       const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(ConnectHarvestSchema)(value)
+        Schema.decodeEffect(HarvestCredentialsForm)(value)
       );
 
       const credentials = { provider: "harvest", secrets } as const;
@@ -259,12 +258,12 @@ function HarvestConnectStep({
       const exit = await listExternalScopes({ credentials });
 
       exitToast(exit, {
-        failure: "Couldn't connect to Harvest",
+        failure: "Couldn't read from Harvest",
         errorMessages: { BadRequest: "Check the token and try again." },
       });
 
       if (Exit.isSuccess(exit)) {
-        onConnected({ credentials, externalScopes: exit.value });
+        onSourceRead({ credentials, externalScopes: exit.value });
       }
     },
   });
@@ -272,7 +271,7 @@ function HarvestConnectStep({
   return (
     <form.AppForm>
       <AssistantStep
-        title="Connect Harvest"
+        title="Harvest access token"
         description="Your Harvest personal access token is only used for this import and isn't saved."
         actions={
           <>

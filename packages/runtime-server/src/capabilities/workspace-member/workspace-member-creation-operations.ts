@@ -16,7 +16,7 @@ interface WorkspaceMemberCreationOperationsShape {
   readonly create: (
     command: CreateWorkspaceMemberCommand
   ) => Effect.Effect<ActiveWorkspaceMember>;
-  /** Claims the Inactive Member of the Command while it is still Inactive. Otherwise creates a Member. */
+  /** Claims the Inactive Workspace Member of the Command while it is still Inactive. Otherwise creates a Member. */
   readonly admit: (
     command: AdmitWorkspaceMemberCommand
   ) => Effect.Effect<ActiveWorkspaceMember>;
@@ -44,6 +44,7 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
           return yield* workspaceMemberCreationRepository.insert({
             workspaceId: command.workspaceId,
             workspaceMember: ActiveWorkspaceMember.make({
+              avatarFileId: null,
               status: "active",
               id: WorkspaceMemberId.make(generateUuid()),
               userId: command.userId,
@@ -74,7 +75,7 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
               command.role
             );
 
-            // Another invitation for the same Member claimed it first.
+            // Another invitation for the same Workspace Member claimed it first.
             if (Option.isNone(activeWorkspaceMember)) {
               return yield* create(command);
             }

@@ -1,6 +1,8 @@
 import type { ClockFormat } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
+import { dayToUtcDate } from "./date-time.ts";
+
 /** Whether another instant in this zone has the same local date and clock time. */
 function isAmbiguousLocalTime(time: DateTime.Zoned): boolean {
   const parts = DateTime.toParts(time);
@@ -97,4 +99,25 @@ export function formatDuration(duration: Duration.Duration) {
   }
 
   return `${minutes}min`;
+}
+
+/** Both days count. */
+export interface DayRange {
+  readonly firstDay: string;
+  readonly lastDay: string;
+}
+
+const dayRangeFormat = new Intl.DateTimeFormat(undefined, {
+  day: "numeric",
+  month: "short",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+/** Such as "Nov 1 – 30, 2026". */
+export function formatDayRange({ firstDay, lastDay }: DayRange) {
+  return dayRangeFormat.formatRange(
+    dayToUtcDate(firstDay),
+    dayToUtcDate(lastDay)
+  );
 }

@@ -19,7 +19,7 @@ import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
 
-interface EarlyConnection {
+interface EarlySource {
   readonly credentials: Extract<
     ImportSourceCredentials,
     { readonly provider: "early" }
@@ -29,20 +29,19 @@ interface EarlyConnection {
 
 type EarlyStep =
   | {
-      readonly id: "intro" | "connect";
-      readonly connection: EarlyConnection | null;
+      readonly id: "intro" | "credentials";
+      readonly source: EarlySource | null;
     }
   | {
       readonly id: "projects" | "confirm";
-      readonly connection: EarlyConnection;
+      readonly source: EarlySource;
     };
 
 /** Early has no clients, so its activities import as projects without one. */
 export function EarlyImportAssistant() {
-  // The credentials stay in memory for this import only.
   const [step, setStep] = useState<EarlyStep>({
     id: "intro",
-    connection: null,
+    source: null,
   });
 
   const [selectedProjectIds, setSelectedProjectIds] = useState<
@@ -52,7 +51,7 @@ export function EarlyImportAssistant() {
   return (
     <AssistantCard
       steps={[
-        { id: "connect", label: "Connect" },
+        { id: "credentials", label: "API key" },
         { id: "projects", label: "Projects" },
         { id: "confirm", label: "Confirm" },
       ]}
@@ -61,22 +60,22 @@ export function EarlyImportAssistant() {
       {step.id === "intro" && (
         <IntroStep
           sourceLabel="Early"
-          description="Connect Early and pick the activities you want as projects. Nothing changes in Early."
+          description="Enter your Early API key and pick the activities you want as projects. Nothing changes in Early."
           onContinue={() => {
-            setStep({ id: "connect", connection: step.connection });
+            setStep({ id: "credentials", source: step.source });
           }}
         />
       )}
 
-      {step.id === "connect" && (
-        <EarlyConnectStep
-          connection={step.connection}
+      {step.id === "credentials" && (
+        <EarlyCredentialsStep
+          source={step.source}
           onBack={() => {
-            setStep({ id: "intro", connection: step.connection });
+            setStep({ id: "intro", source: step.source });
           }}
-          onConnected={(connection) => {
-            setSelectedProjectIds(unimportedProjectIds(connection.preview));
-            setStep({ id: "projects", connection });
+          onSourceRead={(source) => {
+            setSelectedProjectIds(unimportedProjectIds(source.preview));
+            setStep({ id: "projects", source });
           }}
         />
       )}
@@ -84,30 +83,30 @@ export function EarlyImportAssistant() {
       {step.id === "projects" && (
         <ProjectsStep
           sourceLabel="Early"
-          preview={step.connection.preview}
+          preview={step.source.preview}
           selectedProjectIds={selectedProjectIds}
           onSelectedProjectIdsChange={setSelectedProjectIds}
           onBack={() => {
-            setStep({ id: "connect", connection: step.connection });
+            setStep({ id: "credentials", source: step.source });
           }}
           onContinue={() => {
-            setStep({ id: "confirm", connection: step.connection });
+            setStep({ id: "confirm", source: step.source });
           }}
         />
       )}
 
       {step.id === "confirm" && (
         <ConfirmStep
-          credentials={step.connection.credentials}
+          credentials={step.source.credentials}
           selection={{
             externalProjectIds: planImport(
-              step.connection.preview,
+              step.source.preview,
               selectedProjectIds
             ).projects.map((project) => project.externalId),
             clients: {},
           }}
           onBack={() => {
-            setStep({ id: "projects", connection: step.connection });
+            setStep({ id: "projects", source: step.source });
           }}
         />
       )}
@@ -115,36 +114,34 @@ export function EarlyImportAssistant() {
   );
 }
 
-const ConnectEarlySchema = ImportSourceCredentials.cases.early.fields.secrets;
+const EarlyCredentialsForm = ImportSourceCredentials.cases.early.fields.secrets;
 
-interface EarlyConnectStepProps {
-  connection: EarlyConnection | null;
+interface EarlyCredentialsStepProps {
+  source: EarlySource | null;
   onBack: () => void;
-  onConnected: (connection: EarlyConnection) => void;
+  onSourceRead: (source: EarlySource) => void;
 }
 
-function EarlyConnectStep({
-  connection,
+function EarlyCredentialsStep({
+  source,
   onBack,
-  onConnected,
-}: EarlyConnectStepProps) {
+  onSourceRead,
+}: EarlyCredentialsStepProps) {
   const exitToast = useExitToast();
 
   const previewImport = useWorkspaceAtomSet(previewImportMutation, {
     mode: "promiseExit",
   });
 
-  const formId = "import-early-connect";
+  const formId = "import-early-credentials";
 
-  const defaultValues: typeof ConnectEarlySchema.Encoded = {
+  const defaultValues: typeof EarlyCredentialsForm.Encoded = {
     apiKey:
-      connection === null
-        ? ""
-        : Redacted.value(connection.credentials.secrets.apiKey),
+      source === null ? "" : Redacted.value(source.credentials.secrets.apiKey),
     apiSecret:
-      connection === null
+      source === null
         ? ""
-        : Redacted.value(connection.credentials.secrets.apiSecret),
+        : Redacted.value(source.credentials.secrets.apiSecret),
   };
 
   const form = useAppForm({
@@ -152,11 +149,11 @@ function EarlyConnectStep({
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(ConnectEarlySchema),
+      onDynamic: Schema.toStandardSchemaV1(EarlyCredentialsForm),
     },
     onSubmit: async ({ value }) => {
       const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(ConnectEarlySchema)(value)
+        Schema.decodeEffect(EarlyCredentialsForm)(value)
       );
 
       const credentials = { provider: "early", secrets } as const;
@@ -164,14 +161,14 @@ function EarlyConnectStep({
       const exit = await previewImport({ credentials });
 
       exitToast(exit, {
-        failure: "Couldn't connect to Early",
+        failure: "Couldn't read from Early",
         errorMessages: {
           BadRequest: "Check the API key and secret and try again.",
         },
       });
 
       if (Exit.isSuccess(exit)) {
-        onConnected({ credentials, preview: exit.value });
+        onSourceRead({ credentials, preview: exit.value });
       }
     },
   });
@@ -179,7 +176,7 @@ function EarlyConnectStep({
   return (
     <form.AppForm>
       <AssistantStep
-        title="Connect Early"
+        title="Early API key"
         description="Your Early API key and secret are only used for this import and aren't saved."
         actions={
           <>

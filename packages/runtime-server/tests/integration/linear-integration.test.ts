@@ -9,17 +9,20 @@ import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { ImportAllProjectsCommand } from "../../src/capabilities/import/commands.ts";
+import { ApplyIntegrationImportCommand } from "../../src/capabilities/import/commands.ts";
 import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import {
-  CreateIntegrationCommand,
-  DeleteIntegrationCommand,
+  ConnectIntegrationCommand,
+  DisconnectIntegrationCommand,
 } from "../../src/capabilities/integration/commands.ts";
 import { IntegrationOperations } from "../../src/capabilities/integration/integration-operations.ts";
 import { IntegrationQueries } from "../../src/capabilities/integration/integration-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import { EncryptedValue, Encryption } from "../../src/encryption/encryption.ts";
-import { asMember, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asWorkspaceMember,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 const linearApiKey = "lin_api_studio";
 
@@ -111,8 +114,8 @@ const setup = Effect.gen(function* () {
   };
 });
 
-const createLinearIntegration = (apiKey: string) =>
-  CreateIntegrationCommand.make({
+const connectLinearIntegration = (apiKey: string) =>
+  ConnectIntegrationCommand.make({
     input: {
       credentials: {
         provider: "linear",
@@ -138,15 +141,15 @@ describe("Linear Integration", () => {
         const { ownerMember } = yield* setup;
 
         const integrationOperations = yield* IntegrationOperations.pipe(
-          asMember(ownerMember)
+          asWorkspaceMember(ownerMember)
         );
 
         const integrationQueries = yield* IntegrationQueries.pipe(
-          asMember(ownerMember)
+          asWorkspaceMember(ownerMember)
         );
 
-        const integration = yield* integrationOperations.create(
-          createLinearIntegration(linearApiKey)
+        const integration = yield* integrationOperations.connect(
+          connectLinearIntegration(linearApiKey)
         );
 
         const integrations = yield* integrationQueries.list;
@@ -189,15 +192,15 @@ describe("Linear Integration", () => {
       const { ownerMember } = yield* setup;
 
       const integrationOperations = yield* IntegrationOperations.pipe(
-        asMember(ownerMember)
+        asWorkspaceMember(ownerMember)
       );
 
       const integrationQueries = yield* IntegrationQueries.pipe(
-        asMember(ownerMember)
+        asWorkspaceMember(ownerMember)
       );
 
       const error = yield* integrationOperations
-        .create(createLinearIntegration("lin_api_revoked"))
+        .connect(connectLinearIntegration("lin_api_revoked"))
         .pipe(Effect.flip);
 
       const integrations = yield* integrationQueries.list;
@@ -215,24 +218,24 @@ describe("Linear Integration", () => {
     )
   );
 
-  it.effect("deletes the Integration with its credentials", () =>
+  it.effect("disconnects the Integration and deletes its credentials", () =>
     Effect.gen(function* () {
       const { ownerMember } = yield* setup;
 
       const integrationOperations = yield* IntegrationOperations.pipe(
-        asMember(ownerMember)
+        asWorkspaceMember(ownerMember)
       );
 
       const integrationQueries = yield* IntegrationQueries.pipe(
-        asMember(ownerMember)
+        asWorkspaceMember(ownerMember)
       );
 
-      const integration = yield* integrationOperations.create(
-        createLinearIntegration(linearApiKey)
+      const integration = yield* integrationOperations.connect(
+        connectLinearIntegration(linearApiKey)
       );
 
-      yield* integrationOperations.delete(
-        DeleteIntegrationCommand.make({ input: { id: integration.id } })
+      yield* integrationOperations.disconnect(
+        DisconnectIntegrationCommand.make({ input: { id: integration.id } })
       );
 
       const integrations = yield* integrationQueries.list;
@@ -254,30 +257,34 @@ describe("Linear Integration", () => {
       const { ownerMember } = yield* setup;
 
       const integrationOperations = yield* IntegrationOperations.pipe(
-        asMember(ownerMember)
+        asWorkspaceMember(ownerMember)
       );
 
       const importOperations = yield* ImportOperations.pipe(
-        asMember(ownerMember)
+        asWorkspaceMember(ownerMember)
       );
 
-      const projectQueries = yield* ProjectQueries.pipe(asMember(ownerMember));
-
-      const integration = yield* integrationOperations.create(
-        createLinearIntegration(linearApiKey)
+      const projectQueries = yield* ProjectQueries.pipe(
+        asWorkspaceMember(ownerMember)
       );
 
-      const importAllProjects = ImportAllProjectsCommand.make({
+      const integration = yield* integrationOperations.connect(
+        connectLinearIntegration(linearApiKey)
+      );
+
+      const applyIntegrationImport = ApplyIntegrationImportCommand.make({
         input: { id: integration.id },
       });
 
-      const firstImport =
-        yield* importOperations.importAllProjects(importAllProjects);
+      const firstImport = yield* importOperations.applyIntegration(
+        applyIntegrationImport
+      );
 
       expect(firstImport).toStrictEqual({ imported: 3, skipped: 0 });
 
-      const secondImport =
-        yield* importOperations.importAllProjects(importAllProjects);
+      const secondImport = yield* importOperations.applyIntegration(
+        applyIntegrationImport
+      );
 
       expect(secondImport).toStrictEqual({ imported: 0, skipped: 3 });
 
@@ -346,22 +353,24 @@ describe("Linear Integration", () => {
       });
 
       const integrationOperations = yield* IntegrationOperations.pipe(
-        asMember(ownerMember)
+        asWorkspaceMember(ownerMember)
       );
 
-      const integration = yield* integrationOperations.create(
-        createLinearIntegration(linearApiKey)
+      const integration = yield* integrationOperations.connect(
+        connectLinearIntegration(linearApiKey)
       );
 
       const otherWorkspaceIntegrationOperations =
-        yield* IntegrationOperations.pipe(asMember(otherWorkspaceOwner));
+        yield* IntegrationOperations.pipe(
+          asWorkspaceMember(otherWorkspaceOwner)
+        );
 
       const otherWorkspaceIntegrationQueries = yield* IntegrationQueries.pipe(
-        asMember(otherWorkspaceOwner)
+        asWorkspaceMember(otherWorkspaceOwner)
       );
 
       const otherWorkspaceImportOperations = yield* ImportOperations.pipe(
-        asMember(otherWorkspaceOwner)
+        asWorkspaceMember(otherWorkspaceOwner)
       );
 
       const otherWorkspaceIntegrations =
@@ -369,23 +378,25 @@ describe("Linear Integration", () => {
 
       expect(otherWorkspaceIntegrations).toStrictEqual([]);
 
-      const deleteError = yield* otherWorkspaceIntegrationOperations
-        .delete(
-          DeleteIntegrationCommand.make({ input: { id: integration.id } })
+      const disconnectError = yield* otherWorkspaceIntegrationOperations
+        .disconnect(
+          DisconnectIntegrationCommand.make({ input: { id: integration.id } })
         )
         .pipe(Effect.flip);
 
-      expect(deleteError._tag).toBe("integration/IntegrationNotFoundError");
+      expect(disconnectError._tag).toBe("integration/IntegrationNotFoundError");
 
-      const importError = yield* otherWorkspaceImportOperations
-        .importAllProjects(
-          ImportAllProjectsCommand.make({ input: { id: integration.id } })
+      const applyImportError = yield* otherWorkspaceImportOperations
+        .applyIntegration(
+          ApplyIntegrationImportCommand.make({ input: { id: integration.id } })
         )
         .pipe(Effect.flip);
 
       const storedCredentials = yield* listStoredCredentials;
 
-      expect(importError._tag).toBe("integration/IntegrationNotFoundError");
+      expect(applyImportError._tag).toBe(
+        "integration/IntegrationNotFoundError"
+      );
       expect(storedCredentials).toHaveLength(1);
     }).pipe(
       Effect.provide([

@@ -16,7 +16,7 @@ import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
-import { inviteWorkspaceMemberMutation } from "#atoms/workspace-invitations.ts";
+import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitations.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
@@ -32,7 +32,7 @@ export function InviteMemberDialog() {
   const toastManager = useToastManager();
   const exitToast = useExitToast();
 
-  const inviteMember = useWorkspaceAtomSet(inviteWorkspaceMemberMutation, {
+  const sendInvitation = useWorkspaceAtomSet(sendWorkspaceInvitationMutation, {
     mode: "promiseExit",
   });
 
@@ -50,7 +50,7 @@ export function InviteMemberDialog() {
         Schema.decodeEffect(InviteMemberForm)(value)
       );
 
-      const exit = await inviteMember(input);
+      const exit = await sendInvitation(input);
 
       exitToast(exit, {
         failure: "Couldn't invite member",
@@ -65,7 +65,7 @@ export function InviteMemberDialog() {
         inviteMemberDialogHandle.close();
         toastManager.add({
           type: "success",
-          title: "Invitation created",
+          title: "Invitation sent",
           description: `An invitation for ${input.email} has been created.`,
         });
       }
