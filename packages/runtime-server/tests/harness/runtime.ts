@@ -79,7 +79,7 @@ export const postgresRuntimeTestLayer = Layer.mergeAll(
 /**
  * Runs through the production capability graph as a seeded Workspace Member. Each call
  * builds a new graph in the test's scope. Services bound with
- * `yield* ClientOperations.pipe(asWorkspaceMember(member))` live until the test ends.
+ * `yield* ClientQueries.pipe(asWorkspaceMember(member))` live until the test ends.
  */
 export const asWorkspaceMember = ({ user, actor }: WorkspaceMemberSeed) => {
   const actorLayer = Layer.fresh(workspaceExecutionLayer).pipe(
