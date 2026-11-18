@@ -3,8 +3,10 @@ import { Context, Effect, Layer } from "effect";
 
 import { ActivityOperations } from "#activity";
 import { BillingOperations } from "#billing";
+import { BudgetOperations } from "#budget";
 import { ClientOperations } from "#client";
 import { ProjectOperations } from "#project";
+import { SpendOperations } from "#spend";
 import { TimeEntryOperations } from "#time-entry";
 import { WorkspaceOperations } from "#workspace";
 import { WorkspaceMemberOperations } from "#workspace-member";
@@ -40,8 +42,10 @@ export class SyncCommandOperations extends Context.Service<
     Effect.gen(function* () {
       const activityOperations = yield* ActivityOperations;
       const billingOperations = yield* BillingOperations;
+      const budgetOperations = yield* BudgetOperations;
       const clientOperations = yield* ClientOperations;
       const projectOperations = yield* ProjectOperations;
+      const spendOperations = yield* SpendOperations;
       const timeEntryOperations = yield* TimeEntryOperations;
       const workspaceOperations = yield* WorkspaceOperations;
       const workspaceMemberOperations = yield* WorkspaceMemberOperations;
@@ -54,6 +58,7 @@ export class SyncCommandOperations extends Context.Service<
         "activity/DeleteActivity": activityOperations.delete,
         "billing/SetHourlyRate": billingOperations.setHourlyRate,
         "billing/UpdateBillingSettings": billingOperations.updateSettings,
+        "budget/SetProjectBudget": budgetOperations.setProjectBudget,
         "client/CreateClient": clientOperations.create,
         "client/UpdateClient": clientOperations.update,
         "client/ArchiveClient": clientOperations.archive,
@@ -64,6 +69,9 @@ export class SyncCommandOperations extends Context.Service<
         "project/ArchiveProject": projectOperations.archive,
         "project/UnarchiveProject": projectOperations.unarchive,
         "project/DeleteProject": projectOperations.delete,
+        "spend/CreateSpend": spendOperations.create,
+        "spend/UpdateSpend": spendOperations.update,
+        "spend/DeleteSpend": spendOperations.delete,
         "time-entry/CreateTimeEntry": timeEntryOperations.create,
         "time-entry/UpdateTimeEntry": timeEntryOperations.update,
         "time-entry/DeleteTimeEntry": timeEntryOperations.delete,

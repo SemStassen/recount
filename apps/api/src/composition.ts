@@ -23,6 +23,7 @@ import { betterAuthRouterLayer } from "./routes/better-auth.ts";
 import { localUploadsRouterLayer } from "./routes/local-uploads.ts";
 import { activityRpcHandlersLayer } from "./rpc/activity.ts";
 import { billingRpcHandlersLayer } from "./rpc/billing.ts";
+import { budgetRpcHandlersLayer } from "./rpc/budget.ts";
 import { clientRpcHandlersLayer } from "./rpc/client.ts";
 import { fileRpcHandlersLayer } from "./rpc/file.ts";
 import { importRpcHandlersLayer } from "./rpc/import.ts";
@@ -32,6 +33,7 @@ import { errorBoundaryRpcMiddlewareLayer } from "./rpc/middleware/error-boundary
 import { sessionRpcMiddlewareLayer } from "./rpc/middleware/session.ts";
 import { workspaceRpcMiddlewareLayer } from "./rpc/middleware/workspace.ts";
 import { projectRpcHandlersLayer } from "./rpc/project.ts";
+import { spendRpcHandlersLayer } from "./rpc/spend.ts";
 import { supportRpcHandlersLayer } from "./rpc/support.ts";
 import { syncRpcHandlersLayer } from "./rpc/sync.ts";
 import { timeEntryRpcHandlersLayer } from "./rpc/time-entry.ts";
@@ -51,11 +53,13 @@ const minimumDesktopVersion = DesktopVersion.make("0.1.0");
 const rpcImplementationsLayer = Layer.mergeAll(
   activityRpcHandlersLayer,
   billingRpcHandlersLayer,
+  budgetRpcHandlersLayer,
   clientRpcHandlersLayer,
   fileRpcHandlersLayer,
   importRpcHandlersLayer,
   integrationRpcHandlersLayer,
   projectRpcHandlersLayer,
+  spendRpcHandlersLayer,
   supportRpcHandlersLayer,
   syncRpcHandlersLayer,
   timeEntryRpcHandlersLayer,

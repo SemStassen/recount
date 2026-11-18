@@ -11,6 +11,7 @@ const Workspace = Schema.Struct({
   name: Schema.String,
   slug: Slug,
   logoUrl: Schema.NullOr(HttpUrlString),
+  timeZone: Schema.TimeZoneNamed,
 }).annotate({ identifier: "RpcV1Workspace" });
 
 export class WorkspaceRpcs extends RpcGroup.make(
@@ -18,6 +19,7 @@ export class WorkspaceRpcs extends RpcGroup.make(
     payload: Schema.Struct({
       name: Schema.String,
       slug: Slug,
+      timeZone: Schema.TimeZoneNamed,
     }),
     success: Workspace,
     error: Schema.Union([

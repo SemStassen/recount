@@ -10,12 +10,14 @@ export {
   ExternalScopeListCredentials,
   ImportSourceCredentials,
   LinearCredentials,
-  type ProviderCredentials,
 } from "./provider-credentials.ts";
 
-export {
-  type ExternalClient,
-  type ExternalProject,
-  type ExternalScope,
-  ProviderCredentialsRejectedError,
+export type { ProviderCredentials } from "./provider-credentials.ts";
+
+export { ProviderCredentialsRejectedError } from "./connector.ts";
+
+export type {
+  ExternalClient,
+  ExternalProject,
+  ExternalScope,
 } from "./connector.ts";

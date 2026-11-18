@@ -11,6 +11,7 @@ import {
 } from "./workspace-member.ts";
 
 const activeWorkspaceMember = ActiveWorkspaceMember.make({
+  avatarFileId: null,
   status: "active",
   id: WorkspaceMemberId.make(generateUuid()),
   username: WorkspaceMemberUsername.make("Active Person"),
@@ -19,6 +20,7 @@ const activeWorkspaceMember = ActiveWorkspaceMember.make({
 });
 
 const inactiveWorkspaceMember = InactiveWorkspaceMember.make({
+  avatarFileId: null,
   status: "inactive",
   id: WorkspaceMemberId.make(generateUuid()),
   username: WorkspaceMemberUsername.make("Inactive Person"),

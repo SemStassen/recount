@@ -38,7 +38,7 @@ export const hourlyRatesTable = pgTable(
     // Neither set means the rate of the Workspace.
     projectId: uuid("project_id"),
     clientId: uuid("client_id"),
-    amount: numeric("amount", { precision: 12, scale: 2 }).notNull(),
+    amount: numeric("amount").notNull(),
     ...metadataColumns(),
   },
   (table) => [

@@ -16,8 +16,8 @@ For partial or expression indexes, use the business rule in place of columns, fo
 
 ## Primary keys
 
-- A table of entities has the generated `id` from `primaryIdColumn()`, even when a unique key also identifies a row.
-- A settings table holds one row per owner, so the owner's ID is its primary key (`user_preferences.user_id`, `billing_settings.workspace_id`). It has no `id`.
+- A table whose rows have an identity of their own has the generated `id` from `primaryIdColumn()`: an owner can have several rows, or other rows refer to them (`time_entries`, `hourly_rates`). It keeps the `id` even when a unique key also identifies a row.
+- A table with at most one row per owner, which only adds to that owner, takes the owner's ID as its primary key and has no `id`: settings (`user_preferences.user_id`, `billing_settings.workspace_id`) and extensions (`project_budgets.project_id`, `project_links.project_id`, `integration_credentials.integration_id`). When an owner can later have several rows, add an `id` then.
 
 ## Workspace isolation
 

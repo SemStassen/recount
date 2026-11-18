@@ -21,10 +21,12 @@ const styles = stylex.create({
     borderWidth: 0,
     backgroundColor: "transparent",
     color: "inherit",
+    flexGrow: 1,
     fontFamily: "inherit",
     fontSize: "inherit",
     fontWeight: "inherit",
     outlineStyle: "none",
+    minWidth: 0,
   },
   addon: {
     alignItems: "center",

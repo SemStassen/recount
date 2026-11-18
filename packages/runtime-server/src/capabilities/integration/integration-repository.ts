@@ -3,12 +3,7 @@ import {
   integrationCredentialsTable,
   integrationsTable,
 } from "@recount/db";
-import {
-  generateUuid,
-  IntegrationCredentialsId,
-  IntegrationId,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { IntegrationId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
@@ -124,7 +119,6 @@ export class IntegrationRepository extends Context.Service<
 
             yield* insertIntegrationCredentials(
               IntegrationCredentialsRow.make({
-                id: IntegrationCredentialsId.make(generateUuid()),
                 integrationId,
                 credentials: encryptedCredentials,
               })

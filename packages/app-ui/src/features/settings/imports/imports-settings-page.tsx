@@ -21,7 +21,7 @@ export function ImportsSettingsPage() {
               <SettingsGroupRow
                 key={source}
                 icon={
-                  <Avatar shape="square" size="md">
+                  <Avatar shape="square">
                     <AvatarImage
                       fit="contain"
                       src={importSources[source].icon}

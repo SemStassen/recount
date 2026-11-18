@@ -131,7 +131,6 @@ export function ImportAssistant({ source }: ImportAssistantProps) {
 
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
-  // The credentials stay in memory for this import only.
   const [step, setStep] = useState<ImportStep>({
     id: "intro",
     sourceRead: null,

@@ -137,3 +137,12 @@ export function getOffsetTransitions(
 
   return transitions;
 }
+
+// A day such as "2026-11-01" has no zone, so it is drawn as UTC midnight in pickers and text.
+export function dayToUtcDate(day: string): Date {
+  return DateTime.toDate(DateTime.makeUnsafe(day));
+}
+
+export function utcDateToDay(date: Date): string {
+  return DateTime.formatIsoDateUtc(DateTime.makeUnsafe(date));
+}

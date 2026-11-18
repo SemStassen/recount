@@ -12,7 +12,7 @@ import { seedUser } from "@recount/runtime-server/seed/user";
 import { makeUserActor } from "@recount/runtime-server/tests/fixtures/user-actor";
 import { pgliteRuntimeTestLayer } from "@recount/runtime-server/tests/harness/runtime";
 import { WorkspaceCreationOperations } from "@recount/runtime-server/workspace";
-import { Effect } from "effect";
+import { DateTime, Effect } from "effect";
 
 import { withUserExecution } from "../../src/rpc/with-user-execution.ts";
 
@@ -33,15 +33,19 @@ describe(withUserExecution, () => {
         const secondSessionId = SessionId.make(generateUuid());
 
         const firstWorkspace = Workspace.make({
+          logoFileId: null,
           id: WorkspaceId.make(generateUuid()),
           name: WorkspaceName.make("First workspace"),
           slug: Slug.make("first-workspace"),
+          timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
         });
 
         const secondWorkspace = Workspace.make({
+          logoFileId: null,
           id: WorkspaceId.make(generateUuid()),
           name: WorkspaceName.make("Second workspace"),
           slug: Slug.make("second-workspace"),
+          timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
         });
 
         const database = yield* Database;
