@@ -1,6 +1,6 @@
 # API
 
-HTTP/RPC handlers, authentication middleware, trusted actor resolution and server composition. Domain workflows are in [domain](../../packages/domain/README.md). Execution and queries are in [runtime-server](../../packages/runtime-server/README.md). Wire contracts are in [protocol](../../packages/protocol/README.md).
+HTTP/RPC handlers, authentication middleware, trusted actor resolution and server composition. Domain workflows are in [domain](../../packages/domain/AGENTS.md). Execution and queries are in [runtime-server](../../packages/runtime-server/AGENTS.md). Wire contracts are in [protocol](../../packages/protocol/AGENTS.md).
 
 - [composition.ts](src/composition.ts) owns routes, services and the error reporter. `/health` checks database access.
 - [worker.ts](src/worker.ts) selects deployment bindings and sets the trusted origins. These are the web origin and, locally, desktop at `http://localhost:3001`. It builds the Hyperdrive, database, auth and HTTP wiring for each invocation (refer to [server execution](../../docs/architecture.md#server-execution)).

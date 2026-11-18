@@ -18,7 +18,6 @@ vp run ready  # docs links, checks, tests, builds
 
 `vp run deploy:prod` deploys production. Refer to [deployment](docs/guides/deployment.md).
 
-- [Agent instructions](AGENTS.md): repository rules.
-- [Task map](docs/README.md): where each kind of change lives.
+- [Agent instructions](AGENTS.md): repository rules, and where each guide lives. Each package has its own `AGENTS.md`.
 - [Glossary](CONTEXT.md): domain vocabulary.
 - [Architecture](docs/architecture.md): ownership and execution boundaries.

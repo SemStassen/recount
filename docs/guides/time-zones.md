@@ -71,4 +71,4 @@ The [time picker](../../packages/app-ui/src/components/time-combobox.tsx) offers
 
 A clock time without a date, such as the review reminder time, is not an instant. Its picker uses a day in a fixed UTC offset, so each clock time occurs exactly once.
 
-Calendar projection and clock-change geometry: [calendar reference](../../packages/app-ui/src/features/time-entries/calendar/README.md#projection-and-card-geometry).
+Calendar projection and clock-change geometry: [calendar reference](../../packages/app-ui/src/features/time-entries/calendar/AGENTS.md#projection-and-card-geometry).
