@@ -2,9 +2,8 @@ import type { IntegrationSummary } from "@recount/protocol/rpc/v1";
 import { IntegrationCredentials } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
-import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
-import { Exit, Schema } from "effect";
+import { Schema } from "effect";
 
 import {
   connectIntegrationMutation,
@@ -21,11 +20,11 @@ import {
   SettingsGroupRow,
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
   useWorkspaceAtomSet,
   useWorkspaceAtomValue,
 } from "#hooks/workspace-atoms.ts";
-import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 import { disconnectIntegrationDialogHandle } from "./disconnect-integration-dialog.tsx";
@@ -41,7 +40,7 @@ interface ConnectIntegrationFormProps {
 }
 
 function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const connectIntegration = useWorkspaceAtomSet(connectIntegrationMutation, {
     mode: "promiseExit",
@@ -67,20 +66,9 @@ function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
         credentials: { provider, secrets },
       });
 
-      Exit.match(exit, {
-        onSuccess: () => {
-          toastManager.add({
-            type: "success",
-            title: `${providerLabels[provider]} connected`,
-          });
-        },
-        onFailure: (cause) => {
-          toastManager.add({
-            type: "error",
-            title: `Couldn't connect ${providerLabels[provider]}`,
-            description: failureMessage(cause),
-          });
-        },
+      exitToast(exit, {
+        success: `${providerLabels[provider]} connected`,
+        failure: `Couldn't connect ${providerLabels[provider]}`,
       });
     },
   });
