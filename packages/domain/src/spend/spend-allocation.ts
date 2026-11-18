@@ -33,7 +33,12 @@ export interface SpendAllocation {
  */
 export function allocateSpends(
   spends: ReadonlyArray<Spend>,
-  timeEntries: ReadonlyArray<TimeEntry>,
+  timeEntries: ReadonlyArray<
+    Pick<
+      TimeEntry,
+      "workspaceMemberId" | "projectId" | "startedAt" | "stoppedAt"
+    >
+  >,
   currency: CurrencyCode
 ): ReadonlyArray<SpendAllocation> {
   const timeEntriesByMember = Array.groupBy(

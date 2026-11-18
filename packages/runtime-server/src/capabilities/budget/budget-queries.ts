@@ -20,7 +20,7 @@ import { SqlSchema } from "effect/sql";
 
 import { BillingQueries } from "#capabilities/billing";
 import { SpendRow } from "#capabilities/spend/adapters";
-import { TimeEntryRow } from "#capabilities/time-entry/adapters";
+import { ProjectTimeEntryRow } from "#capabilities/time-entry/adapters";
 
 import { ProjectBudgetRow } from "./project-budget-row.ts";
 
@@ -84,10 +84,15 @@ export class BudgetQueries extends Context.Service<
 
       const listProjectTimeEntries = SqlSchema.findAll({
         Request: Schema.Void,
-        Result: TimeEntryRow,
+        Result: ProjectTimeEntryRow,
         execute: () =>
           database.drizzle
-            .select()
+            .select({
+              workspaceMemberId: timeEntriesTable.workspaceMemberId,
+              projectId: timeEntriesTable.projectId,
+              startedAt: timeEntriesTable.startedAt,
+              stoppedAt: timeEntriesTable.stoppedAt,
+            })
             .from(timeEntriesTable)
             .where(
               and(

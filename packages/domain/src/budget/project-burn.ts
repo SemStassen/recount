@@ -69,7 +69,12 @@ export function makeProjectBurns({
   readonly projects: ReadonlyArray<Pick<Project, "id" | "clientId">>;
   readonly projectBudgets: ReadonlyArray<ProjectBudget>;
   readonly spends: ReadonlyArray<Spend>;
-  readonly timeEntries: ReadonlyArray<TimeEntry>;
+  readonly timeEntries: ReadonlyArray<
+    Pick<
+      TimeEntry,
+      "workspaceMemberId" | "projectId" | "startedAt" | "stoppedAt"
+    >
+  >;
 }): ReadonlyArray<ProjectBurn> {
   const budgetByProject = new Map(
     projectBudgets.map(({ projectId, amount }) => [projectId, amount])
