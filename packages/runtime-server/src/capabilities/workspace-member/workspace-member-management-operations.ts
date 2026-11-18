@@ -161,10 +161,9 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
                 );
 
                 const email =
-                  yield* workspaceMemberLookupRepository.findUserEmail({
-                    workspaceId: workspaceActor.workspaceId,
-                    workspaceMemberId,
-                  });
+                  yield* workspaceMemberLookupRepository.findUserEmail(
+                    workspaceMemberId
+                  );
 
                 const workspace = yield* workspaceLookupRepository
                   .getById(workspaceActor.workspaceId)

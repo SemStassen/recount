@@ -10,8 +10,8 @@ import {
   requirePendingWorkspaceInvitation,
 } from "@recount/domain/workspace-invitation";
 import {
+  SelfWorkspaceMemberLookupRepository,
   WorkspaceMember,
-  WorkspaceMemberLookupRepository,
 } from "@recount/domain/workspace-member";
 import type { WorkspaceId } from "@recount/kernel";
 import { AuthorizationError, UserActor, Transaction } from "@recount/kernel";
@@ -52,8 +52,8 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
       const workspaceMemberCreationOperations =
         yield* WorkspaceMemberCreationOperations;
 
-      const workspaceMemberLookupRepository =
-        yield* WorkspaceMemberLookupRepository;
+      const selfWorkspaceMemberLookupRepository =
+        yield* SelfWorkspaceMemberLookupRepository;
 
       const workspaceLookupRepository = yield* WorkspaceLookupRepository;
       const transaction = yield* Transaction;
@@ -82,10 +82,9 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
                 );
 
                 const workspaceMember =
-                  yield* workspaceMemberLookupRepository.findByUser({
-                    workspaceId: invitation.workspaceId,
-                    userId: userActor.userId,
-                  });
+                  yield* selfWorkspaceMemberLookupRepository.findByWorkspace(
+                    invitation.workspaceId
+                  );
 
                 const isActiveWorkspaceMember = Option.exists(
                   workspaceMember,
