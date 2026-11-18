@@ -81,6 +81,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Do not test a string, number, Promise or Effect for truthiness: compare it (`!== ""`, `> 0`) or await or yield it first. A value that can be null or undefined may be tested directly or with `== null`. (lint: `typescript/strict-boolean-expressions`)
 - Use `if` with an early return when a condition joins checks with `&&` or `||`, or when a branch needs more than one line. Put the special case first and the general case last (a refusal, a missing value or a match before the fallback), and write each condition the way it reads aloud: `a && b` over `!x || !y`. Keep a ternary for a short choice between two values, and for JSX. (lint: `recount/no-compound-ternary`)
 - When two paths must agree, both call one function that owns their shared rules.
+- Merge two pieces of code only when they change for the same reasons. Code that looks the same but changes for different reasons stays duplicated, because one shared part would couple them. When you touch a shared part, check that its callers still change together. If they do not, split it.
 - Pass each fact once. Do not pass a value separately when another argument already carries it.
 - Prefer plain Effect and library idioms to helpers that only rename them. Use existing helpers before adding another.
 - Before implementing sorting, upsert, form submit, redaction or another common need, inspect library docs and types for a built-in. Compile it before recommending it.
