@@ -1,16 +1,25 @@
 import { Database, spendsTable, timeEntriesTable } from "@recount/db";
 import { allocateSpends } from "@recount/domain/spend";
 import type { SpendAllocation } from "@recount/domain/spend";
-import { requirePermission, WorkspaceActor } from "@recount/kernel";
+import { ProjectId, requirePermission, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
 import { and, desc, eq, isNotNull } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Schema, Struct } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { BillingQueries } from "#capabilities/billing";
-import { ProjectTimeEntryRow } from "#capabilities/time-entry/adapters";
+import { TimeEntryRow } from "#capabilities/time-entry/adapters";
 
 import { SpendRow } from "./spend-row.ts";
+
+const ProjectTimeEntryRow = Schema.Struct({
+  ...Struct.pick(TimeEntryRow.fields, [
+    "workspaceMemberId",
+    "startedAt",
+    "stoppedAt",
+  ]),
+  projectId: ProjectId,
+});
 
 interface SpendQueriesShape {
   readonly list: Effect.Effect<
