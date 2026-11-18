@@ -1,5 +1,4 @@
 import { describe, expect, it } from "@effect/vitest";
-import { MoneyAmountFromString } from "@recount/domain/billing";
 import {
   DeleteProjectCommand,
   ProjectInUseError,
@@ -8,13 +7,15 @@ import {
   CreateSpendCommand,
   DeleteSpendCommand,
   SpendNotFoundError,
-  SpendTarget,
   SpendVendor,
+  SpendAmountFromString,
+  SpendTarget,
   UpdateSpendCommand,
 } from "@recount/domain/spend";
-import { Array, BigDecimal, DateTime, Effect, Schema, Struct } from "effect";
+import { CalendarDate } from "@recount/kernel";
+import { Array, BigDecimal, DateTime, Effect, Schema } from "effect";
 
-import { BudgetQueries } from "#capabilities/budget";
+import { SpendQueries } from "#capabilities/spend";
 
 import { seedProject } from "../../seed/project.ts";
 import { seedTimeEntry } from "../../seed/time-entry.ts";
@@ -27,15 +28,15 @@ import {
 } from "../harness/runtime.ts";
 
 const amount = (value: string) =>
-  Schema.decodeSync(MoneyAmountFromString)(value);
+  Schema.decodeSync(SpendAmountFromString)(value);
 
 const october = {
-  start: DateTime.makeUnsafe("2026-10-01T00:00:00Z"),
-  end: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
+  firstDay: CalendarDate.make("2026-10-01"),
+  lastDay: CalendarDate.make("2026-10-31"),
 };
 
-const listSpends = BudgetQueries.pipe(
-  Effect.flatMap((budgetQueries) => budgetQueries.listSpends)
+const listSpends = SpendQueries.pipe(
+  Effect.flatMap((spendQueries) => spendQueries.list)
 );
 
 const setup = Effect.gen(function* () {
@@ -63,6 +64,7 @@ describe("spend", () => {
           period: october,
           amount: amount("120"),
           vendor: SpendVendor.make("Review tool"),
+          notes: "October invoice",
         },
       });
 
@@ -73,13 +75,13 @@ describe("spend", () => {
         UpdateSpendCommand.make({
           input: {
             id: spendId,
-            patch: { amount: amount("99.5"), note: "October invoice" },
+            patch: { amount: amount("99.5") },
           },
         })
       );
 
       const updated = yield* listSpends.pipe(
-        Effect.map(Array.map(Struct.omit(["allocation"]))),
+        Effect.map(Array.map(({ spend }) => spend)),
         asWorkspaceMember(owner)
       );
 
@@ -96,10 +98,36 @@ describe("spend", () => {
           period: october,
           amount: amount("99.5"),
           vendor: SpendVendor.make("Review tool"),
-          note: "October invoice",
+          notes: "October invoice",
         },
       ]);
       expect(deleteAgain).toStrictEqual(new SpendNotFoundError({ spendId }));
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("keeps a one-day period as given", () =>
+    Effect.gen(function* () {
+      const { project, owner } = yield* setup;
+
+      const period = {
+        firstDay: CalendarDate.make("2026-10-01"),
+        lastDay: CalendarDate.make("2026-10-01"),
+      };
+
+      yield* dispatchAs(owner)(
+        CreateSpendCommand.make({
+          input: {
+            target: SpendTarget.cases.Project.make({ projectId: project.id }),
+            period,
+            amount: amount("1"),
+            vendor: SpendVendor.make("Review tool"),
+          },
+        })
+      );
+
+      const spends = yield* listSpends.pipe(asWorkspaceMember(owner));
+
+      expect(spends.map(({ spend }) => spend.period)).toStrictEqual([period]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
@@ -152,16 +180,16 @@ describe("spend", () => {
           })
         );
 
-        const [spend] = yield* listSpends.pipe(asWorkspaceMember(owner));
+        const [spendAllocation] = yield* listSpends.pipe(
+          asWorkspaceMember(owner)
+        );
 
         expect(
-          spend?.allocation.shares.map((share) => ({
+          spendAllocation?.shares.map((share) => ({
             ...share,
             amount: BigDecimal.format(share.amount),
           }))
-        ).toStrictEqual([
-          { projectId: project.id, amount: "40", isEstimate: true },
-        ]);
+        ).toStrictEqual([{ projectId: project.id, amount: "40" }]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 

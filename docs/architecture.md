@@ -25,7 +25,7 @@ Recount competes on two core subdomains. Spend design effort and tests there fir
 | Subdomain | Kind | Modules |
 | --- | --- | --- |
 | Work Reconstruction: Screen Capture, Recorded Activity, Work Suggestions, Daily Review | Core | desktop `recorder`, `work-suggestions`, `daily-review` |
-| Project Economics: Hourly Rates and reports | Core | `billing`, app-ui `reports` |
+| Project Economics: Hourly Rates, Project Budgets, Spend and reports | Core | `billing`, `budget`, `spend`, app-ui `reports` |
 | Time Tracking: Time Entries and Corrections | Supporting | `time-entry` |
 | Work Catalog: Projects, Clients, Activities | Supporting | `project`, `client`, `activity` |
 | Workspace and membership: Workspace Members, roles, invitations, Files | Supporting | `workspace`, `workspace-member`, `workspace-invitation`, `file`, kernel `permission.ts` |
@@ -85,7 +85,7 @@ Three kinds of port use the database. Each kind knows a different amount.
 - The domain Schema is the mapping, because entity keys are column names. A read decodes the row, and a write sets the entity. There is no DTO layer.
 - When a column type differs from the entity, the adapter's `x-row.ts` in runtime-server holds the codec. Examples are `Date` columns (`ProjectRow`) and a target stored as two columns (`HourlyRateRow`). Domain holds no row schema.
 - User Preferences merge a patch in one statement, because User data has no write order. Better Auth owns the Session row, so `SessionRepository` sets only the column that Recount adds.
-- A Query service writes the SQL of its own screen and can join any table. It can also call the Query service of another capability for a view that capability already owns and guards, such as rates and currency from `BillingQueries` in `BudgetQueries`. It still checks the permission of its own screen itself. Operations never call a Query service.
+- A Query service writes the SQL of its own read model, the view one or more screens show, and can join any table. It can also call the Query service of another capability for a view that capability already owns and guards, such as rates and currency from `BillingQueries` in `BudgetQueries`, but never to reuse its rows. Each Query service writes its own select. A row codec or SQL condition that several of them share lives in the capability that owns the table (`SpendRow`, `TimeEntryRow`, `timeEntriesInScope`). Each still checks the read permission of its own view. Operations never call a Query service.
 - Check constraints, unique indexes and foreign keys repeat the invariants as the last guard. The repository turns a violation into the owner's error (`ProjectInUseError`).
 
 ## Write path

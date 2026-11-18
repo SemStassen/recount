@@ -8,7 +8,7 @@ export {
   isProjectBudgetOverspent,
   makeProjectBurns,
   ProjectBurn,
-  projectBudgetSpentShare,
+  projectBudgetSpentRatio,
   projectBurnSpent,
 } from "./project-burn.ts";
 

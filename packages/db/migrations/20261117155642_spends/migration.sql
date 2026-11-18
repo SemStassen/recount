@@ -3,16 +3,16 @@ CREATE TABLE "spends" (
 	"workspace_id" uuid NOT NULL,
 	"project_id" uuid,
 	"workspace_member_id" uuid,
-	"period_start" timestamp(0) with time zone NOT NULL,
-	"period_end" timestamp(0) with time zone NOT NULL,
+	"period_start" timestamp(3) with time zone NOT NULL,
+	"period_end" timestamp(3) with time zone NOT NULL,
 	"amount" numeric NOT NULL,
 	"vendor" text NOT NULL,
-	"note" text DEFAULT '' NOT NULL,
+	"notes" text DEFAULT '' NOT NULL,
 	"created_at" timestamp(0) with time zone DEFAULT now() NOT NULL,
 	"updated_at" timestamp(0) with time zone DEFAULT now() NOT NULL,
 	CONSTRAINT "spends_one_target_check" CHECK (num_nonnulls("project_id", "workspace_member_id") = 1),
 	CONSTRAINT "spends_valid_period_check" CHECK ("period_end" > "period_start"),
-	CONSTRAINT "spends_non_negative_amount_check" CHECK ("amount" >= 0)
+	CONSTRAINT "spends_positive_amount_check" CHECK ("amount" > 0)
 );
 --> statement-breakpoint
 CREATE INDEX "spends_workspace_id_period_start_idx" ON "spends" ("workspace_id","period_start");--> statement-breakpoint

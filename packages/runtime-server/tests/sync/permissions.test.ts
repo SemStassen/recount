@@ -10,7 +10,6 @@ import {
 } from "@recount/domain/activity";
 import {
   HourlyRateTarget,
-  MoneyAmount,
   SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
@@ -34,6 +33,7 @@ import {
 import {
   CreateSpendCommand,
   DeleteSpendCommand,
+  SpendAmountFromString,
   SpendTarget,
   SpendVendor,
   UpdateSpendCommand,
@@ -43,12 +43,13 @@ import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import {
   ActivityId,
   AuthorizationError,
+  CalendarDate,
   ClientId,
   generateUuid,
   ProjectId,
   SpendId,
 } from "@recount/kernel";
-import { BigDecimal, DateTime, Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -89,10 +90,10 @@ const commandsMembersCannotPush = [
     input: {
       target: SpendTarget.cases.Project.make({ projectId }),
       period: {
-        start: DateTime.makeUnsafe("2026-10-01T00:00:00Z"),
-        end: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
+        firstDay: CalendarDate.make("2026-10-01"),
+        lastDay: CalendarDate.make("2026-10-31"),
       },
-      amount: MoneyAmount.make(BigDecimal.fromBigInt(40n)),
+      amount: Schema.decodeSync(SpendAmountFromString)("40"),
       vendor: SpendVendor.make("Anthropic"),
     },
   }),
