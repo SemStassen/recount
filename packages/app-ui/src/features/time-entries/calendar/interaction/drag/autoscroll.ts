@@ -8,14 +8,6 @@ const maxSpeedPixelsPerMillis = 0.35;
 /** Longest frame step counted, so a stalled tab does not jump on resume. */
 const maxFrameMillis = 32;
 
-interface DragScroller {
-  scrollTop: number;
-  readonly getBoundingClientRect: () => {
-    readonly top: number;
-    readonly bottom: number;
-  };
-}
-
 export interface AnimationFrames {
   readonly request: (callback: (now: number) => void) => number;
   readonly cancel: (id: number) => void;
@@ -27,6 +19,14 @@ const browserFrames: AnimationFrames = {
     cancelAnimationFrame(id);
   },
 };
+
+interface DragScroller {
+  scrollTop: number;
+  readonly getBoundingClientRect: () => {
+    readonly top: number;
+    readonly bottom: number;
+  };
+}
 
 interface DragAutoscrollOptions {
   readonly startedAt: number;

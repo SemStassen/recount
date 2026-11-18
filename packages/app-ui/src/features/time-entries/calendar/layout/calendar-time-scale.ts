@@ -36,27 +36,6 @@ export function getCalendarDays(
   return Array.makeBy(dayCount, (index) => addCalendarDays(start, index));
 }
 
-interface CalendarInstantPosition {
-  readonly topPercent: number;
-  readonly leftPercent: number;
-  readonly widthPercent: number;
-}
-
-interface CalendarClockChangeBand {
-  readonly key: number;
-  readonly topPercent: number;
-  readonly heightPercent: number;
-  readonly isSkipped: boolean;
-  readonly offsets: ReadonlyArray<string>;
-}
-
-interface CalendarTick {
-  readonly minute: number;
-  readonly hour: number;
-  readonly clockMinute: number;
-  readonly offset: string | null;
-}
-
 export interface CalendarWallTimeOccurrence {
   readonly startUtc: DateTime.Utc;
   readonly endUtc: DateTime.Utc;
@@ -70,6 +49,13 @@ export interface CalendarWallTimeBand {
   readonly endMinute: number;
   /** No occurrences means a skipped clock range; two means a repeated range. */
   readonly occurrences: ReadonlyArray<CalendarWallTimeOccurrence>;
+}
+
+interface CalendarTick {
+  readonly minute: number;
+  readonly hour: number;
+  readonly clockMinute: number;
+  readonly offset: string | null;
 }
 
 function getCalendarTicks(
@@ -199,6 +185,20 @@ function getCalendarWallTimeBands(
       }),
     };
   });
+}
+
+interface CalendarClockChangeBand {
+  readonly key: number;
+  readonly topPercent: number;
+  readonly heightPercent: number;
+  readonly isSkipped: boolean;
+  readonly offsets: ReadonlyArray<string>;
+}
+
+interface CalendarInstantPosition {
+  readonly topPercent: number;
+  readonly leftPercent: number;
+  readonly widthPercent: number;
 }
 
 export function makeCalendarScale(

@@ -31,6 +31,9 @@ import { ExternalScopeStep } from "./external-scope-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
 
+const TogglCredentialsForm =
+  ExternalScopeListCredentials.cases.toggl.fields.secrets;
+
 interface TogglSource {
   readonly credentials: Extract<
     ExternalScopeListCredentials,
@@ -38,29 +41,6 @@ interface TogglSource {
   >;
   readonly externalScopes: ReadonlyArray<ExternalScope>;
 }
-
-type TogglExternalScopePreview = ExternalScopePreview<
-  Extract<ImportSourceCredentials, { readonly provider: "toggl" }>
->;
-
-type TogglStep =
-  | {
-      readonly id: "intro" | "credentials";
-      readonly source: TogglSource | null;
-    }
-  | {
-      readonly id: "externalScope";
-      readonly source: TogglSource;
-      readonly externalScopePreview: TogglExternalScopePreview | null;
-    }
-  | {
-      readonly id: "projects" | "clients" | "confirm";
-      readonly source: TogglSource;
-      readonly externalScopePreview: TogglExternalScopePreview;
-    };
-
-const TogglCredentialsForm =
-  ExternalScopeListCredentials.cases.toggl.fields.secrets;
 
 interface TogglCredentialsStepProps {
   source: TogglSource | null;
@@ -143,6 +123,26 @@ function TogglCredentialsStep({
     </form.AppForm>
   );
 }
+
+type TogglExternalScopePreview = ExternalScopePreview<
+  Extract<ImportSourceCredentials, { readonly provider: "toggl" }>
+>;
+
+type TogglStep =
+  | {
+      readonly id: "intro" | "credentials";
+      readonly source: TogglSource | null;
+    }
+  | {
+      readonly id: "externalScope";
+      readonly source: TogglSource;
+      readonly externalScopePreview: TogglExternalScopePreview | null;
+    }
+  | {
+      readonly id: "projects" | "clients" | "confirm";
+      readonly source: TogglSource;
+      readonly externalScopePreview: TogglExternalScopePreview;
+    };
 
 export function TogglImportAssistant() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);

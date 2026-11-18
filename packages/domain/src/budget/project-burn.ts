@@ -11,6 +11,8 @@ import type { TimeEntry } from "#time-entry";
 import { ProjectBudgetAmount } from "./project-budget.ts";
 import type { ProjectBudget } from "./project-budget.ts";
 
+export type ProjectBurn = typeof ProjectBurn.Type;
+
 export const ProjectBurn = Schema.Struct({
   projectId: ProjectId,
   budget: Schema.NullOr(ProjectBudgetAmount),
@@ -25,8 +27,6 @@ export const ProjectBurn = Schema.Struct({
     estimated: Schema.BigDecimal,
   }),
 });
-
-export type ProjectBurn = typeof ProjectBurn.Type;
 
 export function projectBurnSpent({
   time,

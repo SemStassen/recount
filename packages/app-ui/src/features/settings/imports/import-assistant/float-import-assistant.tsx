@@ -25,6 +25,8 @@ import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
 
+const FloatCredentialsForm = ImportSourceCredentials.cases.float.fields.secrets;
+
 interface FloatSource {
   readonly credentials: Extract<
     ImportSourceCredentials,
@@ -32,18 +34,6 @@ interface FloatSource {
   >;
   readonly preview: ImportPreview;
 }
-
-type FloatStep =
-  | {
-      readonly id: "intro" | "credentials";
-      readonly source: FloatSource | null;
-    }
-  | {
-      readonly id: "projects" | "clients" | "confirm";
-      readonly source: FloatSource;
-    };
-
-const FloatCredentialsForm = ImportSourceCredentials.cases.float.fields.secrets;
 
 interface FloatCredentialsStepProps {
   source: FloatSource | null;
@@ -126,6 +116,16 @@ function FloatCredentialsStep({
     </form.AppForm>
   );
 }
+
+type FloatStep =
+  | {
+      readonly id: "intro" | "credentials";
+      readonly source: FloatSource | null;
+    }
+  | {
+      readonly id: "projects" | "clients" | "confirm";
+      readonly source: FloatSource;
+    };
 
 export function FloatImportAssistant() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);

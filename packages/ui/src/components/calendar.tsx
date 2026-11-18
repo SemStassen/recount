@@ -60,8 +60,6 @@ const styles = stylex.create({
   },
 });
 
-export type CalendarProps = DayPickerProps;
-
 function classNameOf(style: StyleXStyles) {
   return stylex.props(style).className ?? "";
 }
@@ -170,6 +168,8 @@ function CalendarDayButton({
     />
   );
 }
+
+export type CalendarProps = DayPickerProps;
 
 export function Calendar(props: CalendarProps) {
   return (

@@ -27,21 +27,6 @@ import {
 } from "#runtime/better-auth-client.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-/**
- * Log in and sign up are one flow. Better Auth's email code sign-in creates the account
- * if it does not exist. The intent changes only the text and the link to the other flow.
- */
-type EmailCodeIntent = "login" | "signup";
-
-type EmailCodeStep =
-  | { step: "choose-method" }
-  | { step: "enter-email" }
-  | { email: EmailAddress; step: "confirm-email" };
-
-interface EmailCodeFlowProps {
-  readonly intent: EmailCodeIntent;
-}
-
 const styles = stylex.create({
   root: {
     gap: $spacing[3],
@@ -67,12 +52,18 @@ const styles = stylex.create({
   },
 });
 
+const authRoute = getRouteApi("/_auth");
+
+/**
+ * Log in and sign up are one flow. Better Auth's email code sign-in creates the account
+ * if it does not exist. The intent changes only the text and the link to the other flow.
+ */
+type EmailCodeIntent = "login" | "signup";
+
 interface ChooseMethodStepProps {
   intent: EmailCodeIntent;
   onChooseEmail: () => void;
 }
-
-const authRoute = getRouteApi("/_auth");
 
 function ChooseMethodStep({ intent, onChooseEmail }: ChooseMethodStepProps) {
   const search = authRoute.useSearch();
@@ -307,6 +298,15 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
     </>
   );
 }
+
+interface EmailCodeFlowProps {
+  readonly intent: EmailCodeIntent;
+}
+
+type EmailCodeStep =
+  | { step: "choose-method" }
+  | { step: "enter-email" }
+  | { email: EmailAddress; step: "confirm-email" };
 
 export function EmailCodeFlow({ intent }: EmailCodeFlowProps) {
   const [state, setState] = useState<EmailCodeStep>({

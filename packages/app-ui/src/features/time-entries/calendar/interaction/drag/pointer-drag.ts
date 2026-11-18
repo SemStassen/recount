@@ -1,12 +1,12 @@
 import type { DragPoint } from "./drag-point.ts";
 
+/** Movement before a press becomes a drag, so a click stays a click. */
+const dragThresholdPixels = 5;
+
 export interface DragPointerEvent extends Event, DragPoint {
   readonly pointerId: number;
   readonly buttons: number;
 }
-
-/** Movement before a press becomes a drag, so a click stays a click. */
-const dragThresholdPixels = 5;
 
 interface PointerDragOptions {
   readonly target: EventTarget;

@@ -39,22 +39,6 @@ const fillOf = (color: HexColor) => ({
   hover: tint(color, 0.05),
 });
 
-interface CalendarEntryProps {
-  readonly variant: "recorded" | "suggested" | "preview";
-  readonly entryId?: TimeEntryId | undefined;
-  readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
-  readonly entry: {
-    readonly startedAt: DateTime.Utc;
-    readonly stoppedAt: DateTime.Utc;
-    readonly project: {
-      readonly name: string;
-      readonly color: HexColor;
-    } | null;
-  };
-  readonly zone: DateTime.TimeZone;
-  readonly onClick?: (() => void) | undefined;
-}
-
 const styles = stylex.create({
   root: {
     "--calendar-entry-gap": $spacing[1.5],
@@ -349,6 +333,22 @@ function EntryContent({
       {isSuggested ? <span>Suggested</span> : null}
     </span>
   );
+}
+
+interface CalendarEntryProps {
+  readonly variant: "recorded" | "suggested" | "preview";
+  readonly entryId?: TimeEntryId | undefined;
+  readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
+  readonly entry: {
+    readonly startedAt: DateTime.Utc;
+    readonly stoppedAt: DateTime.Utc;
+    readonly project: {
+      readonly name: string;
+      readonly color: HexColor;
+    } | null;
+  };
+  readonly zone: DateTime.TimeZone;
+  readonly onClick?: (() => void) | undefined;
 }
 
 export function CalendarEntry({

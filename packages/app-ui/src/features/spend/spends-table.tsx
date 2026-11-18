@@ -35,12 +35,6 @@ const styles = stylex.create({
   },
 });
 
-interface SpendsTableProps {
-  readonly spends: Array.NonEmptyReadonlyArray<SpendAllocation>;
-  /** Shows each Spend's share of this Project instead of its whole amount. */
-  readonly projectId?: ProjectId;
-}
-
 interface SpendAmountProps {
   readonly amount: BigDecimal.BigDecimal;
   readonly includesUnassigned: boolean;
@@ -61,6 +55,12 @@ function SpendAmount({ amount, includesUnassigned }: SpendAmountProps) {
       {includesUnassigned && <Badge>Unassigned</Badge>}
     </span>
   );
+}
+
+interface SpendsTableProps {
+  readonly spends: Array.NonEmptyReadonlyArray<SpendAllocation>;
+  /** Shows each Spend's share of this Project instead of its whole amount. */
+  readonly projectId?: ProjectId;
 }
 
 export function SpendsTable({ spends, projectId }: SpendsTableProps) {

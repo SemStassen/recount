@@ -6,13 +6,13 @@ import {
 import { ClientId, ProjectId } from "@recount/kernel";
 import { Schema, SchemaTransformation } from "effect";
 
+export type HourlyRateTargetColumns = typeof HourlyRateTargetColumns.Type;
+
 /** A row stores its target as nullable columns: neither means the Workspace. */
 export const HourlyRateTargetColumns = Schema.Struct({
   projectId: Schema.NullOr(ProjectId),
   clientId: Schema.NullOr(ClientId),
 });
-
-export type HourlyRateTargetColumns = typeof HourlyRateTargetColumns.Type;
 
 export function hourlyRateTargetColumns(
   target: HourlyRateTarget

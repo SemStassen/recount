@@ -64,14 +64,6 @@ const { fieldContext, formContext, useFieldContext, useFormContext } =
 
 const ValidationError = Schema.Struct({ message: Schema.String });
 
-interface FormFieldProps extends PropsWithChildren {
-  layout?: FieldProps["layout"];
-  field?: Omit<FieldProps, "dirty" | "invalid" | "layout" | "name" | "touched">;
-  label: Omit<FieldLabelProps, "children"> & { children: React.ReactNode };
-  description?: FieldDescriptionProps;
-  error?: Omit<FieldErrorProps, "children">;
-}
-
 const styles = stylex.create({
   submitLabel: {
     gap: "inherit",
@@ -98,6 +90,14 @@ const styles = stylex.create({
     flexDirection: "column",
   },
 });
+
+interface FormFieldProps extends PropsWithChildren {
+  layout?: FieldProps["layout"];
+  field?: Omit<FieldProps, "dirty" | "invalid" | "layout" | "name" | "touched">;
+  label: Omit<FieldLabelProps, "children"> & { children: React.ReactNode };
+  description?: FieldDescriptionProps;
+  error?: Omit<FieldErrorProps, "children">;
+}
 
 export function FormField({
   layout = "vertical",

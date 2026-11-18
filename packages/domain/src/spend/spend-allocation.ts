@@ -17,17 +17,6 @@ import type { TimeEntry } from "#time-entry";
 import { SpendTarget } from "./spend.ts";
 import type { Spend, SpendAmount } from "./spend.ts";
 
-export interface SpendShare {
-  readonly projectId: ProjectId;
-  readonly amount: BigDecimal.BigDecimal;
-}
-
-export interface SpendAllocation {
-  readonly spend: Spend;
-  /** Empty for a Workspace Member's Spend in a period without Project time: it is Unassigned. */
-  readonly shares: ReadonlyArray<SpendShare>;
-}
-
 /** Midnight in the zone, `daysLater` calendar days after the given day. */
 function midnight(
   day: CalendarDate,
@@ -44,6 +33,11 @@ function midnight(
       { timeZone, adjustForTimeZone: true }
     )
   );
+}
+
+export interface SpendShare {
+  readonly projectId: ProjectId;
+  readonly amount: BigDecimal.BigDecimal;
 }
 
 /**
@@ -103,6 +97,12 @@ function splitByTime(
   );
 
   return shares.filter((share) => !BigDecimal.isZero(share.amount));
+}
+
+export interface SpendAllocation {
+  readonly spend: Spend;
+  /** Empty for a Workspace Member's Spend in a period without Project time: it is Unassigned. */
+  readonly shares: ReadonlyArray<SpendShare>;
 }
 
 /**

@@ -247,10 +247,6 @@ function MenuCell({ label, children }: MenuCellProps) {
   );
 }
 
-interface ExpandableCellProps {
-  children: React.ReactNode;
-}
-
 const styles = stylex.create({
   expandable: (depth: number) => ({
     gap: $spacing[2],
@@ -271,6 +267,10 @@ const styles = stylex.create({
     width: $controlHeight.sm,
   },
 });
+
+interface ExpandableCellProps {
+  children: React.ReactNode;
+}
 
 function ExpandableCell({ children }: ExpandableCellProps) {
   const table = useTableContext();
