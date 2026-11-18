@@ -462,7 +462,7 @@ function FormCombobox<Value extends FormComboboxValue>({
           <Icons.ChevronDown />
         </ComboboxTrigger>
         <ComboboxContent>
-          <ComboboxInput />
+          <ComboboxInput icon={<Icons.Search />} placeholder="Search..." />
           <ComboboxEmpty>No results found</ComboboxEmpty>
           <ComboboxList>
             {(entry: FormComboboxItem<Value> | FormComboboxGroup<Value>) => {
