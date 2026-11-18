@@ -1,6 +1,6 @@
 import {
   isProjectBudgetOverspent,
-  projectBudgetSpentShare,
+  projectBudgetSpentRatio,
 } from "@recount/domain/budget";
 import type { ProjectBudgetAmount } from "@recount/domain/budget";
 import {
@@ -31,9 +31,9 @@ const styles = stylex.create({
     backgroundColor: $color.destructive,
   },
   // The gradient spans the whole budget, so a colour always means the same share of it.
-  indicatorWithinBudget: (spentShare: number) => ({
+  indicatorWithinBudget: (spentRatio: number) => ({
     backgroundImage: `linear-gradient(to right in oklch, ${$color.success} 70%, ${$color.warning} 90%)`,
-    backgroundSize: `${100 / Math.max(spentShare, 0.01)}% 100%`,
+    backgroundSize: `${100 / Math.max(spentRatio, 0.01)}% 100%`,
   }),
 });
 
@@ -50,11 +50,11 @@ export function ProjectBudgetMeter({
 }: ProjectBudgetMeterProps) {
   const isOverspent = isProjectBudgetOverspent({ budget, spent });
 
-  const spentShare = projectBudgetSpentShare({ budget, spent });
+  const spentRatio = projectBudgetSpentRatio({ budget, spent });
 
   return (
     <Meter
-      value={spentShare}
+      value={spentRatio}
       max={1}
       getAriaValueText={(_formattedValue, value) =>
         isOverspent
@@ -70,7 +70,7 @@ export function ProjectBudgetMeter({
           xstyle={
             isOverspent
               ? styles.indicatorOverspent
-              : styles.indicatorWithinBudget(spentShare)
+              : styles.indicatorWithinBudget(spentRatio)
           }
         />
       </MeterTrack>

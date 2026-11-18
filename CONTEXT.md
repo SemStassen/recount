@@ -4,6 +4,8 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Workspace**: The tenant and ownership scope for shared work data in Recount. _Avoid_: Account, Organization
 
+**Workspace Time Zone**: The zone in which billing, reports and Spend count days and months, so every Workspace Member sees the same totals. It starts as the zone of the person who created the Workspace. Tracking and the calendar use each person's own zone.
+
 **User**: A person with a Recount identity, independent of any Workspace.
 
 **Authentication Account**: A login credential or external identity linked to a User, independent of any Workspace. _Avoid_: Account
@@ -26,7 +28,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Workspace Role**: The Workspace-wide authority assigned to a Workspace Member. Every Active Workspace Member has exactly one built-in Workspace Role: Member, Admin or Owner, each with more authority than the one before. On its own, Member means this role, never a Workspace Member. Team-specific roles are separate.
 
-**Workspace Permission**: Something a Workspace Role allows, such as managing Projects or seeing rates. Each permission has a lowest Workspace Role that grants it. A Member tracks time but does not manage Clients, Projects, Activities, members, billing, Imports or Integrations, and does not see rates, amounts or Project Budgets. _Avoid_: Capability, Scope
+**Workspace Permission**: Something a Workspace Role allows, such as managing Projects or seeing rates. Each permission has a lowest Workspace Role that grants it. A Member tracks time but does not manage Clients, Projects, Activities, members, billing, Imports or Integrations, and does not see rates, amounts, Project Budgets or Spend. _Avoid_: Capability, Scope
 
 **Workspace Invitation**: An offer that a Workspace Member sends to the person who owns an email address, to join a Workspace as a Member. It gives no access until a User with that verified email address accepts it. An invitation can be accepted or revoked. It expires seven days after it was last sent, and a pending one can be resent. A new invitation to the same email replaces its link.
 
@@ -60,11 +62,17 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Import Source**: An Integration Provider that a Workspace moves away from, such as Float. The user starts an Import from it once and does not connect it. Every Import Source is an Integration Provider, but not every Integration Provider is an Import Source.
 
-**Hourly Rate**: The amount of the Workspace currency that one hour of work is worth, set on the Workspace, a Client or a Project. The most specific one applies: the Project's own rate, then its Client's, then the Workspace's. The Workspace's rate is the default rate. Billable time is billed at it. _Avoid_: Price, Fee, Cost rate
+**Hourly Rate**: The amount of the Workspace currency that one hour of work is worth, set on the Workspace, a Client or a Project. The most specific one applies: the Project's own rate, then its Client's, then the Workspace's. The Workspace's rate is the default rate. Billable time is billed at it, and all of a Project's time, billable or not, burns its Project Budget at it. _Avoid_: Price, Fee, Cost rate
 
-**Project Budget**: One total amount of the Workspace currency that a Project may spend. It burns with the Project's tracked time at its Hourly Rate, billable or not. Rates are live: a change also changes what past time burned. It is overspent past 100%. _Avoid_: Estimate, Cap
+**Project Budget**: One total amount of the Workspace currency that a Project may spend. It burns with the Project's tracked time at its Hourly Rate, billable or not, plus the Project's Spend. Rates are live: a change also changes what past time burned. It is overspent past 100%. _Avoid_: Estimate, Cap
 
-**Project Burn**: What a Project has spent so far: its tracked time at its Hourly Rate. A Project has a Project Burn with or without a Project Budget; with one, the Project Burn carries that Project Budget, which is overspent once the Project Burn passes it. _Avoid_: Usage, Cost
+**Spend**: Money paid for tools, such as AI subscriptions or API usage, entered by hand for a period of whole days in the Workspace Time Zone. It is paid for one Project or one Workspace Member. A Workspace Member's Spend is split across Projects by their time that starts in the period, and that split is an estimate. Spend is never billed to a Client. It may name an archived Project or an inactive Workspace Member, because invoices arrive late. _Avoid_: Expense, Cost
+
+**Spend Share**: The part of a Spend that one Project carries. A Project's Spend is one Spend Share of the whole amount. A Workspace Member's Spend splits into estimated Spend Shares by their time, rounded so they add up to the Spend.
+
+**Unassigned Spend**: The part of a Workspace Member's Spend that no Project carries, because they tracked no Project time in its period. It burns no Project Budget.
+
+**Project Burn**: What a Project has spent so far: its tracked time at its Hourly Rate, plus its Spend. A Project has a Project Burn with or without a Project Budget; with one, the Project Burn carries that Project Budget, which is overspent once the Project Burn passes it. _Avoid_: Usage, Cost
 
 **Billing Settings**: The billing configuration of one Workspace, such as its currency.
 

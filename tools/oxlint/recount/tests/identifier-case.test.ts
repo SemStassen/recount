@@ -19,6 +19,7 @@ describe("identifier-case", () => {
         `function generateUuid() {}`,
         `interface HttpRequestShape {}`,
         `const optionalField = Schema.optionalKey(Schema.String);`,
+        `const maybeRow = Option.fromNullishOr(row);`,
       ],
       invalid: [
         { code: `const RETENTION_MILLIS = 1_000;`, errors: 1 },
@@ -32,10 +33,10 @@ describe("identifier-case", () => {
         { code: `function generateUUID() {}`, errors: 1 },
         { code: `type HTTPHeaders = {};`, errors: 1 },
         {
-          code: `function* load() { const maybeRow = yield* findRow(); }`,
+          code: `function* load() { const nullableRow = yield* findRow(); }`,
           errors: 1,
         },
-        { code: `const timer = (maybeTimer) => maybeTimer;`, errors: 1 },
+        { code: `const timer = (optTimer) => optTimer;`, errors: 1 },
         { code: `function load(optionUser = Option.none()) {}`, errors: 1 },
       ],
     }

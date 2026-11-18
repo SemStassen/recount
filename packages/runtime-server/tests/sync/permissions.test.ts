@@ -30,16 +30,26 @@ import {
   UnarchiveProjectCommand,
   UpdateProjectCommand,
 } from "@recount/domain/project";
+import {
+  CreateSpendCommand,
+  DeleteSpendCommand,
+  SpendAmountFromString,
+  SpendTarget,
+  SpendVendor,
+  UpdateSpendCommand,
+} from "@recount/domain/spend";
 import { SyncCommand } from "@recount/domain/sync";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import {
   ActivityId,
   AuthorizationError,
+  CalendarDate,
   ClientId,
   generateUuid,
   ProjectId,
+  SpendId,
 } from "@recount/kernel";
-import { Effect } from "effect";
+import { Effect, Schema } from "effect";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -48,6 +58,7 @@ import { dispatchAs, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 const activityId = ActivityId.make(generateUuid());
 const clientId = ClientId.make(generateUuid());
 const projectId = ProjectId.make(generateUuid());
+const spendId = SpendId.make(generateUuid());
 
 // One Command for each Sync Command that needs a permission. Members have none of them.
 const commandsMembersCannotPush = [
@@ -75,6 +86,19 @@ const commandsMembersCannotPush = [
   ArchiveProjectCommand.make({ input: { id: projectId } }),
   UnarchiveProjectCommand.make({ input: { id: projectId } }),
   DeleteProjectCommand.make({ input: { id: projectId } }),
+  CreateSpendCommand.make({
+    input: {
+      target: SpendTarget.cases.Project.make({ projectId }),
+      period: {
+        firstDay: CalendarDate.make("2026-10-01"),
+        lastDay: CalendarDate.make("2026-10-31"),
+      },
+      amount: Schema.decodeSync(SpendAmountFromString)("40"),
+      vendor: SpendVendor.make("Anthropic"),
+    },
+  }),
+  UpdateSpendCommand.make({ input: { id: spendId, patch: {} } }),
+  DeleteSpendCommand.make({ input: { id: spendId } }),
   UpdateWorkspaceCommand.make({ input: { patch: {} } }),
 ];
 

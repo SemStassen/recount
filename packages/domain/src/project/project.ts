@@ -16,7 +16,7 @@ export const Project = Schema.Struct({
   name: ProjectName,
   isBillable: Schema.Boolean,
   color: HexColor,
-  summary: Schema.String,
+  summary: Schema.Trim,
   archivedAt: Schema.NullOr(Schema.DateTimeUtc).pipe(
     Schema.withConstructorDefault(Effect.succeed(null))
   ),
@@ -24,7 +24,6 @@ export const Project = Schema.Struct({
 
 export type Project = typeof Project.Type;
 
-/** Shared by ordinary creation and system-derived imports. */
 export const projectDefaults = {
   clientId: null,
   isBillable: true,

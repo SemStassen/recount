@@ -23,7 +23,6 @@ export class EarlyConnector extends Context.Service<
             // Early IDs are unique across Early accounts, so all Early records
             // share one external scope.
             getExternalScopeId: Effect.succeed(ExternalScopeId.make("early")),
-            // Early has no clients.
             listClients: Effect.succeed([]),
             listProjects: Effect.gen(function* () {
               const activities = yield* early.listActiveActivities;

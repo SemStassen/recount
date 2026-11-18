@@ -18,6 +18,8 @@ Arrows are imports. Domain does not import the database, the server, transport, 
 
 A capability's `index.ts` serves consumers. It exports only what another module imports: entities, value objects, Commands, errors, Operations, pure rules and the lookup port. Its `ports.ts` exports the repository ports that adapters implement and the row codecs that adapters use. Each name has one entry point. Runtime `adapters.ts` exports concrete implementations. Execution-root and test `composition.ts` files wire dependencies. Import other capabilities through public entry points, `/ports` or `/adapters`. Production modules do not import test support.
 
+Each capability uses the same paths. For Time Entry, these are the [domain operations](../packages/domain/src/time-entry), [runtime adapters and queries](../packages/runtime-server/src/capabilities/time-entry), [read contract](../packages/protocol/src/rpc/v1/time-entry.ts), [read handlers](../apps/api/src/rpc/time-entry.ts), [Command dispatch](../packages/runtime-server/src/sync/command-dispatcher.ts), [UI state](../packages/app-ui/src/atoms/time-entries.ts), and [tables](../packages/db/src/schema/time-entry.ts).
+
 ## Subdomains
 
 Recount competes on two core subdomains. Spend design effort and tests there first. Keep the supporting subdomains simple and stable. Reuse a product or library for the generic ones.
@@ -25,7 +27,7 @@ Recount competes on two core subdomains. Spend design effort and tests there fir
 | Subdomain | Kind | Modules |
 | --- | --- | --- |
 | Work Reconstruction: Screen Capture, Recorded Activity, Work Suggestions, Daily Review | Core | desktop `recorder`, `work-suggestions`, `daily-review` |
-| Project Economics: Hourly Rates and reports | Core | `billing`, app-ui `reports` |
+| Project Economics: Hourly Rates, Project Budgets, Spend and reports | Core | `billing`, `budget`, `spend`, app-ui `reports` |
 | Time Tracking: Time Entries and Corrections | Supporting | `time-entry` |
 | Work Catalog: Projects, Clients, Activities | Supporting | `project`, `client`, `activity` |
 | Workspace and membership: Workspace Members, roles, invitations, Files | Supporting | `workspace`, `workspace-member`, `workspace-invitation`, `file`, kernel `permission.ts` |
@@ -85,7 +87,7 @@ Three kinds of port use the database. Each kind knows a different amount.
 - The domain Schema is the mapping, because entity keys are column names. A read decodes the row, and a write sets the entity. There is no DTO layer.
 - When a column type differs from the entity, the adapter's `x-row.ts` in runtime-server holds the codec. Examples are `Date` columns (`ProjectRow`) and a target stored as two columns (`HourlyRateRow`). Domain holds no row schema.
 - User Preferences merge a patch in one statement, because User data has no write order. Better Auth owns the Session row, so `SessionRepository` sets only the column that Recount adds.
-- A Query service writes the SQL of its own screen and can join any table. It can also call the Query service of another capability for a view that capability already owns and guards, such as rates and currency from `BillingQueries` in `BudgetQueries`. It still checks the permission of its own screen itself. Operations never call a Query service.
+- A Query service writes the SQL of its own read model, the view one or more screens show, and can join any table. It can also call the Query service of another capability for a view that capability already owns and guards, such as rates and currency from `BillingQueries` in `BudgetQueries`, but never to reuse its rows. Each Query service writes its own select. A row codec or SQL condition that several of them share lives in the capability that owns the table (`SpendRow`, `TimeEntryRow`, `timeEntriesInScope`). Each still checks the read permission of its own view. Operations never call a Query service.
 - Check constraints, unique indexes and foreign keys repeat the invariants as the last guard. The repository turns a violation into the owner's error (`ProjectInUseError`).
 
 ## Write path
@@ -128,4 +130,4 @@ Shared UI depends on browser-safe contracts in `packages/app-ui/src/host`. Web a
 | **Work Suggestions** (`apps/desktop/src/main/work-suggestions`) | Local evidence preparation, interval construction, classification validation and reviewable proposals. |
 | **Work Classifier** (`native/work-classifier.swift`, `apple-work-classifier.ts`) | Private on-device model adapter. Chooses existing Project and Activity IDs, or unknown. |
 
-The Time Entry capability owns accepted Time Entries. It does not own capture or inference. When the user approves a Work Suggestion, only the edited Time Entry fields go through the normal create mutation. Evidence and model output do not leave the device. Refer to [the desktop guide](../apps/desktop/README.md).
+The Time Entry capability owns accepted Time Entries. It does not own capture or inference. When the user approves a Work Suggestion, only the edited Time Entry fields go through the normal create mutation. Evidence and model output do not leave the device. Refer to [the desktop guide](../apps/desktop/AGENTS.md).

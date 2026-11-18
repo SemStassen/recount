@@ -2,7 +2,7 @@ import { Workspace, UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
 import type { FileId } from "@recount/kernel";
 import { revalidateLogic } from "@tanstack/react-form";
-import { Schema } from "effect";
+import { DateTime, Schema } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
@@ -22,7 +22,13 @@ import { usePushCommands } from "#sync/use-push-commands.ts";
 const UpdateWorkspaceSchema = Schema.Struct({
   name: Workspace.fields.name,
   slug: Slug,
+  timeZone: Schema.TimeZoneNamedFromString,
 });
+
+const timeZoneItems = Intl.supportedValuesOf("timeZone").map((timeZone) => ({
+  value: timeZone,
+  label: timeZone.replaceAll("_", " "),
+}));
 
 export function WorkspaceSettingsPage() {
   const workspace = useWorkspace();
@@ -41,6 +47,7 @@ export function WorkspaceSettingsPage() {
   const defaultValues: typeof UpdateWorkspaceSchema.Encoded = {
     name: workspace.name,
     slug: workspace.slug,
+    timeZone: DateTime.zoneToString(workspace.timeZone),
   };
 
   const form = useAppForm({
@@ -114,6 +121,22 @@ export function WorkspaceSettingsPage() {
                           label={{ children: "Slug" }}
                           prefix="recount.dev/"
                           input={{ disabled: true }}
+                        />
+                      )}
+                    />
+                  </SettingsGroupRow>
+                  <SettingsGroupRow>
+                    <form.AppField
+                      name="timeZone"
+                      children={(field) => (
+                        <field.Combobox
+                          layout="horizontal"
+                          label={{ children: "Time zone" }}
+                          combobox={{ items: timeZoneItems }}
+                          description={{
+                            children:
+                              "Spend and reports count days and months in this zone, the same for everyone.",
+                          }}
                         />
                       )}
                     />

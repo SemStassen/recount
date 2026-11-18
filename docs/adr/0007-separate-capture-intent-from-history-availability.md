@@ -13,6 +13,6 @@ We rejected a second always-running Electron app. It protected only against a da
 - **History.** Keep the engine's query service available while capture is disabled, without capture permissions. Do not introduce a second SQLite reader or history process.
 - **Recovery.** Recover the query service within a bounded budget regardless of capture intent. Recover capture only while enabled and eligible. Report exhausted recovery, and never recover an intentional shutdown.
 
-The [desktop guide](../../apps/desktop/README.md) owns quit behavior, login launches, local paths and update prerequisites. The [Recorder guide](../../apps/desktop/src/main/recorder/README.md) owns transition and recovery mechanics.
+The [desktop guide](../../apps/desktop/AGENTS.md) owns quit behavior, login launches, local paths and update prerequisites. The [Recorder guide](../../apps/desktop/src/main/recorder/AGENTS.md) owns transition and recovery mechanics.
 
-Keep the Screenpipe fork, adapters and verification in one repository review. Desktop owns its [native build](../../apps/desktop/scripts/screenpipe/README.md) within the [licensing boundary](../../AGENTS.md#screenpipe-licensing-constraint).
+Keep the Screenpipe fork, adapters and verification in one repository review. Desktop owns its [native build](../../apps/desktop/scripts/screenpipe/AGENTS.md) within the [licensing boundary](../../AGENTS.md#screenpipe-licensing-constraint).

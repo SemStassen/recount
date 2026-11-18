@@ -33,6 +33,7 @@ import { errorBoundaryRpcMiddlewareLayer } from "./rpc/middleware/error-boundary
 import { sessionRpcMiddlewareLayer } from "./rpc/middleware/session.ts";
 import { workspaceRpcMiddlewareLayer } from "./rpc/middleware/workspace.ts";
 import { projectRpcHandlersLayer } from "./rpc/project.ts";
+import { spendRpcHandlersLayer } from "./rpc/spend.ts";
 import { supportRpcHandlersLayer } from "./rpc/support.ts";
 import { syncRpcHandlersLayer } from "./rpc/sync.ts";
 import { timeEntryRpcHandlersLayer } from "./rpc/time-entry.ts";
@@ -58,6 +59,7 @@ const rpcImplementationsLayer = Layer.mergeAll(
   importRpcHandlersLayer,
   integrationRpcHandlersLayer,
   projectRpcHandlersLayer,
+  spendRpcHandlersLayer,
   supportRpcHandlersLayer,
   syncRpcHandlersLayer,
   timeEntryRpcHandlersLayer,

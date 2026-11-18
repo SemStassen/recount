@@ -20,9 +20,7 @@ export type WorkspaceMemberUsername = typeof WorkspaceMemberUsername.Type;
 const WorkspaceMemberFields = Schema.Struct({
   id: WorkspaceMemberId,
   username: WorkspaceMemberUsername,
-  avatarFileId: Schema.NullOr(FileId).pipe(
-    Schema.withConstructorDefault(Effect.succeed(null))
-  ),
+  avatarFileId: Schema.NullOr(FileId),
 });
 
 export const ActiveWorkspaceMember = Schema.Struct({
@@ -55,8 +53,7 @@ export type WorkspaceMember = typeof WorkspaceMember.Type;
 
 export const WorkspaceMemberPatch = Schema.Struct({
   username: Schema.optionalKey(WorkspaceMemberFields.fields.username),
-  // Not the entity field: its constructor default would fill a Patch that leaves it out.
-  avatarFileId: Schema.optionalKey(Schema.NullOr(FileId)),
+  avatarFileId: Schema.optionalKey(WorkspaceMemberFields.fields.avatarFileId),
 });
 
 export type WorkspaceMemberPatch = typeof WorkspaceMemberPatch.Type;
