@@ -3,6 +3,7 @@ import type { ESTree } from "vite-plus/lint/plugins";
 
 import { isEffectCall } from "../ast-utils.ts";
 
+/** The Effect functions that take a `concurrency` option and run in order without it. */
 const concurrentFunctions = new Set([
   "all",
   "filter",
@@ -50,34 +51,29 @@ function collectionOf(
   return first;
 }
 
-function isUnboundedProperty(property: ESTree.Node): boolean {
-  if (property.type !== "Property" || property.computed) {
-    return false;
-  }
-
-  const isConcurrencyKey =
-    (property.key.type === "Identifier" &&
-      property.key.name === "concurrency") ||
-    (property.key.type === "Literal" && property.key.value === "concurrency");
-
+function isConcurrencyKey(property: ESTree.Node): boolean {
   return (
-    isConcurrencyKey &&
-    property.value.type === "Literal" &&
-    property.value.value === "unbounded"
+    property.type === "Property" &&
+    !property.computed &&
+    ((property.key.type === "Identifier" &&
+      property.key.name === "concurrency") ||
+      (property.key.type === "Literal" && property.key.value === "concurrency"))
   );
 }
 
-export const noUnboundedFanoutRule = defineRule({
+export const effectRequiresConcurrencyRule = defineRule({
   meta: {
     type: "problem",
     docs: {
       description:
-        'Disallow `concurrency: "unbounded"` over a collection whose size is known only at runtime.',
+        'Require an explicit concurrency on Effect.all, Effect.forEach and similar functions, and allow "unbounded" only over a literal array or record.',
     },
     schema: [],
     messages: {
+      missing:
+        'Set concurrency on Effect.{{name}}: 1 to run in order, or a number to bound parallel work. "unbounded" is for a literal array or record.',
       unbounded:
-        'Effect.{{name}} runs over a collection whose size is known only at runtime, so "unbounded" can start one request for each item. Set a number, or leave the option out to run in order.',
+        'Effect.{{name}} runs over a collection whose size is known only at runtime, so "unbounded" can start one request for each item. Set a number.',
     },
   },
   createOnce(context) {
@@ -92,11 +88,7 @@ export const noUnboundedFanoutRule = defineRule({
 
         const { name } = node.callee.property;
 
-        if (
-          !concurrentFunctions.has(name) ||
-          !isEffectCall(node, name) ||
-          isLiteralCollection(collectionOf(node, name))
-        ) {
+        if (!concurrentFunctions.has(name) || !isEffectCall(node, name)) {
           return;
         }
 
@@ -104,15 +96,25 @@ export const noUnboundedFanoutRule = defineRule({
         const options =
           name === "all" ? node.arguments[1] : node.arguments.at(-1);
 
-        if (options?.type !== "ObjectExpression") {
+        // A variable or spread cannot prove that concurrency was chosen.
+        const concurrency =
+          options?.type === "ObjectExpression"
+            ? options.properties.find(isConcurrencyKey)
+            : undefined;
+
+        if (concurrency?.type !== "Property") {
+          context.report({ node, messageId: "missing", data: { name } });
+
           return;
         }
 
-        const unbounded = options.properties.find(isUnboundedProperty);
-
-        if (unbounded !== undefined) {
+        if (
+          concurrency.value.type === "Literal" &&
+          concurrency.value.value === "unbounded" &&
+          !isLiteralCollection(collectionOf(node, name))
+        ) {
           context.report({
-            node: unbounded,
+            node: concurrency,
             messageId: "unbounded",
             data: { name },
           });

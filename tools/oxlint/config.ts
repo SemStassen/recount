@@ -29,7 +29,7 @@ const restrictedImportPatterns = [
 
 const scopedRecountRules = new Set([
   "effect-die-requires-error",
-  "no-unbounded-fanout",
+  "effect-requires-concurrency",
   "no-manual-effect-runtime-in-tests",
   "no-raw-command-dispatch",
 ]);
@@ -158,7 +158,7 @@ export const lintConfig = {
     {
       files: ["apps/**", "packages/**"],
       rules: {
-        "recount/no-unbounded-fanout": "error",
+        "recount/effect-requires-concurrency": "error",
         "recount/effect-die-requires-error": "error",
         "recount/no-raw-command-dispatch": "error",
       },
@@ -171,7 +171,7 @@ export const lintConfig = {
     {
       files: ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
       rules: {
-        "recount/no-unbounded-fanout": "off",
+        "recount/effect-requires-concurrency": "off",
         "recount/no-dynamic-import": "off",
         "recount/no-manual-effect-runtime-in-tests": "error",
         // Fixtures build fixed dates; tests control "now" through TestClock.
