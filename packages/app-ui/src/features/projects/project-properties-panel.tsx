@@ -1,5 +1,6 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
 import { effectiveHourlyRate } from "@recount/domain/billing";
+import { canAssignClient } from "@recount/domain/project";
 import {
   $color,
   $fontSize,
@@ -83,10 +84,12 @@ export const ProjectPropertiesPanel = withForm({
                   select={{
                     items: [
                       { label: "No client", value: null },
-                      ...clients.map((c) => ({
-                        label: c.name,
-                        value: c.id,
-                      })),
+                      ...clients
+                        .filter((c) => canAssignClient(c) || c.id === clientId)
+                        .map((c) => ({
+                          label: c.name,
+                          value: c.id,
+                        })),
                     ],
                   }}
                 />
