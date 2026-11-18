@@ -14,11 +14,7 @@ Test the public surface. Do not export a value only for a test. If logic needs i
 The name of test-support directories and subpaths is `tests`. Helpers are ordinary `.ts` files. Do not export helpers from a `*.test.ts` file.
 
 - Tests import from `@effect/vitest`, which adds `it.effect` and `it.prop`. Frontend packages (`app-ui`, `ui`) use plain Vitest from `vite-plus/test`, because `vi.mock` hoists only from that import. A frontend property test imports from `@effect/vitest`.
-- Run backend Effects through `it.effect` or `it.layer`, not `Effect.runPromise`. (lint: `recount/no-manual-effect-runtime-in-tests`)
-- Each file has a top-level `describe`.
-- Table cases use `it.each` or `it.effect.each`. Do not name tuple elements that only the title uses (`([, reason]) =>`).
-
-Lint enforces the imports, `describe` and `each`.
+- Do not name tuple elements of a table case that only the title uses (`([, reason]) =>`).
 
 Share a helper when repeated setup has the same meaning. Keep these visible in the test: unusual relationships, malformed payloads, the action under test, and the assertions.
 
@@ -95,10 +91,10 @@ Do not add a test that only restates the implementation.
 
 Tests that spawn processes run in their own Vitest project, so `vp test run --project unit` stays fast. The harness has four parts:
 
-- **Fake Electron.** Vitest aliases `electron` to [`tests/harness/electron.ts`](../../apps/desktop/tests/harness/electron.ts) A setup file resets it after each test, so no test mocks Electron itself. `fakeElectron` operates it as a user does (`press`, `invoke`, web contents `navigate`/`crash`, window `close`, menu `click`). It shows what the app registered (`registrations()`), so a test can assert that a quit removed everything. `waitFor` resolves on the next matching change. It does not poll.
-- **Scripted Recorder.** [`makeRecorderHarness`](../../apps/desktop/tests/harness/recorder.ts) runs the real Recorder over a scripted engine and an in-memory preference store. For each attempt, a script decides if the engine opens and if capture starts. Each can also fail, hang, or add cleanup. The harness keeps an ordered log of what opened, started, stopped and failed. `awaitStatus` waits for a status. `crashEngine`, `failCapture` and `shutdown` represent the outside world.
-- **Fake Screenpipe.** [`makeFakeScreenpipe`](../../apps/desktop/tests/harness/screenpipe/fake-screenpipe.ts) provides a spawner that runs [a fake engine](../../apps/desktop/tests/harness/screenpipe/fake-screenpipe-process.ts) in place of Screenpipe, with the same arguments, port and API key. The fake writes each start, request and owner exit to a JSON log. A mode selects its incorrect behavior, for example: it ignores SIGTERM, it is never ready, or it drops the first request. The fake imitates the watcher that Screenpipe runs on the PID from Recount. Thus a test proves that Recount sends the PID, not that the watcher works.
-- **Recorder host.** [`recorder-host-process.ts`](../../apps/desktop/tests/harness/screenpipe/recorder-host-process.ts) runs the production Recorder over the fake in its own process and prints `ready`. Thus a test can kill it without finalizers, as a crash does.
+- [Fake Electron](../../apps/desktop/tests/harness/electron.ts): Vitest aliases `electron` to it, so no test mocks Electron. Operate it as a user does, and wait on `waitFor`, which does not poll.
+- [Scripted Recorder](../../apps/desktop/tests/harness/recorder.ts): the real Recorder over a scripted engine. Its ordered log shows what opened, started, stopped and failed.
+- [Fake Screenpipe](../../apps/desktop/tests/harness/screenpipe/fake-screenpipe.ts): a fake engine with the same arguments, port and API key. A mode selects its incorrect behavior. It proves that Recount sends its PID, not that the Screenpipe watcher works.
+- [Recorder host](../../apps/desktop/tests/harness/screenpipe/recorder-host-process.ts): the production Recorder in its own process, so a test can kill it as a crash does.
 
 ```ts
 it.effect("capture starts only when the user enables it", () =>

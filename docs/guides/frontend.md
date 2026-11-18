@@ -34,8 +34,6 @@ Controls convert between widget values and form input. Option values are stable 
 
 ## Composition
 
-Declare `interface <Component>Props` above each component. Do not use inline props shapes or share one interface between components. A component can use a library props type or generic derivation such as `BaseProps<ComponentProps<"div">>` directly. `recount/component-props-interface` enforces this rule.
-
 `@recount/ui` owns generic accessibility, positioning and control anatomy. Features own text, actions and outcomes. A repeated complete product pattern becomes an `App…` component in app-ui. Wrappers keep the props and children of the wrapped primitive through `BaseProps`. `StyleXProps` is the separate styling contract. Use Base UI `render` to substitute an element. When you change interactive rows, verify keyboard, focus and roles.
 
 Compose with children before you add config props. Pass state and handlers as props before you use context. Context is for values that many unrelated descendants read, such as the app host. State lives in the component whose behavior it controls. Name props after state that the caller already has (`isSidebarOpen`), not after layout outcomes. Follow the documented composition of the library. If you do not follow it, say why.
