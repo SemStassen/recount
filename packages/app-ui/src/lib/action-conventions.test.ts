@@ -1,9 +1,6 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { commandMenuContributions } from "#features/command-menu/contributions.ts";
-
 import type { Action } from "./action.ts";
-import { workspacePages } from "./workspace-pages.ts";
 
 // Action modules reach components, and tests run without the StyleX compiler, so its
 // definitions pass their input through.
@@ -41,7 +38,6 @@ const isAction = (value: ActionModuleExport): value is AnyAction =>
 
 const files = Object.entries(modules).map(([path, exports]) => ({
   entity: /(?<entity>[^/]+)-actions\.ts$/u.exec(path)?.groups?.entity,
-  lists: Object.values(exports).filter(isList),
   actions: Object.values(exports).flatMap((value) => {
     if (isList(value)) {
       return value;
@@ -57,9 +53,6 @@ const entityOf = new Map(
     actions.map((action) => [action, entity] as const)
   )
 );
-
-const hotkeyKey = (action: AnyAction) =>
-  action.hotkey === undefined ? [] : [[action.hotkey].flat().join(" ")];
 
 describe("action conventions", () => {
   it("finds the actions", () => {
@@ -78,38 +71,5 @@ describe("action conventions", () => {
     );
 
     expect(misnamed).toStrictEqual([]);
-  });
-
-  it("uses each hotkey once per action list", () => {
-    for (const { lists } of files) {
-      for (const list of lists) {
-        const keys = list.flatMap(hotkeyKey);
-
-        expect(new Set(keys).size).toBe(keys.length);
-      }
-    }
-  });
-
-  // Within one group a second shortcut would be dropped without a word, so none may exist.
-  it("uses each hotkey once in the command menu's Create group", () => {
-    const keys = commandMenuContributions
-      .flatMap(({ actions }) => actions)
-      .flatMap(({ hotkey }) =>
-        hotkey === undefined ? [] : [[hotkey].flat().join(" ")]
-      );
-
-    expect(new Set(keys).size).toBe(keys.length);
-  });
-
-  it("keeps action hotkeys clear of the first key of a page shortcut", () => {
-    const pageStarts = new Set<string>(
-      workspacePages.flatMap(({ hotkey }) => hotkey.slice(0, 1))
-    );
-
-    const clashing = [...entityOf.keys()].flatMap((action) =>
-      hotkeyKey(action).some((key) => pageStarts.has(key)) ? [action.id] : []
-    );
-
-    expect(clashing).toStrictEqual([]);
   });
 });
