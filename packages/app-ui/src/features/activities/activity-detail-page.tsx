@@ -1,6 +1,4 @@
 import { Activity, UpdateActivityCommand } from "@recount/domain/activity";
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -9,6 +7,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Schema } from "effect";
 
 import { getActivityQuery } from "#atoms/activities.ts";
+import { ActionButtons } from "#components/action-button.tsx";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
@@ -19,14 +18,14 @@ import {
   AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
+import { useActionScope } from "#hooks/use-action-scope.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
-import { deleteActivityDialogHandle } from "./delete-activity-dialog.tsx";
-import { useActivityArchive } from "./use-activity-archive.ts";
+import { activityActions } from "./activity-actions.ts";
 
 const UpdateActivityForm = Schema.Struct({
   name: Activity.fields.name,
@@ -54,7 +53,7 @@ export function ActivityDetailPage() {
 
   const update = usePushCommands();
 
-  const activityArchive = useActivityArchive();
+  useActionScope(activity.name, activityActions, activity);
 
   const defaultValues: typeof UpdateActivityForm.Encoded = {
     name: activity.name,
@@ -111,38 +110,7 @@ export function ActivityDetailPage() {
             />
           </AppPageHeaderStart>
           <AppPageHeaderEnd>
-            {activity.archivedAt == null ? (
-              <Button
-                variant="ghost"
-                disabled={activityArchive.isPending}
-                onClick={() => {
-                  void activityArchive.archive(activity.id);
-                }}
-              >
-                <Icons.Archive />
-                Archive
-              </Button>
-            ) : (
-              <Button
-                variant="ghost"
-                disabled={activityArchive.isPending}
-                onClick={() => {
-                  void activityArchive.unarchive(activity.id);
-                }}
-              >
-                <Icons.Unarchive />
-                Unarchive
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              onClick={() => {
-                deleteActivityDialogHandle.openWithPayload(activity.id);
-              }}
-            >
-              <Icons.Delete />
-              Delete
-            </Button>
+            <ActionButtons actions={activityActions} subject={activity} />
           </AppPageHeaderEnd>
         </AppPageHeader>
         <AppPageToolbar>

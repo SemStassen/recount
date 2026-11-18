@@ -1,8 +1,7 @@
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
 import { Array, Option } from "effect";
 
 import { getViewableSpendsQuery } from "#atoms/spend.ts";
+import { ActionButton } from "#components/action-button.tsx";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
@@ -14,7 +13,7 @@ import {
 } from "#components/app-page.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
-import { spendDialogHandle } from "./spend-dialog.tsx";
+import { addSpend } from "./spend-actions.ts";
 import { SpendsTable } from "./spends-table.tsx";
 
 export function SpendPage() {
@@ -27,17 +26,7 @@ export function SpendPage() {
           <AppBreadcrumbs page="Spend" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <Button
-            onClick={() => {
-              spendDialogHandle.openWithPayload({
-                kind: "create",
-                target: null,
-              });
-            }}
-          >
-            <Icons.Plus />
-            Add spend
-          </Button>
+          <ActionButton action={addSpend} subject={null} />
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">

@@ -5,7 +5,6 @@ import {
   projectBurnSpent,
 } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
-import { MenuItem } from "@recount/ui/menu";
 import { textStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -22,8 +21,7 @@ import { ProjectBudgetMeter } from "#components/project-budget-meter.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
 
-import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
-import { useProjectArchive } from "./use-project-archive.ts";
+import { projectActions } from "./project-actions.ts";
 
 const columnHelper = createAppColumnHelper<
   ProjectView & {
@@ -47,7 +45,6 @@ const styles = stylex.create({
 export function ProjectsTable({ projects }: ProjectsTableProps) {
   const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
   const projectBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
-  const projectArchive = useProjectArchive();
 
   const columns = columnHelper.columns([
     columnHelper.accessor("name", {
@@ -139,34 +136,11 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
       id: "actions",
       header: "Actions",
       cell: ({ cell, row }) => (
-        <cell.MenuCell label={`Actions for ${row.original.name}`}>
-          {row.original.archivedAt == null ? (
-            <MenuItem
-              disabled={projectArchive.isPending}
-              onClick={() => {
-                void projectArchive.archive(row.original.id);
-              }}
-            >
-              Archive
-            </MenuItem>
-          ) : (
-            <MenuItem
-              disabled={projectArchive.isPending}
-              onClick={() => {
-                void projectArchive.unarchive(row.original.id);
-              }}
-            >
-              Unarchive
-            </MenuItem>
-          )}
-          <MenuItem
-            onClick={() => {
-              deleteProjectDialogHandle.openWithPayload(row.original.id);
-            }}
-          >
-            Delete
-          </MenuItem>
-        </cell.MenuCell>
+        <cell.ActionMenuCell
+          label={`Actions for ${row.original.name}`}
+          actions={projectActions}
+          subject={row.original}
+        />
       ),
     }),
   ]);

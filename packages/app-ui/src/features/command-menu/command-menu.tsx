@@ -18,7 +18,7 @@ import {
   useHotkey,
   useHotkeys,
 } from "@tanstack/react-hotkeys";
-import type { HotkeySequence } from "@tanstack/react-hotkeys";
+import type { Hotkey } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 
 import { useWorkspaceActions } from "./use-workspace-actions.tsx";
@@ -46,7 +46,8 @@ export function CommandMenu() {
           {
             hotkey: action.hotkey,
             callback: action.run,
-            options: { meta: { name: action.label } },
+            // A shortcut with a modifier, such as Mod+Backspace, also edits text, so fields keep it.
+            options: { ignoreInputs: true, meta: { name: action.label } },
           },
         ];
       })
@@ -117,7 +118,7 @@ export function CommandMenu() {
 }
 
 interface ActionShortcutProps {
-  hotkey: HotkeySequence;
+  hotkey: Hotkey;
 }
 
 function ActionShortcut({ hotkey }: ActionShortcutProps) {
@@ -126,7 +127,7 @@ function ActionShortcut({ hotkey }: ActionShortcutProps) {
   return (
     <CommandMenuShortcut
       label={formatForDisplay(hotkey)}
-      keys={formatForDisplay(hotkey, { parts: true }).flat()}
+      keys={formatForDisplay([hotkey].flat(), { parts: true }).flat()}
     />
   );
 }

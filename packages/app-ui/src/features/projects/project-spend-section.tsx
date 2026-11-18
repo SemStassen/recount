@@ -1,14 +1,13 @@
 import { findSpendShare, SpendTarget } from "@recount/domain/spend";
 import type { ProjectId } from "@recount/kernel";
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Array, Option } from "effect";
 
 import { getViewableSpendsQuery } from "#atoms/spend.ts";
+import { ActionButton } from "#components/action-button.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
-import { spendDialogHandle } from "#features/spend/spend-dialog.tsx";
+import { addSpend } from "#features/spend/spend-actions.ts";
 import { SpendsTable } from "#features/spend/spends-table.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
@@ -50,18 +49,11 @@ export function ProjectSpendSection({ projectId }: ProjectSpendSectionProps) {
     <section {...stylex.props(styles.section)}>
       <div {...stylex.props(styles.header)}>
         <h2 {...stylex.props(styles.title)}>Spend</h2>
-        <Button
+        <ActionButton
+          action={addSpend}
+          subject={SpendTarget.cases.Project.make({ projectId })}
           variant="ghost"
-          onClick={() => {
-            spendDialogHandle.openWithPayload({
-              kind: "create",
-              target: SpendTarget.cases.Project.make({ projectId }),
-            });
-          }}
-        >
-          <Icons.Plus />
-          Add spend
-        </Button>
+        />
       </div>
       {Array.isReadonlyArrayNonEmpty(projectSpends) ? (
         <SpendsTable spends={projectSpends} projectId={projectId} />

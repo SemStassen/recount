@@ -10,16 +10,13 @@ import { appAtomRegistry } from "#atoms/registry.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import { listWorkspacesQuery } from "#atoms/workspaces.ts";
+import { ConfirmActionDialog } from "#components/confirm-action-dialog.tsx";
 import { CreateActivityDialog } from "#features/activities/create-activity-dialog.tsx";
-import { DeleteActivityDialog } from "#features/activities/delete-activity-dialog.tsx";
 import { CreateClientDialog } from "#features/clients/create-client-dialog.tsx";
-import { DeleteClientDialog } from "#features/clients/delete-client-dialog.tsx";
 import { CommandMenu } from "#features/command-menu/command-menu.tsx";
 import { CreateProjectDialog } from "#features/projects/create-project-dialog.tsx";
-import { DeleteProjectDialog } from "#features/projects/delete-project-dialog.tsx";
 import { DisconnectIntegrationDialog } from "#features/settings/integrations/disconnect-integration-dialog.tsx";
 import { LeaveWorkspaceDialog } from "#features/settings/members/leave-workspace-dialog.tsx";
-import { DeleteSpendDialog } from "#features/spend/delete-spend-dialog.tsx";
 import { SpendDialog } from "#features/spend/spend-dialog.tsx";
 import { SupportDialog } from "#features/support/support-dialog.tsx";
 import { useRequestedReviewDay } from "#features/time-entries/work-suggestions/use-requested-review-day.ts";
@@ -108,16 +105,13 @@ function RouteComponent() {
     <Fragment key={workspace.id}>
       <Outlet />
       <CreateProjectDialog />
-      <DeleteProjectDialog />
       <CreateActivityDialog />
-      <DeleteActivityDialog />
       <CreateClientDialog />
-      <DeleteClientDialog />
       <SpendDialog />
-      <DeleteSpendDialog />
       <DisconnectIntegrationDialog />
       <LeaveWorkspaceDialog />
       <SupportDialog />
+      <ConfirmActionDialog />
       <CommandMenu />
     </Fragment>
   );

@@ -2,7 +2,9 @@ import { Effect, Schema } from "effect";
 
 import type { WorkspaceActorShape } from "./actors.ts";
 import { CommandId } from "./ids.ts";
+import { hasPermission } from "./permission.ts";
 import type { CommandAccess, WorkspacePermission } from "./permission.ts";
+import type { WorkspaceRole } from "./primitives.ts";
 import { generateUuid } from "./utils.ts";
 
 const TaggedCommandTypeId: unique symbol = Symbol.for(
@@ -54,6 +56,18 @@ export interface CommandSchema<
   >;
   readonly rejects: Rejects;
 }
+
+/**
+ * Whether the role passes the Command's access, so a client can offer it. A rule about one record
+ * can still refuse it, and the server checks access again.
+ */
+export const mayRunCommand = (
+  role: WorkspaceRole,
+  command: Pick<CommandSchema, "access">
+) =>
+  command.access.permissions.every((permission) =>
+    hasPermission(role, permission)
+  );
 
 /** Every error a Command can be refused with: by its access, or by its Operation. */
 export type CommandRejection<Command extends CommandSchema> =

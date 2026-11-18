@@ -1,8 +1,7 @@
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
 import { Array } from "effect";
 
 import { listActivitiesQuery } from "#atoms/activities.ts";
+import { ActionButton } from "#components/action-button.tsx";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
@@ -15,7 +14,7 @@ import {
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
 import { ActivitiesTable } from "./activities-table.tsx";
-import { createActivityDialogHandle } from "./create-activity-dialog.tsx";
+import { createActivity } from "./activity-actions.ts";
 
 export function ActivitiesPage() {
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
@@ -27,14 +26,7 @@ export function ActivitiesPage() {
           <AppBreadcrumbs page="Activities" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <Button
-            onClick={() => {
-              createActivityDialogHandle.open(null);
-            }}
-          >
-            <Icons.Plus />
-            New activity
-          </Button>
+          <ActionButton action={createActivity} subject={undefined} />
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">
