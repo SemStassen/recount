@@ -55,7 +55,6 @@ export function projectBudgetSpentRatio({
   return BigDecimal.toNumberUnsafe(spent) / BigDecimal.toNumberUnsafe(budget);
 }
 
-/** One Project Burn for each Project. */
 export function makeProjectBurns({
   currency,
   hourlyRates,

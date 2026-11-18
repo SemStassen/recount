@@ -52,8 +52,7 @@ const build = Effect.gen(function* () {
     );
   }
 
-  // Always consult Cargo: source, toolchain, flags, and dependency freshness
-  // cannot be represented safely by the former fixed snapshot cache key.
+  // Always run Cargo. Only Cargo knows if the source, toolchain, flags and dependencies are fresh.
   yield* runCargo([
     "build",
     "--jobs",
