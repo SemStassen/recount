@@ -7,9 +7,10 @@ import { Array, Option } from "effect";
 import { getViewableSpendsQuery } from "#atoms/spend.ts";
 import { ActionButton } from "#components/action-button.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
-import { addSpend } from "#features/spend/spend-actions.ts";
-import { SpendsTable } from "#features/spend/spends-table.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+
+import { addSpend } from "./spend-actions.ts";
+import { SpendsTable } from "./spends-table.tsx";
 
 const styles = stylex.create({
   section: {
