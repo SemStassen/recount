@@ -78,6 +78,10 @@ export function ReportSummary({ time, grouping, catalog }: ReportSummaryProps) {
   const projectBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
   const filter = useWorkspaceAtomValue(reportFilterAtom);
 
+  // A Project's budget burns on everyone's time, so it would not add up against some Members' hours.
+  const shownProjectBurns =
+    filter.workspaceMemberIds.length === 0 ? projectBurns : Option.none();
+
   const { groups, duration, billableDuration, billableAmount, timeEntryCount } =
     groupReportTime(time, grouping, catalog);
 
@@ -144,39 +148,35 @@ export function ReportSummary({ time, grouping, catalog }: ReportSummaryProps) {
           </Meter>
         ),
     }),
-    // A Project's budget burns on everyone's time, so it would not add up against some Members' hours.
-    ...Option.match(
-      Option.filter(projectBurns, () => filter.workspaceMemberIds.length === 0),
-      {
-        onNone: () => [],
-        onSome: (projectBurnByProject) => [
-          columnHelper.display({
-            id: "budget",
-            header: "Project budget",
-            cell: ({ row }) => {
-              const { projectId } = row.original;
+    ...Option.match(shownProjectBurns, {
+      onNone: () => [],
+      onSome: (projectBurnByProject) => [
+        columnHelper.display({
+          id: "budget",
+          header: "Project budget",
+          cell: ({ row }) => {
+            const { projectId } = row.original;
 
-              const projectBurn =
-                projectId === null
-                  ? undefined
-                  : projectBurnByProject.get(projectId);
+            const projectBurn =
+              projectId === null
+                ? undefined
+                : projectBurnByProject.get(projectId);
 
-              if (projectBurn === undefined || projectBurn.budget === null) {
-                return null;
-              }
+            if (projectBurn === undefined || projectBurn.budget === null) {
+              return null;
+            }
 
-              return (
-                <ProjectBudgetMeter
-                  budget={projectBurn.budget}
-                  spent={projectBurnSpent(projectBurn)}
-                  size="small"
-                />
-              );
-            },
-          }),
-        ],
-      }
-    ),
+            return (
+              <ProjectBudgetMeter
+                budget={projectBurn.budget}
+                spent={projectBurnSpent(projectBurn)}
+                size="small"
+              />
+            );
+          },
+        }),
+      ],
+    }),
   ]);
 
   const table = useAppTable(
