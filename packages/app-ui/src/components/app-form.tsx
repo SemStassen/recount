@@ -13,6 +13,7 @@ import {
   ComboboxInput,
   ComboboxInputGroup,
   ComboboxItem,
+  ComboboxItemIcon,
   ComboboxList,
   ComboboxTrigger,
   ComboboxValue,
@@ -413,7 +414,7 @@ function FormCombobox<Value extends FormComboboxValue>({
 
   const renderItem = (item: FormComboboxItem<Value>) => (
     <ComboboxItem key={String(item.value)} value={item}>
-      {item.icon}
+      {item.icon != null && <ComboboxItemIcon>{item.icon}</ComboboxItemIcon>}
       {item.label}
     </ComboboxItem>
   );
@@ -443,7 +444,9 @@ function FormCombobox<Value extends FormComboboxValue>({
                 placeholder
               ) : (
                 <>
-                  {item.icon}
+                  {item.icon != null && (
+                    <ComboboxItemIcon>{item.icon}</ComboboxItemIcon>
+                  )}
                   {item.label}
                 </>
               )

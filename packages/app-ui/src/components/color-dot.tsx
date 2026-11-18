@@ -1,4 +1,3 @@
-import type { StyleXProps } from "@recount/ui/base-props";
 import { $color, $radius } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
@@ -23,22 +22,21 @@ const sizeStyles = stylex.create({
   lg: { height: 24, width: 24 },
 });
 
-interface ColorDotProps extends StyleXProps {
+interface ColorDotProps {
   /** Null draws an empty dashed ring, for "none". */
   color: string | null;
   size?: keyof typeof sizeStyles;
 }
 
 /** Decorative: show the name beside it. */
-export function ColorDot({ color, size = "md", xstyle }: ColorDotProps) {
+export function ColorDot({ color, size = "md" }: ColorDotProps) {
   return (
     <span
       aria-hidden="true"
       {...stylex.props(
         styles.root,
         color === null ? styles.empty : styles.color(color),
-        sizeStyles[size],
-        xstyle
+        sizeStyles[size]
       )}
     />
   );

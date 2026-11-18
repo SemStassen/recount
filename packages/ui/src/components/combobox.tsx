@@ -120,6 +120,13 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
   },
+  itemIcon: {
+    alignItems: "center",
+    display: "flex",
+    flexShrink: 0,
+    justifyContent: "center",
+    width: 20,
+  },
   itemIndicator: {
     color: $color.foreground,
     display: "flex",
@@ -254,6 +261,13 @@ export function ComboboxGroupLabel(props: ComboboxGroupLabelProps) {
       {...stylex.props(styles.groupLabel)}
     />
   );
+}
+
+type ComboboxItemIconProps = BaseProps<React.ComponentProps<"span">>;
+
+/** Gives every item's icon the same width, so labels line up whatever the icon's size. */
+export function ComboboxItemIcon(props: ComboboxItemIconProps) {
+  return <span {...props} {...stylex.props(styles.itemIcon)} />;
 }
 
 export const ComboboxCollection = ComboboxPrimitive.Collection;
