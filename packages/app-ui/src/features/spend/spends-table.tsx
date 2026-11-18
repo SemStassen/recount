@@ -21,12 +21,6 @@ import { formatSpendPeriod } from "./spend-period.ts";
 
 const columnHelper = createAppColumnHelper<SpendAllocation>();
 
-interface SpendsTableProps {
-  readonly spends: Array.NonEmptyReadonlyArray<SpendAllocation>;
-  /** Shows each Spend's share of this Project instead of its whole amount. */
-  readonly projectId?: ProjectId;
-}
-
 const styles = stylex.create({
   count: {
     color: $color.mutedForeground,
@@ -37,6 +31,12 @@ const styles = stylex.create({
     display: "flex",
   },
 });
+
+interface SpendsTableProps {
+  readonly spends: Array.NonEmptyReadonlyArray<SpendAllocation>;
+  /** Shows each Spend's share of this Project instead of its whole amount. */
+  readonly projectId?: ProjectId;
+}
 
 export function SpendsTable({ spends, projectId }: SpendsTableProps) {
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
