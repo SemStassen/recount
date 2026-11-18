@@ -25,7 +25,6 @@ export const Route = createFileRoute(
       Option.getOrThrow
     );
 
-    /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router redirects are intentionally thrown. */
     throw redirect({
       to: "/$workspaceSlug",
       params: {

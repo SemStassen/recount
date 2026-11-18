@@ -39,7 +39,6 @@ type EarlyStep =
 
 /** Early has no clients, so its activities import as projects without one. */
 export function EarlyImportAssistant() {
-  // The credentials stay in memory for this import only.
   const [step, setStep] = useState<EarlyStep>({
     id: "intro",
     source: null,
