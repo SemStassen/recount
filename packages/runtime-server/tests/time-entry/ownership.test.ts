@@ -7,11 +7,13 @@ import {
   UpdateTimeEntryCommand,
 } from "@recount/domain/time-entry";
 import { TimeEntryRepository } from "@recount/domain/time-entry/ports";
+import { WorkspaceMemberNotFoundError } from "@recount/domain/workspace-member";
 import {
   AuthorizationError,
   generateUuid,
   TimeEntryId,
   Transaction,
+  WorkspaceMemberId,
 } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Cause, DateTime, Effect, Exit } from "effect";
@@ -193,6 +195,33 @@ describe("Time Entry ownership in one Workspace", () => {
           createdId,
         ]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("refuses an entry for a Member that does not exist", () =>
+    Effect.gen(function* () {
+      const admin = yield* seedUserWithWorkspaceMembership({
+        workspace: yield* seedWorkspace(),
+        role: "admin",
+      });
+
+      const missingWorkspaceMemberId = WorkspaceMemberId.make(generateUuid());
+
+      const error = yield* dispatchAs(admin)(
+        CreateTimeEntryCommand.make({
+          input: {
+            workspaceMemberId: missingWorkspaceMemberId,
+            startedAt,
+            stoppedAt,
+          },
+        })
+      ).pipe(Effect.flip);
+
+      expect(error).toStrictEqual(
+        new WorkspaceMemberNotFoundError({
+          workspaceMemberId: missingWorkspaceMemberId,
+        })
+      );
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
   it.effect(
