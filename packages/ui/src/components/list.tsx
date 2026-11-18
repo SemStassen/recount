@@ -122,11 +122,6 @@ export function ListBody({ xstyle, ...props }: ListBodyProps) {
   );
 }
 
-type ListGroupProps = ListBodyProps & {
-  label: string;
-  colSpan: number;
-};
-
 type ListRowProps = BaseProps<useRender.ComponentProps<"div">> &
   StyleXProps & {
     variant?: "body" | "header";
@@ -172,6 +167,11 @@ export function ListCell({ colSpan = 1, xstyle, ...props }: ListCellProps) {
     />
   );
 }
+
+type ListGroupProps = ListBodyProps & {
+  label: string;
+  colSpan: number;
+};
 
 export function ListGroup({
   label,

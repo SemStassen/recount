@@ -4,26 +4,13 @@ import { Array, BigDecimal, Duration, Match, Order, Schema } from "effect";
 
 import type { Classification, ReportCatalog } from "./report-catalog.ts";
 
+export type ReportGrouping = typeof ReportGrouping.Type;
+
 export const ReportGrouping = Schema.Literals([
   "project",
   "client",
   "activity",
 ]);
-
-export type ReportGrouping = typeof ReportGrouping.Type;
-
-export interface ReportGroup {
-  readonly id: string;
-  readonly name: string;
-  readonly color: HexColor | null;
-  readonly projectId: ProjectId | null;
-  readonly duration: Duration.Duration;
-  readonly billableDuration: Duration.Duration;
-  /** The sum of the entries' rounded amounts, so it matches the CSV. */
-  readonly billableAmount: BigDecimal.BigDecimal;
-  readonly share: number | null;
-  readonly subGroups: ReadonlyArray<ReportGroup>;
-}
 
 // A Project belongs to one Client, so nothing nests a Client under a Project.
 const levelsByGrouping = {
@@ -55,6 +42,19 @@ function dimension(level: ReportGrouping, classification: Classification) {
     })),
     Match.exhaustive
   );
+}
+
+export interface ReportGroup {
+  readonly id: string;
+  readonly name: string;
+  readonly color: HexColor | null;
+  readonly projectId: ProjectId | null;
+  readonly duration: Duration.Duration;
+  readonly billableDuration: Duration.Duration;
+  /** The sum of the entries' rounded amounts, so it matches the CSV. */
+  readonly billableAmount: BigDecimal.BigDecimal;
+  readonly share: number | null;
+  readonly subGroups: ReadonlyArray<ReportGroup>;
 }
 
 function groupLevel(

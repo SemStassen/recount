@@ -18,17 +18,12 @@ import type { DragPoint } from "./drag/drag-point.ts";
 import { startPointerDrag } from "./drag/pointer-drag.ts";
 import type { DragPointerEvent } from "./drag/pointer-drag.ts";
 
-/** What a released gesture asks the editor to open. Releasing never saves. */
-export type CalendarGestureCommit =
-  | {
-      readonly kind: "create";
-      readonly interval: TimeEntryInterval;
-    }
-  | {
-      readonly kind: "edit";
-      readonly entry: TimeEntry;
-      readonly interval: TimeEntryInterval;
-    };
+function isSameInterval(a: TimeEntryInterval, b: TimeEntryInterval) {
+  return (
+    a.startedAt.epochMilliseconds === b.startedAt.epochMilliseconds &&
+    a.stoppedAt.epochMilliseconds === b.stoppedAt.epochMilliseconds
+  );
+}
 
 export type CalendarGestureSubject =
   | { readonly kind: "empty" }
@@ -41,6 +36,18 @@ export type CalendarGestureSubject =
       readonly kind: "draft";
       readonly draft: TimeEntryPreview;
       readonly action: CalendarEntryAction;
+    };
+
+/** What a released gesture asks the editor to open. Releasing never saves. */
+export type CalendarGestureCommit =
+  | {
+      readonly kind: "create";
+      readonly interval: TimeEntryInterval;
+    }
+  | {
+      readonly kind: "edit";
+      readonly entry: TimeEntry;
+      readonly interval: TimeEntryInterval;
     };
 
 export interface CalendarGestureOptions {
@@ -61,13 +68,6 @@ export interface CalendarGestureOptions {
   readonly onCommit: (commit: CalendarGestureCommit) => void;
   /** Called exactly once, after a release or a cancellation. */
   readonly onEnd: () => void;
-}
-
-function isSameInterval(a: TimeEntryInterval, b: TimeEntryInterval) {
-  return (
-    a.startedAt.epochMilliseconds === b.startedAt.epochMilliseconds &&
-    a.stoppedAt.epochMilliseconds === b.stoppedAt.epochMilliseconds
-  );
 }
 
 /**

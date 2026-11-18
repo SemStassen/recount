@@ -2,16 +2,16 @@ import type { DateTime } from "effect";
 
 import type { CalendarProposalMode } from "./calendar-interval-proposal.ts";
 
+export function calendarDayProps(day: DateTime.Zoned) {
+  return { "data-calendar-day": day.epochMilliseconds };
+}
+
 /**
  * The DOM contract between calendar rendering and pointer hit testing. Rendered parts
  * spread the props below. Hit testing reads them only through these helpers.
  */
 
 export type CalendarEntryAction = Exclude<CalendarProposalMode, "create">;
-
-export function calendarDayProps(day: DateTime.Zoned) {
-  return { "data-calendar-day": day.epochMilliseconds };
-}
 
 /** Marks a draggable entry card or endpoint handle. Omit `entryId` for a static card. */
 export function calendarEntryProps(

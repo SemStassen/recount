@@ -73,10 +73,6 @@ const styles = stylex.create({
   },
 });
 
-interface SpendDialogFormProps {
-  readonly payload: SpendDialogPayload;
-}
-
 function currentMonth(timeZone: DateTime.TimeZone): DayRange {
   const today = DateTime.setZone(DateTime.nowUnsafe(), timeZone);
 
@@ -84,6 +80,10 @@ function currentMonth(timeZone: DateTime.TimeZone): DayRange {
     firstDay: DateTime.formatIsoDate(DateTime.startOf(today, "month")),
     lastDay: DateTime.formatIsoDate(DateTime.endOf(today, "month")),
   };
+}
+
+interface SpendDialogFormProps {
+  readonly payload: SpendDialogPayload;
 }
 
 function SpendDialogForm({ payload }: SpendDialogFormProps) {

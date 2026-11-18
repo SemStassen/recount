@@ -3,23 +3,6 @@ import { RpcClientError } from "effect/rpc";
 
 import { reportUnexpectedFailure } from "#runtime/runtime.ts";
 
-type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }
-  ? Tag
-  : never;
-
-/**
- * Messages for the operation's failures, keyed by error tag. A failure without a message gets
- * the shared text. Each key must name a failure of the operation. A misspelled tag, or an
- * error that the RPC no longer declares, does not compile. This is also true when the
- * messages are declared apart from the call.
- */
-export type FailureMessages<E, M> = M &
-  Readonly<Record<Exclude<keyof M, FailureTag<E>>, never>>;
-
-export type PartialFailureMessages<E> = Readonly<
-  Partial<Record<FailureTag<E>, string>>
->;
-
 const sharedMessages = {
   offline: "Can't reach Recount. Check your connection and try again.",
   signedOut: "Your session has ended. Sign in again to continue.",
@@ -88,6 +71,23 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
 
   return sharedMessages.unexpected;
 }
+
+type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }
+  ? Tag
+  : never;
+
+export type PartialFailureMessages<E> = Readonly<
+  Partial<Record<FailureTag<E>, string>>
+>;
+
+/**
+ * Messages for the operation's failures, keyed by error tag. A failure without a message gets
+ * the shared text. Each key must name a failure of the operation. A misspelled tag, or an
+ * error that the RPC no longer declares, does not compile. This is also true when the
+ * messages are declared apart from the call.
+ */
+export type FailureMessages<E, M> = M &
+  Readonly<Record<Exclude<keyof M, FailureTag<E>>, never>>;
 
 export function failureMessage<E, const M extends PartialFailureMessages<E>>(
   cause: Cause.Cause<E>,

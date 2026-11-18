@@ -25,11 +25,6 @@ const colorPresets = [
   { color: HexColor.make("#EB5757"), label: "Red" },
 ] as const;
 
-export interface ColorPickerPopoverProps {
-  value: HexColor;
-  onValueChange: (value: HexColor) => void;
-}
-
 const styles = stylex.create({
   valueSwatch: (color: string) => ({
     borderRadius: $radius.full,
@@ -112,6 +107,11 @@ function allowPopoverEscape(
       }
     },
   };
+}
+
+export interface ColorPickerPopoverProps {
+  value: HexColor;
+  onValueChange: (value: HexColor) => void;
 }
 
 export function ColorPickerPopover({
