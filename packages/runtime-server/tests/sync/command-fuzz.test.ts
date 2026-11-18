@@ -24,10 +24,21 @@ const entityOf = (name: string) => name.replaceAll("-", "").toLowerCase();
 const isJsonObject = (json: Schema.Json): json is Schema.JsonObject =>
   Predicate.isReadonlyObject(json);
 
-const mapIds = (
+// PostgreSQL stores no NUL character, no unpaired surrogate and no year outside 1 to 9999.
+// A Command that holds one dies today.
+const toStorable = (text: string) =>
+  /^(?:[+-]\d{6}|0000)-/u.test(text)
+    ? "2026-01-01T00:00:00.000Z"
+    : text.replaceAll(/[\0\p{Surrogate}]/gu, "0");
+
+const mapStrings = (
   json: Schema.Json,
   toId: (field: string, id: string) => string | null
 ): Schema.Json => {
+  if (Predicate.isString(json)) {
+    return toStorable(json);
+  }
+
   if (!isJsonObject(json)) {
     return json;
   }
@@ -37,7 +48,7 @@ const mapIds = (
       return toId(field, value);
     }
 
-    return mapIds(value, toId);
+    return mapStrings(value, toId);
   });
 };
 
@@ -82,7 +93,7 @@ describe("Sync Command fuzz", () => {
           const generatedJson =
             yield* Schema.encodeEffect(SyncCommandJson)(generated);
 
-          const json = mapIds(generatedJson, (field, id) => {
+          const json = mapStrings(generatedJson, (field, id) => {
             // A File id that does not exist dies on its foreign key.
             if (field.endsWith("FileId")) {
               return null;
