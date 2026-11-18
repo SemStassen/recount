@@ -3,6 +3,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { DateTime, Effect, Exit } from "effect";
 import { useEffect, useEffectEvent } from "react";
 
+import { calendarDayCountAtom } from "#atoms/settings.ts";
 import type { WorkspaceView } from "#atoms/workspaces.ts";
 import { useAppHost } from "#host/app-host.tsx";
 import { startOfDayInZone } from "#lib/utils/date-time.ts";
@@ -14,6 +15,7 @@ export function useRequestedReviewDay(
 ) {
   const { workSuggestions } = useAppHost();
   const setSelection = useAtomSet(calendarSelectionAtom);
+  const setDayCount = useAtomSet(calendarDayCountAtom);
   const navigate = useNavigate();
 
   const openRequestedDay = useEffectEvent(async () => {
@@ -37,8 +39,9 @@ export function useRequestedReviewDay(
         DateTime.makeUnsafe(day.start),
         current.focusedDay.zone
       ),
-      view: "day",
     }));
+    // Only the single-day calendar has the suggestions lane.
+    setDayCount(1);
 
     void navigate({
       to: "/$workspaceSlug",
