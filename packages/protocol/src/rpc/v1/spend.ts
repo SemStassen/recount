@@ -37,7 +37,6 @@ const SpendAllocation = Schema.Struct({
 }).annotate({ identifier: "RpcV1SpendAllocation" });
 
 export class SpendRpcs extends RpcGroup.make(
-  /** Latest period first. */
   Rpc.make("v1/spend/list", {
     payload: Schema.Void,
     success: Schema.Array(SpendAllocation),

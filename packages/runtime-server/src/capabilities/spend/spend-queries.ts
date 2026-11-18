@@ -8,7 +8,7 @@ import { allocateSpends } from "@recount/domain/spend";
 import type { SpendAllocation } from "@recount/domain/spend";
 import { ProjectId, requirePermission, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
-import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { Context, Effect, Layer, Schema, Struct } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -57,7 +57,6 @@ export class SpendQueries extends Context.Service<
             .select()
             .from(spendsTable)
             .where(eq(spendsTable.workspaceId, workspaceActor.workspaceId))
-            .orderBy(desc(spendsTable.periodFirstDay), desc(spendsTable.id))
             .execute(),
       });
 
