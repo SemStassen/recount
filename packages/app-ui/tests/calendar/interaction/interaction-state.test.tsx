@@ -61,6 +61,29 @@ const mutations = vi.hoisted(() => ({
     >(),
 }));
 
+async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
+  if (SyncCommand.guards["time-entry/CreateTimeEntry"](command)) {
+    const { startedAt, stoppedAt, projectId, activityId } = command.input;
+
+    return await mutations.create({
+      startedAt,
+      stoppedAt,
+      projectId,
+      activityId,
+    });
+  }
+
+  if (SyncCommand.guards["time-entry/UpdateTimeEntry"](command)) {
+    return await mutations.update(command.input);
+  }
+
+  if (SyncCommand.guards["time-entry/DeleteTimeEntry"](command)) {
+    return await mutations.delete(command.input);
+  }
+
+  throw new Error(`The editor does not push ${command._tag}`);
+}
+
 // Follows the contract of `usePushCommands`: `isPending` is on while a push of this caller has no
 // outcome.
 vi.mock("#sync/use-push-commands.ts", () => ({
@@ -136,6 +159,158 @@ const encoded = (start: string, stop: string) => ({
 });
 
 const disposals: Array<() => void> = [];
+
+interface Rendered {
+  readonly editor: TimeEntryEditor;
+  readonly draft: TimeEntryPreview | null;
+}
+
+interface HarnessProps {
+  readonly entries: ReadonlyArray<TimeEntry>;
+  readonly onRender: (rendered: Rendered) => void;
+}
+
+function Harness({ entries, onRender }: HarnessProps) {
+  const editor = useTimeEntryEditor();
+
+  const interaction = useCalendarInteraction({
+    timeEntries: entries,
+    editor,
+    weekStartsOn: "monday",
+  });
+
+  useLayoutEffect(() => {
+    onRender({ editor, draft: interaction.draft });
+  });
+
+  return (
+    <section {...interaction.rootProps}>
+      <div {...calendarScrollProps}>
+        <div {...calendarDayProps(day)}>
+          <button
+            type="button"
+            {...calendarEntryProps(interaction.draft?.id ?? entry.id, "move")}
+          >
+            Entry
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function setup() {
+  const registry = AtomRegistry.make();
+  registry.set(calendarSelectionAtom, { focusedDay: day });
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  let rendered: Rendered | undefined;
+
+  const handleRender = (next: Rendered) => {
+    rendered = next;
+  };
+
+  function render(entries: ReadonlyArray<TimeEntry> = [entry]) {
+    act(() => {
+      root.render(
+        <RegistryContext value={registry}>
+          <Harness entries={entries} onRender={handleRender} />
+        </RegistryContext>
+      );
+    });
+  }
+
+  render();
+  const section = container.querySelector("section");
+
+  if (!section) {
+    throw new Error("Calendar did not mount");
+  }
+
+  Object.assign(section, {
+    setPointerCapture() {},
+    hasPointerCapture() {
+      return false;
+    },
+    releasePointerCapture() {},
+  });
+
+  for (const element of container.querySelectorAll(
+    "[data-calendar-scroll], [data-calendar-day]"
+  )) {
+    element.getBoundingClientRect = () => new DOMRect(0, 0, 100, 1440);
+  }
+
+  function pointer(type: string, minutes: number, x = 50, isEmpty = false) {
+    const target =
+      type === "pointerdown"
+        ? container.querySelector(isEmpty ? "[data-calendar-day]" : "button")
+        : window;
+
+    if (!target) {
+      throw new Error("Calendar pointer target is missing");
+    }
+
+    act(() => {
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          button: 0,
+          buttons: type === "pointerup" ? 0 : 1,
+          pointerId: 1,
+          isPrimary: true,
+          pointerType: "mouse",
+          clientX: x,
+          clientY: minutes,
+        })
+      );
+    });
+  }
+
+  function click(selector: string) {
+    const target = container.querySelector(selector);
+
+    if (!target) {
+      throw new Error("Calendar click target is missing");
+    }
+
+    act(() => {
+      target.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, detail: 1 })
+      );
+    });
+  }
+
+  disposals.push(() => {
+    act(() => {
+      root.unmount();
+    });
+    registry.dispose();
+    container.remove();
+  });
+
+  return {
+    get editor() {
+      if (!rendered) {
+        throw new Error("Editor did not mount");
+      }
+
+      return rendered.editor;
+    },
+    get draft() {
+      if (!rendered) {
+        throw new Error("Editor did not mount");
+      }
+
+      return rendered.draft;
+    },
+    pointer,
+    click,
+    registry,
+    render,
+  };
+}
 
 describe("form-owned calendar editing", () => {
   beforeEach(() => {
@@ -413,178 +588,3 @@ describe("form-owned calendar editing", () => {
     expect(c.editor.selection).toBeNull();
   });
 });
-
-async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
-  if (SyncCommand.guards["time-entry/CreateTimeEntry"](command)) {
-    const { startedAt, stoppedAt, projectId, activityId } = command.input;
-
-    return await mutations.create({
-      startedAt,
-      stoppedAt,
-      projectId,
-      activityId,
-    });
-  }
-
-  if (SyncCommand.guards["time-entry/UpdateTimeEntry"](command)) {
-    return await mutations.update(command.input);
-  }
-
-  if (SyncCommand.guards["time-entry/DeleteTimeEntry"](command)) {
-    return await mutations.delete(command.input);
-  }
-
-  throw new Error(`The editor does not push ${command._tag}`);
-}
-
-interface Rendered {
-  readonly editor: TimeEntryEditor;
-  readonly draft: TimeEntryPreview | null;
-}
-
-function setup() {
-  const registry = AtomRegistry.make();
-  registry.set(calendarSelectionAtom, { focusedDay: day });
-  const container = document.createElement("div");
-  document.body.append(container);
-  const root = createRoot(container);
-  let rendered: Rendered | undefined;
-
-  const handleRender = (next: Rendered) => {
-    rendered = next;
-  };
-
-  function render(entries: ReadonlyArray<TimeEntry> = [entry]) {
-    act(() => {
-      root.render(
-        <RegistryContext value={registry}>
-          <Harness entries={entries} onRender={handleRender} />
-        </RegistryContext>
-      );
-    });
-  }
-
-  render();
-  const section = container.querySelector("section");
-
-  if (!section) {
-    throw new Error("Calendar did not mount");
-  }
-
-  Object.assign(section, {
-    setPointerCapture() {},
-    hasPointerCapture() {
-      return false;
-    },
-    releasePointerCapture() {},
-  });
-
-  for (const element of container.querySelectorAll(
-    "[data-calendar-scroll], [data-calendar-day]"
-  )) {
-    element.getBoundingClientRect = () => new DOMRect(0, 0, 100, 1440);
-  }
-
-  function pointer(type: string, minutes: number, x = 50, isEmpty = false) {
-    const target =
-      type === "pointerdown"
-        ? container.querySelector(isEmpty ? "[data-calendar-day]" : "button")
-        : window;
-
-    if (!target) {
-      throw new Error("Calendar pointer target is missing");
-    }
-
-    act(() => {
-      target.dispatchEvent(
-        new PointerEvent(type, {
-          bubbles: true,
-          button: 0,
-          buttons: type === "pointerup" ? 0 : 1,
-          pointerId: 1,
-          isPrimary: true,
-          pointerType: "mouse",
-          clientX: x,
-          clientY: minutes,
-        })
-      );
-    });
-  }
-
-  function click(selector: string) {
-    const target = container.querySelector(selector);
-
-    if (!target) {
-      throw new Error("Calendar click target is missing");
-    }
-
-    act(() => {
-      target.dispatchEvent(
-        new MouseEvent("click", { bubbles: true, detail: 1 })
-      );
-    });
-  }
-
-  disposals.push(() => {
-    act(() => {
-      root.unmount();
-    });
-    registry.dispose();
-    container.remove();
-  });
-
-  return {
-    get editor() {
-      if (!rendered) {
-        throw new Error("Editor did not mount");
-      }
-
-      return rendered.editor;
-    },
-    get draft() {
-      if (!rendered) {
-        throw new Error("Editor did not mount");
-      }
-
-      return rendered.draft;
-    },
-    pointer,
-    click,
-    registry,
-    render,
-  };
-}
-
-interface HarnessProps {
-  readonly entries: ReadonlyArray<TimeEntry>;
-  readonly onRender: (rendered: Rendered) => void;
-}
-
-function Harness({ entries, onRender }: HarnessProps) {
-  const editor = useTimeEntryEditor();
-
-  const interaction = useCalendarInteraction({
-    timeEntries: entries,
-    editor,
-    weekStartsOn: "monday",
-  });
-
-  useLayoutEffect(() => {
-    onRender({ editor, draft: interaction.draft });
-  });
-
-  return (
-    <section {...interaction.rootProps}>
-      <div {...calendarScrollProps}>
-        <div {...calendarDayProps(day)}>
-          <button
-            type="button"
-            {...calendarEntryProps(interaction.draft?.id ?? entry.id, "move")}
-          >
-            Entry
-          </button>
-        </div>
-      </div>
-    </section>
-  );
-}

@@ -67,77 +67,6 @@ const styles = stylex.create({
   },
 });
 
-export function EmailCodeFlow({ intent }: EmailCodeFlowProps) {
-  const [state, setState] = useState<EmailCodeStep>({
-    step: "choose-method",
-  });
-
-  const backLabel = intent === "login" ? "Back to login" : "Back to signup";
-
-  function handleBack() {
-    setState({ step: "choose-method" });
-  }
-
-  function renderStep() {
-    switch (state.step) {
-      case "choose-method": {
-        return (
-          <ChooseMethodStep
-            intent={intent}
-            onChooseEmail={() => {
-              setState({ step: "enter-email" });
-            }}
-          />
-        );
-      }
-
-      case "enter-email": {
-        return (
-          <EnterEmailStep
-            backLabel={backLabel}
-            onEnterEmail={(email) => {
-              setState({ email, step: "confirm-email" });
-            }}
-            onBack={handleBack}
-          />
-        );
-      }
-
-      case "confirm-email": {
-        return (
-          <ConfirmEmailStep
-            email={state.email}
-            backLabel={backLabel}
-            onBack={handleBack}
-          />
-        );
-      }
-
-      default: {
-        throw new Error("Unknown email code step");
-      }
-    }
-  }
-
-  return (
-    <AnimatePresence initial={false} mode="wait">
-      <motion.div
-        key={state.step}
-        initial={{ opacity: 0, scale: 0.9 }}
-        animate={{
-          opacity: 1,
-          scale: 1,
-        }}
-        exit={{ opacity: 0, scale: 0.9 }}
-        transition={motionTransitions.standard}
-        {...stylex.props(styles.root)}
-      >
-        {renderStep()}
-      </motion.div>
-    </AnimatePresence>
-  );
-}
-
 interface ChooseMethodStepProps {
   intent: EmailCodeIntent;
   onChooseEmail: () => void;
@@ -376,5 +305,76 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
         {backLabel}
       </Button>
     </>
+  );
+}
+
+export function EmailCodeFlow({ intent }: EmailCodeFlowProps) {
+  const [state, setState] = useState<EmailCodeStep>({
+    step: "choose-method",
+  });
+
+  const backLabel = intent === "login" ? "Back to login" : "Back to signup";
+
+  function handleBack() {
+    setState({ step: "choose-method" });
+  }
+
+  function renderStep() {
+    switch (state.step) {
+      case "choose-method": {
+        return (
+          <ChooseMethodStep
+            intent={intent}
+            onChooseEmail={() => {
+              setState({ step: "enter-email" });
+            }}
+          />
+        );
+      }
+
+      case "enter-email": {
+        return (
+          <EnterEmailStep
+            backLabel={backLabel}
+            onEnterEmail={(email) => {
+              setState({ email, step: "confirm-email" });
+            }}
+            onBack={handleBack}
+          />
+        );
+      }
+
+      case "confirm-email": {
+        return (
+          <ConfirmEmailStep
+            email={state.email}
+            backLabel={backLabel}
+            onBack={handleBack}
+          />
+        );
+      }
+
+      default: {
+        throw new Error("Unknown email code step");
+      }
+    }
+  }
+
+  return (
+    <AnimatePresence initial={false} mode="wait">
+      <motion.div
+        key={state.step}
+        initial={{ opacity: 0, scale: 0.9 }}
+        animate={{
+          opacity: 1,
+          scale: 1,
+        }}
+        exit={{ opacity: 0, scale: 0.9 }}
+        transition={motionTransitions.standard}
+        {...stylex.props(styles.root)}
+      >
+        {renderStep()}
+      </motion.div>
+    </AnimatePresence>
   );
 }

@@ -5,6 +5,13 @@ import { makeMoneyFormat } from "#lib/money-format.ts";
 
 import type { ReportCatalog } from "./report-catalog.ts";
 
+function csvField(value: string) {
+  // Spreadsheets evaluate cells starting with these characters as formulas.
+  const text = /^[=+\-@\t\r]/u.test(value) ? `'${value}` : value;
+
+  return /[",\r\n]/u.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
+}
+
 export function formatTimeEntriesCsv(
   timeEntries: ReadonlyArray<TimeEntry>,
   catalog: ReportCatalog,
@@ -67,11 +74,4 @@ export function formatTimeEntriesCsv(
   ]
     .map((row) => row.map(csvField).join(","))
     .join("\r\n");
-}
-
-function csvField(value: string) {
-  // Spreadsheets evaluate cells starting with these characters as formulas.
-  const text = /^[=+\-@\t\r]/u.test(value) ? `'${value}` : value;
-
-  return /[",\r\n]/u.test(text) ? `"${text.replaceAll('"', '""')}"` : text;
 }

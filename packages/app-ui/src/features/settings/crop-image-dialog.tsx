@@ -28,39 +28,6 @@ interface CropImageDialogProps {
   onSave: (crop: ImageCrop) => void;
 }
 
-export function CropImageDialog({
-  imageUrl,
-  shape,
-  isSaving,
-  onCancel,
-  onSave,
-}: CropImageDialogProps) {
-  return (
-    <Dialog
-      open={imageUrl != null}
-      onOpenChange={(open) => {
-        if (!open) {
-          onCancel();
-        }
-      }}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Crop image</DialogTitle>
-        </DialogHeader>
-        {imageUrl != null && (
-          <ImageCropper
-            imageUrl={imageUrl}
-            shape={shape}
-            isSaving={isSaving}
-            onSave={onSave}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
 interface ImageCropperProps {
   imageUrl: string;
   shape: NonNullable<AvatarProps["shape"]>;
@@ -196,5 +163,38 @@ function ImageCropper({
         </Button>
       </DialogFooter>
     </>
+  );
+}
+
+export function CropImageDialog({
+  imageUrl,
+  shape,
+  isSaving,
+  onCancel,
+  onSave,
+}: CropImageDialogProps) {
+  return (
+    <Dialog
+      open={imageUrl != null}
+      onOpenChange={(open) => {
+        if (!open) {
+          onCancel();
+        }
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Crop image</DialogTitle>
+        </DialogHeader>
+        {imageUrl != null && (
+          <ImageCropper
+            imageUrl={imageUrl}
+            shape={shape}
+            isSaving={isSaving}
+            onSave={onSave}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }

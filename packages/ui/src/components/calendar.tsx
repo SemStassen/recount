@@ -62,29 +62,6 @@ const styles = stylex.create({
 
 export type CalendarProps = DayPickerProps;
 
-export function Calendar(props: CalendarProps) {
-  return (
-    <DayPicker
-      showOutsideDays
-      {...props}
-      classNames={{
-        root: classNameOf(styles.root),
-        month: classNameOf(styles.month),
-        nav: classNameOf(styles.nav),
-        month_caption: classNameOf(styles.monthCaption),
-        caption_label: classNameOf(styles.captionLabel),
-        weekday: classNameOf(styles.weekday),
-      }}
-      components={{
-        Chevron: CalendarChevron,
-        PreviousMonthButton: CalendarNavButton,
-        NextMonthButton: CalendarNavButton,
-        DayButton: CalendarDayButton,
-      }}
-    />
-  );
-}
-
 function classNameOf(style: StyleXStyles) {
   return stylex.props(style).className ?? "";
 }
@@ -190,6 +167,29 @@ function CalendarDayButton({
           modifiers.range_start !== true &&
           dayButtonStyles.rangeEnd,
       ]}
+    />
+  );
+}
+
+export function Calendar(props: CalendarProps) {
+  return (
+    <DayPicker
+      showOutsideDays
+      {...props}
+      classNames={{
+        root: classNameOf(styles.root),
+        month: classNameOf(styles.month),
+        nav: classNameOf(styles.nav),
+        month_caption: classNameOf(styles.monthCaption),
+        caption_label: classNameOf(styles.captionLabel),
+        weekday: classNameOf(styles.weekday),
+      }}
+      components={{
+        Chevron: CalendarChevron,
+        PreviousMonthButton: CalendarNavButton,
+        NextMonthButton: CalendarNavButton,
+        DayButton: CalendarDayButton,
+      }}
     />
   );
 }

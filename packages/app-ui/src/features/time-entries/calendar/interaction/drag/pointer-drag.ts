@@ -23,7 +23,7 @@ interface PointerDragOptions {
 
 export function startPointerDrag(options: PointerDragOptions) {
   const { target, capture, press } = options;
-  const listenerOptions = { capture: true, passive: false };
+  const listeners = new AbortController();
   let isTracking = true;
   let isActive = false;
 
@@ -33,11 +33,7 @@ export function startPointerDrag(options: PointerDragOptions) {
     }
 
     isTracking = false;
-    target.removeEventListener("pointermove", onMove, listenerOptions);
-    target.removeEventListener("pointerup", onRelease, listenerOptions);
-    target.removeEventListener("pointercancel", onCancel, listenerOptions);
-    target.removeEventListener("keydown", onKeyDown);
-    target.removeEventListener("blur", cancel);
+    listeners.abort();
 
     if (capture.hasPointerCapture(press.pointerId)) {
       capture.releasePointerCapture(press.pointerId);
@@ -81,6 +77,16 @@ export function startPointerDrag(options: PointerDragOptions) {
     }
   }
 
+  function onRelease(event: Event) {
+    if (!ownsPointer(event)) {
+      return;
+    }
+
+    activate(event);
+    stop();
+    options.onRelease(event, isActive);
+  }
+
   function onMove(event: Event) {
     if (!ownsPointer(event)) {
       return;
@@ -113,27 +119,23 @@ export function startPointerDrag(options: PointerDragOptions) {
     options.onMove(event);
   }
 
-  function onRelease(event: Event) {
-    if (!ownsPointer(event)) {
-      return;
-    }
-
-    activate(event);
-    stop();
-    options.onRelease(event, isActive);
-  }
-
   function onCancel(event: Event) {
     if (ownsPointer(event)) {
       cancel();
     }
   }
 
-  target.addEventListener("pointermove", onMove, listenerOptions);
-  target.addEventListener("pointerup", onRelease, listenerOptions);
-  target.addEventListener("pointercancel", onCancel, listenerOptions);
-  target.addEventListener("keydown", onKeyDown);
-  target.addEventListener("blur", cancel);
+  const pointerOptions = {
+    capture: true,
+    passive: false,
+    signal: listeners.signal,
+  };
+
+  target.addEventListener("pointermove", onMove, pointerOptions);
+  target.addEventListener("pointerup", onRelease, pointerOptions);
+  target.addEventListener("pointercancel", onCancel, pointerOptions);
+  target.addEventListener("keydown", onKeyDown, { signal: listeners.signal });
+  target.addEventListener("blur", cancel, { signal: listeners.signal });
 
   return { stop };
 }

@@ -205,125 +205,6 @@ const styles = stylex.create({
   },
 });
 
-export function CalendarEntry({
-  variant,
-  entryId,
-  layoutPieces,
-  entry: { startedAt, stoppedAt, project },
-  zone,
-  onClick,
-}: CalendarEntryProps) {
-  const timeFormat = useTimeFormat();
-
-  const [surfaceSize, setSurfaceSize] = useState({
-    width: 0,
-    height: 0,
-    radius: 0,
-    gap: 0,
-  });
-
-  const measureSurface = useCallback((element: HTMLButtonElement) => {
-    const observer = new ResizeObserver(([size]) => {
-      if (size) {
-        const computedStyle = getComputedStyle(element);
-
-        setSurfaceSize({
-          width: size.contentRect.width,
-          height: size.contentRect.height,
-          radius: Number(computedStyle.borderTopLeftRadius.replace("px", "")),
-          gap: Number(
-            computedStyle
-              .getPropertyValue(entryGapPropertyName)
-              .replace("px", "")
-          ),
-        });
-      }
-    });
-
-    observer.observe(element);
-
-    return () => {
-      observer.disconnect();
-    };
-  }, []);
-
-  const geometry = getEntryGeometry(layoutPieces, surfaceSize);
-
-  if (!geometry) {
-    return null;
-  }
-
-  const { surface, position } = geometry;
-
-  const startZoned = DateTime.setZone(startedAt, zone);
-  const endZoned = DateTime.setZone(stoppedAt, zone);
-  const startTime = timeFormat.time(startZoned);
-  const endTime = timeFormat.time(endZoned);
-  const projectName = project?.name ?? "Unassigned";
-  const color = project?.color ?? HexColor.make("#737373");
-  const fill = fillOf(color);
-  const isSuggested = variant === "suggested";
-  const isPreview = variant === "preview";
-  const isSplit = layoutPieces.length > 1;
-
-  const duration = formatDuration(DateTime.distance(startedAt, stoppedAt));
-
-  // The end is exclusive: stopping at the transition does not cross it.
-  const lastInstantZoned = DateTime.setZone(
-    DateTime.makeUnsafe(
-      Math.max(startedAt.epochMilliseconds, stoppedAt.epochMilliseconds - 1)
-    ),
-    zone
-  );
-
-  const hasOffsetTransition =
-    DateTime.zonedOffset(startZoned) !== DateTime.zonedOffset(lastInstantZoned);
-
-  const offsets = [...new Set(layoutPieces.map((piece) => piece.offset))];
-
-  const description = `${projectName}, ${startTime}–${endTime}, ${duration}${isSplit ? `, ${offsets.map(formatUtcOffset).join(" / ")}` : ""}`;
-
-  return (
-    <button
-      ref={surface ? measureSurface : undefined}
-      type="button"
-      tabIndex={isPreview ? -1 : undefined}
-      {...calendarEntryProps(entryId, "move")}
-      onClick={onClick}
-      aria-label={`${isSuggested ? "Review suggested time entry" : "Edit time entry"}: ${description}`}
-      title={description}
-      {...stylex.props(
-        styles.root,
-        focusStyles.ring,
-        entryId !== undefined && styles.draggable,
-        styles.position(
-          position.topPercent,
-          position.heightPercent,
-          position.leftPercent,
-          position.widthPercent
-        ),
-        styles.fill(fill.default, fill.hover),
-        isSuggested && styles.suggested,
-        surface && styles.surfaceRoot,
-        surface && stylex.defaultMarker(),
-        isPreview && styles.preview
-      )}
-    >
-      <EntrySurface surface={surface} isSuggested={isSuggested} color={color} />
-      <EntryContent
-        surface={surface}
-        isSuggested={isSuggested}
-        isSplit={isSplit}
-        hasOffsetTransition={hasOffsetTransition}
-        duration={duration}
-        projectName={projectName}
-        startTime={startTime}
-        endTime={endTime}
-      />
-    </button>
-  );
-}
-
 interface CalendarSurfaceSize {
   readonly width: number;
   readonly height: number;
@@ -467,5 +348,124 @@ function EntryContent({
       </span>
       {isSuggested ? <span>Suggested</span> : null}
     </span>
+  );
+}
+
+export function CalendarEntry({
+  variant,
+  entryId,
+  layoutPieces,
+  entry: { startedAt, stoppedAt, project },
+  zone,
+  onClick,
+}: CalendarEntryProps) {
+  const timeFormat = useTimeFormat();
+
+  const [surfaceSize, setSurfaceSize] = useState({
+    width: 0,
+    height: 0,
+    radius: 0,
+    gap: 0,
+  });
+
+  const measureSurface = useCallback((element: HTMLButtonElement) => {
+    const observer = new ResizeObserver(([size]) => {
+      if (size) {
+        const computedStyle = getComputedStyle(element);
+
+        setSurfaceSize({
+          width: size.contentRect.width,
+          height: size.contentRect.height,
+          radius: Number(computedStyle.borderTopLeftRadius.replace("px", "")),
+          gap: Number(
+            computedStyle
+              .getPropertyValue(entryGapPropertyName)
+              .replace("px", "")
+          ),
+        });
+      }
+    });
+
+    observer.observe(element);
+
+    return () => {
+      observer.disconnect();
+    };
+  }, []);
+
+  const geometry = getEntryGeometry(layoutPieces, surfaceSize);
+
+  if (!geometry) {
+    return null;
+  }
+
+  const { surface, position } = geometry;
+
+  const startZoned = DateTime.setZone(startedAt, zone);
+  const endZoned = DateTime.setZone(stoppedAt, zone);
+  const startTime = timeFormat.time(startZoned);
+  const endTime = timeFormat.time(endZoned);
+  const projectName = project?.name ?? "Unassigned";
+  const color = project?.color ?? HexColor.make("#737373");
+  const fill = fillOf(color);
+  const isSuggested = variant === "suggested";
+  const isPreview = variant === "preview";
+  const isSplit = layoutPieces.length > 1;
+
+  const duration = formatDuration(DateTime.distance(startedAt, stoppedAt));
+
+  // The end is exclusive: stopping at the transition does not cross it.
+  const lastInstantZoned = DateTime.setZone(
+    DateTime.makeUnsafe(
+      Math.max(startedAt.epochMilliseconds, stoppedAt.epochMilliseconds - 1)
+    ),
+    zone
+  );
+
+  const hasOffsetTransition =
+    DateTime.zonedOffset(startZoned) !== DateTime.zonedOffset(lastInstantZoned);
+
+  const offsets = [...new Set(layoutPieces.map((piece) => piece.offset))];
+
+  const description = `${projectName}, ${startTime}–${endTime}, ${duration}${isSplit ? `, ${offsets.map(formatUtcOffset).join(" / ")}` : ""}`;
+
+  return (
+    <button
+      ref={surface ? measureSurface : undefined}
+      type="button"
+      tabIndex={isPreview ? -1 : undefined}
+      {...calendarEntryProps(entryId, "move")}
+      onClick={onClick}
+      aria-label={`${isSuggested ? "Review suggested time entry" : "Edit time entry"}: ${description}`}
+      title={description}
+      {...stylex.props(
+        styles.root,
+        focusStyles.ring,
+        entryId !== undefined && styles.draggable,
+        styles.position(
+          position.topPercent,
+          position.heightPercent,
+          position.leftPercent,
+          position.widthPercent
+        ),
+        styles.fill(fill.default, fill.hover),
+        isSuggested && styles.suggested,
+        surface && styles.surfaceRoot,
+        surface && stylex.defaultMarker(),
+        isPreview && styles.preview
+      )}
+    >
+      <EntrySurface surface={surface} isSuggested={isSuggested} color={color} />
+      <EntryContent
+        surface={surface}
+        isSuggested={isSuggested}
+        isSplit={isSplit}
+        hasOffsetTransition={hasOffsetTransition}
+        duration={duration}
+        projectName={projectName}
+        startTime={startTime}
+        endTime={endTime}
+      />
+    </button>
   );
 }

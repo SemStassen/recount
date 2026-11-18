@@ -28,76 +28,6 @@ export interface SpendAllocation {
   readonly shares: ReadonlyArray<SpendShare>;
 }
 
-/**
- * A Project's Spend goes to that Project. A Workspace Member's Spend is split by their Project time
- * that starts in its days, from midnight of the first day to midnight after the last.
- */
-export function allocateSpends({
-  spends,
-  timeEntries,
-  currency,
-  timeZone,
-}: {
-  readonly spends: ReadonlyArray<Spend>;
-  readonly timeEntries: ReadonlyArray<
-    Pick<
-      TimeEntry,
-      "workspaceMemberId" | "projectId" | "startedAt" | "stoppedAt"
-    >
-  >;
-  readonly currency: CurrencyCode;
-  /** The Workspace time zone, in which a Spend's days start and end. */
-  readonly timeZone: DateTime.TimeZone;
-}): ReadonlyArray<SpendAllocation> {
-  const timeEntriesByMember = Array.groupBy(
-    timeEntries,
-    ({ workspaceMemberId }) => workspaceMemberId
-  );
-
-  return spends.map((spend) => ({
-    spend,
-    shares: SpendTarget.match(spend.target, {
-      Project: ({ projectId }) => [{ projectId, amount: spend.amount }],
-      WorkspaceMember: ({ workspaceMemberId }) => {
-        const periodStart = midnight(spend.period.firstDay, timeZone, 0);
-        const periodEnd = midnight(spend.period.lastDay, timeZone, 1);
-
-        const periodTime = (
-          timeEntriesByMember[workspaceMemberId] ?? []
-        ).flatMap(({ projectId, startedAt, stoppedAt }) => {
-          const startsInPeriod =
-            !DateTime.isLessThan(startedAt, periodStart) &&
-            DateTime.isLessThan(startedAt, periodEnd);
-
-          if (projectId === null || !startsInPeriod) {
-            return [];
-          }
-
-          return [
-            {
-              projectId,
-              millis: Duration.toMillis(
-                DateTime.distance(startedAt, stoppedAt)
-              ),
-            },
-          ];
-        });
-
-        return splitByTime(
-          spend.amount,
-          Record.values(
-            Array.groupBy(periodTime, ({ projectId }) => projectId)
-          ).map((projectTime) => ({
-            projectId: Array.headNonEmpty(projectTime).projectId,
-            millis: Number.sumAll(projectTime.map(({ millis }) => millis)),
-          })),
-          currency
-        );
-      },
-    }),
-  }));
-}
-
 /** Midnight in the zone, `daysLater` calendar days after the given day. */
 function midnight(
   day: CalendarDate,
@@ -173,6 +103,76 @@ function splitByTime(
   );
 
   return shares.filter((share) => !BigDecimal.isZero(share.amount));
+}
+
+/**
+ * A Project's Spend goes to that Project. A Workspace Member's Spend is split by their Project time
+ * that starts in its days, from midnight of the first day to midnight after the last.
+ */
+export function allocateSpends({
+  spends,
+  timeEntries,
+  currency,
+  timeZone,
+}: {
+  readonly spends: ReadonlyArray<Spend>;
+  readonly timeEntries: ReadonlyArray<
+    Pick<
+      TimeEntry,
+      "workspaceMemberId" | "projectId" | "startedAt" | "stoppedAt"
+    >
+  >;
+  readonly currency: CurrencyCode;
+  /** The Workspace time zone, in which a Spend's days start and end. */
+  readonly timeZone: DateTime.TimeZone;
+}): ReadonlyArray<SpendAllocation> {
+  const timeEntriesByMember = Array.groupBy(
+    timeEntries,
+    ({ workspaceMemberId }) => workspaceMemberId
+  );
+
+  return spends.map((spend) => ({
+    spend,
+    shares: SpendTarget.match(spend.target, {
+      Project: ({ projectId }) => [{ projectId, amount: spend.amount }],
+      WorkspaceMember: ({ workspaceMemberId }) => {
+        const periodStart = midnight(spend.period.firstDay, timeZone, 0);
+        const periodEnd = midnight(spend.period.lastDay, timeZone, 1);
+
+        const periodTime = (
+          timeEntriesByMember[workspaceMemberId] ?? []
+        ).flatMap(({ projectId, startedAt, stoppedAt }) => {
+          const startsInPeriod =
+            !DateTime.isLessThan(startedAt, periodStart) &&
+            DateTime.isLessThan(startedAt, periodEnd);
+
+          if (projectId === null || !startsInPeriod) {
+            return [];
+          }
+
+          return [
+            {
+              projectId,
+              millis: Duration.toMillis(
+                DateTime.distance(startedAt, stoppedAt)
+              ),
+            },
+          ];
+        });
+
+        return splitByTime(
+          spend.amount,
+          Record.values(
+            Array.groupBy(periodTime, ({ projectId }) => projectId)
+          ).map((projectTime) => ({
+            projectId: Array.headNonEmpty(projectTime).projectId,
+            millis: Number.sumAll(projectTime.map(({ millis }) => millis)),
+          })),
+          currency
+        );
+      },
+    }),
+  }));
 }
 
 export function findSpendShare(

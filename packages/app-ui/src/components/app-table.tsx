@@ -51,22 +51,6 @@ const appTableFeatures = tableFeatures({
 const { tableContext, cellContext, useTableContext, useCellContext } =
   createTableHookContexts<typeof appTableFeatures>();
 
-const appTableHook = createTableHook({
-  features: appTableFeatures,
-  tableContext,
-  cellContext,
-  enableMultiSort: false,
-  tableComponents: {
-    Content: TableContent,
-    Header: TableHeader,
-    Body: TableBody,
-    Row: TableRow,
-  },
-  cellComponents: { MenuCell, ExpandableCell },
-});
-
-export const { useAppTable, createAppColumnHelper } = appTableHook;
-
 type TableContentProps = React.ComponentProps<typeof List> & {
   label: string;
   columns: string;
@@ -212,6 +196,7 @@ function TableRow<TData extends RowData>({
   row,
   ...props
 }: TableRowProps<TData>) {
+  // oxlint-disable-next-line eslint/no-use-before-define -- TableRow is one of appTableHook's components and reads its typed context.
   const table = appTableHook.useTableContext<TData>();
 
   return (
@@ -327,3 +312,19 @@ function ExpandableCell({ children }: ExpandableCellProps) {
     </span>
   );
 }
+
+const appTableHook = createTableHook({
+  features: appTableFeatures,
+  tableContext,
+  cellContext,
+  enableMultiSort: false,
+  tableComponents: {
+    Content: TableContent,
+    Header: TableHeader,
+    Body: TableBody,
+    Row: TableRow,
+  },
+  cellComponents: { MenuCell, ExpandableCell },
+});
+
+export const { useAppTable, createAppColumnHelper } = appTableHook;

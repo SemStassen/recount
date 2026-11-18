@@ -27,56 +27,6 @@ import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
-export function ProfileSettingsPage() {
-  const activeWorkspaceMember = useWorkspaceAtomValue(
-    getSelfWorkspaceMemberQuery
-  );
-
-  return (
-    <AppPage>
-      <AppPageContent width="narrow">
-        <SettingsContent title="Profile">
-          <SettingsSection title="Details">
-            {AsyncResult.match(activeWorkspaceMember, {
-              onInitial: () => null,
-              onSuccess: ({ value }) => (
-                <UpdateSelfWorkspaceMemberForm activeWorkspaceMember={value} />
-              ),
-              onFailure: ({ cause }) => {
-                throw Cause.squash(cause);
-              },
-            })}
-          </SettingsSection>
-          <SettingsSection title="Workspace">
-            <SettingsGroup>
-              <SettingsGroupRow
-                label="Leave workspace"
-                description="You lose access. Your time entries stay with the workspace."
-              >
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    leaveWorkspaceDialogHandle.open(null);
-                  }}
-                >
-                  Leave
-                </Button>
-              </SettingsGroupRow>
-            </SettingsGroup>
-          </SettingsSection>
-          <SettingsSection title="Session">
-            <SettingsGroup>
-              <SettingsGroupRow>
-                <SignOutButton />
-              </SettingsGroupRow>
-            </SettingsGroup>
-          </SettingsSection>
-        </SettingsContent>
-      </AppPageContent>
-    </AppPage>
-  );
-}
-
 const UpdateWorkspaceMemberSchema = Schema.Struct({
   username: WorkspaceMemberUsername,
 });
@@ -182,5 +132,55 @@ function SignOutButton() {
     >
       Sign out
     </Button>
+  );
+}
+
+export function ProfileSettingsPage() {
+  const activeWorkspaceMember = useWorkspaceAtomValue(
+    getSelfWorkspaceMemberQuery
+  );
+
+  return (
+    <AppPage>
+      <AppPageContent width="narrow">
+        <SettingsContent title="Profile">
+          <SettingsSection title="Details">
+            {AsyncResult.match(activeWorkspaceMember, {
+              onInitial: () => null,
+              onSuccess: ({ value }) => (
+                <UpdateSelfWorkspaceMemberForm activeWorkspaceMember={value} />
+              ),
+              onFailure: ({ cause }) => {
+                throw Cause.squash(cause);
+              },
+            })}
+          </SettingsSection>
+          <SettingsSection title="Workspace">
+            <SettingsGroup>
+              <SettingsGroupRow
+                label="Leave workspace"
+                description="You lose access. Your time entries stay with the workspace."
+              >
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    leaveWorkspaceDialogHandle.open(null);
+                  }}
+                >
+                  Leave
+                </Button>
+              </SettingsGroupRow>
+            </SettingsGroup>
+          </SettingsSection>
+          <SettingsSection title="Session">
+            <SettingsGroup>
+              <SettingsGroupRow>
+                <SignOutButton />
+              </SettingsGroupRow>
+            </SettingsGroup>
+          </SettingsSection>
+        </SettingsContent>
+      </AppPageContent>
+    </AppPage>
   );
 }
