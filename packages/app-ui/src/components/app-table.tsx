@@ -318,10 +318,12 @@ function ExpandableCell({ children }: ExpandableCellProps) {
       )}
       <span id={contentId} {...stylex.props(styles.expandableContent)}>
         {children}
-        {row.getIsGrouped() && (
-          <span {...stylex.props(styles.groupCount)}>{row.subRows.length}</span>
-        )}
       </span>
+      {row.getIsGrouped() && (
+        <span aria-hidden="true" {...stylex.props(styles.groupCount)}>
+          {row.getLeafRows().length}
+        </span>
+      )}
     </span>
   );
 }

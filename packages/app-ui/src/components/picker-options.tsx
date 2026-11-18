@@ -1,42 +1,29 @@
-import { $color, $radius, $spacing } from "@recount/ui/tokens.stylex";
+import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
 import type { ProjectView } from "#atoms/projects.ts";
 import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
 
 import { AppAvatar } from "./app-avatar.tsx";
+import { ColorDot } from "./color-dot.tsx";
 
 const styles = stylex.create({
-  projectColor: (color: string) => ({
-    borderRadius: $radius.full,
+  // Centres the dot in the width of a member's avatar.
+  dot: {
     marginInline: $spacing[1],
-    backgroundColor: color,
-    flexShrink: 0,
-    height: 12,
-    width: 12,
-  }),
-  noProject: {
-    borderColor: $color.borderStrong,
-    borderRadius: $radius.full,
-    borderStyle: "dashed",
-    borderWidth: 1,
-    marginInline: $spacing[1],
-    flexShrink: 0,
-    height: 12,
-    width: 12,
   },
 });
 
 export const noProjectOption = {
   value: null,
   label: "No project",
-  icon: <span {...stylex.props(styles.noProject)} />,
+  icon: <ColorDot color={null} xstyle={styles.dot} />,
 };
 
 export function projectOption(project: ProjectView) {
   return {
     label: project.name,
-    icon: <span {...stylex.props(styles.projectColor(project.color))} />,
+    icon: <ColorDot color={project.color} xstyle={styles.dot} />,
   };
 }
 

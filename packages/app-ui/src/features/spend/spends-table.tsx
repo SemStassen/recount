@@ -15,7 +15,9 @@ import type { Array } from "effect";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
+import { AppAvatar } from "#components/app-avatar.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
+import { ColorDot } from "#components/color-dot.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
 import { formatDayRange } from "#lib/utils/date-time-format.ts";
@@ -26,6 +28,11 @@ import { spendDialogHandle } from "./spend-dialog.tsx";
 const columnHelper = createAppColumnHelper<SpendAllocation>();
 
 const styles = stylex.create({
+  paidFor: {
+    gap: $spacing[2],
+    alignItems: "center",
+    display: "flex",
+  },
   amount: {
     gap: $spacing[2],
     alignItems: "center",
@@ -43,11 +50,11 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const members = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
 
-  const projectNames = new Map(projects.map(({ id, name }) => [id, name]));
-
-  const memberNames = new Map(
-    members.map(({ id, username }) => [id, username])
+  const projectsById = new Map(
+    projects.map((project) => [project.id, project])
   );
+
+  const membersById = new Map(members.map((member) => [member.id, member]));
 
   const columns = columnHelper.columns([
     columnHelper.accessor(({ spend }) => spend.vendor, {
@@ -69,11 +76,39 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
     columnHelper.accessor(
       ({ spend }) =>
         SpendTarget.match(spend.target, {
-          Project: ({ projectId: id }) => projectNames.get(id) ?? "",
+          Project: ({ projectId: id }) => projectsById.get(id)?.name ?? "",
           WorkspaceMember: ({ workspaceMemberId }) =>
-            memberNames.get(workspaceMemberId) ?? "",
+            membersById.get(workspaceMemberId)?.username ?? "",
         }),
-      { id: "paidFor", header: "Paid for", sortFn: "text" }
+      {
+        id: "paidFor",
+        header: "Paid for",
+        sortFn: "text",
+        cell: ({ row, getValue }) => {
+          if (row.getIsGrouped()) {
+            return null;
+          }
+
+          return (
+            <span {...stylex.props(styles.paidFor)}>
+              {SpendTarget.match(row.original.spend.target, {
+                Project: ({ projectId: id }) => (
+                  <ColorDot color={projectsById.get(id)?.color ?? null} />
+                ),
+                WorkspaceMember: ({ workspaceMemberId }) => (
+                  <AppAvatar
+                    imageUrl={
+                      membersById.get(workspaceMemberId)?.avatarUrl ?? null
+                    }
+                    name={getValue()}
+                  />
+                ),
+              })}
+              {getValue()}
+            </span>
+          );
+        },
+      }
     ),
     columnHelper.accessor(
       (allocation) =>

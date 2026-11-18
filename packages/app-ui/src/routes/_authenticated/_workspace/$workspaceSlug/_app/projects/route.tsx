@@ -13,7 +13,7 @@ export const Route = createFileRoute(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects"
 )({
   beforeLoad: requireWorkspacePermission("manageProjects"),
-  // The Spend dialog on the project page reads the Spends and members too.
+  // The project page's Spend section reads the Spends and members.
   loader: async ({ context: { workspaceId } }) => {
     await appRuntime.runPromise(
       Effect.all(

@@ -19,12 +19,14 @@ import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Exit, Option, Schema } from "effect";
+import { Suspense } from "react";
 
 import { getBillingQuery } from "#atoms/billing.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { getViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
+import { PendingIndicator } from "#components/pending-indicator.tsx";
 import { memberOption, projectOption } from "#components/picker-options.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
@@ -49,7 +51,9 @@ export function SpendDialog() {
       {({ payload }) =>
         payload && (
           <DialogContent>
-            <SpendDialogForm payload={payload} />
+            <Suspense fallback={<PendingIndicator />}>
+              <SpendDialogForm payload={payload} />
+            </Suspense>
           </DialogContent>
         )
       }
@@ -211,12 +215,14 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
               children={(field) => (
                 <field.Combobox
                   label={{ children: "Paid for" }}
-                  placeholder="Choose a project or a person"
                   description={{
                     children:
                       "A person's spend is split across their projects by the hours they tracked in the period.",
                   }}
-                  combobox={{ items: targetGroups }}
+                  combobox={{
+                    items: targetGroups,
+                    placeholder: "Choose a project or a person",
+                  }}
                 />
               )}
             />
