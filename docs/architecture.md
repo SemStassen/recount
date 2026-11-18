@@ -45,7 +45,7 @@ Put a type in the package that owns its meaning, not in the package that is shar
 
 - Kernel holds vocabulary that no capability owns: IDs (also external IDs), formats such as `EmailAddress` and `Weekday`, and the execution ports. `WorkspaceRole` is in kernel because `WorkspaceActor` carries it.
 - A closed set that grows with the product goes in its capability, for example `IntegrationProvider` in `domain/connector`.
-- Protocol read contracts import only kernel and declare their own literal sets. Thus domain changes do not change released read contracts. The sync contract uses domain Commands and errors directly. [ADR-0012](adr/0012-one-write-path-through-the-command-log.md#wire-compatibility) owns compatibility and the required pre-release tests. Keep `v1` readable by supported clients. Put breaking read-contract changes in a new version.
+- Protocol read contracts import only kernel and declare their own literal sets. Thus domain changes do not change released read contracts. The sync contract uses domain Commands and errors directly, because a client builds and will apply the same Commands locally; a copy would be a second definition of the Command, not a separate contract. Its stability comes from stable tags and additive rejection sets instead. [ADR-0012](adr/0012-one-write-path-through-the-command-log.md#wire-compatibility) owns compatibility and the required pre-release tests. Keep `v1` readable by supported clients. Put breaking read-contract changes in a new version.
 
 ## Operations
 
