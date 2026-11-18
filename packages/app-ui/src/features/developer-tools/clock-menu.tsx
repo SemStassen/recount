@@ -18,7 +18,7 @@ import {
   developerClockOffsetMillisAtom,
   nowUtcMinuteAtom,
 } from "#atoms/clock.ts";
-import { calendarSelectionAtom } from "#features/time-entries/calendar/calendar-state.ts";
+import { calendarSelectionAtom } from "#features/time-entries/calendar-state.ts";
 import {
   getOffsetTransitions,
   startOfDayInZone,

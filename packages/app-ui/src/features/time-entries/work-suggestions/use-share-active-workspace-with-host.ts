@@ -8,7 +8,7 @@ import type { WorkspaceView } from "#atoms/workspaces.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { useAppHost } from "#host/app-host.tsx";
 
-import { calendarSelectionAtom } from "../calendar/calendar-state.ts";
+import { calendarSelectionAtom } from "../calendar-state.ts";
 import { catalogOf } from "./use-work-suggestions.ts";
 
 /**

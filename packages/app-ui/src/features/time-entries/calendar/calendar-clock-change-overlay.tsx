@@ -5,7 +5,7 @@ import type { DateTime } from "effect";
 
 import { formatUtcOffset } from "#lib/date-time-format.ts";
 
-import { calendarScaleAtom } from "./calendar-state.ts";
+import { calendarScaleAtom } from "../calendar-state.ts";
 
 interface CalendarClockChangeOverlayProps {
   readonly day: DateTime.Zoned;

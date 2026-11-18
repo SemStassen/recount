@@ -19,7 +19,7 @@ import type {
   WorkSuggestionError,
 } from "#host/work-suggestions.ts";
 
-import { calendarSelectionAtom } from "../calendar/calendar-state.ts";
+import { calendarSelectionAtom } from "../calendar-state.ts";
 import {
   cancelWorkSuggestions,
   generateWorkSuggestions,

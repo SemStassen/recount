@@ -108,6 +108,81 @@ function crossesPrivateCapability(
   );
 }
 
+const appUiRpcSeam = new Set([
+  "src/runtime/rpc-client.ts",
+  "src/atoms/rpc.ts",
+  "src/atoms/workspace-rpc.ts",
+  "src/atoms/reactivity-keys.ts",
+  "src/atoms/revalidation.ts",
+]);
+
+function appUiArea(
+  file: string
+): { readonly area: string; readonly rest: string } | undefined {
+  const match = /^src\/features\/(?<area>[^/]+)\/(?<rest>.+)$/u.exec(file);
+  const area = match?.groups?.area;
+  const rest = match?.groups?.rest;
+
+  if (area === undefined || rest === undefined) {
+    return undefined;
+  }
+
+  return { area, rest };
+}
+
+/** The folder rules of docs/guides/frontend.md that a machine can check. */
+function appUiFolderViolation(
+  source: Owner,
+  target: Owner | undefined
+): string | undefined {
+  if (
+    source.name !== "app-ui" ||
+    target?.name !== "app-ui" ||
+    !source.file.startsWith("src/")
+  ) {
+    return undefined;
+  }
+
+  const sourceArea = appUiArea(source.file);
+  const targetArea = appUiArea(target.file);
+  const isRoute = source.file.startsWith("src/routes/");
+
+  if (
+    sourceArea !== undefined &&
+    /(?:^|\/)(?:components|hooks|utils)\/|(?:^|\/)index\.tsx?$/u.test(
+      sourceArea.rest
+    )
+  ) {
+    return "A feature has no kind folders (components/, hooks/, utils/) and no index barrels. Name the file for what it is.";
+  }
+
+  if (target.file.startsWith("src/routes/") && !isRoute) {
+    return "Only routes import routes.";
+  }
+
+  if (targetArea !== undefined && sourceArea === undefined && !isRoute) {
+    return "Shared folders do not import features. Move the code to the lowest folder that holds all its users.";
+  }
+
+  if (
+    sourceArea !== undefined &&
+    targetArea !== undefined &&
+    sourceArea.area !== targetArea.area &&
+    targetArea.rest.includes("/")
+  ) {
+    return "Import another area only from its top level, never from its subfolders.";
+  }
+
+  if (
+    appUiRpcSeam.has(target.file) &&
+    !/^src\/(?:atoms|sync|runtime)\//u.test(source.file)
+  ) {
+    return "Only atoms/, sync/ and runtime/ reach the RPC client and reactivity keys. Read data through an atom.";
+  }
+
+  return undefined;
+}
+
 /** Checks ownership for literal imports, including relative and package-alias imports. */
 // oxlint-disable-next-line eslint/complexity -- A flat list of independent checks; each branch only returns its reason.
 export function importOwnershipViolation(
@@ -188,6 +263,12 @@ export function importOwnershipViolation(
       ))
   ) {
     return "Browser UI depends on browser-safe contracts, not server or host implementations.";
+  }
+
+  const appUiReason = appUiFolderViolation(source, target);
+
+  if (appUiReason !== undefined) {
+    return appUiReason;
   }
 
   if (crossesPrivateCapability(source, target, specifier)) {
