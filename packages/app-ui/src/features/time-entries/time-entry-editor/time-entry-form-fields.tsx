@@ -25,7 +25,7 @@ import {
   clockTimesAfter,
   clockTimesOnDay,
   timesAfterDuration,
-} from "#lib/time-text.ts";
+} from "#utils/time-text.ts";
 
 import { timeEntryStep } from "../time-entry-interval.ts";
 import { emptyTimeEntryFormValues } from "./time-entry-form-schema.ts";

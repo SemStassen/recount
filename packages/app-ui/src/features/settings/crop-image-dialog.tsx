@@ -17,7 +17,7 @@ import { useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import type { Area, Point } from "react-easy-crop";
 
-import type { ImageCrop } from "#lib/crop-image.ts";
+import type { ImageCrop } from "#utils/crop-image.ts";
 
 interface CropImageDialogProps {
   /** The picked image; the dialog is open while it is set. */
