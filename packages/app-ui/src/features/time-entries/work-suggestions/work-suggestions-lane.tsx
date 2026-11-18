@@ -8,8 +8,8 @@ import { use, useEffect } from "react";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
+import { calendarScaleAtom } from "../calendar-state.ts";
 import { CalendarEntry } from "../calendar/calendar-entry.tsx";
-import { calendarScaleAtom } from "../calendar/calendar-state.ts";
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
 import { useWorkSuggestionReview } from "./use-work-suggestion-review.ts";
 import { useWorkSuggestionDay } from "./use-work-suggestions.ts";

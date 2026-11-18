@@ -2,6 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
 
 import {
+  CalendarDate,
   EmailAddress,
   HttpUrlFromString,
   HttpUrlString,
@@ -72,5 +73,23 @@ describe("EmailAddress schema", () => {
     expect(() => Schema.decodeSync(EmailAddress)(value)).toThrow(
       Schema.SchemaError
     );
+  });
+});
+
+describe("CalendarDate schema", () => {
+  it.each(["2026-11-01", "2024-02-29", "0999-01-01"])("accepts %s", (value) => {
+    expect(Schema.is(CalendarDate)(value)).toBe(true);
+  });
+
+  it.each([
+    "2026-02-29",
+    "2026-02-30",
+    "2026-13-01",
+    "2026-1-01",
+    " 2026-11-01",
+    "+002026-11-01",
+    "2026-11-01T00:00:00Z",
+  ])("rejects %s", (value) => {
+    expect(Schema.is(CalendarDate)(value)).toBe(false);
   });
 });
