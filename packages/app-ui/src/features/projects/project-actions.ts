@@ -1,0 +1,108 @@
+import {
+  ArchiveProjectCommand,
+  CreateProjectCommand,
+  DeleteProjectCommand,
+  UnarchiveProjectCommand,
+} from "@recount/domain/project";
+import { mayRunCommand } from "@recount/kernel";
+import { Icons } from "@recount/ui/icons";
+import { Exit } from "effect";
+
+import type { ProjectView } from "#atoms/projects.ts";
+import { defineAction } from "#lib/action.ts";
+
+import { createProjectDialogHandle } from "./create-project-dialog.tsx";
+
+const notFoundMessages = {
+  "project/ProjectNotFoundError": "This project no longer exists.",
+} as const;
+
+export const createProject = defineAction({
+  label: "New project",
+  icon: Icons.Plus,
+  isAvailable: (_, { self }) => mayRunCommand(self.role, CreateProjectCommand),
+  run: () => {
+    createProjectDialogHandle.open(null);
+  },
+});
+
+export const archiveProject = defineAction<ProjectView>({
+  label: "Archive",
+  icon: Icons.Archive,
+  isAvailable: (project, { self }) =>
+    project.archivedAt === null &&
+    mayRunCommand(self.role, ArchiveProjectCommand),
+  run: async (project, { pushCommands, exitToast }) => {
+    const exit = await pushCommands([
+      ArchiveProjectCommand.make({ input: { id: project.id } }),
+    ]);
+
+    exitToast(exit, {
+      success: "Project archived",
+      failure: "Couldn't archive project",
+      errorMessages: notFoundMessages,
+    });
+
+    return exit;
+  },
+});
+
+export const unarchiveProject = defineAction<ProjectView>({
+  label: "Unarchive",
+  icon: Icons.Unarchive,
+  isAvailable: (project, { self }) =>
+    project.archivedAt !== null &&
+    mayRunCommand(self.role, UnarchiveProjectCommand),
+  run: async (project, { pushCommands, exitToast }) => {
+    const exit = await pushCommands([
+      UnarchiveProjectCommand.make({ input: { id: project.id } }),
+    ]);
+
+    exitToast(exit, {
+      success: "Project unarchived",
+      failure: "Couldn't unarchive project",
+      errorMessages: notFoundMessages,
+    });
+
+    return exit;
+  },
+});
+
+export const deleteProject = defineAction<ProjectView>({
+  label: "Delete",
+  icon: Icons.Delete,
+  hotkey: "Mod+Backspace",
+  confirm: (project) => ({
+    title: `Delete ${project.name}`,
+    description: "Deleted projects are permanently lost.",
+    confirmLabel: "Delete project",
+  }),
+  isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteProjectCommand),
+  run: async (project, { pushCommands, exitToast, navigate }) => {
+    const exit = await pushCommands([
+      DeleteProjectCommand.make({ input: { id: project.id } }),
+    ]);
+
+    exitToast(exit, {
+      failure: "Couldn't delete project",
+      errorMessages: {
+        ...notFoundMessages,
+        "project/ProjectInUseError":
+          "This project has time entries or spend. Archive it instead.",
+      },
+    });
+
+    if (Exit.isSuccess(exit)) {
+      void navigate({ to: "/$workspaceSlug/projects" });
+    }
+
+    return exit;
+  },
+});
+
+/** The actions on one Project, in the order surfaces show them. */
+export const projectActions = [
+  archiveProject,
+  unarchiveProject,
+  deleteProject,
+] as const;

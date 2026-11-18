@@ -47,3 +47,5 @@ export function usePushCommands() {
 
   return { pushCommands, isPending: pendingCount > 0 };
 }
+
+export type PushCommands = ReturnType<typeof usePushCommands>["pushCommands"];

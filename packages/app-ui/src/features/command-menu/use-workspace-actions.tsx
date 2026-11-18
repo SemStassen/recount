@@ -1,5 +1,6 @@
+import { useAtomValue } from "@effect/atom-react";
 import { Icons } from "@recount/ui/icons";
-import type { HotkeySequence } from "@tanstack/react-hotkeys";
+import type { Hotkey } from "@tanstack/react-hotkeys";
 import { getRouteApi } from "@tanstack/react-router";
 import type { DateTime } from "effect";
 import type { ReactNode } from "react";
@@ -8,20 +9,25 @@ import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { ColorDot } from "#components/color-dot.tsx";
-import { createActivityDialogHandle } from "#features/activities/create-activity-dialog.tsx";
-import { createClientDialogHandle } from "#features/clients/create-client-dialog.tsx";
-import { createProjectDialogHandle } from "#features/projects/create-project-dialog.tsx";
-import { spendDialogHandle } from "#features/spend/spend-dialog.tsx";
+import { startAction } from "#components/confirm-action-dialog.tsx";
+import { createActivity } from "#features/activities/activity-actions.ts";
+import { createClient } from "#features/clients/client-actions.ts";
+import { createProject } from "#features/projects/project-actions.ts";
+import { addSpend } from "#features/spend/spend-actions.ts";
+import { useActionContext } from "#hooks/use-action-context.ts";
+import { actionScopesAtom } from "#hooks/use-action-scope.ts";
 import { useWorkspacePages } from "#hooks/use-workspace-pages.ts";
 import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { bindAction } from "#lib/action.ts";
+import type { ActionContext, BoundAction } from "#lib/action.ts";
 
 /** One thing a person can do from the command menu, and from its shortcut when it has one. */
 export interface Action {
   readonly id: string;
   readonly label: string;
   readonly icon: ReactNode;
-  readonly hotkey?: HotkeySequence;
+  readonly hotkey?: Hotkey | undefined;
   /** Muted text after the label, such as "Archived". */
   readonly detail?: string | undefined;
   readonly run: () => void;
@@ -53,15 +59,49 @@ function archivedDetail(record: {
   return "Archived";
 }
 
+/** The available actions, as command menu items with ids unique within `group`. */
+function toMenuActions(
+  group: string,
+  actions: ReadonlyArray<BoundAction>,
+  context: ActionContext
+): ReadonlyArray<Action> {
+  return actions.flatMap((action) => {
+    if (!action.isAvailable(context)) {
+      return [];
+    }
+
+    return [
+      {
+        id: `${group}:${action.label}`,
+        label: action.label,
+        icon: <action.icon />,
+        hotkey: action.hotkey,
+        run: () => {
+          void startAction(action, context);
+        },
+      },
+    ];
+  });
+}
+
 /** The actions for the whole Workspace. A role sees only what it may open or create. */
 export function useWorkspaceActions(): WorkspaceActions {
   const navigate = workspaceRoute.useNavigate();
   const pages = useWorkspacePages();
+  const context = useActionContext();
+  const scopes = useAtomValue(actionScopesAtom);
+
+  // The latest subject on screen comes first.
+  const onScreen: ReadonlyArray<ActionGroup> = scopes
+    .toReversed()
+    .map((scope) => ({
+      value: scope.title,
+      items: toMenuActions(scope.title, scope.actions, context),
+    }));
 
   const canManageProjects = useWorkspacePermission("manageProjects");
   const canManageClients = useWorkspacePermission("manageClients");
   const canManageActivities = useWorkspacePermission("manageActivities");
-  const canManageBilling = useWorkspacePermission("manageBilling");
 
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
@@ -77,40 +117,16 @@ export function useWorkspaceActions(): WorkspaceActions {
     },
   }));
 
-  const create: ReadonlyArray<Action> = [
-    canManageProjects && {
-      id: "create:project",
-      label: "New project",
-      icon: <Icons.Plus />,
-      run: () => {
-        createProjectDialogHandle.open(null);
-      },
-    },
-    canManageClients && {
-      id: "create:client",
-      label: "New client",
-      icon: <Icons.Plus />,
-      run: () => {
-        createClientDialogHandle.open(null);
-      },
-    },
-    canManageActivities && {
-      id: "create:activity",
-      label: "New activity",
-      icon: <Icons.Plus />,
-      run: () => {
-        createActivityDialogHandle.open(null);
-      },
-    },
-    canManageBilling && {
-      id: "create:spend",
-      label: "Add spend",
-      icon: <Icons.Plus />,
-      run: () => {
-        spendDialogHandle.openWithPayload({ kind: "create", target: null });
-      },
-    },
-  ].filter((action) => action !== false);
+  const create = toMenuActions(
+    "create",
+    [
+      bindAction(createProject, undefined),
+      bindAction(createClient, undefined),
+      bindAction(createActivity, undefined),
+      bindAction(addSpend, null),
+    ],
+    context
+  );
 
   const records: Array<ActionGroup> = [];
 
@@ -170,6 +186,7 @@ export function useWorkspaceActions(): WorkspaceActions {
 
   return {
     actions: [
+      ...onScreen,
       { value: "Go to", items: goTo },
       { value: "Create", items: create },
     ].filter((group) => group.items.length > 0),

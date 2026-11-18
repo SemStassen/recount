@@ -7,7 +7,7 @@ import type {
   PartialFailureMessages,
 } from "#lib/failure-message.ts";
 
-interface ExitToast<E, M> {
+interface ExitToastOptions<E, M> {
   /** Shown when the operation succeeds. Leave it out when the result is visible, such as a closed dialog. */
   readonly success?: string;
   readonly failure: string;
@@ -20,7 +20,7 @@ export function useExitToast() {
 
   return <A, E, const M extends PartialFailureMessages<E>>(
     exit: Exit.Exit<A, E>,
-    { success, failure, errorMessages }: ExitToast<E, M>
+    { success, failure, errorMessages }: ExitToastOptions<E, M>
   ) => {
     Exit.match(exit, {
       onSuccess: () => {
@@ -38,3 +38,5 @@ export function useExitToast() {
     });
   };
 }
+
+export type ExitToast = ReturnType<typeof useExitToast>;

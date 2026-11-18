@@ -5,8 +5,6 @@ import {
   SetHourlyRateCommand,
 } from "@recount/domain/billing";
 import { Client, UpdateClientCommand } from "@recount/domain/client";
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -16,6 +14,7 @@ import { Array, Option, Schema } from "effect";
 
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { getClientQuery } from "#atoms/clients.ts";
+import { ActionButtons } from "#components/action-button.tsx";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
@@ -26,6 +25,7 @@ import {
   AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
+import { useActionScope } from "#hooks/use-action-scope.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
@@ -33,8 +33,7 @@ import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
-import { deleteClientDialogHandle } from "./delete-client-dialog.tsx";
-import { useClientArchive } from "./use-client-archive.ts";
+import { clientActions } from "./client-actions.ts";
 
 const UpdateClientForm = Schema.Struct({
   name: Client.fields.name,
@@ -79,7 +78,7 @@ export function ClientDetailPage() {
 
   const update = usePushCommands();
 
-  const clientArchive = useClientArchive();
+  useActionScope(client.name, clientActions, client);
 
   const defaultValues: typeof UpdateClientForm.Encoded = {
     name: client.name,
@@ -151,38 +150,7 @@ export function ClientDetailPage() {
             />
           </AppPageHeaderStart>
           <AppPageHeaderEnd>
-            {client.archivedAt == null ? (
-              <Button
-                variant="ghost"
-                disabled={clientArchive.isPending}
-                onClick={() => {
-                  void clientArchive.archive(client.id);
-                }}
-              >
-                <Icons.Archive />
-                Archive
-              </Button>
-            ) : (
-              <Button
-                variant="ghost"
-                disabled={clientArchive.isPending}
-                onClick={() => {
-                  void clientArchive.unarchive(client.id);
-                }}
-              >
-                <Icons.Unarchive />
-                Unarchive
-              </Button>
-            )}
-            <Button
-              variant="ghost"
-              onClick={() => {
-                deleteClientDialogHandle.openWithPayload(client.id);
-              }}
-            >
-              <Icons.Delete />
-              Delete
-            </Button>
+            <ActionButtons actions={clientActions} subject={client} />
           </AppPageHeaderEnd>
         </AppPageHeader>
         <AppPageToolbar>

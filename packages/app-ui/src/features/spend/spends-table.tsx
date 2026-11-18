@@ -6,7 +6,6 @@ import {
 import type { SpendAllocation } from "@recount/domain/spend";
 import type { ProjectId } from "@recount/kernel";
 import { Badge } from "@recount/ui/badge";
-import { MenuItem } from "@recount/ui/menu";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { BigDecimal, Option } from "effect";
@@ -22,8 +21,7 @@ import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
 import { formatDayRange } from "#lib/utils/date-time-format.ts";
 
-import { deleteSpendDialogHandle } from "./delete-spend-dialog.tsx";
-import { spendDialogHandle } from "./spend-dialog.tsx";
+import { spendActions } from "./spend-actions.ts";
 
 const columnHelper = createAppColumnHelper<SpendAllocation>();
 
@@ -158,22 +156,11 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
         const { spend } = row.original;
 
         return (
-          <cell.MenuCell label={`Actions for ${spend.vendor}`}>
-            <MenuItem
-              onClick={() => {
-                spendDialogHandle.openWithPayload({ kind: "edit", spend });
-              }}
-            >
-              Edit
-            </MenuItem>
-            <MenuItem
-              onClick={() => {
-                deleteSpendDialogHandle.openWithPayload(spend.id);
-              }}
-            >
-              Delete
-            </MenuItem>
-          </cell.MenuCell>
+          <cell.ActionMenuCell
+            label={`Actions for ${spend.vendor}`}
+            actions={spendActions}
+            subject={spend}
+          />
         );
       },
     }),
