@@ -27,7 +27,6 @@ import { oneAwaitPerCallRule } from "./rules/one-await-per-call.ts";
 import { operationTakesCommandRule } from "./rules/operation-takes-command.ts";
 import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
-import { preferNullishJsxGuardRule } from "./rules/prefer-nullish-jsx-guard.ts";
 import { preferRunMainRule } from "./rules/prefer-run-main.ts";
 import { repositoryVerbsRule } from "./rules/repository-verbs.ts";
 import { rpcTagCaseRule } from "./rules/rpc-tag-case.ts";
@@ -68,7 +67,6 @@ export default eslintCompatPlugin({
     "operation-takes-command": operationTakesCommandRule,
     "prefer-effect-fn": preferEffectFnRule,
     "prefer-effect-gen": preferEffectGenRule,
-    "prefer-nullish-jsx-guard": preferNullishJsxGuardRule,
     "repository-verbs": repositoryVerbsRule,
     "rpc-tag-case": rpcTagCaseRule,
     "service-binding-name": serviceBindingNameRule,
