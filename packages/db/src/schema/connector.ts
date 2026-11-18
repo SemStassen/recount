@@ -19,14 +19,13 @@ import { workspacesTable } from "./workspace.ts";
 export const projectLinksTable = pgTable(
   "project_links",
   {
-    ...primaryIdColumn(),
+    projectId: uuid("project_id").primaryKey(),
     workspaceId: uuid("workspace_id")
       .references(() => workspacesTable.id, {
         name: "project_links_workspace_id_fkey",
         onDelete: "cascade",
       })
       .notNull(),
-    projectId: uuid("project_id").notNull(),
     provider: text("provider").notNull(),
     externalScopeId: text("external_scope_id").notNull(),
     externalProjectId: text("external_project_id").notNull(),
@@ -38,10 +37,6 @@ export const projectLinksTable = pgTable(
       columns: [table.projectId, table.workspaceId],
       foreignColumns: [projectsTable.id, projectsTable.workspaceId],
     }).onDelete("cascade"),
-    uniqueIndex("project_links_project_id_workspace_id_key").on(
-      table.projectId,
-      table.workspaceId
-    ),
     uniqueIndex("project_links_workspace_source_key").on(
       table.workspaceId,
       table.provider,
