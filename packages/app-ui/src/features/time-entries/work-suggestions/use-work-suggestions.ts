@@ -83,6 +83,22 @@ const workSuggestionFailureMessages: Record<
     "Could not generate suggestions. Generate again; if it keeps failing, restart Recount.",
 };
 
+export function catalogOf(
+  projects: ReadonlyArray<Project>,
+  activities: ReadonlyArray<Activity>
+): WorkSuggestionCatalog {
+  return {
+    projects: projects.flatMap((project) =>
+      canAssignProject(project) ? [{ id: project.id, name: project.name }] : []
+    ),
+    activities: activities.flatMap((activity) =>
+      canAssignActivity(activity)
+        ? [{ id: activity.id, name: activity.name }]
+        : []
+    ),
+  };
+}
+
 /** Generate and cancel for `dayRange`. A run for a different day shows only as busy. */
 export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
   const host = useWorkSuggestionsHost();
@@ -122,21 +138,5 @@ export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
     cancel: () => {
       void cancelWorkSuggestions(registry, host);
     },
-  };
-}
-
-export function catalogOf(
-  projects: ReadonlyArray<Project>,
-  activities: ReadonlyArray<Activity>
-): WorkSuggestionCatalog {
-  return {
-    projects: projects.flatMap((project) =>
-      canAssignProject(project) ? [{ id: project.id, name: project.name }] : []
-    ),
-    activities: activities.flatMap((activity) =>
-      canAssignActivity(activity)
-        ? [{ id: activity.id, name: activity.name }]
-        : []
-    ),
   };
 }

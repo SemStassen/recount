@@ -62,24 +62,6 @@ import type { TimeComboboxProps } from "./time-combobox.tsx";
 const { fieldContext, formContext, useFieldContext, useFormContext } =
   createFormHookContexts();
 
-export const { useAppForm, withForm } = createFormHook({
-  fieldComponents: {
-    Input: FormInput,
-    InputGroup: FormInputGroup,
-    HourlyRate: FormHourlyRate,
-    Textarea: FormTextarea,
-    Select: FormSelect,
-    Combobox: FormCombobox,
-    TimeCombobox: FormTimeCombobox,
-    Switch: FormSwitch,
-    ColorPicker: FormColorPicker,
-    DayRangePicker: FormDayRangePicker,
-  },
-  formComponents: { Form: FormRoot, SubmitButton: FormSubmitButton },
-  fieldContext,
-  formContext,
-});
-
 const ValidationError = Schema.Struct({ message: Schema.String });
 
 interface FormFieldProps extends PropsWithChildren {
@@ -526,3 +508,21 @@ function FormSubmitButton({
     </form.Subscribe>
   );
 }
+
+export const { useAppForm, withForm } = createFormHook({
+  fieldComponents: {
+    Input: FormInput,
+    InputGroup: FormInputGroup,
+    HourlyRate: FormHourlyRate,
+    Textarea: FormTextarea,
+    Select: FormSelect,
+    Combobox: FormCombobox,
+    TimeCombobox: FormTimeCombobox,
+    Switch: FormSwitch,
+    ColorPicker: FormColorPicker,
+    DayRangePicker: FormDayRangePicker,
+  },
+  formComponents: { Form: FormRoot, SubmitButton: FormSubmitButton },
+  fieldContext,
+  formContext,
+});

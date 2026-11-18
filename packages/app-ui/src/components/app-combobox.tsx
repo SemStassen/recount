@@ -44,6 +44,21 @@ export interface AppComboboxProps<Value extends AppComboboxValue> extends Omit<
   trigger?: ComboboxTriggerProps;
 }
 
+interface AppComboboxItemContentProps<Value extends AppComboboxValue> {
+  item: AppComboboxItem<Value>;
+}
+
+function AppComboboxItemContent<Value extends AppComboboxValue>({
+  item,
+}: AppComboboxItemContentProps<Value>) {
+  return (
+    <>
+      {item.icon != null && <ComboboxItemIcon>{item.icon}</ComboboxItemIcon>}
+      {item.label}
+    </>
+  );
+}
+
 /** A searchable picker of plain values, each shown with an optional icon, flat or in groups. */
 export function AppCombobox<Value extends AppComboboxValue>({
   value,
@@ -105,20 +120,5 @@ export function AppCombobox<Value extends AppComboboxValue>({
         </ComboboxList>
       </ComboboxContent>
     </Combobox>
-  );
-}
-
-interface AppComboboxItemContentProps<Value extends AppComboboxValue> {
-  item: AppComboboxItem<Value>;
-}
-
-function AppComboboxItemContent<Value extends AppComboboxValue>({
-  item,
-}: AppComboboxItemContentProps<Value>) {
-  return (
-    <>
-      {item.icon != null && <ComboboxItemIcon>{item.icon}</ComboboxItemIcon>}
-      {item.label}
-    </>
   );
 }

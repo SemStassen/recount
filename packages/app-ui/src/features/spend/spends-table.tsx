@@ -41,6 +41,28 @@ interface SpendsTableProps {
   readonly projectId?: ProjectId;
 }
 
+interface SpendAmountProps {
+  readonly amount: BigDecimal.BigDecimal;
+  readonly includesUnassigned: boolean;
+}
+
+function SpendAmount({ amount, includesUnassigned }: SpendAmountProps) {
+  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
+
+  if (Option.isNone(billing)) {
+    return null;
+  }
+
+  const { format } = makeMoneyFormat(billing.value.settings.currency);
+
+  return (
+    <span {...stylex.props(styles.cell)}>
+      {format(amount)}
+      {includesUnassigned && <Badge>Unassigned</Badge>}
+    </span>
+  );
+}
+
 export function SpendsTable({ spends, projectId }: SpendsTableProps) {
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const members = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
@@ -206,27 +228,5 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
         </table.Body>
       </table.Content>
     </table.AppTable>
-  );
-}
-
-interface SpendAmountProps {
-  readonly amount: BigDecimal.BigDecimal;
-  readonly includesUnassigned: boolean;
-}
-
-function SpendAmount({ amount, includesUnassigned }: SpendAmountProps) {
-  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
-
-  if (Option.isNone(billing)) {
-    return null;
-  }
-
-  const { format } = makeMoneyFormat(billing.value.settings.currency);
-
-  return (
-    <span {...stylex.props(styles.cell)}>
-      {format(amount)}
-      {includesUnassigned && <Badge>Unassigned</Badge>}
-    </span>
   );
 }

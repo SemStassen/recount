@@ -43,20 +43,6 @@ const failureTag = (cause: Cause.Cause<unknown>): string | undefined => {
   return undefined;
 };
 
-export function failureMessage<E, const M extends PartialFailureMessages<E>>(
-  cause: Cause.Cause<E>,
-  messages?: FailureMessages<E, M>
-): string {
-  const tag = failureTag(cause);
-
-  const domainMessages: Readonly<Partial<Record<string, string>>> =
-    messages ?? {};
-
-  const domainMessage = tag === undefined ? undefined : domainMessages[tag];
-
-  return domainMessage ?? sharedFailureMessage(cause);
-}
-
 const isTransportFailure = (error: RpcClientError.RpcClientError) =>
   Predicate.isTagged(error.reason, "HttpError") &&
   error.reason.kind === "TransportError";
@@ -101,4 +87,18 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
   reportUnexpectedFailure(cause);
 
   return sharedMessages.unexpected;
+}
+
+export function failureMessage<E, const M extends PartialFailureMessages<E>>(
+  cause: Cause.Cause<E>,
+  messages?: FailureMessages<E, M>
+): string {
+  const tag = failureTag(cause);
+
+  const domainMessages: Readonly<Partial<Record<string, string>>> =
+    messages ?? {};
+
+  const domainMessage = tag === undefined ? undefined : domainMessages[tag];
+
+  return domainMessage ?? sharedFailureMessage(cause);
 }

@@ -101,6 +101,19 @@ const styles = stylex.create({
   },
 });
 
+function allowPopoverEscape(
+  props: HTMLAttributes<HTMLElement>
+): HTMLAttributes<HTMLElement> {
+  return {
+    ...props,
+    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+      if (event.key !== "Escape") {
+        props.onKeyDown?.(event);
+      }
+    },
+  };
+}
+
 export function ColorPickerPopover({
   value,
   onValueChange,
@@ -220,17 +233,4 @@ export function ColorPickerPopover({
       </PopoverContent>
     </Popover>
   );
-}
-
-function allowPopoverEscape(
-  props: HTMLAttributes<HTMLElement>
-): HTMLAttributes<HTMLElement> {
-  return {
-    ...props,
-    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
-      if (event.key !== "Escape") {
-        props.onKeyDown?.(event);
-      }
-    },
-  };
 }

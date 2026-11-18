@@ -63,6 +63,13 @@ export interface CalendarGestureOptions {
   readonly onEnd: () => void;
 }
 
+function isSameInterval(a: TimeEntryInterval, b: TimeEntryInterval) {
+  return (
+    a.startedAt.epochMilliseconds === b.startedAt.epochMilliseconds &&
+    a.stoppedAt.epochMilliseconds === b.stoppedAt.epochMilliseconds
+  );
+}
+
 /**
  * Runs one calendar gesture: its proposals, its preview, and what happens on release or cancel.
  *
@@ -95,28 +102,6 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
   let isActive = false;
   let isEnded = false;
   let autoscroll: ReturnType<typeof startDragAutoscroll> | null = null;
-
-  const pointer = startPointerDrag({
-    target: window,
-    capture: options.root,
-    press: options.press,
-    onStart(event) {
-      isActive = true;
-      point = event;
-      options.onActivate();
-
-      autoscroll = startDragAutoscroll({
-        startedAt: event.timeStamp,
-        scroller: () => findCalendarScroller(options.root),
-        point: () => point,
-        canScroll: (position) => options.hit(position) !== null,
-        onFrame: proposeAt,
-      });
-    },
-    onMove: proposeAt,
-    onRelease: release,
-    onCancel: cancel,
-  });
 
   function propose(hit: CalendarHit) {
     const interval = proposeCalendarInterval(intent, hit);
@@ -155,6 +140,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
     }
 
     isEnded = true;
+    // oxlint-disable-next-line eslint/no-use-before-define -- The pointer drag calls back into release and cancel, which end it.
     pointer.stop();
     autoscroll?.stop();
 
@@ -197,14 +183,29 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
     }
   }
 
+  const pointer = startPointerDrag({
+    target: window,
+    capture: options.root,
+    press: options.press,
+    onStart(event) {
+      isActive = true;
+      point = event;
+      options.onActivate();
+
+      autoscroll = startDragAutoscroll({
+        startedAt: event.timeStamp,
+        scroller: () => findCalendarScroller(options.root),
+        point: () => point,
+        canScroll: (position) => options.hit(position) !== null,
+        onFrame: proposeAt,
+      });
+    },
+    onMove: proposeAt,
+    onRelease: release,
+    onCancel: cancel,
+  });
+
   return { cancel };
 }
 
 export type CalendarGesture = ReturnType<typeof startCalendarGesture>;
-
-function isSameInterval(a: TimeEntryInterval, b: TimeEntryInterval) {
-  return (
-    a.startedAt.epochMilliseconds === b.startedAt.epochMilliseconds &&
-    a.stoppedAt.epochMilliseconds === b.stoppedAt.epochMilliseconds
-  );
-}

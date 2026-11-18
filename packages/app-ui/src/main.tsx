@@ -56,6 +56,23 @@ interface AppProps {
   readonly host: AppHost;
 }
 
+/**
+ * Sets color-scheme on the document element. Every color token resolves through it, so
+ * portalled popups, dialogs and toasts also follow the theme. "system" removes it, which
+ * leaves the stylesheet's `light dark`. public/stored-theme.js applies the same rule
+ * before first paint.
+ */
+function DocumentTheme() {
+  const theme = useAtomValue(themePreferenceAtom);
+
+  useLayoutEffect(() => {
+    document.documentElement.style.colorScheme =
+      theme === "system" ? "" : theme;
+  }, [theme]);
+
+  return null;
+}
+
 export function App({ host }: AppProps) {
   return (
     <AppHostProvider host={host}>
@@ -72,21 +89,4 @@ export function App({ host }: AppProps) {
       </RegistryContext.Provider>
     </AppHostProvider>
   );
-}
-
-/**
- * Sets color-scheme on the document element. Every color token resolves through it, so
- * portalled popups, dialogs and toasts also follow the theme. "system" removes it, which
- * leaves the stylesheet's `light dark`. public/stored-theme.js applies the same rule
- * before first paint.
- */
-function DocumentTheme() {
-  const theme = useAtomValue(themePreferenceAtom);
-
-  useLayoutEffect(() => {
-    document.documentElement.style.colorScheme =
-      theme === "system" ? "" : theme;
-  }, [theme]);
-
-  return null;
 }

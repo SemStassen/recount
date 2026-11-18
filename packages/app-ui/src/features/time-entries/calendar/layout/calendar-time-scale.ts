@@ -50,6 +50,157 @@ interface CalendarClockChangeBand {
   readonly offsets: ReadonlyArray<string>;
 }
 
+interface CalendarTick {
+  readonly minute: number;
+  readonly hour: number;
+  readonly clockMinute: number;
+  readonly offset: string | null;
+}
+
+export interface CalendarWallTimeOccurrence {
+  readonly startUtc: DateTime.Utc;
+  readonly endUtc: DateTime.Utc;
+  readonly startMinute: number;
+  readonly endMinute: number;
+  readonly offset: string;
+}
+
+export interface CalendarWallTimeBand {
+  readonly startMinute: number;
+  readonly endMinute: number;
+  /** No occurrences means a skipped clock range; two means a repeated range. */
+  readonly occurrences: ReadonlyArray<CalendarWallTimeOccurrence>;
+}
+
+function getCalendarTicks(
+  bands: ReadonlyArray<CalendarWallTimeBand>,
+  isMultiDay: boolean,
+  getScaleMinute: (instant: DateTime.Utc) => number
+): Array<CalendarTick> {
+  if (isMultiDay) {
+    return Array.makeBy(23, (index) => ({
+      minute: (index + 1) * 60,
+      hour: index + 1,
+      clockMinute: 0,
+      offset: null,
+    }));
+  }
+
+  const ticks = bands.flatMap((band) =>
+    band.occurrences.flatMap((occurrence) => {
+      const boundaries = new Set([occurrence.startMinute]);
+
+      for (
+        let minute = Math.ceil(occurrence.startMinute / 60) * 60;
+        minute < occurrence.endMinute;
+        minute += 60
+      ) {
+        boundaries.add(minute);
+      }
+
+      return [...boundaries].map((clockMinute) => ({
+        minute: getScaleMinute(
+          DateTime.makeUnsafe(
+            occurrence.startUtc.epochMilliseconds +
+              (clockMinute - occurrence.startMinute) * 60_000
+          )
+        ),
+        hour: Math.floor(clockMinute / 60),
+        clockMinute: clockMinute % 60,
+        offset: band.occurrences.length > 1 ? occurrence.offset : null,
+      }));
+    })
+  );
+
+  return ticks
+    .filter((tick) => tick.minute > 0)
+    .toSorted((a, b) => a.minute - b.minute);
+}
+
+function getMinuteOfDayInZone(
+  instantUtc: DateTime.Utc,
+  calendarDay: DateTime.Zoned
+) {
+  const instantZoned = DateTime.setZone(instantUtc, calendarDay.zone);
+  const parts = DateTime.toParts(instantZoned);
+
+  return parts.hour * 60 + parts.minute + parts.second / 60;
+}
+
+function getCalendarWallTimeBands(
+  day: DateTime.Zoned
+): Array<CalendarWallTimeBand> {
+  const { start: startZoned, end: endZoned } = zonedDayBounds(day);
+  const dayStart = startZoned.epochMilliseconds;
+  const dayEnd = endZoned.epochMilliseconds + 1;
+  const parts = DateTime.toParts(startZoned);
+  const localMidnight = Date.UTC(parts.year, parts.month - 1, parts.day);
+
+  const periods: Array<CalendarWallTimeOccurrence> = [];
+  let periodStart = dayStart;
+  let offset = DateTime.zonedOffset(startZoned);
+
+  const addPeriod = (end: number) => {
+    periods.push({
+      startUtc: DateTime.makeUnsafe(periodStart),
+      endUtc: DateTime.makeUnsafe(end),
+      startMinute: (periodStart + offset - localMidnight) / 60_000,
+      endMinute: (end + offset - localMidnight) / 60_000,
+      offset: DateTime.zonedOffsetIso(
+        DateTime.setZone(DateTime.makeUnsafe(periodStart), day.zone)
+      ),
+    });
+  };
+
+  for (const transition of getOffsetTransitions(startZoned, endZoned)) {
+    addPeriod(transition.atUtc.epochMilliseconds);
+    periodStart = transition.atUtc.epochMilliseconds;
+    offset = transition.offsetAfterMillis;
+  }
+
+  addPeriod(dayEnd);
+
+  const boundaries = [
+    ...new Set([
+      0,
+      calendarHours * 60,
+      ...periods.flatMap((period) => [period.startMinute, period.endMinute]),
+    ]),
+  ]
+    .filter((minute) => minute >= 0 && minute <= calendarHours * 60)
+    .toSorted((a, b) => a - b);
+
+  return boundaries.slice(0, -1).map((startMinute, index) => {
+    const endMinute = boundaries[index + 1] ?? calendarHours * 60;
+
+    return {
+      startMinute,
+      endMinute,
+      occurrences: periods.flatMap((period) => {
+        if (period.startMinute > startMinute || period.endMinute < endMinute) {
+          return [];
+        }
+
+        return [
+          {
+            ...period,
+            startUtc: DateTime.makeUnsafe(
+              period.startUtc.epochMilliseconds +
+                (startMinute - period.startMinute) * 60_000
+            ),
+            endUtc: DateTime.makeUnsafe(
+              period.startUtc.epochMilliseconds +
+                (endMinute - period.startMinute) * 60_000
+            ),
+            startMinute,
+            endMinute,
+          },
+        ];
+      }),
+    };
+  });
+}
+
 export function makeCalendarScale(
   day: DateTime.Zoned,
   dayCount: CalendarDayCount
@@ -263,155 +414,4 @@ export function makeCalendarScale(
       );
     },
   };
-}
-
-interface CalendarTick {
-  readonly minute: number;
-  readonly hour: number;
-  readonly clockMinute: number;
-  readonly offset: string | null;
-}
-
-function getCalendarTicks(
-  bands: ReadonlyArray<CalendarWallTimeBand>,
-  isMultiDay: boolean,
-  getScaleMinute: (instant: DateTime.Utc) => number
-): Array<CalendarTick> {
-  if (isMultiDay) {
-    return Array.makeBy(23, (index) => ({
-      minute: (index + 1) * 60,
-      hour: index + 1,
-      clockMinute: 0,
-      offset: null,
-    }));
-  }
-
-  const ticks = bands.flatMap((band) =>
-    band.occurrences.flatMap((occurrence) => {
-      const boundaries = new Set([occurrence.startMinute]);
-
-      for (
-        let minute = Math.ceil(occurrence.startMinute / 60) * 60;
-        minute < occurrence.endMinute;
-        minute += 60
-      ) {
-        boundaries.add(minute);
-      }
-
-      return [...boundaries].map((clockMinute) => ({
-        minute: getScaleMinute(
-          DateTime.makeUnsafe(
-            occurrence.startUtc.epochMilliseconds +
-              (clockMinute - occurrence.startMinute) * 60_000
-          )
-        ),
-        hour: Math.floor(clockMinute / 60),
-        clockMinute: clockMinute % 60,
-        offset: band.occurrences.length > 1 ? occurrence.offset : null,
-      }));
-    })
-  );
-
-  return ticks
-    .filter((tick) => tick.minute > 0)
-    .toSorted((a, b) => a.minute - b.minute);
-}
-
-function getMinuteOfDayInZone(
-  instantUtc: DateTime.Utc,
-  calendarDay: DateTime.Zoned
-) {
-  const instantZoned = DateTime.setZone(instantUtc, calendarDay.zone);
-  const parts = DateTime.toParts(instantZoned);
-
-  return parts.hour * 60 + parts.minute + parts.second / 60;
-}
-
-export interface CalendarWallTimeOccurrence {
-  readonly startUtc: DateTime.Utc;
-  readonly endUtc: DateTime.Utc;
-  readonly startMinute: number;
-  readonly endMinute: number;
-  readonly offset: string;
-}
-
-export interface CalendarWallTimeBand {
-  readonly startMinute: number;
-  readonly endMinute: number;
-  /** No occurrences means a skipped clock range; two means a repeated range. */
-  readonly occurrences: ReadonlyArray<CalendarWallTimeOccurrence>;
-}
-
-function getCalendarWallTimeBands(
-  day: DateTime.Zoned
-): Array<CalendarWallTimeBand> {
-  const { start: startZoned, end: endZoned } = zonedDayBounds(day);
-  const dayStart = startZoned.epochMilliseconds;
-  const dayEnd = endZoned.epochMilliseconds + 1;
-  const parts = DateTime.toParts(startZoned);
-  const localMidnight = Date.UTC(parts.year, parts.month - 1, parts.day);
-
-  const periods: Array<CalendarWallTimeOccurrence> = [];
-  let periodStart = dayStart;
-  let offset = DateTime.zonedOffset(startZoned);
-
-  const addPeriod = (end: number) => {
-    periods.push({
-      startUtc: DateTime.makeUnsafe(periodStart),
-      endUtc: DateTime.makeUnsafe(end),
-      startMinute: (periodStart + offset - localMidnight) / 60_000,
-      endMinute: (end + offset - localMidnight) / 60_000,
-      offset: DateTime.zonedOffsetIso(
-        DateTime.setZone(DateTime.makeUnsafe(periodStart), day.zone)
-      ),
-    });
-  };
-
-  for (const transition of getOffsetTransitions(startZoned, endZoned)) {
-    addPeriod(transition.atUtc.epochMilliseconds);
-    periodStart = transition.atUtc.epochMilliseconds;
-    offset = transition.offsetAfterMillis;
-  }
-
-  addPeriod(dayEnd);
-
-  const boundaries = [
-    ...new Set([
-      0,
-      calendarHours * 60,
-      ...periods.flatMap((period) => [period.startMinute, period.endMinute]),
-    ]),
-  ]
-    .filter((minute) => minute >= 0 && minute <= calendarHours * 60)
-    .toSorted((a, b) => a - b);
-
-  return boundaries.slice(0, -1).map((startMinute, index) => {
-    const endMinute = boundaries[index + 1] ?? calendarHours * 60;
-
-    return {
-      startMinute,
-      endMinute,
-      occurrences: periods.flatMap((period) => {
-        if (period.startMinute > startMinute || period.endMinute < endMinute) {
-          return [];
-        }
-
-        return [
-          {
-            ...period,
-            startUtc: DateTime.makeUnsafe(
-              period.startUtc.epochMilliseconds +
-                (startMinute - period.startMinute) * 60_000
-            ),
-            endUtc: DateTime.makeUnsafe(
-              period.startUtc.epochMilliseconds +
-                (endMinute - period.startMinute) * 60_000
-            ),
-            startMinute,
-            endMinute,
-          },
-        ];
-      }),
-    };
-  });
 }
