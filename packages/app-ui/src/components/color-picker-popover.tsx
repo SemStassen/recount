@@ -65,7 +65,7 @@ const styles = stylex.create({
     height: 100,
   },
   area: {
-    flex: 1,
+    flex: "1",
   },
   areaBackground: {
     borderRadius: $radius.md,

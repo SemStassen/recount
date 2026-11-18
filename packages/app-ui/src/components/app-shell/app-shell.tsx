@@ -26,7 +26,7 @@ interface AppShellProps {
 
 const styles = stylex.create({
   root: {
-    flex: 1,
+    flex: "1",
     display: "flex",
     position: "relative",
     minHeight: 0,
@@ -41,7 +41,7 @@ const styles = stylex.create({
     borderRadius: { default: $radius.lg, [$breakpoint.mobile]: "0px" },
     borderStyle: "solid",
     borderWidth: { default: "0.5px", [$breakpoint.mobile]: "0px" },
-    flex: 1,
+    flex: "1",
     display: "flex",
     flexDirection: "column",
     isolation: "isolate",

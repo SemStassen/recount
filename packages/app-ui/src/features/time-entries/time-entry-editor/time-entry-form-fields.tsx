@@ -48,7 +48,7 @@ const styles = stylex.create({
     display: "flex",
   },
   timePropertiesField: {
-    flex: 1,
+    flex: "1",
   },
   timePropertiesTrigger: {
     justifyContent: "start",

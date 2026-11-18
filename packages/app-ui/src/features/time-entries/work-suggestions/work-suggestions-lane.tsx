@@ -26,7 +26,7 @@ const deletedProject = {
 
 const styles = stylex.create({
   root: {
-    flex: 1,
+    flex: "1",
     position: "relative",
     minWidth: 0,
   },

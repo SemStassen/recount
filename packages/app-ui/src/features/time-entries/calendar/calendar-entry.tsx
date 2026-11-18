@@ -34,6 +34,11 @@ const tint = (color: HexColor, hoverShift: number) => {
   return `light-dark(oklch(from ${color} calc(0.85 + l * 0.08 + ${shift}) min(c, 0.08) h), oklch(from ${color} calc(0.31 + l * 0.1 + ${shift}) min(c, 0.08) h))`;
 };
 
+const fillOf = (color: HexColor) => ({
+  rest: tint(color, 0),
+  hover: tint(color, 0.05),
+});
+
 interface CalendarEntryProps {
   readonly variant: "recorded" | "suggested" | "preview";
   readonly entryId?: TimeEntryId | undefined;
@@ -65,10 +70,10 @@ const styles = stylex.create({
     textAlign: "start",
     marginRight: "var(--calendar-entry-gap)",
   },
-  fill: (color: HexColor) => ({
+  fill: (rest: string, hover: string) => ({
     backgroundColor: {
-      default: tint(color, 0),
-      ":hover": tint(color, 0.05),
+      default: rest,
+      ":hover": hover,
     },
   }),
   position: (
@@ -149,10 +154,10 @@ const styles = stylex.create({
     top: `${topPercent}%`,
     width: `${widthPercent}%`,
   }),
-  surfaceFill: (color: HexColor) => ({
+  surfaceFill: (rest: string, hover: string) => ({
     fill: {
-      default: tint(color, 0),
-      [stylex.when.ancestor(":hover")]: tint(color, 0.05),
+      default: rest,
+      [stylex.when.ancestor(":hover")]: hover,
     },
   }),
   surfaceAccent: (color: HexColor) => ({
@@ -256,6 +261,7 @@ export function CalendarEntry({
   const endTime = timeFormat.time(endZoned);
   const projectName = project?.name ?? "Unassigned";
   const color = project?.color ?? HexColor.make("#737373");
+  const fill = fillOf(color);
   const isSuggested = variant === "suggested";
   const isPreview = variant === "preview";
   const isSplit = layoutPieces.length > 1;
@@ -296,7 +302,7 @@ export function CalendarEntry({
           position.leftPercent,
           position.widthPercent
         ),
-        styles.fill(color),
+        styles.fill(fill.rest, fill.hover),
         isSuggested && styles.suggested,
         surface && styles.surfaceRoot,
         surface && stylex.defaultMarker(),
@@ -360,6 +366,7 @@ interface EntrySurfaceProps {
 }
 
 function EntrySurface({ surface, isSuggested, color }: EntrySurfaceProps) {
+  const fill = fillOf(color);
   const clipId = useId();
 
   if (!surface) {
@@ -386,7 +393,7 @@ function EntrySurface({ surface, isSuggested, color }: EntrySurfaceProps) {
           vectorEffect="non-scaling-stroke"
           {...stylex.props(
             styles.surfacePath,
-            styles.surfaceFill(color),
+            styles.surfaceFill(fill.rest, fill.hover),
             isSuggested && styles.surfacePathSuggested
           )}
         />

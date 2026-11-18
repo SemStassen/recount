@@ -22,7 +22,7 @@ interface WorkSuggestionsControlsProps {
 
 const styles = stylex.create({
   root: {
-    flex: 1,
+    flex: "1",
     gap: $spacing[1],
     display: "flex",
     flexDirection: "column",
