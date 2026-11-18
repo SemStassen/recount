@@ -20,9 +20,9 @@ import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
-import { changedValues } from "#lib/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
+import { changedValues } from "#utils/changed-values.ts";
 
 const BillingForm = Schema.Struct({
   currency: CurrencyCode,

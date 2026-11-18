@@ -88,6 +88,8 @@ describe("import ownership", () => {
     ],
     ["packages/app-ui/src/atoms/projects.ts", "./workspace-rpc.ts"],
     ["packages/app-ui/tests/atoms/rpc.test.ts", "../../src/atoms/rpc.ts"],
+    ["packages/app-ui/src/utils/time-text.ts", "effect"],
+    ["packages/app-ui/src/utils/time-text.test.ts", "#utils/time-text.ts"],
   ])("allows %s to import %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
@@ -163,6 +165,8 @@ describe("import ownership", () => {
       "#atoms/spend.ts",
     ],
     ["packages/app-ui/src/features/spend/index.ts", "./spend-page.tsx"],
+    ["packages/app-ui/src/utils/slugify.ts", "@recount/kernel"],
+    ["packages/app-ui/src/utils/crop-image.ts", "#lib/date-time.ts"],
   ])("rejects %s importing %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)

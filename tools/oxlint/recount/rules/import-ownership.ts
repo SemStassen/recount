@@ -130,6 +130,27 @@ function appUiArea(
   return { area, rest };
 }
 
+function isAppUiUtils(file: string): boolean {
+  return file.startsWith("src/utils/");
+}
+
+/** app-ui's utils/ holds helpers that would work unchanged in any app. */
+function appUiUtilsViolation(
+  source: Owner,
+  target: Owner | undefined
+): string | undefined {
+  if (
+    source.name !== "app-ui" ||
+    !isAppUiUtils(source.file) ||
+    target === undefined ||
+    (target.name === "app-ui" && isAppUiUtils(target.file))
+  ) {
+    return undefined;
+  }
+
+  return "utils/ imports nothing from Recount. Code that needs Recount types goes in lib/.";
+}
+
 /** The folder rules of packages/app-ui/AGENTS.md that a machine can check. */
 function appUiFolderViolation(
   source: Owner,
@@ -265,7 +286,8 @@ export function importOwnershipViolation(
     return "Browser UI depends on browser-safe contracts, not server or host implementations.";
   }
 
-  const appUiReason = appUiFolderViolation(source, target);
+  const appUiReason =
+    appUiUtilsViolation(source, target) ?? appUiFolderViolation(source, target);
 
   if (appUiReason !== undefined) {
     return appUiReason;

@@ -5,7 +5,7 @@ import {
   clockTimesAfter,
   clockTimesOnDay,
   timesAfterDuration,
-} from "./time-text.ts";
+} from "#utils/time-text.ts";
 
 const zone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");
 

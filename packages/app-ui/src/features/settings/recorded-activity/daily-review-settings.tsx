@@ -23,7 +23,7 @@ import type {
   WorkSuggestions,
 } from "#host/work-suggestions.ts";
 import { instantsEvery } from "#lib/date-time.ts";
-import { clockTimesOnDay } from "#lib/time-text.ts";
+import { clockTimesOnDay } from "#utils/time-text.ts";
 
 const reminderTimeStep = Duration.minutes(15);
 

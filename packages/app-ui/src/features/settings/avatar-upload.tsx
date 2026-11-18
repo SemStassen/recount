@@ -14,7 +14,7 @@ import { uploadAvatarMutation } from "#atoms/files.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
-import type { ImageCrop } from "#lib/crop-image.ts";
+import type { ImageCrop } from "#utils/crop-image.ts";
 
 import { CropImageDialog } from "./crop-image-dialog.tsx";
 

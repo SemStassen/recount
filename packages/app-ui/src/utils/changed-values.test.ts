@@ -1,7 +1,7 @@
 import { DateTime, Schema } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
-import { changedValues } from "./changed-values.ts";
+import { changedValues } from "#utils/changed-values.ts";
 
 describe(changedValues, () => {
   const original = { name: "Website", isBillable: true };

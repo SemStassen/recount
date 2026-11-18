@@ -3,9 +3,9 @@ import { Effect } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { Atom } from "effect/reactivity";
 
-import { cropImage } from "#lib/crop-image.ts";
-import type { ImageCrop } from "#lib/crop-image.ts";
 import { AppRpcClient } from "#runtime/rpc-client.ts";
+import { cropImage } from "#utils/crop-image.ts";
+import type { ImageCrop } from "#utils/crop-image.ts";
 
 import { workspaceHeaders } from "./workspace-rpc.ts";
 

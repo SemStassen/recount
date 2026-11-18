@@ -6,8 +6,8 @@ import { DateTime, Schema } from "effect";
 import { useState } from "react";
 
 import { useAppForm } from "#components/app-form.tsx";
-import { changedValues } from "#lib/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
+import { changedValues } from "#utils/changed-values.ts";
 
 import type { TimeEntryInterval } from "../time-entry-interval.ts";
 import { getNewTimeEntryInterval } from "./new-time-entry-interval.ts";

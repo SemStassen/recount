@@ -19,7 +19,7 @@ import {
 } from "@recount/ui/select";
 
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { equalsIgnoreCase } from "#features/settings/imports/import-assistant/equals-ignore-case.ts";
+import { equalsIgnoreCase } from "#utils/equals-ignore-case.ts";
 
 import { AssistantStep, AssistantStepText } from "./assistant-step.tsx";
 
