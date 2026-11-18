@@ -31,9 +31,9 @@ export interface AppComboboxGroup<Value extends AppComboboxValue> {
   items: ReadonlyArray<AppComboboxItem<Value>>;
 }
 
-export interface AppComboboxProps<Value extends AppComboboxValue> extends Pick<
-  ComboboxProps<AppComboboxItem<Value>>,
-  "disabled" | "onOpenChange"
+export interface AppComboboxProps<Value extends AppComboboxValue> extends Omit<
+  ComboboxProps<AppComboboxItem<Value>, false, AppComboboxItem<Value>>,
+  "value" | "onValueChange" | "children" | "items"
 > {
   value: Value | null;
   onValueChange: (value: Value | null) => void;
@@ -51,8 +51,7 @@ export function AppCombobox<Value extends AppComboboxValue>({
   items,
   placeholder,
   trigger,
-  disabled,
-  onOpenChange,
+  ...combobox
 }: AppComboboxProps<Value>) {
   const itemsByValue = new Map<Value | null, AppComboboxItem<Value>>(
     items
@@ -68,14 +67,13 @@ export function AppCombobox<Value extends AppComboboxValue>({
 
   return (
     <Combobox
+      {...combobox}
       items={items}
       value={itemsByValue.get(value) ?? null}
       onValueChange={(item) => {
         // Selecting the item object lets a null-valued row behave like every other option.
         onValueChange(item?.value ?? null);
       }}
-      onOpenChange={onOpenChange}
-      disabled={disabled}
     >
       <ComboboxTrigger {...trigger}>
         <ComboboxValue>
