@@ -1,5 +1,23 @@
 import { DateTime, Option, Schema, SchemaTransformation } from "effect";
 
+/** Trimmed text that PostgreSQL can store: it takes no NUL character and no unpaired surrogate. */
+export const Text = Schema.Trim.check(
+  Schema.isPattern(/^[^\0\p{Surrogate}]*$/u, {
+    message: "Remove the unsupported characters",
+  })
+);
+
+/** An instant that PostgreSQL can store: it reads only an ISO date with a four-digit year. */
+export const Instant = Schema.DateTimeUtc.check(
+  Schema.makeIsBetween({ order: DateTime.Order })(
+    {
+      minimum: DateTime.makeUnsafe("0001-01-01T00:00:00Z"),
+      maximum: DateTime.makeUnsafe("9999-12-31T23:59:59.999Z"),
+    },
+    { message: "Use a year from 1 to 9999" }
+  )
+);
+
 export const HttpUrlString = Schema.String.check(
   Schema.makeFilter(
     (value) => {
@@ -54,10 +72,12 @@ export const ClockFormat = Schema.Literals(["12h", "24h"]);
 
 export type ClockFormat = typeof ClockFormat.Type;
 
-/** A year, month and day without a time or zone, written `YYYY-MM-DD`. */
+/** A year, month and day without a time or zone, written `YYYY-MM-DD`. PostgreSQL has no year 0. */
 export const CalendarDate = Schema.String.check(
+  Schema.isPattern(/^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/u),
   Schema.makeFilter(
     (value) =>
+      !value.startsWith("0000") &&
       DateTime.make(`${value}T00:00:00Z`).pipe(
         Option.exists(
           (dateTime) => DateTime.formatIsoDateUtc(dateTime) === value

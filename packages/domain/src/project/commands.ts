@@ -3,6 +3,7 @@ import {
   workspaceMembersWith,
   ProjectId,
   TaggedCommand,
+  Instant,
 } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
@@ -80,9 +81,7 @@ export const ArchiveProjectCommand = TaggedCommand(
   "project/ArchiveProject",
   {
     id: ProjectId,
-    archivedAt: Schema.DateTimeUtc.pipe(
-      Schema.withConstructorDefault(DateTime.now)
-    ),
+    archivedAt: Instant.pipe(Schema.withConstructorDefault(DateTime.now)),
   },
   {
     access: workspaceMembersWith("manageProjects"),

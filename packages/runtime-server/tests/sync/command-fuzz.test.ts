@@ -1,0 +1,132 @@
+import { describe, expect, it } from "@effect/vitest";
+import { SyncCommand } from "@recount/domain/sync";
+import {
+  Arbitrary,
+  Cause,
+  Config,
+  Effect,
+  Exit,
+  Predicate,
+  Random,
+  Record,
+  Schema,
+} from "effect";
+
+import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedWorkspace } from "../../seed/workspace.ts";
+import { dispatchAs, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+
+const SyncCommandJson = Schema.toCodecJson(SyncCommand);
+
+// `time-entry/CreateTimeEntry` and a `timeEntryId` field name the same entity.
+const entityOf = (name: string) => name.replaceAll("-", "").toLowerCase();
+
+const isJsonObject = (json: Schema.Json): json is Schema.JsonObject =>
+  Predicate.isReadonlyObject(json);
+
+const mapIds = (
+  json: Schema.Json,
+  toId: (field: string, id: string) => string | null
+): Schema.Json => {
+  if (!isJsonObject(json)) {
+    return json;
+  }
+
+  return Record.map(json, (value, field) => {
+    if (Predicate.isString(value) && /(?:^i|I)d$/u.test(field)) {
+      return toId(field, value);
+    }
+
+    return mapIds(value, toId);
+  });
+};
+
+describe("Sync Command fuzz", () => {
+  it.effect("answers every Command with a receipt or a rejection", () =>
+    Effect.gen(function* () {
+      const seed = yield* Config.Int("COMMAND_FUZZ_SEED").pipe(
+        Effect.catch(() => Random.nextInt)
+      );
+
+      yield* Effect.gen(function* () {
+        const random = yield* Random.Random;
+        const workspace = yield* seedWorkspace();
+
+        const owner = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
+
+        const member = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const knownIds = new Map<string, ReadonlyArray<string>>([
+          [
+            "workspacemember",
+            [owner.activeWorkspaceMember.id, member.activeWorkspaceMember.id],
+          ],
+        ]);
+
+        const generatedCommands = yield* Arbitrary.sampleEffect(
+          Arbitrary.schema(SyncCommand),
+          { count: 300, seed }
+        );
+
+        for (const generated of generatedCommands) {
+          const [tagEntity = ""] = generated._tag.split("/");
+          const entity = entityOf(tagEntity);
+          const makesEntity = generated._tag.includes("/Create");
+
+          const generatedJson =
+            yield* Schema.encodeEffect(SyncCommandJson)(generated);
+
+          const json = mapIds(generatedJson, (field, id) => {
+            // A File id that does not exist dies on its foreign key.
+            if (field.endsWith("FileId")) {
+              return null;
+            }
+
+            // A new entity keeps its new id: an id that is in use dies on the primary key.
+            if (field === "id" && makesEntity) {
+              return id;
+            }
+
+            const ids =
+              knownIds.get(
+                field === "id" ? entity : entityOf(field.slice(0, -2))
+              ) ?? [];
+
+            // One reference in six keeps its generated id, which points at nothing.
+            return (
+              ids[Math.floor(random.nextDoubleUnsafe() * ids.length * 1.2)] ??
+              id
+            );
+          });
+
+          const command = yield* Schema.decodeEffect(SyncCommandJson)(json);
+
+          const exit = yield* Effect.exit(
+            dispatchAs(random.nextDoubleUnsafe() < 0.8 ? owner : member)(
+              command
+            )
+          );
+
+          if (Exit.isFailure(exit) && Cause.hasDies(exit.cause)) {
+            expect.fail(
+              `${command._tag} died. Replay with COMMAND_FUZZ_SEED=${seed}.\n${JSON.stringify(json)}\n${Cause.pretty(exit.cause)}`
+            );
+          }
+
+          if (Exit.isSuccess(exit) && makesEntity && "id" in command.input) {
+            knownIds.set(entity, [
+              ...(knownIds.get(entity) ?? []),
+              command.input.id,
+            ]);
+          }
+        }
+      }).pipe(Random.withSeed(seed), Effect.provide(pgliteRuntimeTestLayer));
+    })
+  );
+});

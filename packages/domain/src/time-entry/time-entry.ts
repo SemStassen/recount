@@ -1,7 +1,9 @@
 import {
   ActivityId,
   hasPermission,
+  Instant,
   ProjectId,
+  Text,
   TimeEntryId,
   WorkspaceMemberId,
 } from "@recount/kernel";
@@ -18,9 +20,9 @@ export const TimeEntry = Schema.Struct({
   workspaceMemberId: WorkspaceMemberId,
   projectId: Schema.NullOr(ProjectId),
   activityId: Schema.NullOr(ActivityId),
-  startedAt: Schema.DateTimeUtc,
-  stoppedAt: Schema.DateTimeUtc,
-  notes: Schema.Trim,
+  startedAt: Instant,
+  stoppedAt: Instant,
+  notes: Text,
 }).check(
   Schema.makeFilter((timeEntry) =>
     hasValidInterval(timeEntry)

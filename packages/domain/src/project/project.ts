@@ -1,10 +1,10 @@
-import { ClientId, HexColor, ProjectId } from "@recount/kernel";
+import { ClientId, HexColor, Instant, ProjectId, Text } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
 import type { Client } from "#client";
 
-export const ProjectName = Schema.Trim.check(Schema.isMinLength(1)).pipe(
+export const ProjectName = Text.check(Schema.isMinLength(1)).pipe(
   Schema.brand("ProjectName")
 );
 
@@ -16,8 +16,8 @@ export const Project = Schema.Struct({
   name: ProjectName,
   isBillable: Schema.Boolean,
   color: HexColor,
-  summary: Schema.Trim,
-  archivedAt: Schema.NullOr(Schema.DateTimeUtc).pipe(
+  summary: Text,
+  archivedAt: Schema.NullOr(Instant).pipe(
     Schema.withConstructorDefault(Effect.succeed(null))
   ),
 });
