@@ -1,5 +1,5 @@
 import { Database, spendsTable, timeEntriesTable } from "@recount/db";
-import { allocateSpends, SpendTarget } from "@recount/domain/spend";
+import { allocateSpends } from "@recount/domain/spend";
 import type { SpendAllocation } from "@recount/domain/spend";
 import { requirePermission, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
@@ -69,14 +69,10 @@ export class SpendQueries extends Context.Service<
 
           const { settings } = yield* billingQueries.get;
 
-          const spends = yield* listSpends().pipe(Effect.orDie);
-
-          // Only a Workspace Member's Spend is split by time.
-          const timeEntries = spends.some(({ target }) =>
-            SpendTarget.guards.WorkspaceMember(target)
-          )
-            ? yield* listProjectTimeEntries().pipe(Effect.orDie)
-            : [];
+          const [spends, timeEntries] = yield* Effect.all(
+            [listSpends(), listProjectTimeEntries()],
+            { concurrency: 1 }
+          ).pipe(Effect.orDie);
 
           return allocateSpends(spends, timeEntries, settings.currency);
         }).pipe(Effect.withSpan("SpendQueries.list")),
