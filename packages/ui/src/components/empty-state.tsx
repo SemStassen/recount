@@ -19,11 +19,6 @@ const styles = stylex.create({
     display: "flex",
     flexDirection: "column",
   },
-  media: {
-    color: $color.mutedForeground,
-    display: "flex",
-    marginBottom: $spacing[3],
-  },
   title: {
     color: $color.foreground,
     fontSize: $fontSize.sm,
@@ -50,10 +45,6 @@ export function Empty(props: BaseProps<React.ComponentProps<"div">>) {
 
 export function EmptyHeader(props: BaseProps<React.ComponentProps<"div">>) {
   return <div {...props} {...stylex.props(styles.header)} />;
-}
-
-export function EmptyMedia(props: BaseProps<React.ComponentProps<"div">>) {
-  return <div {...props} {...stylex.props(styles.media)} />;
 }
 
 export function EmptyTitle(props: BaseProps<React.ComponentProps<"h3">>) {

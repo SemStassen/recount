@@ -50,6 +50,9 @@ const projectRoute = getRouteApi(
 );
 
 const styles = stylex.create({
+  besidePropertiesPanel: {
+    paddingTop: 0,
+  },
   content: {
     gap: $spacing[3],
     display: "flex",
@@ -224,7 +227,7 @@ export function ProjectDetailPage() {
           <ProjectPropertiesPanelToggle />
         </AppPageToolbar>
         <AppPageBody>
-          <AppPageContent width="narrow" paddingTop="none">
+          <AppPageContent width="narrow" xstyle={styles.besidePropertiesPanel}>
             <div {...stylex.props(styles.content)}>
               <div {...stylex.props(styles.projectHeading)}>
                 <form.AppField

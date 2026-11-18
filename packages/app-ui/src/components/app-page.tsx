@@ -1,4 +1,5 @@
 import { useRender } from "@base-ui/react/use-render";
+import type { StyleXProps } from "@recount/ui/base-props";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
@@ -74,6 +75,7 @@ const styles = stylex.create({
     paddingInline: $spacing[4],
     minWidth: 0,
     overflowY: "scroll",
+    paddingTop: $spacing[10],
     width: "100%",
   },
   contentNarrow: {
@@ -82,13 +84,6 @@ const styles = stylex.create({
   contentWide: {
     maxWidth: "72rem",
   },
-});
-
-const paddingTopStyles = stylex.create({
-  base: {
-    paddingTop: $spacing[10],
-  },
-  none: {},
 });
 
 type AppPageProps = Pick<
@@ -151,25 +146,23 @@ export function AppPageHeaderEnd({ children }: AppPageHeaderEndProps) {
   return <div {...stylex.props(styles.headerEnd)}>{children}</div>;
 }
 
-interface AppPageContentProps {
+interface AppPageContentProps extends StyleXProps {
   children: React.ReactNode;
   width: "narrow" | "wide" | "full";
-  /** "none" lines the content up with a panel beside it. */
-  paddingTop?: "base" | "none";
 }
 
 export function AppPageContent({
   children,
   width,
-  paddingTop = "base",
+  xstyle,
 }: AppPageContentProps) {
   return (
     <div
       {...stylex.props(
         styles.content,
-        paddingTopStyles[paddingTop],
         width === "narrow" && styles.contentNarrow,
-        width === "wide" && styles.contentWide
+        width === "wide" && styles.contentWide,
+        xstyle
       )}
     >
       {children}
