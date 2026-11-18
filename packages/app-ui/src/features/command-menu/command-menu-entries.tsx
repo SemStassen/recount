@@ -3,6 +3,7 @@ import type { WorkspaceId } from "@recount/kernel";
 import type { Hotkey } from "@tanstack/react-hotkeys";
 import { Effect, Option } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
+import { useEffect } from "react";
 import type { ReactNode } from "react";
 
 import { useActionContext } from "#hooks/use-action-context.ts";
@@ -88,12 +89,67 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
     context
   );
 
-  return withoutShadowedHotkeys(
-    [
-      ...onScreen,
-      { value: "Go to", items: goTo },
-      { value: "Create", items: create },
-    ].filter((group) => group.items.length > 0)
+  const groups = [
+    ...onScreen,
+    { value: "Go to", items: goTo },
+    { value: "Create", items: create },
+  ].filter((group) => group.items.length > 0);
+
+  const clashes =
+    // oxlint-disable-next-line recount/no-direct-env -- Keep Vite's compile-time flag, so production builds drop the check.
+    import.meta.env.DEV ? findHotkeyClashes(groups).join("\n") : "";
+
+  useEffect(() => {
+    if (clashes !== "") {
+      console.warn(`[actions] Shortcuts that cannot all work:\n${clashes}`);
+    }
+  }, [clashes]);
+
+  return withoutShadowedHotkeys(groups);
+}
+
+const hotkeyText = (hotkey: Hotkey) => [hotkey].flat().join(" ");
+
+/**
+ * What the screen shows right now and innermost-wins cannot settle: one key twice in a group, or
+ * a key that starts a longer shortcut and so swallows it.
+ */
+function findHotkeyClashes(
+  groups: ReadonlyArray<CommandMenuEntryGroup>
+): ReadonlyArray<string> {
+  const keyed = groups.flatMap((group) =>
+    group.items.flatMap((entry) =>
+      entry.hotkey === undefined
+        ? []
+        : [
+            {
+              group: group.value,
+              label: entry.label,
+              key: hotkeyText(entry.hotkey),
+            },
+          ]
+    )
+  );
+
+  return keyed.flatMap((entry, index) =>
+    keyed.slice(index + 1).flatMap((other) => {
+      if (entry.key === other.key && entry.group === other.group) {
+        return [
+          `${entry.key}: "${entry.label}" and "${other.label}" in ${entry.group}`,
+        ];
+      }
+
+      const [short, long] =
+        entry.key.length < other.key.length ? [entry, other] : [other, entry];
+
+      if (long.key.startsWith(`${short.key} `)) {
+        return [
+          `${short.key} ("${short.label}") starts ${long.key} ("${long.label}")`,
+        ];
+      }
+
+      return [];
+    })
   );
 }
 
@@ -114,7 +170,7 @@ function withoutShadowedHotkeys(
         return entry;
       }
 
-      const key = [entry.hotkey].flat().join(" ");
+      const key = hotkeyText(entry.hotkey);
 
       if (taken.has(key)) {
         return { ...entry, hotkey: undefined };
