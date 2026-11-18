@@ -18,7 +18,7 @@ import {
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
-import { DateTime, Exit, Option, Schema } from "effect";
+import { Array, DateTime, Exit, Option, Schema } from "effect";
 import { Suspense } from "react";
 
 import { getBillingQuery } from "#atoms/billing.ts";
@@ -62,10 +62,10 @@ export function SpendDialog() {
 }
 
 // A Combobox value is a string, so a target travels as its JSON text.
-const SpendTargetKey = Schema.fromJsonString(SpendTarget);
+const SpendTargetKey = Schema.NullOr(Schema.fromJsonString(SpendTarget));
 
 const SpendForm = Schema.Struct({
-  target: Schema.NullOr(SpendTargetKey).pipe(
+  target: SpendTargetKey.pipe(
     Schema.refine((target): target is SpendTarget => target !== null, {
       message: "Choose a project or a person",
     })
@@ -103,19 +103,14 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
   const members = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
   const spends = useWorkspaceAtomSuspense(getViewableSpendsQuery);
 
-  const vendors = [
-    ...new Set(
-      Option.getOrElse(spends, () => []).map(({ spend }) => spend.vendor)
-    ),
-  ];
+  const vendors = Array.dedupe(
+    Option.getOrElse(spends, Array.empty).map(({ spend }) => spend.vendor)
+  );
 
   const initialTarget =
     payload.kind === "edit" ? payload.spend.target : payload.target;
 
-  const initialTargetKey =
-    initialTarget === null
-      ? null
-      : Schema.encodeSync(SpendTargetKey)(initialTarget);
+  const initialTargetKey = Schema.encodeSync(SpendTargetKey)(initialTarget);
 
   const projectItems = projects.flatMap((project) => {
     const value = Schema.encodeSync(SpendTargetKey)(

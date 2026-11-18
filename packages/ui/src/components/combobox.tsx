@@ -24,7 +24,6 @@ const styles = stylex.create({
     zIndex: $zIndex.overlay,
   },
   popup: {
-    padding: $spacing[1],
     borderColor: $color.border,
     borderRadius: $radius.lg,
     borderStyle: "solid",
@@ -65,7 +64,6 @@ const styles = stylex.create({
     height: $controlHeight.md,
   },
   icon: {
-    display: "flex",
     marginInlineStart: "auto",
   },
   item: {
@@ -83,17 +81,16 @@ const styles = stylex.create({
     cursor: "default",
     display: "flex",
     fontSize: $fontSize.sm,
-    justifyContent: "space-between",
     minHeight: $controlHeight.md,
   },
   list: {
+    padding: $spacing[1],
     flex: "1",
     minHeight: 0,
     overflowY: "auto",
   },
   search: {
     gap: $spacing[2],
-    marginInline: `calc(-1 * ${$spacing[1]})`,
     paddingInline: $spacing[3],
     alignItems: "center",
     color: $color.mutedForeground,
@@ -104,8 +101,6 @@ const styles = stylex.create({
     borderBottomStyle: "solid",
     borderBottomWidth: 1,
     height: $controlHeight.md,
-    marginBottom: $spacing[1],
-    marginTop: `calc(-1 * ${$spacing[1]})`,
   },
   groupLabel: {
     paddingBlock: $spacing[1.5],
@@ -126,6 +121,9 @@ const styles = stylex.create({
     flexShrink: 0,
     justifyContent: "center",
     width: 20,
+  },
+  empty: {
+    margin: $spacing[1],
   },
   itemIndicator: {
     color: $color.foreground,
@@ -235,7 +233,7 @@ type ComboboxEmptyProps = BaseProps<ComboboxPrimitive.Empty.Props>;
 export function ComboboxEmpty({ children, ...props }: ComboboxEmptyProps) {
   return (
     <ComboboxPrimitive.Empty {...props}>
-      <div {...stylex.props(styles.item)}>{children}</div>
+      <div {...stylex.props(styles.item, styles.empty)}>{children}</div>
     </ComboboxPrimitive.Empty>
   );
 }
