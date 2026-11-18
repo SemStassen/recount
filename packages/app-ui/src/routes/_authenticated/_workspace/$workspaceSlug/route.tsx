@@ -14,6 +14,7 @@ import { CreateActivityDialog } from "#features/activities/create-activity-dialo
 import { DeleteActivityDialog } from "#features/activities/delete-activity-dialog.tsx";
 import { CreateClientDialog } from "#features/clients/create-client-dialog.tsx";
 import { DeleteClientDialog } from "#features/clients/delete-client-dialog.tsx";
+import { CommandMenu } from "#features/command-menu/command-menu.tsx";
 import { CreateProjectDialog } from "#features/projects/create-project-dialog.tsx";
 import { DeleteProjectDialog } from "#features/projects/delete-project-dialog.tsx";
 import { DisconnectIntegrationDialog } from "#features/settings/integrations/disconnect-integration-dialog.tsx";
@@ -117,6 +118,7 @@ function RouteComponent() {
       <DisconnectIntegrationDialog />
       <LeaveWorkspaceDialog />
       <SupportDialog />
+      <CommandMenu />
     </Fragment>
   );
 }

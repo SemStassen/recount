@@ -1,0 +1,132 @@
+import {
+  CommandMenu as CommandMenuRoot,
+  CommandMenuCollection,
+  CommandMenuContent,
+  CommandMenuEmpty,
+  CommandMenuGroup,
+  CommandMenuGroupLabel,
+  CommandMenuInput,
+  CommandMenuItem,
+  CommandMenuItemDetail,
+  CommandMenuItemIcon,
+  CommandMenuItemLabel,
+  CommandMenuList,
+  CommandMenuShortcut,
+} from "@recount/ui/command-menu";
+import {
+  useFormatForDisplay,
+  useHotkey,
+  useHotkeys,
+} from "@tanstack/react-hotkeys";
+import type { HotkeySequence } from "@tanstack/react-hotkeys";
+import { useState } from "react";
+
+import { useWorkspaceActions } from "./use-workspace-actions.tsx";
+import type { Action, ActionGroup } from "./use-workspace-actions.tsx";
+
+/** ⌘K opens it. It also owns the shortcuts of the actions it lists. */
+export function CommandMenu() {
+  const [isOpen, setIsOpen] = useState(false);
+  const [query, setQuery] = useState("");
+
+  const { actions, records } = useWorkspaceActions();
+
+  useHotkey("Mod+K", () => {
+    setIsOpen((wasOpen) => !wasOpen);
+  });
+
+  useHotkeys(
+    actions.flatMap((group) =>
+      group.items.flatMap((action) => {
+        if (action.hotkey === undefined) {
+          return [];
+        }
+
+        return [
+          {
+            hotkey: action.hotkey,
+            callback: action.run,
+            options: { meta: { name: action.label } },
+          },
+        ];
+      })
+    )
+  );
+
+  let groups: ReadonlyArray<ActionGroup> = actions;
+
+  if (query.trim() !== "") {
+    groups = [...actions, ...records];
+  }
+
+  function onOpenChange(isNowOpen: boolean) {
+    setIsOpen(isNowOpen);
+
+    if (!isNowOpen) {
+      setQuery("");
+    }
+  }
+
+  return (
+    <CommandMenuRoot open={isOpen} onOpenChange={onOpenChange}>
+      <CommandMenuContent
+        label="Command menu"
+        items={groups}
+        value={query}
+        onValueChange={setQuery}
+        itemToStringValue={(action: Action) => action.label}
+      >
+        <CommandMenuInput
+          aria-label="Search actions"
+          placeholder="Type a command or search…"
+        />
+        <CommandMenuEmpty>No results</CommandMenuEmpty>
+        <CommandMenuList>
+          {(group: ActionGroup) => (
+            <CommandMenuGroup key={group.value} items={group.items}>
+              <CommandMenuGroupLabel>{group.value}</CommandMenuGroupLabel>
+              <CommandMenuCollection>
+                {(action: Action) => (
+                  <CommandMenuItem
+                    key={action.id}
+                    value={action}
+                    onClick={() => {
+                      onOpenChange(false);
+                      action.run();
+                    }}
+                  >
+                    <CommandMenuItemIcon>{action.icon}</CommandMenuItemIcon>
+                    <CommandMenuItemLabel>{action.label}</CommandMenuItemLabel>
+                    {action.detail !== undefined && (
+                      <CommandMenuItemDetail>
+                        {action.detail}
+                      </CommandMenuItemDetail>
+                    )}
+                    {action.hotkey !== undefined && (
+                      <ActionShortcut hotkey={action.hotkey} />
+                    )}
+                  </CommandMenuItem>
+                )}
+              </CommandMenuCollection>
+            </CommandMenuGroup>
+          )}
+        </CommandMenuList>
+      </CommandMenuContent>
+    </CommandMenuRoot>
+  );
+}
+
+interface ActionShortcutProps {
+  hotkey: HotkeySequence;
+}
+
+function ActionShortcut({ hotkey }: ActionShortcutProps) {
+  const formatForDisplay = useFormatForDisplay();
+
+  return (
+    <CommandMenuShortcut
+      label={formatForDisplay(hotkey)}
+      keys={formatForDisplay(hotkey, { parts: true }).flat()}
+    />
+  );
+}

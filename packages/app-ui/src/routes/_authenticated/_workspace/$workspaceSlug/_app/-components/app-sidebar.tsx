@@ -1,4 +1,3 @@
-import { Icons } from "@recount/ui/icons";
 import {
   $breakpoint,
   $color,
@@ -17,7 +16,7 @@ import {
   SidebarHeader,
   SidebarLink,
 } from "#components/app-shell/sidebar.tsx";
-import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
+import { useWorkspacePages } from "#hooks/use-workspace-pages.ts";
 
 import { WorkspaceMenu } from "./workspace-menu.tsx";
 
@@ -41,10 +40,7 @@ const styles = stylex.create({
 });
 
 export function AppSidebar() {
-  const canManageProjects = useWorkspacePermission("manageProjects");
-  const canManageClients = useWorkspacePermission("manageClients");
-  const canManageActivities = useWorkspacePermission("manageActivities");
-  const canManageBilling = useWorkspacePermission("manageBilling");
+  const pages = useWorkspacePages();
 
   return (
     <Sidebar>
@@ -55,42 +51,17 @@ export function AppSidebar() {
       <WorkspaceMenu />
       <SidebarContent>
         <SidebarGroup label="Monitor">
-          <SidebarLink
-            from="/$workspaceSlug"
-            to="/$workspaceSlug"
-            activeOptions={{ exact: true }}
-          >
-            <Icons.Calendar />
-            Time entries
-          </SidebarLink>
-          <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/reports">
-            <Icons.Chart />
-            Reports
-          </SidebarLink>
-          {canManageProjects && (
-            <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/projects">
-              <Icons.Folder />
-              Projects
+          {pages.map((page) => (
+            <SidebarLink
+              key={page.to}
+              from="/$workspaceSlug"
+              to={page.to}
+              activeOptions={{ exact: page.to === "/$workspaceSlug" }}
+            >
+              <page.icon />
+              {page.label}
             </SidebarLink>
-          )}
-          {canManageClients && (
-            <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/clients">
-              <Icons.UserGroup />
-              Clients
-            </SidebarLink>
-          )}
-          {canManageActivities && (
-            <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/activities">
-              <Icons.Tag />
-              Activities
-            </SidebarLink>
-          )}
-          {canManageBilling && (
-            <SidebarLink from="/$workspaceSlug" to="/$workspaceSlug/spend">
-              <Icons.Wallet />
-              Spend
-            </SidebarLink>
-          )}
+          ))}
         </SidebarGroup>
       </SidebarContent>
     </Sidebar>
