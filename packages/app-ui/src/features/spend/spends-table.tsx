@@ -116,8 +116,17 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
       {
         id: "amount",
         header: "Amount",
-        sortFn: (rowA, rowB, columnId) =>
-          BigDecimal.Order(rowA.getValue(columnId), rowB.getValue(columnId)),
+        // Amount ranks the vendors by their total. Inside a vendor the data order, newest first, holds.
+        sortFn: (rowA, rowB, columnId) => {
+          if (!rowA.getIsGrouped()) {
+            return 0;
+          }
+
+          return BigDecimal.Order(
+            rowA.getValue(columnId),
+            rowB.getValue(columnId)
+          );
+        },
         aggregationFn: {
           aggregate: ({ rows, getValue }) =>
             BigDecimal.sumAll(rows.map(getValue)),
@@ -173,7 +182,9 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
   const table = useAppTable(
     {
       columns,
-      data: spends,
+      data: spends.toSorted((a, b) =>
+        b.spend.period.firstDay.localeCompare(a.spend.period.firstDay)
+      ),
       getRowId: ({ spend }) => spend.id,
       initialState: {
         grouping: ["vendor"],
