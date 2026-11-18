@@ -88,11 +88,43 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
     context
   );
 
-  return [
-    ...onScreen,
-    { value: "Go to", items: goTo },
-    { value: "Create", items: create },
-  ].filter((group) => group.items.length > 0);
+  return withoutShadowedHotkeys(
+    [
+      ...onScreen,
+      { value: "Go to", items: goTo },
+      { value: "Create", items: create },
+    ].filter((group) => group.items.length > 0)
+  );
+}
+
+/**
+ * One entry per key, the first: groups come innermost scope first, so the open record's Delete
+ * wins over an outer one. A shadowed entry still runs from the menu, without printing a key that
+ * would run something else.
+ */
+function withoutShadowedHotkeys(
+  groups: ReadonlyArray<CommandMenuEntryGroup>
+): ReadonlyArray<CommandMenuEntryGroup> {
+  const taken = new Set<string>();
+
+  return groups.map((group) => ({
+    value: group.value,
+    items: group.items.map((entry) => {
+      if (entry.hotkey === undefined) {
+        return entry;
+      }
+
+      const key = [entry.hotkey].flat().join(" ");
+
+      if (taken.has(key)) {
+        return { ...entry, hotkey: undefined };
+      }
+
+      taken.add(key);
+
+      return entry;
+    }),
+  }));
 }
 
 const recordSources = commandMenuContributions.flatMap(({ records }) =>

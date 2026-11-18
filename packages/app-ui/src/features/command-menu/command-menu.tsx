@@ -52,26 +52,12 @@ export function CommandMenu() {
   );
 }
 
-/**
- * One shortcut per key. Groups come innermost scope first, so a page's action wins over the same
- * key on its row.
- */
 function toHotkeys(groups: ReadonlyArray<CommandMenuEntryGroup>) {
-  const taken = new Set<string>();
-
   return groups.flatMap((group) =>
     group.items.flatMap((entry) => {
       if (entry.hotkey === undefined) {
         return [];
       }
-
-      const key = [entry.hotkey].flat().join(" ");
-
-      if (taken.has(key)) {
-        return [];
-      }
-
-      taken.add(key);
 
       return [
         {
