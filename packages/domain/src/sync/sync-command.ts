@@ -24,6 +24,11 @@ import {
   UpdateProjectCommand,
 } from "#project";
 import {
+  CreateSpendCommand,
+  DeleteSpendCommand,
+  UpdateSpendCommand,
+} from "#spend";
+import {
   CreateTimeEntryCommand,
   DeleteTimeEntryCommand,
   UpdateTimeEntryCommand,
@@ -42,8 +47,8 @@ export const SyncCommand = Schema.Union([
   UnarchiveActivityCommand,
   DeleteActivityCommand,
   SetHourlyRateCommand,
-  SetProjectBudgetCommand,
   UpdateBillingSettingsCommand,
+  SetProjectBudgetCommand,
   CreateClientCommand,
   UpdateClientCommand,
   ArchiveClientCommand,
@@ -54,6 +59,9 @@ export const SyncCommand = Schema.Union([
   ArchiveProjectCommand,
   UnarchiveProjectCommand,
   DeleteProjectCommand,
+  CreateSpendCommand,
+  UpdateSpendCommand,
+  DeleteSpendCommand,
   CreateTimeEntryCommand,
   UpdateTimeEntryCommand,
   DeleteTimeEntryCommand,

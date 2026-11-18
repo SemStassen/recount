@@ -12,6 +12,7 @@ const workspaceData = [
   "invitations",
   "members",
   "projects",
+  "spends",
   "timeEntries",
 ] as const;
 

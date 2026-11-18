@@ -8,7 +8,8 @@ import stylex from "@stylexjs/unplugin/vite";
 import { devtools } from "@tanstack/devtools-vite";
 import { tanstackRouter } from "@tanstack/router-plugin/vite";
 import viteReact, { reactCompilerPreset } from "@vitejs/plugin-react";
-import type { PluginOption } from "vite-plus";
+import { Config, ConfigProvider, Effect, Option } from "effect";
+import type { Plugin, PluginOption } from "vite-plus";
 import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
 
 import { routes } from "./tsr.routes.ts";
@@ -32,27 +33,6 @@ const makePlugins = (): Array<PluginOption> => {
     useCSSLayers: {
       before: ["reset", "base"],
       prefix: "stylex",
-    },
-  });
-
-  const {
-    POSTHOG_PERSONAL_API_KEY = "",
-    POSTHOG_PROJECT_ID = "",
-    VITE_POSTHOG_HOST = "",
-  } = loadEnv("production", repositoryRoot, "");
-
-  // Uploads the source maps of a web or desktop build, so error stack traces are readable,
-  // and leaves the maps out of the build.
-  const posthogPlugin: PluginOption = posthog({
-    personalApiKey: POSTHOG_PERSONAL_API_KEY,
-    projectId: POSTHOG_PROJECT_ID,
-    host: VITE_POSTHOG_HOST,
-    // Deploys build from the repository root, where Bun links no posthog-cli binary.
-    cliBinaryPath: fileURLToPath(
-      import.meta.resolve("@posthog/cli/run-posthog-cli.js")
-    ),
-    sourcemaps: {
-      enabled: POSTHOG_PERSONAL_API_KEY !== "" && POSTHOG_PROJECT_ID !== "",
     },
   });
 
@@ -99,8 +79,49 @@ const makePlugins = (): Array<PluginOption> => {
     babel({
       presets: [reactCompilerPreset()],
     }),
-    posthogPlugin,
   ];
+};
+
+// Uploads the source maps of a build that ships a PostHog key, so its stack traces are readable,
+// and leaves the maps out of the build. Only releases get a key: Alchemy passes it through
+// `define`, package:macos through the process env. Without a version, posthog-cli uses the
+// git commit.
+export const sourceMapUploadPlugin = (release: {
+  readonly releaseName: string;
+  readonly releaseVersion?: string;
+}): Plugin | undefined => {
+  const upload = Effect.runSync(
+    Config.option(
+      Config.all({
+        personalApiKey: Config.NonEmptyString("POSTHOG_PERSONAL_API_KEY"),
+        projectId: Config.NonEmptyString("POSTHOG_PROJECT_ID"),
+        host: Config.NonEmptyString("VITE_POSTHOG_HOST"),
+      })
+    ).parse(
+      ConfigProvider.fromEnv({ env: loadEnv("production", repositoryRoot, "") })
+    )
+  );
+
+  if (Option.isNone(upload)) {
+    return undefined;
+  }
+
+  const plugin: Plugin = posthog({
+    ...upload.value,
+    // Deploys build from the repository root, where Bun links no posthog-cli binary.
+    cliBinaryPath: fileURLToPath(
+      import.meta.resolve("@posthog/cli/run-posthog-cli.js")
+    ),
+    sourcemaps: release,
+  });
+
+  return {
+    ...plugin,
+    apply: (config, { command, mode }) =>
+      command === "build" &&
+      (config.define?.["import.meta.env.VITE_POSTHOG_KEY"] !== undefined ||
+        loadEnv(mode, false).VITE_POSTHOG_KEY !== undefined),
+  };
 };
 
 export default defineConfig({

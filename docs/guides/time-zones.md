@@ -27,6 +27,8 @@ A date-only value has no zone. Choose a zone when you must turn that date into a
 
 Time Entries store their `Period`, two exact instants as `DateTime.Utc`, in the [domain schema](../../packages/domain/src/time-entry/time-entry.ts). The database edge uses `DateTimeUtcFromDate` in the [row schema](../../packages/runtime-server/src/capabilities/time-entry/time-entry-row.ts). The [time-entry form](../../packages/app-ui/src/features/time-entries/time-entry-editor/time-entry-form-fields.tsx) stores epoch milliseconds, with `DateTimeUtcFromMillis` as its form schema. Its time pickers show and choose `DateTime.Zoned` values in the form's zone. Convert at these edges.
 
+A Spend's period is two calendar dates, its first and last day (`CalendarDate`). Allocation turns them into instants in the Workspace Time Zone, from midnight of the first day to midnight after the last, so every Admin sees the same month. Billing and reports draw their day bounds in that zone too; tracking and the calendar keep each person's zone.
+
 The [calendar selection](../../packages/app-ui/src/features/time-entries/calendar/calendar-state.ts) holds a `focusedDay: DateTime.Zoned`. Visible days and ranges are derived from it and the calendar day count setting. The focused day's zone is the calendar's current display zone. The browser zone supplies the initial value today. Calendar views, “Today,” and the time-entry picker must use `focusedDay.zone`, rather than independently asking for the device zone. The background suggestions and the review reminder of the desktop app use the same zone to find days. The calendar sends this zone to the main process with the active Workspace.
 
 ```ts
@@ -69,10 +71,4 @@ The [time picker](../../packages/app-ui/src/components/time-combobox.tsx) offers
 
 A clock time without a date, such as the review reminder time, is not an instant. Its picker uses a day in a fixed UTC offset, so each clock time occurs exactly once.
 
-## A zone preference (not built yet)
-
-This section is a deferred design, not current setup guidance. Retain it here until a durable tracker owns the proposal.
-
-Persist `browser` or an IANA zone ID, not a numeric offset. Resolve `browser` with `DateTime.zoneMakeLocal()` at the UI edge. The selected day already has the zone. Keep it the only source. Do not add a display-zone value that can become different. On a zone change, keep the selected year-month-day and read it again in the new zone, because `DateTime.setZone` alone keeps the instant and can change the date. Test normal, spring-forward and fall-back days in a named zone, independent of the machine's zone.
-
-Calendar projection and clock-change geometry: [calendar reference](../../packages/app-ui/src/features/time-entries/calendar/README.md#projection-and-card-geometry).
+Calendar projection and clock-change geometry: [calendar reference](../../packages/app-ui/src/features/time-entries/calendar/AGENTS.md#projection-and-card-geometry).

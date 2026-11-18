@@ -18,7 +18,7 @@ export const TimeEntry = Schema.Struct({
   projectId: Schema.NullOr(ProjectId),
   activityId: Schema.NullOr(ActivityId),
   period: Period,
-  notes: Schema.String,
+  notes: Schema.Trim,
 });
 
 export type TimeEntry = typeof TimeEntry.Type;

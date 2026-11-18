@@ -8,9 +8,4 @@ export {
   workspaceInvitationExpiresAt,
 } from "./workspace-invitation.ts";
 
-export {
-  WorkspaceInvitationNotFoundError,
-  WorkspaceInvitationNotPendingError,
-  WorkspaceInvitationExpiredError,
-  WorkspaceInvitationAlreadyMemberError,
-} from "./workspace-invitation-errors.ts";
+export * from "./workspace-invitation-errors.ts";

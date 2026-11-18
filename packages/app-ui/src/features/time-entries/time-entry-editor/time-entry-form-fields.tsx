@@ -12,6 +12,7 @@ import { DateTime, Duration } from "effect";
 import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { withForm } from "#components/app-form.tsx";
+import { noProjectOption, projectOption } from "#components/picker-options.tsx";
 import { useTimeFormat } from "#hooks/use-time-format.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import {
@@ -181,7 +182,7 @@ export const TimeEntryFormFields = withForm({
               }}
               combobox={{
                 items: [
-                  { label: "No project", value: null },
+                  noProjectOption,
                   ...projects
                     .filter(
                       (project) =>
@@ -189,8 +190,8 @@ export const TimeEntryFormFields = withForm({
                         project.id === field.state.value
                     )
                     .map((project) => ({
-                      label: project.name,
                       value: project.id,
+                      ...projectOption(project),
                     })),
                 ],
               }}

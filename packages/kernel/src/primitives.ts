@@ -1,4 +1,4 @@
-import { DateTime, Schema, SchemaTransformation } from "effect";
+import { DateTime, Option, Schema, SchemaTransformation } from "effect";
 
 export const HttpUrlString = Schema.String.check(
   Schema.makeFilter(
@@ -102,3 +102,18 @@ export function subtractPeriods(
 
   return parts;
 }
+
+/** A year, month and day without a time or zone, written `YYYY-MM-DD`. */
+export const CalendarDate = Schema.String.check(
+  Schema.makeFilter(
+    (value) =>
+      DateTime.make(`${value}T00:00:00Z`).pipe(
+        Option.exists(
+          (dateTime) => DateTime.formatIsoDateUtc(dateTime) === value
+        )
+      ),
+    { message: "Expected a date such as 2026-11-01" }
+  )
+).pipe(Schema.brand("CalendarDate"));
+
+export type CalendarDate = typeof CalendarDate.Type;

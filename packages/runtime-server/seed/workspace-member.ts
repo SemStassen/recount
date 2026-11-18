@@ -41,6 +41,7 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
   const transaction = yield* Transaction;
 
   const activeWorkspaceMember = ActiveWorkspaceMember.make({
+    avatarFileId: null,
     status: "active",
     id: WorkspaceMemberId.make(generateUuid()),
     userId: user.id,
@@ -94,6 +95,7 @@ export const seedInactiveWorkspaceMember = Effect.fnUntraced(function* ({
   const transaction = yield* Transaction;
 
   const inactiveWorkspaceMember = InactiveWorkspaceMember.make({
+    avatarFileId: null,
     status: "inactive",
     id: WorkspaceMemberId.make(generateUuid()),
     username: WorkspaceMemberUsername.make(username),

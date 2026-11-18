@@ -44,6 +44,7 @@ export class WorkspaceMemberCreationOperations extends Context.Service<
           return yield* workspaceMemberCreationRepository.insert({
             workspaceId: command.workspaceId,
             workspaceMember: ActiveWorkspaceMember.make({
+              avatarFileId: null,
               status: "active",
               id: WorkspaceMemberId.make(generateUuid()),
               userId: command.userId,

@@ -57,6 +57,9 @@
       "entry": ["drizzle-dev.config.ts!", "scripts/*.ts!"],
       "project": ["src/**/*.ts!", "*.ts!", "scripts/**/*.ts", "tests/**/*.ts"]
     },
+    "packages/domain": {
+      "project": ["src/**/*.ts!", "*.ts", "tests/**/*.ts"]
+    },
     "packages/ui": {
       "includeEntryExports": false
     },

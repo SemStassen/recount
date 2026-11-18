@@ -157,7 +157,6 @@ const checkDocs = Effect.gen(function* () {
     concurrency: "unbounded",
   });
 
-  // A replaced ADR stays, marked superseded, so the README must still list every ADR.
   const adrDirectory = path.join(root, "docs", "adr");
 
   const adrIndex = yield* fileSystem.readFileString(

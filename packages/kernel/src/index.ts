@@ -29,6 +29,7 @@ export {
 export * from "./ids.ts";
 
 export {
+  CalendarDate,
   EmailAddress,
   Slug,
   HexColor,
