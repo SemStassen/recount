@@ -15,6 +15,8 @@ interface PointerDragOptions {
     "setPointerCapture" | "hasPointerCapture" | "releasePointerCapture"
   >;
   readonly press: DragPointerEvent;
+  /** Aborting it stops the drag without calling `onCancel`. */
+  readonly signal: AbortSignal;
   readonly onStart: (event: DragPointerEvent) => void;
   readonly onMove: (event: DragPointerEvent) => void;
   readonly onRelease: (event: DragPointerEvent, isActive: boolean) => void;
@@ -136,6 +138,5 @@ export function startPointerDrag(options: PointerDragOptions) {
   target.addEventListener("pointercancel", onCancel, pointerOptions);
   target.addEventListener("keydown", onKeyDown, { signal: listeners.signal });
   target.addEventListener("blur", cancel, { signal: listeners.signal });
-
-  return { stop };
+  options.signal.addEventListener("abort", stop, { signal: listeners.signal });
 }

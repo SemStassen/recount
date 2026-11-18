@@ -48,10 +48,12 @@ function setup() {
     onCancel: vi.fn<() => void>(),
   };
 
-  const drag = startPointerDrag({
+  const drag = new AbortController();
+  startPointerDrag({
     target,
     capture,
     press: new TestPointerEvent("pointerdown", 0),
+    signal: drag.signal,
     ...handlers,
   });
 
@@ -127,8 +129,8 @@ describe("pointer drag lifetime", () => {
   it("stops idempotently and removes all input listeners without notifying cancellation", () => {
     const { target, capture, handlers, drag } = setup();
     target.dispatchEvent(new TestPointerEvent("pointermove", 10));
-    drag.stop();
-    drag.stop();
+    drag.abort();
+    drag.abort();
     target.dispatchEvent(new TestPointerEvent("pointermove", 20));
     target.dispatchEvent(new TestPointerEvent("pointerup", 20, 0));
     target.dispatchEvent(new TestPointerEvent("pointercancel", 20));

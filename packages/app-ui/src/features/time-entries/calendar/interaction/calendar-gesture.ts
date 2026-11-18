@@ -14,6 +14,7 @@ import type {
   CalendarProposalIntent,
 } from "./calendar-interval-proposal.ts";
 import { startDragAutoscroll } from "./drag/autoscroll.ts";
+import type { DragAutoscroll } from "./drag/autoscroll.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
 import { startPointerDrag } from "./drag/pointer-drag.ts";
 import type { DragPointerEvent } from "./drag/pointer-drag.ts";
@@ -101,7 +102,8 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
   let lastProposal: TimeEntryInterval | null = null;
   let isActive = false;
   let isEnded = false;
-  let autoscroll: ReturnType<typeof startDragAutoscroll> | null = null;
+  let autoscroll: DragAutoscroll | null = null;
+  const ended = new AbortController();
 
   function propose(hit: CalendarHit) {
     const interval = proposeCalendarInterval(intent, hit);
@@ -140,8 +142,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
     }
 
     isEnded = true;
-    // oxlint-disable-next-line eslint/no-use-before-define -- The pointer drag calls back into release and cancel, which end it.
-    pointer.stop();
+    ended.abort();
     autoscroll?.stop();
 
     if (!isDraggingDraft) {
@@ -183,10 +184,11 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
     }
   }
 
-  const pointer = startPointerDrag({
+  startPointerDrag({
     target: window,
     capture: options.root,
     press: options.press,
+    signal: ended.signal,
     onStart(event) {
       isActive = true;
       point = event;
