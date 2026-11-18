@@ -59,7 +59,7 @@ Drag empty space to select an interval. Drag the middle of a card to move it. Dr
 
 ## Suggestions scope
 
-The host stores suggestions for each Workspace by instant. It returns a day as a range over them (see [Work Suggestions](../../../../../../apps/desktop/src/main/work-suggestions/README.md)). The interface holds no list of suggestions.
+The host stores suggestions for each Workspace by instant. It returns a day as a range over them (see [Work Suggestions](../../../../../../apps/desktop/src/main/work-suggestions/AGENTS.md)). The interface holds no list of suggestions.
 
 - [useWorkSuggestionDay](../work-suggestions/use-work-suggestions.ts) reads the focused day through one atom for each host and day.
 - One generation atom tracks the single active run. A run for a different day shows only as busy.
