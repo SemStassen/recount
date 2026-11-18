@@ -34,6 +34,7 @@ export function WorkspaceMenu() {
               imageUrl={workspace.logoUrl}
               name={workspace.name}
               shape="square"
+              size="sm"
             />
             {workspace.name}
             {children}
@@ -58,6 +59,7 @@ export function WorkspaceMenu() {
                       imageUrl={w.logoUrl}
                       name={w.name}
                       shape="square"
+                      size="sm"
                     />
                     {w.name}
                   </Link>
