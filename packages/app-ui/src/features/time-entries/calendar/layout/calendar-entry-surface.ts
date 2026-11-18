@@ -5,6 +5,14 @@ interface Point {
   readonly y: number;
 }
 
+const squareCorner: Point = { x: 0, y: 0 };
+
+function toRoundedPercent(value: number, extent: number) {
+  return extent === 0
+    ? 0
+    : Math.round((value / extent) * 100_000_000) / 1_000_000;
+}
+
 /** Separate view-box radii keep corners circular when the SVG is stretched. */
 function makeRoundedContourPath(points: ReadonlyArray<Point>, radius: Point) {
   const vertices = points.filter((point, index) => {
@@ -50,12 +58,6 @@ function makeRoundedContourPath(points: ReadonlyArray<Point>, radius: Point) {
   });
 
   return `M ${corners.join(" L ")} Z`;
-}
-
-function toRoundedPercent(value: number, extent: number) {
-  return extent === 0
-    ? 0
-    : Math.round((value / extent) * 100_000_000) / 1_000_000;
 }
 
 function makeSurfaceOutline(
@@ -207,8 +209,6 @@ function makeSurfaceOutline(
     isRectangle: occupiedCells === (xs.length - 1) * (ys.length - 1),
   };
 }
-
-const squareCorner: Point = { x: 0, y: 0 };
 
 /** Joins the projected pieces. It does not fill skipped hours or collision gaps. */
 export function makeCalendarEntrySurface(

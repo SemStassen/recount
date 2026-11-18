@@ -13,23 +13,17 @@ import { mergeProps, normalizeProps, useMachine } from "@zag-js/react";
 import { useId, useState } from "react";
 import type { HTMLAttributes } from "react";
 
-export interface ColorPickerPopoverProps {
-  value: HexColor;
-  onValueChange: (value: HexColor) => void;
-}
-
-function allowPopoverEscape(
-  props: HTMLAttributes<HTMLElement>
-): HTMLAttributes<HTMLElement> {
-  return {
-    ...props,
-    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
-      if (event.key !== "Escape") {
-        props.onKeyDown?.(event);
-      }
-    },
-  };
-}
+const colorPresets = [
+  { color: HexColor.make("#A2A6AC"), label: "Grey" },
+  { color: HexColor.make("#95A2B3"), label: "Dark Grey" },
+  { color: HexColor.make("#5E6AD2"), label: "Purple" },
+  { color: HexColor.make("#26B5CE"), label: "Teal" },
+  { color: HexColor.make("#4CB782"), label: "Green" },
+  { color: HexColor.make("#F0BF00"), label: "Yellow" },
+  { color: HexColor.make("#E78F41"), label: "Orange" },
+  { color: HexColor.make("#C79B94"), label: "Pink" },
+  { color: HexColor.make("#EB5757"), label: "Red" },
+] as const;
 
 const styles = stylex.create({
   valueSwatch: (color: string) => ({
@@ -102,17 +96,23 @@ const styles = stylex.create({
   },
 });
 
-const colorPresets = [
-  { color: HexColor.make("#A2A6AC"), label: "Grey" },
-  { color: HexColor.make("#95A2B3"), label: "Dark Grey" },
-  { color: HexColor.make("#5E6AD2"), label: "Purple" },
-  { color: HexColor.make("#26B5CE"), label: "Teal" },
-  { color: HexColor.make("#4CB782"), label: "Green" },
-  { color: HexColor.make("#F0BF00"), label: "Yellow" },
-  { color: HexColor.make("#E78F41"), label: "Orange" },
-  { color: HexColor.make("#C79B94"), label: "Pink" },
-  { color: HexColor.make("#EB5757"), label: "Red" },
-] as const;
+function allowPopoverEscape(
+  props: HTMLAttributes<HTMLElement>
+): HTMLAttributes<HTMLElement> {
+  return {
+    ...props,
+    onKeyDown: (event: React.KeyboardEvent<HTMLElement>) => {
+      if (event.key !== "Escape") {
+        props.onKeyDown?.(event);
+      }
+    },
+  };
+}
+
+export interface ColorPickerPopoverProps {
+  value: HexColor;
+  onValueChange: (value: HexColor) => void;
+}
 
 export function ColorPickerPopover({
   value,

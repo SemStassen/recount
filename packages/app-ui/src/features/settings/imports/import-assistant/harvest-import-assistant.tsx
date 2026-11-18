@@ -31,9 +31,8 @@ import { ExternalScopeStep } from "./external-scope-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
 
-type HarvestExternalScopePreview = ExternalScopePreview<
-  Extract<ImportSourceCredentials, { readonly provider: "harvest" }>
->;
+const HarvestCredentialsForm =
+  ExternalScopeListCredentials.cases.harvest.fields.secrets;
 
 interface HarvestSource {
   readonly credentials: Extract<
@@ -43,30 +42,11 @@ interface HarvestSource {
   readonly externalScopes: ReadonlyArray<ExternalScope>;
 }
 
-type HarvestStep =
-  | {
-      readonly id: "intro" | "credentials";
-      readonly source: HarvestSource | null;
-    }
-  | {
-      readonly id: "externalScope";
-      readonly source: HarvestSource;
-      readonly externalScope: HarvestExternalScopePreview | null;
-    }
-  | {
-      readonly id: "projects" | "clients" | "confirm";
-      readonly source: HarvestSource;
-      readonly externalScope: HarvestExternalScopePreview;
-    };
-
 interface HarvestCredentialsStepProps {
   source: HarvestSource | null;
   onBack: () => void;
   onSourceRead: (source: HarvestSource) => void;
 }
-
-const HarvestCredentialsForm =
-  ExternalScopeListCredentials.cases.harvest.fields.secrets;
 
 function HarvestCredentialsStep({
   source,
@@ -145,6 +125,26 @@ function HarvestCredentialsStep({
     </form.AppForm>
   );
 }
+
+type HarvestExternalScopePreview = ExternalScopePreview<
+  Extract<ImportSourceCredentials, { readonly provider: "harvest" }>
+>;
+
+type HarvestStep =
+  | {
+      readonly id: "intro" | "credentials";
+      readonly source: HarvestSource | null;
+    }
+  | {
+      readonly id: "externalScope";
+      readonly source: HarvestSource;
+      readonly externalScope: HarvestExternalScopePreview | null;
+    }
+  | {
+      readonly id: "projects" | "clients" | "confirm";
+      readonly source: HarvestSource;
+      readonly externalScope: HarvestExternalScopePreview;
+    };
 
 export function HarvestImportAssistant() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);

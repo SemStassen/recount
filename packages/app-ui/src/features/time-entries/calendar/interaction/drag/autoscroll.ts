@@ -1,5 +1,25 @@
 import type { DragPoint } from "./drag-point.ts";
 
+export interface AnimationFrames {
+  readonly request: (callback: (now: number) => void) => number;
+  readonly cancel: (id: number) => void;
+}
+
+const edgePixels = 48;
+
+/** Scroll speed at the very edge, in pixels per millisecond. */
+const maxSpeedPixelsPerMillis = 0.35;
+
+/** Longest frame step counted, so a stalled tab does not jump on resume. */
+const maxFrameMillis = 32;
+
+const browserFrames: AnimationFrames = {
+  request: (callback) => requestAnimationFrame(callback),
+  cancel: (id) => {
+    cancelAnimationFrame(id);
+  },
+};
+
 interface DragScroller {
   scrollTop: number;
   readonly getBoundingClientRect: () => {
@@ -15,26 +35,6 @@ interface DragAutoscrollOptions {
   readonly canScroll: (point: DragPoint) => boolean;
   readonly onFrame: (point: DragPoint) => void;
 }
-
-export interface AnimationFrames {
-  readonly request: (callback: (now: number) => void) => number;
-  readonly cancel: (id: number) => void;
-}
-
-const browserFrames: AnimationFrames = {
-  request: (callback) => requestAnimationFrame(callback),
-  cancel: (id) => {
-    cancelAnimationFrame(id);
-  },
-};
-
-/** Longest frame step counted, so a stalled tab does not jump on resume. */
-const maxFrameMillis = 32;
-
-/** Scroll speed at the very edge, in pixels per millisecond. */
-const maxSpeedPixelsPerMillis = 0.35;
-
-const edgePixels = 48;
 
 /** Schedules frames and scrolls at the edges. The feature decides where a drop is valid. */
 export function startDragAutoscroll(

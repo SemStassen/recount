@@ -26,6 +26,21 @@ interface SuggestionDraftSteps {
   readonly dismiss: () => Promise<void>;
 }
 
+/** Reads the form's state without `setState`; `useStore` accepts it as a source. */
+interface TimeEntryDraftState {
+  readonly get: () => { readonly values: TimeEntryFormValues };
+  readonly subscribe: (
+    listener: (state: { readonly values: TimeEntryFormValues }) => void
+  ) => {
+    readonly unsubscribe: () => void;
+  };
+}
+
+export interface NewTimeEntryDraft extends TimeEntryInterval {
+  readonly projectId: ProjectId | null;
+  readonly activityId: ActivityId | null;
+}
+
 export type TimeEntryEditorSelection = {
   readonly id: TimeEntryId;
   readonly zone: DateTime.TimeZone;
@@ -37,21 +52,6 @@ export type TimeEntryEditorSelection = {
     }
   | { readonly kind: "edit"; readonly entry: TimeEntry }
 );
-
-export interface NewTimeEntryDraft extends TimeEntryInterval {
-  readonly projectId: ProjectId | null;
-  readonly activityId: ActivityId | null;
-}
-
-/** Reads the form's state without `setState`; `useStore` accepts it as a source. */
-interface TimeEntryDraftState {
-  readonly get: () => { readonly values: TimeEntryFormValues };
-  readonly subscribe: (
-    listener: (state: { readonly values: TimeEntryFormValues }) => void
-  ) => {
-    readonly unsubscribe: () => void;
-  };
-}
 
 /**
  * One page-local form owns every editable value; selection retains its opening baseline.

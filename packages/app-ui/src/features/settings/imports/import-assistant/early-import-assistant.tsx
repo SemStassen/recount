@@ -19,6 +19,8 @@ import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
 
+const EarlyCredentialsForm = ImportSourceCredentials.cases.early.fields.secrets;
+
 interface EarlySource {
   readonly credentials: Extract<
     ImportSourceCredentials,
@@ -27,23 +29,11 @@ interface EarlySource {
   readonly preview: ImportPreview;
 }
 
-type EarlyStep =
-  | {
-      readonly id: "intro" | "credentials";
-      readonly source: EarlySource | null;
-    }
-  | {
-      readonly id: "projects" | "confirm";
-      readonly source: EarlySource;
-    };
-
 interface EarlyCredentialsStepProps {
   source: EarlySource | null;
   onBack: () => void;
   onSourceRead: (source: EarlySource) => void;
 }
-
-const EarlyCredentialsForm = ImportSourceCredentials.cases.early.fields.secrets;
 
 function EarlyCredentialsStep({
   source,
@@ -135,6 +125,16 @@ function EarlyCredentialsStep({
     </form.AppForm>
   );
 }
+
+type EarlyStep =
+  | {
+      readonly id: "intro" | "credentials";
+      readonly source: EarlySource | null;
+    }
+  | {
+      readonly id: "projects" | "confirm";
+      readonly source: EarlySource;
+    };
 
 /** Early has no clients, so its activities import as projects without one. */
 export function EarlyImportAssistant() {

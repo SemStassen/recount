@@ -26,6 +26,21 @@ export interface AppComboboxItem<Value extends AppComboboxValue> {
   icon?: React.ReactNode;
 }
 
+interface AppComboboxItemContentProps<Value extends AppComboboxValue> {
+  item: AppComboboxItem<Value>;
+}
+
+function AppComboboxItemContent<Value extends AppComboboxValue>({
+  item,
+}: AppComboboxItemContentProps<Value>) {
+  return (
+    <>
+      {item.icon != null && <ComboboxItemIcon>{item.icon}</ComboboxItemIcon>}
+      {item.label}
+    </>
+  );
+}
+
 export interface AppComboboxGroup<Value extends AppComboboxValue> {
   label: string;
   items: ReadonlyArray<AppComboboxItem<Value>>;
@@ -42,21 +57,6 @@ export interface AppComboboxProps<Value extends AppComboboxValue> extends Omit<
     | ReadonlyArray<AppComboboxGroup<Value>>;
   placeholder?: string;
   trigger?: ComboboxTriggerProps;
-}
-
-interface AppComboboxItemContentProps<Value extends AppComboboxValue> {
-  item: AppComboboxItem<Value>;
-}
-
-function AppComboboxItemContent<Value extends AppComboboxValue>({
-  item,
-}: AppComboboxItemContentProps<Value>) {
-  return (
-    <>
-      {item.icon != null && <ComboboxItemIcon>{item.icon}</ComboboxItemIcon>}
-      {item.label}
-    </>
-  );
 }
 
 /** A searchable picker of plain values, each shown with an optional icon, flat or in groups. */
