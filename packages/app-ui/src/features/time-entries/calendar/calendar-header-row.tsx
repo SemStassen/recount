@@ -10,10 +10,11 @@ interface CalendarHeaderRowProps {
 
 const styles = stylex.create({
   root: {
-    gridColumn: "1 / -1",
     gridRow: 1,
     backgroundColor: $color.background,
     display: "grid",
+    gridColumnEnd: -1,
+    gridColumnStart: 1,
     gridTemplateColumns: "subgrid",
     minWidth: 0,
   },

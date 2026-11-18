@@ -17,9 +17,10 @@ interface CalendarTimeGridProps {
 
 const styles = stylex.create({
   root: {
-    gridColumn: "1 / -1",
     gridRow: 2,
     display: "grid",
+    gridColumnEnd: -1,
+    gridColumnStart: 1,
     gridTemplateColumns: "subgrid",
     scrollBehavior: "auto",
     minHeight: 0,
