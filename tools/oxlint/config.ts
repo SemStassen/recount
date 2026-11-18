@@ -137,12 +137,16 @@ export const lintConfig = {
       { allowArrowFunctions: true },
     ],
     "eslint/max-classes-per-file": "off",
-    "eslint/no-inline-comments": "off",
-    // Function declarations hoist. Values are defined above their first use.
-    "eslint/no-use-before-define": [
-      "error",
-      { functions: false, classes: true, variables: true },
-    ],
+    "eslint/max-depth": "error",
+    "eslint/no-implicit-coercion": "error",
+    "eslint/no-inline-comments": "error",
+    "eslint/no-use-before-define": "error",
+    "eslint/no-useless-assignment": "error",
+    "promise/no-return-in-finally": "error",
+    "typescript/prefer-optional-chain": "error",
+    "typescript/require-await": "error",
+    "unicorn/no-useless-iterator-to-array": "error",
+    "unicorn/prefer-top-level-await": "error",
     "import/no-default-export": "error",
     "eslint/sort-keys": "off",
     "import/extensions": [

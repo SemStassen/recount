@@ -158,7 +158,7 @@ export function ReportSummary({
                 ? undefined
                 : projectBurnByProject.get(projectId);
 
-            if (projectBurn === undefined || projectBurn.budget === null) {
+            if (projectBurn?.budget == null) {
               return null;
             }
 

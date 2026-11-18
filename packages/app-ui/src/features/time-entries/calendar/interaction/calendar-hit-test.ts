@@ -61,7 +61,7 @@ export function isCalendarBackground(
 
   const scroller = findCalendarScroller(root);
 
-  return scroller !== null && scroller.contains(target);
+  return scroller?.contains(target) === true;
 }
 
 export function readCalendarHit(

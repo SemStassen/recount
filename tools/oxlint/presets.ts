@@ -47,6 +47,9 @@ export const reactLint = {
       },
     ],
     "react/no-children-prop": "off",
+    "react/forbid-component-props": "error",
+    "react/no-array-index-key": "error",
+    "react/no-unknown-property": "error",
     "react/no-unstable-nested-components": ["error", { allowAsProps: true }],
     // React does not consume event-handler promises. Async handlers still
     // handle their own success and failure paths.
