@@ -60,6 +60,8 @@ Behavior without UI is a hook. The component that owns the behavior calls it. Us
 
 Styling follows [StyleX](#stylex): neutral hover and selection surfaces, orange for primary actions and emphasis, status colors always with text.
 
+Keyboard shortcuts use `@tanstack/react-hotkeys`, never a `keydown` listener. An action that a person can run from anywhere in the Workspace goes in [useWorkspaceActions](src/features/command-menu/use-workspace-actions.tsx): the [command menu](src/features/command-menu/command-menu.tsx) lists it and registers its shortcut, so the menu always prints the keys that work. The sidebar and the menu read the same pages from [useWorkspacePages](src/hooks/use-workspace-pages.ts).
+
 Create an `Intl` formatter once, not in each call: at module level and exported directly, such as `percentFormat`, or once for each currency in [makeMoneyFormat](src/lib/money-format.ts).
 
 ## Folder structure
