@@ -2,16 +2,12 @@ import { SpendTarget } from "@recount/domain/spend";
 import type { ProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
-import {
-  $color,
-  $fontSize,
-  $fontWeight,
-  $spacing,
-} from "@recount/ui/tokens.stylex";
+import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Array, Option } from "effect";
 
 import { getViewableSpendsQuery } from "#atoms/spend.ts";
+import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { spendDialogHandle } from "#features/spend/spend-dialog.tsx";
 import { SpendsTable } from "#features/spend/spends-table.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
@@ -32,11 +28,6 @@ const styles = stylex.create({
     margin: 0,
     fontSize: $fontSize.md,
     fontWeight: $fontWeight.medium,
-  },
-  empty: {
-    margin: 0,
-    color: $color.mutedForeground,
-    fontSize: $fontSize.sm,
   },
 });
 
@@ -75,9 +66,10 @@ export function ProjectSpendSection({ projectId }: ProjectSpendSectionProps) {
       {Array.isReadonlyArrayNonEmpty(projectSpends) ? (
         <SpendsTable spends={projectSpends} projectId={projectId} />
       ) : (
-        <p {...stylex.props(styles.empty)}>
-          No spend counts toward this project yet.
-        </p>
+        <AppEmptyState
+          title="No spend yet"
+          description="Spend for this project, and its share of people's spend, shows here."
+        />
       )}
     </section>
   );
