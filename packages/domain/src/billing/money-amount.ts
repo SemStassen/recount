@@ -14,7 +14,3 @@ export const MoneyAmount = Schema.BigDecimal.check(
 ).pipe(Schema.brand("MoneyAmount"));
 
 export type MoneyAmount = typeof MoneyAmount.Type;
-
-export const MoneyAmountFromString = Schema.BigDecimalFromString.pipe(
-  Schema.decodeTo(MoneyAmount)
-);

@@ -42,7 +42,7 @@ export class WorkspaceCreationOperations extends Context.Service<
       return WorkspaceCreationOperations.of({
         create: Effect.fn("WorkspaceCreationOperations.create")(
           function* (command) {
-            const workspace = Workspace.make(command);
+            const workspace = Workspace.make({ ...command, logoFileId: null });
 
             if (reservedWorkspaceSlugs.has(workspace.slug)) {
               return yield* new WorkspaceSlugTakenError({

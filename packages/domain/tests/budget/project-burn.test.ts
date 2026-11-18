@@ -1,10 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import {
-  generateUuid,
-  ProjectId,
-  SpendId,
-  WorkspaceMemberId,
-} from "@recount/kernel";
+import { generateUuid, ProjectId, WorkspaceMemberId } from "@recount/kernel";
 import { BigDecimal, DateTime, Duration, Schema } from "effect";
 
 import {
@@ -12,7 +7,6 @@ import {
   HourlyRate,
   HourlyRateAmountFromString,
   HourlyRateTarget,
-  MoneyAmountFromString,
 } from "#billing";
 import {
   isProjectBudgetOverspent,
@@ -21,7 +15,10 @@ import {
   ProjectBudgetAmountFromString,
   projectBurnSpent,
 } from "#budget";
-import { Spend, SpendTarget } from "#spend";
+import { SpendTarget } from "#spend";
+
+import { makeSpendFixture } from "../fixtures/spend.ts";
+import { makeTimeEntryFixture } from "../fixtures/time-entry.ts";
 
 const ratedProject = ProjectId.make(generateUuid());
 const unratedProject = ProjectId.make(generateUuid());
@@ -30,27 +27,24 @@ const workspaceMemberId = WorkspaceMemberId.make(generateUuid());
 
 const startedAt = DateTime.makeUnsafe("2026-11-16T09:00:00Z");
 
-const timeEntry = (projectId: ProjectId, duration: Duration.Duration) => ({
-  workspaceMemberId,
-  projectId,
-  startedAt,
-  stoppedAt: DateTime.addDuration(startedAt, duration),
-});
-
-const spend = (target: SpendTarget, amount: string) =>
-  Spend.make({
-    id: SpendId.make(generateUuid()),
-    target,
-    period: {
-      start: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
-      end: DateTime.makeUnsafe("2026-12-01T00:00:00Z"),
-    },
-    amount: Schema.decodeSync(MoneyAmountFromString)(amount),
-    vendor: Spend.fields.vendor.make("Anthropic"),
+const timeEntry = (projectId: ProjectId, duration: Duration.Duration) =>
+  makeTimeEntryFixture({
+    workspaceMemberId,
+    projectId,
+    startedAt,
+    stoppedAt: DateTime.addDuration(startedAt, duration),
   });
 
+const euro = CurrencyCode.make("EUR");
+
+const timeEntries = [
+  timeEntry(ratedProject, Duration.hours(5)),
+  timeEntry(ratedProject, Duration.hours(5)),
+  timeEntry(unratedProject, Duration.hours(4)),
+];
+
 const projectBurns = makeProjectBurns({
-  currency: CurrencyCode.make("EUR"),
+  currency: euro,
   hourlyRates: [
     HourlyRate.make({
       target: HourlyRateTarget.cases.Project.make({ projectId: ratedProject }),
@@ -68,15 +62,18 @@ const projectBurns = makeProjectBurns({
     }),
   ],
   spends: [
-    spend(SpendTarget.cases.Project.make({ projectId: ratedProject }), "200"),
+    makeSpendFixture({
+      target: SpendTarget.cases.Project.make({ projectId: ratedProject }),
+      amount: "200",
+    }),
     // Split 10 : 4 by the Workspace Member's time on the two Projects.
-    spend(SpendTarget.cases.WorkspaceMember.make({ workspaceMemberId }), "140"),
+    makeSpendFixture({
+      target: SpendTarget.cases.WorkspaceMember.make({ workspaceMemberId }),
+      amount: "140",
+    }),
   ],
-  timeEntries: [
-    timeEntry(ratedProject, Duration.hours(5)),
-    timeEntry(ratedProject, Duration.hours(5)),
-    timeEntry(unratedProject, Duration.hours(4)),
-  ],
+  timeEntries,
+  timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
 });
 
 const { format } = BigDecimal;
@@ -90,9 +87,9 @@ describe(makeProjectBurns, () => {
 
     expect(
       projectBurn && {
-        spentOnTime: format(projectBurn.spentOnTime),
-        spend: format(projectBurn.spend),
-        estimatedSpend: format(projectBurn.estimatedSpend),
+        time: format(projectBurn.time.atHourlyRate),
+        exactSpend: format(projectBurn.spend.exact),
+        estimatedSpend: format(projectBurn.spend.estimated),
         spent: format(projectBurnSpent(projectBurn)),
         isOverspent: isProjectBudgetOverspent({
           budget: projectBurn.budget,
@@ -100,8 +97,8 @@ describe(makeProjectBurns, () => {
         }),
       }
     ).toStrictEqual({
-      spentOnTime: "1000",
-      spend: "300",
+      time: "1000",
+      exactSpend: "200",
       estimatedSpend: "100",
       spent: "1300",
       isOverspent: false,
@@ -125,10 +122,11 @@ describe(makeProjectBurns, () => {
         timeEntry(ratedProject, Duration.minutes(7)),
         timeEntry(ratedProject, Duration.minutes(7)),
       ],
+      timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
     });
 
     // 7 minutes at 100 per hour is 11.666…, which rounds to 11.67 per entry.
-    expect(projectBurn && format(projectBurn.spentOnTime)).toBe("35.01");
+    expect(projectBurn && format(projectBurn.time.atHourlyRate)).toBe("35.01");
   });
 
   it("leaves time without an Hourly Rate out of what a Project spent, but not its Spend", () => {
@@ -137,15 +135,15 @@ describe(makeProjectBurns, () => {
     expect(
       projectBurn && {
         budget: projectBurn.budget,
-        trackedHours: Duration.toHours(projectBurn.trackedDuration),
-        spentOnTime: format(projectBurn.spentOnTime),
-        spend: format(projectBurn.spend),
+        trackedHours: Duration.toHours(projectBurn.time.duration),
+        time: format(projectBurn.time.atHourlyRate),
+        estimatedSpend: format(projectBurn.spend.estimated),
       }
     ).toStrictEqual({
       budget: null,
       trackedHours: 4,
-      spentOnTime: "0",
-      spend: "40",
+      time: "0",
+      estimatedSpend: "40",
     });
   });
 });

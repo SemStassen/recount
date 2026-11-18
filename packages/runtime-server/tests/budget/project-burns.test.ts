@@ -5,6 +5,7 @@ import {
   projectBurnSpent,
 } from "@recount/domain/budget";
 import { SpendTarget } from "@recount/domain/spend";
+import { CalendarDate } from "@recount/kernel";
 import { BigDecimal, DateTime, Duration, Effect } from "effect";
 
 import { BudgetQueries } from "#capabilities/budget";
@@ -25,8 +26,8 @@ import {
 const at = (time: string) => DateTime.makeUnsafe(`2026-11-02T${time}Z`);
 
 const november = {
-  start: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
-  end: DateTime.makeUnsafe("2026-12-01T00:00:00Z"),
+  firstDay: CalendarDate.make("2026-11-01"),
+  lastDay: CalendarDate.make("2026-11-30"),
 };
 
 const listProjectBurns = BudgetQueries.pipe(
@@ -159,10 +160,10 @@ describe("project burns", () => {
               budget: projectBurn.budget,
               spent: projectBurnSpent(projectBurn),
             }),
-            trackedDuration: projectBurn.trackedDuration,
-            spentOnTime: BigDecimal.format(projectBurn.spentOnTime),
-            spend: BigDecimal.format(projectBurn.spend),
-            estimatedSpend: BigDecimal.format(projectBurn.estimatedSpend),
+            trackedDuration: projectBurn.time.duration,
+            time: BigDecimal.format(projectBurn.time.atHourlyRate),
+            exactSpend: BigDecimal.format(projectBurn.spend.exact),
+            estimatedSpend: BigDecimal.format(projectBurn.spend.estimated),
           }))
           .toSorted((a, b) => a.projectId.localeCompare(b.projectId));
 
@@ -172,24 +173,24 @@ describe("project burns", () => {
               projectId: otherProject.id,
               isOverspent: false,
               trackedDuration: Duration.hours(2),
-              spentOnTime: "0",
-              spend: "12",
+              time: "0",
+              exactSpend: "0",
               estimatedSpend: "12",
             },
             {
               projectId: project.id,
               isOverspent: true,
               trackedDuration: Duration.hours(3),
-              spentOnTime: "150",
-              spend: "72",
+              time: "150",
+              exactSpend: "60",
               estimatedSpend: "12",
             },
             {
               projectId: clientProject.id,
               isOverspent: false,
               trackedDuration: Duration.hours(1),
-              spentOnTime: "40",
-              spend: "6",
+              time: "40",
+              exactSpend: "0",
               estimatedSpend: "6",
             },
           ].toSorted((a, b) => a.projectId.localeCompare(b.projectId))

@@ -1,26 +1,28 @@
-import { MoneyAmountFromString } from "@recount/domain/billing";
-import { Spend, SpendTarget } from "@recount/domain/spend";
+import {
+  Spend,
+  SpendAmountFromString,
+  SpendTarget,
+} from "@recount/domain/spend";
 import { ProjectId, WorkspaceMemberId } from "@recount/kernel";
 import { Schema, SchemaTransformation } from "effect";
 
-const spendColumns = {
+const SpendRowFields = Schema.Struct({
   id: Spend.fields.id,
-  periodStart: Schema.DateTimeUtcFromDate,
-  periodEnd: Schema.DateTimeUtcFromDate,
-  amount: MoneyAmountFromString,
+  periodFirstDay: Spend.fields.period.fields.firstDay,
+  periodLastDay: Spend.fields.period.fields.lastDay,
+  amount: SpendAmountFromString,
   vendor: Spend.fields.vendor,
-  note: Schema.String,
-};
+  notes: Spend.fields.notes,
+});
 
-/** A row stores the target as two columns, exactly one of them set, and the period as two timestamps. */
 export const SpendRow = Schema.Union([
   Schema.Struct({
-    ...spendColumns,
+    ...SpendRowFields.fields,
     projectId: ProjectId,
     workspaceMemberId: Schema.Null,
   }),
   Schema.Struct({
-    ...spendColumns,
+    ...SpendRowFields.fields,
     projectId: Schema.Null,
     workspaceMemberId: WorkspaceMemberId,
   }),
@@ -36,10 +38,10 @@ export const SpendRow = Schema.Union([
                 workspaceMemberId: row.workspaceMemberId,
               })
             : SpendTarget.cases.Project.make({ projectId: row.projectId }),
-        period: { start: row.periodStart, end: row.periodEnd },
+        period: { firstDay: row.periodFirstDay, lastDay: row.periodLastDay },
         amount: row.amount,
         vendor: row.vendor,
-        note: row.note,
+        notes: row.notes,
       }),
       encode: ({ target, period, ...spend }) => ({
         ...spend,
@@ -53,8 +55,8 @@ export const SpendRow = Schema.Union([
             workspaceMemberId,
           }),
         }),
-        periodStart: period.start,
-        periodEnd: period.end,
+        periodFirstDay: period.firstDay,
+        periodLastDay: period.lastDay,
       }),
     })
   )

@@ -1542,7 +1542,7 @@
       "table": "spends"
     },
     {
-      "type": "timestamp(0) with time zone",
+      "type": "timestamp(3) with time zone",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
@@ -1555,7 +1555,7 @@
       "table": "spends"
     },
     {
-      "type": "timestamp(0) with time zone",
+      "type": "timestamp(3) with time zone",
       "typeSchema": null,
       "notNull": true,
       "dimensions": 0,
@@ -1601,7 +1601,7 @@
       "default": "''",
       "generated": null,
       "identity": null,
-      "name": "note",
+      "name": "notes",
       "entityType": "columns",
       "schema": "public",
       "table": "spends"
@@ -3737,8 +3737,8 @@
       "table": "spends"
     },
     {
-      "value": "\"amount\" >= 0",
-      "name": "spends_non_negative_amount_check",
+      "value": "\"amount\" > 0",
+      "name": "spends_positive_amount_check",
       "entityType": "checks",
       "schema": "public",
       "table": "spends"
