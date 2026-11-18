@@ -1,5 +1,4 @@
 // @vitest-environment happy-dom
-/* oxlint-disable vitest/prefer-import-in-mock -- These mocks deliberately replace UI and runtime adapters with smaller test implementations. */
 import { RegistryContext } from "@effect/atom-react";
 import { SyncCommand } from "@recount/domain/sync";
 import { makeTimeEntryFixture } from "@recount/domain/tests/fixtures/time-entry";
@@ -32,6 +31,7 @@ import type { TimeEntryEditor } from "../../../src/features/time-entries/time-en
 import type { TimeEntryPreview } from "../../../src/features/time-entries/time-entry-interval.ts";
 
 // Use TanStack's real form store without the styled field-control extensions.
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("#components/app-form.tsx", async () => {
   const { useForm } = await import("@tanstack/react-form");
 
@@ -86,6 +86,7 @@ async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
 
 // Follows the contract of `usePushCommands`: `isPending` is on while a push of this caller has no
 // outcome.
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("#sync/use-push-commands.ts", () => ({
   usePushCommands: () => {
     const [pendingCount, setPendingCount] = useState(0);
@@ -107,20 +108,24 @@ vi.mock("#sync/use-push-commands.ts", () => ({
 }));
 
 // The signed-in Workspace Member owns new entries; the real query needs the RPC client.
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("#atoms/workspace-members.ts", () => ({
   getSelfWorkspaceMemberQuery: {},
 }));
 
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("#hooks/workspace-atoms.ts", () => ({
   useWorkspaceAtomSuspense: () => ({
     id: "00000000-0000-7000-8000-000000000003",
   }),
 }));
 
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("@recount/ui/toast", () => ({
   useToastManager: () => ({ add: mutations.toast }),
 }));
 
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("#runtime/runtime.ts", async () => {
   const effect = await import("effect");
 

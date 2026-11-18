@@ -3,7 +3,6 @@
  * `electron` to this module, so source code and tests share one instance;
  * tests drive it through `fakeElectron`. The setup file resets it after each test.
  */
-// oxlint-disable unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 import { EventEmitter } from "node:events";
 
 import { Effect, Latch, Path } from "effect";
@@ -40,6 +39,7 @@ const roleAccelerators = new Map([
   ["close", "CommandOrControl+W"],
 ]);
 
+// oxlint-disable-next-line unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 const changes = new EventEmitter();
 
 // Deferred so a waiting test sees the end of a synchronous series of calls,
@@ -50,7 +50,6 @@ const notify = () => {
   });
 };
 
-/* oxlint-disable eslint/no-use-before-define -- The fakes below read and write this state, so the two refer to each other. */
 interface FakeElectronState {
   isPackaged: boolean;
   readonly paths: Map<string, string>;
@@ -61,13 +60,15 @@ interface FakeElectronState {
   consentPrompts: number;
   readonly errorBoxes: Array<{ title: string; content: string }>;
   readonly openedExternally: Array<string>;
+  // oxlint-disable-next-line eslint/no-use-before-define -- The fake menu records itself in this state, so the two refer to each other.
   applicationMenu: FakeMenu | undefined;
+  // oxlint-disable-next-line eslint/no-use-before-define -- The fake window records itself in this state, so the two refer to each other.
   readonly windows: Array<FakeBrowserWindow>;
+  // oxlint-disable-next-line eslint/no-use-before-define -- The fake tray records itself in this state, so the two refer to each other.
   readonly trays: Array<FakeTray>;
   readonly ipcHandlers: Map<string, IpcHandler>;
   readonly mainWorld: Map<string, DesktopBridge>;
 }
-/* oxlint-enable eslint/no-use-before-define */
 
 const initialState = (): FakeElectronState => ({
   isPackaged: false,
@@ -92,6 +93,7 @@ let state = initialState();
 // oxlint-disable-next-line recount/no-module-level-mutable-state -- Like Electron, ids stay unique for the life of the process.
 let nextWebContentsId = 1;
 
+// oxlint-disable-next-line unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 export const app = Object.assign(new EventEmitter(), {
   isPackaged: false,
   dock: {
@@ -183,6 +185,7 @@ const activate = (item: MenuTemplateItem | undefined, name: string) => {
   }
 };
 
+// oxlint-disable-next-line unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 class FakeMenu extends EventEmitter {
   readonly template: ReadonlyArray<MenuTemplateItem>;
 
@@ -219,6 +222,7 @@ class FakeMenu extends EventEmitter {
   }
 }
 
+// oxlint-disable-next-line unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 class FakeTray extends EventEmitter {
   toolTip = "";
   contextMenu: FakeMenu | undefined;
@@ -246,6 +250,7 @@ class FakeTray extends EventEmitter {
   }
 }
 
+// oxlint-disable-next-line unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 class FakeWebContents extends EventEmitter {
   readonly id: number;
   isDestroyedFlag = false;
@@ -327,6 +332,7 @@ class FakeWebContents extends EventEmitter {
   }
 }
 
+// oxlint-disable-next-line unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 export class FakeBrowserWindow extends EventEmitter {
   readonly options: Electron.BrowserWindowConstructorOptions;
   readonly webContents = new FakeWebContents();
@@ -360,23 +366,25 @@ export class FakeBrowserWindow extends EventEmitter {
     return this.isDestroyedFlag;
   }
 
-  /* oxlint-disable class-methods-use-this -- Electron exposes these as window methods. */
+  // oxlint-disable-next-line class-methods-use-this -- Electron exposes this as a window method.
   isMinimized() {
     return false;
   }
 
+  // oxlint-disable-next-line class-methods-use-this -- Electron exposes this as a window method.
   restore() {
     // Never minimized.
   }
 
+  // oxlint-disable-next-line class-methods-use-this -- Electron exposes this as a window method.
   show() {
     // Always shown.
   }
 
+  // oxlint-disable-next-line class-methods-use-this -- Electron exposes this as a window method.
   focus() {
     // Focus is not observed.
   }
-  /* oxlint-enable class-methods-use-this */
 
   close() {
     this.destroy();
@@ -485,6 +493,7 @@ export const net = {
   },
 };
 
+// oxlint-disable-next-line unicorn/prefer-event-target -- Electron's APIs are Node event emitters.
 export const powerMonitor = Object.assign(new EventEmitter(), {
   getSystemIdleState: () => "active",
 });
