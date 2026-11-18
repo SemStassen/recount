@@ -5,9 +5,9 @@ import { AtomRegistry } from "effect/reactivity";
 
 import { getProjectQuery } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
-import { getViewableSpendsQuery } from "#atoms/spend.ts";
-import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { ProjectDetailPage } from "#features/projects/project-detail-page.tsx";
+import { spendsTableQueries } from "#features/spend/spends-table.tsx";
+import { preloadQueries } from "#runtime/preload-queries.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 export const Route = createFileRoute(
@@ -20,7 +20,6 @@ export const Route = createFileRoute(
       ),
   },
   loader: async ({ context: { workspaceId }, params }) => {
-    // The Spend section reads the Spends and members.
     const [project] = await Promise.all([
       appRuntime.runPromise(
         AtomRegistry.getResult(
@@ -32,23 +31,7 @@ export const Route = createFileRoute(
           )
         )
       ),
-      appRuntime.runPromise(
-        Effect.all(
-          [
-            AtomRegistry.getResult(
-              appAtomRegistry,
-              getViewableSpendsQuery(workspaceId),
-              { suspendOnWaiting: true }
-            ),
-            AtomRegistry.getResult(
-              appAtomRegistry,
-              listWorkspaceMembersQuery(workspaceId),
-              { suspendOnWaiting: true }
-            ),
-          ],
-          { concurrency: "unbounded", discard: true }
-        )
-      ),
+      preloadQueries(...spendsTableQueries(workspaceId)),
     ]);
 
     if (project === null) {
