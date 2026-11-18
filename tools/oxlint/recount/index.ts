@@ -7,15 +7,12 @@ import { componentPropsInterfaceRule } from "./rules/component-props-interface.t
 import { directiveReasonRule } from "./rules/directive-reason.ts";
 import { effectDieRequiresErrorRule } from "./rules/effect-die-requires-error.ts";
 import { effectFnWrapperPipeableRule } from "./rules/effect-fn-wrapper-pipeable.ts";
-import { effectRequiresConcurrencyRule } from "./rules/effect-requires-concurrency.ts";
 import { identifierCaseRule } from "./rules/identifier-case.ts";
 import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
-import { noAwaitInArgumentsRule } from "./rules/no-await-in-arguments.ts";
 import { noBoundSchemaCodecRule } from "./rules/no-bound-schema-codec.ts";
 import { noCompoundTernaryRule } from "./rules/no-compound-ternary.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
-import { noDoWhileRule } from "./rules/no-do-while.ts";
 import { noDynamicImportRule } from "./rules/no-dynamic-import.ts";
 import { noErrorAsSuccessRule } from "./rules/no-error-as-success.ts";
 import { noHandPluralRule } from "./rules/no-hand-plural.ts";
@@ -25,6 +22,8 @@ import { noMapErrorPassthroughRule } from "./rules/no-map-error-passthrough.ts";
 import { noModuleLevelMutableStateRule } from "./rules/no-module-level-mutable-state.ts";
 import { noRawCommandDispatchRule } from "./rules/no-raw-command-dispatch.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
+import { noUnboundedFanoutRule } from "./rules/no-unbounded-fanout.ts";
+import { oneAwaitPerCallRule } from "./rules/one-await-per-call.ts";
 import { operationTakesCommandRule } from "./rules/operation-takes-command.ts";
 import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
@@ -45,7 +44,7 @@ export default eslintCompatPlugin({
     "capability-roles": capabilityRolesRule,
     "command-tag-matches-binding": commandTagMatchesBindingRule,
     "component-props-interface": componentPropsInterfaceRule,
-    "effect-requires-concurrency": effectRequiresConcurrencyRule,
+    "no-unbounded-fanout": noUnboundedFanoutRule,
     "effect-die-requires-error": effectDieRequiresErrorRule,
     "identifier-case": identifierCaseRule,
     "import-ownership": importOwnershipRule,
@@ -55,10 +54,9 @@ export default eslintCompatPlugin({
     "no-direct-env": noDirectEnvRule,
     "effect-fn-wrapper-pipeable": effectFnWrapperPipeableRule,
     "directive-reason": directiveReasonRule,
-    "no-await-in-arguments": noAwaitInArgumentsRule,
+    "one-await-per-call": oneAwaitPerCallRule,
     "no-manual-effect-runtime-in-tests": noManualEffectRuntimeInTestsRule,
     "no-module-level-mutable-state": noModuleLevelMutableStateRule,
-    "no-do-while": noDoWhileRule,
     "no-raw-command-dispatch": noRawCommandDispatchRule,
     "prefer-run-main": preferRunMainRule,
     "no-dynamic-import": noDynamicImportRule,
