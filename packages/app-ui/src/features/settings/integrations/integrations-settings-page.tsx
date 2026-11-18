@@ -1,7 +1,5 @@
 import type { IntegrationSummary } from "@recount/protocol/rpc/v1";
 import { IntegrationCredentials } from "@recount/protocol/rpc/v1";
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
 import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
@@ -10,6 +8,7 @@ import {
   connectIntegrationMutation,
   listIntegrationsQuery,
 } from "#atoms/integrations.ts";
+import { ActionButton } from "#components/action-button.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
@@ -28,11 +27,10 @@ import {
 import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-import { disconnectIntegrationDialogHandle } from "./disconnect-integration-dialog.tsx";
-
-const providerLabels = {
-  linear: "Linear",
-} satisfies Record<IntegrationSummary["provider"], string>;
+import {
+  disconnectIntegration,
+  providerLabels,
+} from "./integration-actions.ts";
 
 export function IntegrationsSettingsPage() {
   const integrations = useWorkspaceAtomValue(listIntegrationsQuery);
@@ -73,16 +71,11 @@ export function IntegrationsSettingsPage() {
                           <IntegrationImportButton
                             integrationId={integration.id}
                           />
-                          <Button
-                            aria-label={`Disconnect ${providerLabels[integration.provider]}`}
-                            onClick={() => {
-                              disconnectIntegrationDialogHandle.openWithPayload(
-                                integration.id
-                              );
-                            }}
-                          >
-                            <Icons.Close />
-                          </Button>
+                          <ActionButton
+                            action={disconnectIntegration}
+                            subject={integration}
+                            variant="outline"
+                          />
                         </SettingsGroupRow>
                       </SettingsGroup>
                     ))}

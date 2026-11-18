@@ -11,7 +11,6 @@ import { SettingsContent } from "#features/settings/settings-content.tsx";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
 import { InviteMemberDialog } from "./invite-member-dialog.tsx";
-import { SuspendMemberDialog } from "./suspend-member-dialog.tsx";
 import { WorkspaceMembersTable } from "./workspace-members-table.tsx";
 
 const styles = stylex.create({
@@ -68,7 +67,6 @@ export function MembersSettingsPage() {
               </QueryResult>
             )}
           </QueryResult>
-          <SuspendMemberDialog />
         </SettingsContent>
       </AppPageContent>
     </AppPage>

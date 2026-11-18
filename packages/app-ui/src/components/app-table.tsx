@@ -9,7 +9,6 @@ import {
   ListHeader,
   ListRow,
 } from "@recount/ui/list";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 import { $color, $controlHeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import {
@@ -32,12 +31,6 @@ import {
 } from "@tanstack/react-table";
 import type { Row, RowData } from "@tanstack/react-table";
 import { useId } from "react";
-
-import { useActionContext } from "#hooks/use-action-context.ts";
-import { bindAction } from "#lib/action.ts";
-import type { Action } from "#lib/action.ts";
-
-import { startAction } from "./confirm-action-dialog.tsx";
 
 const appTableFeatures = tableFeatures({
   columnFilteringFeature,
@@ -68,7 +61,7 @@ const appTableHook = createTableHook({
     Body: TableBody,
     Row: TableRow,
   },
-  cellComponents: { MenuCell, ActionMenuCell, ExpandableCell },
+  cellComponents: { ExpandableCell },
 });
 
 export const { useAppTable, createAppColumnHelper } = appTableHook;
@@ -232,77 +225,6 @@ function TableRow<TData extends RowData>({
         </table.AppCell>
       ))}
     </ListRow>
-  );
-}
-
-const stopRowClick = (event: React.MouseEvent) => {
-  event.preventDefault();
-  event.stopPropagation();
-};
-
-interface MenuCellProps {
-  label: string;
-  children: React.ReactNode;
-}
-
-function MenuCell({ label, children }: MenuCellProps) {
-  return (
-    <Menu>
-      <MenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={label}
-            onClick={stopRowClick}
-          >
-            <Icons.DotsVertical aria-hidden="true" />
-          </Button>
-        }
-      />
-      <MenuContent align="end" onClick={stopRowClick}>
-        {children}
-      </MenuContent>
-    </Menu>
-  );
-}
-
-interface ActionMenuCellProps<Subject> {
-  label: string;
-  actions: ReadonlyArray<Action<Subject>>;
-  subject: Subject;
-}
-
-/** The row's actions. Renders nothing when none is available, so a role without them sees no menu. */
-function ActionMenuCell<Subject>({
-  label,
-  actions,
-  subject,
-}: ActionMenuCellProps<Subject>) {
-  const context = useActionContext();
-
-  const availableActions = actions.filter((action) =>
-    action.isAvailable(subject, context)
-  );
-
-  if (availableActions.length === 0) {
-    return null;
-  }
-
-  return (
-    <MenuCell label={label}>
-      {availableActions.map((action) => (
-        <MenuItem
-          key={action.label}
-          onClick={() => {
-            void startAction(bindAction(action, subject), context);
-          }}
-        >
-          {action.label}
-        </MenuItem>
-      ))}
-    </MenuCell>
   );
 }
 

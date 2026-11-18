@@ -22,7 +22,10 @@ import type { Hotkey } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 
 import { useWorkspaceActions } from "./use-workspace-actions.tsx";
-import type { Action, ActionGroup } from "./use-workspace-actions.tsx";
+import type {
+  CommandMenuEntry,
+  CommandMenuEntryGroup,
+} from "./use-workspace-actions.tsx";
 
 /** ⌘K opens it. It also owns the shortcuts of the actions it lists. */
 export function CommandMenu() {
@@ -54,7 +57,7 @@ export function CommandMenu() {
     )
   );
 
-  let groups: ReadonlyArray<ActionGroup> = actions;
+  let groups: ReadonlyArray<CommandMenuEntryGroup> = actions;
 
   if (query.trim() !== "") {
     groups = [...actions, ...records];
@@ -75,7 +78,7 @@ export function CommandMenu() {
         items={groups}
         value={query}
         onValueChange={setQuery}
-        itemToStringValue={(action: Action) => action.label}
+        itemToStringValue={(action: CommandMenuEntry) => action.label}
       >
         <CommandMenuInput
           aria-label="Search actions"
@@ -83,11 +86,11 @@ export function CommandMenu() {
         />
         <CommandMenuEmpty>No results</CommandMenuEmpty>
         <CommandMenuList>
-          {(group: ActionGroup) => (
+          {(group: CommandMenuEntryGroup) => (
             <CommandMenuGroup key={group.value} items={group.items}>
               <CommandMenuGroupLabel>{group.value}</CommandMenuGroupLabel>
               <CommandMenuCollection>
-                {(action: Action) => (
+                {(action: CommandMenuEntry) => (
                   <CommandMenuItem
                     key={action.id}
                     value={action}

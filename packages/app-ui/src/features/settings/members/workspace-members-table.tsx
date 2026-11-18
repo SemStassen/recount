@@ -15,6 +15,7 @@ import type {
   WorkspaceMemberView,
 } from "#atoms/workspace-members.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
+import { ActionMenu } from "#components/action-menu.tsx";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
@@ -22,7 +23,7 @@ import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
 import { ActiveMemberMenu } from "./active-member-menu.tsx";
 import { InactiveMemberMenu } from "./inactive-member-menu.tsx";
-import { WorkspaceInvitationMenu } from "./workspace-invitation-menu.tsx";
+import { invitationActions } from "./invitation-actions.ts";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
 
 type WorkspaceMemberRow =
@@ -139,7 +140,13 @@ export function WorkspaceMembersTable({
       header: "",
       cell: ({ row }) => {
         if (row.original.kind === "invitation") {
-          return <WorkspaceInvitationMenu invitation={row.original} />;
+          return (
+            <ActionMenu
+              label={`Invitation actions for ${row.original.email}`}
+              actions={invitationActions}
+              subject={row.original}
+            />
+          );
         }
 
         if (row.original.kind === "active") {

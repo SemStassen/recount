@@ -5,15 +5,15 @@ import {
 import type { FileId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { revalidateLogic } from "@tanstack/react-form";
-import { Cause, Schema } from "effect";
-import { AsyncResult } from "effect/reactivity";
+import { Schema } from "effect";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
 import type { ActiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
+import { ActionButton } from "#components/action-button.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
-import { leaveWorkspaceDialogHandle } from "#features/settings/members/leave-workspace-dialog.tsx";
+import { leaveWorkspace } from "#features/settings/members/member-actions.ts";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,
@@ -22,30 +22,20 @@ import {
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 export function ProfileSettingsPage() {
-  const activeWorkspaceMember = useWorkspaceAtomValue(
-    getSelfWorkspaceMemberQuery
-  );
+  const self = useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
 
   return (
     <AppPage>
       <AppPageContent width="narrow">
         <SettingsContent title="Profile">
           <SettingsSection title="Details">
-            {AsyncResult.match(activeWorkspaceMember, {
-              onInitial: () => null,
-              onSuccess: ({ value }) => (
-                <UpdateSelfWorkspaceMemberForm activeWorkspaceMember={value} />
-              ),
-              onFailure: ({ cause }) => {
-                throw Cause.squash(cause);
-              },
-            })}
+            <UpdateSelfWorkspaceMemberForm activeWorkspaceMember={self} />
           </SettingsSection>
           <SettingsSection title="Workspace">
             <SettingsGroup>
@@ -53,14 +43,11 @@ export function ProfileSettingsPage() {
                 label="Leave workspace"
                 description="You lose access. Your time entries stay with the workspace."
               >
-                <Button
+                <ActionButton
+                  action={leaveWorkspace}
+                  subject={self}
                   variant="outline"
-                  onClick={() => {
-                    leaveWorkspaceDialogHandle.open(null);
-                  }}
-                >
-                  Leave
-                </Button>
+                />
               </SettingsGroupRow>
             </SettingsGroup>
           </SettingsSection>

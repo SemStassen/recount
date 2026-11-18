@@ -21,7 +21,7 @@ export const addSpend = defineAction<SpendTarget | null>({
   },
 });
 
-export const editSpend = defineAction<Spend>({
+const editSpend = defineAction<Spend>({
   label: "Edit",
   icon: Icons.Edit,
   isAvailable: (_, { self }) => mayRunCommand(self.role, UpdateSpendCommand),
@@ -30,7 +30,7 @@ export const editSpend = defineAction<Spend>({
   },
 });
 
-export const deleteSpend = defineAction<Spend>({
+const deleteSpend = defineAction<Spend>({
   label: "Delete",
   icon: Icons.Delete,
   confirm: (spend) => ({

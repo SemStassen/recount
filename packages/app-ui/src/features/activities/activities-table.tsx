@@ -2,6 +2,7 @@ import type { Activity } from "@recount/domain/activity";
 import { Link } from "@tanstack/react-router";
 import type { Array } from "effect";
 
+import { ActionMenu } from "#components/action-menu.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 
 import { activityActions } from "./activity-actions.ts";
@@ -21,8 +22,8 @@ export function ActivitiesTable({ activities }: ActivitiesTableProps) {
     columnHelper.display({
       id: "actions",
       header: "Actions",
-      cell: ({ cell, row }) => (
-        <cell.ActionMenuCell
+      cell: ({ row }) => (
+        <ActionMenu
           label={`Actions for ${row.original.name}`}
           actions={activityActions}
           subject={row.original}

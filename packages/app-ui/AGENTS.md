@@ -60,9 +60,19 @@ Behavior without UI is a hook. The component that owns the behavior calls it. Us
 
 Styling follows [StyleX](#stylex): neutral hover and selection surfaces, orange for primary actions and emphasis, status colors always with text.
 
-Keyboard shortcuts use `@tanstack/react-hotkeys`, never a `keydown` listener. An action that a person can run from anywhere in the Workspace goes in [useWorkspaceActions](src/features/command-menu/use-workspace-actions.tsx): the [command menu](src/features/command-menu/command-menu.tsx) lists it and registers its shortcut, so the menu always prints the keys that work. The sidebar and the menu read the same pages from [useWorkspacePages](src/hooks/use-workspace-pages.ts).
-
 Create an `Intl` formatter once, not in each call: at module level and exported directly, such as `percentFormat`, or once for each currency in [makeMoneyFormat](src/lib/money-format.ts).
+
+## Actions
+
+A verb a person runs on a record, such as Archive on a Project, is an action: `defineAction<Subject>` in `features/<area>/<entity>-actions.ts`, next to the area's dialogs. Start from [project-actions.ts](src/features/projects/project-actions.ts).
+
+- `isAvailable` decides who sees it. Derive it from the Command with `mayRunCommand(self.role, Command)`, or from a domain predicate such as `canSuspendWorkspaceMember`, never from a permission name written again.
+- `run` does the write and its toast, and returns the write's `Exit`, so the [shared confirm dialog](src/components/confirm-action-dialog.tsx) stays open after a failure. Give a destructive action `confirm` instead of a dialog of its own.
+- Surfaces render the definition: [ActionMenu](src/components/action-menu.tsx) for a row, [ActionButtons](src/components/action-button.tsx) for a page header, `ActionButton` for one verb. Each hides an action that is not available, and a menu with nothing in it is not rendered.
+- A detail page calls [useActionScope](src/hooks/use-action-scope.ts) with its entity, so the [command menu](src/features/command-menu/command-menu.tsx) lists the entity's actions and their shortcuts work. Pass a module-level action list and an entity, never a value made during render.
+- Form submits, field controls and editor state (close a panel, dismiss a draft) stay where they are. They are not verbs on a record.
+
+Keyboard shortcuts use `@tanstack/react-hotkeys`, never a `keydown` listener. The command menu registers the shortcut of every action it lists, so the menu always prints the keys that work, and a shortcut does nothing while a text field has focus. The sidebar and the menu read the same pages from [useWorkspacePages](src/hooks/use-workspace-pages.ts).
 
 ## Folder structure
 

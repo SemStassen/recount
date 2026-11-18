@@ -15,8 +15,6 @@ import { CreateActivityDialog } from "#features/activities/create-activity-dialo
 import { CreateClientDialog } from "#features/clients/create-client-dialog.tsx";
 import { CommandMenu } from "#features/command-menu/command-menu.tsx";
 import { CreateProjectDialog } from "#features/projects/create-project-dialog.tsx";
-import { DisconnectIntegrationDialog } from "#features/settings/integrations/disconnect-integration-dialog.tsx";
-import { LeaveWorkspaceDialog } from "#features/settings/members/leave-workspace-dialog.tsx";
 import { SpendDialog } from "#features/spend/spend-dialog.tsx";
 import { SupportDialog } from "#features/support/support-dialog.tsx";
 import { useRequestedReviewDay } from "#features/time-entries/work-suggestions/use-requested-review-day.ts";
@@ -108,8 +106,6 @@ function RouteComponent() {
       <CreateActivityDialog />
       <CreateClientDialog />
       <SpendDialog />
-      <DisconnectIntegrationDialog />
-      <LeaveWorkspaceDialog />
       <SupportDialog />
       <ConfirmActionDialog />
       <CommandMenu />

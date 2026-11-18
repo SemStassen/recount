@@ -26,7 +26,7 @@ export const createActivity = defineAction({
   },
 });
 
-export const archiveActivity = defineAction<Activity>({
+const archiveActivity = defineAction<Activity>({
   label: "Archive",
   icon: Icons.Archive,
   isAvailable: (activity, { self }) =>
@@ -47,7 +47,7 @@ export const archiveActivity = defineAction<Activity>({
   },
 });
 
-export const unarchiveActivity = defineAction<Activity>({
+const unarchiveActivity = defineAction<Activity>({
   label: "Unarchive",
   icon: Icons.Unarchive,
   isAvailable: (activity, { self }) =>
@@ -68,7 +68,7 @@ export const unarchiveActivity = defineAction<Activity>({
   },
 });
 
-export const deleteActivity = defineAction<Activity>({
+const deleteActivity = defineAction<Activity>({
   label: "Delete",
   icon: Icons.Delete,
   hotkey: "Mod+Backspace",
