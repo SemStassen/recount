@@ -20,7 +20,7 @@ export const TimeEntry = Schema.Struct({
   activityId: Schema.NullOr(ActivityId),
   startedAt: Schema.DateTimeUtc,
   stoppedAt: Schema.DateTimeUtc,
-  notes: Schema.String,
+  notes: Schema.Trim,
 }).check(
   Schema.makeFilter((timeEntry) =>
     hasValidInterval(timeEntry)

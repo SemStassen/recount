@@ -1,23 +1,36 @@
-import type { HexColor } from "@recount/kernel";
-import { Meter, MeterBar, MeterLabel, MeterValue } from "@recount/ui/meter";
+import { projectBurnSpent } from "@recount/domain/budget";
+import {
+  Meter,
+  MeterIndicator,
+  MeterLabel,
+  MeterTrack,
+  MeterValue,
+} from "@recount/ui/meter";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import {
   $color,
   $fontSize,
   $fontWeight,
-  $radius,
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { BigDecimal, Duration, Option } from "effect";
 
+import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
+import { ColorDot } from "#components/color-dot.tsx";
+import { ProjectBudgetMeter } from "#components/project-budget-meter.tsx";
+import {
+  useWorkspaceAtomSuspense,
+  useWorkspaceAtomValue,
+} from "#hooks/workspace-atoms.ts";
+import { makeMoneyFormat } from "#lib/money-format.ts";
 import { formatDuration } from "#lib/utils/date-time-format.ts";
-import { makeMoneyFormat } from "#lib/utils/money-format.ts";
 
 import type { ClassifiableTime, ReportCatalog } from "./report-catalog.ts";
 import { groupReportTime } from "./report-groups.ts";
 import type { ReportGroup, ReportGrouping } from "./report-groups.ts";
+import { reportFilterAtom } from "./report-state.ts";
 
 const columnHelper = createAppColumnHelper<ReportGroup>();
 
@@ -55,20 +68,15 @@ const styles = stylex.create({
     fontSize: $fontSize.xl,
     fontWeight: $fontWeight.medium,
   },
-  swatch: (color: HexColor) => ({
-    borderRadius: $radius.full,
-    backgroundColor: color,
-    flexShrink: 0,
-    height: 8,
-    width: 8,
-  }),
-  shareBar: {
+  shareTrack: {
     width: 80,
   },
 });
 
 export function ReportSummary({ time, grouping, catalog }: ReportSummaryProps) {
   const moneyFormat = Option.map(catalog.currency, makeMoneyFormat);
+  const projectBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
+  const filter = useWorkspaceAtomValue(reportFilterAtom);
 
   const { groups, duration, billableDuration, billableAmount, timeEntryCount } =
     groupReportTime(time, grouping, catalog);
@@ -80,10 +88,7 @@ export function ReportSummary({ time, grouping, catalog }: ReportSummaryProps) {
       cell: ({ cell, row }) => (
         <cell.ExpandableCell>
           {row.original.color != null && (
-            <span
-              aria-hidden="true"
-              {...stylex.props(styles.swatch(row.original.color))}
-            />
+            <ColorDot color={row.original.color} size="sm" />
           )}
           {row.original.name}
         </cell.ExpandableCell>
@@ -132,11 +137,46 @@ export function ReportSummary({ time, grouping, catalog }: ReportSummaryProps) {
         row.original.share == null ? null : (
           <Meter value={row.original.share} max={1}>
             <MeterLabel xstyle={a11yStyles.visuallyHidden}>Share</MeterLabel>
-            <MeterBar xstyle={styles.shareBar} />
+            <MeterTrack xstyle={styles.shareTrack}>
+              <MeterIndicator />
+            </MeterTrack>
             <MeterValue />
           </Meter>
         ),
     }),
+    // A Project's budget burns on everyone's time, so it would not add up against some Members' hours.
+    ...Option.match(
+      Option.filter(projectBurns, () => filter.workspaceMemberIds.length === 0),
+      {
+        onNone: () => [],
+        onSome: (projectBurnByProject) => [
+          columnHelper.display({
+            id: "budget",
+            header: "Project budget",
+            cell: ({ row }) => {
+              const { projectId } = row.original;
+
+              const projectBurn =
+                projectId === null
+                  ? undefined
+                  : projectBurnByProject.get(projectId);
+
+              if (projectBurn === undefined || projectBurn.budget === null) {
+                return null;
+              }
+
+              return (
+                <ProjectBudgetMeter
+                  budget={projectBurn.budget}
+                  spent={projectBurnSpent(projectBurn)}
+                  size="small"
+                />
+              );
+            },
+          }),
+        ],
+      }
+    ),
   ]);
 
   const table = useAppTable(

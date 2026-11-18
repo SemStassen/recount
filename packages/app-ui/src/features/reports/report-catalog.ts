@@ -1,5 +1,8 @@
 import type { Activity } from "@recount/domain/activity";
-import { billableAmount, effectiveHourlyRate } from "@recount/domain/billing";
+import {
+  amountAtHourlyRate,
+  effectiveHourlyRate,
+} from "@recount/domain/billing";
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
 import type { TimeEntry } from "@recount/domain/time-entry";
@@ -114,7 +117,7 @@ export function makeReportCatalog({
           return {
             hourlyRate,
             amount: BigDecimal.multiply(
-              billableAmount(entryDuration, hourlyRate, settings.currency),
+              amountAtHourlyRate(entryDuration, hourlyRate, settings.currency),
               BigDecimal.fromBigInt(BigInt(entryCount))
             ),
           };

@@ -1,0 +1,216 @@
+import { describe, expect, it } from "@effect/vitest";
+import { HourlyRateTarget } from "@recount/domain/billing";
+import {
+  isProjectBudgetOverspent,
+  projectBurnSpent,
+} from "@recount/domain/budget";
+import { SpendTarget } from "@recount/domain/spend";
+import { CalendarDate } from "@recount/kernel";
+import { BigDecimal, DateTime, Duration, Effect } from "effect";
+
+import { BudgetQueries } from "#capabilities/budget";
+
+import { seedClient } from "../../seed/client.ts";
+import { seedHourlyRate } from "../../seed/hourly-rate.ts";
+import { seedProjectBudget } from "../../seed/project-budget.ts";
+import { seedProject } from "../../seed/project.ts";
+import { seedSpend } from "../../seed/spend.ts";
+import { seedTimeEntry } from "../../seed/time-entry.ts";
+import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import { seedWorkspace } from "../../seed/workspace.ts";
+import {
+  asWorkspaceMember,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
+
+const at = (time: string) => DateTime.makeUnsafe(`2026-11-02T${time}Z`);
+
+const november = {
+  firstDay: CalendarDate.make("2026-11-01"),
+  lastDay: CalendarDate.make("2026-11-30"),
+};
+
+const listProjectBurns = BudgetQueries.pipe(
+  Effect.flatMap((budgetQueries) => budgetQueries.listProjectBurns)
+);
+
+describe("project burns", () => {
+  it.effect(
+    "count every Workspace Member's time at the effective Hourly Rate plus Spend, for every Project",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+        const project = yield* seedProject({ workspace });
+        const otherProject = yield* seedProject({ workspace });
+        const client = yield* seedClient({ workspace });
+        const clientProject = yield* seedProject({ workspace, client });
+
+        const owner = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
+
+        const teamMember = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const otherWorkspace = yield* seedWorkspace();
+
+        const otherWorkspaceProject = yield* seedProject({
+          workspace: otherWorkspace,
+        });
+
+        const otherWorkspaceMember = yield* seedUserWithWorkspaceMembership({
+          workspace: otherWorkspace,
+          role: "owner",
+        });
+
+        yield* seedHourlyRate({
+          workspace: otherWorkspace,
+          target: HourlyRateTarget.cases.Workspace.make({}),
+          amount: "80",
+        });
+        yield* seedProjectBudget({
+          workspace: otherWorkspace,
+          project: otherWorkspaceProject,
+          amount: "500",
+        });
+        yield* seedSpend({
+          workspace: otherWorkspace,
+          target: SpendTarget.cases.Project.make({
+            projectId: otherWorkspaceProject.id,
+          }),
+          period: november,
+          amount: "40",
+          vendor: "Review tool",
+        });
+
+        yield* seedHourlyRate({
+          workspace,
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: project.id,
+          }),
+          amount: "50",
+        });
+        yield* seedProjectBudget({ workspace, project, amount: "120" });
+        yield* seedHourlyRate({
+          workspace,
+          target: HourlyRateTarget.cases.Client.make({ clientId: client.id }),
+          amount: "40",
+        });
+
+        yield* seedTimeEntry({
+          member: teamMember,
+          project,
+          startedAt: at("09:00:00"),
+          stoppedAt: at("11:00:00"),
+        });
+        yield* seedTimeEntry({
+          member: teamMember,
+          project: otherProject,
+          startedAt: at("12:00:00"),
+          stoppedAt: at("14:00:00"),
+        });
+        yield* seedTimeEntry({
+          member: teamMember,
+          project: clientProject,
+          startedAt: at("15:00:00"),
+          stoppedAt: at("16:00:00"),
+        });
+        yield* seedTimeEntry({
+          member: owner,
+          project,
+          startedAt: at("09:00:00"),
+          stoppedAt: at("10:00:00"),
+        });
+        yield* seedTimeEntry({
+          member: otherWorkspaceMember,
+          project: otherWorkspaceProject,
+          startedAt: at("09:00:00"),
+          stoppedAt: at("17:00:00"),
+        });
+
+        yield* seedSpend({
+          workspace,
+          target: SpendTarget.cases.Project.make({ projectId: project.id }),
+          period: november,
+          amount: "60",
+          vendor: "Review tool",
+        });
+        // Split 2 : 2 : 1 by the Workspace Member's time on three Projects.
+        yield* seedSpend({
+          workspace,
+          target: SpendTarget.cases.WorkspaceMember.make({
+            workspaceMemberId: teamMember.activeWorkspaceMember.id,
+          }),
+          period: november,
+          amount: "30",
+          vendor: "Agent seat",
+        });
+
+        const projectBurns = yield* listProjectBurns.pipe(
+          asWorkspaceMember(owner)
+        );
+
+        const summary = projectBurns
+          .map((projectBurn) => ({
+            projectId: projectBurn.projectId,
+            isOverspent: isProjectBudgetOverspent({
+              budget: projectBurn.budget,
+              spent: projectBurnSpent(projectBurn),
+            }),
+            trackedDuration: projectBurn.time.duration,
+            time: BigDecimal.format(projectBurn.time.atHourlyRate),
+            exactSpend: BigDecimal.format(projectBurn.spend.exact),
+            estimatedSpend: BigDecimal.format(projectBurn.spend.estimated),
+          }))
+          .toSorted((a, b) => a.projectId.localeCompare(b.projectId));
+
+        expect(summary).toStrictEqual(
+          [
+            {
+              projectId: otherProject.id,
+              isOverspent: false,
+              trackedDuration: Duration.hours(2),
+              time: "0",
+              exactSpend: "0",
+              estimatedSpend: "12",
+            },
+            {
+              projectId: project.id,
+              isOverspent: true,
+              trackedDuration: Duration.hours(3),
+              time: "150",
+              exactSpend: "60",
+              estimatedSpend: "12",
+            },
+            {
+              projectId: clientProject.id,
+              isOverspent: false,
+              trackedDuration: Duration.hours(1),
+              time: "40",
+              exactSpend: "0",
+              estimatedSpend: "6",
+            },
+          ].toSorted((a, b) => a.projectId.localeCompare(b.projectId))
+        );
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("are hidden from Members", () =>
+    Effect.gen(function* () {
+      const member = yield* seedUserWithWorkspaceMembership({
+        workspace: yield* seedWorkspace(),
+        role: "member",
+      });
+
+      const error = yield* listProjectBurns.pipe(
+        asWorkspaceMember(member),
+        Effect.flip
+      );
+
+      expect(error._tag).toBe("authorization/AuthorizationError");
+    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+});

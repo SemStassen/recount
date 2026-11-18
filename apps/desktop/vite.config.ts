@@ -1,6 +1,8 @@
 import { fileURLToPath } from "node:url";
 
-import interfaceViteConfig from "@recount/app-ui/vite.config.ts";
+import interfaceViteConfig, {
+  sourceMapUploadPlugin,
+} from "@recount/app-ui/vite.config.ts";
 import electron from "vite-plugin-electron/simple";
 import { defineConfig, mergeConfig } from "vite-plus";
 
@@ -49,6 +51,10 @@ export default defineConfig(
       ],
     },
     plugins: [
+      sourceMapUploadPlugin({
+        releaseName: "recount-desktop",
+        releaseVersion: desktopPackage.version,
+      }),
       electron({
         main: {
           entry: "src/main/index.ts",

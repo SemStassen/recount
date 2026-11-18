@@ -150,7 +150,6 @@ export const launchScreenpipe = Effect.fn("launchScreenpipe")(function* (
     }),
     exited: child.exitCode.pipe(
       Effect.matchEffect({
-        // Signal termination surfaces as a typed failure rather than an exit code.
         onFailure: (cause) =>
           Effect.fail(
             new RecordingEngineFailure({ reason: "processExited", cause })

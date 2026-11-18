@@ -4,7 +4,7 @@ These records explain consequential choices and their reasons. [Architecture](..
 
 Add an ADR only when a decision is costly to reverse, surprising without context, and based on a real trade-off. State the context, choice, reason and non-obvious consequences. Link current APIs, procedures and implementation details instead of copying them. Keep proposed work visibly separate from accepted constraints.
 
-Preserve numbers and superseded records. When replacing a decision, name its replacement in the status and move its index entry below. This preserves the reason without presenting an old decision as current guidance.
+Do not reuse numbers. When a decision is replaced, delete its record. Git history keeps the old reason.
 
 | Decision | Read when changing |
 | --- | --- |
@@ -17,11 +17,3 @@ Preserve numbers and superseded records. When replacing a decision, name its rep
 | [0010: Package-owned test support](0010-package-owned-test-support-and-explicit-fidelity.md) | Test helper ownership, actor isolation, fidelity |
 | [0012: One write path through the Command Log](0012-one-write-path-through-the-command-log.md) | Client writes, Command tags and IDs, saves across owners, Commands that run Commands, sync, module agnosticism |
 | [0013: Workspace Permissions](0013-workspace-permissions.md) | Roles, what each role may do, hiding UI by role |
-
-## Superseded
-
-| Decision | Superseded by |
-| --- | --- |
-| [0001: Materialize Commands at the transport boundary](0001-materialize-commands-at-the-transport-boundary.md) | [0004](0004-command-applicability-and-schema-construction-vocabulary.md) |
-| [0003: Defer the optimistic runtime](0003-defer-optimistic-runtime-preserve-command-seam.md) | [0012](0012-one-write-path-through-the-command-log.md) |
-| [0006: Command Facades own atomic workflow scope](0006-command-facades-own-atomic-workflow-scope.md) | [0008](0008-authoritative-capability-operations.md) |

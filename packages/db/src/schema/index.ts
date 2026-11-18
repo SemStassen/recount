@@ -2,6 +2,8 @@ export * from "./activity.ts";
 
 export * from "./billing.ts";
 
+export * from "./budget.ts";
+
 export * from "./client.ts";
 
 export * from "./connector.ts";
@@ -11,6 +13,8 @@ export * from "./identity.ts";
 export * from "./integration.ts";
 
 export * from "./project.ts";
+
+export * from "./spend.ts";
 
 export * from "./sync.ts";
 

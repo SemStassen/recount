@@ -3,24 +3,8 @@ import type { ESTree } from "vite-plus/lint/plugins";
 
 import { isEffectCall } from "../ast-utils.ts";
 
-function setsConcurrency(options: ESTree.Node | undefined): boolean {
-  // A variable or spread cannot prove that concurrency was configured.
-  return (
-    options?.type === "ObjectExpression" &&
-    options.properties.some(
-      (property) =>
-        property.type === "Property" &&
-        !property.computed &&
-        ((property.key.type === "Identifier" &&
-          property.key.name === "concurrency") ||
-          (property.key.type === "Literal" &&
-            property.key.value === "concurrency"))
-    )
-  );
-}
-
-// The Effect functions that take a `concurrency` option and run sequentially without it.
-const concurrentFunctions = [
+/** The Effect functions that take a `concurrency` option and run in order without it. */
+const concurrentFunctions = new Set([
   "all",
   "filter",
   "filterMapEffect",
@@ -28,29 +12,83 @@ const concurrentFunctions = [
   "partition",
   "replicateEffect",
   "validate",
-];
+]);
+
+function isLiteralCollection(node: ESTree.Node | undefined): boolean {
+  if (node?.type === "ArrayExpression") {
+    return node.elements.every((element) => element?.type !== "SpreadElement");
+  }
+
+  if (node?.type === "ObjectExpression") {
+    return node.properties.every((property) => property.type === "Property");
+  }
+
+  return false;
+}
+
+/** The collection that a call runs over. It is undefined in the data-last form, where a pipe supplies it. */
+function collectionOf(
+  node: ESTree.CallExpression,
+  name: string
+): ESTree.Node | undefined {
+  const [first] = node.arguments;
+
+  if (name === "all") {
+    return first;
+  }
+
+  if (node.arguments.length < 2) {
+    return undefined;
+  }
+
+  if (
+    first?.type === "ArrowFunctionExpression" ||
+    first?.type === "FunctionExpression"
+  ) {
+    return undefined;
+  }
+
+  return first;
+}
+
+function isConcurrencyKey(property: ESTree.Node): boolean {
+  return (
+    property.type === "Property" &&
+    !property.computed &&
+    ((property.key.type === "Identifier" &&
+      property.key.name === "concurrency") ||
+      (property.key.type === "Literal" && property.key.value === "concurrency"))
+  );
+}
 
 export const effectRequiresConcurrencyRule = defineRule({
   meta: {
     type: "problem",
     docs: {
       description:
-        "Choose the concurrency of Effect.all, Effect.forEach and similar functions explicitly instead of relying on their default.",
+        'Require an explicit concurrency on Effect.all, Effect.forEach and similar functions, and allow "unbounded" only over a literal array or record.',
     },
     schema: [],
     messages: {
-      requiresConcurrency:
-        'Set an explicit concurrency option on Effect.{{name}}: 1 for sequential work, a finite limit for bounded resources, or "unbounded" when parallel execution is safe.',
+      missing:
+        'Set concurrency on Effect.{{name}}: 1 to run in order, or a number to bound parallel work. "unbounded" is for a literal array or record.',
+      unbounded:
+        'Effect.{{name}} runs over a collection whose size is known only at runtime, so "unbounded" can start one request for each item. Set a number.',
     },
   },
   createOnce(context) {
     return {
       CallExpression(node) {
-        const name = concurrentFunctions.find((candidate) =>
-          isEffectCall(node, candidate)
-        );
+        if (
+          node.callee.type !== "MemberExpression" ||
+          node.callee.property.type !== "Identifier"
+        ) {
+          return;
+        }
 
-        if (name === undefined) {
+        const { name } = node.callee.property;
+
+        if (!concurrentFunctions.has(name) || !isEffectCall(node, name)) {
           return;
         }
 
@@ -58,10 +96,26 @@ export const effectRequiresConcurrencyRule = defineRule({
         const options =
           name === "all" ? node.arguments[1] : node.arguments.at(-1);
 
-        if (!setsConcurrency(options)) {
+        // A variable or spread cannot prove that concurrency was chosen.
+        const concurrency =
+          options?.type === "ObjectExpression"
+            ? options.properties.find(isConcurrencyKey)
+            : undefined;
+
+        if (concurrency?.type !== "Property") {
+          context.report({ node, messageId: "missing", data: { name } });
+
+          return;
+        }
+
+        if (
+          concurrency.value.type === "Literal" &&
+          concurrency.value.value === "unbounded" &&
+          !isLiteralCollection(collectionOf(node, name))
+        ) {
           context.report({
-            node,
-            messageId: "requiresConcurrency",
+            node: concurrency,
+            messageId: "unbounded",
             data: { name },
           });
         }

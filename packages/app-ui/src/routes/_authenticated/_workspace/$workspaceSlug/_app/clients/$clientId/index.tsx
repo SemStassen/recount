@@ -30,7 +30,6 @@ export const Route = createFileRoute(
     );
 
     if (client === null) {
-      /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router notFound is intentionally thrown. */
       throw notFound();
     }
 

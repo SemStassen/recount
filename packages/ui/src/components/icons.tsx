@@ -21,14 +21,17 @@ import {
   Folder01Icon,
   MinusSignIcon,
   PanelLeftIcon,
+  PanelRightIcon,
   Moon01Icon,
   PlusIcon,
   Rotate01Icon,
+  Search01Icon,
   Sun01Icon,
   Tag01Icon,
   UserGroupIcon,
   XIcon,
   ComputerIcon,
+  Wallet01Icon,
 } from "@hugeicons/core-free-icons";
 import type { HugeiconsIconProps } from "@hugeicons/react";
 import { HugeiconsIcon } from "@hugeicons/react";
@@ -81,10 +84,13 @@ export const Icons = {
   Minus: (props) => <Icon {...props} icon={MinusSignIcon} />,
   Moon: (props) => <Icon {...props} icon={Moon01Icon} />,
   PanelLeft: (props) => <Icon {...props} icon={PanelLeftIcon} />,
+  PanelRight: (props) => <Icon {...props} icon={PanelRightIcon} />,
   Plus: (props) => <Icon {...props} icon={PlusIcon} />,
   Rotate: (props) => <Icon {...props} icon={Rotate01Icon} />,
+  Search: (props) => <Icon {...props} icon={Search01Icon} />,
   Sun: (props) => <Icon {...props} icon={Sun01Icon} />,
   Tag: (props) => <Icon {...props} icon={Tag01Icon} />,
   Unarchive: (props) => <Icon {...props} icon={ArchiveArrowUpIcon} />,
   UserGroup: (props) => <Icon {...props} icon={UserGroupIcon} />,
+  Wallet: (props) => <Icon {...props} icon={Wallet01Icon} />,
 } satisfies Record<string, (props: NamedIconProps) => React.ReactNode>;
