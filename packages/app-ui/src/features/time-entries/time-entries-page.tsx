@@ -14,10 +14,10 @@ import {
 import { QueryResult } from "#components/query-result.tsx";
 import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 
+import { calendarSelectionAtom } from "./calendar-state.ts";
 import { calendarTimeEntriesQuery } from "./calendar-time-entries-query.ts";
 import { CalendarDatePicker } from "./calendar/calendar-date-picker.tsx";
 import { CalendarNavigation } from "./calendar/calendar-navigation.tsx";
-import { calendarSelectionAtom } from "./calendar/calendar-state.ts";
 import { CalendarTimeline } from "./calendar/calendar-timeline.tsx";
 import { CalendarViewMenu } from "./calendar/calendar-view-menu.tsx";
 import { TimeEntryPanel } from "./time-entry-editor/time-entry-panel.tsx";
