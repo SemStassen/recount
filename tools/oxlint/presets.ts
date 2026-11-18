@@ -8,9 +8,6 @@ export const testLint = {
     ...override,
     rules: {
       ...override.rules,
-      "vitest/prefer-importing-vitest-globals": "off",
-      // Both test() and Effect's it.effect() are intentional test entry points.
-      "vitest/consistent-test-it": "off",
       "vitest/no-standalone-expect": [
         "error",
         {
