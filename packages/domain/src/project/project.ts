@@ -24,7 +24,6 @@ export const Project = Schema.Struct({
 
 export type Project = typeof Project.Type;
 
-/** Shared by ordinary creation and system-derived imports. */
 export const projectDefaults = {
   clientId: null,
   isBillable: true,

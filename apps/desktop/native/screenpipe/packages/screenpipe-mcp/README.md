@@ -2,7 +2,7 @@
 
 This package retains stdio and HTTP MCP interfaces to the local recording engine. Use reviewed source from this monorepo; automatic CLI/package downloads have been removed.
 
-Build the collector through the [native guide](../../../../scripts/screenpipe/README.md). Build this package locally using its manifest; pass the resulting absolute `dist/cli.js` path to the collector:
+Build the collector through the [native guide](../../../../scripts/screenpipe/AGENTS.md). Build this package locally using its manifest; pass the resulting absolute `dist/cli.js` path to the collector:
 
 ```sh
 "$SCREENPIPE_EXECUTABLE" mcp setup --server "$SCREENPIPE_MCP_ENTRY" --port 3030

@@ -27,7 +27,7 @@ Login launches (`wasOpenedAtLogin` on macOS) start without a window. Cmd+Q is Qu
 
 ## Recorder
 
-[The Recorder guide](src/main/recorder/README.md) owns capture transitions, recovery, and the distinction between Enable and Retry.
+[The Recorder guide](src/main/recorder/AGENTS.md) owns capture transitions, recovery, and the distinction between Enable and Retry.
 
 ## Request path
 
@@ -57,7 +57,7 @@ Recorder evidence → preparation → Work Classifier → generation → suggest
 
 Inference stays in the main process. app-ui owns only the browser-safe [host contract](../../packages/app-ui/src/host/work-suggestions.ts) and the review UI. It has no prompts, model configuration or process protocols. Evidence, including captured text, never leaves the main process. The app does not store it.
 
-[Work Suggestions](src/main/work-suggestions/README.md) owns generation, incremental runs, stored decisions, retention, and Work Classifier constraints.
+[Work Suggestions](src/main/work-suggestions/AGENTS.md) owns generation, incremental runs, stored decisions, retention, and Work Classifier constraints.
 
 ### When runs occur
 
@@ -89,7 +89,7 @@ The calendar shows pending suggestions next to the Time Entries of the day ([app
 
 ## Development and builds
 
-- `vp run dev:all` runs the local stack and desktop ([development](../../docs/guides/development.md#local-stack)). Desktop runs the renderer dev server and Electron, and restarts on main-process changes. Build the engine first with `native:build:screenpipe:dev` ([native build](scripts/screenpipe/README.md)).
+- `vp run dev:all` runs the local stack and desktop ([development](../../docs/guides/development.md#local-stack)). Desktop runs the renderer dev server and Electron, and restarts on main-process changes. Build the engine first with `native:build:screenpipe:dev` ([native build](scripts/screenpipe/AGENTS.md)).
 - `vp run @recount/desktop#test` runs the tests. [Test support](../../docs/guides/testing.md#desktop-a-harness-for-failure-conditions) describes the harness. Process tests run under the default time budget. If a test is flaky, record it and fix the harness. Do not raise timeouts or weaken cleanup assertions.
 - `vp run @recount/desktop#package:macos` (Apple Silicon, macOS 26 SDK) builds the fork, FFmpeg, classifier and app into an ad-hoc-signed `dist/package/mac-arm64/Recount.app`, fixed to the production API and served at the production web origin so auth cookies stay same-site. It is not a distribution build: copy it out of the checkout, and Quit Recount before replacing it. `smoke:packaged` checks it with capture disabled.
 

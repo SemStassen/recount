@@ -6,7 +6,7 @@ Read [UPSTREAM.md](UPSTREAM.md) for the MIT import baseline, permitted independe
 
 ## Build and verify
 
-Use the parent monorepo’s [native build guide](../../scripts/screenpipe/README.md) for prerequisites, development/release builds, verification tasks, and artifact staging. The Cargo workspace, lockfile, and pinned toolchain remain here. Windows ONNX Runtime assets are cached under `target/native-deps/`; generated files stay outside tracked source.
+Use the parent monorepo’s [native build guide](../../scripts/screenpipe/AGENTS.md) for prerequisites, development/release builds, verification tasks, and artifact staging. The Cargo workspace, lockfile, and pinned toolchain remain here. Windows ONNX Runtime assets are cached under `target/native-deps/`; generated files stay outside tracked source.
 
 The native crates retain screen/accessibility capture, OCR, audio/transcription, extraction and enrichment, local persistence, redaction, and query implementations. This cleanup removes the upstream desktop shell without changing those implementations or selecting a smaller feature set.
 

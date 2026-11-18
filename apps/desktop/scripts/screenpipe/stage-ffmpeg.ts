@@ -189,7 +189,7 @@ const program = Effect.gen(function* () {
         "",
       ].join("\n");
     }),
-    { concurrency: "unbounded" }
+    { concurrency: 4 }
   );
 
   yield* Effect.forEach(
@@ -206,7 +206,7 @@ const program = Effect.gen(function* () {
         yield* fileSystem.writeFile(destination, licenseBytes);
       }
     }),
-    { concurrency: "unbounded", discard: true }
+    { concurrency: 4, discard: true }
   );
 
   const provenance = [
