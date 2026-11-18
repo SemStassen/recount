@@ -130,7 +130,7 @@ function appUiArea(
   return { area, rest };
 }
 
-/** The folder rules of docs/guides/frontend.md that a machine can check. */
+/** The folder rules of packages/app-ui/AGENTS.md that a machine can check. */
 function appUiFolderViolation(
   source: Owner,
   target: Owner | undefined

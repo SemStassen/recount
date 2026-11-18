@@ -17,7 +17,7 @@ export async function preloadQueries<E extends { readonly _tag: string }>(
         AtomRegistry.getResult(appAtomRegistry, query, {
           suspendOnWaiting: true,
         }),
-      { concurrency: "unbounded", discard: true }
+      { concurrency: 6, discard: true }
     )
   );
 }

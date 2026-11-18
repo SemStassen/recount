@@ -9,7 +9,7 @@ bun coverage/scripts/generate-core-engine-coverage-report.ts
 bun coverage/scripts/generate-core-engine-coverage-report.ts --check
 ```
 
-`core-engine-map.json` owns the flow mapping; the generator writes `CORE.md`. Run the [parent native checks](../../../scripts/screenpipe/README.md) for executed verification.
+`core-engine-map.json` owns the flow mapping; the generator writes `CORE.md`. Run the [parent native checks](../../../scripts/screenpipe/AGENTS.md) for executed verification.
 
 For optional line/branch measurement, supply a locally produced summary:
 

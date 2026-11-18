@@ -62,7 +62,6 @@ type HarvestStep =
 export function HarvestImportAssistant() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
-  // The credentials stay in memory for this import only.
   const [step, setStep] = useState<HarvestStep>({
     id: "intro",
     source: null,
