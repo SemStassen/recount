@@ -28,12 +28,7 @@ import { spendDialogHandle } from "./spend-dialog.tsx";
 const columnHelper = createAppColumnHelper<SpendAllocation>();
 
 const styles = stylex.create({
-  paidFor: {
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "flex",
-  },
-  amount: {
+  cell: {
     gap: $spacing[2],
     alignItems: "center",
     display: "flex",
@@ -90,7 +85,7 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
           }
 
           return (
-            <span {...stylex.props(styles.paidFor)}>
+            <span {...stylex.props(styles.cell)}>
               {SpendTarget.match(row.original.spend.target, {
                 Project: ({ projectId: id }) => (
                   <ColorDot color={projectsById.get(id)?.color ?? null} />
@@ -218,7 +213,7 @@ function SpendAmount({ amount, includesUnassigned }: SpendAmountProps) {
   const { format } = makeMoneyFormat(billing.value.settings.currency);
 
   return (
-    <span {...stylex.props(styles.amount)}>
+    <span {...stylex.props(styles.cell)}>
       {format(amount)}
       {includesUnassigned && <Badge>Unassigned</Badge>}
     </span>

@@ -414,8 +414,7 @@ function FormCombobox<Value extends FormComboboxValue>({
 
   const renderItem = (item: FormComboboxItem<Value>) => (
     <ComboboxItem key={String(item.value)} value={item}>
-      {item.icon != null && <ComboboxItemIcon>{item.icon}</ComboboxItemIcon>}
-      {item.label}
+      <FormComboboxItemContent item={item} />
     </ComboboxItem>
   );
 
@@ -443,12 +442,7 @@ function FormCombobox<Value extends FormComboboxValue>({
               item == null ? (
                 placeholder
               ) : (
-                <>
-                  {item.icon != null && (
-                    <ComboboxItemIcon>{item.icon}</ComboboxItemIcon>
-                  )}
-                  {item.label}
-                </>
+                <FormComboboxItemContent item={item} />
               )
             }
           </ComboboxValue>
@@ -477,6 +471,21 @@ function FormCombobox<Value extends FormComboboxValue>({
         </ComboboxContent>
       </Combobox>
     </FormField>
+  );
+}
+
+interface FormComboboxItemContentProps<Value extends FormComboboxValue> {
+  item: FormComboboxItem<Value>;
+}
+
+function FormComboboxItemContent<Value extends FormComboboxValue>({
+  item,
+}: FormComboboxItemContentProps<Value>) {
+  return (
+    <>
+      {item.icon != null && <ComboboxItemIcon>{item.icon}</ComboboxItemIcon>}
+      {item.label}
+    </>
   );
 }
 
