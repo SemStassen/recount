@@ -8,8 +8,14 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 const ProjectBurn = Schema.Struct({
   projectId: ProjectId,
   budget: Schema.NullOr(Schema.BigDecimal),
-  trackedDuration: Schema.DurationFromMillis,
-  spent: Schema.BigDecimal,
+  time: Schema.Struct({
+    duration: Schema.DurationFromMillis,
+    atHourlyRate: Schema.BigDecimal,
+  }),
+  spend: Schema.Struct({
+    exact: Schema.BigDecimal,
+    estimated: Schema.BigDecimal,
+  }),
 }).annotate({ identifier: "RpcV1ProjectBurn" });
 
 export class BudgetRpcs extends RpcGroup.make(

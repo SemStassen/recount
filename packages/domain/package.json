@@ -9,6 +9,7 @@
     "#budget": "./src/budget/index.ts",
     "#client": "./src/client/index.ts",
     "#project": "./src/project/index.ts",
+    "#spend": "./src/spend/index.ts",
     "#time-entry": "./src/time-entry/index.ts",
     "#workspace": "./src/workspace/index.ts",
     "#workspace-member": "./src/workspace-member/index.ts"
@@ -28,6 +29,8 @@
     "./import": "./src/import/index.ts",
     "./project": "./src/project/index.ts",
     "./project/ports": "./src/project/ports.ts",
+    "./spend": "./src/spend/index.ts",
+    "./spend/ports": "./src/spend/ports.ts",
     "./sync": "./src/sync/index.ts",
     "./time-entry": "./src/time-entry/index.ts",
     "./time-entry/ports": "./src/time-entry/ports.ts",

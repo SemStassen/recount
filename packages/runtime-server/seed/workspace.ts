@@ -16,6 +16,7 @@ export const seedWorkspace = Effect.fnUntraced(function* ({
   const id = WorkspaceId.make(generateUuid());
 
   const workspace = Workspace.make({
+    logoFileId: null,
     id,
     name: WorkspaceName.make(name),
     slug: Slug.make(slug ?? `test-${id}`),

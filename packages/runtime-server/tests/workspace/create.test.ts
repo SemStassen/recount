@@ -35,6 +35,7 @@ describe("creating a Workspace", () => {
           Effect.flatMap((workspaceCreationOperations) =>
             workspaceCreationOperations.create(
               Workspace.make({
+                logoFileId: null,
                 id: WorkspaceId.make(generateUuid()),
                 name: WorkspaceName.make("New workspace"),
                 slug,

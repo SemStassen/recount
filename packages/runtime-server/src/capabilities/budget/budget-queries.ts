@@ -2,6 +2,7 @@ import {
   Database,
   projectBudgetsTable,
   projectsTable,
+  spendsTable,
   timeEntriesTable,
 } from "@recount/db";
 import { makeProjectBurns } from "@recount/domain/budget";
@@ -14,22 +15,27 @@ import {
 } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
 import { and, eq, isNotNull } from "drizzle-orm";
-import { Context, Effect, Layer, Schema } from "effect";
+import { Context, Effect, Layer, Schema, Struct } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { BillingQueries } from "#capabilities/billing";
+import { SpendRow } from "#capabilities/spend/adapters";
+import { TimeEntryRow } from "#capabilities/time-entry/adapters";
 
 import { ProjectBudgetRow } from "./project-budget-row.ts";
+
+const ProjectTimeEntryRow = Schema.Struct({
+  ...Struct.pick(TimeEntryRow.fields, [
+    "workspaceMemberId",
+    "startedAt",
+    "stoppedAt",
+  ]),
+  projectId: ProjectId,
+});
 
 const ProjectRow = Schema.Struct({
   id: ProjectId,
   clientId: Schema.NullOr(ClientId),
-});
-
-const ProjectTimeEntryRow = Schema.Struct({
-  projectId: ProjectId,
-  startedAt: Schema.DateTimeUtcFromDate,
-  stoppedAt: Schema.DateTimeUtcFromDate,
 });
 
 interface BudgetQueriesShape {
@@ -74,12 +80,24 @@ export class BudgetQueries extends Context.Service<
             .execute(),
       });
 
+      const listSpends = SqlSchema.findAll({
+        Request: Schema.Void,
+        Result: SpendRow,
+        execute: () =>
+          database.drizzle
+            .select()
+            .from(spendsTable)
+            .where(eq(spendsTable.workspaceId, workspaceActor.workspaceId))
+            .execute(),
+      });
+
       const listProjectTimeEntries = SqlSchema.findAll({
         Request: Schema.Void,
         Result: ProjectTimeEntryRow,
         execute: () =>
           database.drizzle
             .select({
+              workspaceMemberId: timeEntriesTable.workspaceMemberId,
               projectId: timeEntriesTable.projectId,
               startedAt: timeEntriesTable.startedAt,
               stoppedAt: timeEntriesTable.stoppedAt,
@@ -100,16 +118,23 @@ export class BudgetQueries extends Context.Service<
 
           const { settings, hourlyRates } = yield* billingQueries.get;
 
-          const [projects, timeEntries, projectBudgets] = yield* Effect.all(
-            [listProjects(), listProjectTimeEntries(), listProjectBudgets()],
-            { concurrency: 1 }
-          ).pipe(Effect.orDie);
+          const [projects, projectBudgets, spends, timeEntries] =
+            yield* Effect.all(
+              [
+                listProjects(),
+                listProjectBudgets(),
+                listSpends(),
+                listProjectTimeEntries(),
+              ],
+              { concurrency: 1 }
+            ).pipe(Effect.orDie);
 
           return makeProjectBurns({
             currency: settings.currency,
             hourlyRates,
             projects,
             projectBudgets,
+            spends,
             timeEntries,
           });
         }).pipe(Effect.withSpan("BudgetQueries.listProjectBurns")),
