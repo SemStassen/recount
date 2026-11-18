@@ -1,5 +1,4 @@
 import { ProjectBurn } from "@recount/domain/budget";
-import { AllocatedSpend } from "@recount/domain/spend";
 import type { WorkspaceId } from "@recount/kernel";
 import { Effect, Option, Schema } from "effect";
 import { Atom } from "effect/reactivity";
@@ -37,25 +36,4 @@ export const getViewableProjectBurnsQuery = Atom.family(
         );
       })
     )
-);
-
-export const listSpendsQuery = workspaceQuery("v1/budget/list-spends", {
-  schema: Schema.Array(AllocatedSpend),
-  reactivityKeys: workspaceReactivityKeys("spends", "timeEntries"),
-});
-
-export const getViewableSpendsQuery = Atom.family((workspaceId: WorkspaceId) =>
-  Atom.make(
-    Effect.fnUntraced(function* (get) {
-      const billing = yield* get.result(getViewableBillingQuery(workspaceId));
-
-      if (Option.isNone(billing)) {
-        return Option.none();
-      }
-
-      const spends = yield* get.result(listSpendsQuery(workspaceId));
-
-      return Option.some(spends);
-    })
-  )
 );

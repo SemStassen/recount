@@ -2,11 +2,9 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
-import {
-  getViewableProjectBurnsQuery,
-  getViewableSpendsQuery,
-} from "#atoms/budget.ts";
+import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
+import { getViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { requireWorkspacePermission } from "#lib/workspace-permission.ts";
 import { appRuntime } from "#runtime/runtime.ts";

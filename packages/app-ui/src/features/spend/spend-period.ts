@@ -1,24 +1,25 @@
 import type { Spend } from "@recount/domain/spend";
 import { DateTime } from "effect";
 
-import { addCalendarDays, startOfDayInZone } from "#lib/utils/date-time.ts";
+type SpendPeriodText = typeof Spend.fields.period.Encoded;
 
+// A day has no zone, so it is drawn as UTC midnight both in pickers and in text.
 const spendPeriodFormat = new Intl.DateTimeFormat(undefined, {
   day: "numeric",
   month: "short",
   year: "numeric",
+  timeZone: "UTC",
 });
 
-/** The local days a Spend paid for, such as "Nov 1 – 30, 2026". */
-export function formatSpendPeriod(
-  { start, end }: Spend["period"],
-  zone: DateTime.TimeZone
-): string {
-  const firstDay = startOfDayInZone(start, zone);
-  const lastDay = addCalendarDays(startOfDayInZone(end, zone), -1);
+export function dayToDate(day: string): Date {
+  return DateTime.toDate(DateTime.makeUnsafe(day));
+}
 
-  return spendPeriodFormat.formatRange(
-    DateTime.toDate(firstDay),
-    DateTime.toDate(lastDay)
-  );
+export function dateToDay(date: Date): string {
+  return DateTime.formatIsoDateUtc(DateTime.makeUnsafe(date));
+}
+
+/** Such as "Nov 1 – 30, 2026". */
+export function formatSpendPeriod({ firstDay, lastDay }: SpendPeriodText) {
+  return spendPeriodFormat.formatRange(dayToDate(firstDay), dayToDate(lastDay));
 }

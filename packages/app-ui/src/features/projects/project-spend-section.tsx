@@ -1,4 +1,4 @@
-import { projectShare, SpendTarget } from "@recount/domain/spend";
+import { SpendTarget } from "@recount/domain/spend";
 import type { ProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
@@ -9,9 +9,9 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Array, BigDecimal, Option } from "effect";
+import { Array, Option } from "effect";
 
-import { getViewableSpendsQuery } from "#atoms/budget.ts";
+import { getViewableSpendsQuery } from "#atoms/spend.ts";
 import { spendDialogHandle } from "#features/spend/spend-dialog.tsx";
 import { SpendsTable } from "#features/spend/spends-table.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
@@ -51,8 +51,8 @@ export function ProjectSpendSection({ projectId }: ProjectSpendSectionProps) {
     return null;
   }
 
-  const projectSpends = spends.value.filter(
-    ({ allocation }) => !BigDecimal.isZero(projectShare(allocation, projectId))
+  const projectSpends = spends.value.filter(({ shares }) =>
+    shares.some((share) => share.projectId === projectId)
   );
 
   return (
