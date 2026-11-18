@@ -47,14 +47,13 @@ export const integrationsTable = pgTable(
 export const integrationCredentialsTable = pgTable(
   "integration_credentials",
   {
-    ...primaryIdColumn(),
+    integrationId: uuid("integration_id").primaryKey(),
     workspaceId: uuid("workspace_id")
       .references(() => workspacesTable.id, {
         name: "integration_credentials_workspace_id_fkey",
         onDelete: "cascade",
       })
       .notNull(),
-    integrationId: uuid("integration_id").notNull(),
     credentials: jsonb("credentials").notNull(),
     ...metadataColumns(),
   },
@@ -64,9 +63,5 @@ export const integrationCredentialsTable = pgTable(
       columns: [table.integrationId, table.workspaceId],
       foreignColumns: [integrationsTable.id, integrationsTable.workspaceId],
     }).onDelete("cascade"),
-    uniqueIndex("integration_credentials_integration_id_workspace_id_key").on(
-      table.integrationId,
-      table.workspaceId
-    ),
   ]
 );
