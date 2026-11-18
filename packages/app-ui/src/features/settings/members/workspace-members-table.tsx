@@ -79,6 +79,7 @@ export function WorkspaceMembersTable({
                   : row.original.avatarUrl
               }
               name={getValue()}
+              size="sm"
             />
             {getValue()}
             {row.original.kind === "active" &&
