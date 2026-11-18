@@ -67,7 +67,7 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
         );
 
         return yield* Effect.forEach(workspaces, toWorkspaceResponse, {
-          concurrency: "unbounded",
+          concurrency: 1,
         });
       }),
     withUserExecution
