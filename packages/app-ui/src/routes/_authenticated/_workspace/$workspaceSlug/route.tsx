@@ -1,5 +1,4 @@
 import { createFileRoute, notFound, Outlet } from "@tanstack/react-router";
-import { Effect } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { Fragment } from "react";
 
@@ -28,6 +27,7 @@ import {
   useWorkspace,
   useWorkspaceAtomSuspense,
 } from "#hooks/workspace-atoms.ts";
+import { preloadQueries } from "#runtime/preload-queries.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 export const Route = createFileRoute(
@@ -54,37 +54,14 @@ export const Route = createFileRoute(
     };
   },
   loader: async ({ context: { workspaceId } }) => {
-    await appRuntime.runPromise(
-      Effect.all(
-        [
-          AtomRegistry.getResult(
-            appAtomRegistry,
-            listProjectsQuery(workspaceId),
-            { suspendOnWaiting: true }
-          ),
-          AtomRegistry.getResult(
-            appAtomRegistry,
-            listClientsQuery(workspaceId),
-            { suspendOnWaiting: true }
-          ),
-          AtomRegistry.getResult(
-            appAtomRegistry,
-            listActivitiesQuery(workspaceId),
-            { suspendOnWaiting: true }
-          ),
-          // The sidebars read the role for their permission checks, so the first render has it.
-          AtomRegistry.getResult(
-            appAtomRegistry,
-            getSelfWorkspaceMemberQuery(workspaceId),
-            { suspendOnWaiting: true }
-          ),
-          // The calendar's week start reads it, so the first render is already right.
-          AtomRegistry.getResult(appAtomRegistry, getUserPreferencesQuery, {
-            suspendOnWaiting: true,
-          }),
-        ],
-        { concurrency: "unbounded", discard: true }
-      )
+    await preloadQueries(
+      listProjectsQuery(workspaceId),
+      listClientsQuery(workspaceId),
+      listActivitiesQuery(workspaceId),
+      // The sidebars read the role for their permission checks, so the first render has it.
+      getSelfWorkspaceMemberQuery(workspaceId),
+      // The calendar's week start reads it, so the first render is already right.
+      getUserPreferencesQuery
     );
   },
   component: RouteComponent,

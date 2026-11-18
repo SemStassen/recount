@@ -7,7 +7,7 @@ import type { WorkspaceView } from "#atoms/workspaces.ts";
 import { useAppHost } from "#host/app-host.tsx";
 import { startOfDayInZone } from "#lib/date-time.ts";
 
-import { calendarSelectionAtom } from "../calendar/calendar-state.ts";
+import { calendarSelectionAtom } from "../calendar-state.ts";
 
 export function useRequestedReviewDay(
   workspaces: ReadonlyArray<WorkspaceView>
