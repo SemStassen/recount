@@ -5,7 +5,6 @@ import {
   UpdateSpendCommand,
 } from "@recount/domain/spend";
 import { Button } from "@recount/ui/button";
-import { Calendar } from "@recount/ui/calendar";
 import {
   createDialogHandle,
   Dialog,
@@ -16,13 +15,10 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { Field, FieldLabel } from "@recount/ui/field";
-import { Popover, PopoverContent, PopoverTrigger } from "@recount/ui/popover";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Exit, Option, Schema } from "effect";
-import { useState } from "react";
 
 import { getBillingQuery } from "#atoms/billing.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
@@ -36,11 +32,9 @@ import {
 } from "#hooks/workspace-atoms.ts";
 import { SpendAmountInput } from "#lib/amount-input.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
+import type { DayRange } from "#lib/utils/date-time-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
-
-import { dayToDate, formatSpendPeriod } from "./spend-period.ts";
-import type { SpendPeriodText } from "./spend-period.ts";
 
 type SpendDialogPayload =
   | { readonly kind: "create"; readonly target: SpendTarget | null }
@@ -234,13 +228,10 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
                   />
                 )}
               />
-              <form.Field
+              <form.AppField
                 name="period"
                 children={(field) => (
-                  <SpendPeriodPicker
-                    value={field.state.value}
-                    onChange={field.handleChange}
-                  />
+                  <field.DayRangePicker label={{ children: "Period" }} />
                 )}
               />
             </div>
@@ -288,58 +279,11 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
   );
 }
 
-function currentMonth(timeZone: DateTime.TimeZone): SpendPeriodText {
+function currentMonth(timeZone: DateTime.TimeZone): DayRange {
   const today = DateTime.setZone(DateTime.nowUnsafe(), timeZone);
 
   return {
     firstDay: DateTime.formatIsoDate(DateTime.startOf(today, "month")),
     lastDay: DateTime.formatIsoDate(DateTime.endOf(today, "month")),
   };
-}
-
-interface SpendPeriodPickerProps {
-  readonly value: SpendPeriodText;
-  readonly onChange: (value: SpendPeriodText) => void;
-}
-
-function SpendPeriodPicker({ value, onChange }: SpendPeriodPickerProps) {
-  const [isOpen, setIsOpen] = useState(false);
-
-  return (
-    <Field>
-      <FieldLabel>Period</FieldLabel>
-      <Popover open={isOpen} onOpenChange={setIsOpen}>
-        <PopoverTrigger
-          render={<Button variant="outline">{formatSpendPeriod(value)}</Button>}
-        />
-        <PopoverContent align="start">
-          <Calendar
-            autoFocus
-            mode="range"
-            required
-            selected={{
-              from: dayToDate(value.firstDay),
-              to: dayToDate(value.lastDay),
-            }}
-            defaultMonth={dayToDate(value.firstDay)}
-            timeZone="UTC"
-            onSelect={(range) => {
-              if (range.from === undefined) {
-                return;
-              }
-
-              onChange({
-                firstDay: dateToDay(range.from),
-                lastDay: dateToDay(range.to ?? range.from),
-              });
-            }}
-          />
-        </PopoverContent>
-      </Popover>
-    </Field>
-  );
-}
-
-function dateToDay(date: Date): string {
-  return DateTime.formatIsoDateUtc(DateTime.makeUnsafe(date));
 }
