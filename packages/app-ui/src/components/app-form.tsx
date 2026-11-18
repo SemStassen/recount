@@ -9,7 +9,9 @@ import {
   ComboboxEmpty,
   ComboboxGroup,
   ComboboxGroupLabel,
+  ComboboxIcon,
   ComboboxInput,
+  ComboboxInputGroup,
   ComboboxItem,
   ComboboxList,
   ComboboxTrigger,
@@ -57,7 +59,6 @@ import type { SwitchProps } from "@recount/ui/switch";
 import { Switch } from "@recount/ui/switch";
 import { Textarea } from "@recount/ui/textarea";
 import type { TextareaProps } from "@recount/ui/textarea";
-import { $color, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { DateTime, Option, Schema } from "effect";
@@ -121,16 +122,6 @@ const styles = stylex.create({
     justifyContent: "center",
     pointerEvents: "none",
     position: "absolute",
-  },
-  comboboxPlaceholder: {
-    color: $color.mutedForeground,
-    fontWeight: $fontWeight.regular,
-  },
-  comboboxItemLabel: {
-    gap: $spacing[2],
-    alignItems: "center",
-    display: "inline-flex",
-    minWidth: 0,
   },
   horizontalField: {
     width: "100%",
@@ -402,7 +393,7 @@ interface FormComboboxProps<
       | ReadonlyArray<FormComboboxGroup<Value>>;
   };
   trigger?: ComboboxTriggerProps;
-  placeholder?: React.ReactNode;
+  placeholder?: string;
 }
 
 function FormCombobox<Value extends FormComboboxValue>({
@@ -423,7 +414,8 @@ function FormCombobox<Value extends FormComboboxValue>({
 
   const renderItem = (item: FormComboboxItem<Value>) => (
     <ComboboxItem key={String(item.value)} value={item}>
-      <FormComboboxItemLabel item={item} />
+      {item.icon}
+      {item.label}
     </ComboboxItem>
   );
 
@@ -447,22 +439,24 @@ function FormCombobox<Value extends FormComboboxValue>({
       >
         <ComboboxTrigger {...trigger}>
           <ComboboxValue>
-            {(item: FormComboboxItem<Value> | null) => {
-              if (item === null) {
-                return (
-                  <span {...stylex.props(styles.comboboxPlaceholder)}>
-                    {placeholder}
-                  </span>
-                );
-              }
-
-              return <FormComboboxItemLabel item={item} />;
-            }}
+            {(item: FormComboboxItem<Value> | null) =>
+              item == null ? (
+                placeholder
+              ) : (
+                <>
+                  {item.icon}
+                  {item.label}
+                </>
+              )
+            }
           </ComboboxValue>
-          <Icons.ChevronDown />
+          <ComboboxIcon />
         </ComboboxTrigger>
         <ComboboxContent>
-          <ComboboxInput icon={<Icons.Search />} placeholder="Search..." />
+          <ComboboxInputGroup>
+            <Icons.Search />
+            <ComboboxInput placeholder="Search..." />
+          </ComboboxInputGroup>
           <ComboboxEmpty>No results found</ComboboxEmpty>
           <ComboboxList>
             {(entry: FormComboboxItem<Value> | FormComboboxGroup<Value>) => {
@@ -481,21 +475,6 @@ function FormCombobox<Value extends FormComboboxValue>({
         </ComboboxContent>
       </Combobox>
     </FormField>
-  );
-}
-
-interface FormComboboxItemLabelProps<Value extends FormComboboxValue> {
-  item: FormComboboxItem<Value>;
-}
-
-function FormComboboxItemLabel<Value extends FormComboboxValue>({
-  item,
-}: FormComboboxItemLabelProps<Value>) {
-  return (
-    <span {...stylex.props(styles.comboboxItemLabel)}>
-      {item.icon}
-      {item.label}
-    </span>
   );
 }
 

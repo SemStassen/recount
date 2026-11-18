@@ -7,7 +7,7 @@ import type { SpendAllocation } from "@recount/domain/spend";
 import type { ProjectId } from "@recount/kernel";
 import { Badge } from "@recount/ui/badge";
 import { MenuItem } from "@recount/ui/menu";
-import { $color, $spacing } from "@recount/ui/tokens.stylex";
+import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";
@@ -26,9 +26,6 @@ import { spendDialogHandle } from "./spend-dialog.tsx";
 const columnHelper = createAppColumnHelper<SpendAllocation>();
 
 const styles = stylex.create({
-  count: {
-    color: $color.mutedForeground,
-  },
   amount: {
     gap: $spacing[2],
     alignItems: "center",
@@ -58,11 +55,8 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
       header: "Vendor",
       sortFn: "text",
       getGroupingValue: ({ spend }) => spend.vendor.toLowerCase(),
-      cell: ({ cell, row, getValue }) => (
-        <cell.ExpandableCell>
-          {getValue()}
-          <span {...stylex.props(styles.count)}>{row.subRows.length}</span>
-        </cell.ExpandableCell>
+      cell: ({ cell, getValue }) => (
+        <cell.ExpandableCell>{getValue()}</cell.ExpandableCell>
       ),
     }),
     columnHelper.accessor(({ spend }) => spend.period.firstDay, {
