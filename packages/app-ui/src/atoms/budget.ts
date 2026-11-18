@@ -9,7 +9,7 @@ import { workspaceQuery } from "./workspace-rpc.ts";
 
 const listProjectBurnsQuery = workspaceQuery("v1/budget/list-project-burns", {
   schema: Schema.Array(ProjectBurn),
-  reactivityKeys: workspaceReactivityKeys("billing", "timeEntries"),
+  reactivityKeys: workspaceReactivityKeys("billing", "spends", "timeEntries"),
 });
 
 export const getViewableProjectBurnsQuery = Atom.family(

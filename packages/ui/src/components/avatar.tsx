@@ -39,7 +39,7 @@ export interface AvatarProps extends BaseProps<AvatarPrimitive.Root.Props> {
 
 export function Avatar({
   shape = "circle",
-  size = "sm",
+  size = "md",
   ...props
 }: AvatarProps) {
   return (

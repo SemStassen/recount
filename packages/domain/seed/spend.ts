@@ -1,5 +1,5 @@
-import { generateUuid, SpendId } from "@recount/kernel";
-import { DateTime, Schema } from "effect";
+import { CalendarDate, generateUuid, SpendId } from "@recount/kernel";
+import { Schema } from "effect";
 
 import { Spend, SpendAmountFromString, SpendVendor } from "#spend";
 
@@ -11,8 +11,8 @@ export const makeSpendSeed = ({ amount, ...spend }: SpendSeedInput) =>
   Spend.make({
     id: SpendId.make(generateUuid()),
     period: {
-      start: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
-      end: DateTime.makeUnsafe("2026-12-01T00:00:00Z"),
+      firstDay: CalendarDate.make("2026-11-01"),
+      lastDay: CalendarDate.make("2026-11-30"),
     },
     amount: Schema.decodeSync(SpendAmountFromString)(amount),
     vendor: SpendVendor.make("Anthropic"),

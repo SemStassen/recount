@@ -1,5 +1,6 @@
 import { HourlyRateAmountFromString } from "@recount/domain/billing";
 import { ProjectBudgetAmountFromString } from "@recount/domain/budget";
+import { SpendAmountFromString } from "@recount/domain/spend";
 import { Schema, SchemaTransformation } from "effect";
 
 // A dot or a comma with at most 2 decimals, so "1.000" or "1,000" is refused instead of read as 1.
@@ -33,4 +34,8 @@ export const HourlyRateInput = AmountText.pipe(
 
 export const ProjectBudgetInput = AmountText.pipe(
   Schema.decodeTo(Schema.Union([EmptyAsNull, ProjectBudgetAmountFromString]))
+);
+
+export const SpendAmountInput = AmountText.pipe(
+  Schema.decodeTo(SpendAmountFromString)
 );

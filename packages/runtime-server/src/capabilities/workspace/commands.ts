@@ -10,6 +10,7 @@ export const CreateWorkspaceCommand = Schema.Struct({
   ),
   name: Workspace.fields.name,
   slug: Workspace.fields.slug,
+  timeZone: Workspace.fields.timeZone,
 });
 
 export type CreateWorkspaceCommand = typeof CreateWorkspaceCommand.Type;

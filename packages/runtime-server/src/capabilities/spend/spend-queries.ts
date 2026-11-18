@@ -1,14 +1,20 @@
-import { Database, spendsTable, timeEntriesTable } from "@recount/db";
+import {
+  Database,
+  spendsTable,
+  timeEntriesTable,
+  workspacesTable,
+} from "@recount/db";
 import { allocateSpends } from "@recount/domain/spend";
 import type { SpendAllocation } from "@recount/domain/spend";
 import { ProjectId, requirePermission, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
-import { and, desc, eq, isNotNull } from "drizzle-orm";
+import { and, eq, isNotNull } from "drizzle-orm";
 import { Context, Effect, Layer, Schema, Struct } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { BillingQueries } from "#capabilities/billing";
 import { TimeEntryRow } from "#capabilities/time-entry/adapters";
+import { WorkspaceRow } from "#capabilities/workspace/adapters";
 
 import { SpendRow } from "./spend-row.ts";
 
@@ -19,6 +25,10 @@ const ProjectTimeEntryRow = Schema.Struct({
     "stoppedAt",
   ]),
   projectId: ProjectId,
+});
+
+const WorkspaceTimeZoneRow = Schema.Struct({
+  timeZone: WorkspaceRow.fields.timeZone,
 });
 
 interface SpendQueriesShape {
@@ -47,7 +57,6 @@ export class SpendQueries extends Context.Service<
             .select()
             .from(spendsTable)
             .where(eq(spendsTable.workspaceId, workspaceActor.workspaceId))
-            .orderBy(desc(spendsTable.periodStart), desc(spendsTable.id))
             .execute(),
       });
 
@@ -72,18 +81,34 @@ export class SpendQueries extends Context.Service<
             .execute(),
       });
 
+      const getWorkspaceTimeZone = SqlSchema.findOne({
+        Request: Schema.Void,
+        Result: WorkspaceTimeZoneRow,
+        execute: () =>
+          database.drizzle
+            .select({ timeZone: workspacesTable.timeZone })
+            .from(workspacesTable)
+            .where(eq(workspacesTable.id, workspaceActor.workspaceId))
+            .execute(),
+      });
+
       return SpendQueries.of({
         list: Effect.gen(function* () {
           yield* requirePermission(workspaceActor, "viewRates");
 
           const { settings } = yield* billingQueries.get;
 
-          const [spends, timeEntries] = yield* Effect.all(
-            [listSpends(), listProjectTimeEntries()],
+          const [spends, timeEntries, { timeZone }] = yield* Effect.all(
+            [listSpends(), listProjectTimeEntries(), getWorkspaceTimeZone()],
             { concurrency: 1 }
           ).pipe(Effect.orDie);
 
-          return allocateSpends(spends, timeEntries, settings.currency);
+          return allocateSpends({
+            spends,
+            timeEntries,
+            currency: settings.currency,
+            timeZone,
+          });
         }).pipe(Effect.withSpan("SpendQueries.list")),
       });
     })

@@ -1,11 +1,11 @@
-// `strict` is `recommended` with every rule as an error: warnings do not fail `vp check`.
-import { strict as effectLint } from "@effect/tsgo/oxlint-presets";
 import ultraciteOxlintAntiSlop from "ultracite/oxlint/anti-slop";
 import ultraciteOxlintCore from "ultracite/oxlint/core";
 import ultraciteOxlintTanstack from "ultracite/oxlint/tanstack";
 import type { OxlintConfig, OxlintOverride } from "vite-plus/lint";
 
+import { effectLint } from "./effect.ts";
 import { reactLint, testLint } from "./presets.ts";
+import recountPlugin from "./recount/index.ts";
 
 const scopeOverrides = (
   scope: string,
@@ -26,6 +26,19 @@ const restrictedImportPatterns = [
       'Import platform modules per module, e.g. "@effect/platform-node/NodeRuntime".',
   },
 ];
+
+const scopedRecountRules = new Set([
+  "effect-die-requires-error",
+  "effect-requires-concurrency",
+  "no-manual-effect-runtime-in-tests",
+  "no-raw-command-dispatch",
+]);
+
+const recountRules = Object.fromEntries(
+  Object.keys(recountPlugin.rules)
+    .filter((rule) => !scopedRecountRules.has(rule))
+    .map((rule) => [`recount/${rule}`, "error"])
+);
 
 export const lintConfig = {
   // Anti-slop follows core: it turns off core rules whose autofixes loop with its own.
@@ -61,73 +74,9 @@ export const lintConfig = {
     "@stylexjs/eslint-plugin",
   ],
   rules: {
-    // These APIs are intentionally used and pinned; per-call warnings add no signal.
-    "effecttsgo/unstable-api-usage": "off",
-    // Each error's literal `_tag` already makes its type distinct.
-    "effecttsgo/schema-class-missing-brand": "off",
-    "effecttsgo/any-unknown-in-error-context": "error",
-    "effecttsgo/crypto-random-uuid": "error",
-    "effecttsgo/crypto-random-uuid-in-effect": "error",
-    "effecttsgo/effect-do-notation": "error",
-    "effecttsgo/global-console": "error",
-    "effecttsgo/global-console-in-effect": "error",
-    "effecttsgo/global-date": "error",
-    "effecttsgo/global-date-in-effect": "error",
-    "effecttsgo/global-fetch": "error",
-    "effecttsgo/global-fetch-in-effect": "error",
-    "effecttsgo/global-random": "error",
-    "effecttsgo/global-random-in-effect": "error",
-    "effecttsgo/global-timers": "error",
-    "effecttsgo/global-timers-in-effect": "error",
-    "effecttsgo/instance-of-schema": "error",
-    "effecttsgo/map-map-error-to-map-both": "error",
-    "effecttsgo/missing-effect-service-dependency": "error",
-    "effecttsgo/nested-effect-gen-yield": "error",
-    "effecttsgo/node-builtin-import": "error",
-    "effecttsgo/prefer-barrel-import": "error",
-    "effecttsgo/prefer-schema-tagged-error": "error",
-    "effecttsgo/prefer-schema-type-property": "error",
-    "effecttsgo/provide-merge-all-to-array": "error",
-    "effecttsgo/schema-union-of-literals": "error",
-    "effecttsgo/service-not-as-class": "error",
-    "effecttsgo/unnecessary-arrow-block": "error",
-    "effecttsgo/unsafe-effect-type-assertion": "error",
-    "effecttsgo/yield-in-call-argument": "error",
+    ...recountRules,
     // Callback-name heuristics misclassify Effect combinators such as tapError.
     "promise/prefer-await-to-callbacks": "off",
-    "recount/boolean-naming": "error",
-    "recount/capability-roles": "error",
-    "recount/command-tag-matches-binding": "error",
-    "recount/component-props-interface": "error",
-    "recount/operation-takes-command": "error",
-    "recount/identifier-case": "error",
-    "recount/import-ownership": "error",
-    "recount/layer-naming": "error",
-    "recount/no-bound-schema-codec": "error",
-    "recount/no-compound-ternary": "error",
-    "recount/no-direct-env": "error",
-    "recount/effect-fn-wrapper-pipeable": "error",
-    "recount/directive-reason": "error",
-    "recount/no-await-in-arguments": "error",
-    "recount/no-module-level-mutable-state": "error",
-    "recount/no-do-while": "error",
-    "recount/prefer-run-main": "error",
-    "recount/no-dynamic-import": "error",
-    "recount/no-error-as-success": "error",
-    "recount/no-hand-plural": "error",
-    "recount/no-inline-service-yield": "error",
-    "recount/no-map-error-passthrough": "error",
-    "recount/no-service-params": "error",
-    "recount/prefer-effect-fn": "error",
-    "recount/prefer-effect-gen": "error",
-    "recount/prefer-nullish-jsx-guard": "error",
-    "recount/repository-verbs": "error",
-    "recount/service-binding-name": "error",
-    "recount/rpc-tag-case": "error",
-    "recount/service-key": "error",
-    "recount/service-layer-of": "error",
-    "recount/service-shape-interface": "error",
-    "recount/service-static-layer": "error",
     // @effect/vitest re-exports Vitest and adds it.effect; frontend packages override this below.
     "eslint/no-restricted-imports": [
       "error",
@@ -199,11 +148,24 @@ export const lintConfig = {
       { ignorePackages: true, checkTypeImports: true },
     ],
     "oxc/no-accumulating-spread": "error",
-    // Disabled because: Effect's Schema.TaggedError superclass is a factory, not an error throw.
+    // Effect's Schema.TaggedError superclass is a factory, not an error throw.
     "unicorn/throw-new-error": "off",
-    // Disabled because: Effect's data-first APIs (Effect.forEach, Array.map) take the callback second, which the rule reads as a thisArg.
+    // Effect's data-first APIs (Effect.forEach, Array.map) take the callback second, which the rule reads as a thisArg.
     "unicorn/no-array-method-this-argument": "off",
     "typescript/array-type": ["error", { default: "generic" }],
+    // TanStack Router stops a loader by throwing its redirect or not-found value.
+    "typescript/only-throw-error": [
+      "error",
+      {
+        allow: [
+          {
+            from: "package",
+            package: "@tanstack/router-core",
+            name: ["Redirect", "NotFoundError"],
+          },
+        ],
+      },
+    ],
   },
   overrides: [
     {

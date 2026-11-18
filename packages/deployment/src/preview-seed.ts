@@ -2,7 +2,7 @@ import type { Activity } from "@recount/domain/activity";
 import { HourlyRateTarget } from "@recount/domain/billing";
 import type { Project } from "@recount/domain/project";
 import { SpendTarget, SpendVendor } from "@recount/domain/spend";
-import { HexColor, Weekday } from "@recount/kernel";
+import { CalendarDate, HexColor, Weekday } from "@recount/kernel";
 import type { WorkspaceRole } from "@recount/kernel";
 import { seedActivity } from "@recount/runtime-server/seed/activity";
 import { seedClient } from "@recount/runtime-server/seed/client";
@@ -125,6 +125,7 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
     const workspace = yield* seedWorkspace({
       name: "Northwind Studio",
       slug: "northwind-studio",
+      timeZone: DateTime.zoneToString(workdayZone),
     });
 
     yield* seedHourlyRate({
@@ -239,8 +240,14 @@ export const seedPreviewDatabase = Effect.fn("seedPreviewDatabase")(
     const startOfMonth = DateTime.startOf(today, "month");
 
     const thisMonth = {
-      start: DateTime.toUtc(startOfMonth),
-      end: DateTime.toUtc(DateTime.add(startOfMonth, { months: 1 })),
+      firstDay: CalendarDate.make(DateTime.formatIsoDate(startOfMonth)),
+      lastDay: CalendarDate.make(
+        DateTime.formatIsoDate(
+          DateTime.subtract(DateTime.add(startOfMonth, { months: 1 }), {
+            days: 1,
+          })
+        )
+      ),
     };
 
     yield* seedSpend({
