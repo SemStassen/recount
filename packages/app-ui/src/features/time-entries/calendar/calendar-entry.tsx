@@ -35,7 +35,7 @@ const tint = (color: HexColor, hoverShift: number) => {
 };
 
 const fillOf = (color: HexColor) => ({
-  rest: tint(color, 0),
+  default: tint(color, 0),
   hover: tint(color, 0.05),
 });
 
@@ -70,10 +70,10 @@ const styles = stylex.create({
     textAlign: "start",
     marginRight: "var(--calendar-entry-gap)",
   },
-  fill: (rest: string, hover: string) => ({
+  fill: (defaultColor: string, hoverColor: string) => ({
     backgroundColor: {
-      default: rest,
-      ":hover": hover,
+      default: defaultColor,
+      ":hover": hoverColor,
     },
   }),
   position: (
@@ -154,10 +154,10 @@ const styles = stylex.create({
     top: `${topPercent}%`,
     width: `${widthPercent}%`,
   }),
-  surfaceFill: (rest: string, hover: string) => ({
+  surfaceFill: (defaultColor: string, hoverColor: string) => ({
     fill: {
-      default: rest,
-      [stylex.when.ancestor(":hover")]: hover,
+      default: defaultColor,
+      [stylex.when.ancestor(":hover")]: hoverColor,
     },
   }),
   surfaceAccent: (color: HexColor) => ({
@@ -302,7 +302,7 @@ export function CalendarEntry({
           position.leftPercent,
           position.widthPercent
         ),
-        styles.fill(fill.rest, fill.hover),
+        styles.fill(fill.default, fill.hover),
         isSuggested && styles.suggested,
         surface && styles.surfaceRoot,
         surface && stylex.defaultMarker(),
@@ -393,7 +393,7 @@ function EntrySurface({ surface, isSuggested, color }: EntrySurfaceProps) {
           vectorEffect="non-scaling-stroke"
           {...stylex.props(
             styles.surfacePath,
-            styles.surfaceFill(fill.rest, fill.hover),
+            styles.surfaceFill(fill.default, fill.hover),
             isSuggested && styles.surfacePathSuggested
           )}
         />
