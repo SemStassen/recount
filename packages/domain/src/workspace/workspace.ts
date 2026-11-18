@@ -1,7 +1,7 @@
-import { FileId, Slug, WorkspaceId } from "@recount/kernel";
+import { FileId, Slug, Text, WorkspaceId } from "@recount/kernel";
 import { Schema } from "effect";
 
-export const WorkspaceName = Schema.Trim.check(Schema.isMinLength(1)).pipe(
+export const WorkspaceName = Text.check(Schema.isMinLength(1)).pipe(
   Schema.brand("WorkspaceName")
 );
 

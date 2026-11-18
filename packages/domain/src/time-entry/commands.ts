@@ -9,6 +9,7 @@ import { Effect, Schema } from "effect";
 
 import { ActivityNotFoundError } from "#activity";
 import { ProjectNotFoundError } from "#project";
+import { WorkspaceMemberNotFoundError } from "#workspace-member";
 
 import {
   ActivityNotAssignableError,
@@ -46,6 +47,7 @@ export const CreateTimeEntryCommand = TaggedCommand(
     rejects: [
       AuthorizationError,
       InvalidTimeEntryIntervalError,
+      WorkspaceMemberNotFoundError,
       ActivityNotFoundError,
       ActivityNotAssignableError,
       ProjectNotFoundError,

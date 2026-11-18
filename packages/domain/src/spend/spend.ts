@@ -2,6 +2,7 @@ import {
   CalendarDate,
   ProjectId,
   SpendId,
+  Text,
   WorkspaceMemberId,
 } from "@recount/kernel";
 import { BigDecimal, Schema } from "effect";
@@ -29,7 +30,7 @@ export const SpendAmountFromString = Schema.BigDecimalFromString.pipe(
   Schema.decodeTo(SpendAmount)
 );
 
-export const SpendVendor = Schema.Trim.check(Schema.isMinLength(1)).pipe(
+export const SpendVendor = Text.check(Schema.isMinLength(1)).pipe(
   Schema.brand("SpendVendor")
 );
 
@@ -54,7 +55,7 @@ export const Spend = Schema.Struct({
   ),
   amount: SpendAmount,
   vendor: SpendVendor,
-  notes: Schema.Trim,
+  notes: Text,
 });
 
 export type Spend = typeof Spend.Type;

@@ -1,8 +1,8 @@
-import { ClientId } from "@recount/kernel";
+import { ClientId, Instant, Text } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 import type { DateTime } from "effect";
 
-export const ClientName = Schema.Trim.check(Schema.isMinLength(1)).pipe(
+export const ClientName = Text.check(Schema.isMinLength(1)).pipe(
   Schema.brand("ClientName")
 );
 
@@ -11,7 +11,7 @@ export type ClientName = typeof ClientName.Type;
 export const Client = Schema.Struct({
   id: ClientId,
   name: ClientName,
-  archivedAt: Schema.NullOr(Schema.DateTimeUtc).pipe(
+  archivedAt: Schema.NullOr(Instant).pipe(
     Schema.withConstructorDefault(Effect.succeed(null))
   ),
 });
