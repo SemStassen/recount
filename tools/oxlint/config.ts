@@ -97,6 +97,7 @@ export const lintConfig = {
     "@stylexjs/no-unused": "error",
     "@stylexjs/sort-keys": "error",
     "@stylexjs/valid-shorthands": "error",
+    "@stylexjs/valid-styles": "error",
     "anti-slop-effect/no-manual-tag-comparison": "error",
     "anti-slop-effect/no-manual-tagged-construction": "error",
     // A service's `XShape` interface is the repository convention.
