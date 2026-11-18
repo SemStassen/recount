@@ -1,5 +1,5 @@
 import { Database, spendsTable, timeEntriesTable } from "@recount/db";
-import { allocateSpends } from "@recount/domain/spend";
+import { allocateSpends, SpendTarget } from "@recount/domain/spend";
 import type { SpendAllocation } from "@recount/domain/spend";
 import { requirePermission, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
@@ -8,7 +8,7 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { BillingQueries } from "#capabilities/billing";
-import { TimeEntryRow } from "#capabilities/time-entry/adapters";
+import { ProjectTimeEntryRow } from "#capabilities/time-entry/adapters";
 
 import { SpendRow } from "./spend-row.ts";
 
@@ -44,10 +44,15 @@ export class SpendQueries extends Context.Service<
 
       const listProjectTimeEntries = SqlSchema.findAll({
         Request: Schema.Void,
-        Result: TimeEntryRow,
+        Result: ProjectTimeEntryRow,
         execute: () =>
           database.drizzle
-            .select()
+            .select({
+              workspaceMemberId: timeEntriesTable.workspaceMemberId,
+              projectId: timeEntriesTable.projectId,
+              startedAt: timeEntriesTable.startedAt,
+              stoppedAt: timeEntriesTable.stoppedAt,
+            })
             .from(timeEntriesTable)
             .where(
               and(
@@ -64,10 +69,14 @@ export class SpendQueries extends Context.Service<
 
           const { settings } = yield* billingQueries.get;
 
-          const [spends, timeEntries] = yield* Effect.all(
-            [listSpends(), listProjectTimeEntries()],
-            { concurrency: 1 }
-          ).pipe(Effect.orDie);
+          const spends = yield* listSpends().pipe(Effect.orDie);
+
+          // Only a Workspace Member's Spend is split by time.
+          const timeEntries = spends.some(({ target }) =>
+            SpendTarget.guards.WorkspaceMember(target)
+          )
+            ? yield* listProjectTimeEntries().pipe(Effect.orDie)
+            : [];
 
           return allocateSpends(spends, timeEntries, settings.currency);
         }).pipe(Effect.withSpan("SpendQueries.list")),
