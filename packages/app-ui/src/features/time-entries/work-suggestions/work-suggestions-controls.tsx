@@ -16,6 +16,15 @@ import {
   useWorkSuggestionGeneration,
 } from "./use-work-suggestions.ts";
 
+interface WorkSuggestionsControlsProps {
+  readonly editor: TimeEntryEditor;
+}
+
+interface GenerationControlsProps {
+  readonly dayRange: WorkSuggestionDayRange;
+  readonly day: WorkSuggestionDay | null;
+}
+
 const styles = stylex.create({
   root: {
     flex: "1",
@@ -46,11 +55,6 @@ const styles = stylex.create({
     fontSize: $fontSize.xs,
   },
 });
-
-interface GenerationControlsProps {
-  readonly dayRange: WorkSuggestionDayRange;
-  readonly day: WorkSuggestionDay | null;
-}
 
 function GenerationControls({ dayRange, day }: GenerationControlsProps) {
   const {
@@ -108,10 +112,6 @@ function GenerationControls({ dayRange, day }: GenerationControlsProps) {
       )}
     </>
   );
-}
-
-interface WorkSuggestionsControlsProps {
-  readonly editor: TimeEntryEditor;
 }
 
 export function WorkSuggestionsControls({

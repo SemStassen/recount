@@ -4,22 +4,26 @@ import { Array, BigDecimal, Duration, Match, Order, Schema } from "effect";
 
 import type { Classification, ReportCatalog } from "./report-catalog.ts";
 
-export type ReportGrouping = typeof ReportGrouping.Type;
-
 export const ReportGrouping = Schema.Literals([
   "project",
   "client",
   "activity",
 ]);
 
-// A Project belongs to one Client, so nothing nests a Client under a Project.
-const levelsByGrouping = {
-  project: ["project", "activity"],
-  client: ["client", "project", "activity"],
-  activity: ["activity", "project"],
-} satisfies Record<ReportGrouping, ReadonlyArray<ReportGrouping>>;
+export type ReportGrouping = typeof ReportGrouping.Type;
 
-const noAmount = BigDecimal.fromBigInt(0n);
+export interface ReportGroup {
+  readonly id: string;
+  readonly name: string;
+  readonly color: HexColor | null;
+  readonly projectId: ProjectId | null;
+  readonly duration: Duration.Duration;
+  readonly billableDuration: Duration.Duration;
+  /** The sum of the entries' rounded amounts, so it matches the CSV. */
+  readonly billableAmount: BigDecimal.BigDecimal;
+  readonly share: number | null;
+  readonly subGroups: ReadonlyArray<ReportGroup>;
+}
 
 function dimension(level: ReportGrouping, classification: Classification) {
   const { project, client, activity } = classification;
@@ -44,18 +48,7 @@ function dimension(level: ReportGrouping, classification: Classification) {
   );
 }
 
-export interface ReportGroup {
-  readonly id: string;
-  readonly name: string;
-  readonly color: HexColor | null;
-  readonly projectId: ProjectId | null;
-  readonly duration: Duration.Duration;
-  readonly billableDuration: Duration.Duration;
-  /** The sum of the entries' rounded amounts, so it matches the CSV. */
-  readonly billableAmount: BigDecimal.BigDecimal;
-  readonly share: number | null;
-  readonly subGroups: ReadonlyArray<ReportGroup>;
-}
+const noAmount = BigDecimal.fromBigInt(0n);
 
 function groupLevel(
   entries: ReadonlyArray<Classification>,
@@ -138,6 +131,13 @@ function groupLevel(
     )
   );
 }
+
+// A Project belongs to one Client, so nothing nests a Client under a Project.
+const levelsByGrouping = {
+  project: ["project", "activity"],
+  client: ["client", "project", "activity"],
+  activity: ["activity", "project"],
+} satisfies Record<ReportGrouping, ReadonlyArray<ReportGrouping>>;
 
 export function groupTimeEntries(
   timeEntries: ReadonlyArray<TimeEntry>,

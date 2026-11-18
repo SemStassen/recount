@@ -17,27 +17,15 @@ import type { TimeEntry } from "#time-entry";
 import { SpendTarget } from "./spend.ts";
 import type { Spend, SpendAmount } from "./spend.ts";
 
-/** Midnight in the zone, `daysLater` calendar days after the given day. */
-function midnight(
-  day: CalendarDate,
-  timeZone: DateTime.TimeZone,
-  daysLater: number
-): DateTime.Utc {
-  const parts = DateTime.toPartsUtc(
-    DateTime.add(DateTime.makeUnsafe(`${day}T00:00:00Z`), { days: daysLater })
-  );
-
-  return DateTime.toUtc(
-    DateTime.makeZonedUnsafe(
-      { year: parts.year, month: parts.month, day: parts.day },
-      { timeZone, adjustForTimeZone: true }
-    )
-  );
-}
-
 export interface SpendShare {
   readonly projectId: ProjectId;
   readonly amount: BigDecimal.BigDecimal;
+}
+
+export interface SpendAllocation {
+  readonly spend: Spend;
+  /** Empty for a Workspace Member's Spend in a period without Project time: it is Unassigned. */
+  readonly shares: ReadonlyArray<SpendShare>;
 }
 
 /**
@@ -99,10 +87,22 @@ function splitByTime(
   return shares.filter((share) => !BigDecimal.isZero(share.amount));
 }
 
-export interface SpendAllocation {
-  readonly spend: Spend;
-  /** Empty for a Workspace Member's Spend in a period without Project time: it is Unassigned. */
-  readonly shares: ReadonlyArray<SpendShare>;
+/** Midnight in the zone, `daysLater` calendar days after the given day. */
+function midnight(
+  day: CalendarDate,
+  timeZone: DateTime.TimeZone,
+  daysLater: number
+): DateTime.Utc {
+  const parts = DateTime.toPartsUtc(
+    DateTime.add(DateTime.makeUnsafe(`${day}T00:00:00Z`), { days: daysLater })
+  );
+
+  return DateTime.toUtc(
+    DateTime.makeZonedUnsafe(
+      { year: parts.year, month: parts.month, day: parts.day },
+      { timeZone, adjustForTimeZone: true }
+    )
+  );
 }
 
 /**

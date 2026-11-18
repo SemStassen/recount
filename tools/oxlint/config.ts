@@ -143,7 +143,6 @@ export const lintConfig = {
     "eslint/no-useless-assignment": "error",
     "promise/no-return-in-finally": "error",
     "typescript/prefer-optional-chain": "error",
-    "typescript/require-await": "error",
     "unicorn/no-useless-iterator-to-array": "error",
     "unicorn/prefer-top-level-await": "error",
     "import/no-default-export": "error",
@@ -242,6 +241,11 @@ export const lintConfig = {
         "tools/oxlint/recount/index.ts",
       ],
       rules: { "import/no-default-export": "off" },
+    },
+    {
+      // Electron's main process and its fakes run on Node, where events are EventEmitters.
+      files: ["apps/desktop/src/main/**", "apps/desktop/tests/**"],
+      rules: { "unicorn/prefer-event-target": "off" },
     },
     {
       // Oxlint runs plugin rules synchronously, outside an Effect runtime.

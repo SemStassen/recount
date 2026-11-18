@@ -22,6 +22,10 @@ describe("directive-reason", () => {
           code: `/* oxlint-disable no-console -- The CLI prints its report. */\nconsole.log(1);`,
           errors: [{ messageId: "oneLine" }],
         },
+        {
+          code: `/* oxlint-disable no-console -- Not an oxlint-disable-next-line. */\nconsole.log(1);`,
+          errors: [{ messageId: "oneLine" }],
+        },
       ],
     }
   );

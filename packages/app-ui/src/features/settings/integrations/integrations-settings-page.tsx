@@ -30,15 +30,15 @@ import { appRuntime } from "#runtime/runtime.ts";
 
 import { disconnectIntegrationDialogHandle } from "./disconnect-integration-dialog.tsx";
 
-const providerLabels = {
-  linear: "Linear",
-} satisfies Record<IntegrationSummary["provider"], string>;
-
-const ConnectIntegrationSchema = IntegrationCredentials.fields.secrets;
-
 interface ConnectIntegrationFormProps {
   provider: IntegrationSummary["provider"];
 }
+
+const ConnectIntegrationSchema = IntegrationCredentials.fields.secrets;
+
+const providerLabels = {
+  linear: "Linear",
+} satisfies Record<IntegrationSummary["provider"], string>;
 
 function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
   const toastManager = useToastManager();

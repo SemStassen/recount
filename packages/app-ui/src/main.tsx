@@ -52,6 +52,10 @@ export const appRootOptions: RootOptions = {
   },
 };
 
+interface AppProps {
+  readonly host: AppHost;
+}
+
 /**
  * Sets color-scheme on the document element. Every color token resolves through it, so
  * portalled popups, dialogs and toasts also follow the theme. "system" removes it, which
@@ -67,10 +71,6 @@ function DocumentTheme() {
   }, [theme]);
 
   return null;
-}
-
-interface AppProps {
-  readonly host: AppHost;
 }
 
 export function App({ host }: AppProps) {
