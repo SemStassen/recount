@@ -62,9 +62,12 @@ export function SpendDialog() {
   );
 }
 
+// A Combobox value is a string, so a target travels as its JSON text.
+const SpendTargetKey = Schema.fromJsonString(SpendTarget);
+
 const SpendForm = Schema.Struct({
-  target: Schema.NullOr(Schema.String).pipe(
-    Schema.refine((key): key is string => key !== null, {
+  target: Schema.NullOr(SpendTargetKey).pipe(
+    Schema.refine((target): target is SpendTarget => target !== null, {
       message: "Choose a project or a person",
     })
   ),
@@ -111,34 +114,32 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
     payload.kind === "edit" ? payload.spend.target : payload.target;
 
   const initialTargetKey =
-    initialTarget === null ? null : spendTargetKey(initialTarget);
+    initialTarget === null
+      ? null
+      : Schema.encodeSync(SpendTargetKey)(initialTarget);
 
-  const targets = [
+  const targetItems = [
     ...projects.flatMap((project) => {
-      const target = SpendTarget.cases.Project.make({ projectId: project.id });
-      const key = spendTargetKey(target);
+      const value = Schema.encodeSync(SpendTargetKey)(
+        SpendTarget.cases.Project.make({ projectId: project.id })
+      );
 
       // An archived Project stays available where the dialog starts from it.
-      if (project.archivedAt !== null && key !== initialTargetKey) {
+      if (project.archivedAt !== null && value !== initialTargetKey) {
         return [];
       }
 
-      return [{ target, key, label: project.name }];
+      return [{ value, label: project.name }];
     }),
-    ...members.map((member) => {
-      const target = SpendTarget.cases.WorkspaceMember.make({
-        workspaceMemberId: member.id,
-      });
-
-      return {
-        target,
-        key: spendTargetKey(target),
-        label: `${member.username} (person, split by their hours)`,
-      };
-    }),
+    ...members.map((member) => ({
+      value: Schema.encodeSync(SpendTargetKey)(
+        SpendTarget.cases.WorkspaceMember.make({
+          workspaceMemberId: member.id,
+        })
+      ),
+      label: `${member.username} (person, split by their hours)`,
+    })),
   ];
-
-  const targetsByKey = new Map(targets.map(({ key, target }) => [key, target]));
 
   const defaultValues: typeof SpendForm.Encoded =
     payload.kind === "edit"
@@ -165,17 +166,9 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
       onDynamic: Schema.toStandardSchemaV1(SpendForm),
     },
     onSubmit: async ({ value }) => {
-      const { target: targetKey, ...fields } = await appRuntime.runPromise(
+      const input = await appRuntime.runPromise(
         Schema.decodeEffect(SpendForm)(value)
       );
-
-      const target = targetsByKey.get(targetKey);
-
-      if (target === undefined) {
-        return;
-      }
-
-      const input = { ...fields, target };
 
       const command =
         payload.kind === "edit"
@@ -226,12 +219,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
                     children:
                       "A person's spend is split across their projects by the hours they tracked in the period.",
                   }}
-                  combobox={{
-                    items: targets.map(({ key, label }) => ({
-                      value: key,
-                      label,
-                    })),
-                  }}
+                  combobox={{ items: targetItems }}
                 />
               )}
             />
@@ -298,14 +286,6 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
       </form.Form>
     </form.AppForm>
   );
-}
-
-function spendTargetKey(target: SpendTarget) {
-  return SpendTarget.match(target, {
-    Project: ({ projectId }) => `Project:${projectId}`,
-    WorkspaceMember: ({ workspaceMemberId }) =>
-      `WorkspaceMember:${workspaceMemberId}`,
-  });
 }
 
 function currentMonth(timeZone: DateTime.TimeZone): SpendPeriodText {
