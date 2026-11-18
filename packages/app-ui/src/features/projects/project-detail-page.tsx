@@ -41,6 +41,7 @@ import {
   ProjectPropertiesPanel,
   ProjectPropertiesPanelToggle,
 } from "./project-properties-panel.tsx";
+import { ProjectSpendSection } from "./project-spend-section.tsx";
 import { UpdateProjectForm } from "./update-project-form-schema.ts";
 import type { UpdateProjectFormValues } from "./update-project-form-schema.ts";
 import { useProjectArchive } from "./use-project-archive.ts";
@@ -270,6 +271,7 @@ export function ProjectDetailPage() {
                 )}
               />
               <ProjectBudgetSection projectId={project.id} />
+              <ProjectSpendSection projectId={project.id} />
             </div>
           </AppPageContent>
           <ProjectPropertiesPanel form={form} />

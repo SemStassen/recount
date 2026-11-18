@@ -8,8 +8,8 @@ import { Schema, SchemaTransformation } from "effect";
 
 const SpendRowFields = Schema.Struct({
   id: Spend.fields.id,
-  periodStart: Schema.DateTimeUtcFromDate,
-  periodEnd: Schema.DateTimeUtcFromDate,
+  periodFirstDay: Spend.fields.period.fields.firstDay,
+  periodLastDay: Spend.fields.period.fields.lastDay,
   amount: SpendAmountFromString,
   vendor: Spend.fields.vendor,
   notes: Spend.fields.notes,
@@ -38,7 +38,7 @@ export const SpendRow = Schema.Union([
                 workspaceMemberId: row.workspaceMemberId,
               })
             : SpendTarget.cases.Project.make({ projectId: row.projectId }),
-        period: { start: row.periodStart, end: row.periodEnd },
+        period: { firstDay: row.periodFirstDay, lastDay: row.periodLastDay },
         amount: row.amount,
         vendor: row.vendor,
         notes: row.notes,
@@ -55,8 +55,8 @@ export const SpendRow = Schema.Union([
             workspaceMemberId,
           }),
         }),
-        periodStart: period.start,
-        periodEnd: period.end,
+        periodFirstDay: period.firstDay,
+        periodLastDay: period.lastDay,
       }),
     })
   )

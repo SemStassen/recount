@@ -12,6 +12,7 @@ export const Workspace = Schema.Struct({
   name: WorkspaceName,
   slug: Slug,
   logoFileId: Schema.NullOr(FileId),
+  timeZone: Schema.TimeZoneNamed,
 });
 
 export type Workspace = typeof Workspace.Type;
@@ -19,6 +20,7 @@ export type Workspace = typeof Workspace.Type;
 export const WorkspacePatch = Schema.Struct({
   name: Schema.optionalKey(Workspace.fields.name),
   logoFileId: Schema.optionalKey(Workspace.fields.logoFileId),
+  timeZone: Schema.optionalKey(Workspace.fields.timeZone),
 });
 
 export type WorkspacePatch = typeof WorkspacePatch.Type;

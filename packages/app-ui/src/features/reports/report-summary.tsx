@@ -1,6 +1,5 @@
 import { projectBurnSpent } from "@recount/domain/budget";
 import type { TimeEntry } from "@recount/domain/time-entry";
-import type { HexColor } from "@recount/kernel";
 import {
   Meter,
   MeterIndicator,
@@ -13,7 +12,6 @@ import {
   $color,
   $fontSize,
   $fontWeight,
-  $radius,
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -22,6 +20,7 @@ import { Array, BigDecimal, Duration, Option } from "effect";
 import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
+import { ColorDot } from "#components/color-dot.tsx";
 import { ProjectBudgetMeter } from "#components/project-budget-meter.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
@@ -66,13 +65,6 @@ const styles = stylex.create({
     fontSize: $fontSize.xl,
     fontWeight: $fontWeight.medium,
   },
-  swatch: (color: HexColor) => ({
-    borderRadius: $radius.full,
-    backgroundColor: color,
-    flexShrink: 0,
-    height: 8,
-    width: 8,
-  }),
   shareTrack: {
     width: 80,
   },
@@ -96,10 +88,7 @@ export function ReportSummary({
       cell: ({ cell, row }) => (
         <cell.ExpandableCell>
           {row.original.color != null && (
-            <span
-              aria-hidden="true"
-              {...stylex.props(styles.swatch(row.original.color))}
-            />
+            <ColorDot color={row.original.color} size="sm" />
           )}
           {row.original.name}
         </cell.ExpandableCell>
