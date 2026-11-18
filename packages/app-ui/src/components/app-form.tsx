@@ -60,9 +60,11 @@ import type { ComponentProps, PropsWithChildren } from "react";
 
 import { HourlyRateInput } from "#lib/amount-input.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
+import type { DayRange } from "#lib/utils/date-time-format.ts";
 import { zonedFromMillis } from "#lib/utils/date-time.ts";
 
 import { ColorPickerPopover } from "./color-picker-popover.tsx";
+import { DayRangePicker } from "./day-range-picker.tsx";
 import { TimeCombobox } from "./time-combobox.tsx";
 import type { TimeComboboxProps } from "./time-combobox.tsx";
 
@@ -80,6 +82,7 @@ export const { useAppForm, withForm } = createFormHook({
     TimeCombobox: FormTimeCombobox,
     Switch: FormSwitch,
     ColorPicker: FormColorPicker,
+    DayRangePicker: FormDayRangePicker,
   },
   formComponents: { Form: FormRoot, SubmitButton: FormSubmitButton },
   fieldContext,
@@ -492,6 +495,26 @@ function FormColorPicker(props: FormColorPickerProps) {
       <ColorPickerPopover
         value={HexColor.make(field.state.value)}
         onValueChange={field.handleChange}
+      />
+    </FormField>
+  );
+}
+
+type FormDayRangePickerProps = FormFieldProps;
+
+function FormDayRangePicker(props: FormDayRangePickerProps) {
+  const field = useFieldContext<DayRange>();
+
+  return (
+    <FormField {...props}>
+      <DayRangePicker
+        value={field.state.value}
+        onValueChange={field.handleChange}
+        onOpenChange={(isOpen) => {
+          if (!isOpen) {
+            field.handleBlur();
+          }
+        }}
       />
     </FormField>
   );

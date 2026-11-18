@@ -14,10 +14,10 @@ import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
+import { formatDayRange } from "#lib/utils/date-time-format.ts";
 
 import { deleteSpendDialogHandle } from "./delete-spend-dialog.tsx";
 import { spendDialogHandle } from "./spend-dialog.tsx";
-import { formatSpendPeriod } from "./spend-period.ts";
 
 const columnHelper = createAppColumnHelper<SpendAllocation>();
 
@@ -66,9 +66,7 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
       header: "Period",
       sortFn: "text",
       cell: ({ row }) =>
-        row.getIsGrouped()
-          ? null
-          : formatSpendPeriod(row.original.spend.period),
+        row.getIsGrouped() ? null : formatDayRange(row.original.spend.period),
     }),
     columnHelper.accessor(
       ({ spend }) =>
