@@ -4,11 +4,11 @@ import {
   DialogBody,
   DialogClose,
   DialogContent,
-  createDialogHandle,
   DialogFooter,
   DialogHeader,
   DialogTitle,
 } from "@recount/ui/dialog";
+import type { createDialogHandle } from "@recount/ui/dialog";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
@@ -18,11 +18,13 @@ import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 
-export const supportDialogHandle = createDialogHandle();
+interface SupportDialogProps {
+  readonly handle: ReturnType<typeof createDialogHandle>;
+}
 
 const SupportMessageForm = Schema.Struct({ message: Schema.NonEmptyString });
 
-export function SupportDialog() {
+export function SupportDialog({ handle }: SupportDialogProps) {
   const exitToast = useExitToast();
 
   const sendSupportMessage = useWorkspaceAtomSet(sendSupportMessageMutation, {
@@ -47,14 +49,14 @@ export function SupportDialog() {
       });
 
       if (Exit.isSuccess(exit)) {
-        supportDialogHandle.close();
+        handle.close();
         form.reset();
       }
     },
   });
 
   return (
-    <Dialog handle={supportDialogHandle}>
+    <Dialog handle={handle}>
       <DialogContent>
         <form.AppForm>
           <form.Form>

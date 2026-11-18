@@ -3,8 +3,8 @@ import {
   isUnassignedSpend,
   SpendTarget,
 } from "@recount/domain/spend";
-import type { SpendAllocation } from "@recount/domain/spend";
-import type { ProjectId } from "@recount/kernel";
+import type { Spend, SpendAllocation } from "@recount/domain/spend";
+import type { ProjectId, SpendId } from "@recount/kernel";
 import { Badge } from "@recount/ui/badge";
 import { MenuItem } from "@recount/ui/menu";
 import { $spacing } from "@recount/ui/tokens.stylex";
@@ -22,9 +22,6 @@ import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
 import { formatDayRange } from "#lib/utils/date-time-format.ts";
 
-import { deleteSpendDialogHandle } from "./delete-spend-dialog.tsx";
-import { spendDialogHandle } from "./spend-dialog.tsx";
-
 const columnHelper = createAppColumnHelper<SpendAllocation>();
 
 const styles = stylex.create({
@@ -39,9 +36,16 @@ interface SpendsTableProps {
   readonly spends: Array.NonEmptyReadonlyArray<SpendAllocation>;
   /** Shows each Spend's share of this Project instead of its whole amount. */
   readonly projectId?: ProjectId;
+  readonly onEditSpend: (spend: Spend) => void;
+  readonly onDeleteSpend: (spendId: SpendId) => void;
 }
 
-export function SpendsTable({ spends, projectId }: SpendsTableProps) {
+export function SpendsTable({
+  spends,
+  projectId,
+  onEditSpend,
+  onDeleteSpend,
+}: SpendsTableProps) {
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const members = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
 
@@ -161,14 +165,14 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
           <cell.MenuCell label={`Actions for ${spend.vendor}`}>
             <MenuItem
               onClick={() => {
-                spendDialogHandle.openWithPayload({ kind: "edit", spend });
+                onEditSpend(spend);
               }}
             >
               Edit
             </MenuItem>
             <MenuItem
               onClick={() => {
-                deleteSpendDialogHandle.openWithPayload(spend.id);
+                onDeleteSpend(spend.id);
               }}
             >
               Delete

@@ -5,6 +5,7 @@ import {
   projectBurnSpent,
 } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
+import type { ProjectId } from "@recount/kernel";
 import { MenuItem } from "@recount/ui/menu";
 import { textStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
@@ -22,7 +23,6 @@ import { ProjectBudgetMeter } from "#components/project-budget-meter.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { makeMoneyFormat } from "#lib/money-format.ts";
 
-import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
 import { useProjectArchive } from "./use-project-archive.ts";
 
 const columnHelper = createAppColumnHelper<
@@ -34,6 +34,7 @@ const columnHelper = createAppColumnHelper<
 
 interface ProjectsTableProps {
   projects: Array.NonEmptyReadonlyArray<ProjectView>;
+  readonly onDeleteProject: (projectId: ProjectId) => void;
 }
 
 const styles = stylex.create({
@@ -44,7 +45,10 @@ const styles = stylex.create({
   },
 });
 
-export function ProjectsTable({ projects }: ProjectsTableProps) {
+export function ProjectsTable({
+  projects,
+  onDeleteProject,
+}: ProjectsTableProps) {
   const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
   const projectBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
   const projectArchive = useProjectArchive();
@@ -161,7 +165,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
           )}
           <MenuItem
             onClick={() => {
-              deleteProjectDialogHandle.openWithPayload(row.original.id);
+              onDeleteProject(row.original.id);
             }}
           >
             Delete

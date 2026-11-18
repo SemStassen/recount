@@ -5,7 +5,8 @@ import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 import type { LinkProps } from "@tanstack/react-router";
 
-import { $appPageHeader } from "../app-page.stylex.ts";
+import { $appPageHeader } from "#components/app-page.stylex.ts";
+
 import { $appShell } from "./app-shell.stylex.ts";
 
 interface SidebarProps {

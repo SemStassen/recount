@@ -14,48 +14,53 @@ import {
 } from "#components/app-page.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
-import { spendDialogHandle } from "./spend-dialog.tsx";
+import { SpendDialogs } from "./spend-dialogs.tsx";
 import { SpendsTable } from "./spends-table.tsx";
 
 export function SpendPage() {
   const spends = useWorkspaceAtomSuspense(getViewableSpendsQuery);
 
   return (
-    <AppPage>
-      <AppPageHeader>
-        <AppPageHeaderStart>
-          <AppBreadcrumbs page="Spend" />
-        </AppPageHeaderStart>
-        <AppPageHeaderEnd>
-          <Button
-            onClick={() => {
-              spendDialogHandle.openWithPayload({
-                kind: "create",
-                target: null,
-              });
-            }}
-          >
-            <Icons.Plus />
-            Add spend
-          </Button>
-        </AppPageHeaderEnd>
-      </AppPageHeader>
-      <AppPageContent width="full">
-        <div>
-          {Option.match(spends, {
-            onNone: () => null,
-            onSome: (viewableSpends) =>
-              Array.isReadonlyArrayNonEmpty(viewableSpends) ? (
-                <SpendsTable spends={viewableSpends} />
-              ) : (
-                <AppEmptyState
-                  title="No spend yet"
-                  description="Add what tools and AI agents cost, such as a model invoice or a seat. It counts toward project budgets."
-                />
-              ),
-          })}
-        </div>
-      </AppPageContent>
-    </AppPage>
+    <SpendDialogs>
+      {({ openNewSpend, openEditSpend, openDeleteSpend }) => (
+        <AppPage>
+          <AppPageHeader>
+            <AppPageHeaderStart>
+              <AppBreadcrumbs page="Spend" />
+            </AppPageHeaderStart>
+            <AppPageHeaderEnd>
+              <Button
+                onClick={() => {
+                  openNewSpend(null);
+                }}
+              >
+                <Icons.Plus />
+                Add spend
+              </Button>
+            </AppPageHeaderEnd>
+          </AppPageHeader>
+          <AppPageContent width="full">
+            <div>
+              {Option.match(spends, {
+                onNone: () => null,
+                onSome: (viewableSpends) =>
+                  Array.isReadonlyArrayNonEmpty(viewableSpends) ? (
+                    <SpendsTable
+                      spends={viewableSpends}
+                      onEditSpend={openEditSpend}
+                      onDeleteSpend={openDeleteSpend}
+                    />
+                  ) : (
+                    <AppEmptyState
+                      title="No spend yet"
+                      description="Add what tools and AI agents cost, such as a model invoice or a seat. It counts toward project budgets."
+                    />
+                  ),
+              })}
+            </div>
+          </AppPageContent>
+        </AppPage>
+      )}
+    </SpendDialogs>
   );
 }

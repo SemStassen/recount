@@ -14,9 +14,9 @@ import * as stylex from "@stylexjs/stylex";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
+import { $appPage, $appPageHeader } from "#components/app-page.stylex.ts";
 import { useIsMobile } from "#hooks/use-media-query.ts";
 
-import { $appPage, $appPageHeader } from "../app-page.stylex.ts";
 import { $appShell } from "./app-shell.stylex.ts";
 
 interface AppShellProps {

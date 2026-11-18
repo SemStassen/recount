@@ -57,5 +57,20 @@ export const Route = createFileRoute(
 
     return { project };
   },
-  component: ProjectDetailPage,
+  component: ProjectDetailRoute,
 });
+
+function ProjectDetailRoute() {
+  const { projectId } = Route.useParams();
+  const navigate = Route.useNavigate();
+
+  return (
+    <ProjectDetailPage
+      key={projectId}
+      projectId={projectId}
+      onProjectDeleted={() => {
+        void navigate({ to: "/$workspaceSlug/projects" });
+      }}
+    />
+  );
+}

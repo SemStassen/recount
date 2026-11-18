@@ -1,5 +1,4 @@
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
+import type { ProjectId } from "@recount/kernel";
 import { Array } from "effect";
 
 import { listProjectsQuery } from "#atoms/projects.ts";
@@ -12,12 +11,19 @@ import {
   AppPageHeader,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
+import { useDialogHandle } from "#hooks/use-dialog-handle.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
-import { createProjectDialogHandle } from "./create-project-dialog.tsx";
+import { CreateProjectDialog } from "./create-project-dialog.tsx";
+import { DeleteProjectDialog } from "./delete-project-dialog.tsx";
 import { ProjectsTable } from "./projects-table.tsx";
 
-export function ProjectsPage() {
+interface ProjectsPageProps {
+  readonly onProjectCreated: (projectId: ProjectId) => void;
+}
+
+export function ProjectsPage({ onProjectCreated }: ProjectsPageProps) {
+  const deleteProjectDialog = useDialogHandle<ProjectId>();
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
 
   return (
@@ -27,20 +33,18 @@ export function ProjectsPage() {
           <AppBreadcrumbs page="Projects" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <Button
-            onClick={() => {
-              createProjectDialogHandle.open(null);
-            }}
-          >
-            <Icons.Plus />
-            New project
-          </Button>
+          <CreateProjectDialog onCreated={onProjectCreated} />
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">
         <div>
           {Array.isReadonlyArrayNonEmpty(projects) ? (
-            <ProjectsTable projects={projects} />
+            <ProjectsTable
+              projects={projects}
+              onDeleteProject={(projectId) => {
+                deleteProjectDialog.openWithPayload(projectId);
+              }}
+            />
           ) : (
             <AppEmptyState
               title="No projects yet"
@@ -49,6 +53,7 @@ export function ProjectsPage() {
           )}
         </div>
       </AppPageContent>
+      <DeleteProjectDialog handle={deleteProjectDialog} />
     </AppPage>
   );
 }

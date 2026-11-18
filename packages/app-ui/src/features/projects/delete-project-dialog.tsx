@@ -7,24 +7,24 @@ import {
   DialogFooter,
   DialogBody,
   DialogContent,
-  createDialogHandle,
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { getRouteApi } from "@tanstack/react-router";
+import type { createDialogHandle } from "@recount/ui/dialog";
 import { Exit } from "effect";
 
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
-export const deleteProjectDialogHandle = createDialogHandle<ProjectId>();
+interface DeleteProjectDialogProps {
+  readonly handle: ReturnType<typeof createDialogHandle<ProjectId>>;
+  readonly onDeleted?: () => void;
+}
 
-const projectRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/"
-);
-
-export function DeleteProjectDialog() {
-  const navigate = projectRoute.useNavigate();
+export function DeleteProjectDialog({
+  handle,
+  onDeleted,
+}: DeleteProjectDialogProps) {
   const exitToast = useExitToast();
 
   const { pushCommands, isPending } = usePushCommands();
@@ -48,13 +48,13 @@ export function DeleteProjectDialog() {
     });
 
     if (Exit.isSuccess(exit)) {
-      deleteProjectDialogHandle.close();
-      void navigate({ to: "/$workspaceSlug/projects" });
+      handle.close();
+      onDeleted?.();
     }
   };
 
   return (
-    <Dialog handle={deleteProjectDialogHandle}>
+    <Dialog handle={handle}>
       {({ payload }) => (
         <DialogContent>
           <DialogHeader>

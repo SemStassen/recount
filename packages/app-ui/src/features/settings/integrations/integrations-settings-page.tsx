@@ -28,7 +28,10 @@ import {
 import { failureMessage } from "#lib/failure-message.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-import { disconnectIntegrationDialogHandle } from "./disconnect-integration-dialog.tsx";
+import {
+  DisconnectIntegrationDialog,
+  disconnectIntegrationDialogHandle,
+} from "./disconnect-integration-dialog.tsx";
 
 const providerLabels = {
   linear: "Linear",
@@ -93,6 +96,7 @@ export function IntegrationsSettingsPage() {
           </SettingsSection>
         </SettingsContent>
       </AppPageContent>
+      <DisconnectIntegrationDialog />
     </AppPage>
   );
 }

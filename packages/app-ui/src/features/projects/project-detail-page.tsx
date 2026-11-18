@@ -5,13 +5,14 @@ import {
 } from "@recount/domain/billing";
 import { SetProjectBudgetCommand } from "@recount/domain/budget";
 import { UpdateProjectCommand } from "@recount/domain/project";
+import type { ProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
+import { DialogTrigger } from "@recount/ui/dialog";
 import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
-import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema } from "effect";
 
 import { getManageableBillingQuery } from "#atoms/billing.ts";
@@ -28,6 +29,8 @@ import {
   AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
+import { ProjectSpendSection } from "#features/spend/project-spend-section.tsx";
+import { useDialogHandle } from "#hooks/use-dialog-handle.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
@@ -35,20 +38,20 @@ import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
-import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
+import { DeleteProjectDialog } from "./delete-project-dialog.tsx";
 import { ProjectBudgetSection } from "./project-budget-section.tsx";
 import {
   ProjectPropertiesPanel,
   ProjectPropertiesPanelToggle,
 } from "./project-properties-panel.tsx";
-import { ProjectSpendSection } from "./project-spend-section.tsx";
 import { UpdateProjectForm } from "./update-project-form-schema.ts";
 import type { UpdateProjectFormValues } from "./update-project-form-schema.ts";
 import { useProjectArchive } from "./use-project-archive.ts";
 
-const projectRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/"
-);
+interface ProjectDetailPageProps {
+  readonly projectId: ProjectId;
+  readonly onProjectDeleted: () => void;
+}
 
 const styles = stylex.create({
   content: {
@@ -66,8 +69,11 @@ const styles = stylex.create({
   },
 });
 
-export function ProjectDetailPage() {
-  const { projectId } = projectRoute.useParams();
+export function ProjectDetailPage({
+  projectId,
+  onProjectDeleted,
+}: ProjectDetailPageProps) {
+  const deleteProjectDialog = useDialogHandle<ProjectId>();
   const exitToast = useExitToast();
 
   const project = useWorkspaceAtomSuspense((workspaceId) =>
@@ -207,15 +213,16 @@ export function ProjectDetailPage() {
                 Unarchive
               </Button>
             )}
-            <Button
-              variant="ghost"
-              onClick={() => {
-                deleteProjectDialogHandle.openWithPayload(project.id);
-              }}
-            >
-              <Icons.Delete />
-              Delete
-            </Button>
+            <DialogTrigger
+              handle={deleteProjectDialog}
+              payload={project.id}
+              render={
+                <Button variant="ghost">
+                  <Icons.Delete />
+                  Delete
+                </Button>
+              }
+            />
           </AppPageHeaderEnd>
         </AppPageHeader>
         <AppPageToolbar>
@@ -277,6 +284,10 @@ export function ProjectDetailPage() {
           <ProjectPropertiesPanel form={form} />
         </AppPageBody>
       </AppPage>
+      <DeleteProjectDialog
+        handle={deleteProjectDialog}
+        onDeleted={onProjectDeleted}
+      />
     </form.AppForm>
   );
 }

@@ -1,10 +1,7 @@
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-import {
-  AppShell,
-  AppShellMain,
-  FixedSidebar,
-} from "#components/app-shell/app-shell.tsx";
+import { LeaveWorkspaceDialog } from "#features/settings/members/leave-workspace-dialog.tsx";
+import { AppShell, AppShellMain, FixedSidebar } from "#shell/app-shell.tsx";
 
 import { SettingsSidebar } from "./-components/settings-sidebar.tsx";
 
@@ -23,6 +20,7 @@ function RouteComponent() {
       <AppShellMain>
         <Outlet />
       </AppShellMain>
+      <LeaveWorkspaceDialog />
     </AppShell>
   );
 }

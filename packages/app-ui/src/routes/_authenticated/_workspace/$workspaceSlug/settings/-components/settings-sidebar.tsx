@@ -2,14 +2,14 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Link } from "@tanstack/react-router";
 
+import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 import {
   Sidebar,
   SidebarContent,
   SidebarGroup,
   SidebarHeader,
   SidebarLink,
-} from "#components/app-shell/sidebar.tsx";
-import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
+} from "#shell/sidebar.tsx";
 
 export function SettingsSidebar() {
   const canManageWorkspace = useWorkspacePermission("manageWorkspace");

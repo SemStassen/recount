@@ -2,7 +2,6 @@ import { DeleteSpendCommand } from "@recount/domain/spend";
 import type { SpendId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import {
-  createDialogHandle,
   Dialog,
   DialogBody,
   DialogClose,
@@ -11,14 +10,17 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@recount/ui/dialog";
+import type { createDialogHandle } from "@recount/ui/dialog";
 import { Exit } from "effect";
 
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
-export const deleteSpendDialogHandle = createDialogHandle<SpendId>();
+interface DeleteSpendDialogProps {
+  readonly handle: ReturnType<typeof createDialogHandle<SpendId>>;
+}
 
-export function DeleteSpendDialog() {
+export function DeleteSpendDialog({ handle }: DeleteSpendDialogProps) {
   const exitToast = useExitToast();
   const { pushCommands, isPending } = usePushCommands();
 
@@ -35,12 +37,12 @@ export function DeleteSpendDialog() {
     });
 
     if (Exit.isSuccess(exit)) {
-      deleteSpendDialogHandle.close();
+      handle.close();
     }
   };
 
   return (
-    <Dialog handle={deleteSpendDialogHandle}>
+    <Dialog handle={handle}>
       {({ payload }) => (
         <DialogContent>
           <DialogHeader>

@@ -8,9 +8,10 @@ import { Array, Option } from "effect";
 
 import { getViewableSpendsQuery } from "#atoms/spend.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
-import { spendDialogHandle } from "#features/spend/spend-dialog.tsx";
-import { SpendsTable } from "#features/spend/spends-table.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+
+import { SpendDialogs } from "./spend-dialogs.tsx";
+import { SpendsTable } from "./spends-table.tsx";
 
 const styles = stylex.create({
   section: {
@@ -47,30 +48,36 @@ export function ProjectSpendSection({ projectId }: ProjectSpendSectionProps) {
   );
 
   return (
-    <section {...stylex.props(styles.section)}>
-      <div {...stylex.props(styles.header)}>
-        <h2 {...stylex.props(styles.title)}>Spend</h2>
-        <Button
-          variant="ghost"
-          onClick={() => {
-            spendDialogHandle.openWithPayload({
-              kind: "create",
-              target: SpendTarget.cases.Project.make({ projectId }),
-            });
-          }}
-        >
-          <Icons.Plus />
-          Add spend
-        </Button>
-      </div>
-      {Array.isReadonlyArrayNonEmpty(projectSpends) ? (
-        <SpendsTable spends={projectSpends} projectId={projectId} />
-      ) : (
-        <AppEmptyState
-          title="No spend yet"
-          description="Spend for this project, and its share of people's spend, shows here."
-        />
+    <SpendDialogs>
+      {({ openNewSpend, openEditSpend, openDeleteSpend }) => (
+        <section {...stylex.props(styles.section)}>
+          <div {...stylex.props(styles.header)}>
+            <h2 {...stylex.props(styles.title)}>Spend</h2>
+            <Button
+              variant="ghost"
+              onClick={() => {
+                openNewSpend(SpendTarget.cases.Project.make({ projectId }));
+              }}
+            >
+              <Icons.Plus />
+              Add spend
+            </Button>
+          </div>
+          {Array.isReadonlyArrayNonEmpty(projectSpends) ? (
+            <SpendsTable
+              spends={projectSpends}
+              projectId={projectId}
+              onEditSpend={openEditSpend}
+              onDeleteSpend={openDeleteSpend}
+            />
+          ) : (
+            <AppEmptyState
+              title="No spend yet"
+              description="Spend for this project, and its share of people's spend, shows here."
+            />
+          )}
+        </section>
       )}
-    </section>
+    </SpendDialogs>
   );
 }

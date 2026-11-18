@@ -3,6 +3,7 @@ import {
   projectDefaults,
   CreateProjectCommand,
 } from "@recount/domain/project";
+import type { ProjectId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import {
   Dialog,
@@ -10,33 +11,31 @@ import {
   DialogFooter,
   DialogBody,
   DialogContent,
-  createDialogHandle,
   DialogClose,
   DialogTitle,
+  DialogTrigger,
 } from "@recount/ui/dialog";
+import { Icons } from "@recount/ui/icons";
 import { revalidateLogic } from "@tanstack/react-form";
-import { getRouteApi } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
+import { useDialogHandle } from "#hooks/use-dialog-handle.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
-export const createProjectDialogHandle = createDialogHandle();
-
-const workspaceRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
-);
+interface CreateProjectDialogProps {
+  readonly onCreated: (projectId: ProjectId) => void;
+}
 
 const CreateProjectForm = Schema.Struct({
   name: Project.fields.name,
   isBillable: Project.fields.isBillable,
 });
 
-export function CreateProjectDialog() {
-  const navigate = workspaceRoute.useNavigate();
-
+export function CreateProjectDialog({ onCreated }: CreateProjectDialogProps) {
+  const handle = useDialogHandle();
   const exitToast = useExitToast();
 
   const { pushCommands } = usePushCommands();
@@ -71,19 +70,22 @@ export function CreateProjectDialog() {
       });
 
       if (Exit.isSuccess(exit)) {
-        createProjectDialogHandle.close();
-        void navigate({
-          to: "/$workspaceSlug/projects/$projectId",
-          params: {
-            projectId: command.input.id,
-          },
-        });
+        handle.close();
+        onCreated(command.input.id);
       }
     },
   });
 
   return (
-    <Dialog handle={createProjectDialogHandle}>
+    <Dialog handle={handle}>
+      <DialogTrigger
+        render={
+          <Button>
+            <Icons.Plus />
+            New project
+          </Button>
+        }
+      />
       <DialogContent>
         <form.AppForm>
           <form.Form>

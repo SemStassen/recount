@@ -15,12 +15,15 @@ import { Link } from "@tanstack/react-router";
 
 import { listWorkspacesQuery } from "#atoms/workspaces.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
-import { supportDialogHandle } from "#features/support/support-dialog.tsx";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
 import { useWorkspace } from "#hooks/workspace-atoms.ts";
 
-export function WorkspaceMenu() {
+interface WorkspaceMenuProps {
+  readonly onContactSupport: () => void;
+}
+
+export function WorkspaceMenu({ onContactSupport }: WorkspaceMenuProps) {
   const workspace = useWorkspace();
   const workspaces = useQuerySuspense(listWorkspacesQuery);
   const signOut = useSignOut();
@@ -79,13 +82,7 @@ export function WorkspaceMenu() {
             </Link>
           }
         />
-        <MenuItem
-          onClick={() => {
-            supportDialogHandle.open(null);
-          }}
-        >
-          Contact us
-        </MenuItem>
+        <MenuItem onClick={onContactSupport}>Contact us</MenuItem>
         <MenuSeparator />
         <MenuItem
           onClick={() => {

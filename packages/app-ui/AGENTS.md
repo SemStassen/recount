@@ -2,7 +2,8 @@
 
 The browser-safe React application that web and desktop share. Time fields follow [time zones](../../docs/guides/time-zones.md).
 
-- [main.tsx](src/main.tsx) composes the app. [routes](src/routes) own routing and route loading. Pages live in features.
+- [main.tsx](src/main.tsx) composes the app. [routes](src/routes) own navigation, route loading and layout composition.
+- [shell](src/shell) owns shared application layout and responsive sidebar behavior. Routes supply navigation, content and overlays.
 - [features](src/features) own product areas and their pages, such as [Time Entries](src/features/time-entries/time-entries-page.tsx) and its [calendar](src/features/time-entries/calendar/AGENTS.md).
 - [atoms](src/atoms) own all server query and mutation state.
 - [components](src/components) own repeated Recount patterns and library adapters that two or more areas use. Generic primitives go in [ui](../ui/AGENTS.md).
@@ -64,8 +65,10 @@ Create an `Intl` formatter once, not in each call: at module level and exported 
 
 ## Folder structure
 
-- A route file holds only routing: `createFileRoute`, params, `beforeLoad`, the loader and `component: ProjectDetailPage`. The page reads its params with `getRouteApi`. A route `-components/` folder holds only the shell that its layout route renders, such as the app sidebar.
+- Routes own URL state, access checks and loaders. A thin route component can pass typed params and navigation callbacks to a feature page. Put larger layout or cross-feature screen composition in the route's `-components/` folder.
 - `features/` holds product areas, named as the user sees them in the sidebar and the URL: `time-entries`, `reports`, `projects`, `clients`, `activities`, `spend`, `settings`. Areas outside the sidebar use names that a user knows, such as `auth`, `onboarding` and `invitation`. Do not match a feature to a domain module only because the names are the same.
+- A feature can use a named module from another feature when their dependency goes one way. For example, [Project detail](src/features/projects/project-detail-page.tsx) uses the [Project Spend section](src/features/spend/project-spend-section.tsx). Shared components and query atoms have no feature dependencies.
+- Mount dialogs at the nearest page or layout that covers their triggers. The feature owns the action, its inputs and its result. Pass callbacks to controls that invoke the action and to routes that navigate after success.
 - `settings/` has one folder for each section, the same as `/settings/<section>`, also for a section with one file. The settings page parts are at the root of `settings/`.
 - Put code in the lowest folder that contains all its users. Code for one file stays in that file. Code for one area goes in that area. Code for two or more areas goes in `components/` (React components), `hooks/` (React hooks) or `lib/` (everything without React, such as codecs, parsers and helpers). `lib/utils/` holds only generic code that knows nothing about Recount, such as `slugify`.
 - `atoms/` is the exception: all server queries and mutations stay there, one file for each kind of data. The screens that read data change frequently, but the data does not. Features keep only atoms for screen state, such as `calendar-state.ts`.

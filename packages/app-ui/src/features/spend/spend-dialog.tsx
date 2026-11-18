@@ -6,7 +6,6 @@ import {
 } from "@recount/domain/spend";
 import { Button } from "@recount/ui/button";
 import {
-  createDialogHandle,
   Dialog,
   DialogBody,
   DialogClose,
@@ -15,6 +14,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@recount/ui/dialog";
+import type { createDialogHandle } from "@recount/ui/dialog";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
@@ -39,20 +39,27 @@ import type { DayRange } from "#lib/utils/date-time-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
-type SpendDialogPayload =
+export type SpendDialogPayload =
   | { readonly kind: "create"; readonly target: SpendTarget | null }
   | { readonly kind: "edit"; readonly spend: Spend };
 
-export const spendDialogHandle = createDialogHandle<SpendDialogPayload>();
+interface SpendDialogProps {
+  readonly handle: ReturnType<typeof createDialogHandle<SpendDialogPayload>>;
+}
 
-export function SpendDialog() {
+export function SpendDialog({ handle }: SpendDialogProps) {
   return (
-    <Dialog handle={spendDialogHandle}>
+    <Dialog handle={handle}>
       {({ payload }) =>
         payload && (
           <DialogContent>
             <Suspense fallback={<PendingIndicator />}>
-              <SpendDialogForm payload={payload} />
+              <SpendDialogForm
+                payload={payload}
+                onSaved={() => {
+                  handle.close();
+                }}
+              />
             </Suspense>
           </DialogContent>
         )
@@ -91,9 +98,10 @@ const styles = stylex.create({
 
 interface SpendDialogFormProps {
   readonly payload: SpendDialogPayload;
+  readonly onSaved: () => void;
 }
 
-function SpendDialogForm({ payload }: SpendDialogFormProps) {
+function SpendDialogForm({ payload, onSaved }: SpendDialogFormProps) {
   const exitToast = useExitToast();
   const { pushCommands } = usePushCommands();
   const workspace = useWorkspace();
@@ -190,7 +198,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
       });
 
       if (Exit.isSuccess(exit)) {
-        spendDialogHandle.close();
+        onSaved();
       }
     },
   });

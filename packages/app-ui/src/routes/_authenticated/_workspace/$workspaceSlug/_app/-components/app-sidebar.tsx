@@ -10,14 +10,14 @@ import {
 import * as stylex from "@stylexjs/stylex";
 
 import { $appPageHeader } from "#components/app-page.stylex.ts";
+import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
 import {
   Sidebar,
   SidebarContent,
   SidebarGroup,
   SidebarHeader,
   SidebarLink,
-} from "#components/app-shell/sidebar.tsx";
-import { useWorkspacePermission } from "#hooks/use-workspace-permission.ts";
+} from "#shell/sidebar.tsx";
 
 import { WorkspaceMenu } from "./workspace-menu.tsx";
 
@@ -40,7 +40,11 @@ const styles = stylex.create({
   },
 });
 
-export function AppSidebar() {
+interface AppSidebarProps {
+  readonly onContactSupport: () => void;
+}
+
+export function AppSidebar({ onContactSupport }: AppSidebarProps) {
   const canManageProjects = useWorkspacePermission("manageProjects");
   const canManageClients = useWorkspacePermission("manageClients");
   const canManageActivities = useWorkspacePermission("manageActivities");
@@ -52,7 +56,7 @@ export function AppSidebar() {
         <div {...stylex.props(styles.title)}>Recount</div>
         <div {...stylex.props(styles.version)}>v0.1</div>
       </SidebarHeader>
-      <WorkspaceMenu />
+      <WorkspaceMenu onContactSupport={onContactSupport} />
       <SidebarContent>
         <SidebarGroup label="Monitor">
           <SidebarLink
