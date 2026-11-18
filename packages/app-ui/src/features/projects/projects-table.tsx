@@ -15,6 +15,7 @@ import type { Array } from "effect";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import type { ProjectView } from "#atoms/projects.ts";
+import { ActionMenu } from "#components/action-menu.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
 import { ProjectBudgetMeter } from "#components/project-budget-meter.tsx";
@@ -135,8 +136,8 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
     columnHelper.display({
       id: "actions",
       header: "Actions",
-      cell: ({ cell, row }) => (
-        <cell.ActionMenuCell
+      cell: ({ row }) => (
+        <ActionMenu
           label={`Actions for ${row.original.name}`}
           actions={projectActions}
           subject={row.original}

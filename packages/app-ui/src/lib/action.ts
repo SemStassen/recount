@@ -1,21 +1,30 @@
+import type { WorkspaceId } from "@recount/kernel";
 import type { Icons } from "@recount/ui/icons";
 import type { Hotkey } from "@tanstack/react-hotkeys";
 import type { UseNavigateResult } from "@tanstack/react-router";
 import type { Exit } from "effect";
+import type { Atom } from "effect/reactivity";
 
 import type { ActiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
 import type { ExitToast } from "#hooks/use-exit-toast.ts";
 import type { PushCommands } from "#sync/use-push-commands.ts";
 
+/** Runs a server mutation of the open Workspace, such as suspending a Member. */
+export type RunMutation = <Payload, A, E>(
+  mutation: (workspaceId: WorkspaceId) => Atom.AtomResultFn<Payload, A, E>,
+  payload: Payload
+) => Promise<Exit.Exit<A, E>>;
+
 /** What every action may use. Surfaces build it with `useActionContext`. */
 export interface ActionContext {
   readonly self: ActiveWorkspaceMemberView;
   readonly pushCommands: PushCommands;
+  readonly runMutation: RunMutation;
   readonly exitToast: ExitToast;
   readonly navigate: UseNavigateResult<"/$workspaceSlug">;
 }
 
-export interface ActionConfirmation {
+interface ActionConfirmation {
   readonly title: string;
   readonly description: string;
   readonly confirmLabel: string;

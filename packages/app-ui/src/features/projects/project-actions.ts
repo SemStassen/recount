@@ -26,7 +26,7 @@ export const createProject = defineAction({
   },
 });
 
-export const archiveProject = defineAction<ProjectView>({
+const archiveProject = defineAction<ProjectView>({
   label: "Archive",
   icon: Icons.Archive,
   isAvailable: (project, { self }) =>
@@ -47,7 +47,7 @@ export const archiveProject = defineAction<ProjectView>({
   },
 });
 
-export const unarchiveProject = defineAction<ProjectView>({
+const unarchiveProject = defineAction<ProjectView>({
   label: "Unarchive",
   icon: Icons.Unarchive,
   isAvailable: (project, { self }) =>
@@ -68,7 +68,7 @@ export const unarchiveProject = defineAction<ProjectView>({
   },
 });
 
-export const deleteProject = defineAction<ProjectView>({
+const deleteProject = defineAction<ProjectView>({
   label: "Delete",
   icon: Icons.Delete,
   hotkey: "Mod+Backspace",

@@ -14,6 +14,7 @@ import type { Array } from "effect";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
+import { ActionMenu } from "#components/action-menu.tsx";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
@@ -148,7 +149,7 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
     columnHelper.display({
       id: "actions",
       header: "Actions",
-      cell: ({ cell, row }) => {
+      cell: ({ row }) => {
         if (row.getIsGrouped()) {
           return null;
         }
@@ -156,7 +157,7 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
         const { spend } = row.original;
 
         return (
-          <cell.ActionMenuCell
+          <ActionMenu
             label={`Actions for ${spend.vendor}`}
             actions={spendActions}
             subject={spend}

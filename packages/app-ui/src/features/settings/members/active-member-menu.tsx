@@ -1,20 +1,11 @@
-import {
-  assignableWorkspaceRoles,
-  canSuspendWorkspaceMember,
-} from "@recount/domain/workspace-member";
+import { assignableWorkspaceRoles } from "@recount/domain/workspace-member";
 import type { WorkspaceRole } from "@recount/kernel";
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
 import {
-  Menu,
-  MenuContent,
-  MenuItem,
   MenuRadioGroup,
   MenuRadioItem,
   MenuSubmenu,
   MenuSubmenuContent,
   MenuSubmenuTrigger,
-  MenuTrigger,
 } from "@recount/ui/menu";
 
 import {
@@ -22,14 +13,14 @@ import {
   getSelfWorkspaceMemberQuery,
 } from "#atoms/workspace-members.ts";
 import type { ActiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
+import { ActionMenu } from "#components/action-menu.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
   useWorkspaceAtomSet,
   useWorkspaceAtomSuspense,
 } from "#hooks/workspace-atoms.ts";
 
-import { leaveWorkspaceDialogHandle } from "./leave-workspace-dialog.tsx";
-import { suspendMemberDialogHandle } from "./suspend-member-dialog.tsx";
+import { activeMemberActions } from "./member-actions.ts";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
 
 interface ActiveMemberMenuProps {
@@ -40,8 +31,6 @@ export function ActiveMemberMenu({ workspaceMember }: ActiveMemberMenuProps) {
   const selfWorkspaceMember = useWorkspaceAtomSuspense(
     getSelfWorkspaceMemberQuery
   );
-
-  const isSelf = workspaceMember.id === selfWorkspaceMember.id;
 
   const assignableRoles = assignableWorkspaceRoles(
     selfWorkspaceMember,
@@ -75,72 +64,41 @@ export function ActiveMemberMenu({ workspaceMember }: ActiveMemberMenuProps) {
     });
   };
 
-  if (
-    !isSelf &&
-    !canSuspendWorkspaceMember(selfWorkspaceMember, workspaceMember)
-  ) {
-    return null;
+  let roleSubmenu: React.ReactElement | null = null;
+
+  if (assignableRoles.some((role) => role !== workspaceMember.role)) {
+    roleSubmenu = (
+      <MenuSubmenu>
+        <MenuSubmenuTrigger>Change role</MenuSubmenuTrigger>
+        <MenuSubmenuContent>
+          <MenuRadioGroup
+            value={workspaceMember.role}
+            onValueChange={(value: WorkspaceRole) => {
+              void handleChangeRole(value);
+            }}
+          >
+            {assignableRoles.map((assignableRole) => (
+              <MenuRadioItem
+                key={assignableRole}
+                value={assignableRole}
+                closeOnClick
+              >
+                {workspaceRoleLabels[assignableRole]}
+              </MenuRadioItem>
+            ))}
+          </MenuRadioGroup>
+        </MenuSubmenuContent>
+      </MenuSubmenu>
+    );
   }
 
   return (
-    <Menu>
-      <MenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={`Member actions for ${workspaceMember.username}`}
-          >
-            <Icons.DotsVertical aria-hidden="true" />
-          </Button>
-        }
-      />
-      <MenuContent align="end">
-        {assignableRoles.some((role) => role !== workspaceMember.role) ? (
-          <MenuSubmenu>
-            <MenuSubmenuTrigger>Change role</MenuSubmenuTrigger>
-            <MenuSubmenuContent>
-              <MenuRadioGroup
-                value={workspaceMember.role}
-                onValueChange={(value: WorkspaceRole) => {
-                  void handleChangeRole(value);
-                }}
-              >
-                {assignableRoles.map((assignableRole) => (
-                  <MenuRadioItem
-                    key={assignableRole}
-                    value={assignableRole}
-                    closeOnClick
-                  >
-                    {workspaceRoleLabels[assignableRole]}
-                  </MenuRadioItem>
-                ))}
-              </MenuRadioGroup>
-            </MenuSubmenuContent>
-          </MenuSubmenu>
-        ) : null}
-        {isSelf ? (
-          <MenuItem
-            onClick={() => {
-              leaveWorkspaceDialogHandle.open(null);
-            }}
-          >
-            Leave workspace
-          </MenuItem>
-        ) : (
-          <MenuItem
-            onClick={() => {
-              suspendMemberDialogHandle.openWithPayload({
-                workspaceMemberId: workspaceMember.id,
-                username: workspaceMember.username,
-              });
-            }}
-          >
-            Suspend member
-          </MenuItem>
-        )}
-      </MenuContent>
-    </Menu>
+    <ActionMenu
+      label={`Member actions for ${workspaceMember.username}`}
+      actions={activeMemberActions}
+      subject={workspaceMember}
+    >
+      {roleSubmenu}
+    </ActionMenu>
   );
 }

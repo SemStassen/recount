@@ -23,7 +23,7 @@ import { bindAction } from "#lib/action.ts";
 import type { ActionContext, BoundAction } from "#lib/action.ts";
 
 /** One thing a person can do from the command menu, and from its shortcut when it has one. */
-export interface Action {
+export interface CommandMenuEntry {
   readonly id: string;
   readonly label: string;
   readonly icon: ReactNode;
@@ -33,16 +33,16 @@ export interface Action {
   readonly run: () => void;
 }
 
-export interface ActionGroup {
+export interface CommandMenuEntryGroup {
   readonly value: string;
-  readonly items: ReadonlyArray<Action>;
+  readonly items: ReadonlyArray<CommandMenuEntry>;
 }
 
 export interface WorkspaceActions {
   /** Shown before anything is typed. */
-  readonly actions: ReadonlyArray<ActionGroup>;
+  readonly actions: ReadonlyArray<CommandMenuEntryGroup>;
   /** Shown once a search is typed: Projects, Clients and Activities by name. */
-  readonly records: ReadonlyArray<ActionGroup>;
+  readonly records: ReadonlyArray<CommandMenuEntryGroup>;
 }
 
 const workspaceRoute = getRouteApi(
@@ -64,7 +64,7 @@ function toMenuActions(
   group: string,
   actions: ReadonlyArray<BoundAction>,
   context: ActionContext
-): ReadonlyArray<Action> {
+): ReadonlyArray<CommandMenuEntry> {
   return actions.flatMap((action) => {
     if (!action.isAvailable(context)) {
       return [];
@@ -92,7 +92,7 @@ export function useWorkspaceActions(): WorkspaceActions {
   const scopes = useAtomValue(actionScopesAtom);
 
   // The latest subject on screen comes first.
-  const onScreen: ReadonlyArray<ActionGroup> = scopes
+  const onScreen: ReadonlyArray<CommandMenuEntryGroup> = scopes
     .toReversed()
     .map((scope) => ({
       value: scope.title,
@@ -107,7 +107,7 @@ export function useWorkspaceActions(): WorkspaceActions {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
 
-  const goTo: ReadonlyArray<Action> = pages.map((page) => ({
+  const goTo: ReadonlyArray<CommandMenuEntry> = pages.map((page) => ({
     id: `go-to:${page.to}`,
     label: `Go to ${page.label}`,
     icon: <page.icon />,
@@ -128,7 +128,7 @@ export function useWorkspaceActions(): WorkspaceActions {
     context
   );
 
-  const records: Array<ActionGroup> = [];
+  const records: Array<CommandMenuEntryGroup> = [];
 
   if (canManageProjects) {
     records.push({

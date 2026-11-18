@@ -26,7 +26,7 @@ export const createClient = defineAction({
   },
 });
 
-export const archiveClient = defineAction<Client>({
+const archiveClient = defineAction<Client>({
   label: "Archive",
   icon: Icons.Archive,
   isAvailable: (client, { self }) =>
@@ -47,7 +47,7 @@ export const archiveClient = defineAction<Client>({
   },
 });
 
-export const unarchiveClient = defineAction<Client>({
+const unarchiveClient = defineAction<Client>({
   label: "Unarchive",
   icon: Icons.Unarchive,
   isAvailable: (client, { self }) =>
@@ -68,7 +68,7 @@ export const unarchiveClient = defineAction<Client>({
   },
 });
 
-export const deleteClient = defineAction<Client>({
+const deleteClient = defineAction<Client>({
   label: "Delete",
   icon: Icons.Delete,
   hotkey: "Mod+Backspace",
