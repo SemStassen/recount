@@ -17,8 +17,8 @@ import {
 } from "#budget";
 import { SpendTarget } from "#spend";
 
-import { makeSpendFixture } from "../fixtures/spend.ts";
-import { makeTimeEntryFixture } from "../fixtures/time-entry.ts";
+import { makeSpendSeed } from "../../seed/spend.ts";
+import { makeTimeEntrySeed } from "../../seed/time-entry.ts";
 
 const ratedProject = ProjectId.make(generateUuid());
 const unratedProject = ProjectId.make(generateUuid());
@@ -28,7 +28,7 @@ const workspaceMemberId = WorkspaceMemberId.make(generateUuid());
 const startedAt = DateTime.makeUnsafe("2026-11-16T09:00:00Z");
 
 const timeEntry = (projectId: ProjectId, duration: Duration.Duration) =>
-  makeTimeEntryFixture({
+  makeTimeEntrySeed({
     workspaceMemberId,
     projectId,
     startedAt,
@@ -62,12 +62,12 @@ const projectBurns = makeProjectBurns({
     }),
   ],
   spends: [
-    makeSpendFixture({
+    makeSpendSeed({
       target: SpendTarget.cases.Project.make({ projectId: ratedProject }),
       amount: "200",
     }),
     // Split 10 : 4 by the Workspace Member's time on the two Projects.
-    makeSpendFixture({
+    makeSpendSeed({
       target: SpendTarget.cases.WorkspaceMember.make({ workspaceMemberId }),
       amount: "140",
     }),

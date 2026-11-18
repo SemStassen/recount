@@ -1,39 +1,27 @@
 import { Database, timeEntriesTable } from "@recount/db";
-import type { Activity } from "@recount/domain/activity";
-import type { Project } from "@recount/domain/project";
-import { TimeEntry } from "@recount/domain/time-entry";
-import { generateUuid, TimeEntryId, Transaction } from "@recount/kernel";
+import { makeTimeEntrySeed } from "@recount/domain/seed/time-entry";
+import type { TimeEntrySeedInput } from "@recount/domain/seed/time-entry";
+import { Transaction } from "@recount/kernel";
 import { Effect, Schema } from "effect";
-import type { DateTime } from "effect";
 
 import { TimeEntryRow } from "#capabilities/time-entry/adapters";
 
 import type { WorkspaceMemberSeed } from "./workspace-member.ts";
 
+/** Store a Time Entry of a seeded Workspace Member. Unset fields take the defaults of `makeTimeEntrySeed`. */
 export const seedTimeEntry = Effect.fnUntraced(function* ({
   member,
-  project,
-  activity,
-  startedAt,
-  stoppedAt,
-}: {
-  readonly member: WorkspaceMemberSeed;
-  readonly project?: Project;
-  readonly activity?: Activity;
-  readonly startedAt: DateTime.Utc;
-  readonly stoppedAt: DateTime.Utc;
-}) {
+  ...input
+}: { readonly member: WorkspaceMemberSeed } & Omit<
+  TimeEntrySeedInput,
+  "workspaceMemberId"
+>) {
   const database = yield* Database;
   const transaction = yield* Transaction;
 
-  const timeEntry = TimeEntry.make({
-    id: TimeEntryId.make(generateUuid()),
+  const timeEntry = makeTimeEntrySeed({
+    ...input,
     workspaceMemberId: member.activeWorkspaceMember.id,
-    projectId: project?.id ?? null,
-    activityId: activity?.id ?? null,
-    startedAt,
-    stoppedAt,
-    notes: "",
   });
 
   const row = yield* Schema.encodeEffect(TimeEntryRow)(timeEntry).pipe(
