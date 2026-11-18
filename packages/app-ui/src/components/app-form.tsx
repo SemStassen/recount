@@ -1,23 +1,6 @@
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import { HexColor } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
-import type { ComboboxProps, ComboboxTriggerProps } from "@recount/ui/combobox";
-import {
-  Combobox,
-  ComboboxCollection,
-  ComboboxContent,
-  ComboboxEmpty,
-  ComboboxGroup,
-  ComboboxGroupLabel,
-  ComboboxIcon,
-  ComboboxInput,
-  ComboboxInputGroup,
-  ComboboxItem,
-  ComboboxItemIcon,
-  ComboboxList,
-  ComboboxTrigger,
-  ComboboxValue,
-} from "@recount/ui/combobox";
 import type {
   FieldDescriptionProps,
   FieldErrorProps,
@@ -31,7 +14,6 @@ import {
   FieldLabel,
 } from "@recount/ui/field";
 import { Form } from "@recount/ui/form";
-import { Icons } from "@recount/ui/icons";
 import { Input } from "@recount/ui/input";
 import type { InputProps } from "@recount/ui/input";
 import {
@@ -70,6 +52,8 @@ import { makeMoneyFormat } from "#lib/money-format.ts";
 import type { DayRange } from "#lib/utils/date-time-format.ts";
 import { zonedFromMillis } from "#lib/utils/date-time.ts";
 
+import { AppCombobox } from "./app-combobox.tsx";
+import type { AppComboboxProps, AppComboboxValue } from "./app-combobox.tsx";
 import { ColorPickerPopover } from "./color-picker-popover.tsx";
 import { DayRangePicker } from "./day-range-picker.tsx";
 import { TimeCombobox } from "./time-combobox.tsx";
@@ -368,66 +352,24 @@ function FormSelect<
   );
 }
 
-type FormComboboxValue = string | number | bigint | null;
-
-interface FormComboboxItem<Value extends FormComboboxValue> {
-  value: Value;
-  /** Plain text, because the search matches against it. */
-  label: string;
-  icon?: React.ReactNode;
-}
-
-interface FormComboboxGroup<Value extends FormComboboxValue> {
-  label: string;
-  items: ReadonlyArray<FormComboboxItem<Value>>;
-}
-
 interface FormComboboxProps<
-  Value extends FormComboboxValue,
+  Value extends AppComboboxValue,
 > extends FormFieldProps {
-  combobox: Omit<
-    ComboboxProps<FormComboboxItem<Value>, false, FormComboboxItem<Value>>,
-    "value" | "onValueChange" | "children" | "items"
-  > & {
-    items:
-      | ReadonlyArray<FormComboboxItem<Value>>
-      | ReadonlyArray<FormComboboxGroup<Value>>;
-    placeholder?: string;
-  };
-  trigger?: ComboboxTriggerProps;
+  combobox: Omit<AppComboboxProps<Value>, "value" | "onValueChange">;
 }
 
-function FormCombobox<Value extends FormComboboxValue>({
-  combobox: { items, placeholder, ...combobox },
-  trigger,
+function FormCombobox<Value extends AppComboboxValue>({
+  combobox,
   ...props
 }: FormComboboxProps<Value>) {
   const field = useFieldContext<Value | null>();
 
-  const leafItems = items.flatMap((entry) =>
-    "items" in entry ? entry.items : [entry]
-  );
-
-  const itemsByValue = new Map<Value | null, FormComboboxItem<Value>>(
-    leafItems.map((item) => [item.value, item])
-  );
-
-  const renderItem = (item: FormComboboxItem<Value>) => (
-    <ComboboxItem key={String(item.value)} value={item}>
-      <FormComboboxItemContent item={item} />
-    </ComboboxItem>
-  );
-
   return (
     <FormField {...props}>
-      <Combobox
+      <AppCombobox
         {...combobox}
-        items={items}
-        value={itemsByValue.get(field.state.value) ?? null}
-        onValueChange={(item) => {
-          // Selecting the item object lets a null-valued row behave like every other option.
-          field.handleChange(item?.value ?? null);
-        }}
+        value={field.state.value}
+        onValueChange={field.handleChange}
         onOpenChange={(open, eventDetails) => {
           if (!open) {
             field.handleBlur();
@@ -435,57 +377,8 @@ function FormCombobox<Value extends FormComboboxValue>({
 
           combobox.onOpenChange?.(open, eventDetails);
         }}
-      >
-        <ComboboxTrigger {...trigger}>
-          <ComboboxValue>
-            {(item: FormComboboxItem<Value> | null) =>
-              item == null ? (
-                placeholder
-              ) : (
-                <FormComboboxItemContent item={item} />
-              )
-            }
-          </ComboboxValue>
-          <ComboboxIcon />
-        </ComboboxTrigger>
-        <ComboboxContent>
-          <ComboboxInputGroup>
-            <Icons.Search />
-            <ComboboxInput placeholder="Search..." />
-          </ComboboxInputGroup>
-          <ComboboxEmpty>No results found</ComboboxEmpty>
-          <ComboboxList>
-            {(entry: FormComboboxItem<Value> | FormComboboxGroup<Value>) => {
-              if (!("items" in entry)) {
-                return renderItem(entry);
-              }
-
-              return (
-                <ComboboxGroup key={entry.label} items={entry.items}>
-                  <ComboboxGroupLabel>{entry.label}</ComboboxGroupLabel>
-                  <ComboboxCollection>{renderItem}</ComboboxCollection>
-                </ComboboxGroup>
-              );
-            }}
-          </ComboboxList>
-        </ComboboxContent>
-      </Combobox>
+      />
     </FormField>
-  );
-}
-
-interface FormComboboxItemContentProps<Value extends FormComboboxValue> {
-  item: FormComboboxItem<Value>;
-}
-
-function FormComboboxItemContent<Value extends FormComboboxValue>({
-  item,
-}: FormComboboxItemContentProps<Value>) {
-  return (
-    <>
-      {item.icon != null && <ComboboxItemIcon>{item.icon}</ComboboxItemIcon>}
-      {item.label}
-    </>
   );
 }
 

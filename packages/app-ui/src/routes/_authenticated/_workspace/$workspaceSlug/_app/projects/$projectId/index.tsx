@@ -5,6 +5,8 @@ import { AtomRegistry } from "effect/reactivity";
 
 import { getProjectQuery } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
+import { getViewableSpendsQuery } from "#atoms/spend.ts";
+import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { ProjectDetailPage } from "#features/projects/project-detail-page.tsx";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -18,16 +20,36 @@ export const Route = createFileRoute(
       ),
   },
   loader: async ({ context: { workspaceId }, params }) => {
-    const project = await appRuntime.runPromise(
-      AtomRegistry.getResult(
-        appAtomRegistry,
-        getProjectQuery(workspaceId, { id: params.projectId })
-      ).pipe(
-        Effect.catchTag("rpc/v1/ProjectNotFoundError", () =>
-          Effect.succeed(null)
+    // The Spend section reads the Spends and members.
+    const [project] = await Promise.all([
+      appRuntime.runPromise(
+        AtomRegistry.getResult(
+          appAtomRegistry,
+          getProjectQuery(workspaceId, { id: params.projectId })
+        ).pipe(
+          Effect.catchTag("rpc/v1/ProjectNotFoundError", () =>
+            Effect.succeed(null)
+          )
         )
-      )
-    );
+      ),
+      appRuntime.runPromise(
+        Effect.all(
+          [
+            AtomRegistry.getResult(
+              appAtomRegistry,
+              getViewableSpendsQuery(workspaceId),
+              { suspendOnWaiting: true }
+            ),
+            AtomRegistry.getResult(
+              appAtomRegistry,
+              listWorkspaceMembersQuery(workspaceId),
+              { suspendOnWaiting: true }
+            ),
+          ],
+          { concurrency: "unbounded", discard: true }
+        )
+      ),
+    ]);
 
     if (project === null) {
       /* oxlint-disable-next-line typescript/only-throw-error -- TanStack Router notFound is intentionally thrown. */
