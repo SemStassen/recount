@@ -4,7 +4,7 @@ import {
   SpendTarget,
 } from "@recount/domain/spend";
 import type { SpendAllocation } from "@recount/domain/spend";
-import type { ProjectId, WorkspaceId } from "@recount/kernel";
+import type { ProjectId } from "@recount/kernel";
 import { Badge } from "@recount/ui/badge";
 import { MenuItem } from "@recount/ui/menu";
 import { $spacing } from "@recount/ui/tokens.stylex";
@@ -14,7 +14,6 @@ import type { Array } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
-import { getViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
@@ -35,15 +34,6 @@ const styles = stylex.create({
     display: "flex",
   },
 });
-
-/** The queries behind a Spends table, for the routes that show one to preload. */
-export function spendsTableQueries(workspaceId: WorkspaceId) {
-  return [
-    getViewableSpendsQuery(workspaceId),
-    listWorkspaceMembersQuery(workspaceId),
-    getViewableBillingQuery(workspaceId),
-  ] as const;
-}
 
 interface SpendsTableProps {
   readonly spends: Array.NonEmptyReadonlyArray<SpendAllocation>;

@@ -3,10 +3,12 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
+import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { getProjectQuery } from "#atoms/projects.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
+import { getViewableSpendsQuery } from "#atoms/spend.ts";
+import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { ProjectDetailPage } from "#features/projects/project-detail-page.tsx";
-import { spendsTableQueries } from "#features/spend/spends-table.tsx";
 import { preloadQueries } from "#runtime/preload-queries.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -31,7 +33,11 @@ export const Route = createFileRoute(
           )
         )
       ),
-      preloadQueries(...spendsTableQueries(workspaceId)),
+      preloadQueries(
+        getViewableSpendsQuery(workspaceId),
+        listWorkspaceMembersQuery(workspaceId),
+        getViewableBillingQuery(workspaceId)
+      ),
     ]);
 
     if (project === null) {
