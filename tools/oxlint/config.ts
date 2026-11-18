@@ -148,9 +148,9 @@ export const lintConfig = {
       { ignorePackages: true, checkTypeImports: true },
     ],
     "oxc/no-accumulating-spread": "error",
-    // Disabled because: Effect's Schema.TaggedError superclass is a factory, not an error throw.
+    // Effect's Schema.TaggedError superclass is a factory, not an error throw.
     "unicorn/throw-new-error": "off",
-    // Disabled because: Effect's data-first APIs (Effect.forEach, Array.map) take the callback second, which the rule reads as a thisArg.
+    // Effect's data-first APIs (Effect.forEach, Array.map) take the callback second, which the rule reads as a thisArg.
     "unicorn/no-array-method-this-argument": "off",
     "typescript/array-type": ["error", { default: "generic" }],
   },
