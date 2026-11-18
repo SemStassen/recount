@@ -15,15 +15,19 @@ import {
   DialogTitle,
 } from "@recount/ui/dialog";
 import { revalidateLogic } from "@tanstack/react-form";
+import { getRouteApi } from "@tanstack/react-router";
 import { Exit, Schema } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { workspaceRoute } from "#hooks/workspace-route.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 export const createProjectDialogHandle = createDialogHandle();
+
+const workspaceRoute = getRouteApi(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
+);
 
 const CreateProjectForm = Schema.Struct({
   name: Project.fields.name,

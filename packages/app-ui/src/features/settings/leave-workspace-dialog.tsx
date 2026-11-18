@@ -9,15 +9,19 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@recount/ui/dialog";
+import { getRouteApi } from "@tanstack/react-router";
 import { Exit } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
 import { leaveWorkspaceMutation } from "#atoms/workspace-members.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspace, useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
-import { workspaceRoute } from "#hooks/workspace-route.ts";
 
 export const leaveWorkspaceDialogHandle = createDialogHandle();
+
+const workspaceRoute = getRouteApi(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
+);
 
 export function LeaveWorkspaceDialog() {
   const workspace = useWorkspace();

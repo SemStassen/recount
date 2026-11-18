@@ -15,8 +15,8 @@ import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useTimeFormat } from "#hooks/use-time-format.ts";
 import { isSameDayInZone } from "#lib/date-time.ts";
 
-import { calendarSelectionAtom, calendarScaleAtom } from "../calendar-state.ts";
 import { $calendarLayer } from "./calendar-layout.stylex.ts";
+import { calendarSelectionAtom, calendarScaleAtom } from "./calendar-state.ts";
 import { getCalendarDays } from "./layout/calendar-time-scale.ts";
 
 interface CalendarNowIndicatorProps {

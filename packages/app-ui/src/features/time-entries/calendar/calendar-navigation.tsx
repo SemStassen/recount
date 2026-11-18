@@ -12,7 +12,7 @@ import {
   startOfDayInZone,
 } from "#lib/date-time.ts";
 
-import { calendarSelectionAtom } from "../calendar-state.ts";
+import { calendarSelectionAtom } from "./calendar-state.ts";
 
 const styles = stylex.create({
   container: {

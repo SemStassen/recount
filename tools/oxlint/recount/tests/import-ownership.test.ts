@@ -74,20 +74,6 @@ describe("import ownership", () => {
     ["packages/deployment/src/database.ts", "./local-database.ts"],
     ["packages/domain/src/sync/sync-command.ts", "#project"],
     ["packages/protocol/src/rpc/v1/sync.ts", "@recount/domain/sync"],
-    [
-      "packages/app-ui/src/features/projects/project-detail-page.tsx",
-      "#features/spend/spends-table.tsx",
-    ],
-    [
-      "packages/app-ui/src/features/time-entries/calendar/calendar-lane.tsx",
-      "../calendar-state.ts",
-    ],
-    [
-      "packages/app-ui/src/routes/_authenticated/route.tsx",
-      "#features/time-entries/work-suggestions/use-requested-review-day.ts",
-    ],
-    ["packages/app-ui/src/atoms/projects.ts", "./workspace-rpc.ts"],
-    ["packages/app-ui/tests/atoms/rpc.test.ts", "../../src/atoms/rpc.ts"],
   ])("allows %s to import %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
@@ -144,25 +130,6 @@ describe("import ownership", () => {
     ],
     ["packages/domain/src/billing/billing-operations.ts", "../sync/index.ts"],
     ["packages/protocol/src/rpc/v1/project.ts", "@recount/domain/project"],
-    [
-      "packages/app-ui/src/features/developer-tools/clock-menu.tsx",
-      "#features/time-entries/calendar/calendar-state.ts",
-    ],
-    [
-      "packages/app-ui/src/components/app-table.tsx",
-      "#features/spend/spends-table.tsx",
-    ],
-    ["packages/app-ui/src/features/spend/spend-page.tsx", "#routes/__root.tsx"],
-    [
-      "packages/app-ui/src/features/spend/spend-page.tsx",
-      "#atoms/workspace-rpc.ts",
-    ],
-    ["packages/app-ui/src/hooks/use-sign-out.ts", "#runtime/rpc-client.ts"],
-    [
-      "packages/app-ui/src/features/spend/components/spend-row.tsx",
-      "#atoms/spend.ts",
-    ],
-    ["packages/app-ui/src/features/spend/index.ts", "./spend-page.tsx"],
   ])("rejects %s importing %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)

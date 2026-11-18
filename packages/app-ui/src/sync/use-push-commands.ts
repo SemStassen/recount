@@ -1,20 +1,26 @@
 import type { SyncCommand } from "@recount/domain/sync";
+import { getRouteApi } from "@tanstack/react-router";
 import { Effect } from "effect";
 import type { Array, Exit } from "effect";
 import { useState } from "react";
 
-import { useWorkspaceId } from "#hooks/workspace-route.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 import { CommandOutbox } from "./command-outbox.ts";
 import type { PushCommandFailure } from "./command-outbox.ts";
+
+const workspaceRoute = getRouteApi(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
+);
 
 /**
  * Pushes the Commands of one save in one request. `isPending` is on while a push of this caller has
  * no outcome, so each caller sees only its own writes.
  */
 export function usePushCommands() {
-  const workspaceId = useWorkspaceId();
+  const workspaceId = workspaceRoute.useRouteContext({
+    select: (context) => context.workspaceId,
+  });
 
   // A push is a promise, not an atom, so the hook counts its own pushes. Pushes can overlap.
   const [pendingCount, setPendingCount] = useState(0);

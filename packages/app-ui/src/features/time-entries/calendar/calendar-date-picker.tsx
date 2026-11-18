@@ -12,7 +12,7 @@ import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { startOfDayInZone, weekdayIndex } from "#lib/date-time.ts";
 
-import { calendarSelectionAtom } from "../calendar-state.ts";
+import { calendarSelectionAtom } from "./calendar-state.ts";
 import { getCalendarDays } from "./layout/calendar-time-scale.ts";
 
 const styles = stylex.create({

@@ -20,7 +20,7 @@ import {
   vi,
 } from "vite-plus/test";
 
-import { calendarSelectionAtom } from "../../../src/features/time-entries/calendar-state.ts";
+import { calendarSelectionAtom } from "../../../src/features/time-entries/calendar/calendar-state.ts";
 import {
   calendarDayProps,
   calendarEntryProps,

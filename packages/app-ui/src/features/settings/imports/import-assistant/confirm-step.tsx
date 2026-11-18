@@ -6,14 +6,18 @@ import type {
 import { ClientImport } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
+import { getRouteApi } from "@tanstack/react-router";
 import { Exit } from "effect";
 
 import { applyImportMutation } from "#atoms/imports.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
-import { workspaceRoute } from "#hooks/workspace-route.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 
 import { AssistantStep } from "./assistant-step.tsx";
+
+const workspaceRoute = getRouteApi(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
+);
 
 interface ConfirmStepProps {
   credentials: ImportSourceCredentials;

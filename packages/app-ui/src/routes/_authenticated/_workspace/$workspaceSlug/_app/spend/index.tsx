@@ -1,21 +1,35 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { Effect } from "effect";
+import { AtomRegistry } from "effect/reactivity";
 
-import { getViewableBillingQuery } from "#atoms/billing.ts";
+import { appAtomRegistry } from "#atoms/registry.ts";
 import { getViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { SpendPage } from "#features/spend/spend-page.tsx";
 import { requireWorkspacePermission } from "#lib/workspace-permission.ts";
-import { preloadQueries } from "#runtime/preload-queries.ts";
+import { appRuntime } from "#runtime/runtime.ts";
 
 export const Route = createFileRoute(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/spend/"
 )({
   beforeLoad: requireWorkspacePermission("manageBilling"),
   loader: async ({ context: { workspaceId } }) => {
-    await preloadQueries(
-      getViewableSpendsQuery(workspaceId),
-      listWorkspaceMembersQuery(workspaceId),
-      getViewableBillingQuery(workspaceId)
+    await appRuntime.runPromise(
+      Effect.all(
+        [
+          AtomRegistry.getResult(
+            appAtomRegistry,
+            getViewableSpendsQuery(workspaceId),
+            { suspendOnWaiting: true }
+          ),
+          AtomRegistry.getResult(
+            appAtomRegistry,
+            listWorkspaceMembersQuery(workspaceId),
+            { suspendOnWaiting: true }
+          ),
+        ],
+        { concurrency: "unbounded", discard: true }
+      )
     );
   },
   component: SpendPage,

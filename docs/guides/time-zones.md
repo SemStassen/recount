@@ -29,7 +29,7 @@ Time Entries store exact instants as `DateTime.Utc` in the [domain schema](../..
 
 A Spend's period is two calendar dates, its first and last day (`CalendarDate`). Allocation turns them into instants in the Workspace Time Zone, from midnight of the first day to midnight after the last, so every Admin sees the same month. Billing and reports draw their day bounds in that zone too; tracking and the calendar keep each person's zone.
 
-The [calendar selection](../../packages/app-ui/src/features/time-entries/calendar-state.ts) holds a `focusedDay: DateTime.Zoned`. Visible days and ranges are derived from it and the calendar day count setting. The focused day's zone is the calendar's current display zone. The browser zone supplies the initial value today. Calendar views, “Today,” and the time-entry picker must use `focusedDay.zone`, rather than independently asking for the device zone. The background suggestions and the review reminder of the desktop app use the same zone to find days. The calendar sends this zone to the main process with the active Workspace.
+The [calendar selection](../../packages/app-ui/src/features/time-entries/calendar/calendar-state.ts) holds a `focusedDay: DateTime.Zoned`. Visible days and ranges are derived from it and the calendar day count setting. The focused day's zone is the calendar's current display zone. The browser zone supplies the initial value today. Calendar views, “Today,” and the time-entry picker must use `focusedDay.zone`, rather than independently asking for the device zone. The background suggestions and the review reminder of the desktop app use the same zone to find days. The calendar sends this zone to the main process with the active Workspace.
 
 ```ts
 const startedAtUtc = entry.startedAt;

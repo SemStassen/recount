@@ -4,8 +4,8 @@ import * as stylex from "@stylexjs/stylex";
 import type { DateTime } from "effect";
 import type { ReactNode } from "react";
 
-import { calendarScaleAtom } from "../calendar-state.ts";
 import { CalendarClockChangeOverlay } from "./calendar-clock-change-overlay.tsx";
+import { calendarScaleAtom } from "./calendar-state.ts";
 
 interface CalendarLaneProps {
   readonly children: ReactNode;

@@ -57,7 +57,6 @@ export type ClockFormat = typeof ClockFormat.Type;
 /** A year, month and day without a time or zone, written `YYYY-MM-DD`. */
 export const CalendarDate = Schema.String.check(
   Schema.makeFilter(
-    // Date rolls 2026-02-30 over to March 2, so a real date survives the round trip unchanged.
     (value) =>
       DateTime.make(`${value}T00:00:00Z`).pipe(
         Option.exists(
