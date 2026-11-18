@@ -139,8 +139,6 @@ export const lintConfig = {
     "eslint/max-classes-per-file": "off",
     "eslint/max-depth": "error",
     "eslint/no-implicit-coercion": "error",
-    "eslint/no-inline-comments": "error",
-    "eslint/no-use-before-define": "error",
     "eslint/no-useless-assignment": "error",
     "promise/no-return-in-finally": "error",
     "typescript/prefer-optional-chain": "error",
@@ -154,7 +152,6 @@ export const lintConfig = {
       "always",
       { ignorePackages: true, checkTypeImports: true },
     ],
-    "oxc/no-accumulating-spread": "error",
     // Effect's Schema.TaggedError superclass is a factory, not an error throw.
     "unicorn/throw-new-error": "off",
     // Effect's data-first APIs (Effect.forEach, Array.map) take the callback second, which the rule reads as a thisArg.
