@@ -153,6 +153,19 @@ export const lintConfig = {
     // Effect's data-first APIs (Effect.forEach, Array.map) take the callback second, which the rule reads as a thisArg.
     "unicorn/no-array-method-this-argument": "off",
     "typescript/array-type": ["error", { default: "generic" }],
+    // TanStack Router stops a loader by throwing its redirect or not-found value.
+    "typescript/only-throw-error": [
+      "error",
+      {
+        allow: [
+          {
+            from: "package",
+            package: "@tanstack/router-core",
+            name: ["Redirect", "NotFoundError"],
+          },
+        ],
+      },
+    ],
   },
   overrides: [
     {
