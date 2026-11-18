@@ -3,7 +3,7 @@ import { Database, workspaceMembersTable, workspacesTable } from "@recount/db";
 import { Workspace, WorkspaceName } from "@recount/domain/workspace";
 import { generateUuid, Slug, WorkspaceId } from "@recount/kernel";
 import { eq } from "drizzle-orm";
-import { Effect } from "effect";
+import { DateTime, Effect } from "effect";
 
 import { WorkspaceCreationOperations } from "#capabilities/workspace";
 
@@ -39,6 +39,7 @@ describe("creating a Workspace", () => {
                 id: WorkspaceId.make(generateUuid()),
                 name: WorkspaceName.make("New workspace"),
                 slug,
+                timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
               })
             )
           ),

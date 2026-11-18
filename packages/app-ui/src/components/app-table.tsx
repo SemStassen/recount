@@ -10,17 +10,20 @@ import {
   ListRow,
 } from "@recount/ui/list";
 import { Menu, MenuContent, MenuTrigger } from "@recount/ui/menu";
-import { $controlHeight, $spacing } from "@recount/ui/tokens.stylex";
+import { $color, $controlHeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import {
   columnFilteringFeature,
+  columnGroupingFeature,
   createExpandedRowModel,
   createFilteredRowModel,
+  createGroupedRowModel,
   createSortedRowModel,
   createTableHook,
   createTableHookContexts,
   filterFn_includesString,
   globalFilteringFeature,
+  rowAggregationFeature,
   rowExpandingFeature,
   rowSortingFeature,
   sortFn_text,
@@ -37,6 +40,9 @@ const appTableFeatures = tableFeatures({
   rowExpandingFeature,
   expandedRowModel: createExpandedRowModel(),
   filterFns: { includesString: filterFn_includesString },
+  columnGroupingFeature,
+  groupedRowModel: createGroupedRowModel(),
+  rowAggregationFeature,
   rowSortingFeature,
   sortedRowModel: createSortedRowModel(),
   sortFns: { text: sortFn_text, boolean: sortFn_basic, number: sortFn_basic },
@@ -272,6 +278,9 @@ const styles = stylex.create({
     alignItems: "center",
     display: "flex",
   },
+  groupCount: {
+    color: $color.mutedForeground,
+  },
   expanderSpace: {
     flexShrink: 0,
     width: $controlHeight.sm,
@@ -310,6 +319,11 @@ function ExpandableCell({ children }: ExpandableCellProps) {
       <span id={contentId} {...stylex.props(styles.expandableContent)}>
         {children}
       </span>
+      {row.getIsGrouped() && (
+        <span aria-hidden="true" {...stylex.props(styles.groupCount)}>
+          {row.getLeafRows().length}
+        </span>
+      )}
     </span>
   );
 }

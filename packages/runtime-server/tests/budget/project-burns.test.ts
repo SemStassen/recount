@@ -5,6 +5,7 @@ import {
   projectBurnSpent,
 } from "@recount/domain/budget";
 import { SpendTarget } from "@recount/domain/spend";
+import { CalendarDate } from "@recount/kernel";
 import { BigDecimal, DateTime, Duration, Effect } from "effect";
 
 import { BudgetQueries } from "#capabilities/budget";
@@ -25,8 +26,8 @@ import {
 const at = (time: string) => DateTime.makeUnsafe(`2026-11-02T${time}Z`);
 
 const november = {
-  start: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
-  end: DateTime.makeUnsafe("2026-12-01T00:00:00Z"),
+  firstDay: CalendarDate.make("2026-11-01"),
+  lastDay: CalendarDate.make("2026-11-30"),
 };
 
 const listProjectBurns = BudgetQueries.pipe(

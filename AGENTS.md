@@ -48,7 +48,7 @@ Check each change against its applicable guidance before sending it. When a rule
 
 When review feedback names a pattern, search the full codebase and fix every instance in the same change. State how many instances you fixed.
 
-Before adding a name, helper or page, search for the existing form. Use it, or replace every instance in the same change. Extract a shared part only when it names a shared concept or guards an invariant. Every new file, helper, hook, option, test or plugin must serve a caller or failure that exists today.
+Before adding a name, helper or page, search for the existing form. Use it, or replace every instance in the same change. Extract a shared part only when it names a shared concept or guards an invariant, and its users change for the same reasons ([duplication rule](docs/guides/code-conventions.md#implementation-discipline)). Every new file, helper, hook, option, test or plugin must serve a caller or failure that exists today.
 
 Do not add complexity for a speculative race, edge case or attack. First tell the user the concrete failure, its likelihood and the cost of the guard. Add the guard only after the user agrees. A second guard for a failure that another guard already prevents is speculative too.
 

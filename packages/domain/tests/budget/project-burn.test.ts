@@ -73,6 +73,7 @@ const projectBurns = makeProjectBurns({
     }),
   ],
   timeEntries,
+  timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
 });
 
 const { format } = BigDecimal;
@@ -121,6 +122,7 @@ describe(makeProjectBurns, () => {
         timeEntry(ratedProject, Duration.minutes(7)),
         timeEntry(ratedProject, Duration.minutes(7)),
       ],
+      timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
     });
 
     // 7 minutes at 100 per hour is 11.666…, which rounds to 11.67 per entry.

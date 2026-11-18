@@ -3,6 +3,7 @@ import {
   projectBudgetsTable,
   projectsTable,
   spendsTable,
+  workspacesTable,
   timeEntriesTable,
 } from "@recount/db";
 import { makeProjectBurns } from "@recount/domain/budget";
@@ -21,6 +22,7 @@ import { SqlSchema } from "effect/sql";
 import { BillingQueries } from "#capabilities/billing";
 import { SpendRow } from "#capabilities/spend/adapters";
 import { TimeEntryRow } from "#capabilities/time-entry/adapters";
+import { WorkspaceRow } from "#capabilities/workspace/adapters";
 
 import { ProjectBudgetRow } from "./project-budget-row.ts";
 
@@ -31,6 +33,10 @@ const ProjectTimeEntryRow = Schema.Struct({
     "stoppedAt",
   ]),
   projectId: ProjectId,
+});
+
+const WorkspaceTimeZoneRow = Schema.Struct({
+  timeZone: WorkspaceRow.fields.timeZone,
 });
 
 const ProjectRow = Schema.Struct({
@@ -112,19 +118,31 @@ export class BudgetQueries extends Context.Service<
             .execute(),
       });
 
+      const getWorkspaceTimeZone = SqlSchema.findOne({
+        Request: Schema.Void,
+        Result: WorkspaceTimeZoneRow,
+        execute: () =>
+          database.drizzle
+            .select({ timeZone: workspacesTable.timeZone })
+            .from(workspacesTable)
+            .where(eq(workspacesTable.id, workspaceActor.workspaceId))
+            .execute(),
+      });
+
       return BudgetQueries.of({
         listProjectBurns: Effect.gen(function* () {
           yield* requirePermission(workspaceActor, "viewRates");
 
           const { settings, hourlyRates } = yield* billingQueries.get;
 
-          const [projects, projectBudgets, spends, timeEntries] =
+          const [projects, projectBudgets, spends, timeEntries, { timeZone }] =
             yield* Effect.all(
               [
                 listProjects(),
                 listProjectBudgets(),
                 listSpends(),
                 listProjectTimeEntries(),
+                getWorkspaceTimeZone(),
               ],
               { concurrency: 1 }
             ).pipe(Effect.orDie);
@@ -136,6 +154,7 @@ export class BudgetQueries extends Context.Service<
             projectBudgets,
             spends,
             timeEntries,
+            timeZone,
           });
         }).pipe(Effect.withSpan("BudgetQueries.listProjectBurns")),
       });
