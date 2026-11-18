@@ -9,6 +9,7 @@ import {
   ComboboxTrigger,
   ComboboxValue,
 } from "@recount/ui/combobox";
+import { Icons } from "@recount/ui/icons";
 import { DateTime } from "effect";
 import { useState } from "react";
 import type { ReactNode } from "react";
@@ -74,7 +75,7 @@ export function TimeCombobox({
         <ComboboxValue />
       </ComboboxTrigger>
       <ComboboxContent>
-        <ComboboxInput />
+        <ComboboxInput icon={<Icons.Clock />} placeholder="Type a time..." />
         <ComboboxEmpty>No results found</ComboboxEmpty>
         <ComboboxList>
           {(time: DateTime.Zoned) => (

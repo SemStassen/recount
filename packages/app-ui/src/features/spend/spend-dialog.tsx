@@ -25,10 +25,7 @@ import { listProjectsQuery } from "#atoms/projects.ts";
 import { getViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
 import { useAppForm } from "#components/app-form.tsx";
-import {
-  memberComboboxItem,
-  projectComboboxItem,
-} from "#components/combobox-items.tsx";
+import { memberOption, projectOption } from "#components/picker-options.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
   useWorkspace,
@@ -126,17 +123,15 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
       return [];
     }
 
-    return [projectComboboxItem(project, value)];
+    return [{ value, ...projectOption(project) }];
   });
 
-  const memberItems = members.map((member) =>
-    memberComboboxItem(
-      member,
-      Schema.encodeSync(SpendTargetKey)(
-        SpendTarget.cases.WorkspaceMember.make({ workspaceMemberId: member.id })
-      )
-    )
-  );
+  const memberItems = members.map((member) => ({
+    value: Schema.encodeSync(SpendTargetKey)(
+      SpendTarget.cases.WorkspaceMember.make({ workspaceMemberId: member.id })
+    ),
+    ...memberOption(member),
+  }));
 
   const targetGroups = [
     { label: "Projects", items: projectItems },

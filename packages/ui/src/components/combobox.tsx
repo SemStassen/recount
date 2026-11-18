@@ -150,19 +150,17 @@ export function ComboboxValue(props: ComboboxValueProps) {
   return <ComboboxPrimitive.Value {...props} />;
 }
 
-type ComboboxInputProps = BaseProps<
+interface ComboboxInputProps extends BaseProps<
   Omit<ComboboxPrimitive.Input.Props, "children">
->;
+> {
+  icon?: React.ReactNode;
+}
 
-export function ComboboxInput(props: ComboboxInputProps) {
+export function ComboboxInput({ icon, ...props }: ComboboxInputProps) {
   return (
     <div {...stylex.props(styles.search)}>
-      <Icons.Search />
-      <ComboboxPrimitive.Input
-        render={<InputGroupInput />}
-        placeholder="Search..."
-        {...props}
-      />
+      {icon}
+      <ComboboxPrimitive.Input render={<InputGroupInput />} {...props} />
     </div>
   );
 }

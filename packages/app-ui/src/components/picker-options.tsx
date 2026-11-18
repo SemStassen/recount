@@ -27,29 +27,21 @@ const styles = stylex.create({
   },
 });
 
-export const noProjectComboboxItem = {
+export const noProjectOption = {
   value: null,
   label: "No project",
   icon: <span {...stylex.props(styles.noProject)} />,
 };
 
-export function projectComboboxItem<Value>(
-  project: Pick<ProjectView, "name" | "color">,
-  value: Value
-) {
+export function projectOption(project: ProjectView) {
   return {
-    value,
     label: project.name,
     icon: <span {...stylex.props(styles.projectColor(project.color))} />,
   };
 }
 
-export function memberComboboxItem<Value>(
-  member: Pick<WorkspaceMemberView, "username" | "avatarUrl">,
-  value: Value
-) {
+export function memberOption(member: WorkspaceMemberView) {
   return {
-    value,
     label: member.username,
     icon: <AppAvatar imageUrl={member.avatarUrl} name={member.username} />,
   };
