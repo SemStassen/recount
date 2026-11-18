@@ -62,7 +62,6 @@ type TogglStep =
 export function TogglImportAssistant() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
-  // The credentials stay in memory for this import only.
   const [step, setStep] = useState<TogglStep>({
     id: "intro",
     source: null,

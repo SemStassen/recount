@@ -5,6 +5,10 @@ import { CommandId } from "./ids.ts";
 import type { CommandAccess, WorkspacePermission } from "./permission.ts";
 import { generateUuid } from "./utils.ts";
 
+const TaggedCommandTypeId: unique symbol = Symbol.for(
+  "@recount/kernel/TaggedCommand"
+);
+
 /**
  * A Command run in a Workspace: an envelope around an `input`. Sync Commands are pushed by a
  * client; server-only Commands are made by their RPC handler. The tag names the Command on the
@@ -12,10 +16,6 @@ import { generateUuid } from "./utils.ts";
  * `commandId`, so a retry is deduplicated. `access` says who may run the Command; `rejects` lists
  * every error the owning Operation can refuse it with. Together they are the Command's rejections.
  */
-const TaggedCommandTypeId: unique symbol = Symbol.for(
-  "@recount/kernel/TaggedCommand"
-);
-
 export const TaggedCommand = <
   const Tag extends string,
   const Fields extends Schema.Struct.Fields,

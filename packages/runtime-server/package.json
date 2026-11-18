@@ -29,10 +29,10 @@
     "#capabilities/time-entry/adapters": "./src/capabilities/time-entry/adapters.ts",
     "#capabilities/workspace": "./src/capabilities/workspace/index.ts",
     "#capabilities/workspace/adapters": "./src/capabilities/workspace/adapters.ts",
-    "#capabilities/workspace-member": "./src/capabilities/workspace-member/index.ts",
-    "#capabilities/workspace-member/adapters": "./src/capabilities/workspace-member/adapters.ts",
     "#capabilities/workspace-invitation": "./src/capabilities/workspace-invitation/index.ts",
     "#capabilities/workspace-invitation/adapters": "./src/capabilities/workspace-invitation/adapters.ts",
+    "#capabilities/workspace-member": "./src/capabilities/workspace-member/index.ts",
+    "#capabilities/workspace-member/adapters": "./src/capabilities/workspace-member/adapters.ts",
     "#sync": "./src/sync/index.ts"
   },
   "exports": {
@@ -45,6 +45,7 @@
     "./billing": "./src/capabilities/billing/index.ts",
     "./budget": "./src/capabilities/budget/index.ts",
     "./client": "./src/capabilities/client/index.ts",
+    "./file": "./src/capabilities/file/index.ts",
     "./identity": "./src/capabilities/identity/index.ts",
     "./identity/adapters": "./src/capabilities/identity/adapters.ts",
     "./import": "./src/capabilities/import/index.ts",
@@ -54,7 +55,6 @@
     "./support": "./src/capabilities/support/index.ts",
     "./sync": "./src/sync/index.ts",
     "./time-entry": "./src/capabilities/time-entry/index.ts",
-    "./file": "./src/capabilities/file/index.ts",
     "./workspace": "./src/capabilities/workspace/index.ts",
     "./workspace/adapters": "./src/capabilities/workspace/adapters.ts",
     "./workspace-invitation": "./src/capabilities/workspace-invitation/index.ts",
