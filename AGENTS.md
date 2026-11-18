@@ -56,56 +56,26 @@ A fix changes only what it fixes. Change an API's shape separately, with its own
 
 ## Comments
 
-Explain with code first. Write a comment only when a reader cannot see a decision from the surrounding code. Each time you add a comment, try to make the comment unnecessary:
+Explain with code first. Before you keep a comment, try a better name, a clearer structure, a better module, or a type, test or lint rule. Keep the comment only if none of these can show the decision. The hook in `.claude/hooks/flag-new-comments.ts` lists each comment you write so that you check it.
 
-1. Rename the variable, function, type or file so that the name says it.
-2. Change the structure. For example, extract a named function, split a branch, or move a check to where the decision is made.
-3. Move the code to the module or path that owns the concept, so its location says it.
-4. Make the type or a test or lint rule enforce it.
-5. Delete the comment if one of these steps works. Keep it only if none of them can show the decision.
-
-Before you hand off work, read each comment that you added again with these steps.
-
-Write a comment for:
+Write a comment only for:
 
 - An outside constraint, such as "Harvest allows 100 requests each 15 seconds".
 - A choice that looks wrong but is correct, such as "Desktop's CSP blocks blob workers, so draw on the main thread".
-- A value that has no source in the code, such as a time zone that a test date depends on.
-- An empty block that lint requires you to explain, such as a `catch` that ignores an expected failure.
+- A value that has no source in the code, such as the time zone that a test date depends on.
 
-Do not write a comment that:
-
-- Restates a name, a signature or a type, such as `/** Sets or removes the Hourly Rate. */` on `SetHourlyRateCommand`.
-- Tells what the next lines do or what a name already says, such as "Shared entry point for running Effects" on `appRuntime`.
-- Repeats a rule from a guide or an ADR in each file that follows it. Link the guide from one place if a reader needs it.
-- Describes the change, the review or the history. That text goes in the commit or the pull request.
-
-A Claude Code hook in `.claude/hooks/flag-new-comments.ts` lists each comment that an agent writes, so that the agent checks it.
+Do not restate a name, a signature or the next lines. Do not repeat a guide rule in each file that follows it. Put the history of a change in the commit or the pull request.
 
 ## Documentation
 
-Change docs when asked, or when code makes existing guidance incorrect. Then edit only the affected guidance. Docs explain ownership, reasons and gotchas. Manifests and source own command catalogs, exports and file lists. Give each fact one canonical home. Link to it from other places:
+Change docs when asked, or when code makes existing guidance incorrect. Docs hold reasons, ownership and gotchas that the code cannot show. Do not document what code, manifests or lint messages already say. Give each fact one home and link to it:
 
-- Global guardrails and documentation policy: this file.
-- Detailed coding policy: [code conventions](docs/guides/code-conventions.md).
+- Guardrails: this file.
+- Coding rules that lint cannot check: [code conventions](docs/guides/code-conventions.md).
 - Product vocabulary: [CONTEXT.md](CONTEXT.md).
-- Current ownership: [architecture](docs/architecture.md).
-- Decisions and supersession: [ADRs](docs/adr/README.md).
-- Cross-package procedures: [task guides](docs/README.md).
-- Package entry points and local caveats: package READMEs.
-- Complex module invariants: selected local READMEs.
+- Current ownership: [architecture](docs/architecture.md). Decisions and their reasons: [ADRs](docs/adr/README.md).
+- Tasks across packages: [task guides](docs/README.md). Package entry points and caveats: package READMEs.
 
-Before adding a document, identify its reader, question, canonical owner and navigation link. Add scoped AGENTS files only for different subtree instructions. Do not copy parent rules or add parallel tool-specific instruction bodies. Split long documents by a real task or ownership boundary, not a line limit.
+Add a document only when it has a reader and a question that no existing home answers. Add a scoped AGENTS.md only for different subtree instructions. Delete a plan when its work is done, and delete a note when its question is closed.
 
-Keep active plans in an issue or PR unless the work needs a repository file. Remove completed implementation plans. Research notes state their question, evidence date, conclusion and review trigger. Promote accepted conclusions to their canonical owner. Retain research only while its evidence serves a live question. Remove unused notes instead of creating a catch-all archive. Product-description audits state their code revision and evidence. Treat them as historical unless someone owns continued maintenance. Mark generated documentation with its source and regeneration command.
-
-Use relative local links. Run `vp run docs:check` after documentation changes. It checks local paths and ADR index coverage, not heading anchors.
-
-Write docs, comments and PR text in [Simplified Technical English](https://en.wikipedia.org/wiki/Simplified_Technical_English):
-
-- Use up to 20 words per instruction and 25 per description. Put one idea in each sentence.
-- Use active voice and simple present tense. Write rules as instructions.
-- Use one word for one meaning. Preserve code names and glossary terms.
-- Prefer simple verbs, such as “send” and “read again”.
-- Use numbered lists for steps and bullets for conditions or options. Do not join clauses with semicolons.
-- Write the reason, not a comparison with another product. Do not mention other apps or projects in code, docs or PR text.
+Use relative local links and run `vp run docs:check` after changes. Write in [Simplified Technical English](https://en.wikipedia.org/wiki/Simplified_Technical_English): short sentences with one idea each, active voice, simple present, one word for one meaning. Do not mention other apps or projects in code, docs or PR text.
