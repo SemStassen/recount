@@ -15,7 +15,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { $spacing } from "@recount/ui/tokens.stylex";
+import { $radius, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Exit, Option, Schema } from "effect";
@@ -24,6 +24,7 @@ import { getBillingQuery } from "#atoms/billing.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { getViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
+import { AppAvatar } from "#components/app-avatar.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
@@ -82,6 +83,14 @@ const styles = stylex.create({
     display: "grid",
     gridTemplateColumns: "1fr 1fr",
   },
+  projectColor: (color: string) => ({
+    borderRadius: $radius.full,
+    marginInline: $spacing[1],
+    backgroundColor: color,
+    flexShrink: 0,
+    height: 12,
+    width: 12,
+  }),
 });
 
 interface SpendDialogFormProps {
@@ -112,28 +121,37 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
       ? null
       : Schema.encodeSync(SpendTargetKey)(initialTarget);
 
-  const targetItems = [
-    ...projects.flatMap((project) => {
-      const value = Schema.encodeSync(SpendTargetKey)(
-        SpendTarget.cases.Project.make({ projectId: project.id })
-      );
+  const projectItems = projects.flatMap((project) => {
+    const value = Schema.encodeSync(SpendTargetKey)(
+      SpendTarget.cases.Project.make({ projectId: project.id })
+    );
 
-      // An archived Project stays available where the dialog starts from it.
-      if (project.archivedAt !== null && value !== initialTargetKey) {
-        return [];
-      }
+    // An archived Project stays available where the dialog starts from it.
+    if (project.archivedAt !== null && value !== initialTargetKey) {
+      return [];
+    }
 
-      return [{ value, label: project.name }];
-    }),
-    ...members.map((member) => ({
-      value: Schema.encodeSync(SpendTargetKey)(
-        SpendTarget.cases.WorkspaceMember.make({
-          workspaceMemberId: member.id,
-        })
-      ),
-      label: `${member.username} (person, split by their hours)`,
-    })),
-  ];
+    return [
+      {
+        value,
+        label: project.name,
+        icon: <span {...stylex.props(styles.projectColor(project.color))} />,
+      },
+    ];
+  });
+
+  const memberItems = members.map((member) => ({
+    value: Schema.encodeSync(SpendTargetKey)(
+      SpendTarget.cases.WorkspaceMember.make({ workspaceMemberId: member.id })
+    ),
+    label: member.username,
+    icon: <AppAvatar imageUrl={member.avatarUrl} name={member.username} />,
+  }));
+
+  const targetGroups = [
+    { label: "Projects", items: projectItems },
+    { label: "People", items: memberItems },
+  ].filter(({ items }) => items.length > 0);
 
   const defaultValues: typeof SpendForm.Encoded =
     payload.kind === "edit"
@@ -213,7 +231,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
                     children:
                       "A person's spend is split across their projects by the hours they tracked in the period.",
                   }}
-                  combobox={{ items: targetItems }}
+                  combobox={{ items: targetGroups }}
                 />
               )}
             />
