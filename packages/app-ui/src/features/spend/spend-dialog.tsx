@@ -40,6 +40,7 @@ import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import { dateToDay, dayToDate, formatSpendPeriod } from "./spend-period.ts";
+import type { SpendPeriodText } from "./spend-period.ts";
 
 type SpendDialogPayload =
   | { readonly kind: "create"; readonly target: SpendTarget | null }
@@ -47,13 +48,18 @@ type SpendDialogPayload =
 
 export const spendDialogHandle = createDialogHandle<SpendDialogPayload>();
 
-/** A target as one Combobox value, such as `Project:<id>`. */
-function spendTargetKey(target: SpendTarget) {
-  return SpendTarget.match(target, {
-    Project: ({ projectId }) => `Project:${projectId}`,
-    WorkspaceMember: ({ workspaceMemberId }) =>
-      `WorkspaceMember:${workspaceMemberId}`,
-  });
+export function SpendDialog() {
+  return (
+    <Dialog handle={spendDialogHandle}>
+      {({ payload }) =>
+        payload && (
+          <DialogContent>
+            <SpendDialogForm payload={payload} />
+          </DialogContent>
+        )
+      }
+    </Dialog>
+  );
 }
 
 const SpendForm = Schema.Struct({
@@ -80,20 +86,6 @@ const styles = stylex.create({
     gridTemplateColumns: "1fr 1fr",
   },
 });
-
-export function SpendDialog() {
-  return (
-    <Dialog handle={spendDialogHandle}>
-      {({ payload }) =>
-        payload && (
-          <DialogContent>
-            <SpendDialogForm payload={payload} />
-          </DialogContent>
-        )
-      }
-    </Dialog>
-  );
-}
 
 interface SpendDialogFormProps {
   readonly payload: SpendDialogPayload;
@@ -308,7 +300,22 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
   );
 }
 
-type SpendPeriodText = typeof Spend.fields.period.Encoded;
+function spendTargetKey(target: SpendTarget) {
+  return SpendTarget.match(target, {
+    Project: ({ projectId }) => `Project:${projectId}`,
+    WorkspaceMember: ({ workspaceMemberId }) =>
+      `WorkspaceMember:${workspaceMemberId}`,
+  });
+}
+
+function currentMonth(timeZone: DateTime.TimeZone): SpendPeriodText {
+  const today = DateTime.setZone(DateTime.nowUnsafe(), timeZone);
+
+  return {
+    firstDay: DateTime.formatIsoDate(DateTime.startOf(today, "month")),
+    lastDay: DateTime.formatIsoDate(DateTime.endOf(today, "month")),
+  };
+}
 
 interface SpendPeriodPickerProps {
   readonly value: SpendPeriodText;
@@ -351,13 +358,4 @@ function SpendPeriodPicker({ value, onChange }: SpendPeriodPickerProps) {
       </Popover>
     </Field>
   );
-}
-
-function currentMonth(timeZone: DateTime.TimeZone): SpendPeriodText {
-  const today = DateTime.setZone(DateTime.nowUnsafe(), timeZone);
-
-  return {
-    firstDay: DateTime.formatIsoDate(DateTime.startOf(today, "month")),
-    lastDay: DateTime.formatIsoDate(DateTime.endOf(today, "month")),
-  };
 }
