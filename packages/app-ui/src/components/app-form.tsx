@@ -391,15 +391,14 @@ interface FormComboboxProps<
     items:
       | ReadonlyArray<FormComboboxItem<Value>>
       | ReadonlyArray<FormComboboxGroup<Value>>;
+    placeholder?: string;
   };
   trigger?: ComboboxTriggerProps;
-  placeholder?: string;
 }
 
 function FormCombobox<Value extends FormComboboxValue>({
-  combobox: { items, ...combobox },
+  combobox: { items, placeholder, ...combobox },
   trigger,
-  placeholder,
   ...props
 }: FormComboboxProps<Value>) {
   const field = useFieldContext<Value | null>();
