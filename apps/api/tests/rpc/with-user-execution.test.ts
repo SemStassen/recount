@@ -33,12 +33,14 @@ describe(withUserExecution, () => {
         const secondSessionId = SessionId.make(generateUuid());
 
         const firstWorkspace = Workspace.make({
+          logoFileId: null,
           id: WorkspaceId.make(generateUuid()),
           name: WorkspaceName.make("First workspace"),
           slug: Slug.make("first-workspace"),
         });
 
         const secondWorkspace = Workspace.make({
+          logoFileId: null,
           id: WorkspaceId.make(generateUuid()),
           name: WorkspaceName.make("Second workspace"),
           slug: Slug.make("second-workspace"),

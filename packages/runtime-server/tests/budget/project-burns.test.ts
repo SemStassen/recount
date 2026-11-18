@@ -1,6 +1,10 @@
 import { describe, expect, it } from "@effect/vitest";
 import { HourlyRateTarget } from "@recount/domain/billing";
-import { isProjectBudgetOverspent } from "@recount/domain/budget";
+import {
+  isProjectBudgetOverspent,
+  projectBurnSpent,
+} from "@recount/domain/budget";
+import { SpendTarget } from "@recount/domain/spend";
 import { BigDecimal, DateTime, Duration, Effect } from "effect";
 
 import { BudgetQueries } from "#capabilities/budget";
@@ -9,6 +13,7 @@ import { seedClient } from "../../seed/client.ts";
 import { seedHourlyRate } from "../../seed/hourly-rate.ts";
 import { seedProjectBudget } from "../../seed/project-budget.ts";
 import { seedProject } from "../../seed/project.ts";
+import { seedSpend } from "../../seed/spend.ts";
 import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -19,13 +24,18 @@ import {
 
 const at = (time: string) => DateTime.makeUnsafe(`2026-11-02T${time}Z`);
 
+const november = {
+  start: DateTime.makeUnsafe("2026-11-01T00:00:00Z"),
+  end: DateTime.makeUnsafe("2026-12-01T00:00:00Z"),
+};
+
 const listProjectBurns = BudgetQueries.pipe(
   Effect.flatMap((budgetQueries) => budgetQueries.listProjectBurns)
 );
 
 describe("project burns", () => {
   it.effect(
-    "count every Workspace Member's time at the effective Hourly Rate, for every Project",
+    "count every Workspace Member's time at the effective Hourly Rate plus Spend, for every Project",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -64,6 +74,15 @@ describe("project burns", () => {
           workspace: otherWorkspace,
           project: otherWorkspaceProject,
           amount: "500",
+        });
+        yield* seedSpend({
+          workspace: otherWorkspace,
+          target: SpendTarget.cases.Project.make({
+            projectId: otherWorkspaceProject.id,
+          }),
+          period: november,
+          amount: "40",
+          vendor: "Review tool",
         });
 
         yield* seedHourlyRate({
@@ -111,6 +130,24 @@ describe("project burns", () => {
           stoppedAt: at("17:00:00"),
         });
 
+        yield* seedSpend({
+          workspace,
+          target: SpendTarget.cases.Project.make({ projectId: project.id }),
+          period: november,
+          amount: "60",
+          vendor: "Review tool",
+        });
+        // Split 2 : 2 : 1 by the Workspace Member's time on three Projects.
+        yield* seedSpend({
+          workspace,
+          target: SpendTarget.cases.WorkspaceMember.make({
+            workspaceMemberId: teamMember.activeWorkspaceMember.id,
+          }),
+          period: november,
+          amount: "30",
+          vendor: "Agent seat",
+        });
+
         const projectBurns = yield* listProjectBurns.pipe(
           asWorkspaceMember(owner)
         );
@@ -118,9 +155,14 @@ describe("project burns", () => {
         const summary = projectBurns
           .map((projectBurn) => ({
             projectId: projectBurn.projectId,
-            isOverspent: isProjectBudgetOverspent(projectBurn),
-            trackedDuration: projectBurn.trackedDuration,
-            spent: BigDecimal.format(projectBurn.spent),
+            isOverspent: isProjectBudgetOverspent({
+              budget: projectBurn.budget,
+              spent: projectBurnSpent(projectBurn),
+            }),
+            trackedDuration: projectBurn.time.duration,
+            time: BigDecimal.format(projectBurn.time.atHourlyRate),
+            exactSpend: BigDecimal.format(projectBurn.spend.exact),
+            estimatedSpend: BigDecimal.format(projectBurn.spend.estimated),
           }))
           .toSorted((a, b) => a.projectId.localeCompare(b.projectId));
 
@@ -130,19 +172,25 @@ describe("project burns", () => {
               projectId: otherProject.id,
               isOverspent: false,
               trackedDuration: Duration.hours(2),
-              spent: "0",
+              time: "0",
+              exactSpend: "0",
+              estimatedSpend: "12",
             },
             {
               projectId: project.id,
               isOverspent: true,
               trackedDuration: Duration.hours(3),
-              spent: "150",
+              time: "150",
+              exactSpend: "60",
+              estimatedSpend: "12",
             },
             {
               projectId: clientProject.id,
               isOverspent: false,
               trackedDuration: Duration.hours(1),
-              spent: "40",
+              time: "40",
+              exactSpend: "0",
+              estimatedSpend: "6",
             },
           ].toSorted((a, b) => a.projectId.localeCompare(b.projectId))
         );

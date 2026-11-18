@@ -1,6 +1,9 @@
 import { effectiveHourlyRate } from "@recount/domain/billing";
 import type { HourlyRateAmount } from "@recount/domain/billing";
-import { projectBudgetSpentShare } from "@recount/domain/budget";
+import {
+  projectBudgetSpentRatio,
+  projectBurnSpent,
+} from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
 import { MenuItem } from "@recount/ui/menu";
 import { textStyles } from "@recount/ui/mixins.stylex";
@@ -98,9 +101,9 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                 return undefined;
               }
 
-              return projectBudgetSpentShare({
+              return projectBudgetSpentRatio({
                 budget: projectBurn.budget,
-                spent: projectBurn.spent,
+                spent: projectBurnSpent(projectBurn),
               });
             },
             {
@@ -118,7 +121,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
                 return (
                   <ProjectBudgetMeter
                     budget={projectBurn.budget}
-                    spent={projectBurn.spent}
+                    spent={projectBurnSpent(projectBurn)}
                     size="small"
                   />
                 );

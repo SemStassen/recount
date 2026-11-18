@@ -1,3 +1,4 @@
+import { projectBurnSpent } from "@recount/domain/budget";
 import type { TimeEntry } from "@recount/domain/time-entry";
 import type { HexColor } from "@recount/kernel";
 import {
@@ -175,7 +176,7 @@ export function ReportSummary({
             return (
               <ProjectBudgetMeter
                 budget={projectBurn.budget}
-                spent={projectBurn.spent}
+                spent={projectBurnSpent(projectBurn)}
                 size="small"
               />
             );

@@ -16,7 +16,7 @@ export const Project = Schema.Struct({
   name: ProjectName,
   isBillable: Schema.Boolean,
   color: HexColor,
-  summary: Schema.String,
+  summary: Schema.Trim,
   archivedAt: Schema.NullOr(Schema.DateTimeUtc).pipe(
     Schema.withConstructorDefault(Effect.succeed(null))
   ),
