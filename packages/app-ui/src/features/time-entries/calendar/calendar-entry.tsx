@@ -21,6 +21,7 @@ import {
 import { $calendarLayer } from "./calendar-layout.stylex.ts";
 import { calendarEntryProps } from "./interaction/calendar-dom.ts";
 import { makeCalendarEntrySurface } from "./layout/calendar-entry-surface.ts";
+import type { CalendarEntrySurface } from "./layout/calendar-entry-surface.ts";
 import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-layout.ts";
 
 const entryGapPropertyName = "--calendar-entry-gap";
@@ -221,8 +222,6 @@ function getEntryGeometry(
 
   return { surface: joined.isRectangle ? null : joined, position: joined };
 }
-
-type CalendarEntrySurface = ReturnType<typeof makeCalendarEntrySurface>;
 
 interface EntrySurfaceProps {
   readonly surface: CalendarEntrySurface | null;

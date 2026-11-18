@@ -415,3 +415,5 @@ export function makeCalendarScale(
     },
   };
 }
+
+export type CalendarScale = ReturnType<typeof makeCalendarScale>;

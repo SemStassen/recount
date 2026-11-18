@@ -299,3 +299,5 @@ export function makeCalendarEntrySurface(
     ...shape,
   };
 }
+
+export type CalendarEntrySurface = ReturnType<typeof makeCalendarEntrySurface>;

@@ -43,8 +43,7 @@ export function startDragAutoscroll(
 ) {
   let isRunning = true;
   let previousFrame = options.startedAt;
-  // oxlint-disable-next-line eslint/no-use-before-define -- Each tick requests the next frame, so the first request and tick refer to each other.
-  let frame = frames.request(tick);
+  let frame: number;
 
   function stop() {
     isRunning = false;
@@ -90,5 +89,9 @@ export function startDragAutoscroll(
     }
   }
 
+  frame = frames.request(tick);
+
   return { stop };
 }
+
+export type DragAutoscroll = ReturnType<typeof startDragAutoscroll>;
