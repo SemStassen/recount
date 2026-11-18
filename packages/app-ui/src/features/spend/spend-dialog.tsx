@@ -45,32 +45,6 @@ type SpendDialogPayload =
 
 export const spendDialogHandle = createDialogHandle<SpendDialogPayload>();
 
-interface SpendDialogFormProps {
-  readonly payload: SpendDialogPayload;
-}
-
-function currentMonth(timeZone: DateTime.TimeZone): DayRange {
-  const today = DateTime.setZone(DateTime.nowUnsafe(), timeZone);
-
-  return {
-    firstDay: DateTime.formatIsoDate(DateTime.startOf(today, "month")),
-    lastDay: DateTime.formatIsoDate(DateTime.endOf(today, "month")),
-  };
-}
-
-const styles = stylex.create({
-  body: {
-    gap: $spacing[4],
-    display: "flex",
-    flexDirection: "column",
-  },
-  row: {
-    gap: $spacing[4],
-    display: "grid",
-    gridTemplateColumns: "1fr 1fr",
-  },
-});
-
 // A Combobox value is a string, so a target travels as its JSON text.
 const SpendTargetKey = Schema.NullOr(Schema.fromJsonString(SpendTarget));
 
@@ -85,6 +59,32 @@ const SpendForm = Schema.Struct({
   vendor: Spend.fields.vendor,
   notes: Spend.fields.notes,
 });
+
+const styles = stylex.create({
+  body: {
+    gap: $spacing[4],
+    display: "flex",
+    flexDirection: "column",
+  },
+  row: {
+    gap: $spacing[4],
+    display: "grid",
+    gridTemplateColumns: "1fr 1fr",
+  },
+});
+
+function currentMonth(timeZone: DateTime.TimeZone): DayRange {
+  const today = DateTime.setZone(DateTime.nowUnsafe(), timeZone);
+
+  return {
+    firstDay: DateTime.formatIsoDate(DateTime.startOf(today, "month")),
+    lastDay: DateTime.formatIsoDate(DateTime.endOf(today, "month")),
+  };
+}
+
+interface SpendDialogFormProps {
+  readonly payload: SpendDialogPayload;
+}
 
 function SpendDialogForm({ payload }: SpendDialogFormProps) {
   const exitToast = useExitToast();

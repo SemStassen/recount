@@ -136,6 +136,35 @@ vi.mock("#runtime/runtime.ts", async () => {
   };
 });
 
+const chosenProjectId = ProjectId.make("00000000-0000-7000-8000-000000000101");
+
+const suggestedProjectId = ProjectId.make(
+  "00000000-0000-7000-8000-000000000102"
+);
+
+const utc = DateTime.makeUnsafe;
+
+const interval = (start: string, stop: string) => ({
+  startedAt: utc(start),
+  stoppedAt: utc(stop),
+});
+
+const encoded = (start: string, stop: string) => ({
+  startedAt: utc(start).epochMilliseconds,
+  stoppedAt: utc(stop).epochMilliseconds,
+});
+
+const disposals: Array<() => void> = [];
+
+const zone = DateTime.zoneMakeNamedUnsafe("UTC");
+
+const day = DateTime.setZone(utc("2026-10-16T00:00:00Z"), zone);
+
+const entry = makeTimeEntryFixture({
+  startedAt: utc("2026-10-16T08:00:00Z"),
+  stoppedAt: utc("2026-10-16T09:00:00Z"),
+});
+
 interface Rendered {
   readonly editor: TimeEntryEditor;
   readonly draft: TimeEntryPreview | null;
@@ -145,17 +174,6 @@ interface HarnessProps {
   readonly entries: ReadonlyArray<TimeEntry>;
   readonly onRender: (rendered: Rendered) => void;
 }
-
-const utc = DateTime.makeUnsafe;
-
-const entry = makeTimeEntryFixture({
-  startedAt: utc("2026-10-16T08:00:00Z"),
-  stoppedAt: utc("2026-10-16T09:00:00Z"),
-});
-
-const zone = DateTime.zoneMakeNamedUnsafe("UTC");
-
-const day = DateTime.setZone(utc("2026-10-16T00:00:00Z"), zone);
 
 function Harness({ entries, onRender }: HarnessProps) {
   const editor = useTimeEntryEditor();
@@ -185,8 +203,6 @@ function Harness({ entries, onRender }: HarnessProps) {
     </section>
   );
 }
-
-const disposals: Array<() => void> = [];
 
 function setup() {
   const registry = AtomRegistry.make();
@@ -300,22 +316,6 @@ function setup() {
     render,
   };
 }
-
-const encoded = (start: string, stop: string) => ({
-  startedAt: utc(start).epochMilliseconds,
-  stoppedAt: utc(stop).epochMilliseconds,
-});
-
-const interval = (start: string, stop: string) => ({
-  startedAt: utc(start),
-  stoppedAt: utc(stop),
-});
-
-const suggestedProjectId = ProjectId.make(
-  "00000000-0000-7000-8000-000000000102"
-);
-
-const chosenProjectId = ProjectId.make("00000000-0000-7000-8000-000000000101");
 
 describe("form-owned calendar editing", () => {
   beforeEach(() => {

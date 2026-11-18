@@ -24,31 +24,54 @@ import { makeCalendarEntrySurface } from "./layout/calendar-entry-surface.ts";
 import type { CalendarEntrySurface } from "./layout/calendar-entry-surface.ts";
 import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-layout.ts";
 
-interface CalendarEntryProps {
-  readonly variant: "recorded" | "suggested" | "preview";
-  readonly entryId?: TimeEntryId | undefined;
-  readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
-  readonly entry: {
-    readonly startedAt: DateTime.Utc;
-    readonly stoppedAt: DateTime.Utc;
-    readonly project: {
-      readonly name: string;
-      readonly color: HexColor;
-    } | null;
-  };
-  readonly zone: DateTime.TimeZone;
-  readonly onClick?: (() => void) | undefined;
+const entryGapPropertyName = "--calendar-entry-gap";
+
+interface CalendarSurfaceSize {
+  readonly width: number;
+  readonly height: number;
+  readonly radius: number;
+  readonly gap: number;
 }
 
-interface EntryContentProps {
+function getEntryGeometry(
+  pieces: ReadonlyArray<CalendarIntervalLayoutPiece>,
+  size: CalendarSurfaceSize
+) {
+  const [first] = pieces;
+
+  if (!first) {
+    return null;
+  }
+
+  if (pieces.length === 1) {
+    return { surface: null, position: first };
+  }
+
+  const joined = makeCalendarEntrySurface(
+    pieces,
+    size.width > 0 ? (size.gap / size.width) * 100 : 0,
+    {
+      x: size.width > 0 ? (size.radius / size.width) * 100 : 0,
+      y: size.height > 0 ? (size.radius / size.height) * 100 : 0,
+    }
+  );
+
+  return { surface: joined.isRectangle ? null : joined, position: joined };
+}
+
+// The card lightness stays in a narrow band per theme for readable text, and
+// follows the Project color's lightness so white and black Projects differ.
+// Hover moves light colors darker and dark colors lighter.
+const tint = (color: HexColor, hoverShift: number) => {
+  const shift = `${hoverShift} * sign(0.7 - l)`;
+
+  return `light-dark(oklch(from ${color} calc(0.85 + l * 0.08 + ${shift}) min(c, 0.08) h), oklch(from ${color} calc(0.31 + l * 0.1 + ${shift}) min(c, 0.08) h))`;
+};
+
+interface EntrySurfaceProps {
   readonly surface: CalendarEntrySurface | null;
   readonly isSuggested: boolean;
-  readonly isSplit: boolean;
-  readonly hasOffsetTransition: boolean;
-  readonly duration: string;
-  readonly projectName: string;
-  readonly startTime: string;
-  readonly endTime: string;
+  readonly color: HexColor;
 }
 
 const styles = stylex.create({
@@ -201,6 +224,60 @@ const styles = stylex.create({
   },
 });
 
+function EntrySurface({ surface, isSuggested, color }: EntrySurfaceProps) {
+  const clipId = useId();
+
+  if (!surface) {
+    return isSuggested ? null : (
+      <span {...stylex.props(styles.accent(color))} />
+    );
+  }
+
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      {...stylex.props(styles.surface)}
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <path d={surface.path} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clipId})`}>
+        <path
+          d={surface.path}
+          vectorEffect="non-scaling-stroke"
+          {...stylex.props(
+            styles.surfacePath,
+            styles.surfaceFill(tint(color, 0), tint(color, 0.05)),
+            isSuggested && styles.surfacePathSuggested
+          )}
+        />
+        {isSuggested ? null : (
+          <path
+            d={surface.accentPath}
+            vectorEffect="non-scaling-stroke"
+            {...stylex.props(styles.surfaceAccent(color))}
+          />
+        )}
+      </g>
+    </svg>
+  );
+}
+
+interface EntryContentProps {
+  readonly surface: CalendarEntrySurface | null;
+  readonly isSuggested: boolean;
+  readonly isSplit: boolean;
+  readonly hasOffsetTransition: boolean;
+  readonly duration: string;
+  readonly projectName: string;
+  readonly startTime: string;
+  readonly endTime: string;
+}
+
 function EntryContent({
   surface,
   isSuggested,
@@ -251,98 +328,21 @@ function EntryContent({
   );
 }
 
-interface EntrySurfaceProps {
-  readonly surface: CalendarEntrySurface | null;
-  readonly isSuggested: boolean;
-  readonly color: HexColor;
+interface CalendarEntryProps {
+  readonly variant: "recorded" | "suggested" | "preview";
+  readonly entryId?: TimeEntryId | undefined;
+  readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
+  readonly entry: {
+    readonly startedAt: DateTime.Utc;
+    readonly stoppedAt: DateTime.Utc;
+    readonly project: {
+      readonly name: string;
+      readonly color: HexColor;
+    } | null;
+  };
+  readonly zone: DateTime.TimeZone;
+  readonly onClick?: (() => void) | undefined;
 }
-
-// The card lightness stays in a narrow band per theme for readable text, and
-// follows the Project color's lightness so white and black Projects differ.
-// Hover moves light colors darker and dark colors lighter.
-const tint = (color: HexColor, hoverShift: number) => {
-  const shift = `${hoverShift} * sign(0.7 - l)`;
-
-  return `light-dark(oklch(from ${color} calc(0.85 + l * 0.08 + ${shift}) min(c, 0.08) h), oklch(from ${color} calc(0.31 + l * 0.1 + ${shift}) min(c, 0.08) h))`;
-};
-
-function EntrySurface({ surface, isSuggested, color }: EntrySurfaceProps) {
-  const clipId = useId();
-
-  if (!surface) {
-    return isSuggested ? null : (
-      <span {...stylex.props(styles.accent(color))} />
-    );
-  }
-
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
-      {...stylex.props(styles.surface)}
-    >
-      <defs>
-        <clipPath id={clipId}>
-          <path d={surface.path} />
-        </clipPath>
-      </defs>
-      <g clipPath={`url(#${clipId})`}>
-        <path
-          d={surface.path}
-          vectorEffect="non-scaling-stroke"
-          {...stylex.props(
-            styles.surfacePath,
-            styles.surfaceFill(tint(color, 0), tint(color, 0.05)),
-            isSuggested && styles.surfacePathSuggested
-          )}
-        />
-        {isSuggested ? null : (
-          <path
-            d={surface.accentPath}
-            vectorEffect="non-scaling-stroke"
-            {...stylex.props(styles.surfaceAccent(color))}
-          />
-        )}
-      </g>
-    </svg>
-  );
-}
-
-interface CalendarSurfaceSize {
-  readonly width: number;
-  readonly height: number;
-  readonly radius: number;
-  readonly gap: number;
-}
-
-function getEntryGeometry(
-  pieces: ReadonlyArray<CalendarIntervalLayoutPiece>,
-  size: CalendarSurfaceSize
-) {
-  const [first] = pieces;
-
-  if (!first) {
-    return null;
-  }
-
-  if (pieces.length === 1) {
-    return { surface: null, position: first };
-  }
-
-  const joined = makeCalendarEntrySurface(
-    pieces,
-    size.width > 0 ? (size.gap / size.width) * 100 : 0,
-    {
-      x: size.width > 0 ? (size.radius / size.width) * 100 : 0,
-      y: size.height > 0 ? (size.radius / size.height) * 100 : 0,
-    }
-  );
-
-  return { surface: joined.isRectangle ? null : joined, position: joined };
-}
-
-const entryGapPropertyName = "--calendar-entry-gap";
 
 export function CalendarEntry({
   variant,

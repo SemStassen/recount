@@ -12,12 +12,6 @@ import {
   $spacing,
 } from "../tokens.stylex.ts";
 
-type ListProps = BaseProps<React.ComponentProps<"div">> &
-  StyleXProps & {
-    /** CSS grid tracks shared by every row, e.g. "minmax(0, 1fr) auto". */
-    columns?: string;
-  };
-
 const styles = stylex.create({
   list: {
     borderColor: $color.border,
@@ -83,6 +77,12 @@ const styles = stylex.create({
   },
   span: (colSpan: number) => ({ gridColumnEnd: `span ${colSpan}` }),
 });
+
+type ListProps = BaseProps<React.ComponentProps<"div">> &
+  StyleXProps & {
+    /** CSS grid tracks shared by every row, e.g. "minmax(0, 1fr) auto". */
+    columns?: string;
+  };
 
 /** A tabular list made of divs. Subgrids keep headers and cells aligned. */
 export function List({ columns, xstyle, ...props }: ListProps) {

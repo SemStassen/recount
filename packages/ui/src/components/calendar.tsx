@@ -19,9 +19,73 @@ import {
 import { Button } from "./button.tsx";
 import { Icons } from "./icons.tsx";
 
-export type CalendarProps = DayPickerProps;
-
 const cellSize = $controlHeight.md;
+
+// DayPicker takes class names per part. Each part gets one static StyleX class set.
+const styles = stylex.create({
+  root: {
+    position: "relative",
+    width: "fit-content",
+  },
+  month: {
+    gap: $spacing[2],
+    display: "flex",
+    flexDirection: "column",
+  },
+  nav: {
+    insetInline: 0,
+    alignItems: "center",
+    display: "flex",
+    justifyContent: "space-between",
+    position: "absolute",
+    height: cellSize,
+    top: 0,
+  },
+  monthCaption: {
+    paddingInline: cellSize,
+    alignItems: "center",
+    display: "flex",
+    justifyContent: "center",
+    height: cellSize,
+  },
+  captionLabel: {
+    fontSize: $fontSize.sm,
+    fontWeight: $fontWeight.medium,
+  },
+  weekday: {
+    color: $color.mutedForeground,
+    fontSize: $fontSize.xs,
+    height: $spacing[6],
+    width: cellSize,
+  },
+});
+
+function classNameOf(style: StyleXStyles) {
+  return stylex.props(style).className ?? "";
+}
+
+function CalendarChevron({ orientation }: ChevronProps) {
+  return orientation === "left" ? (
+    <Icons.ChevronLeft size={16} />
+  ) : (
+    <Icons.ChevronRight size={16} />
+  );
+}
+
+function CalendarNavButton({
+  className: _className,
+  style: _style,
+  ...props
+}: ComponentProps<"button">) {
+  return (
+    <Button
+      {...props}
+      disabled={props["aria-disabled"] === true}
+      size="icon-sm"
+      variant="ghost"
+    />
+  );
+}
 
 const dayButtonStyles = stylex.create({
   base: {
@@ -105,71 +169,7 @@ function CalendarDayButton({
   );
 }
 
-function CalendarNavButton({
-  className: _className,
-  style: _style,
-  ...props
-}: ComponentProps<"button">) {
-  return (
-    <Button
-      {...props}
-      disabled={props["aria-disabled"] === true}
-      size="icon-sm"
-      variant="ghost"
-    />
-  );
-}
-
-function CalendarChevron({ orientation }: ChevronProps) {
-  return orientation === "left" ? (
-    <Icons.ChevronLeft size={16} />
-  ) : (
-    <Icons.ChevronRight size={16} />
-  );
-}
-
-function classNameOf(style: StyleXStyles) {
-  return stylex.props(style).className ?? "";
-}
-
-// DayPicker takes class names per part. Each part gets one static StyleX class set.
-const styles = stylex.create({
-  root: {
-    position: "relative",
-    width: "fit-content",
-  },
-  month: {
-    gap: $spacing[2],
-    display: "flex",
-    flexDirection: "column",
-  },
-  nav: {
-    insetInline: 0,
-    alignItems: "center",
-    display: "flex",
-    justifyContent: "space-between",
-    position: "absolute",
-    height: cellSize,
-    top: 0,
-  },
-  monthCaption: {
-    paddingInline: cellSize,
-    alignItems: "center",
-    display: "flex",
-    justifyContent: "center",
-    height: cellSize,
-  },
-  captionLabel: {
-    fontSize: $fontSize.sm,
-    fontWeight: $fontWeight.medium,
-  },
-  weekday: {
-    color: $color.mutedForeground,
-    fontSize: $fontSize.xs,
-    height: $spacing[6],
-    width: cellSize,
-  },
-});
+export type CalendarProps = DayPickerProps;
 
 export function Calendar(props: CalendarProps) {
   return (

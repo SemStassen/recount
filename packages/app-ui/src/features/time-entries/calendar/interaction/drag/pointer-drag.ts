@@ -5,6 +5,9 @@ export interface DragPointerEvent extends Event, DragPoint {
   readonly buttons: number;
 }
 
+/** Movement before a press becomes a drag, so a click stays a click. */
+const dragThresholdPixels = 5;
+
 interface PointerDragOptions {
   readonly target: EventTarget;
   readonly capture: Pick<
@@ -18,9 +21,6 @@ interface PointerDragOptions {
   readonly onRelease: (event: DragPointerEvent, isActive: boolean) => void;
   readonly onCancel: () => void;
 }
-
-/** Movement before a press becomes a drag, so a click stays a click. */
-const dragThresholdPixels = 5;
 
 export function startPointerDrag(options: PointerDragOptions) {
   const { target, capture, press } = options;

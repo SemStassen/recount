@@ -5,6 +5,33 @@ interface ClockTime {
   minute: number;
 }
 
+/** The instants on the calendar date of `day` whose local time is `clock`: none, one, or two. */
+function clockOccurrences(
+  day: DateTime.Zoned,
+  clock: ClockTime
+): Array<DateTime.Zoned> {
+  const { year, month, day: date } = DateTime.toParts(day);
+
+  const instants = (["earlier", "later"] as const).flatMap((disambiguation) =>
+    Option.toArray(
+      DateTime.makeZoned(
+        { year, month, day: date, hour: clock.hour, minute: clock.minute },
+        { timeZone: day.zone, adjustForTimeZone: true, disambiguation }
+      )
+    )
+  );
+
+  return instants.filter((time, index) => {
+    const { hour, minute } = DateTime.toParts(time);
+
+    return (
+      hour === clock.hour &&
+      minute === clock.minute &&
+      instants.findIndex((other) => DateTime.Equivalence(other, time)) === index
+    );
+  });
+}
+
 /**
  * Reads unfinished input as the earliest time it can still become: "5:3" and "53" are 5:30, "50"
  * is 5:00. Two digits are an hour while they can be one, so "12" is 12:00. Three digits are a
@@ -70,33 +97,6 @@ function parseClockTimes(text: string): Array<ClockTime> {
     { hour: hour % 12, minute },
     { hour: (hour % 12) + 12, minute },
   ];
-}
-
-/** The instants on the calendar date of `day` whose local time is `clock`: none, one, or two. */
-function clockOccurrences(
-  day: DateTime.Zoned,
-  clock: ClockTime
-): Array<DateTime.Zoned> {
-  const { year, month, day: date } = DateTime.toParts(day);
-
-  const instants = (["earlier", "later"] as const).flatMap((disambiguation) =>
-    Option.toArray(
-      DateTime.makeZoned(
-        { year, month, day: date, hour: clock.hour, minute: clock.minute },
-        { timeZone: day.zone, adjustForTimeZone: true, disambiguation }
-      )
-    )
-  );
-
-  return instants.filter((time, index) => {
-    const { hour, minute } = DateTime.toParts(time);
-
-    return (
-      hour === clock.hour &&
-      minute === clock.minute &&
-      instants.findIndex((other) => DateTime.Equivalence(other, time)) === index
-    );
-  });
 }
 
 /**

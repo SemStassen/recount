@@ -31,9 +31,8 @@ import { ExternalScopeStep } from "./external-scope-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
 
-type TogglExternalScopePreview = ExternalScopePreview<
-  Extract<ImportSourceCredentials, { readonly provider: "toggl" }>
->;
+const TogglCredentialsForm =
+  ExternalScopeListCredentials.cases.toggl.fields.secrets;
 
 interface TogglSource {
   readonly credentials: Extract<
@@ -43,30 +42,11 @@ interface TogglSource {
   readonly externalScopes: ReadonlyArray<ExternalScope>;
 }
 
-type TogglStep =
-  | {
-      readonly id: "intro" | "credentials";
-      readonly source: TogglSource | null;
-    }
-  | {
-      readonly id: "externalScope";
-      readonly source: TogglSource;
-      readonly externalScopePreview: TogglExternalScopePreview | null;
-    }
-  | {
-      readonly id: "projects" | "clients" | "confirm";
-      readonly source: TogglSource;
-      readonly externalScopePreview: TogglExternalScopePreview;
-    };
-
 interface TogglCredentialsStepProps {
   source: TogglSource | null;
   onBack: () => void;
   onSourceRead: (source: TogglSource) => void;
 }
-
-const TogglCredentialsForm =
-  ExternalScopeListCredentials.cases.toggl.fields.secrets;
 
 function TogglCredentialsStep({
   source,
@@ -143,6 +123,26 @@ function TogglCredentialsStep({
     </form.AppForm>
   );
 }
+
+type TogglExternalScopePreview = ExternalScopePreview<
+  Extract<ImportSourceCredentials, { readonly provider: "toggl" }>
+>;
+
+type TogglStep =
+  | {
+      readonly id: "intro" | "credentials";
+      readonly source: TogglSource | null;
+    }
+  | {
+      readonly id: "externalScope";
+      readonly source: TogglSource;
+      readonly externalScopePreview: TogglExternalScopePreview | null;
+    }
+  | {
+      readonly id: "projects" | "clients" | "confirm";
+      readonly source: TogglSource;
+      readonly externalScopePreview: TogglExternalScopePreview;
+    };
 
 export function TogglImportAssistant() {
   const clients = useWorkspaceAtomSuspense(listClientsQuery);
