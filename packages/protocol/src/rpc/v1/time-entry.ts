@@ -1,6 +1,5 @@
 import {
   ActivityId,
-  Instant,
   ProjectId,
   TimeEntryId,
   WorkspaceMemberId,
@@ -25,8 +24,8 @@ export class TimeEntryRpcs extends RpcGroup.make(
   /** Lists the Time Entries that overlap [start, end). */
   Rpc.make("v1/time-entry/list", {
     payload: Schema.Struct({
-      start: Instant,
-      end: Instant,
+      start: Schema.DateTimeUtc,
+      end: Schema.DateTimeUtc,
     }),
     success: Schema.Array(TimeEntry),
     error: Schema.Union([

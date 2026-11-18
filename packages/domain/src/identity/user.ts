@@ -1,7 +1,7 @@
-import { EmailAddress, Text, UserId } from "@recount/kernel";
+import { EmailAddress, UserId } from "@recount/kernel";
 import { Schema } from "effect";
 
-export const UserFullName = Text.check(Schema.isMinLength(1)).pipe(
+export const UserFullName = Schema.Trim.check(Schema.isMinLength(1)).pipe(
   Schema.brand("UserFullName")
 );
 

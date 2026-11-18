@@ -3,7 +3,6 @@ import {
   generateUuid,
   workspaceMembersWith,
   TaggedCommand,
-  Instant,
 } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
@@ -56,7 +55,9 @@ export const ArchiveClientCommand = TaggedCommand(
   "client/ArchiveClient",
   {
     id: ClientId,
-    archivedAt: Instant.pipe(Schema.withConstructorDefault(DateTime.now)),
+    archivedAt: Schema.DateTimeUtc.pipe(
+      Schema.withConstructorDefault(DateTime.now)
+    ),
   },
   {
     access: workspaceMembersWith("manageClients"),

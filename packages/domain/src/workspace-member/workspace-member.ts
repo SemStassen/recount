@@ -3,7 +3,6 @@ import {
   FileId,
   hasPermission,
   hasRoleAtLeast,
-  Text,
   UserId,
   WorkspaceMemberId,
   WorkspaceRole,
@@ -12,9 +11,9 @@ import { Array, Effect, Option, Schema } from "effect";
 
 import { LastWorkspaceOwnerError } from "./workspace-member-errors.ts";
 
-export const WorkspaceMemberUsername = Text.check(Schema.isMinLength(1)).pipe(
-  Schema.brand("WorkspaceMemberUsername")
-);
+export const WorkspaceMemberUsername = Schema.Trim.check(
+  Schema.isMinLength(1)
+).pipe(Schema.brand("WorkspaceMemberUsername"));
 
 export type WorkspaceMemberUsername = typeof WorkspaceMemberUsername.Type;
 

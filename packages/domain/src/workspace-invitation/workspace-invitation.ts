@@ -1,6 +1,5 @@
 import {
   EmailAddress,
-  Instant,
   WorkspaceId,
   WorkspaceInvitationId,
   WorkspaceMemberId,
@@ -22,7 +21,7 @@ export const WorkspaceInvitation = Schema.Struct({
     Schema.withConstructorDefault(Effect.succeed(null))
   ),
   status: WorkspaceInvitationStatus,
-  expiresAt: Instant,
+  expiresAt: Schema.DateTimeUtc,
 });
 
 export type WorkspaceInvitation = typeof WorkspaceInvitation.Type;
