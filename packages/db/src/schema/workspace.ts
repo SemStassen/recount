@@ -16,6 +16,7 @@ export const workspacesTable = pgTable(
     name: text("name").notNull(),
     slug: text("slug").notNull().unique("workspaces_slug_key"),
     logoFileId: uuid("logo_file_id"),
+    timeZone: text("time_zone").notNull(),
     ...metadataColumns(),
   },
   // Annotated because files reference workspaces, which makes inference circular.

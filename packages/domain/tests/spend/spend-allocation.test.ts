@@ -38,10 +38,13 @@ const thirdProjectId = ProjectId.make("00000000-0000-7000-8000-000000000003");
 const allocateSpend = (
   oneSpend: Spend,
   timeEntries: ReadonlyArray<TimeEntry>,
-  currency: CurrencyCode
+  currency: CurrencyCode,
+  timeZone: DateTime.TimeZone = DateTime.zoneMakeNamedUnsafe("UTC")
 ) =>
   Option.getOrThrow(
-    Array.head(allocateSpends([oneSpend], timeEntries, currency))
+    Array.head(
+      allocateSpends({ spends: [oneSpend], timeEntries, currency, timeZone })
+    )
   );
 
 const formatShares = (allocation: ReturnType<typeof allocateSpend>) =>
@@ -160,7 +163,11 @@ describe(allocateSpends, () => {
     const allocation = allocateSpend(
       memberSpend,
       [
-        timeEntry(firstProjectId, Duration.hours(1), memberSpend.period.end),
+        timeEntry(
+          firstProjectId,
+          Duration.hours(1),
+          DateTime.makeUnsafe("2026-12-01T00:00:00Z")
+        ),
         {
           ...timeEntry(secondProjectId, Duration.hours(1)),
           workspaceMemberId: WorkspaceMemberId.make(generateUuid()),
@@ -170,5 +177,28 @@ describe(allocateSpends, () => {
     );
 
     expect(allocation.shares).toStrictEqual([]);
+  });
+
+  it("draws a Spend's days in the Workspace time zone, not in UTC", () => {
+    // November in Amsterdam runs from 31 October 23:00 to 30 November 23:00 UTC.
+    const allocation = allocateSpend(
+      makeSpendSeed({ target: memberTarget, amount: "30" }),
+      [
+        timeEntry(
+          firstProjectId,
+          Duration.hours(1),
+          DateTime.makeUnsafe("2026-10-31T23:30:00Z")
+        ),
+        timeEntry(
+          secondProjectId,
+          Duration.hours(1),
+          DateTime.makeUnsafe("2026-11-30T23:30:00Z")
+        ),
+      ],
+      euro,
+      DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam")
+    );
+
+    expect(formatShares(allocation)).toStrictEqual([[firstProjectId, "30"]]);
   });
 });

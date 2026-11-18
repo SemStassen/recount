@@ -1,12 +1,12 @@
 import { sql } from "drizzle-orm";
 import {
   check,
+  date,
   foreignKey,
   index,
   numeric,
   pgTable,
   text,
-  timestamp,
   uuid,
 } from "drizzle-orm/pg-core";
 
@@ -27,14 +27,8 @@ export const spendsTable = pgTable(
       .notNull(),
     projectId: uuid("project_id"),
     workspaceMemberId: uuid("workspace_member_id"),
-    periodStart: timestamp("period_start", {
-      withTimezone: true,
-      precision: 3,
-    }).notNull(),
-    periodEnd: timestamp("period_end", {
-      withTimezone: true,
-      precision: 3,
-    }).notNull(),
+    periodFirstDay: date("period_first_day", { mode: "string" }).notNull(),
+    periodLastDay: date("period_last_day", { mode: "string" }).notNull(),
     amount: numeric("amount").notNull(),
     vendor: text("vendor").notNull(),
     notes: text("notes").default("").notNull(),
@@ -54,9 +48,9 @@ export const spendsTable = pgTable(
         workspaceMembersTable.workspaceId,
       ],
     }).onDelete("restrict"),
-    index("spends_workspace_id_period_start_idx").on(
+    index("spends_workspace_id_period_first_day_idx").on(
       table.workspaceId,
-      table.periodStart
+      table.periodFirstDay
     ),
     check(
       "spends_one_target_check",
@@ -64,7 +58,7 @@ export const spendsTable = pgTable(
     ),
     check(
       "spends_valid_period_check",
-      sql`${table.periodEnd} > ${table.periodStart}`
+      sql`${table.periodLastDay} >= ${table.periodFirstDay}`
     ),
     check("spends_positive_amount_check", sql`${table.amount} > 0`),
   ]

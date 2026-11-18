@@ -8,7 +8,7 @@ import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Link, getRouteApi } from "@tanstack/react-router";
-import { Exit, Schema } from "effect";
+import { DateTime, Exit, Schema } from "effect";
 
 import { createWorkspaceMutation } from "#atoms/workspaces.ts";
 import { useAppForm, FormField } from "#components/app-form.tsx";
@@ -82,7 +82,10 @@ export function CreateWorkspacePage() {
         Schema.decodeEffect(CreateWorkspaceForm)(value)
       );
 
-      const exit = await createWorkspace(input);
+      const exit = await createWorkspace({
+        ...input,
+        timeZone: DateTime.zoneMakeLocal(),
+      });
 
       // Keep the form submitting until the new Workspace has loaded.
       await Exit.match(exit, {

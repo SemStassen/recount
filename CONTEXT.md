@@ -4,6 +4,8 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Workspace**: The tenant and ownership scope for shared work data in Recount. _Avoid_: Account, Organization
 
+**Workspace Time Zone**: The zone in which billing, reports and Spend count days and months, so every Workspace Member sees the same totals. It starts as the zone of the person who created the Workspace. Tracking and the calendar use each person's own zone.
+
 **User**: A person with a Recount identity, independent of any Workspace.
 
 **Authentication Account**: A login credential or external identity linked to a User, independent of any Workspace. _Avoid_: Account
@@ -64,7 +66,7 @@ Use these terms for Recount's product concepts. [Architecture](docs/architecture
 
 **Project Budget**: One total amount of the Workspace currency that a Project may spend. It burns with the Project's tracked time at its Hourly Rate, billable or not, plus the Project's Spend. Rates are live: a change also changes what past time burned. It is overspent past 100%. _Avoid_: Estimate, Cap
 
-**Spend**: Money paid for tools, such as AI subscriptions or API usage, entered by hand for a period of days. It is paid for one Project or one Workspace Member. A Workspace Member's Spend is split across Projects by their time that starts in the period, and that split is an estimate. Spend is never billed to a Client. It may name an archived Project or an inactive Workspace Member, because invoices arrive late. _Avoid_: Expense, Cost
+**Spend**: Money paid for tools, such as AI subscriptions or API usage, entered by hand for a period of whole days in the Workspace Time Zone. It is paid for one Project or one Workspace Member. A Workspace Member's Spend is split across Projects by their time that starts in the period, and that split is an estimate. Spend is never billed to a Client. It may name an archived Project or an inactive Workspace Member, because invoices arrive late. _Avoid_: Expense, Cost
 
 **Spend Share**: The part of a Spend that one Project carries. A Project's Spend is one Spend Share of the whole amount. A Workspace Member's Spend splits into estimated Spend Shares by their time, rounded so they add up to the Spend.
 
