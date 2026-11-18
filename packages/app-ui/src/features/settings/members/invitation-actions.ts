@@ -16,6 +16,7 @@ const invitationFailureMessages = {
 } as const;
 
 const resendInvitation = defineAction<WorkspaceInvitationView>({
+  id: "invitation.resend",
   label: "Resend invitation",
   icon: Icons.Rotate,
   isAvailable: (_, { self }) =>
@@ -36,6 +37,7 @@ const resendInvitation = defineAction<WorkspaceInvitationView>({
 });
 
 const revokeInvitation = defineAction<WorkspaceInvitationView>({
+  id: "invitation.revoke",
   label: "Revoke invitation",
   icon: Icons.Close,
   isAvailable: (_, { self }) =>

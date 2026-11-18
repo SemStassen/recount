@@ -18,6 +18,7 @@ const notFoundMessages = {
 } as const;
 
 export const createActivity = defineAction({
+  id: "activity.create",
   label: "New activity",
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateActivityCommand),
@@ -27,6 +28,7 @@ export const createActivity = defineAction({
 });
 
 const archiveActivity = defineAction<Activity>({
+  id: "activity.archive",
   label: "Archive",
   icon: Icons.Archive,
   isAvailable: (activity, { self }) =>
@@ -48,6 +50,7 @@ const archiveActivity = defineAction<Activity>({
 });
 
 const unarchiveActivity = defineAction<Activity>({
+  id: "activity.unarchive",
   label: "Unarchive",
   icon: Icons.Unarchive,
   isAvailable: (activity, { self }) =>
@@ -69,35 +72,39 @@ const unarchiveActivity = defineAction<Activity>({
 });
 
 const deleteActivity = defineAction<Activity>({
+  id: "activity.delete",
   label: "Delete",
   icon: Icons.Delete,
   hotkey: "Mod+Backspace",
-  confirm: (activity) => ({
-    title: `Delete ${activity.name}`,
-    description: "Deleted activities are permanently lost.",
-    confirmLabel: "Delete activity",
-  }),
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteActivityCommand),
-  run: async (activity, { pushCommands, exitToast, navigate }) => {
-    const exit = await pushCommands([
-      DeleteActivityCommand.make({ input: { id: activity.id } }),
-    ]);
-
-    exitToast(exit, {
-      failure: "Couldn't delete activity",
-      errorMessages: {
-        ...notFoundMessages,
-        "activity/ActivityInUseError":
-          "This activity has time entries. Archive it instead.",
+  run: async (activity, { confirm, pushCommands, exitToast, navigate }) =>
+    await confirm(
+      {
+        title: `Delete ${activity.name}`,
+        description: "Deleted activities are permanently lost.",
+        confirmLabel: "Delete activity",
       },
-    });
+      async () => {
+        const exit = await pushCommands([
+          DeleteActivityCommand.make({ input: { id: activity.id } }),
+        ]);
 
-    if (Exit.isSuccess(exit)) {
-      void navigate({ to: "/$workspaceSlug/activities" });
-    }
+        exitToast(exit, {
+          failure: "Couldn't delete activity",
+          errorMessages: {
+            ...notFoundMessages,
+            "activity/ActivityInUseError":
+              "This activity has time entries. Archive it instead.",
+          },
+        });
 
-    return exit;
-  },
+        if (Exit.isSuccess(exit)) {
+          void navigate({ to: "/$workspaceSlug/activities" });
+        }
+
+        return exit;
+      }
+    ),
 });
 
 /** The actions on one Activity, in the order surfaces show them. */

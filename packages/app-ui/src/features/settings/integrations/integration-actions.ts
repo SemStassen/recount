@@ -10,27 +10,32 @@ export const providerLabels = {
 } satisfies Record<IntegrationSummary["provider"], string>;
 
 export const disconnectIntegration = defineAction<IntegrationSummary>({
+  id: "integration.disconnect",
   label: "Disconnect",
   icon: Icons.Close,
-  confirm: ({ provider }) => ({
-    title: `Disconnect ${providerLabels[provider]}`,
-    description:
-      "Its saved credentials are deleted. Imported projects stay, and connecting again recognizes them.",
-    confirmLabel: "Disconnect integration",
-  }),
   isAvailable: (_, { self }) => hasPermission(self.role, "manageIntegrations"),
-  run: async (integration, { runMutation, exitToast }) => {
-    const exit = await runMutation(disconnectIntegrationMutation, {
-      id: integration.id,
-    });
-
-    exitToast(exit, {
-      failure: "Couldn't disconnect integration",
-      errorMessages: {
-        "rpc/v1/IntegrationNotFoundError": "This integration no longer exists.",
+  run: async (integration, { confirm, runMutation, exitToast }) =>
+    await confirm(
+      {
+        title: `Disconnect ${providerLabels[integration.provider]}`,
+        description:
+          "Its saved credentials are deleted. Imported projects stay, and connecting again recognizes them.",
+        confirmLabel: "Disconnect integration",
       },
-    });
+      async () => {
+        const exit = await runMutation(disconnectIntegrationMutation, {
+          id: integration.id,
+        });
 
-    return exit;
-  },
+        exitToast(exit, {
+          failure: "Couldn't disconnect integration",
+          errorMessages: {
+            "rpc/v1/IntegrationNotFoundError":
+              "This integration no longer exists.",
+          },
+        });
+
+        return exit;
+      }
+    ),
 });

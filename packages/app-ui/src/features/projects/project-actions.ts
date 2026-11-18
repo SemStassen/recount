@@ -18,6 +18,7 @@ const notFoundMessages = {
 } as const;
 
 export const createProject = defineAction({
+  id: "project.create",
   label: "New project",
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateProjectCommand),
@@ -27,6 +28,7 @@ export const createProject = defineAction({
 });
 
 const archiveProject = defineAction<ProjectView>({
+  id: "project.archive",
   label: "Archive",
   icon: Icons.Archive,
   isAvailable: (project, { self }) =>
@@ -48,6 +50,7 @@ const archiveProject = defineAction<ProjectView>({
 });
 
 const unarchiveProject = defineAction<ProjectView>({
+  id: "project.unarchive",
   label: "Unarchive",
   icon: Icons.Unarchive,
   isAvailable: (project, { self }) =>
@@ -69,35 +72,39 @@ const unarchiveProject = defineAction<ProjectView>({
 });
 
 const deleteProject = defineAction<ProjectView>({
+  id: "project.delete",
   label: "Delete",
   icon: Icons.Delete,
   hotkey: "Mod+Backspace",
-  confirm: (project) => ({
-    title: `Delete ${project.name}`,
-    description: "Deleted projects are permanently lost.",
-    confirmLabel: "Delete project",
-  }),
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteProjectCommand),
-  run: async (project, { pushCommands, exitToast, navigate }) => {
-    const exit = await pushCommands([
-      DeleteProjectCommand.make({ input: { id: project.id } }),
-    ]);
-
-    exitToast(exit, {
-      failure: "Couldn't delete project",
-      errorMessages: {
-        ...notFoundMessages,
-        "project/ProjectInUseError":
-          "This project has time entries or spend. Archive it instead.",
+  run: async (project, { confirm, pushCommands, exitToast, navigate }) =>
+    await confirm(
+      {
+        title: `Delete ${project.name}`,
+        description: "Deleted projects are permanently lost.",
+        confirmLabel: "Delete project",
       },
-    });
+      async () => {
+        const exit = await pushCommands([
+          DeleteProjectCommand.make({ input: { id: project.id } }),
+        ]);
 
-    if (Exit.isSuccess(exit)) {
-      void navigate({ to: "/$workspaceSlug/projects" });
-    }
+        exitToast(exit, {
+          failure: "Couldn't delete project",
+          errorMessages: {
+            ...notFoundMessages,
+            "project/ProjectInUseError":
+              "This project has time entries or spend. Archive it instead.",
+          },
+        });
 
-    return exit;
-  },
+        if (Exit.isSuccess(exit)) {
+          void navigate({ to: "/$workspaceSlug/projects" });
+        }
+
+        return exit;
+      }
+    ),
 });
 
 /** The actions on one Project, in the order surfaces show them. */

@@ -2,10 +2,8 @@ import { Button } from "@recount/ui/button";
 import { useState } from "react";
 
 import { useActionContext } from "#hooks/use-action-context.ts";
-import { bindAction } from "#lib/action.ts";
+import { runAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
-
-import { startAction } from "./confirm-action-dialog.tsx";
 
 interface ActionButtonProps<Subject> {
   action: Action<Subject>;
@@ -28,8 +26,12 @@ export function ActionButton<Subject>({
 
   const run = async () => {
     setIsPending(true);
-    await startAction(bindAction(action, subject), context);
-    setIsPending(false);
+
+    try {
+      await runAction(action, subject, context, "button");
+    } finally {
+      setIsPending(false);
+    }
   };
 
   return (
@@ -58,7 +60,7 @@ export function ActionButtons<Subject>({
 }: ActionButtonsProps<Subject>) {
   return actions.map((action) => (
     <ActionButton
-      key={action.label}
+      key={action.id}
       action={action}
       subject={subject}
       variant="ghost"

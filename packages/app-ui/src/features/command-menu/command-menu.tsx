@@ -21,102 +21,132 @@ import {
 import type { Hotkey } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 
-import { useWorkspaceActions } from "./use-workspace-actions.tsx";
+import { useActionEntries, useRecordEntries } from "./command-menu-entries.tsx";
 import type {
   CommandMenuEntry,
   CommandMenuEntryGroup,
-} from "./use-workspace-actions.tsx";
+} from "./command-menu-entries.tsx";
 
 /** ⌘K opens it. It also owns the shortcuts of the actions it lists. */
 export function CommandMenu() {
   const [isOpen, setIsOpen] = useState(false);
-  const [query, setQuery] = useState("");
-
-  const { actions, records } = useWorkspaceActions();
+  const actions = useActionEntries();
 
   useHotkey("Mod+K", () => {
     setIsOpen((wasOpen) => !wasOpen);
   });
 
-  useHotkeys(
-    actions.flatMap((group) =>
-      group.items.flatMap((action) => {
-        if (action.hotkey === undefined) {
-          return [];
-        }
+  useHotkeys(toHotkeys(actions));
 
-        return [
-          {
-            hotkey: action.hotkey,
-            callback: action.run,
-            // A shortcut with a modifier, such as Mod+Backspace, also edits text, so fields keep it.
-            options: { ignoreInputs: true, meta: { name: action.label } },
-          },
-        ];
-      })
-    )
+  return (
+    <CommandMenuRoot open={isOpen} onOpenChange={setIsOpen}>
+      {isOpen && (
+        <CommandMenuSearch
+          actions={actions}
+          close={() => {
+            setIsOpen(false);
+          }}
+        />
+      )}
+    </CommandMenuRoot>
   );
+}
 
-  let groups: ReadonlyArray<CommandMenuEntryGroup> = actions;
+/**
+ * One shortcut per key. Groups come innermost scope first, so a page's action wins over the same
+ * key on its row.
+ */
+function toHotkeys(groups: ReadonlyArray<CommandMenuEntryGroup>) {
+  const taken = new Set<string>();
+
+  return groups.flatMap((group) =>
+    group.items.flatMap((entry) => {
+      if (entry.hotkey === undefined) {
+        return [];
+      }
+
+      const key = [entry.hotkey].flat().join(" ");
+
+      if (taken.has(key)) {
+        return [];
+      }
+
+      taken.add(key);
+
+      return [
+        {
+          hotkey: entry.hotkey,
+          callback: () => {
+            entry.run("hotkey");
+          },
+          // A shortcut with a modifier, such as Mod+Backspace, also edits text, so fields keep it.
+          options: { ignoreInputs: true, meta: { name: entry.label } },
+        },
+      ];
+    })
+  );
+}
+
+interface CommandMenuSearchProps {
+  actions: ReadonlyArray<CommandMenuEntryGroup>;
+  close: () => void;
+}
+
+/** Mounted only while open, so records load on the first ⌘K, not on every page. */
+function CommandMenuSearch({ actions, close }: CommandMenuSearchProps) {
+  const [query, setQuery] = useState("");
+  const records = useRecordEntries();
+
+  let groups = actions;
 
   if (query.trim() !== "") {
     groups = [...actions, ...records];
   }
 
-  function onOpenChange(isNowOpen: boolean) {
-    setIsOpen(isNowOpen);
-
-    if (!isNowOpen) {
-      setQuery("");
-    }
-  }
-
   return (
-    <CommandMenuRoot open={isOpen} onOpenChange={onOpenChange}>
-      <CommandMenuContent
-        label="Command menu"
-        items={groups}
-        value={query}
-        onValueChange={setQuery}
-        itemToStringValue={(action: CommandMenuEntry) => action.label}
-      >
-        <CommandMenuInput
-          aria-label="Search actions"
-          placeholder="Type a command or search…"
-        />
-        <CommandMenuEmpty>No results</CommandMenuEmpty>
-        <CommandMenuList>
-          {(group: CommandMenuEntryGroup) => (
-            <CommandMenuGroup key={group.value} items={group.items}>
-              <CommandMenuGroupLabel>{group.value}</CommandMenuGroupLabel>
-              <CommandMenuCollection>
-                {(action: CommandMenuEntry) => (
-                  <CommandMenuItem
-                    key={action.id}
-                    value={action}
-                    onClick={() => {
-                      onOpenChange(false);
-                      action.run();
-                    }}
-                  >
-                    <CommandMenuItemIcon>{action.icon}</CommandMenuItemIcon>
-                    <CommandMenuItemLabel>{action.label}</CommandMenuItemLabel>
-                    {action.detail !== undefined && (
-                      <CommandMenuItemDetail>
-                        {action.detail}
-                      </CommandMenuItemDetail>
-                    )}
-                    {action.hotkey !== undefined && (
-                      <ActionShortcut hotkey={action.hotkey} />
-                    )}
-                  </CommandMenuItem>
-                )}
-              </CommandMenuCollection>
-            </CommandMenuGroup>
-          )}
-        </CommandMenuList>
-      </CommandMenuContent>
-    </CommandMenuRoot>
+    <CommandMenuContent
+      label="Command menu"
+      items={groups}
+      value={query}
+      onValueChange={setQuery}
+      itemToStringValue={(entry: CommandMenuEntry) => entry.searchText}
+    >
+      <CommandMenuInput
+        aria-label="Search actions"
+        placeholder="Type a command or search…"
+      />
+      <CommandMenuEmpty>No results</CommandMenuEmpty>
+      <CommandMenuList>
+        {(group: CommandMenuEntryGroup) => (
+          <CommandMenuGroup key={group.value} items={group.items}>
+            <CommandMenuGroupLabel>{group.value}</CommandMenuGroupLabel>
+            <CommandMenuCollection>
+              {(entry: CommandMenuEntry) => (
+                <CommandMenuItem
+                  key={entry.id}
+                  value={entry}
+                  onClick={() => {
+                    close();
+                    entry.run("command-menu");
+                  }}
+                >
+                  <CommandMenuItemIcon>{entry.icon}</CommandMenuItemIcon>
+                  <CommandMenuItemLabel>{entry.label}</CommandMenuItemLabel>
+                  {entry.detail !== undefined && (
+                    <CommandMenuItemDetail>
+                      {entry.detail}
+                    </CommandMenuItemDetail>
+                  )}
+                  {entry.hotkey !== undefined && (
+                    <ActionShortcut hotkey={entry.hotkey} />
+                  )}
+                </CommandMenuItem>
+              )}
+            </CommandMenuCollection>
+          </CommandMenuGroup>
+        )}
+      </CommandMenuList>
+    </CommandMenuContent>
   );
 }
 

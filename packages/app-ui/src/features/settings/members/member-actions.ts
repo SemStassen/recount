@@ -10,59 +10,68 @@ import type { ActiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
 import { defineAction } from "#lib/action.ts";
 
 export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
+  id: "member.leave",
   label: "Leave workspace",
   icon: Icons.ArrowLeft,
-  confirm: () => ({
-    title: "Leave workspace",
-    description:
-      "You lose access to this workspace. Your time entries stay. If you are invited again, you get your access and history back.",
-    confirmLabel: "Leave workspace",
-  }),
   isAvailable: (workspaceMember, { self }) => workspaceMember.id === self.id,
-  run: async (_, { runMutation, exitToast, navigate }) => {
-    const exit = await runMutation(leaveWorkspaceMutation, undefined);
-
-    exitToast(exit, {
-      failure: "Couldn't leave workspace",
-      errorMessages: {
-        "rpc/v1/LastWorkspaceOwnerError":
-          "You are the only owner of this workspace. Make someone else an owner first.",
+  run: async (_, { confirm, runMutation, exitToast, navigate }) =>
+    await confirm(
+      {
+        title: "Leave workspace",
+        description:
+          "You lose access to this workspace. Your time entries stay. If you are invited again, you get your access and history back.",
+        confirmLabel: "Leave workspace",
       },
-    });
+      async () => {
+        const exit = await runMutation(leaveWorkspaceMutation, undefined);
 
-    if (Exit.isSuccess(exit)) {
-      // A full load, so no open page of this Workspace reads the Workspace list without it.
-      void navigate({ to: "/", reloadDocument: true });
-    }
+        exitToast(exit, {
+          failure: "Couldn't leave workspace",
+          errorMessages: {
+            "rpc/v1/LastWorkspaceOwnerError":
+              "You are the only owner of this workspace. Make someone else an owner first.",
+          },
+        });
 
-    return exit;
-  },
+        if (Exit.isSuccess(exit)) {
+          // A full load, so no open page of this Workspace reads the Workspace list without it.
+          void navigate({ to: "/", reloadDocument: true });
+        }
+
+        return exit;
+      }
+    ),
 });
 
 const suspendMember = defineAction<ActiveWorkspaceMemberView>({
+  id: "member.suspend",
   label: "Suspend member",
   icon: Icons.Close,
-  confirm: ({ username }) => ({
-    title: `Suspend ${username}`,
-    description: `${username} loses access to this workspace. Their time entries stay. Inviting them again gives back their access and history.`,
-    confirmLabel: "Suspend member",
-  }),
   isAvailable: (workspaceMember, { self }) =>
     canSuspendWorkspaceMember(self, workspaceMember),
-  run: async (workspaceMember, { runMutation, exitToast }) => {
-    const exit = await runMutation(suspendWorkspaceMemberMutation, {
-      workspaceMemberId: workspaceMember.id,
-    });
-
-    exitToast(exit, {
-      failure: "Couldn't suspend member",
-      errorMessages: {
-        "rpc/v1/WorkspaceMemberNotFoundError": "This member no longer exists.",
+  run: async (workspaceMember, { confirm, runMutation, exitToast }) =>
+    await confirm(
+      {
+        title: `Suspend ${workspaceMember.username}`,
+        description: `${workspaceMember.username} loses access to this workspace. Their time entries stay. Inviting them again gives back their access and history.`,
+        confirmLabel: "Suspend member",
       },
-    });
+      async () => {
+        const exit = await runMutation(suspendWorkspaceMemberMutation, {
+          workspaceMemberId: workspaceMember.id,
+        });
 
-    return exit;
-  },
+        exitToast(exit, {
+          failure: "Couldn't suspend member",
+          errorMessages: {
+            "rpc/v1/WorkspaceMemberNotFoundError":
+              "This member no longer exists.",
+          },
+        });
+
+        return exit;
+      }
+    ),
 });
 
 /** The actions on one active Member, in the order the members table shows them. */

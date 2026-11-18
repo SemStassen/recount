@@ -18,6 +18,7 @@ const notFoundMessages = {
 } as const;
 
 export const createClient = defineAction({
+  id: "client.create",
   label: "New client",
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateClientCommand),
@@ -27,6 +28,7 @@ export const createClient = defineAction({
 });
 
 const archiveClient = defineAction<Client>({
+  id: "client.archive",
   label: "Archive",
   icon: Icons.Archive,
   isAvailable: (client, { self }) =>
@@ -48,6 +50,7 @@ const archiveClient = defineAction<Client>({
 });
 
 const unarchiveClient = defineAction<Client>({
+  id: "client.unarchive",
   label: "Unarchive",
   icon: Icons.Unarchive,
   isAvailable: (client, { self }) =>
@@ -69,35 +72,39 @@ const unarchiveClient = defineAction<Client>({
 });
 
 const deleteClient = defineAction<Client>({
+  id: "client.delete",
   label: "Delete",
   icon: Icons.Delete,
   hotkey: "Mod+Backspace",
-  confirm: (client) => ({
-    title: `Delete ${client.name}`,
-    description: "Deleted clients are permanently lost.",
-    confirmLabel: "Delete client",
-  }),
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteClientCommand),
-  run: async (client, { pushCommands, exitToast, navigate }) => {
-    const exit = await pushCommands([
-      DeleteClientCommand.make({ input: { id: client.id } }),
-    ]);
-
-    exitToast(exit, {
-      failure: "Couldn't delete client",
-      errorMessages: {
-        ...notFoundMessages,
-        "client/ClientInUseError":
-          "This client has clients. Archive it instead.",
+  run: async (client, { confirm, pushCommands, exitToast, navigate }) =>
+    await confirm(
+      {
+        title: `Delete ${client.name}`,
+        description: "Deleted clients are permanently lost.",
+        confirmLabel: "Delete client",
       },
-    });
+      async () => {
+        const exit = await pushCommands([
+          DeleteClientCommand.make({ input: { id: client.id } }),
+        ]);
 
-    if (Exit.isSuccess(exit)) {
-      void navigate({ to: "/$workspaceSlug/clients" });
-    }
+        exitToast(exit, {
+          failure: "Couldn't delete client",
+          errorMessages: {
+            ...notFoundMessages,
+            "client/ClientInUseError":
+              "This client has clients. Archive it instead.",
+          },
+        });
 
-    return exit;
-  },
+        if (Exit.isSuccess(exit)) {
+          void navigate({ to: "/$workspaceSlug/clients" });
+        }
+
+        return exit;
+      }
+    ),
 });
 
 /** The actions on one Client, in the order surfaces show them. */

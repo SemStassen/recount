@@ -5,7 +5,7 @@ import { listActivitiesQuery } from "#atoms/activities.ts";
 import { listClientsQuery } from "#atoms/clients.ts";
 import { listProjectsQuery } from "#atoms/projects.ts";
 import { listWorkspacesQuery } from "#atoms/workspaces.ts";
-import { ConfirmActionDialog } from "#components/confirm-action-dialog.tsx";
+import { ConfirmDialog } from "#components/confirm-dialog.tsx";
 import { CreateActivityDialog } from "#features/activities/create-activity-dialog.tsx";
 import { CreateClientDialog } from "#features/clients/create-client-dialog.tsx";
 import { CommandMenu } from "#features/command-menu/command-menu.tsx";
@@ -42,7 +42,7 @@ export function WorkspaceLayout() {
       <CreateClientDialog />
       <SpendDialog />
       <SupportDialog />
-      <ConfirmActionDialog />
+      <ConfirmDialog />
       <CommandMenu />
     </Fragment>
   );
