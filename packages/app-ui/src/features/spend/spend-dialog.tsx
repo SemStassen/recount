@@ -39,7 +39,7 @@ import { makeMoneyFormat } from "#lib/money-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
-import { dateToDay, dayToDate, formatSpendPeriod } from "./spend-period.ts";
+import { dayToDate, formatSpendPeriod } from "./spend-period.ts";
 import type { SpendPeriodText } from "./spend-period.ts";
 
 type SpendDialogPayload =
@@ -358,4 +358,8 @@ function SpendPeriodPicker({ value, onChange }: SpendPeriodPickerProps) {
       </Popover>
     </Field>
   );
+}
+
+function dateToDay(date: Date): string {
+  return DateTime.formatIsoDateUtc(DateTime.makeUnsafe(date));
 }

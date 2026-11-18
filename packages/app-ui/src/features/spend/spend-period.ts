@@ -19,7 +19,3 @@ export function formatSpendPeriod({ firstDay, lastDay }: SpendPeriodText) {
 export function dayToDate(day: string): Date {
   return DateTime.toDate(DateTime.makeUnsafe(day));
 }
-
-export function dateToDay(date: Date): string {
-  return DateTime.formatIsoDateUtc(DateTime.makeUnsafe(date));
-}
