@@ -116,7 +116,6 @@ describe("Concurrent Float imports", () => {
       }).pipe(
         Effect.scoped,
         Effect.provide([postgresRuntimeTestLayer, floatHttpClientLayer])
-      ),
-    { timeout: 15_000 }
+      )
   );
 });
