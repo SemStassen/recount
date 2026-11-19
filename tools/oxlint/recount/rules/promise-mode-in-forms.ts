@@ -2,12 +2,7 @@ import { defineRule } from "vite-plus/lint/plugins";
 
 import { appUiSourceFile } from "./app-ui-source.ts";
 
-const atomSetters = new Set([
-  "useAtom",
-  "useAtomSet",
-  "useWorkspaceAtom",
-  "useWorkspaceAtomSet",
-]);
+const atomSetters = new Set(["useAtom", "useAtomSet", "useWorkspaceAtomSet"]);
 
 export const promiseModeInFormsRule = defineRule({
   meta: {
