@@ -43,7 +43,10 @@ const recountRules = Object.fromEntries(
 export const lintConfig = {
   // Anti-slop follows core: it turns off core rules whose autofixes loop with its own.
   extends: [ultraciteOxlintCore, ultraciteOxlintAntiSlop, testLint, effectLint],
+  // Oxlint does not take env or ignorePatterns from extended configs.
+  env: ultraciteOxlintCore.env,
   ignorePatterns: [
+    ...ultraciteOxlintCore.ignorePatterns,
     ".agent/**",
     ".agents/**",
     ".claude/**",
@@ -200,7 +203,11 @@ export const lintConfig = {
       },
     },
     {
-      files: ["packages/app-ui/**", "packages/ui/**"],
+      files: [
+        "packages/app-ui/**",
+        "packages/ui/**",
+        "apps/desktop/src/renderer/**",
+      ],
       plugins: reactLint.plugins,
       rules: {
         ...reactLint.rules,
