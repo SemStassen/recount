@@ -196,7 +196,6 @@ function TableRow<TData extends RowData>({
   row,
   ...props
 }: TableRowProps<TData>) {
-  // oxlint-disable-next-line eslint/no-use-before-define -- TableRow is one of appTableHook's components and reads its typed context.
   const table = appTableHook.useTableContext<TData>();
 
   return (

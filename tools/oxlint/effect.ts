@@ -36,6 +36,9 @@ export const effectLint = {
     "effecttsgo/missed-pipeable-opportunity": "off",
     // `recount/no-direct-env` also covers `import.meta.env`.
     "effecttsgo/process-env": "off",
+    // `recount/effect-requires-concurrency` also covers validate, filter, partition and replicateEffect, options
+    // passed as a variable, and "unbounded" over a runtime-sized collection.
+    "effecttsgo/missing-concurrency-option": "off",
     // `recount/one-await-per-call` reports only a call that runs two effects in its arguments.
     "effecttsgo/yield-in-call-argument": "off",
     // JSON for keys, logs and wire bodies is not untrusted input.

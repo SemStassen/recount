@@ -11,10 +11,6 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { env } from "../env.ts";
 
-export const Route = createFileRoute("/")({
-  component: LandingPage,
-});
-
 const steps = [
   {
     title: "Work as usual",
@@ -169,4 +165,8 @@ const styles = stylex.create({
     color: $color.mutedForeground,
     marginBlockStart: $spacing[2],
   },
+});
+
+export const Route = createFileRoute("/")({
+  component: LandingPage,
 });

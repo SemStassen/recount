@@ -138,7 +138,10 @@ export const lintConfig = {
     ],
     "eslint/max-classes-per-file": "off",
     "eslint/max-depth": "error",
-    "eslint/no-use-before-define": ["error", { ignoreTypeReferences: false }],
+    "eslint/no-use-before-define": [
+      "error",
+      { variables: false, ignoreTypeReferences: false },
+    ],
     "eslint/no-implicit-coercion": "error",
     "eslint/no-useless-assignment": "error",
     "promise/no-return-in-finally": "error",
@@ -262,14 +265,11 @@ export const lintConfig = {
       // The JS rule flags valid schema value/type pairs; TypeScript checks redeclarations.
       rules: { "eslint/no-redeclare": "off" },
     },
-    ...scopeOverrides(
-      "packages/app-ui",
-      ultraciteOxlintTanstack.overrides ?? []
-    ),
+    ...scopeOverrides("packages/app-ui", ultraciteOxlintTanstack.overrides),
     {
       files: ["apps/landing/**"],
       ...reactLint,
     },
-    ...scopeOverrides("apps/landing", ultraciteOxlintTanstack.overrides ?? []),
+    ...scopeOverrides("apps/landing", ultraciteOxlintTanstack.overrides),
   ],
 } satisfies OxlintConfig;
