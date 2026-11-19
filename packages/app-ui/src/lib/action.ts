@@ -26,6 +26,8 @@ export interface ActionContext {
   ) => Promise<Exit.Exit<A, E> | undefined>;
 }
 
+export type ActionViewer = Pick<ActionContext, "self">;
+
 export interface ActionConfirmation {
   readonly title: string;
   readonly description: string;
@@ -44,7 +46,7 @@ export interface Action<Subject> {
   readonly commandLabel?: string;
   readonly icon: (typeof Icons)[keyof typeof Icons];
   readonly hotkey?: Hotkey;
-  readonly isAvailable: (subject: Subject, context: ActionContext) => boolean;
+  readonly isAvailable: (subject: Subject, viewer: ActionViewer) => boolean;
   readonly run: (subject: Subject, context: ActionContext) => ActionResult;
 }
 
@@ -56,7 +58,7 @@ export interface BoundAction {
   readonly label: string;
   readonly icon: Action<never>["icon"];
   readonly hotkey: Hotkey | undefined;
-  readonly isAvailable: (context: ActionContext) => boolean;
+  readonly isAvailable: (viewer: ActionViewer) => boolean;
   readonly run: (context: ActionContext) => ActionResult;
 }
 
@@ -69,7 +71,7 @@ export function bindAction<Subject>(
     label: action.commandLabel ?? action.label,
     icon: action.icon,
     hotkey: action.hotkey,
-    isAvailable: (context) => action.isAvailable(subject, context),
+    isAvailable: (viewer) => action.isAvailable(subject, viewer),
     run: (context): ActionResult => action.run(subject, context),
   };
 }

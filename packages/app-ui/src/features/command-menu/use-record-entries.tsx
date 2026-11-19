@@ -14,7 +14,7 @@ import { listProjectsQuery } from "#atoms/project.ts";
 import { ColorDot } from "#components/color-dot.tsx";
 import { useActionContext } from "#hooks/use-action-context.ts";
 import { useWorkspaceAtomValue } from "#hooks/use-workspace-atom.ts";
-import type { ActionContext } from "#lib/action.ts";
+import type { ActionContext, ActionViewer } from "#lib/action.ts";
 
 import type { CommandMenuEntryGroup } from "./use-action-entries.tsx";
 
@@ -28,7 +28,7 @@ interface CommandMenuRecord {
 
 interface RecordSource {
   readonly group: string;
-  readonly isAvailable: (context: ActionContext) => boolean;
+  readonly isAvailable: (viewer: ActionViewer) => boolean;
   readonly load: (
     get: Atom.AtomContext,
     workspaceId: WorkspaceId
@@ -37,7 +37,7 @@ interface RecordSource {
 
 const defineRecordSource = <Row, E>(source: {
   readonly group: string;
-  readonly isAvailable: (context: ActionContext) => boolean;
+  readonly isAvailable: (viewer: ActionViewer) => boolean;
   readonly query: (
     workspaceId: WorkspaceId
   ) => Atom.Atom<AsyncResult.AsyncResult<ReadonlyArray<Row>, E>>;
