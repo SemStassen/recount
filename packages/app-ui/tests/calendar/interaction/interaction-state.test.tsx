@@ -105,8 +105,7 @@ vi.mock("#sync/use-push-commands.ts", () => ({
   usePushCommands: () => send,
 }));
 
-// The real query needs the RPC client.
-// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- The real query needs the RPC client, so this mock replaces the module.
 vi.mock("#features/time-entry/calendar-time-entries-query.ts", () => ({
   calendarTimeEntriesQuery: {},
 }));
