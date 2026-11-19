@@ -2,11 +2,12 @@ import { useAtomValue } from "@effect/atom-react";
 import type { TimeEntry } from "@recount/domain/time-entry";
 import * as stylex from "@stylexjs/stylex";
 
-import { calendarDayCountAtom } from "#atoms/settings.ts";
+import { calendarDayCountAtom } from "#atoms/device-settings.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useAppHost } from "#host/app-host.tsx";
 
+import { calendarSelectionAtom } from "../calendar-state.ts";
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
 import { WorkSuggestionsControls } from "../work-suggestions/work-suggestions-controls.tsx";
 import { WorkSuggestionsLane } from "../work-suggestions/work-suggestions-lane.tsx";
@@ -16,11 +17,10 @@ import { CalendarHeaderRow } from "./calendar-header-row.tsx";
 import { CalendarLane } from "./calendar-lane.tsx";
 import { $calendarLayout } from "./calendar-layout.stylex.ts";
 import { CalendarNowIndicator } from "./calendar-now-indicator.tsx";
-import { calendarSelectionAtom } from "./calendar-state.ts";
 import { CalendarTimeEntriesLane } from "./calendar-time-entries-lane.tsx";
 import { CalendarTimeGrid } from "./calendar-time-grid.tsx";
 import { useCalendarInteraction } from "./interaction/use-calendar-interaction.ts";
-import { getCalendarLanes } from "./layout/calendar-lanes.ts";
+import { getCalendarLanes } from "./layout/get-calendar-lanes.ts";
 
 interface CalendarTimelineProps {
   readonly editor: TimeEntryEditor;

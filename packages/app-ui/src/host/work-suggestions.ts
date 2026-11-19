@@ -2,7 +2,7 @@ import { ActivityId, ProjectId, WorkspaceId } from "@recount/kernel";
 import type { DateTime, Effect } from "effect";
 import { Schema } from "effect";
 
-import { zonedDayBounds } from "#lib/utils/date-time.ts";
+import { zonedDayBounds } from "#lib/date-time.ts";
 
 const Instant = Schema.Finite;
 

@@ -1,7 +1,7 @@
 import { TimeEntry } from "@recount/domain/time-entry";
 import { Schema } from "effect";
 
-export const TimeEntryFields = Schema.Struct({
+export const TimeEntryForm = Schema.Struct({
   startedAt: Schema.DateTimeUtcFromMillis,
   stoppedAt: Schema.DateTimeUtcFromMillis,
   projectId: TimeEntry.fields.projectId,
@@ -9,10 +9,10 @@ export const TimeEntryFields = Schema.Struct({
   notes: TimeEntry.fields.notes,
 });
 
-export type TimeEntryFields = typeof TimeEntryFields.Type;
+export type TimeEntryForm = typeof TimeEntryForm.Type;
 
 /** Editable form state; instants are epoch milliseconds. */
-export type TimeEntryFormValues = typeof TimeEntryFields.Encoded;
+export type TimeEntryFormValues = typeof TimeEntryForm.Encoded;
 
 export const emptyTimeEntryFormValues: TimeEntryFormValues = {
   startedAt: 0,

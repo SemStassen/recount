@@ -2,7 +2,7 @@ import { Workspace } from "@recount/domain/workspace";
 import { HttpUrlString } from "@recount/kernel";
 import { Schema, Struct } from "effect";
 
-import { AppRpcClient } from "#runtime/rpc-client.ts";
+import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
 import { workspacesReactivityKeys } from "./reactivity-keys.ts";
 import { rpcMutation, rpcQuery } from "./rpc.ts";

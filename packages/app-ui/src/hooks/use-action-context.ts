@@ -10,7 +10,7 @@ import type { ActionContext, RunMutation } from "#lib/action.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import { useExitToast } from "./use-exit-toast.ts";
-import { useWorkspaceAtomSuspense } from "./workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "./use-workspace-atom.ts";
 
 const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"

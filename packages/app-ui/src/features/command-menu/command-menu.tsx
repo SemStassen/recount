@@ -21,12 +21,12 @@ import {
 import type { Hotkey } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 
-import { useActionEntries } from "./command-menu-entries.tsx";
+import { useActionEntries } from "./use-action-entries.tsx";
 import type {
   CommandMenuEntry,
   CommandMenuEntryGroup,
-} from "./command-menu-entries.tsx";
-import { useRecordEntries } from "./command-menu-records.tsx";
+} from "./use-action-entries.tsx";
+import { useRecordEntries } from "./use-record-entries.tsx";
 
 function toHotkeys(groups: ReadonlyArray<CommandMenuEntryGroup>) {
   return groups.flatMap((group) =>

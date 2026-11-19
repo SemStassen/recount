@@ -13,16 +13,16 @@ import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
+import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import type { ProjectView } from "#atoms/project.ts";
 import { ActionMenu } from "#components/action-menu.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
-import { ProjectBudgetMeter } from "#components/project-budget-meter.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { makeMoneyFormat } from "#lib/money-format.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { projectActions } from "./project-actions.ts";
+import { ProjectBudgetMeter } from "./project-budget-meter.tsx";
 
 const columnHelper = createAppColumnHelper<
   ProjectView & {
@@ -45,7 +45,7 @@ const styles = stylex.create({
 
 export function ProjectsTable({ projects }: ProjectsTableProps) {
   const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
-  const projectBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
+  const projectBurns = useWorkspaceAtomSuspense(listViewableProjectBurnsQuery);
 
   const columns = columnHelper.columns([
     columnHelper.accessor("name", {

@@ -1,16 +1,16 @@
 import type { Weekday } from "@recount/kernel";
 import { Array, DateTime, Duration } from "effect";
 
-import type { CalendarDayCount } from "#atoms/settings.ts";
+import type { CalendarDayCount } from "#atoms/device-settings.ts";
 import {
   addCalendarDays,
   weekdayIndex,
   getOffsetTransitions,
   zonedDayBounds,
-} from "#lib/utils/date-time.ts";
+} from "#lib/date-time.ts";
 
-import { layoutCalendarIntervals } from "./calendar-interval-layout.ts";
-import type { CalendarInterval } from "./calendar-interval-layout.ts";
+import { layoutCalendarIntervals } from "./layout-calendar-intervals.ts";
+import type { CalendarInterval } from "./layout-calendar-intervals.ts";
 
 export const calendarMinHourHeight = 64;
 

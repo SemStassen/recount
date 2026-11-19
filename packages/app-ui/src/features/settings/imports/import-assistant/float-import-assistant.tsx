@@ -14,16 +14,19 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
   useWorkspaceAtomSet,
   useWorkspaceAtomSuspense,
-} from "#hooks/workspace-atoms.ts";
+} from "#hooks/use-workspace-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-import { AssistantCard } from "./assistant-card.tsx";
-import { AssistantStep } from "./assistant-step.tsx";
-import type { ClientChoice } from "./clients-step.tsx";
-import { ClientsStep, planClientImport } from "./clients-step.tsx";
-import { ConfirmStep } from "./confirm-step.tsx";
-import { IntroStep } from "./intro-step.tsx";
-import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
+import { ImportAssistantCard } from "./import-assistant-card.tsx";
+import { ImportAssistantStep } from "./import-assistant-step.tsx";
+import type { ClientChoice } from "./import-clients-step.tsx";
+import { ImportClientsStep, planClientImport } from "./import-clients-step.tsx";
+import { ImportConfirmStep } from "./import-confirm-step.tsx";
+import { ImportIntroStep } from "./import-intro-step.tsx";
+import {
+  ImportProjectsStep,
+  unimportedProjectIds,
+} from "./import-projects-step.tsx";
 
 const FloatCredentialsForm = ImportSourceCredentials.cases.float.fields.secrets;
 
@@ -88,7 +91,7 @@ function FloatCredentialsStep({
 
   return (
     <form.AppForm>
-      <AssistantStep
+      <ImportAssistantStep
         title="Float API key"
         description="Your Float API key is only used for this import and isn't saved."
         actions={
@@ -112,7 +115,7 @@ function FloatCredentialsStep({
             )}
           />
         </form.Form>
-      </AssistantStep>
+      </ImportAssistantStep>
     </form.AppForm>
   );
 }
@@ -154,7 +157,7 @@ export function FloatImportAssistant() {
     });
 
   return (
-    <AssistantCard
+    <ImportAssistantCard
       steps={[
         { id: "credentials", label: "API key" },
         { id: "projects", label: "Projects" },
@@ -164,7 +167,7 @@ export function FloatImportAssistant() {
       currentStepId={step.id}
     >
       {step.id === "intro" && (
-        <IntroStep
+        <ImportIntroStep
           sourceLabel="Float"
           description="Enter your Float API key, pick the projects you want, and match their clients to yours. Nothing changes in Float."
           onContinue={() => {
@@ -188,7 +191,7 @@ export function FloatImportAssistant() {
       )}
 
       {step.id === "projects" && (
-        <ProjectsStep
+        <ImportProjectsStep
           sourceLabel="Float"
           preview={step.source.preview}
           selectedProjectIds={selectedProjectIds}
@@ -203,7 +206,7 @@ export function FloatImportAssistant() {
       )}
 
       {step.id === "clients" && (
-        <ClientsStep
+        <ImportClientsStep
           sourceLabel="Float"
           externalClients={importPlan(step.source.preview).externalClients}
           clients={assignableClients}
@@ -220,7 +223,7 @@ export function FloatImportAssistant() {
       )}
 
       {step.id === "confirm" && (
-        <ConfirmStep
+        <ImportConfirmStep
           credentials={step.source.credentials}
           selection={importPlan(step.source.preview).selection}
           onBack={() => {
@@ -228,6 +231,6 @@ export function FloatImportAssistant() {
           }}
         />
       )}
-    </AssistantCard>
+    </ImportAssistantCard>
   );
 }

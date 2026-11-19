@@ -8,11 +8,11 @@ import { Exit } from "effect";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { track } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
-import type { TimeEntryFields } from "./time-entry-form-schema.ts";
+import type { TimeEntryForm } from "./time-entry-form-schema.ts";
 
 const fieldFailureMessages = {
   "time-entry/InvalidTimeEntryIntervalError":
@@ -40,7 +40,7 @@ export function useTimeEntryWrites() {
 
   const { pushCommands, isPending } = usePushCommands();
 
-  async function create(input: TimeEntryFields) {
+  async function create(input: TimeEntryForm) {
     const exit = await pushCommands([
       CreateTimeEntryCommand.make({
         input: { ...input, workspaceMemberId: selfWorkspaceMember.id },
@@ -59,7 +59,7 @@ export function useTimeEntryWrites() {
     return Exit.isSuccess(exit);
   }
 
-  async function update(id: TimeEntryId, patch: Partial<TimeEntryFields>) {
+  async function update(id: TimeEntryId, patch: Partial<TimeEntryForm>) {
     const exit = await pushCommands([
       UpdateTimeEntryCommand.make({ input: { id, patch } }),
     ]);

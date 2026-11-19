@@ -1,19 +1,10 @@
 import { useAtomSet } from "@effect/atom-react";
-import { Atom } from "effect/reactivity";
 import { useEffect } from "react";
 
+import { actionScopesAtom } from "#lib/action-scopes-atom.ts";
+import type { ActionScope } from "#lib/action-scopes-atom.ts";
 import { bindAction } from "#lib/action.ts";
-import type { Action, BoundAction } from "#lib/action.ts";
-
-export interface ActionScope {
-  readonly title: string;
-  readonly actions: ReadonlyArray<BoundAction>;
-}
-
-/** The subjects on screen, newest last. The command menu lists their actions. */
-export const actionScopesAtom = Atom.make<ReadonlyArray<ActionScope>>([]).pipe(
-  Atom.keepAlive
-);
+import type { Action } from "#lib/action.ts";
 
 /**
  * Puts the actions of the subject on screen in the command menu, and makes their shortcuts work,

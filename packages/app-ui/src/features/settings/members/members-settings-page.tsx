@@ -8,9 +8,9 @@ import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomValue } from "#hooks/use-workspace-atom.ts";
 
-import { InviteMemberDialog } from "./invite-member-dialog.tsx";
+import { InviteWorkspaceMemberDialog } from "./invite-workspace-member-dialog.tsx";
 import { WorkspaceMembersTable } from "./workspace-members-table.tsx";
 
 const styles = stylex.create({
@@ -29,7 +29,7 @@ const styles = stylex.create({
 export function MembersSettingsPage() {
   const [search, setSearch] = useState("");
 
-  const members = useWorkspaceAtomValue(listWorkspaceMembersQuery);
+  const workspaceMembers = useWorkspaceAtomValue(listWorkspaceMembersQuery);
 
   const invitations = useWorkspaceAtomValue(
     listPendingWorkspaceInvitationsQuery
@@ -48,17 +48,20 @@ export function MembersSettingsPage() {
               onValueChange={setSearch}
               xstyle={styles.search}
             />
-            <InviteMemberDialog />
+            <InviteWorkspaceMemberDialog />
           </div>
-          <QueryResult result={members} failureTitle="Couldn't load members">
-            {(loadedMembers) => (
+          <QueryResult
+            result={workspaceMembers}
+            failureTitle="Couldn't load members"
+          >
+            {(loadedWorkspaceMembers) => (
               <QueryResult
                 result={invitations}
                 failureTitle="Couldn't load invitations"
               >
                 {(loadedInvitations) => (
                   <WorkspaceMembersTable
-                    members={loadedMembers}
+                    workspaceMembers={loadedWorkspaceMembers}
                     invitations={loadedInvitations}
                     search={search}
                     onSearchChange={setSearch}
