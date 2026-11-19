@@ -1,6 +1,9 @@
+import { existsSync } from "node:fs";
+
 import { describe, expect, it } from "@effect/vitest";
 
 import {
+  appUiRpcSeam,
   importOwnershipViolation,
   importOwnershipRule,
 } from "../rules/import-ownership.ts";
@@ -161,7 +164,15 @@ describe("import ownership", () => {
       "packages/app-ui/src/features/spend/spend-page.tsx",
       "#atoms/workspace-rpc.ts",
     ],
-    ["packages/app-ui/src/hooks/use-sign-out.ts", "#runtime/rpc-client.ts"],
+    ["packages/app-ui/src/hooks/use-sign-out.ts", "#runtime/app-rpc-client.ts"],
+    [
+      "packages/app-ui/src/features/client/clients-page.tsx",
+      "#features/spend/spends-table.tsx",
+    ],
+    [
+      "packages/app-ui/src/features/client/clients-page.tsx",
+      "../spend/spends-table.tsx",
+    ],
     [
       "packages/app-ui/src/features/spend/components/spend-row.tsx",
       "#atoms/spend.ts",
@@ -173,5 +184,13 @@ describe("import ownership", () => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
     ).toBeDefined();
+  });
+
+  it.each([...appUiRpcSeam])("lists %s, a file that exists", (file) => {
+    expect(
+      existsSync(
+        new URL(`../../../../packages/app-ui/${file}`, import.meta.url)
+      )
+    ).toBe(true);
   });
 });

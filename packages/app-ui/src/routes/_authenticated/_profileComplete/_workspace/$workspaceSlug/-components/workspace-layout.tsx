@@ -11,7 +11,6 @@ import { CreateClientDialog } from "#features/client/create-client-dialog.tsx";
 import { DeleteClientDialog } from "#features/client/delete-client-dialog.tsx";
 import { CreateProjectDialog } from "#features/project/create-project-dialog.tsx";
 import { DeleteProjectDialog } from "#features/project/delete-project-dialog.tsx";
-import { DisconnectIntegrationDialog } from "#features/settings/integrations/disconnect-integration-dialog.tsx";
 import { LeaveWorkspaceDialog } from "#features/settings/leave-workspace-dialog.tsx";
 import { DeleteSpendDialog } from "#features/spend/delete-spend-dialog.tsx";
 import { SpendDialog } from "#features/spend/spend-dialog.tsx";
@@ -47,7 +46,6 @@ export function WorkspaceLayout() {
       <DeleteClientDialog />
       <SpendDialog />
       <DeleteSpendDialog />
-      <DisconnectIntegrationDialog />
       <LeaveWorkspaceDialog />
       <SupportDialog />
     </Fragment>
