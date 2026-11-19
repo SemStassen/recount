@@ -56,7 +56,9 @@ export function ConfirmStep({
         toastManager.add({
           type: "error",
           title: "Couldn't import",
-          description: failureMessage(cause),
+          description: failureMessage(cause, {
+            BadRequest: "Go back and check the credentials, then try again.",
+          }),
         });
       },
     });
