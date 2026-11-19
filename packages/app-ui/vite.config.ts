@@ -16,11 +16,13 @@ import { routes } from "./tsr.routes.ts";
 const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 const makePlugins = (): Array<PluginOption> => {
-  const isVitest = Effect.runSync(
-    Config.Boolean("VITEST")
-      .pipe(Config.withDefault(false))
-      .parse(ConfigProvider.fromEnv())
-  );
+  // Vitest sets exactly "true"; any other value is a build.
+  const isVitest =
+    Effect.runSync(
+      Config.String("VITEST")
+        .pipe(Config.withDefault(""))
+        .parse(ConfigProvider.fromEnv())
+    ) === "true";
 
   // oxlint-disable-next-line typescript/no-unsafe-assignment -- @stylexjs/unplugin types its Vite plugin as any.
   const stylexPlugin: PluginOption = stylex({

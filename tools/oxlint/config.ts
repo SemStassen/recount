@@ -263,8 +263,8 @@ export const lintConfig = {
       rules: { "effecttsgo/node-builtin-import": "off" },
     },
     {
-      // The env module is where the build's env enters the app, decoded by its schema.
-      files: ["apps/*/src/env.ts", "packages/*/src/env.ts"],
+      // Vite's env enters these apps here, decoded by a schema.
+      files: ["apps/landing/src/env.ts", "packages/app-ui/src/env.ts"],
       rules: { "recount/no-direct-env": "off" },
     },
     {

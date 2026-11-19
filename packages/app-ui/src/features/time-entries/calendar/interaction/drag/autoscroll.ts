@@ -51,10 +51,6 @@ export function startDragAutoscroll(
   }
 
   function tick(now: number) {
-    if (!isRunning) {
-      return;
-    }
-
     const scroller = options.scroller();
 
     if (!scroller) {
@@ -81,9 +77,11 @@ export function startDragAutoscroll(
       scroller.scrollTop += speed * elapsed * maxSpeedPixelsPerMillis;
     }
 
-    // Requested first, so a stop() from onFrame cancels it.
-    frame = frames.request(tick);
     options.onFrame(point);
+
+    if (isRunning) {
+      frame = frames.request(tick);
+    }
   }
 
   frame = frames.request(tick);

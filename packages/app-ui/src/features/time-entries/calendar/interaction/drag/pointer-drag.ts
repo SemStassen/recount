@@ -23,6 +23,10 @@ interface PointerDragOptions {
 }
 
 export function startPointerDrag(options: PointerDragOptions) {
+  if (options.signal.aborted) {
+    return;
+  }
+
   const { target, capture, press } = options;
   const listeners = new AbortController();
   let isTracking = true;

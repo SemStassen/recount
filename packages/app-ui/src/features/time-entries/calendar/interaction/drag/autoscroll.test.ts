@@ -107,4 +107,29 @@ describe("drag autoscroll", () => {
     expect(onFrame).toHaveBeenCalledOnce();
     expect(time.callbacks.size).toBe(0);
   });
+
+  it("schedules no further frame after onFrame throws", () => {
+    const time = clock();
+
+    startDragAutoscroll(
+      {
+        startedAt: 0,
+        scroller: () => ({
+          scrollTop: 0,
+          getBoundingClientRect: () => ({ top: 0, bottom: 200 }),
+        }),
+        point: () => ({ clientX: 50, clientY: 100 }),
+        canScroll: () => false,
+        onFrame: () => {
+          throw new Error("frame failed");
+        },
+      },
+      time.frames
+    );
+
+    expect(() => {
+      time.tick(16);
+    }).toThrow("frame failed");
+    expect(time.callbacks.size).toBe(0);
+  });
 });
