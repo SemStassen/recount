@@ -1,4 +1,5 @@
 import type { EmailAddress } from "@recount/kernel";
+import type { InactiveWorkspaceMemberView } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
@@ -6,7 +7,6 @@ import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
 import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
-import type { InactiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 import { track } from "#runtime/runtime.ts";

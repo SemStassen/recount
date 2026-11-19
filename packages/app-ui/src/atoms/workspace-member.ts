@@ -5,21 +5,9 @@ import { Atom } from "effect/reactivity";
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
-import type { RpcSuccess } from "./rpc.ts";
 import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
 const membersReactivityKeys = workspaceReactivityKeys("members");
-
-export type ActiveWorkspaceMemberView =
-  RpcSuccess<"v1/workspace-member/get-self">;
-
-export type WorkspaceMemberView =
-  RpcSuccess<"v1/workspace-member/list">[number];
-
-export type InactiveWorkspaceMemberView = Extract<
-  WorkspaceMemberView,
-  { readonly status: "inactive" }
->;
 
 export const listWorkspaceMembersQuery = workspaceQuery(
   "v1/workspace-member/list",
