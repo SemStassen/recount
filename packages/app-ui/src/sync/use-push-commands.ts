@@ -1,12 +1,11 @@
 import type { SyncCommand } from "@recount/domain/sync";
-import { Effect } from "effect";
 import type { Array, Exit } from "effect";
 import { useState } from "react";
 
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-import { CommandOutbox } from "./command-outbox.ts";
+import { pushCommands } from "./command-outbox.ts";
 import type { PushCommandFailure } from "./command-outbox.ts";
 
 /**
@@ -19,7 +18,7 @@ export function usePushCommands() {
   // A push is a promise, not an atom, so the hook counts its own pushes. Pushes can overlap.
   const [pendingCount, setPendingCount] = useState(0);
 
-  async function pushCommands<
+  async function push<
     Commands extends Array.NonEmptyReadonlyArray<SyncCommand>,
   >(
     commands: Commands
@@ -27,11 +26,7 @@ export function usePushCommands() {
     setPendingCount((count) => count + 1);
 
     const exit = await appRuntime.runPromiseExit(
-      Effect.gen(function* () {
-        const commandOutbox = yield* CommandOutbox;
-
-        return yield* commandOutbox.push(workspaceId, commands);
-      })
+      pushCommands(workspaceId, commands)
     );
 
     setPendingCount((count) => count - 1);
@@ -39,7 +34,7 @@ export function usePushCommands() {
     return exit;
   }
 
-  return { pushCommands, isPending: pendingCount > 0 };
+  return { pushCommands: push, isPending: pendingCount > 0 };
 }
 
 export type PushCommands = ReturnType<typeof usePushCommands>["pushCommands"];

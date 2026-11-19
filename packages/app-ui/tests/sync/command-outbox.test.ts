@@ -19,7 +19,7 @@ import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
 import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
-import { CommandOutbox } from "../../src/sync/command-outbox.ts";
+import { CommandOutbox, pushCommands } from "../../src/sync/command-outbox.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
   env: {
@@ -36,11 +36,8 @@ type PushCall = (
 
 const workspaceId = WorkspaceId.make(generateUuid());
 
-const push = Effect.fnUntraced(function* (command: DeleteActivityCommand) {
-  const commandOutbox = yield* CommandOutbox;
-
-  return yield* commandOutbox.push(workspaceId, [command]);
-});
+const push = (command: DeleteActivityCommand) =>
+  pushCommands(workspaceId, [command]);
 
 const command = () =>
   DeleteActivityCommand.make({
