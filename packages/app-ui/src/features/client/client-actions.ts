@@ -30,7 +30,7 @@ export const createClient = defineAction({
 
 const archiveClient = defineAction<Client>({
   id: "client.archive",
-  label: "Archive",
+  label: "Archive client",
   icon: Icons.Archive,
   isAvailable: (client, { self }) =>
     client.archivedAt === null &&
@@ -52,7 +52,7 @@ const archiveClient = defineAction<Client>({
 
 const unarchiveClient = defineAction<Client>({
   id: "client.unarchive",
-  label: "Unarchive",
+  label: "Unarchive client",
   icon: Icons.Unarchive,
   isAvailable: (client, { self }) =>
     client.archivedAt !== null &&
@@ -74,7 +74,7 @@ const unarchiveClient = defineAction<Client>({
 
 const deleteClient = defineAction<Client>({
   id: "client.delete",
-  label: "Delete",
+  label: "Delete client",
   icon: Icons.Delete,
   hotkey: "Mod+Backspace",
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteClientCommand),

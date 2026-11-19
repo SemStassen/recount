@@ -52,7 +52,7 @@ type ActionResult = Promise<ActionOutcome> | undefined;
 type ActionId = `${Lowercase<string>}.${Lowercase<string>}`;
 
 /**
- * One verb a person can run on a subject, such as "Archive" on a Project. Row menus, page headers
+ * One verb a person can run on a subject, such as "Archive project". Row menus, page headers
  * and the command menu render the same definition, so its label, rule and shortcut live here once.
  * An action that asks first asks inside `run`, through
  * `context.confirm`, so no caller can skip the question.

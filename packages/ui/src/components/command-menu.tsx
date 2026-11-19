@@ -1,6 +1,7 @@
 import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import * as stylex from "@stylexjs/stylex";
+import { Fragment } from "react";
 
 import type { BaseProps } from "#base-props.ts";
 
@@ -109,8 +110,13 @@ const styles = stylex.create({
   },
   shortcut: {
     gap: $spacing[1],
+    alignItems: "center",
     display: "flex",
     flexShrink: 0,
+  },
+  shortcutThen: {
+    color: $color.mutedForeground,
+    fontSize: $fontSize.xs,
   },
   key: {
     borderColor: $color.border,
@@ -265,19 +271,32 @@ export function CommandMenuItemDetail(props: CommandMenuItemDetailProps) {
 }
 
 interface CommandMenuShortcutProps {
-  /** The keys of each step, as `formatForDisplay(hotkey, { parts: true })` returns them. */
-  readonly keys: ReadonlyArray<string>;
+  /** The keys of each step, as `formatForDisplay(hotkey, { parts: true })` returns them for a sequence. */
+  readonly steps: ReadonlyArray<ReadonlyArray<string>>;
   readonly label: string;
 }
 
-export function CommandMenuShortcut({ keys, label }: CommandMenuShortcutProps) {
+/** A shortcut's keys. Steps of a sequence, such as G then P, are pressed one after another. */
+export function CommandMenuShortcut({
+  steps,
+  label,
+}: CommandMenuShortcutProps) {
   return (
     <span aria-label={label} {...stylex.props(styles.shortcut)}>
-      {keys.map((key, index) => (
-        // oxlint-disable-next-line react/no-array-index-key -- A shortcut's keys are fixed and can repeat, such as G then G; position is their identity.
-        <kbd key={index} aria-hidden {...stylex.props(styles.key)}>
-          {key}
-        </kbd>
+      {steps.map((keys, step) => (
+        // oxlint-disable-next-line react/no-array-index-key -- A shortcut's steps are fixed and can repeat, such as G then G; position is their identity.
+        <Fragment key={step}>
+          {step > 0 && (
+            <span aria-hidden {...stylex.props(styles.shortcutThen)}>
+              then
+            </span>
+          )}
+          {keys.map((key) => (
+            <kbd key={key} aria-hidden {...stylex.props(styles.key)}>
+              {key}
+            </kbd>
+          ))}
+        </Fragment>
       ))}
     </span>
   );
