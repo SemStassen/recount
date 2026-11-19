@@ -30,7 +30,7 @@ type AppRpcHandlers = {
 interface AppRpcCall {
   readonly tag: AppRpcTag;
   readonly payload: unknown;
-  readonly options: AppRpcCallOptions | undefined;
+  readonly options: AppRpcCallOptions;
 }
 
 export interface AppRpcClientFake {
@@ -48,7 +48,7 @@ export function fakeAppRpcClient(handlers: AppRpcHandlers): AppRpcClientFake {
   const call = (
     tag: AppRpcTag,
     payload: never,
-    options?: AppRpcCallOptions
+    options: AppRpcCallOptions = {}
   ) => {
     calls.push({ tag, payload, options });
 
@@ -66,7 +66,7 @@ export function fakeAppRpcClient(handlers: AppRpcHandlers): AppRpcClientFake {
       return Effect.die(new Error(`Unexpected RPC ${tag}`));
     }
 
-    return handler(payload, options ?? {});
+    return handler(payload, options);
   };
 
   return {
