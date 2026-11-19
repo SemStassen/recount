@@ -58,8 +58,8 @@ function ActionShortcut({ hotkey }: ActionShortcutProps) {
 
   return (
     <CommandMenuShortcut
-      label={formatForDisplay(hotkey)}
-      keys={formatForDisplay([hotkey].flat(), { parts: true }).flat()}
+      label={formatForDisplay(hotkey, { sequenceSeparator: " then " })}
+      steps={formatForDisplay([hotkey].flat(), { parts: true })}
     />
   );
 }

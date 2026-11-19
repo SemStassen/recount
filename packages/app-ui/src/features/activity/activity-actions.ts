@@ -30,7 +30,7 @@ export const createActivity = defineAction({
 
 const archiveActivity = defineAction<Activity>({
   id: "activity.archive",
-  label: "Archive",
+  label: "Archive activity",
   icon: Icons.Archive,
   isAvailable: (activity, { self }) =>
     activity.archivedAt === null &&
@@ -52,7 +52,7 @@ const archiveActivity = defineAction<Activity>({
 
 const unarchiveActivity = defineAction<Activity>({
   id: "activity.unarchive",
-  label: "Unarchive",
+  label: "Unarchive activity",
   icon: Icons.Unarchive,
   isAvailable: (activity, { self }) =>
     activity.archivedAt !== null &&
@@ -74,7 +74,7 @@ const unarchiveActivity = defineAction<Activity>({
 
 const deleteActivity = defineAction<Activity>({
   id: "activity.delete",
-  label: "Delete",
+  label: "Delete activity",
   icon: Icons.Delete,
   hotkey: "Mod+Backspace",
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteActivityCommand),

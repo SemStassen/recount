@@ -30,7 +30,7 @@ export const createProject = defineAction({
 
 const archiveProject = defineAction<ProjectView>({
   id: "project.archive",
-  label: "Archive",
+  label: "Archive project",
   icon: Icons.Archive,
   isAvailable: (project, { self }) =>
     project.archivedAt === null &&
@@ -52,7 +52,7 @@ const archiveProject = defineAction<ProjectView>({
 
 const unarchiveProject = defineAction<ProjectView>({
   id: "project.unarchive",
-  label: "Unarchive",
+  label: "Unarchive project",
   icon: Icons.Unarchive,
   isAvailable: (project, { self }) =>
     project.archivedAt !== null &&
@@ -74,7 +74,7 @@ const unarchiveProject = defineAction<ProjectView>({
 
 const deleteProject = defineAction<ProjectView>({
   id: "project.delete",
-  label: "Delete",
+  label: "Delete project",
   icon: Icons.Delete,
   hotkey: "Mod+Backspace",
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteProjectCommand),
