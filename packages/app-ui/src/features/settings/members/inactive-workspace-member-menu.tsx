@@ -7,7 +7,8 @@ import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts"
 import type { InactiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import { RowMenu } from "#components/row-menu.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
+import { useRunEffect } from "#hooks/use-run-effect.ts";
+import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import { track } from "#runtime/runtime.ts";
 
 interface InactiveWorkspaceMemberMenuProps {
@@ -17,15 +18,15 @@ interface InactiveWorkspaceMemberMenuProps {
 export function InactiveWorkspaceMemberMenu({
   workspaceMember: { username, emails },
 }: InactiveWorkspaceMemberMenuProps) {
+  const workspaceId = useWorkspaceId();
+  const runEffect = useRunEffect();
   const toastManager = useToastManager();
   const exitToast = useExitToast();
 
-  const sendInvitation = useWorkspaceAtomSet(sendWorkspaceInvitationMutation, {
-    mode: "promiseExit",
-  });
-
   const handleInvite = async (email: EmailAddress) => {
-    const exit = await sendInvitation({ email });
+    const exit = await runEffect(
+      sendWorkspaceInvitationMutation(workspaceId, email)
+    );
 
     exitToast(exit, {
       failure: "Couldn't invite member",
