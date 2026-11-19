@@ -4,8 +4,9 @@ import { UpdateProjectCommand } from "@recount/domain/project";
 import type { WorkspaceId } from "@recount/kernel";
 import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
-import { Effect, Option } from "effect";
-import { AsyncResult, Atom } from "effect/reactivity";
+import { Effect } from "effect";
+import type { AsyncResult } from "effect/reactivity";
+import { Atom } from "effect/reactivity";
 import type { ReactNode } from "react";
 
 import { listActivitiesQuery } from "#atoms/activity.ts";
@@ -13,7 +14,7 @@ import { listClientsQuery } from "#atoms/client.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
 import { ColorDot } from "#components/color-dot.tsx";
 import { useActionContext } from "#hooks/use-action-context.ts";
-import { useWorkspaceAtomValue } from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import type { ActionContext, ActionViewer } from "#lib/action.ts";
 
 import type { CommandMenuEntryGroup } from "./use-action-entries.tsx";
@@ -26,13 +27,13 @@ interface CommandMenuRecord {
   readonly open: (context: ActionContext) => void;
 }
 
-interface RecordSource {
+interface RecordSource<E> {
   readonly group: string;
   readonly isAvailable: (viewer: ActionViewer) => boolean;
   readonly load: (
     get: Atom.AtomContext,
     workspaceId: WorkspaceId
-  ) => Effect.Effect<ReadonlyArray<CommandMenuRecord>>;
+  ) => Effect.Effect<ReadonlyArray<CommandMenuRecord>, E>;
 }
 
 const defineRecordSource = <Row, E>(source: {
@@ -42,17 +43,16 @@ const defineRecordSource = <Row, E>(source: {
     workspaceId: WorkspaceId
   ) => Atom.Atom<AsyncResult.AsyncResult<ReadonlyArray<Row>, E>>;
   readonly toRecord: (row: Row) => CommandMenuRecord;
-}): RecordSource => ({
+}): RecordSource<E> => ({
   group: source.group,
   isAvailable: source.isAvailable,
   load: (get, workspaceId) =>
-    get.result(source.query(workspaceId)).pipe(
-      Effect.map((rows) => rows.map(source.toRecord)),
-      Effect.orElseSucceed(() => [])
-    ),
+    get
+      .result(source.query(workspaceId))
+      .pipe(Effect.map((rows) => rows.map(source.toRecord))),
 });
 
-const recordSources: ReadonlyArray<RecordSource> = [
+const recordSources = [
   defineRecordSource({
     group: "Projects",
     isAvailable: ({ self }) => mayRunCommand(self.role, UpdateProjectCommand),
@@ -124,10 +124,7 @@ const recordGroupsQuery = Atom.family((workspaceId: WorkspaceId) =>
 export function useRecordEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   const context = useActionContext();
 
-  const groups = Option.getOrElse(
-    AsyncResult.value(useWorkspaceAtomValue(recordGroupsQuery)),
-    () => []
-  );
+  const groups = useWorkspaceAtomSuspense(recordGroupsQuery);
 
   return groups.flatMap(({ source, records }) => {
     if (!source.isAvailable(context)) {

@@ -35,6 +35,7 @@ export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
         });
 
         if (Exit.isSuccess(exit)) {
+          // A full load, so no open page of this Workspace reads the Workspace list without it.
           void navigate({ to: "/", reloadDocument: true });
         }
 
