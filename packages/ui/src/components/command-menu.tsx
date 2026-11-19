@@ -1,7 +1,6 @@
 import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import * as stylex from "@stylexjs/stylex";
-import { Fragment } from "react";
 
 import type { BaseProps } from "#base-props.ts";
 
@@ -17,7 +16,6 @@ import {
 } from "../tokens.stylex.ts";
 import { Icons } from "./icons.tsx";
 import { InputGroupInput } from "./input-group.tsx";
-import { Kbd, KbdGroup } from "./kbd.tsx";
 
 const styles = stylex.create({
   backdrop: {
@@ -114,7 +112,7 @@ const styles = stylex.create({
     display: "flex",
     flexShrink: 0,
   },
-  shortcutThen: {
+  shortcutSeparator: {
     color: $color.mutedForeground,
     fontSize: $fontSize.xs,
   },
@@ -247,32 +245,20 @@ export function CommandMenuItemDetail(props: CommandMenuItemDetailProps) {
   return <span {...props} {...stylex.props(styles.itemDetail)} />;
 }
 
-interface CommandMenuShortcutProps {
-  readonly steps: ReadonlyArray<ReadonlyArray<string>>;
-  readonly label: string;
+type CommandMenuShortcutProps = BaseProps<React.ComponentProps<"span">>;
+
+export function CommandMenuShortcut(props: CommandMenuShortcutProps) {
+  return <span {...props} {...stylex.props(styles.shortcut)} />;
 }
 
-export function CommandMenuShortcut({
-  steps,
-  label,
-}: CommandMenuShortcutProps) {
+type CommandMenuShortcutSeparatorProps = BaseProps<
+  React.ComponentProps<"span">
+>;
+
+export function CommandMenuShortcutSeparator(
+  props: CommandMenuShortcutSeparatorProps
+) {
   return (
-    <span aria-label={label} {...stylex.props(styles.shortcut)}>
-      {steps.map((keys, step) => (
-        // oxlint-disable-next-line react/no-array-index-key -- A shortcut's steps are fixed and can repeat, such as G then G; position is their identity.
-        <Fragment key={step}>
-          {step > 0 && (
-            <span aria-hidden {...stylex.props(styles.shortcutThen)}>
-              then
-            </span>
-          )}
-          <KbdGroup aria-hidden>
-            {keys.map((key) => (
-              <Kbd key={key}>{key}</Kbd>
-            ))}
-          </KbdGroup>
-        </Fragment>
-      ))}
-    </span>
+    <span aria-hidden {...props} {...stylex.props(styles.shortcutSeparator)} />
   );
 }
