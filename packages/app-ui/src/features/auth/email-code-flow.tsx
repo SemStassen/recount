@@ -234,6 +234,7 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
         })
       );
 
+      // oxlint-disable-next-line recount/no-exit-match-toast -- The message depends on Better Auth's error code, not the error tag that exitToast keys by.
       await Exit.match(exit, {
         onSuccess: resumeNavigation,
         onFailure: (cause) => {
