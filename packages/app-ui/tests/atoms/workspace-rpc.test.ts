@@ -7,7 +7,6 @@ import {
 } from "@recount/kernel";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Duration, Effect, Layer, Schema } from "effect";
-import type { Headers } from "effect/http";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 import {
   afterEach,
@@ -19,18 +18,12 @@ import {
 } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
-import type { RpcPayload } from "../../src/atoms/rpc.ts";
 import {
   workspaceMutation,
   workspaceQuery,
 } from "../../src/atoms/workspace-rpc.ts";
 import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
-
-type FlatCall = (
-  tag: "v1/integration/disconnect",
-  payload: RpcPayload<"v1/integration/disconnect">,
-  options: { readonly headers: Headers.Input | undefined }
-) => Effect.Effect<unknown>;
+import { fakeAppRpcClient } from "../harness/app-rpc-client.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
   env: {
@@ -98,21 +91,15 @@ describe("workspace RPC context", () => {
   });
 
   it("binds each Workspace's mutation to its headers", async () => {
-    const call = vi.fn<FlatCall>(() => Effect.void);
+    const appRpcClient = fakeAppRpcClient({
+      "v1/integration/disconnect": () => Effect.void,
+    });
 
     const registry = AtomRegistry.make({
       initialValues: [
         Atom.initialValue(
           AppRpcClient.runtime.layer,
-          Layer.mergeAll(
-            Layer.succeed(
-              AppRpcClient,
-              // SAFETY: the tests call only the RPC tags they assert on, with the matching payload.
-              // oxlint-disable-next-line anti-slop/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- The flat client's overloads cannot be implemented by one fake.
-              call as unknown as AppRpcClient["Service"]
-            ),
-            Reactivity.layer
-          )
+          Layer.mergeAll(appRpcClient.layer, Reactivity.layer)
         ),
       ],
     });
@@ -141,14 +128,13 @@ describe("workspace RPC context", () => {
         )
       );
 
-      for (const [index, workspaceId] of workspaceIds.entries()) {
-        expect(call).toHaveBeenNthCalledWith(
-          index + 1,
-          "v1/integration/disconnect",
-          { id: integrationId },
-          { headers: { [workspaceIdHeader]: workspaceId } }
-        );
-      }
+      expect(appRpcClient.calls).toStrictEqual(
+        workspaceIds.map((workspaceId) => ({
+          tag: "v1/integration/disconnect",
+          payload: { id: integrationId },
+          options: { headers: { [workspaceIdHeader]: workspaceId } },
+        }))
+      );
     } finally {
       registry.dispose();
     }
