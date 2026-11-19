@@ -1,4 +1,4 @@
-import { Effect, Schema } from "effect";
+import { Effect, Schema, SchemaAST } from "effect";
 
 type Payload = Schema.Codec<unknown, unknown>;
 
@@ -51,7 +51,7 @@ export const defineIpcContract = <
   const reply = Schema.toCodecJson(Schema.Result(success, error));
 
   const args = Schema.toCodecJson(
-    Object.is(payload, Schema.Void) ? Schema.Tuple([]) : Schema.Tuple([payload])
+    SchemaAST.isVoid(payload.ast) ? Schema.Tuple([]) : Schema.Tuple([payload])
   );
 
   return {

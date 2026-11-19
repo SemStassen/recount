@@ -76,6 +76,14 @@ describe("IPC contract", () => {
 
       expect(yield* operation.encodeArgs()).toStrictEqual([]);
 
+      const annotated = defineIpcContract("test:annotated", {
+        payload: Schema.Void.annotate({ description: "No input" }),
+        success: Schema.String,
+        error: Rejected,
+      });
+
+      expect(yield* annotated.encodeArgs()).toStrictEqual([]);
+
       const handle = operation.handle(() => Effect.die(defect));
       const exit = yield* handle().pipe(Effect.exit);
       assert.ok(Exit.isFailure(exit));
