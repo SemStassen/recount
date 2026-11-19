@@ -33,47 +33,45 @@ export function getNewTimeEntryPeriod(
   const clamp = (millis: number) =>
     Math.max(dayStart, Math.min(dayEnd, millis));
 
-  let lastStop = -Infinity;
+  let lastEnd = -Infinity;
 
   for (const { period } of entries) {
     const millis = period.end.epochMilliseconds;
 
-    if (millis > dayStart && millis <= dayEnd && millis > lastStop) {
-      lastStop = millis;
+    if (millis > dayStart && millis <= dayEnd && millis > lastEnd) {
+      lastEnd = millis;
     }
   }
 
-  const hasEntry = Number.isFinite(lastStop);
+  const hasEntry = Number.isFinite(lastEnd);
   const nowMillis = now.epochMilliseconds;
   const isToday = nowMillis >= dayStart && nowMillis < dayEnd;
 
   let startMillis: number;
-  let stopMillis: number;
+  let endMillis: number;
 
   if (isToday) {
-    stopMillis = clamp(Math.ceil(nowMillis / stepMillis) * stepMillis);
-    const canStartAtLastStop = hasEntry && lastStop < stopMillis;
-    startMillis = canStartAtLastStop
-      ? lastStop
-      : stopMillis - defaultLengthMillis;
+    endMillis = clamp(Math.ceil(nowMillis / stepMillis) * stepMillis);
+    const canStartAtLastEnd = hasEntry && lastEnd < endMillis;
+    startMillis = canStartAtLastEnd ? lastEnd : endMillis - defaultLengthMillis;
   } else {
     startMillis = hasEntry
-      ? lastStop
+      ? lastEnd
       : DateTime.setParts(start, { hour: workdayStartHour }).epochMilliseconds;
-    stopMillis = startMillis + defaultLengthMillis;
+    endMillis = startMillis + defaultLengthMillis;
   }
 
   startMillis = clamp(startMillis);
-  stopMillis = clamp(stopMillis);
+  endMillis = clamp(endMillis);
 
-  // Keep at least one step. At the end of the day, take the step from before the stop.
-  if (stopMillis - startMillis < stepMillis) {
-    startMillis = Math.max(dayStart, stopMillis - stepMillis);
-    stopMillis = startMillis + stepMillis;
+  // Keep at least one step. At the end of the day, take the step from before the end.
+  if (endMillis - startMillis < stepMillis) {
+    startMillis = Math.max(dayStart, endMillis - stepMillis);
+    endMillis = startMillis + stepMillis;
   }
 
   return {
     start: DateTime.makeUnsafe(startMillis),
-    end: DateTime.makeUnsafe(stopMillis),
+    end: DateTime.makeUnsafe(endMillis),
   };
 }

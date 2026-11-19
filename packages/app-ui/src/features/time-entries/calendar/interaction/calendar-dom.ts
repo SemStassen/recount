@@ -59,7 +59,7 @@ function readAction(action = ""): CalendarEntryAction | null {
   switch (action) {
     case "move":
     case "start":
-    case "stop": {
+    case "end": {
       return action;
     }
 

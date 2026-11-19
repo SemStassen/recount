@@ -79,8 +79,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
     mode: subject.kind === "empty" ? "create" : subject.action,
     original,
     anchor: firstHit.instant,
-    rangeStart: options.range.start,
-    rangeEnd: options.range.end,
+    range: options.range,
   };
 
   const previewId = source?.id ?? TimeEntryId.make(generateUuid());

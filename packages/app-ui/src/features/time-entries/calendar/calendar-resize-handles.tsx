@@ -51,7 +51,7 @@ export function CalendarResizeHandles({
 }: CalendarResizeHandlesProps) {
   const pieces = getCalendarResizePieces(period, layoutPieces);
 
-  return (["start", "stop"] as const).map((endpoint) => {
+  return (["start", "end"] as const).map((endpoint) => {
     const piece = pieces[endpoint];
 
     if (!piece) {
@@ -72,7 +72,7 @@ export function CalendarResizeHandles({
         tabIndex={-1}
         aria-hidden
         {...calendarEntryProps(id, endpoint)}
-        title={`Drag to change ${endpoint === "start" ? "start" : "end"} time; click to edit`}
+        title={`Drag to change ${endpoint} time; click to edit`}
         onClick={onClick}
         {...stylex.props(
           styles.root,

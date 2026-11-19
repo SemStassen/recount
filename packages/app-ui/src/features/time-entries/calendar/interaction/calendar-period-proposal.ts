@@ -6,7 +6,7 @@ import type { CalendarCardPiece } from "../layout/calendar-card-layout.ts";
 
 const stepMillis = Duration.toMillis(timeEntryStep);
 
-export type CalendarProposalMode = "create" | "move" | "start" | "stop";
+export type CalendarProposalMode = "create" | "move" | "start" | "end";
 
 export interface CalendarHit {
   readonly instant: DateTime.Utc;
@@ -18,8 +18,8 @@ export interface CalendarProposalIntent {
   readonly mode: CalendarProposalMode;
   readonly original: Period;
   readonly anchor: DateTime.Utc;
-  readonly rangeStart: DateTime.Utc;
-  readonly rangeEnd: DateTime.Utc;
+  /** The visible days, which a proposal never leaves. */
+  readonly range: Period;
 }
 
 /** Period arithmetic for the UI only. The server owns persistence and authorization. */
@@ -28,7 +28,7 @@ export function proposeCalendarPeriod(
   hit: CalendarHit
 ): Period {
   const originalStart = intent.original.start.epochMilliseconds;
-  const originalStop = intent.original.end.epochMilliseconds;
+  const originalEnd = intent.original.end.epochMilliseconds;
 
   const delta =
     Math.round(
@@ -40,42 +40,42 @@ export function proposeCalendarPeriod(
     // Keep the grabbed point, including on a continuation, and preserve all precision.
     return {
       start: DateTime.makeUnsafe(originalStart + delta),
-      end: DateTime.makeUnsafe(originalStop + delta),
+      end: DateTime.makeUnsafe(originalEnd + delta),
     };
   }
 
-  const fixed = intent.mode === "start" ? originalStop : originalStart;
+  const fixed = intent.mode === "start" ? originalEnd : originalStart;
 
   const proposed =
     intent.mode === "create"
       ? hit.nearest.epochMilliseconds
-      : (intent.mode === "start" ? originalStart : originalStop) + delta;
+      : (intent.mode === "start" ? originalStart : originalEnd) + delta;
 
   const moving = Math.max(
-    intent.rangeStart.epochMilliseconds,
-    Math.min(intent.rangeEnd.epochMilliseconds, proposed)
+    intent.range.start.epochMilliseconds,
+    Math.min(intent.range.end.epochMilliseconds, proposed)
   );
 
   const start = Math.min(fixed, moving);
-  let stop = Math.max(fixed, moving);
+  let end = Math.max(fixed, moving);
 
   // Create and resize never make an empty period. Keep at least one step.
-  if (start === stop) {
-    stop = Math.min(intent.rangeEnd.epochMilliseconds, start + stepMillis);
+  if (start === end) {
+    end = Math.min(intent.range.end.epochMilliseconds, start + stepMillis);
 
-    if (stop === start) {
+    if (end === start) {
       return {
         start: DateTime.makeUnsafe(
-          Math.max(intent.rangeStart.epochMilliseconds, start - stepMillis)
+          Math.max(intent.range.start.epochMilliseconds, start - stepMillis)
         ),
-        end: DateTime.makeUnsafe(stop),
+        end: DateTime.makeUnsafe(end),
       };
     }
   }
 
   return {
     start: DateTime.makeUnsafe(start),
-    end: DateTime.makeUnsafe(stop),
+    end: DateTime.makeUnsafe(end),
   };
 }
 
@@ -94,6 +94,6 @@ export function getCalendarResizePieces(
 
   return {
     start: pieces.find((piece) => contains(piece, startMillis)) ?? null,
-    stop: pieces.find((piece) => contains(piece, lastMillis)) ?? null,
+    end: pieces.find((piece) => contains(piece, lastMillis)) ?? null,
   };
 }

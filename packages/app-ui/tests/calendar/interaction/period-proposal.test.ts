@@ -38,8 +38,7 @@ const intent = (
   mode,
   original,
   anchor,
-  rangeStart: utc("2026-10-19T00:00:00Z"),
-  rangeEnd: utc("2026-10-26T00:00:00Z"),
+  range: period("2026-10-19T00:00:00Z", "2026-10-26T00:00:00Z"),
 });
 
 describe("calendar period proposals", () => {
@@ -80,9 +79,9 @@ describe("calendar period proposals", () => {
     ).toStrictEqual(period("2026-10-19T08:30:00Z", "2026-10-19T10:00:00Z"));
   });
 
-  it("flips a dragged stop above its fixed start across dates", () => {
+  it("flips a dragged end above its fixed start across dates", () => {
     const original = period("2026-10-20T09:00:00Z", "2026-10-20T10:00:00Z");
-    const drag = intent("stop", original, original.end);
+    const drag = intent("end", original, original.end);
     expect(
       proposeCalendarPeriod(drag, hit("2026-10-19T10:00:00Z"))
     ).toStrictEqual(period("2026-10-19T10:00:00Z", "2026-10-20T09:00:00Z"));
@@ -90,7 +89,7 @@ describe("calendar period proposals", () => {
 
   it("resizes from the data endpoint rather than its padded visual edge", () => {
     const original = period("2026-10-19T09:00:00Z", "2026-10-19T09:05:00Z");
-    const drag = intent("stop", original, utc("2026-10-19T09:20:00Z"));
+    const drag = intent("end", original, utc("2026-10-19T09:20:00Z"));
     expect(
       proposeCalendarPeriod(drag, hit("2026-10-19T09:25:00Z"))
     ).toStrictEqual(period("2026-10-19T09:00:00Z", "2026-10-19T09:05:00Z"));
@@ -101,7 +100,7 @@ describe("calendar period proposals", () => {
 
   it("keeps a resized entry at least one step long when its endpoints meet", () => {
     const original = period("2026-10-19T10:07:00Z", "2026-10-19T10:22:00Z");
-    const drag = intent("stop", original, original.end);
+    const drag = intent("end", original, original.end);
     expect(
       proposeCalendarPeriod(drag, hit("2026-10-19T10:07:00Z"))
     ).toStrictEqual(period("2026-10-19T10:07:00Z", "2026-10-19T10:22:00Z"));
@@ -163,12 +162,12 @@ describe("real resize endpoints", () => {
     );
 
     expect(first.start).not.toBeNull();
-    expect(first.stop).toBeNull();
+    expect(first.end).toBeNull();
     expect(second.start).toBeNull();
-    expect(second.stop).not.toBeNull();
+    expect(second.end).not.toBeNull();
   });
 
-  it("places a midnight stop on the preceding day's final piece", () => {
+  it("places a midnight end on the preceding day's final piece", () => {
     const entry = {
       id: "midnight",
       period: period("2026-10-19T21:00:00Z", "2026-10-19T22:00:00Z"),
@@ -181,10 +180,10 @@ describe("real resize endpoints", () => {
       scale.layout([entry]).get(entry.id) ?? []
     );
 
-    expect(handles.stop?.endUtc).toStrictEqual(entry.period.end);
+    expect(handles.end?.endUtc).toStrictEqual(entry.period.end);
   });
 
-  it("follows chronological endpoints when the stop is visually above the start", () => {
+  it("follows chronological endpoints when the end is visually above the start", () => {
     const entry = {
       id: "backwards",
       period: period("2026-10-25T00:45:00Z", "2026-10-25T01:15:00Z"),
@@ -198,8 +197,8 @@ describe("real resize endpoints", () => {
     );
 
     expect(handles.start?.leftPercent).toBe(0);
-    expect(handles.stop?.leftPercent).toBe(50);
-    expect(handles.stop?.topPercent).toBeLessThan(
+    expect(handles.end?.leftPercent).toBe(50);
+    expect(handles.end?.topPercent).toBeLessThan(
       handles.start?.topPercent ?? 0
     );
   });
@@ -217,16 +216,15 @@ const millisBetween = (minimum: number, maximum: number) =>
 const proposal = (
   mode: CalendarProposalIntent["mode"],
   start: number,
-  stop: number,
+  end: number,
   hitMillis: number
 ) =>
   proposeCalendarPeriod(
     {
       mode,
-      original: { start: utc(start), end: utc(stop) },
+      original: { start: utc(start), end: utc(end) },
       anchor: utc(start),
-      rangeStart: utc(rangeStart),
-      rangeEnd: utc(rangeEnd),
+      range: { start: utc(rangeStart), end: utc(rangeEnd) },
     },
     {
       instant: utc(hitMillis),
@@ -247,23 +245,23 @@ describe("calendar period proposal properties", () => {
     "creates and resizes to a non-empty period inside the range",
     {
       ...proposalInput,
-      mode: Schema.Literals(["create", "start", "stop"]),
+      mode: Schema.Literals(["create", "start", "end"]),
     },
     ({ start, length, hit: hitMillis, mode }) => {
-      const stop = Math.min(rangeEnd, start + length);
-      const result = proposal(mode, start, stop, hitMillis);
+      const end = Math.min(rangeEnd, start + length);
+      const result = proposal(mode, start, end, hitMillis);
 
       const resultStart = result.start.epochMilliseconds;
-      const resultStop = result.end.epochMilliseconds;
+      const resultEnd = result.end.epochMilliseconds;
 
-      expect(resultStart).toBeLessThan(resultStop);
+      expect(resultStart).toBeLessThan(resultEnd);
       expect(resultStart).toBeGreaterThanOrEqual(rangeStart);
-      expect(resultStop).toBeLessThanOrEqual(rangeEnd);
+      expect(resultEnd).toBeLessThanOrEqual(rangeEnd);
 
       if (mode !== "create") {
-        const fixed = mode === "start" ? stop : start;
+        const fixed = mode === "start" ? end : start;
 
-        expect([resultStart, resultStop]).toContain(fixed);
+        expect([resultStart, resultEnd]).toContain(fixed);
       }
     }
   );
@@ -272,13 +270,13 @@ describe("calendar period proposal properties", () => {
     "moves by whole steps and keeps the duration",
     proposalInput,
     ({ start, length, hit: hitMillis }) => {
-      const stop = start + length;
-      const result = proposal("move", start, stop, hitMillis);
+      const end = start + length;
+      const result = proposal("move", start, end, hitMillis);
 
       const shift = result.start.epochMilliseconds - start;
 
       expect(Math.abs(shift % stepMillis)).toBe(0);
-      expect(result.end.epochMilliseconds - stop).toBe(shift);
+      expect(result.end.epochMilliseconds - end).toBe(shift);
     }
   );
 });
