@@ -76,6 +76,10 @@ export const lintConfig = {
     },
     "@stylexjs/eslint-plugin",
     {
+      name: "landmines-structure",
+      specifier: "@interfere/landmines/structure",
+    },
+    {
       name: "landmines-testing",
       specifier: "@interfere/landmines/testing",
     },
@@ -107,6 +111,7 @@ export const lintConfig = {
     "@stylexjs/valid-styles": "error",
     "anti-slop-effect/no-manual-tag-comparison": "error",
     "anti-slop-effect/no-manual-tagged-construction": "error",
+    "landmines-structure/package-exports": "error",
     "landmines-testing/no-fixed-sleep": "error",
     "landmines-testing/no-flake-masking": "error",
     "landmines-testing/no-unsignaled-poll": "error",
