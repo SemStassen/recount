@@ -1,24 +1,11 @@
-import {
-  ActivityId,
-  ProjectId,
-  TimeEntryId,
-  WorkspaceMemberId,
-} from "@recount/kernel";
+import { TimeEntry } from "@recount/domain/time-entry";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const TimeEntry = Schema.Struct({
-  id: TimeEntryId,
-  workspaceMemberId: WorkspaceMemberId,
-  projectId: Schema.NullOr(ProjectId),
-  activityId: Schema.NullOr(ActivityId),
-  startedAt: Schema.DateTimeUtc,
-  stoppedAt: Schema.DateTimeUtc,
-  notes: Schema.String,
-}).annotate({ identifier: "RpcV1TimeEntry" });
+const RpcV1TimeEntry = TimeEntry.annotate({ identifier: "RpcV1TimeEntry" });
 
 export class TimeEntryRpcs extends RpcGroup.make(
   /** Lists the Time Entries that overlap [start, end). */
@@ -27,7 +14,7 @@ export class TimeEntryRpcs extends RpcGroup.make(
       start: Schema.DateTimeUtc,
       end: Schema.DateTimeUtc,
     }),
-    success: Schema.Array(TimeEntry),
+    success: Schema.Array(RpcV1TimeEntry),
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,

@@ -53,7 +53,6 @@ describe("workspace RPC context", () => {
 
   it("never shares a query between workspaces", () => {
     const query = workspaceQuery("v1/activity/get", {
-      schema: Activity,
       reactivityKeys: workspaceReactivityKeys("activities"),
     });
 
@@ -62,13 +61,14 @@ describe("workspace RPC context", () => {
 
   it("forwards query headers and resolved keys while retaining endpoint types", () => {
     const source = Atom.make(
-      AsyncResult.success({ id, name: "Design", archivedAt: null })
+      AsyncResult.success(
+        Schema.decodeSync(Activity)({ id, name: "Design", archivedAt: null })
+      )
     );
 
     const request = vi.spyOn(AppRpcClient, "query").mockReturnValue(source);
 
     const query = workspaceQuery("v1/activity/get", {
-      schema: Activity,
       reactivityKeys: workspaceReactivityKeys("activities"),
     });
 
@@ -120,7 +120,6 @@ describe("workspace RPC context", () => {
     const mutation = workspaceMutation(
       AppRpcClient.mutation("v1/integration/disconnect"),
       {
-        schema: Schema.Void,
         reactivityKeys: workspaceReactivityKeys("integrations"),
       }
     );

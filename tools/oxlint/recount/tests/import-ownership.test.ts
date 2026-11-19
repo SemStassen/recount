@@ -77,6 +77,7 @@ describe("import ownership", () => {
     ["packages/deployment/src/database.ts", "./local-database.ts"],
     ["packages/domain/src/sync/sync-command.ts", "#project"],
     ["packages/protocol/src/rpc/v1/sync.ts", "@recount/domain/sync"],
+    ["packages/protocol/src/rpc/v1/project.ts", "@recount/domain/project"],
     [
       "packages/app-ui/src/features/project/project-detail-page.tsx",
       "#features/spend/spends-table.tsx",
@@ -164,7 +165,14 @@ describe("import ownership", () => {
       "../capabilities/project/adapters.ts",
     ],
     ["packages/domain/src/billing/billing-operations.ts", "../sync/index.ts"],
-    ["packages/protocol/src/rpc/v1/project.ts", "@recount/domain/project"],
+    [
+      "packages/protocol/src/rpc/v1/project.ts",
+      "@recount/domain/project/ports",
+    ],
+    [
+      "packages/protocol/src/rpc/v1/project.ts",
+      "@recount/domain/fixtures/project",
+    ],
     [
       "packages/app-ui/src/features/developer-tools/clock-menu.tsx",
       "#features/time-entry/calendar/calendar-state.ts",

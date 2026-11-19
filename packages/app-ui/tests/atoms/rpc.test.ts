@@ -1,15 +1,7 @@
 import { Activity } from "@recount/domain/activity";
-import { Workspace } from "@recount/domain/workspace";
+import { WorkspaceName } from "@recount/domain/workspace";
 import { ActivityId, generateUuid, Slug, WorkspaceId } from "@recount/kernel";
-import {
-  DateTime,
-  Cause,
-  Duration,
-  Effect,
-  Layer,
-  Option,
-  Schema,
-} from "effect";
+import { DateTime, Duration, Effect, Layer, Option, Schema } from "effect";
 import type { Headers } from "effect/http";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 import {
@@ -39,98 +31,30 @@ vi.mock(import("../../src/env.ts"), () => ({
   },
 }));
 
-const response = {
+const activity = Schema.decodeSync(Activity)({
   id: ActivityId.make(generateUuid()),
   name: "Design",
   archivedAt: null,
-};
+});
 
 const workspace = {
   id: WorkspaceId.make(generateUuid()),
-  name: "Design",
+  name: WorkspaceName.make("Design"),
   slug: Slug.make("design"),
-  logoFileId: null,
+  logoUrl: null,
   timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
 };
-
-const decode = <A, E>(result: AsyncResult.AsyncResult<A, E>) => {
-  const registry = AtomRegistry.make();
-  // Deliberately include malformed wire values to exercise domain decoding.
-  vi.spyOn(AppRpcClient, "query").mockImplementation(
-    vi.fn().mockReturnValue(Atom.make(result))
-  );
-
-  const query = rpcQuery("v1/activity/get", { schema: Activity })({
-    id: response.id,
-  });
-
-  try {
-    return registry.get(query);
-  } finally {
-    registry.dispose();
-  }
-};
-
-describe("RPC domain mapping", () => {
-  afterEach(() => vi.restoreAllMocks());
-
-  it("decodes responses, preserves refresh metadata, and rejects invalid values", () => {
-    const result = decode(
-      AsyncResult.success(response, { waiting: true, timestamp: 123 })
-    );
-
-    expect(result).toStrictEqual(
-      AsyncResult.success(Schema.decodeSync(Activity)(response), {
-        waiting: true,
-        timestamp: 123,
-      })
-    );
-
-    const invalid = decode(AsyncResult.success({ ...response, name: "" }));
-
-    expect(Option.getOrThrow(AsyncResult.error(invalid))).toBeInstanceOf(
-      Schema.SchemaError
-    );
-  });
-
-  it("preserves initial state and transport failures with validated stale data", () => {
-    const initial = AsyncResult.initial(true);
-    expect(decode(initial)).toBe(initial);
-    const cause = Cause.fail("offline");
-
-    const result = decode(
-      AsyncResult.failure(cause, {
-        waiting: true,
-        previousSuccess: Option.some(
-          AsyncResult.success(response, { timestamp: 123 })
-        ),
-      })
-    );
-
-    expect(result).toStrictEqual(
-      AsyncResult.failure(cause, {
-        waiting: true,
-        previousSuccess: Option.some(
-          AsyncResult.success(Schema.decodeSync(Activity)(response), {
-            timestamp: 123,
-          })
-        ),
-      })
-    );
-  });
-});
 
 describe("unscoped RPC wrappers", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("uses configured query keys and forwards per-call options", () => {
     const registry = AtomRegistry.make();
-    const source = Atom.make(AsyncResult.success([response]));
+    const source = Atom.make(AsyncResult.success([activity]));
 
     const request = vi.spyOn(AppRpcClient, "query").mockReturnValue(source);
 
     const mapped = rpcQuery("v1/activity/list", {
-      schema: Schema.Array(Activity),
       reactivityKeys: ["activities"],
     });
 
@@ -153,14 +77,14 @@ describe("unscoped RPC wrappers", () => {
 
     try {
       expect(AsyncResult.value(registry.get(query))).toStrictEqual(
-        Option.some([Schema.decodeSync(Activity)(response)])
+        Option.some([activity])
       );
     } finally {
       registry.dispose();
     }
   });
 
-  it("decodes mutation responses", async () => {
+  it("returns mutation results and forwards headers", async () => {
     const call = vi.fn<FlatCall>(() => Effect.succeed(workspace));
 
     const registry = AtomRegistry.make({
@@ -181,7 +105,6 @@ describe("unscoped RPC wrappers", () => {
     });
 
     const mutation = rpcMutation(AppRpcClient.mutation("v1/workspace/create"), {
-      schema: Workspace,
       reactivityKeys: ["workspaces"],
       headers: { "x-test": "value" },
     });
@@ -194,11 +117,9 @@ describe("unscoped RPC wrappers", () => {
         timeZone: workspace.timeZone,
       });
 
-      const decoded = Schema.decodeSync(Workspace)(workspace);
-
       await expect(
         Effect.runPromise(AtomRegistry.getResult(registry, mutation))
-      ).resolves.toStrictEqual(decoded);
+      ).resolves.toStrictEqual(workspace);
       expect(call).toHaveBeenCalledExactlyOnceWith(
         "v1/workspace/create",
         { name: "Design", slug: workspace.slug, timeZone: workspace.timeZone },
