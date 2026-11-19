@@ -32,13 +32,28 @@ const flattenDecoded = <Success, Failure>(
     )
   );
 
-export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
+export type RpcSuccess<Tag extends Rpc.Tag<AppRpc>> = Rpc.Success<
+  Rpc.ExtractTag<AppRpc, Tag>
+>;
+
+/** `Schema.Void` discards a result the UI does not read. */
+export type DecoderOf<Wire, S extends Schema.ConstraintDecoder<unknown>> = S &
+  ([Wire] extends [S["Encoded"]]
+    ? unknown
+    : S extends Schema.Void
+      ? unknown
+      : { readonly "schema cannot decode the RPC result": Wire });
+
+export const rpcQuery = <
+  Tag extends Rpc.Tag<AppRpc>,
+  S extends Schema.ConstraintDecoder<unknown>,
+>(
   tag: Tag,
   {
     schema,
     reactivityKeys,
   }: {
-    readonly schema: Schema.ConstraintDecoder<Decoded>;
+    readonly schema: DecoderOf<RpcSuccess<Tag>, S>;
     readonly reactivityKeys?: ReadonlyArray<string>;
   }
 ) => {
@@ -68,18 +83,23 @@ interface MutationInput<Payload> {
   readonly headers?: Headers.Input | undefined;
 }
 
-export const rpcMutation = <Payload, Success, Failure, Decoded>(
+export const rpcMutation = <
+  Payload,
+  Success,
+  Failure,
+  S extends Schema.ConstraintDecoder<unknown>,
+>(
   mutation: Atom.AtomResultFn<MutationInput<Payload>, Success, Failure>,
   {
     schema,
     reactivityKeys,
     headers,
   }: {
-    readonly schema: Schema.ConstraintDecoder<Decoded>;
+    readonly schema: DecoderOf<Success, S>;
     readonly reactivityKeys: ReadonlyArray<string>;
     readonly headers?: Headers.Input | undefined;
   }
-): Atom.AtomResultFn<Payload, Decoded, Failure | Schema.SchemaError> => {
+): Atom.AtomResultFn<Payload, S["Type"], Failure | Schema.SchemaError> => {
   const decoded = mutation.pipe(
     Atom.mapResult(Schema.decodeUnknownExit(schema)),
     Atom.map(flattenDecoded)

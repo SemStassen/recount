@@ -1,14 +1,22 @@
 import { Activity } from "@recount/domain/activity";
 import { Workspace } from "@recount/domain/workspace";
-import { ActivityId, generateUuid, Slug, WorkspaceId } from "@recount/kernel";
 import {
-  DateTime,
+  ActivityId,
+  ClockFormat,
+  generateUuid,
+  Slug,
+  Weekday,
+  WorkspaceId,
+} from "@recount/kernel";
+import {
   Cause,
+  DateTime,
   Duration,
   Effect,
   Layer,
   Option,
   Schema,
+  Struct,
 } from "effect";
 import type { Headers } from "effect/http";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
@@ -49,9 +57,14 @@ const workspace = {
   id: WorkspaceId.make(generateUuid()),
   name: "Design",
   slug: Slug.make("design"),
-  logoFileId: null,
+  logoUrl: null,
   timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
 };
+
+const WorkspaceView = Schema.Struct({
+  ...Struct.omit(Workspace.fields, ["logoFileId"]),
+  logoUrl: Schema.NullOr(Schema.String),
+});
 
 const decode = <A, E>(result: AsyncResult.AsyncResult<A, E>) => {
   const registry = AtomRegistry.make();
@@ -160,6 +173,26 @@ describe("unscoped RPC wrappers", () => {
     }
   });
 
+  it("refuses a schema that cannot decode the RPC result, except Void", () => {
+    rpcQuery("v1/user-preferences/get", {
+      // @ts-expect-error The wire sends no `theme`, so decoding would fail at runtime.
+      schema: Schema.Struct({
+        weekStartsOn: Weekday,
+        clockFormat: ClockFormat,
+        theme: Schema.String,
+      }),
+    });
+
+    const discarded = rpcMutation(
+      AppRpcClient.mutation("v1/workspace/create"),
+      { schema: Schema.Void, reactivityKeys: ["workspaces"] }
+    );
+
+    expectTypeOf<
+      AsyncResult.AsyncResult.Success<Atom.Type<typeof discarded>>
+    >().toBeVoid();
+  });
+
   it("decodes mutation responses", async () => {
     const call = vi.fn<FlatCall>(() => Effect.succeed(workspace));
 
@@ -181,7 +214,7 @@ describe("unscoped RPC wrappers", () => {
     });
 
     const mutation = rpcMutation(AppRpcClient.mutation("v1/workspace/create"), {
-      schema: Workspace,
+      schema: WorkspaceView,
       reactivityKeys: ["workspaces"],
       headers: { "x-test": "value" },
     });
@@ -194,7 +227,7 @@ describe("unscoped RPC wrappers", () => {
         timeZone: workspace.timeZone,
       });
 
-      const decoded = Schema.decodeSync(Workspace)(workspace);
+      const decoded = Schema.decodeSync(WorkspaceView)(workspace);
 
       await expect(
         Effect.runPromise(AtomRegistry.getResult(registry, mutation))
