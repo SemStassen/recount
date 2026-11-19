@@ -52,7 +52,7 @@ type ActionResult = Promise<ActionOutcome> | undefined;
 type ActionId = `${Lowercase<string>}.${Lowercase<string>}`;
 
 /**
- * One verb a person can run on a subject, such as "Archive project". Row menus, page headers
+ * One verb a person can run on a subject, such as "Archive" on a Project. Row menus, page headers
  * and the command menu render the same definition, so its label, rule and shortcut live here once.
  * An action that asks first asks inside `run`, through
  * `context.confirm`, so no caller can skip the question.
@@ -60,7 +60,10 @@ type ActionId = `${Lowercase<string>}.${Lowercase<string>}`;
 export interface Action<Subject> {
   /** Stable name, such as for React keys. Never shown. */
   readonly id: ActionId;
+  /** Shown beside the record, where its kind goes without saying, such as "Delete". */
   readonly label: string;
+  /** Shown in the command menu, when `label` does not name the record kind, such as "Delete project". */
+  readonly commandLabel?: string;
   readonly icon: (typeof Icons)[keyof typeof Icons];
   readonly hotkey?: Hotkey;
   readonly isAvailable: (subject: Subject, context: ActionContext) => boolean;
@@ -74,6 +77,7 @@ export const defineAction = <Subject = undefined>(action: Action<Subject>) =>
 /** An action with its subject filled in, for surfaces that hold actions of several subjects. */
 export interface BoundAction {
   readonly id: ActionId;
+  /** The command menu's label: `commandLabel`, else `label`. */
   readonly label: string;
   readonly icon: Action<never>["icon"];
   readonly hotkey: Hotkey | undefined;
@@ -87,7 +91,7 @@ export function bindAction<Subject>(
 ): BoundAction {
   return {
     id: action.id,
-    label: action.label,
+    label: action.commandLabel ?? action.label,
     icon: action.icon,
     hotkey: action.hotkey,
     isAvailable: (context) => action.isAvailable(subject, context),
