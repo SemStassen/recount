@@ -7,10 +7,12 @@ import { ClientImport } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
+import { useTransition } from "react";
 
 import { applyImportMutation } from "#atoms/import.ts";
-import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
-import { failureMessage } from "#lib/failure-message.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { useRunEffect } from "#hooks/use-run-effect.ts";
+import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -27,37 +29,34 @@ export function ImportConfirmStep({
   onBack,
 }: ImportConfirmStepProps) {
   const navigate = workspaceRoute.useNavigate();
+  const workspaceId = useWorkspaceId();
+  const runEffect = useRunEffect();
   const toastManager = useToastManager();
-
-  const [applyImportResult, applyImport] = useWorkspaceAtom(
-    applyImportMutation,
-    { mode: "promiseExit" }
-  );
+  const exitToast = useExitToast();
+  const [isPending, startTransition] = useTransition();
 
   const handleImport = async () => {
-    const exit = await applyImport({ credentials, ...selection });
+    const exit = await runEffect(
+      applyImportMutation(workspaceId, { credentials, ...selection })
+    );
 
-    Exit.match(exit, {
-      onSuccess: (result) => {
-        toastManager.add({
-          type: "success",
-          title: plural(result.imported, {
-            one: "Imported 1 project",
-            other: `Imported ${result.imported} projects`,
-          }),
-        });
-        void navigate({ to: "/$workspaceSlug/projects" });
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't import",
-          description: failureMessage(cause, {
-            BadRequest: "Go back and check the credentials, then try again.",
-          }),
-        });
+    exitToast(exit, {
+      failure: "Couldn't import",
+      errorMessages: {
+        BadRequest: "Go back and check the credentials, then try again.",
       },
     });
+
+    if (Exit.isSuccess(exit)) {
+      toastManager.add({
+        type: "success",
+        title: plural(exit.value.imported, {
+          one: "Imported 1 project",
+          other: `Imported ${exit.value.imported} projects`,
+        }),
+      });
+      await navigate({ to: "/$workspaceSlug/projects" });
+    }
   };
 
   const projectCount = selection.externalProjectIds.length;
@@ -81,21 +80,17 @@ export function ImportConfirmStep({
       }
       actions={
         <>
-          <Button
-            variant="ghost"
-            disabled={applyImportResult.waiting}
-            onClick={onBack}
-          >
+          <Button variant="ghost" disabled={isPending} onClick={onBack}>
             Back
           </Button>
           <Button
-            disabled={applyImportResult.waiting}
-            aria-busy={applyImportResult.waiting}
+            disabled={isPending}
+            aria-busy={isPending}
             onClick={() => {
-              void handleImport();
+              startTransition(handleImport);
             }}
           >
-            {applyImportResult.waiting ? "Importing..." : "Import"}
+            {isPending ? "Importing..." : "Import"}
           </Button>
         </>
       }
