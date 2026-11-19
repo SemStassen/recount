@@ -6,7 +6,7 @@ import { Effect, Exit, Schema } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useResumeNavigation } from "#lib/return-navigation.ts";
+import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 

@@ -5,13 +5,13 @@ import type { DateTime } from "effect";
 import { Fragment } from "react";
 
 import { listProjectsQuery } from "#atoms/project.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
+import { calendarScaleAtom } from "../calendar-state.ts";
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryPreview } from "../time-entry-interval.ts";
 import { CalendarEntry } from "./calendar-entry.tsx";
 import { CalendarResizeHandles } from "./calendar-resize-handles.tsx";
-import { calendarScaleAtom } from "./calendar-state.ts";
 import { calendarDayProps } from "./interaction/calendar-dom.ts";
 
 interface CalendarTimeEntriesLaneProps {

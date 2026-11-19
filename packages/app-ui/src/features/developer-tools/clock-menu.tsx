@@ -18,12 +18,12 @@ import {
   developerClockOffsetMillisAtom,
   nowUtcMinuteAtom,
 } from "#atoms/clock.ts";
-import { calendarSelectionAtom } from "#features/time-entry/calendar/calendar-state.ts";
+import { calendarSelectionAtom } from "#features/time-entry/calendar-state.ts";
 import {
   getOffsetTransitions,
   startOfDayInZone,
   zonedDayBounds,
-} from "#lib/utils/date-time.ts";
+} from "#lib/date-time.ts";
 
 /** A development preset 15 minutes after the next matching offset transition. */
 function getNextOffsetTransitionPreset(

@@ -3,12 +3,12 @@ import { useNavigate } from "@tanstack/react-router";
 import { DateTime, Effect, Exit } from "effect";
 import { useEffect, useEffectEvent } from "react";
 
-import { calendarDayCountAtom } from "#atoms/settings.ts";
+import { calendarDayCountAtom } from "#atoms/device-settings.ts";
 import type { WorkspaceView } from "#atoms/workspace.ts";
 import { useAppHost } from "#host/app-host.tsx";
-import { startOfDayInZone } from "#lib/utils/date-time.ts";
+import { startOfDayInZone } from "#lib/date-time.ts";
 
-import { calendarSelectionAtom } from "../calendar/calendar-state.ts";
+import { calendarSelectionAtom } from "../calendar-state.ts";
 
 export function useRequestedReviewDay(
   workspaces: ReadonlyArray<WorkspaceView>

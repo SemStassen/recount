@@ -1,6 +1,6 @@
 import { Schema } from "effect";
 
-import { AppRpcClient } from "#runtime/rpc-client.ts";
+import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
 import { workspaceMutation } from "./workspace-rpc.ts";
 

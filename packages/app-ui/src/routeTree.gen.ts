@@ -9,48 +9,48 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root.tsx'
-import { Route as AuthRouteRouteImport } from './routes/_public/_auth/route.tsx'
-import { Route as authenticatedRouteRouteImport } from './routes/_authenticated/route.tsx'
-import { Route as AuthLoginRouteImport } from './routes/_public/_auth/login.tsx'
-import { Route as AuthSignupRouteImport } from './routes/_public/_auth/signup.tsx'
-import { Route as authenticatedLayoutsProfileCompleteRouteImport } from './routes/_authenticated/-layouts/profile-complete.tsx'
-import { Route as authenticatedSetupUserRouteImport } from './routes/_authenticated/_setup/user.tsx'
-import { Route as authenticatedLayoutsWorkspaceAccessRouteImport } from './routes/_authenticated/-layouts/workspace-access.tsx'
-import { Route as authenticatedSetupCreateWorkspaceRouteImport } from './routes/_authenticated/_setup/create-workspace.tsx'
-import { Route as InviteInvitationIdAcceptRouteImport } from './routes/_public/invite/$invitationId/accept.tsx'
-import { Route as IndexRouteImport } from './routes/_authenticated/_workspace/index.tsx'
-import { Route as WorkspaceSlugRouteRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/route.tsx'
-import { Route as WorkspaceSlugAppRouteRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/_app/route.tsx'
-import { Route as WorkspaceSlugSettingsRouteRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/settings/route.tsx'
-import { Route as WorkspaceSlugAppIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/_app/index.tsx'
-import { Route as WorkspaceSlugAppActivitiesRouteRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/_app/activities/route.tsx'
-import { Route as WorkspaceSlugAppClientsRouteRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/_app/clients/route.tsx'
-import { Route as WorkspaceSlugAppProjectsRouteRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/_app/projects/route.tsx'
-import { Route as WorkspaceSlugSettingsIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/settings/index.tsx'
-import { Route as WorkspaceSlugSettingsImportsRouteRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/settings/imports/route.tsx'
-import { Route as WorkspaceSlugAppActivitiesIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/_app/activities/index.tsx'
-import { Route as WorkspaceSlugAppClientsIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/_app/clients/index.tsx'
-import { Route as WorkspaceSlugAppProjectsIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/_app/projects/index.tsx'
-import { Route as WorkspaceSlugAppReportsIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/_app/reports/index.tsx'
-import { Route as WorkspaceSlugAppSpendIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/_app/spend/index.tsx'
-import { Route as WorkspaceSlugSettingsBillingIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/settings/billing/index.tsx'
-import { Route as WorkspaceSlugSettingsImportsIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/settings/imports/index.tsx'
-import { Route as WorkspaceSlugSettingsImportsSourceRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/settings/imports/$source.tsx'
-import { Route as WorkspaceSlugSettingsIntegrationsIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/settings/integrations/index.tsx'
-import { Route as WorkspaceSlugSettingsMembersIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/settings/members/index.tsx'
-import { Route as WorkspaceSlugSettingsPreferencesIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/settings/preferences/index.tsx'
-import { Route as WorkspaceSlugSettingsProfileIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/settings/profile/index.tsx'
-import { Route as WorkspaceSlugSettingsRecordedActivityIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/settings/recorded-activity/index.tsx'
-import { Route as WorkspaceSlugSettingsWorkspaceIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/settings/workspace/index.tsx'
-import { Route as WorkspaceSlugAppActivitiesActivityIdIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/_app/activities/$activityId/index.tsx'
-import { Route as WorkspaceSlugAppClientsClientIdIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/_app/clients/$clientId/index.tsx'
-import { Route as WorkspaceSlugAppProjectsProjectIdIndexRouteImport } from './routes/_authenticated/_workspace/$workspaceSlug/_app/projects/$projectId/index.tsx'
+import { Route as AuthRouteRouteImport } from './routes/_auth/route.tsx'
+import { Route as AuthenticatedRouteRouteImport } from './routes/_authenticated/route.tsx'
+import { Route as AuthLoginRouteImport } from './routes/_auth/login.tsx'
+import { Route as AuthSignupRouteImport } from './routes/_auth/signup.tsx'
+import { Route as AuthenticatedProfileCompleteRouteRouteImport } from './routes/_authenticated/_profileComplete/route.tsx'
+import { Route as AuthenticatedUserRouteImport } from './routes/_authenticated/user.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceRouteRouteImport } from './routes/_authenticated/_profileComplete/_workspace/route.tsx'
+import { Route as AuthenticatedProfileCompleteCreateWorkspaceRouteImport } from './routes/_authenticated/_profileComplete/create-workspace.tsx'
+import { Route as InviteInvitationIdAcceptRouteImport } from './routes/invite/$invitationId/accept.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/route.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/route.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/route.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/route.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/route.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/route.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports/route.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppReportsIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/reports/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppSpendIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/spend/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsBillingIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/billing/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsSourceRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports/$source.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIntegrationsIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/integrations/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsMembersIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/members/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsPreferencesIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/preferences/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/profile/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/recorded-activity/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/workspace/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/$activityId/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/$clientId/index.tsx'
+import { Route as AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRouteImport } from './routes/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/index.tsx'
 
 const AuthRouteRoute = AuthRouteRouteImport.update({
   id: '/_auth',
   getParentRoute: () => rootRouteImport,
 } as any)
-const authenticatedRouteRoute = authenticatedRouteRouteImport.update({
+const AuthenticatedRouteRoute = AuthenticatedRouteRouteImport.update({
   id: '/_authenticated',
   getParentRoute: () => rootRouteImport,
 } as any)
@@ -64,26 +64,26 @@ const AuthSignupRoute = AuthSignupRouteImport.update({
   path: '/signup',
   getParentRoute: () => AuthRouteRoute,
 } as any)
-const authenticatedLayoutsProfileCompleteRoute =
-  authenticatedLayoutsProfileCompleteRouteImport.update({
+const AuthenticatedProfileCompleteRouteRoute =
+  AuthenticatedProfileCompleteRouteRouteImport.update({
     id: '/_profileComplete',
-    getParentRoute: () => authenticatedRouteRoute,
+    getParentRoute: () => AuthenticatedRouteRoute,
   } as any)
-const authenticatedSetupUserRoute = authenticatedSetupUserRouteImport.update({
+const AuthenticatedUserRoute = AuthenticatedUserRouteImport.update({
   id: '/user',
   path: '/user',
-  getParentRoute: () => authenticatedRouteRoute,
+  getParentRoute: () => AuthenticatedRouteRoute,
 } as any)
-const authenticatedLayoutsWorkspaceAccessRoute =
-  authenticatedLayoutsWorkspaceAccessRouteImport.update({
+const AuthenticatedProfileCompleteWorkspaceRouteRoute =
+  AuthenticatedProfileCompleteWorkspaceRouteRouteImport.update({
     id: '/_workspace',
-    getParentRoute: () => authenticatedLayoutsProfileCompleteRoute,
+    getParentRoute: () => AuthenticatedProfileCompleteRouteRoute,
   } as any)
-const authenticatedSetupCreateWorkspaceRoute =
-  authenticatedSetupCreateWorkspaceRouteImport.update({
+const AuthenticatedProfileCompleteCreateWorkspaceRoute =
+  AuthenticatedProfileCompleteCreateWorkspaceRouteImport.update({
     id: '/create-workspace',
     path: '/create-workspace',
-    getParentRoute: () => authenticatedLayoutsProfileCompleteRoute,
+    getParentRoute: () => AuthenticatedProfileCompleteRouteRoute,
   } as any)
 const InviteInvitationIdAcceptRoute =
   InviteInvitationIdAcceptRouteImport.update({
@@ -91,262 +91,337 @@ const InviteInvitationIdAcceptRoute =
     path: '/invite/$invitationId/accept',
     getParentRoute: () => rootRouteImport,
   } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => authenticatedLayoutsWorkspaceAccessRoute,
-} as any)
-const WorkspaceSlugRouteRoute = WorkspaceSlugRouteRouteImport.update({
-  id: '/$workspaceSlug',
-  path: '/$workspaceSlug',
-  getParentRoute: () => authenticatedLayoutsWorkspaceAccessRoute,
-} as any)
-const WorkspaceSlugAppRouteRoute = WorkspaceSlugAppRouteRouteImport.update({
-  id: '/_app',
-  getParentRoute: () => WorkspaceSlugRouteRoute,
-} as any)
-const WorkspaceSlugSettingsRouteRoute =
-  WorkspaceSlugSettingsRouteRouteImport.update({
-    id: '/settings',
-    path: '/settings',
-    getParentRoute: () => WorkspaceSlugRouteRoute,
-  } as any)
-const WorkspaceSlugAppIndexRoute = WorkspaceSlugAppIndexRouteImport.update({
-  id: '/',
-  path: '/',
-  getParentRoute: () => WorkspaceSlugAppRouteRoute,
-} as any)
-const WorkspaceSlugAppActivitiesRouteRoute =
-  WorkspaceSlugAppActivitiesRouteRouteImport.update({
-    id: '/activities',
-    path: '/activities',
-    getParentRoute: () => WorkspaceSlugAppRouteRoute,
-  } as any)
-const WorkspaceSlugAppClientsRouteRoute =
-  WorkspaceSlugAppClientsRouteRouteImport.update({
-    id: '/clients',
-    path: '/clients',
-    getParentRoute: () => WorkspaceSlugAppRouteRoute,
-  } as any)
-const WorkspaceSlugAppProjectsRouteRoute =
-  WorkspaceSlugAppProjectsRouteRouteImport.update({
-    id: '/projects',
-    path: '/projects',
-    getParentRoute: () => WorkspaceSlugAppRouteRoute,
-  } as any)
-const WorkspaceSlugSettingsIndexRoute =
-  WorkspaceSlugSettingsIndexRouteImport.update({
+const AuthenticatedProfileCompleteWorkspaceIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceIndexRouteImport.update({
     id: '/',
     path: '/',
-    getParentRoute: () => WorkspaceSlugSettingsRouteRoute,
+    getParentRoute: () => AuthenticatedProfileCompleteWorkspaceRouteRoute,
   } as any)
-const WorkspaceSlugSettingsImportsRouteRoute =
-  WorkspaceSlugSettingsImportsRouteRouteImport.update({
-    id: '/imports',
-    path: '/imports',
-    getParentRoute: () => WorkspaceSlugSettingsRouteRoute,
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRouteImport.update({
+    id: '/$workspaceSlug',
+    path: '/$workspaceSlug',
+    getParentRoute: () => AuthenticatedProfileCompleteWorkspaceRouteRoute,
   } as any)
-const WorkspaceSlugAppActivitiesIndexRoute =
-  WorkspaceSlugAppActivitiesIndexRouteImport.update({
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRouteImport.update({
+    id: '/_app',
+    getParentRoute: () =>
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRoute,
+  } as any)
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRouteImport.update(
+    {
+      id: '/settings',
+      path: '/settings',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppIndexRouteImport.update({
     id: '/',
     path: '/',
-    getParentRoute: () => WorkspaceSlugAppActivitiesRouteRoute,
+    getParentRoute: () =>
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRoute,
   } as any)
-const WorkspaceSlugAppClientsIndexRoute =
-  WorkspaceSlugAppClientsIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => WorkspaceSlugAppClientsRouteRoute,
-  } as any)
-const WorkspaceSlugAppProjectsIndexRoute =
-  WorkspaceSlugAppProjectsIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => WorkspaceSlugAppProjectsRouteRoute,
-  } as any)
-const WorkspaceSlugAppReportsIndexRoute =
-  WorkspaceSlugAppReportsIndexRouteImport.update({
-    id: '/reports/',
-    path: '/reports/',
-    getParentRoute: () => WorkspaceSlugAppRouteRoute,
-  } as any)
-const WorkspaceSlugAppSpendIndexRoute =
-  WorkspaceSlugAppSpendIndexRouteImport.update({
-    id: '/spend/',
-    path: '/spend/',
-    getParentRoute: () => WorkspaceSlugAppRouteRoute,
-  } as any)
-const WorkspaceSlugSettingsBillingIndexRoute =
-  WorkspaceSlugSettingsBillingIndexRouteImport.update({
-    id: '/billing/',
-    path: '/billing/',
-    getParentRoute: () => WorkspaceSlugSettingsRouteRoute,
-  } as any)
-const WorkspaceSlugSettingsImportsIndexRoute =
-  WorkspaceSlugSettingsImportsIndexRouteImport.update({
-    id: '/',
-    path: '/',
-    getParentRoute: () => WorkspaceSlugSettingsImportsRouteRoute,
-  } as any)
-const WorkspaceSlugSettingsImportsSourceRoute =
-  WorkspaceSlugSettingsImportsSourceRouteImport.update({
-    id: '/$source',
-    path: '/$source',
-    getParentRoute: () => WorkspaceSlugSettingsImportsRouteRoute,
-  } as any)
-const WorkspaceSlugSettingsIntegrationsIndexRoute =
-  WorkspaceSlugSettingsIntegrationsIndexRouteImport.update({
-    id: '/integrations/',
-    path: '/integrations/',
-    getParentRoute: () => WorkspaceSlugSettingsRouteRoute,
-  } as any)
-const WorkspaceSlugSettingsMembersIndexRoute =
-  WorkspaceSlugSettingsMembersIndexRouteImport.update({
-    id: '/members/',
-    path: '/members/',
-    getParentRoute: () => WorkspaceSlugSettingsRouteRoute,
-  } as any)
-const WorkspaceSlugSettingsPreferencesIndexRoute =
-  WorkspaceSlugSettingsPreferencesIndexRouteImport.update({
-    id: '/preferences/',
-    path: '/preferences/',
-    getParentRoute: () => WorkspaceSlugSettingsRouteRoute,
-  } as any)
-const WorkspaceSlugSettingsProfileIndexRoute =
-  WorkspaceSlugSettingsProfileIndexRouteImport.update({
-    id: '/profile/',
-    path: '/profile/',
-    getParentRoute: () => WorkspaceSlugSettingsRouteRoute,
-  } as any)
-const WorkspaceSlugSettingsRecordedActivityIndexRoute =
-  WorkspaceSlugSettingsRecordedActivityIndexRouteImport.update({
-    id: '/recorded-activity/',
-    path: '/recorded-activity/',
-    getParentRoute: () => WorkspaceSlugSettingsRouteRoute,
-  } as any)
-const WorkspaceSlugSettingsWorkspaceIndexRoute =
-  WorkspaceSlugSettingsWorkspaceIndexRouteImport.update({
-    id: '/workspace/',
-    path: '/workspace/',
-    getParentRoute: () => WorkspaceSlugSettingsRouteRoute,
-  } as any)
-const WorkspaceSlugAppActivitiesActivityIdIndexRoute =
-  WorkspaceSlugAppActivitiesActivityIdIndexRouteImport.update({
-    id: '/$activityId/',
-    path: '/$activityId/',
-    getParentRoute: () => WorkspaceSlugAppActivitiesRouteRoute,
-  } as any)
-const WorkspaceSlugAppClientsClientIdIndexRoute =
-  WorkspaceSlugAppClientsClientIdIndexRouteImport.update({
-    id: '/$clientId/',
-    path: '/$clientId/',
-    getParentRoute: () => WorkspaceSlugAppClientsRouteRoute,
-  } as any)
-const WorkspaceSlugAppProjectsProjectIdIndexRoute =
-  WorkspaceSlugAppProjectsProjectIdIndexRouteImport.update({
-    id: '/$projectId/',
-    path: '/$projectId/',
-    getParentRoute: () => WorkspaceSlugAppProjectsRouteRoute,
-  } as any)
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRouteImport.update(
+    {
+      id: '/activities',
+      path: '/activities',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteImport.update(
+    {
+      id: '/clients',
+      path: '/clients',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRouteImport.update(
+    {
+      id: '/projects',
+      path: '/projects',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIndexRouteImport.update(
+    {
+      id: '/',
+      path: '/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRouteImport.update(
+    {
+      id: '/imports',
+      path: '/imports',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesIndexRouteImport.update(
+    {
+      id: '/',
+      path: '/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRouteImport.update(
+    {
+      id: '/',
+      path: '/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRouteImport.update(
+    {
+      id: '/',
+      path: '/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppReportsIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppReportsIndexRouteImport.update(
+    {
+      id: '/reports/',
+      path: '/reports/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppSpendIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppSpendIndexRouteImport.update(
+    {
+      id: '/spend/',
+      path: '/spend/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsBillingIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsBillingIndexRouteImport.update(
+    {
+      id: '/billing/',
+      path: '/billing/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsIndexRouteImport.update(
+    {
+      id: '/',
+      path: '/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsSourceRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsSourceRouteImport.update(
+    {
+      id: '/$source',
+      path: '/$source',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIntegrationsIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIntegrationsIndexRouteImport.update(
+    {
+      id: '/integrations/',
+      path: '/integrations/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsMembersIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsMembersIndexRouteImport.update(
+    {
+      id: '/members/',
+      path: '/members/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsPreferencesIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsPreferencesIndexRouteImport.update(
+    {
+      id: '/preferences/',
+      path: '/preferences/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRouteImport.update(
+    {
+      id: '/profile/',
+      path: '/profile/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRouteImport.update(
+    {
+      id: '/recorded-activity/',
+      path: '/recorded-activity/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRouteImport.update(
+    {
+      id: '/workspace/',
+      path: '/workspace/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRouteImport.update(
+    {
+      id: '/$activityId/',
+      path: '/$activityId/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRouteImport.update(
+    {
+      id: '/$clientId/',
+      path: '/$clientId/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRoute,
+    } as any,
+  )
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRouteImport.update(
+    {
+      id: '/$projectId/',
+      path: '/$projectId/',
+      getParentRoute: () =>
+        AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRoute,
+    } as any,
+  )
 
 export interface FileRoutesByFullPath {
-  '/': typeof IndexRoute
+  '/': typeof AuthenticatedProfileCompleteWorkspaceIndexRoute
   '/login': typeof AuthLoginRoute
   '/signup': typeof AuthSignupRoute
-  '/user': typeof authenticatedSetupUserRoute
-  '/create-workspace': typeof authenticatedSetupCreateWorkspaceRoute
+  '/user': typeof AuthenticatedUserRoute
+  '/create-workspace': typeof AuthenticatedProfileCompleteCreateWorkspaceRoute
   '/invite/$invitationId/accept': typeof InviteInvitationIdAcceptRoute
-  '/$workspaceSlug': typeof WorkspaceSlugRouteRouteWithChildren
-  '/$workspaceSlug/settings': typeof WorkspaceSlugSettingsRouteRouteWithChildren
-  '/$workspaceSlug/activities': typeof WorkspaceSlugAppActivitiesRouteRouteWithChildren
-  '/$workspaceSlug/clients': typeof WorkspaceSlugAppClientsRouteRouteWithChildren
-  '/$workspaceSlug/projects': typeof WorkspaceSlugAppProjectsRouteRouteWithChildren
-  '/$workspaceSlug/settings/imports': typeof WorkspaceSlugSettingsImportsRouteRouteWithChildren
-  '/$workspaceSlug/': typeof WorkspaceSlugAppIndexRoute
-  '/$workspaceSlug/settings/': typeof WorkspaceSlugSettingsIndexRoute
-  '/$workspaceSlug/settings/imports/$source': typeof WorkspaceSlugSettingsImportsSourceRoute
-  '/$workspaceSlug/activities/': typeof WorkspaceSlugAppActivitiesIndexRoute
-  '/$workspaceSlug/clients/': typeof WorkspaceSlugAppClientsIndexRoute
-  '/$workspaceSlug/projects/': typeof WorkspaceSlugAppProjectsIndexRoute
-  '/$workspaceSlug/reports/': typeof WorkspaceSlugAppReportsIndexRoute
-  '/$workspaceSlug/spend/': typeof WorkspaceSlugAppSpendIndexRoute
-  '/$workspaceSlug/settings/billing/': typeof WorkspaceSlugSettingsBillingIndexRoute
-  '/$workspaceSlug/settings/imports/': typeof WorkspaceSlugSettingsImportsIndexRoute
-  '/$workspaceSlug/settings/integrations/': typeof WorkspaceSlugSettingsIntegrationsIndexRoute
-  '/$workspaceSlug/settings/members/': typeof WorkspaceSlugSettingsMembersIndexRoute
-  '/$workspaceSlug/settings/preferences/': typeof WorkspaceSlugSettingsPreferencesIndexRoute
-  '/$workspaceSlug/settings/profile/': typeof WorkspaceSlugSettingsProfileIndexRoute
-  '/$workspaceSlug/settings/recorded-activity/': typeof WorkspaceSlugSettingsRecordedActivityIndexRoute
-  '/$workspaceSlug/settings/workspace/': typeof WorkspaceSlugSettingsWorkspaceIndexRoute
-  '/$workspaceSlug/activities/$activityId/': typeof WorkspaceSlugAppActivitiesActivityIdIndexRoute
-  '/$workspaceSlug/clients/$clientId/': typeof WorkspaceSlugAppClientsClientIdIndexRoute
-  '/$workspaceSlug/projects/$projectId/': typeof WorkspaceSlugAppProjectsProjectIdIndexRoute
+  '/$workspaceSlug': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRouteWithChildren
+  '/$workspaceSlug/settings': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRouteWithChildren
+  '/$workspaceSlug/activities': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRouteWithChildren
+  '/$workspaceSlug/clients': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteWithChildren
+  '/$workspaceSlug/projects': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRouteWithChildren
+  '/$workspaceSlug/settings/imports': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRouteWithChildren
+  '/$workspaceSlug/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppIndexRoute
+  '/$workspaceSlug/settings/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIndexRoute
+  '/$workspaceSlug/settings/imports/$source': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsSourceRoute
+  '/$workspaceSlug/activities/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesIndexRoute
+  '/$workspaceSlug/clients/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRoute
+  '/$workspaceSlug/projects/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRoute
+  '/$workspaceSlug/reports/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppReportsIndexRoute
+  '/$workspaceSlug/spend/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppSpendIndexRoute
+  '/$workspaceSlug/settings/billing/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsBillingIndexRoute
+  '/$workspaceSlug/settings/imports/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsIndexRoute
+  '/$workspaceSlug/settings/integrations/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIntegrationsIndexRoute
+  '/$workspaceSlug/settings/members/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsMembersIndexRoute
+  '/$workspaceSlug/settings/preferences/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsPreferencesIndexRoute
+  '/$workspaceSlug/settings/profile/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRoute
+  '/$workspaceSlug/settings/recorded-activity/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute
+  '/$workspaceSlug/settings/workspace/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute
+  '/$workspaceSlug/activities/$activityId/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRoute
+  '/$workspaceSlug/clients/$clientId/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute
+  '/$workspaceSlug/projects/$projectId/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute
 }
 export interface FileRoutesByTo {
-  '/': typeof IndexRoute
+  '/': typeof AuthenticatedProfileCompleteWorkspaceIndexRoute
   '/login': typeof AuthLoginRoute
   '/signup': typeof AuthSignupRoute
-  '/user': typeof authenticatedSetupUserRoute
-  '/create-workspace': typeof authenticatedSetupCreateWorkspaceRoute
+  '/user': typeof AuthenticatedUserRoute
+  '/create-workspace': typeof AuthenticatedProfileCompleteCreateWorkspaceRoute
   '/invite/$invitationId/accept': typeof InviteInvitationIdAcceptRoute
-  '/$workspaceSlug': typeof WorkspaceSlugAppIndexRoute
-  '/$workspaceSlug/settings': typeof WorkspaceSlugSettingsIndexRoute
-  '/$workspaceSlug/settings/imports/$source': typeof WorkspaceSlugSettingsImportsSourceRoute
-  '/$workspaceSlug/activities': typeof WorkspaceSlugAppActivitiesIndexRoute
-  '/$workspaceSlug/clients': typeof WorkspaceSlugAppClientsIndexRoute
-  '/$workspaceSlug/projects': typeof WorkspaceSlugAppProjectsIndexRoute
-  '/$workspaceSlug/reports': typeof WorkspaceSlugAppReportsIndexRoute
-  '/$workspaceSlug/spend': typeof WorkspaceSlugAppSpendIndexRoute
-  '/$workspaceSlug/settings/billing': typeof WorkspaceSlugSettingsBillingIndexRoute
-  '/$workspaceSlug/settings/imports': typeof WorkspaceSlugSettingsImportsIndexRoute
-  '/$workspaceSlug/settings/integrations': typeof WorkspaceSlugSettingsIntegrationsIndexRoute
-  '/$workspaceSlug/settings/members': typeof WorkspaceSlugSettingsMembersIndexRoute
-  '/$workspaceSlug/settings/preferences': typeof WorkspaceSlugSettingsPreferencesIndexRoute
-  '/$workspaceSlug/settings/profile': typeof WorkspaceSlugSettingsProfileIndexRoute
-  '/$workspaceSlug/settings/recorded-activity': typeof WorkspaceSlugSettingsRecordedActivityIndexRoute
-  '/$workspaceSlug/settings/workspace': typeof WorkspaceSlugSettingsWorkspaceIndexRoute
-  '/$workspaceSlug/activities/$activityId': typeof WorkspaceSlugAppActivitiesActivityIdIndexRoute
-  '/$workspaceSlug/clients/$clientId': typeof WorkspaceSlugAppClientsClientIdIndexRoute
-  '/$workspaceSlug/projects/$projectId': typeof WorkspaceSlugAppProjectsProjectIdIndexRoute
+  '/$workspaceSlug': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppIndexRoute
+  '/$workspaceSlug/settings': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIndexRoute
+  '/$workspaceSlug/settings/imports/$source': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsSourceRoute
+  '/$workspaceSlug/activities': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesIndexRoute
+  '/$workspaceSlug/clients': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRoute
+  '/$workspaceSlug/projects': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRoute
+  '/$workspaceSlug/reports': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppReportsIndexRoute
+  '/$workspaceSlug/spend': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppSpendIndexRoute
+  '/$workspaceSlug/settings/billing': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsBillingIndexRoute
+  '/$workspaceSlug/settings/imports': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsIndexRoute
+  '/$workspaceSlug/settings/integrations': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIntegrationsIndexRoute
+  '/$workspaceSlug/settings/members': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsMembersIndexRoute
+  '/$workspaceSlug/settings/preferences': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsPreferencesIndexRoute
+  '/$workspaceSlug/settings/profile': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRoute
+  '/$workspaceSlug/settings/recorded-activity': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute
+  '/$workspaceSlug/settings/workspace': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute
+  '/$workspaceSlug/activities/$activityId': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRoute
+  '/$workspaceSlug/clients/$clientId': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute
+  '/$workspaceSlug/projects/$projectId': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/_auth': typeof AuthRouteRouteWithChildren
-  '/_authenticated': typeof authenticatedRouteRouteWithChildren
+  '/_authenticated': typeof AuthenticatedRouteRouteWithChildren
+  '/_authenticated/_profileComplete': typeof AuthenticatedProfileCompleteRouteRouteWithChildren
   '/_auth/login': typeof AuthLoginRoute
   '/_auth/signup': typeof AuthSignupRoute
-  '/_authenticated/_profileComplete': typeof authenticatedLayoutsProfileCompleteRouteWithChildren
-  '/_authenticated/user': typeof authenticatedSetupUserRoute
-  '/_authenticated/_profileComplete/_workspace': typeof authenticatedLayoutsWorkspaceAccessRouteWithChildren
-  '/_authenticated/_profileComplete/create-workspace': typeof authenticatedSetupCreateWorkspaceRoute
+  '/_authenticated/user': typeof AuthenticatedUserRoute
+  '/_authenticated/_profileComplete/_workspace': typeof AuthenticatedProfileCompleteWorkspaceRouteRouteWithChildren
+  '/_authenticated/_profileComplete/create-workspace': typeof AuthenticatedProfileCompleteCreateWorkspaceRoute
   '/invite/$invitationId/accept': typeof InviteInvitationIdAcceptRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug': typeof WorkspaceSlugRouteRouteWithChildren
-  '/_authenticated/_profileComplete/_workspace/': typeof IndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app': typeof WorkspaceSlugAppRouteRouteWithChildren
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings': typeof WorkspaceSlugSettingsRouteRouteWithChildren
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities': typeof WorkspaceSlugAppActivitiesRouteRouteWithChildren
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients': typeof WorkspaceSlugAppClientsRouteRouteWithChildren
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects': typeof WorkspaceSlugAppProjectsRouteRouteWithChildren
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports': typeof WorkspaceSlugSettingsImportsRouteRouteWithChildren
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/': typeof WorkspaceSlugAppIndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/': typeof WorkspaceSlugSettingsIndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports/$source': typeof WorkspaceSlugSettingsImportsSourceRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/': typeof WorkspaceSlugAppActivitiesIndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/': typeof WorkspaceSlugAppClientsIndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/': typeof WorkspaceSlugAppProjectsIndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/reports/': typeof WorkspaceSlugAppReportsIndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/spend/': typeof WorkspaceSlugAppSpendIndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/billing/': typeof WorkspaceSlugSettingsBillingIndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports/': typeof WorkspaceSlugSettingsImportsIndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/integrations/': typeof WorkspaceSlugSettingsIntegrationsIndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/members/': typeof WorkspaceSlugSettingsMembersIndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/preferences/': typeof WorkspaceSlugSettingsPreferencesIndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/profile/': typeof WorkspaceSlugSettingsProfileIndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/recorded-activity/': typeof WorkspaceSlugSettingsRecordedActivityIndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/workspace/': typeof WorkspaceSlugSettingsWorkspaceIndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/$activityId/': typeof WorkspaceSlugAppActivitiesActivityIdIndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/$clientId/': typeof WorkspaceSlugAppClientsClientIdIndexRoute
-  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/': typeof WorkspaceSlugAppProjectsProjectIdIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRouteWithChildren
+  '/_authenticated/_profileComplete/_workspace/': typeof AuthenticatedProfileCompleteWorkspaceIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRouteWithChildren
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRouteWithChildren
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRouteWithChildren
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteWithChildren
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRouteWithChildren
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRouteWithChildren
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports/$source': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsSourceRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/reports/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppReportsIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/spend/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppSpendIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/billing/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsBillingIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/integrations/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIntegrationsIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/members/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsMembersIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/preferences/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsPreferencesIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/profile/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/recorded-activity/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/workspace/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/$activityId/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/$clientId/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute
+  '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/': typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
@@ -413,9 +488,9 @@ export interface FileRouteTypes {
     | '__root__'
     | '/_auth'
     | '/_authenticated'
+    | '/_authenticated/_profileComplete'
     | '/_auth/login'
     | '/_auth/signup'
-    | '/_authenticated/_profileComplete'
     | '/_authenticated/user'
     | '/_authenticated/_profileComplete/_workspace'
     | '/_authenticated/_profileComplete/create-workspace'
@@ -451,7 +526,7 @@ export interface FileRouteTypes {
 }
 export interface RootRouteChildren {
   AuthRouteRoute: typeof AuthRouteRouteWithChildren
-  authenticatedRouteRoute: typeof authenticatedRouteRouteWithChildren
+  AuthenticatedRouteRoute: typeof AuthenticatedRouteRouteWithChildren
   InviteInvitationIdAcceptRoute: typeof InviteInvitationIdAcceptRoute
 }
 
@@ -468,7 +543,7 @@ declare module '@tanstack/react-router' {
       id: '/_authenticated'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof authenticatedRouteRouteImport
+      preLoaderRoute: typeof AuthenticatedRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/_auth/login': {
@@ -489,29 +564,29 @@ declare module '@tanstack/react-router' {
       id: '/_authenticated/_profileComplete'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof authenticatedLayoutsProfileCompleteRouteImport
-      parentRoute: typeof authenticatedRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteRouteRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/user': {
       id: '/_authenticated/user'
       path: '/user'
       fullPath: '/user'
-      preLoaderRoute: typeof authenticatedSetupUserRouteImport
-      parentRoute: typeof authenticatedRouteRoute
+      preLoaderRoute: typeof AuthenticatedUserRouteImport
+      parentRoute: typeof AuthenticatedRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace': {
       id: '/_authenticated/_profileComplete/_workspace'
       path: ''
       fullPath: '/'
-      preLoaderRoute: typeof authenticatedLayoutsWorkspaceAccessRouteImport
-      parentRoute: typeof authenticatedLayoutsProfileCompleteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceRouteRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteRouteRoute
     }
     '/_authenticated/_profileComplete/create-workspace': {
       id: '/_authenticated/_profileComplete/create-workspace'
       path: '/create-workspace'
       fullPath: '/create-workspace'
-      preLoaderRoute: typeof authenticatedSetupCreateWorkspaceRouteImport
-      parentRoute: typeof authenticatedLayoutsProfileCompleteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteCreateWorkspaceRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteRouteRoute
     }
     '/invite/$invitationId/accept': {
       id: '/invite/$invitationId/accept'
@@ -524,190 +599,190 @@ declare module '@tanstack/react-router' {
       id: '/_authenticated/_profileComplete/_workspace/'
       path: '/'
       fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
-      parentRoute: typeof authenticatedLayoutsWorkspaceAccessRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug'
       path: '/$workspaceSlug'
       fullPath: '/$workspaceSlug'
-      preLoaderRoute: typeof WorkspaceSlugRouteRouteImport
-      parentRoute: typeof authenticatedLayoutsWorkspaceAccessRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app'
       path: ''
       fullPath: '/$workspaceSlug'
-      preLoaderRoute: typeof WorkspaceSlugAppRouteRouteImport
-      parentRoute: typeof WorkspaceSlugRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings'
       path: '/settings'
       fullPath: '/$workspaceSlug/settings'
-      preLoaderRoute: typeof WorkspaceSlugSettingsRouteRouteImport
-      parentRoute: typeof WorkspaceSlugRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/'
       path: '/'
       fullPath: '/$workspaceSlug/'
-      preLoaderRoute: typeof WorkspaceSlugAppIndexRouteImport
-      parentRoute: typeof WorkspaceSlugAppRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities'
       path: '/activities'
       fullPath: '/$workspaceSlug/activities'
-      preLoaderRoute: typeof WorkspaceSlugAppActivitiesRouteRouteImport
-      parentRoute: typeof WorkspaceSlugAppRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients'
       path: '/clients'
       fullPath: '/$workspaceSlug/clients'
-      preLoaderRoute: typeof WorkspaceSlugAppClientsRouteRouteImport
-      parentRoute: typeof WorkspaceSlugAppRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects'
       path: '/projects'
       fullPath: '/$workspaceSlug/projects'
-      preLoaderRoute: typeof WorkspaceSlugAppProjectsRouteRouteImport
-      parentRoute: typeof WorkspaceSlugAppRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/'
       path: '/'
       fullPath: '/$workspaceSlug/settings/'
-      preLoaderRoute: typeof WorkspaceSlugSettingsIndexRouteImport
-      parentRoute: typeof WorkspaceSlugSettingsRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports'
       path: '/imports'
       fullPath: '/$workspaceSlug/settings/imports'
-      preLoaderRoute: typeof WorkspaceSlugSettingsImportsRouteRouteImport
-      parentRoute: typeof WorkspaceSlugSettingsRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/'
       path: '/'
       fullPath: '/$workspaceSlug/activities/'
-      preLoaderRoute: typeof WorkspaceSlugAppActivitiesIndexRouteImport
-      parentRoute: typeof WorkspaceSlugAppActivitiesRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/'
       path: '/'
       fullPath: '/$workspaceSlug/clients/'
-      preLoaderRoute: typeof WorkspaceSlugAppClientsIndexRouteImport
-      parentRoute: typeof WorkspaceSlugAppClientsRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/'
       path: '/'
       fullPath: '/$workspaceSlug/projects/'
-      preLoaderRoute: typeof WorkspaceSlugAppProjectsIndexRouteImport
-      parentRoute: typeof WorkspaceSlugAppProjectsRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/reports/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/reports/'
       path: '/reports'
       fullPath: '/$workspaceSlug/reports/'
-      preLoaderRoute: typeof WorkspaceSlugAppReportsIndexRouteImport
-      parentRoute: typeof WorkspaceSlugAppRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppReportsIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/spend/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/spend/'
       path: '/spend'
       fullPath: '/$workspaceSlug/spend/'
-      preLoaderRoute: typeof WorkspaceSlugAppSpendIndexRouteImport
-      parentRoute: typeof WorkspaceSlugAppRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppSpendIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/billing/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/billing/'
       path: '/billing'
       fullPath: '/$workspaceSlug/settings/billing/'
-      preLoaderRoute: typeof WorkspaceSlugSettingsBillingIndexRouteImport
-      parentRoute: typeof WorkspaceSlugSettingsRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsBillingIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports/'
       path: '/'
       fullPath: '/$workspaceSlug/settings/imports/'
-      preLoaderRoute: typeof WorkspaceSlugSettingsImportsIndexRouteImport
-      parentRoute: typeof WorkspaceSlugSettingsImportsRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports/$source': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/imports/$source'
       path: '/$source'
       fullPath: '/$workspaceSlug/settings/imports/$source'
-      preLoaderRoute: typeof WorkspaceSlugSettingsImportsSourceRouteImport
-      parentRoute: typeof WorkspaceSlugSettingsImportsRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsSourceRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/integrations/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/integrations/'
       path: '/integrations'
       fullPath: '/$workspaceSlug/settings/integrations/'
-      preLoaderRoute: typeof WorkspaceSlugSettingsIntegrationsIndexRouteImport
-      parentRoute: typeof WorkspaceSlugSettingsRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIntegrationsIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/members/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/members/'
       path: '/members'
       fullPath: '/$workspaceSlug/settings/members/'
-      preLoaderRoute: typeof WorkspaceSlugSettingsMembersIndexRouteImport
-      parentRoute: typeof WorkspaceSlugSettingsRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsMembersIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/preferences/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/preferences/'
       path: '/preferences'
       fullPath: '/$workspaceSlug/settings/preferences/'
-      preLoaderRoute: typeof WorkspaceSlugSettingsPreferencesIndexRouteImport
-      parentRoute: typeof WorkspaceSlugSettingsRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsPreferencesIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/profile/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/profile/'
       path: '/profile'
       fullPath: '/$workspaceSlug/settings/profile/'
-      preLoaderRoute: typeof WorkspaceSlugSettingsProfileIndexRouteImport
-      parentRoute: typeof WorkspaceSlugSettingsRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/recorded-activity/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/recorded-activity/'
       path: '/recorded-activity'
       fullPath: '/$workspaceSlug/settings/recorded-activity/'
-      preLoaderRoute: typeof WorkspaceSlugSettingsRecordedActivityIndexRouteImport
-      parentRoute: typeof WorkspaceSlugSettingsRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/workspace/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings/workspace/'
       path: '/workspace'
       fullPath: '/$workspaceSlug/settings/workspace/'
-      preLoaderRoute: typeof WorkspaceSlugSettingsWorkspaceIndexRouteImport
-      parentRoute: typeof WorkspaceSlugSettingsRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/$activityId/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/activities/$activityId/'
       path: '/$activityId'
       fullPath: '/$workspaceSlug/activities/$activityId/'
-      preLoaderRoute: typeof WorkspaceSlugAppActivitiesActivityIdIndexRouteImport
-      parentRoute: typeof WorkspaceSlugAppActivitiesRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/$clientId/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/$clientId/'
       path: '/$clientId'
       fullPath: '/$workspaceSlug/clients/$clientId/'
-      preLoaderRoute: typeof WorkspaceSlugAppClientsClientIdIndexRouteImport
-      parentRoute: typeof WorkspaceSlugAppClientsRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRoute
     }
     '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/': {
       id: '/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/projects/$projectId/'
       path: '/$projectId'
       fullPath: '/$workspaceSlug/projects/$projectId/'
-      preLoaderRoute: typeof WorkspaceSlugAppProjectsProjectIdIndexRouteImport
-      parentRoute: typeof WorkspaceSlugAppProjectsRouteRoute
+      preLoaderRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRouteImport
+      parentRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRoute
     }
   }
 }
@@ -726,203 +801,218 @@ const AuthRouteRouteWithChildren = AuthRouteRoute._addFileChildren(
   AuthRouteRouteChildren,
 )
 
-interface WorkspaceSlugAppActivitiesRouteRouteChildren {
-  WorkspaceSlugAppActivitiesIndexRoute: typeof WorkspaceSlugAppActivitiesIndexRoute
-  WorkspaceSlugAppActivitiesActivityIdIndexRoute: typeof WorkspaceSlugAppActivitiesActivityIdIndexRoute
+interface AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRouteChildren {
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesIndexRoute
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRoute
 }
 
-const WorkspaceSlugAppActivitiesRouteRouteChildren: WorkspaceSlugAppActivitiesRouteRouteChildren =
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRouteChildren: AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRouteChildren =
   {
-    WorkspaceSlugAppActivitiesIndexRoute: WorkspaceSlugAppActivitiesIndexRoute,
-    WorkspaceSlugAppActivitiesActivityIdIndexRoute:
-      WorkspaceSlugAppActivitiesActivityIdIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesActivityIdIndexRoute,
   }
 
-const WorkspaceSlugAppActivitiesRouteRouteWithChildren =
-  WorkspaceSlugAppActivitiesRouteRoute._addFileChildren(
-    WorkspaceSlugAppActivitiesRouteRouteChildren,
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRouteWithChildren =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRoute._addFileChildren(
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRouteChildren,
   )
 
-interface WorkspaceSlugAppClientsRouteRouteChildren {
-  WorkspaceSlugAppClientsIndexRoute: typeof WorkspaceSlugAppClientsIndexRoute
-  WorkspaceSlugAppClientsClientIdIndexRoute: typeof WorkspaceSlugAppClientsClientIdIndexRoute
+interface AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteChildren {
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRoute
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute
 }
 
-const WorkspaceSlugAppClientsRouteRouteChildren: WorkspaceSlugAppClientsRouteRouteChildren =
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteChildren: AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteChildren =
   {
-    WorkspaceSlugAppClientsIndexRoute: WorkspaceSlugAppClientsIndexRoute,
-    WorkspaceSlugAppClientsClientIdIndexRoute:
-      WorkspaceSlugAppClientsClientIdIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsClientIdIndexRoute,
   }
 
-const WorkspaceSlugAppClientsRouteRouteWithChildren =
-  WorkspaceSlugAppClientsRouteRoute._addFileChildren(
-    WorkspaceSlugAppClientsRouteRouteChildren,
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteWithChildren =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRoute._addFileChildren(
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteChildren,
   )
 
-interface WorkspaceSlugAppProjectsRouteRouteChildren {
-  WorkspaceSlugAppProjectsIndexRoute: typeof WorkspaceSlugAppProjectsIndexRoute
-  WorkspaceSlugAppProjectsProjectIdIndexRoute: typeof WorkspaceSlugAppProjectsProjectIdIndexRoute
+interface AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRouteChildren {
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRoute
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute
 }
 
-const WorkspaceSlugAppProjectsRouteRouteChildren: WorkspaceSlugAppProjectsRouteRouteChildren =
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRouteChildren: AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRouteChildren =
   {
-    WorkspaceSlugAppProjectsIndexRoute: WorkspaceSlugAppProjectsIndexRoute,
-    WorkspaceSlugAppProjectsProjectIdIndexRoute:
-      WorkspaceSlugAppProjectsProjectIdIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsProjectIdIndexRoute,
   }
 
-const WorkspaceSlugAppProjectsRouteRouteWithChildren =
-  WorkspaceSlugAppProjectsRouteRoute._addFileChildren(
-    WorkspaceSlugAppProjectsRouteRouteChildren,
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRouteWithChildren =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRoute._addFileChildren(
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRouteChildren,
   )
 
-interface WorkspaceSlugAppRouteRouteChildren {
-  WorkspaceSlugAppActivitiesRouteRoute: typeof WorkspaceSlugAppActivitiesRouteRouteWithChildren
-  WorkspaceSlugAppClientsRouteRoute: typeof WorkspaceSlugAppClientsRouteRouteWithChildren
-  WorkspaceSlugAppProjectsRouteRoute: typeof WorkspaceSlugAppProjectsRouteRouteWithChildren
-  WorkspaceSlugAppIndexRoute: typeof WorkspaceSlugAppIndexRoute
-  WorkspaceSlugAppReportsIndexRoute: typeof WorkspaceSlugAppReportsIndexRoute
-  WorkspaceSlugAppSpendIndexRoute: typeof WorkspaceSlugAppSpendIndexRoute
+interface AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRouteChildren {
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRouteWithChildren
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteWithChildren
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRouteWithChildren
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppIndexRoute
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppReportsIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppReportsIndexRoute
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppSpendIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppSpendIndexRoute
 }
 
-const WorkspaceSlugAppRouteRouteChildren: WorkspaceSlugAppRouteRouteChildren = {
-  WorkspaceSlugAppActivitiesRouteRoute:
-    WorkspaceSlugAppActivitiesRouteRouteWithChildren,
-  WorkspaceSlugAppClientsRouteRoute:
-    WorkspaceSlugAppClientsRouteRouteWithChildren,
-  WorkspaceSlugAppProjectsRouteRoute:
-    WorkspaceSlugAppProjectsRouteRouteWithChildren,
-  WorkspaceSlugAppIndexRoute: WorkspaceSlugAppIndexRoute,
-  WorkspaceSlugAppReportsIndexRoute: WorkspaceSlugAppReportsIndexRoute,
-  WorkspaceSlugAppSpendIndexRoute: WorkspaceSlugAppSpendIndexRoute,
-}
-
-const WorkspaceSlugAppRouteRouteWithChildren =
-  WorkspaceSlugAppRouteRoute._addFileChildren(
-    WorkspaceSlugAppRouteRouteChildren,
-  )
-
-interface WorkspaceSlugSettingsImportsRouteRouteChildren {
-  WorkspaceSlugSettingsImportsSourceRoute: typeof WorkspaceSlugSettingsImportsSourceRoute
-  WorkspaceSlugSettingsImportsIndexRoute: typeof WorkspaceSlugSettingsImportsIndexRoute
-}
-
-const WorkspaceSlugSettingsImportsRouteRouteChildren: WorkspaceSlugSettingsImportsRouteRouteChildren =
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRouteChildren: AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRouteChildren =
   {
-    WorkspaceSlugSettingsImportsSourceRoute:
-      WorkspaceSlugSettingsImportsSourceRoute,
-    WorkspaceSlugSettingsImportsIndexRoute:
-      WorkspaceSlugSettingsImportsIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppActivitiesRouteRouteWithChildren,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppClientsRouteRouteWithChildren,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppProjectsRouteRouteWithChildren,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppReportsIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppReportsIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppSpendIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppSpendIndexRoute,
   }
 
-const WorkspaceSlugSettingsImportsRouteRouteWithChildren =
-  WorkspaceSlugSettingsImportsRouteRoute._addFileChildren(
-    WorkspaceSlugSettingsImportsRouteRouteChildren,
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRouteWithChildren =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRoute._addFileChildren(
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRouteChildren,
   )
 
-interface WorkspaceSlugSettingsRouteRouteChildren {
-  WorkspaceSlugSettingsImportsRouteRoute: typeof WorkspaceSlugSettingsImportsRouteRouteWithChildren
-  WorkspaceSlugSettingsIndexRoute: typeof WorkspaceSlugSettingsIndexRoute
-  WorkspaceSlugSettingsBillingIndexRoute: typeof WorkspaceSlugSettingsBillingIndexRoute
-  WorkspaceSlugSettingsIntegrationsIndexRoute: typeof WorkspaceSlugSettingsIntegrationsIndexRoute
-  WorkspaceSlugSettingsMembersIndexRoute: typeof WorkspaceSlugSettingsMembersIndexRoute
-  WorkspaceSlugSettingsPreferencesIndexRoute: typeof WorkspaceSlugSettingsPreferencesIndexRoute
-  WorkspaceSlugSettingsProfileIndexRoute: typeof WorkspaceSlugSettingsProfileIndexRoute
-  WorkspaceSlugSettingsRecordedActivityIndexRoute: typeof WorkspaceSlugSettingsRecordedActivityIndexRoute
-  WorkspaceSlugSettingsWorkspaceIndexRoute: typeof WorkspaceSlugSettingsWorkspaceIndexRoute
+interface AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRouteChildren {
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsSourceRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsSourceRoute
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsIndexRoute
 }
 
-const WorkspaceSlugSettingsRouteRouteChildren: WorkspaceSlugSettingsRouteRouteChildren =
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRouteChildren: AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRouteChildren =
   {
-    WorkspaceSlugSettingsImportsRouteRoute:
-      WorkspaceSlugSettingsImportsRouteRouteWithChildren,
-    WorkspaceSlugSettingsIndexRoute: WorkspaceSlugSettingsIndexRoute,
-    WorkspaceSlugSettingsBillingIndexRoute:
-      WorkspaceSlugSettingsBillingIndexRoute,
-    WorkspaceSlugSettingsIntegrationsIndexRoute:
-      WorkspaceSlugSettingsIntegrationsIndexRoute,
-    WorkspaceSlugSettingsMembersIndexRoute:
-      WorkspaceSlugSettingsMembersIndexRoute,
-    WorkspaceSlugSettingsPreferencesIndexRoute:
-      WorkspaceSlugSettingsPreferencesIndexRoute,
-    WorkspaceSlugSettingsProfileIndexRoute:
-      WorkspaceSlugSettingsProfileIndexRoute,
-    WorkspaceSlugSettingsRecordedActivityIndexRoute:
-      WorkspaceSlugSettingsRecordedActivityIndexRoute,
-    WorkspaceSlugSettingsWorkspaceIndexRoute:
-      WorkspaceSlugSettingsWorkspaceIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsSourceRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsSourceRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsIndexRoute,
   }
 
-const WorkspaceSlugSettingsRouteRouteWithChildren =
-  WorkspaceSlugSettingsRouteRoute._addFileChildren(
-    WorkspaceSlugSettingsRouteRouteChildren,
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRouteWithChildren =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRoute._addFileChildren(
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRouteChildren,
   )
 
-interface WorkspaceSlugRouteRouteChildren {
-  WorkspaceSlugAppRouteRoute: typeof WorkspaceSlugAppRouteRouteWithChildren
-  WorkspaceSlugSettingsRouteRoute: typeof WorkspaceSlugSettingsRouteRouteWithChildren
+interface AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRouteChildren {
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRouteWithChildren
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIndexRoute
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsBillingIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsBillingIndexRoute
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIntegrationsIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIntegrationsIndexRoute
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsMembersIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsMembersIndexRoute
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsPreferencesIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsPreferencesIndexRoute
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRoute
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute
 }
 
-const WorkspaceSlugRouteRouteChildren: WorkspaceSlugRouteRouteChildren = {
-  WorkspaceSlugAppRouteRoute: WorkspaceSlugAppRouteRouteWithChildren,
-  WorkspaceSlugSettingsRouteRoute: WorkspaceSlugSettingsRouteRouteWithChildren,
-}
-
-const WorkspaceSlugRouteRouteWithChildren =
-  WorkspaceSlugRouteRoute._addFileChildren(WorkspaceSlugRouteRouteChildren)
-
-interface authenticatedLayoutsWorkspaceAccessRouteChildren {
-  WorkspaceSlugRouteRoute: typeof WorkspaceSlugRouteRouteWithChildren
-  IndexRoute: typeof IndexRoute
-}
-
-const authenticatedLayoutsWorkspaceAccessRouteChildren: authenticatedLayoutsWorkspaceAccessRouteChildren =
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRouteChildren: AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRouteChildren =
   {
-    WorkspaceSlugRouteRoute: WorkspaceSlugRouteRouteWithChildren,
-    IndexRoute: IndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsImportsRouteRouteWithChildren,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsBillingIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsBillingIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIntegrationsIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsIntegrationsIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsMembersIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsMembersIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsPreferencesIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsPreferencesIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsProfileIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRecordedActivityIndexRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsWorkspaceIndexRoute,
   }
 
-const authenticatedLayoutsWorkspaceAccessRouteWithChildren =
-  authenticatedLayoutsWorkspaceAccessRoute._addFileChildren(
-    authenticatedLayoutsWorkspaceAccessRouteChildren,
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRouteWithChildren =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute._addFileChildren(
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRouteChildren,
   )
 
-interface authenticatedLayoutsProfileCompleteRouteChildren {
-  authenticatedLayoutsWorkspaceAccessRoute: typeof authenticatedLayoutsWorkspaceAccessRouteWithChildren
-  authenticatedSetupCreateWorkspaceRoute: typeof authenticatedSetupCreateWorkspaceRoute
+interface AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRouteChildren {
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRouteWithChildren
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRouteWithChildren
 }
 
-const authenticatedLayoutsProfileCompleteRouteChildren: authenticatedLayoutsProfileCompleteRouteChildren =
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRouteChildren: AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRouteChildren =
   {
-    authenticatedLayoutsWorkspaceAccessRoute:
-      authenticatedLayoutsWorkspaceAccessRouteWithChildren,
-    authenticatedSetupCreateWorkspaceRoute:
-      authenticatedSetupCreateWorkspaceRoute,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugAppRouteRouteWithChildren,
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugSettingsRouteRouteWithChildren,
   }
 
-const authenticatedLayoutsProfileCompleteRouteWithChildren =
-  authenticatedLayoutsProfileCompleteRoute._addFileChildren(
-    authenticatedLayoutsProfileCompleteRouteChildren,
+const AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRouteWithChildren =
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRoute._addFileChildren(
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRouteChildren,
   )
 
-interface authenticatedRouteRouteChildren {
-  authenticatedLayoutsProfileCompleteRoute: typeof authenticatedLayoutsProfileCompleteRouteWithChildren
-  authenticatedSetupUserRoute: typeof authenticatedSetupUserRoute
+interface AuthenticatedProfileCompleteWorkspaceRouteRouteChildren {
+  AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRoute: typeof AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRouteWithChildren
+  AuthenticatedProfileCompleteWorkspaceIndexRoute: typeof AuthenticatedProfileCompleteWorkspaceIndexRoute
 }
 
-const authenticatedRouteRouteChildren: authenticatedRouteRouteChildren = {
-  authenticatedLayoutsProfileCompleteRoute:
-    authenticatedLayoutsProfileCompleteRouteWithChildren,
-  authenticatedSetupUserRoute: authenticatedSetupUserRoute,
+const AuthenticatedProfileCompleteWorkspaceRouteRouteChildren: AuthenticatedProfileCompleteWorkspaceRouteRouteChildren =
+  {
+    AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRoute:
+      AuthenticatedProfileCompleteWorkspaceWorkspaceSlugRouteRouteWithChildren,
+    AuthenticatedProfileCompleteWorkspaceIndexRoute:
+      AuthenticatedProfileCompleteWorkspaceIndexRoute,
+  }
+
+const AuthenticatedProfileCompleteWorkspaceRouteRouteWithChildren =
+  AuthenticatedProfileCompleteWorkspaceRouteRoute._addFileChildren(
+    AuthenticatedProfileCompleteWorkspaceRouteRouteChildren,
+  )
+
+interface AuthenticatedProfileCompleteRouteRouteChildren {
+  AuthenticatedProfileCompleteWorkspaceRouteRoute: typeof AuthenticatedProfileCompleteWorkspaceRouteRouteWithChildren
+  AuthenticatedProfileCompleteCreateWorkspaceRoute: typeof AuthenticatedProfileCompleteCreateWorkspaceRoute
 }
 
-const authenticatedRouteRouteWithChildren =
-  authenticatedRouteRoute._addFileChildren(authenticatedRouteRouteChildren)
+const AuthenticatedProfileCompleteRouteRouteChildren: AuthenticatedProfileCompleteRouteRouteChildren =
+  {
+    AuthenticatedProfileCompleteWorkspaceRouteRoute:
+      AuthenticatedProfileCompleteWorkspaceRouteRouteWithChildren,
+    AuthenticatedProfileCompleteCreateWorkspaceRoute:
+      AuthenticatedProfileCompleteCreateWorkspaceRoute,
+  }
+
+const AuthenticatedProfileCompleteRouteRouteWithChildren =
+  AuthenticatedProfileCompleteRouteRoute._addFileChildren(
+    AuthenticatedProfileCompleteRouteRouteChildren,
+  )
+
+interface AuthenticatedRouteRouteChildren {
+  AuthenticatedProfileCompleteRouteRoute: typeof AuthenticatedProfileCompleteRouteRouteWithChildren
+  AuthenticatedUserRoute: typeof AuthenticatedUserRoute
+}
+
+const AuthenticatedRouteRouteChildren: AuthenticatedRouteRouteChildren = {
+  AuthenticatedProfileCompleteRouteRoute:
+    AuthenticatedProfileCompleteRouteRouteWithChildren,
+  AuthenticatedUserRoute: AuthenticatedUserRoute,
+}
+
+const AuthenticatedRouteRouteWithChildren =
+  AuthenticatedRouteRoute._addFileChildren(AuthenticatedRouteRouteChildren)
 
 const rootRouteChildren: RootRouteChildren = {
   AuthRouteRoute: AuthRouteRouteWithChildren,
-  authenticatedRouteRoute: authenticatedRouteRouteWithChildren,
+  AuthenticatedRouteRoute: AuthenticatedRouteRouteWithChildren,
   InviteInvitationIdAcceptRoute: InviteInvitationIdAcceptRoute,
 }
 export const routeTree = rootRouteImport

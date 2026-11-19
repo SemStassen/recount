@@ -18,9 +18,9 @@ import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { makeMoneyFormat } from "#lib/money-format.ts";
-import { formatDayRange } from "#lib/utils/date-time-format.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { formatDayRange } from "#lib/date-time-format.ts";
+import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { deleteSpendDialogHandle } from "./delete-spend-dialog.tsx";
 import { spendDialogHandle } from "./spend-dialog.tsx";
@@ -65,13 +65,18 @@ interface SpendsTableProps {
 
 export function SpendsTable({ spends, projectId }: SpendsTableProps) {
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
-  const members = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
+  const workspaceMembers = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
 
   const projectsById = new Map(
     projects.map((project) => [project.id, project])
   );
 
-  const membersById = new Map(members.map((member) => [member.id, member]));
+  const workspaceMembersById = new Map(
+    workspaceMembers.map((workspaceMember) => [
+      workspaceMember.id,
+      workspaceMember,
+    ])
+  );
 
   const columns = columnHelper.columns([
     columnHelper.accessor(({ spend }) => spend.vendor, {
@@ -95,7 +100,7 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
         SpendTarget.match(spend.target, {
           Project: ({ projectId: id }) => projectsById.get(id)?.name ?? "",
           WorkspaceMember: ({ workspaceMemberId }) =>
-            membersById.get(workspaceMemberId)?.username ?? "",
+            workspaceMembersById.get(workspaceMemberId)?.username ?? "",
         }),
       {
         id: "paidFor",
@@ -115,7 +120,8 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
                 WorkspaceMember: ({ workspaceMemberId }) => (
                   <AppAvatar
                     imageUrl={
-                      membersById.get(workspaceMemberId)?.avatarUrl ?? null
+                      workspaceMembersById.get(workspaceMemberId)?.avatarUrl ??
+                      null
                     }
                     name={getValue()}
                   />

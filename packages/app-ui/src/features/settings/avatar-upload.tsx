@@ -13,8 +13,8 @@ import { useRef, useState } from "react";
 import { uploadAvatarMutation } from "#atoms/file.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
-import type { ImageCrop } from "#lib/crop-image.ts";
+import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
+import type { ImageCrop } from "#utils/crop-image.ts";
 
 import { CropImageDialog } from "./crop-image-dialog.tsx";
 
@@ -180,7 +180,7 @@ export function AvatarUpload({
       <CropImageDialog
         imageUrl={pickedImage?.url ?? null}
         shape={shape}
-        isSaving={uploadResult.waiting}
+        isPending={uploadResult.waiting}
         onCancel={closeCropDialog}
         onSave={(crop) => {
           void handleSave(crop);

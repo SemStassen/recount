@@ -1,7 +1,7 @@
 import { IntegrationSummary } from "@recount/protocol/rpc/v1";
 import { Schema } from "effect";
 
-import { AppRpcClient } from "#runtime/rpc-client.ts";
+import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceQuery, workspaceMutation } from "./workspace-rpc.ts";

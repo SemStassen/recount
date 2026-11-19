@@ -17,7 +17,7 @@ import { useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import type { Area, Point } from "react-easy-crop";
 
-import type { ImageCrop } from "#lib/crop-image.ts";
+import type { ImageCrop } from "#utils/crop-image.ts";
 
 const minZoom = 1;
 
@@ -50,14 +50,14 @@ const styles = stylex.create({
 interface ImageCropperProps {
   imageUrl: string;
   shape: NonNullable<AvatarProps["shape"]>;
-  isSaving: boolean;
+  isPending: boolean;
   onSave: (crop: ImageCrop) => void;
 }
 
 function ImageCropper({
   imageUrl,
   shape,
-  isSaving,
+  isPending,
   onSave,
 }: ImageCropperProps) {
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
@@ -143,7 +143,7 @@ function ImageCropper({
         <Button
           type="button"
           variant="primary"
-          disabled={isSaving}
+          disabled={isPending}
           onClick={() => {
             if (areaRef.current !== null) {
               onSave({ area: areaRef.current, rotation });
@@ -161,7 +161,7 @@ interface CropImageDialogProps {
   /** The picked image; the dialog is open while it is set. */
   imageUrl: string | null;
   shape: NonNullable<AvatarProps["shape"]>;
-  isSaving: boolean;
+  isPending: boolean;
   onCancel: () => void;
   onSave: (crop: ImageCrop) => void;
 }
@@ -169,7 +169,7 @@ interface CropImageDialogProps {
 export function CropImageDialog({
   imageUrl,
   shape,
-  isSaving,
+  isPending,
   onCancel,
   onSave,
 }: CropImageDialogProps) {
@@ -190,7 +190,7 @@ export function CropImageDialog({
           <ImageCropper
             imageUrl={imageUrl}
             shape={shape}
-            isSaving={isSaving}
+            isPending={isPending}
             onSave={onSave}
           />
         )}

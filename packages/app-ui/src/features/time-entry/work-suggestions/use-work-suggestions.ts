@@ -5,12 +5,12 @@ import {
   canAssignActivity,
   canAssignProject,
 } from "@recount/domain/time-entry";
-import { getRouteApi } from "@tanstack/react-router";
 import { use } from "react";
 
 import { listActivitiesQuery } from "#atoms/activity.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import { useAppHost } from "#host/app-host.tsx";
 import { workSuggestionDayRange } from "#host/work-suggestions.ts";
 import type {
@@ -19,7 +19,7 @@ import type {
   WorkSuggestionError,
 } from "#host/work-suggestions.ts";
 
-import { calendarSelectionAtom } from "../calendar/calendar-state.ts";
+import { calendarSelectionAtom } from "../calendar-state.ts";
 import {
   cancelWorkSuggestions,
   generateWorkSuggestions,
@@ -37,17 +37,11 @@ export function useWorkSuggestionsHost() {
   return workSuggestions.operations;
 }
 
-const workspaceRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
-);
-
 export function useWorkSuggestionDay() {
   const { focusedDay } = useAtomValue(calendarSelectionAtom);
   const host = useWorkSuggestionsHost();
 
-  const workspaceId = workspaceRoute.useRouteContext({
-    select: (context) => context.workspaceId,
-  });
+  const workspaceId = useWorkspaceId();
 
   const dayRange = workSuggestionDayRange(workspaceId, focusedDay);
 
