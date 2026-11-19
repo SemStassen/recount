@@ -9,15 +9,9 @@
         "@alchemy.run/docker": "catalog:alchemy",
         "@alchemy.run/github": "catalog:alchemy",
         "@alchemy.run/planetscale": "catalog:alchemy",
-        "@alchemy.run/sql": "catalog:alchemy",
         "@effect/platform-bun": "catalog:effect",
         "@effect/platform-node": "catalog:effect",
-        "@effect/sql-pg": "catalog:effect",
-        "@recount/db": "workspace:*",
         "@recount/deployment": "workspace:*",
-        "@recount/domain": "workspace:*",
-        "@recount/kernel": "workspace:*",
-        "@recount/runtime-server": "workspace:*",
         "alchemy": "catalog:alchemy",
         "effect": "catalog:effect",
         "pg": "catalog:",
@@ -309,6 +303,28 @@
         "@recount/config": "workspace:*",
         "@types/react": "catalog:react",
         "@types/react-dom": "catalog:react",
+      },
+    },
+    "stacks": {
+      "name": "@recount/stacks",
+      "dependencies": {
+        "@alchemy.run/cloudflare": "catalog:alchemy",
+        "@alchemy.run/github": "catalog:alchemy",
+        "@alchemy.run/sql": "catalog:alchemy",
+        "@effect/sql-pg": "catalog:effect",
+        "@recount/db": "workspace:*",
+        "@recount/deployment": "workspace:*",
+        "@recount/domain": "workspace:*",
+        "@recount/kernel": "workspace:*",
+        "@recount/runtime-server": "workspace:*",
+        "alchemy": "catalog:alchemy",
+        "effect": "catalog:effect",
+        "pg": "catalog:",
+      },
+      "devDependencies": {
+        "@recount/config": "workspace:*",
+        "@types/node": "catalog:",
+        "@types/pg": "catalog:",
       },
     },
     "tools/oxfmt": {
@@ -1077,6 +1093,8 @@
     "@recount/protocol": ["@recount/protocol@workspace:packages/protocol"],
 
     "@recount/runtime-server": ["@recount/runtime-server@workspace:packages/runtime-server"],
+
+    "@recount/stacks": ["@recount/stacks@workspace:stacks"],
 
     "@recount/ui": ["@recount/ui@workspace:packages/ui"],
 

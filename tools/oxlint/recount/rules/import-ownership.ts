@@ -236,6 +236,22 @@ function appUiFolderViolation(
   return undefined;
 }
 
+/** The packages each package imports. An edge that is not listed here does not exist. */
+const packageImports = new Map<string, ReadonlyArray<string>>(
+  Object.entries({
+    config: [],
+    kernel: [],
+    ui: [],
+    domain: ["kernel"],
+    db: ["kernel"],
+    "notifications-shared": ["kernel"],
+    protocol: ["kernel", "domain"],
+    deployment: ["db"],
+    "runtime-server": ["kernel", "domain", "db", "notifications-shared"],
+    "app-ui": ["kernel", "domain", "protocol", "ui"],
+  })
+);
+
 /** Checks ownership for literal imports, including relative and package-alias imports. */
 // oxlint-disable-next-line eslint/complexity -- A flat list of independent checks; each branch only returns its reason.
 export function importOwnershipViolation(
@@ -257,20 +273,11 @@ export function importOwnershipViolation(
 
   if (
     source.kind === "packages" &&
-    source.name !== "deployment" &&
     target?.kind === "packages" &&
-    target.name === "deployment"
+    target.name !== source.name &&
+    packageImports.get(source.name)?.includes(target.name) !== true
   ) {
-    return "Deployment composes packages, so packages never depend on deployment.";
-  }
-
-  if (
-    source.name === "deployment" &&
-    target?.kind === "packages" &&
-    target.name !== "deployment" &&
-    target.name !== "db"
-  ) {
-    return "Every app imports deployment declarations, so deployment depends only on db. Code that needs more, such as a provider or seed, belongs in stacks/.";
+    return `${source.name} does not import ${target.name}. The package edges are listed in packageImports in tools/oxlint/recount/rules/import-ownership.ts.`;
   }
 
   const isTestSource = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(

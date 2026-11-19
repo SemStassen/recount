@@ -1,0 +1,3 @@
+{
+  "extends": "@recount/config/server.tsconfig.json"
+}
