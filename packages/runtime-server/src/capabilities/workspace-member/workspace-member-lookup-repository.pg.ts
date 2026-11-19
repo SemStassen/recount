@@ -11,8 +11,7 @@ import {
 } from "@recount/domain/workspace-member";
 import {
   EmailAddress,
-  UserId,
-  WorkspaceId,
+  WorkspaceActor,
   WorkspaceMemberId,
 } from "@recount/kernel";
 import {
@@ -31,14 +30,12 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
   WorkspaceMemberLookupRepository,
   Effect.gen(function* () {
     const database = yield* Database;
+    const { workspaceId } = yield* WorkspaceActor;
 
     const getWorkspaceMemberById = SqlSchema.findOneOption({
-      Request: Schema.Struct({
-        workspaceId: WorkspaceId,
-        workspaceMemberId: WorkspaceMemberId,
-      }),
+      Request: WorkspaceMemberId,
       Result: WorkspaceMember,
-      execute: ({ workspaceId, workspaceMemberId }) =>
+      execute: (workspaceMemberId) =>
         database.drizzle
           .select()
           .from(workspaceMembersTable)
@@ -53,9 +50,9 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
     });
 
     const listWorkspaceMembersByEmail = SqlSchema.findAll({
-      Request: Schema.Struct({ workspaceId: WorkspaceId, email: EmailAddress }),
+      Request: EmailAddress,
       Result: WorkspaceMember,
-      execute: ({ workspaceId, email }) =>
+      execute: (email) =>
         database.drizzle
           .select(getTableColumns(workspaceMembersTable))
           .from(workspaceMembersTable)
@@ -95,30 +92,10 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
           .execute(),
     });
 
-    const findWorkspaceMemberByUser = SqlSchema.findOneOption({
-      Request: Schema.Struct({ workspaceId: WorkspaceId, userId: UserId }),
-      Result: WorkspaceMember,
-      execute: ({ workspaceId, userId }) =>
-        database.drizzle
-          .select()
-          .from(workspaceMembersTable)
-          .where(
-            and(
-              eq(workspaceMembersTable.workspaceId, workspaceId),
-              eq(workspaceMembersTable.userId, userId)
-            )
-          )
-          .limit(1)
-          .execute(),
-    });
-
     const findWorkspaceMemberUserEmail = SqlSchema.findOneOption({
-      Request: Schema.Struct({
-        workspaceId: WorkspaceId,
-        workspaceMemberId: WorkspaceMemberId,
-      }),
+      Request: WorkspaceMemberId,
       Result: Schema.Struct({ email: EmailAddress }),
-      execute: ({ workspaceId, workspaceMemberId }) =>
+      execute: (workspaceMemberId) =>
         database.drizzle
           .select({ email: sql<string>`lower(${usersTable.email})` })
           .from(workspaceMembersTable)
@@ -138,14 +115,14 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
 
     return WorkspaceMemberLookupRepository.of({
       getById: Effect.fn("WorkspaceMemberLookupRepository.getById")(
-        function* (params) {
-          return yield* getWorkspaceMemberById(params).pipe(
+        function* (id) {
+          return yield* getWorkspaceMemberById(id).pipe(
             Effect.orDie,
             Effect.flatMap(
               Effect.fromOption(
                 () =>
                   new WorkspaceMemberNotFoundError({
-                    workspaceMemberId: params.workspaceMemberId,
+                    workspaceMemberId: id,
                   })
               )
             )
@@ -153,18 +130,13 @@ export const workspaceMemberLookupRepositoryPgLayer = Layer.effect(
         }
       ),
       listByEmail: Effect.fn("WorkspaceMemberLookupRepository.listByEmail")(
-        function* (params) {
-          return yield* listWorkspaceMembersByEmail(params).pipe(Effect.orDie);
-        }
-      ),
-      findByUser: Effect.fn("WorkspaceMemberLookupRepository.findByUser")(
-        function* (params) {
-          return yield* findWorkspaceMemberByUser(params).pipe(Effect.orDie);
+        function* (email) {
+          return yield* listWorkspaceMembersByEmail(email).pipe(Effect.orDie);
         }
       ),
       findUserEmail: Effect.fn("WorkspaceMemberLookupRepository.findUserEmail")(
-        function* (params) {
-          return yield* findWorkspaceMemberUserEmail(params).pipe(
+        function* (id) {
+          return yield* findWorkspaceMemberUserEmail(id).pipe(
             Effect.map(Option.map(({ email }) => email)),
             Effect.orDie
           );

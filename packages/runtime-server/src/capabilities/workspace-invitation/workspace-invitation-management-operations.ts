@@ -102,10 +102,9 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
             const invitation = yield* withTransaction(
               Effect.gen(function* () {
                 const matchingWorkspaceMembers =
-                  yield* workspaceMemberLookupRepository.listByEmail({
-                    workspaceId: workspaceActor.workspaceId,
-                    email: input.email,
-                  });
+                  yield* workspaceMemberLookupRepository.listByEmail(
+                    input.email
+                  );
 
                 const workspaceMember = findWorkspaceMemberForEmail(
                   matchingWorkspaceMembers

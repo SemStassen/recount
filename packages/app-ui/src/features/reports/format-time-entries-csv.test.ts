@@ -6,8 +6,8 @@ import {
   HourlyRateTarget,
 } from "@recount/domain/billing";
 import { Client } from "@recount/domain/client";
+import { makeTimeEntryFixture } from "@recount/domain/fixtures/time-entry";
 import { Project } from "@recount/domain/project";
-import { makeTimeEntryFixture } from "@recount/domain/tests/fixtures/time-entry";
 import type { TimeEntry } from "@recount/domain/time-entry";
 import {
   ActivityId,

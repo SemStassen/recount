@@ -9,7 +9,7 @@ import { HttpClient } from "effect/http";
 
 import { CommandDispatcher } from "#sync";
 
-import type { WorkspaceMemberSeed } from "../../seed/workspace-member.ts";
+import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { Encryption } from "../../src/encryption/encryption.ts";
 import { userExecutionLayer } from "../../src/execution/user-execution-layer.ts";
 import { workspaceExecutionLayer } from "../../src/execution/workspace-execution-layer.ts";
@@ -81,7 +81,7 @@ export const postgresRuntimeTestLayer = Layer.mergeAll(
  * builds a new graph in the test's scope. Services bound with
  * `yield* ClientQueries.pipe(asWorkspaceMember(member))` live until the test ends.
  */
-export const asWorkspaceMember = ({ user, actor }: WorkspaceMemberSeed) => {
+export const asWorkspaceMember = ({ user, actor }: SeededWorkspaceMember) => {
   const actorLayer = Layer.fresh(workspaceExecutionLayer).pipe(
     Layer.provideMerge(
       Layer.mergeAll(
@@ -97,7 +97,7 @@ export const asWorkspaceMember = ({ user, actor }: WorkspaceMemberSeed) => {
     );
 };
 
-export const dispatchAs = (member: WorkspaceMemberSeed) =>
+export const dispatchAs = (member: SeededWorkspaceMember) =>
   Effect.fnUntraced(function* <Command extends SyncCommand>(command: Command) {
     const commandDispatcher = yield* CommandDispatcher;
 

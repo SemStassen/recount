@@ -50,7 +50,7 @@ const setup = Effect.gen(function* () {
     project: yield* seedProject({ workspace }),
     clientProject: yield* seedProject({
       workspace,
-      client,
+      clientId: client.id,
       name: "Client project",
     }),
   };
@@ -144,7 +144,7 @@ describe("project archive and delete", () => {
 
         const entry = yield* seedTimeEntry({
           member,
-          project,
+          projectId: project.id,
           startedAt,
           stoppedAt,
         });
@@ -187,7 +187,7 @@ describe("project archive and delete", () => {
 
       yield* seedTimeEntry({
         member,
-        project,
+        projectId: project.id,
         startedAt,
         stoppedAt,
       });

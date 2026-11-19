@@ -145,13 +145,13 @@ describe("spend", () => {
 
         yield* seedTimeEntry({
           member: spender,
-          project,
+          projectId: project.id,
           startedAt: DateTime.makeUnsafe("2026-10-31T23:00:00Z"),
           stoppedAt: DateTime.makeUnsafe("2026-11-01T02:00:00Z"),
         });
         yield* seedTimeEntry({
           member: spender,
-          project: otherProject,
+          projectId: otherProject.id,
           startedAt: DateTime.makeUnsafe("2026-11-01T09:00:00Z"),
           stoppedAt: DateTime.makeUnsafe("2026-11-01T17:00:00Z"),
         });
@@ -162,7 +162,7 @@ describe("spend", () => {
         });
         yield* seedTimeEntry({
           member: owner,
-          project: otherProject,
+          projectId: otherProject.id,
           startedAt: DateTime.makeUnsafe("2026-10-10T09:00:00Z"),
           stoppedAt: DateTime.makeUnsafe("2026-10-10T17:00:00Z"),
         });

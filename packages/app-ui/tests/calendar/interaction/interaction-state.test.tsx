@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { RegistryContext } from "@effect/atom-react";
+import { makeTimeEntryFixture } from "@recount/domain/fixtures/time-entry";
 import type { SyncCommand } from "@recount/domain/sync";
-import { makeTimeEntryFixture } from "@recount/domain/tests/fixtures/time-entry";
 import {
   CreateTimeEntryCommand,
   DeleteTimeEntryCommand,

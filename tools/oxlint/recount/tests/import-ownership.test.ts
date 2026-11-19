@@ -93,6 +93,20 @@ describe("import ownership", () => {
     ["packages/app-ui/tests/atoms/rpc.test.ts", "../../src/atoms/rpc.ts"],
     ["packages/app-ui/src/utils/time-text.ts", "effect"],
     ["packages/app-ui/src/utils/time-text.test.ts", "#utils/time-text.ts"],
+    [
+      "packages/domain/tests/budget/project-burn.test.ts",
+      "../../fixtures/time-entry.ts",
+    ],
+    [
+      "packages/app-ui/tests/calendar/interaction/interaction-state.test.tsx",
+      "@recount/domain/fixtures/time-entry",
+    ],
+    [
+      "packages/runtime-server/seed/project.ts",
+      "@recount/domain/fixtures/project",
+    ],
+    ["packages/domain/fixtures/project.ts", "#project"],
+    ["stacks/preview-database/seed.ts", "@recount/runtime-server/seed/project"],
   ])("allows %s to import %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
@@ -180,6 +194,16 @@ describe("import ownership", () => {
     ["packages/app-ui/src/features/spend/index.ts", "./spend-page.tsx"],
     ["packages/app-ui/src/utils/slugify.ts", "@recount/kernel"],
     ["packages/app-ui/src/utils/crop-image.ts", "#lib/date-time.ts"],
+    [
+      "packages/runtime-server/src/capabilities/project/project-queries.ts",
+      "@recount/domain/fixtures/project",
+    ],
+    ["packages/domain/src/project/project.ts", "../../fixtures/project.ts"],
+    ["apps/api/src/worker.ts", "@recount/runtime-server/seed/project"],
+    [
+      "packages/runtime-server/src/capabilities/project/project-queries.ts",
+      "../../../seed/project.ts",
+    ],
   ])("rejects %s importing %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
