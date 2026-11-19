@@ -5,14 +5,14 @@ import {
   quoteIdentifier,
 } from "@alchemy.run/sql/Migrations";
 import { Database, transactionPgLayer } from "@recount/db";
+import { migrations } from "@recount/deployment/planetscale-database";
+import { PreviewDatabase } from "@recount/deployment/preview-database";
+import { isPreviewDatabaseName } from "@recount/deployment/stage";
 import * as Provider from "alchemy/Provider";
 import { Effect, FileSystem, Layer, Path, Redacted } from "effect";
 import { Client } from "pg";
 
-import { migrations } from "./planetscale-database.ts";
-import { PreviewDatabase } from "./preview-database.ts";
-import { seedPreviewDatabase } from "./preview-seed.ts";
-import { isPreviewDatabaseName } from "./stage.ts";
+import { seedPreviewDatabase } from "./seed.ts";
 
 const toMigrationError = (cause: unknown) =>
   new MigrationError({ message: String(cause), cause });
