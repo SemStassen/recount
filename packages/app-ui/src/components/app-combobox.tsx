@@ -26,6 +26,21 @@ export interface AppComboboxItem<Value extends AppComboboxValue> {
   icon?: React.ReactNode;
 }
 
+interface AppComboboxItemContentProps<Value extends AppComboboxValue> {
+  item: AppComboboxItem<Value>;
+}
+
+function AppComboboxItemContent<Value extends AppComboboxValue>({
+  item,
+}: AppComboboxItemContentProps<Value>) {
+  return (
+    <>
+      {item.icon != null && <ComboboxItemIcon>{item.icon}</ComboboxItemIcon>}
+      {item.label}
+    </>
+  );
+}
+
 export interface AppComboboxGroup<Value extends AppComboboxValue> {
   label: string;
   items: ReadonlyArray<AppComboboxItem<Value>>;
@@ -105,20 +120,5 @@ export function AppCombobox<Value extends AppComboboxValue>({
         </ComboboxList>
       </ComboboxContent>
     </Combobox>
-  );
-}
-
-interface AppComboboxItemContentProps<Value extends AppComboboxValue> {
-  item: AppComboboxItem<Value>;
-}
-
-function AppComboboxItemContent<Value extends AppComboboxValue>({
-  item,
-}: AppComboboxItemContentProps<Value>) {
-  return (
-    <>
-      {item.icon != null && <ComboboxItemIcon>{item.icon}</ComboboxItemIcon>}
-      {item.label}
-    </>
   );
 }

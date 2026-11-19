@@ -61,7 +61,7 @@ const styles = stylex.create({
     display: "flex",
   },
   nameField: {
-    flex: 1,
+    flex: "1",
     minWidth: 0,
   },
 });

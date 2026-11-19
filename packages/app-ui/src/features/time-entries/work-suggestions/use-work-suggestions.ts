@@ -27,10 +27,6 @@ import {
   workSuggestionGenerationAtom,
 } from "./work-suggestions-state.ts";
 
-const workspaceRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
-);
-
 export function useWorkSuggestionsHost() {
   const { workSuggestions } = useAppHost();
 
@@ -40,6 +36,10 @@ export function useWorkSuggestionsHost() {
 
   return workSuggestions.operations;
 }
+
+const workspaceRoute = getRouteApi(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
+);
 
 export function useWorkSuggestionDay() {
   const { focusedDay } = useAtomValue(calendarSelectionAtom);
@@ -56,6 +56,22 @@ export function useWorkSuggestionDay() {
     dayRange,
     focusedDay,
     dayResult: useAtomValue(workSuggestionDayAtom(host, dayRange)),
+  };
+}
+
+export function catalogOf(
+  projects: ReadonlyArray<Project>,
+  activities: ReadonlyArray<Activity>
+): WorkSuggestionCatalog {
+  return {
+    projects: projects.flatMap((project) =>
+      canAssignProject(project) ? [{ id: project.id, name: project.name }] : []
+    ),
+    activities: activities.flatMap((activity) =>
+      canAssignActivity(activity)
+        ? [{ id: activity.id, name: activity.name }]
+        : []
+    ),
   };
 }
 
@@ -122,21 +138,5 @@ export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
     cancel: () => {
       void cancelWorkSuggestions(registry, host);
     },
-  };
-}
-
-export function catalogOf(
-  projects: ReadonlyArray<Project>,
-  activities: ReadonlyArray<Activity>
-): WorkSuggestionCatalog {
-  return {
-    projects: projects.flatMap((project) =>
-      canAssignProject(project) ? [{ id: project.id, name: project.name }] : []
-    ),
-    activities: activities.flatMap((activity) =>
-      canAssignActivity(activity)
-        ? [{ id: activity.id, name: activity.name }]
-        : []
-    ),
   };
 }

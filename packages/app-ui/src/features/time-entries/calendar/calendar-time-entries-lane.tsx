@@ -27,7 +27,7 @@ type LaneEntry =
 
 const styles = stylex.create({
   root: {
-    flex: 1,
+    flex: "1",
     cursor: "default",
     position: "relative",
     userSelect: "none",

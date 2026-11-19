@@ -16,13 +16,9 @@ import {
   useWorkSuggestionGeneration,
 } from "./use-work-suggestions.ts";
 
-interface WorkSuggestionsControlsProps {
-  readonly editor: TimeEntryEditor;
-}
-
 const styles = stylex.create({
   root: {
-    flex: 1,
+    flex: "1",
     gap: $spacing[1],
     display: "flex",
     flexDirection: "column",
@@ -50,45 +46,6 @@ const styles = stylex.create({
     fontSize: $fontSize.xs,
   },
 });
-
-export function WorkSuggestionsControls({
-  editor,
-}: WorkSuggestionsControlsProps) {
-  const review = useWorkSuggestionReview(editor);
-  const { dayRange, dayResult } = useWorkSuggestionDay();
-  const day = AsyncResult.getOrElse(dayResult, () => null);
-
-  const acceptable = day === null ? [] : review.knownSuggestions(day);
-
-  const pendingCount =
-    day?.suggestions.filter(({ status }) => status.kind === "pending").length ??
-    0;
-
-  return (
-    <div {...stylex.props(styles.root)}>
-      <div {...stylex.props(styles.row)}>
-        {pendingCount > 0 && (
-          <output {...stylex.props(styles.summary)}>
-            {pendingCount} to review
-          </output>
-        )}
-        {day != null && acceptable.length > 0 && (
-          <Button
-            variant="secondary"
-            size="sm"
-            disabled={review.isWriting}
-            onClick={() => {
-              void review.acceptAll(day, acceptable);
-            }}
-          >
-            Accept {acceptable.length}
-          </Button>
-        )}
-      </div>
-      <GenerationControls dayRange={dayRange} day={day} />
-    </div>
-  );
-}
 
 interface GenerationControlsProps {
   readonly dayRange: WorkSuggestionDayRange;
@@ -150,5 +107,48 @@ function GenerationControls({ dayRange, day }: GenerationControlsProps) {
         </span>
       )}
     </>
+  );
+}
+
+interface WorkSuggestionsControlsProps {
+  readonly editor: TimeEntryEditor;
+}
+
+export function WorkSuggestionsControls({
+  editor,
+}: WorkSuggestionsControlsProps) {
+  const review = useWorkSuggestionReview(editor);
+  const { dayRange, dayResult } = useWorkSuggestionDay();
+  const day = AsyncResult.getOrElse(dayResult, () => null);
+
+  const acceptable = day === null ? [] : review.knownSuggestions(day);
+
+  const pendingCount =
+    day?.suggestions.filter(({ status }) => status.kind === "pending").length ??
+    0;
+
+  return (
+    <div {...stylex.props(styles.root)}>
+      <div {...stylex.props(styles.row)}>
+        {pendingCount > 0 && (
+          <output {...stylex.props(styles.summary)}>
+            {pendingCount} to review
+          </output>
+        )}
+        {day != null && acceptable.length > 0 && (
+          <Button
+            variant="secondary"
+            size="sm"
+            disabled={review.isWriting}
+            onClick={() => {
+              void review.acceptAll(day, acceptable);
+            }}
+          >
+            Accept {acceptable.length}
+          </Button>
+        )}
+      </div>
+      <GenerationControls dayRange={dayRange} day={day} />
+    </div>
   );
 }

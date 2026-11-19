@@ -91,7 +91,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
           ),
           columnHelper.accessor(
             ({ projectBurn }): number | undefined => {
-              if (projectBurn === null || projectBurn.budget === null) {
+              if (projectBurn?.budget == null) {
                 return undefined;
               }
 
@@ -108,7 +108,7 @@ export function ProjectsTable({ projects }: ProjectsTableProps) {
               cell: ({ row }) => {
                 const { projectBurn } = row.original;
 
-                if (projectBurn === null || projectBurn.budget === null) {
+                if (projectBurn?.budget == null) {
                   return "—";
                 }
 

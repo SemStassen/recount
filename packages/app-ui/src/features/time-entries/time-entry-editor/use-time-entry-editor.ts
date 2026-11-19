@@ -18,29 +18,12 @@ import {
 import type { TimeEntryFormValues } from "./time-entry-form-schema.ts";
 import { useTimeEntryWrites } from "./use-time-entry-writes.ts";
 
-export type TimeEntryEditorSelection = {
-  readonly id: TimeEntryId;
-  readonly zone: DateTime.TimeZone;
-  readonly initialValues: TimeEntryFormValues;
-} & (
-  | {
-      readonly kind: "new";
-      readonly suggestion: SuggestionDraftSteps | null;
-    }
-  | { readonly kind: "edit"; readonly entry: TimeEntry }
-);
-
 /**
  * A draft opened from a Work Suggestion. Save accepts the suggestion. The user can also dismiss it.
  */
 interface SuggestionDraftSteps {
   readonly onAccepted: () => void;
   readonly dismiss: () => Promise<void>;
-}
-
-export interface NewTimeEntryDraft extends TimeEntryInterval {
-  readonly projectId: ProjectId | null;
-  readonly activityId: ActivityId | null;
 }
 
 /** Reads the form's state without `setState`; `useStore` accepts it as a source. */
@@ -52,6 +35,23 @@ interface TimeEntryDraftState {
     readonly unsubscribe: () => void;
   };
 }
+
+export interface NewTimeEntryDraft extends TimeEntryInterval {
+  readonly projectId: ProjectId | null;
+  readonly activityId: ActivityId | null;
+}
+
+export type TimeEntryEditorSelection = {
+  readonly id: TimeEntryId;
+  readonly zone: DateTime.TimeZone;
+  readonly initialValues: TimeEntryFormValues;
+} & (
+  | {
+      readonly kind: "new";
+      readonly suggestion: SuggestionDraftSteps | null;
+    }
+  | { readonly kind: "edit"; readonly entry: TimeEntry }
+);
 
 /**
  * One page-local form owns every editable value; selection retains its opening baseline.
@@ -122,18 +122,6 @@ export function useTimeEntryEditor() {
     setSelection(next);
   }
 
-  /** Opens a new entry on `day`, filling the gap after its last recorded entry. */
-  function handleCreate(
-    day: DateTime.Zoned,
-    timeEntries: ReadonlyArray<TimeEntryInterval>
-  ) {
-    handleCreateFrom(day.zone, {
-      ...getNewTimeEntryInterval(day, DateTime.nowUnsafe(), timeEntries),
-      projectId: null,
-      activityId: null,
-    });
-  }
-
   function handleCreateFrom(
     zone: DateTime.TimeZone,
     draft: NewTimeEntryDraft,
@@ -151,6 +139,18 @@ export function useTimeEntryEditor() {
         activityId: draft.activityId,
         notes: "",
       }),
+    });
+  }
+
+  /** Opens a new entry on `day`, filling the gap after its last recorded entry. */
+  function handleCreate(
+    day: DateTime.Zoned,
+    timeEntries: ReadonlyArray<TimeEntryInterval>
+  ) {
+    handleCreateFrom(day.zone, {
+      ...getNewTimeEntryInterval(day, DateTime.nowUnsafe(), timeEntries),
+      projectId: null,
+      activityId: null,
     });
   }
 

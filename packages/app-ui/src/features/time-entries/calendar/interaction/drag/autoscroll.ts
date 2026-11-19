@@ -1,5 +1,10 @@
 import type { DragPoint } from "./drag-point.ts";
 
+export interface AnimationFrames {
+  readonly request: (callback: (now: number) => void) => number;
+  readonly cancel: (id: number) => void;
+}
+
 const edgePixels = 48;
 
 /** Scroll speed at the very edge, in pixels per millisecond. */
@@ -8,6 +13,13 @@ const maxSpeedPixelsPerMillis = 0.35;
 /** Longest frame step counted, so a stalled tab does not jump on resume. */
 const maxFrameMillis = 32;
 
+const browserFrames: AnimationFrames = {
+  request: (callback) => requestAnimationFrame(callback),
+  cancel: (id) => {
+    cancelAnimationFrame(id);
+  },
+};
+
 interface DragScroller {
   scrollTop: number;
   readonly getBoundingClientRect: () => {
@@ -15,18 +27,6 @@ interface DragScroller {
     readonly bottom: number;
   };
 }
-
-export interface AnimationFrames {
-  readonly request: (callback: (now: number) => void) => number;
-  readonly cancel: (id: number) => void;
-}
-
-const browserFrames: AnimationFrames = {
-  request: (callback) => requestAnimationFrame(callback),
-  cancel: (id) => {
-    cancelAnimationFrame(id);
-  },
-};
 
 interface DragAutoscrollOptions {
   readonly startedAt: number;
@@ -43,7 +43,7 @@ export function startDragAutoscroll(
 ) {
   let isRunning = true;
   let previousFrame = options.startedAt;
-  let frame = frames.request(tick);
+  let frame: number;
 
   function stop() {
     isRunning = false;
@@ -51,10 +51,6 @@ export function startDragAutoscroll(
   }
 
   function tick(now: number) {
-    if (!isRunning) {
-      return;
-    }
-
     const scroller = options.scroller();
 
     if (!scroller) {
@@ -83,11 +79,14 @@ export function startDragAutoscroll(
 
     options.onFrame(point);
 
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- onFrame can call stop(), which TypeScript does not see.
     if (isRunning) {
       frame = frames.request(tick);
     }
   }
 
+  frame = frames.request(tick);
+
   return { stop };
 }
+
+export type DragAutoscroll = ReturnType<typeof startDragAutoscroll>;

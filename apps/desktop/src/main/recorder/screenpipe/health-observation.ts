@@ -11,10 +11,6 @@ type HealthState =
   | "captureUnhealthy"
   | "databaseWriteIdle";
 
-export type ScreenpipeHealthObservation = Effect.Success<
-  ReturnType<typeof acquireScreenpipeHealthObservation>
->;
-
 /** One sampler that the recording engine owns. Capture observation exists only after fresh readiness. */
 export const acquireScreenpipeHealthObservation = Effect.fn(
   "acquireScreenpipeHealthObservation"
@@ -152,3 +148,7 @@ export const acquireScreenpipeHealthObservation = Effect.fn(
     }),
   };
 });
+
+export type ScreenpipeHealthObservation = Effect.Success<
+  ReturnType<typeof acquireScreenpipeHealthObservation>
+>;

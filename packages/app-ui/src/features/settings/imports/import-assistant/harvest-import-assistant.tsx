@@ -31,12 +31,99 @@ import { ExternalScopeStep } from "./external-scope-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
 
+const HarvestCredentialsForm =
+  ExternalScopeListCredentials.cases.harvest.fields.secrets;
+
 interface HarvestSource {
   readonly credentials: Extract<
     ExternalScopeListCredentials,
     { readonly provider: "harvest" }
   >;
   readonly externalScopes: ReadonlyArray<ExternalScope>;
+}
+
+interface HarvestCredentialsStepProps {
+  source: HarvestSource | null;
+  onBack: () => void;
+  onSourceRead: (source: HarvestSource) => void;
+}
+
+function HarvestCredentialsStep({
+  source,
+  onBack,
+  onSourceRead,
+}: HarvestCredentialsStepProps) {
+  const exitToast = useExitToast();
+
+  const listExternalScopes = useWorkspaceAtomSet(listExternalScopesMutation, {
+    mode: "promiseExit",
+  });
+
+  const formId = "import-harvest-credentials";
+
+  const defaultValues: typeof HarvestCredentialsForm.Encoded = {
+    accessToken:
+      source === null
+        ? ""
+        : Redacted.value(source.credentials.secrets.accessToken),
+  };
+
+  const form = useAppForm({
+    formId,
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(HarvestCredentialsForm),
+    },
+    onSubmit: async ({ value }) => {
+      const secrets = await appRuntime.runPromise(
+        Schema.decodeEffect(HarvestCredentialsForm)(value)
+      );
+
+      const credentials = { provider: "harvest", secrets } as const;
+
+      const exit = await listExternalScopes({ credentials });
+
+      exitToast(exit, {
+        failure: "Couldn't read from Harvest",
+        errorMessages: { BadRequest: "Check the token and try again." },
+      });
+
+      if (Exit.isSuccess(exit)) {
+        onSourceRead({ credentials, externalScopes: exit.value });
+      }
+    },
+  });
+
+  return (
+    <form.AppForm>
+      <AssistantStep
+        title="Harvest access token"
+        description="Your Harvest personal access token is only used for this import and isn't saved."
+        actions={
+          <>
+            <Button variant="ghost" onClick={onBack}>
+              Back
+            </Button>
+            {/* The actions sit outside the form to stay pinned below the scrolling body, so the button submits the form by id. */}
+            <form.SubmitButton form={formId}>Continue</form.SubmitButton>
+          </>
+        }
+      >
+        <form.Form id={formId}>
+          <form.AppField
+            name="accessToken"
+            children={(field) => (
+              <field.Input
+                label={{ children: "Personal access token" }}
+                input={{ type: "password", autoComplete: "off" }}
+              />
+            )}
+          />
+        </form.Form>
+      </AssistantStep>
+    </form.AppForm>
+  );
 }
 
 type HarvestExternalScopePreview = ExternalScopePreview<
@@ -209,92 +296,5 @@ export function HarvestImportAssistant() {
         />
       )}
     </AssistantCard>
-  );
-}
-
-const HarvestCredentialsForm =
-  ExternalScopeListCredentials.cases.harvest.fields.secrets;
-
-interface HarvestCredentialsStepProps {
-  source: HarvestSource | null;
-  onBack: () => void;
-  onSourceRead: (source: HarvestSource) => void;
-}
-
-function HarvestCredentialsStep({
-  source,
-  onBack,
-  onSourceRead,
-}: HarvestCredentialsStepProps) {
-  const exitToast = useExitToast();
-
-  const listExternalScopes = useWorkspaceAtomSet(listExternalScopesMutation, {
-    mode: "promiseExit",
-  });
-
-  const formId = "import-harvest-credentials";
-
-  const defaultValues: typeof HarvestCredentialsForm.Encoded = {
-    accessToken:
-      source === null
-        ? ""
-        : Redacted.value(source.credentials.secrets.accessToken),
-  };
-
-  const form = useAppForm({
-    formId,
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(HarvestCredentialsForm),
-    },
-    onSubmit: async ({ value }) => {
-      const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(HarvestCredentialsForm)(value)
-      );
-
-      const credentials = { provider: "harvest", secrets } as const;
-
-      const exit = await listExternalScopes({ credentials });
-
-      exitToast(exit, {
-        failure: "Couldn't read from Harvest",
-        errorMessages: { BadRequest: "Check the token and try again." },
-      });
-
-      if (Exit.isSuccess(exit)) {
-        onSourceRead({ credentials, externalScopes: exit.value });
-      }
-    },
-  });
-
-  return (
-    <form.AppForm>
-      <AssistantStep
-        title="Harvest access token"
-        description="Your Harvest personal access token is only used for this import and isn't saved."
-        actions={
-          <>
-            <Button variant="ghost" onClick={onBack}>
-              Back
-            </Button>
-            {/* The actions sit outside the form to stay pinned below the scrolling body, so the button submits the form by id. */}
-            <form.SubmitButton form={formId}>Continue</form.SubmitButton>
-          </>
-        }
-      >
-        <form.Form id={formId}>
-          <form.AppField
-            name="accessToken"
-            children={(field) => (
-              <field.Input
-                label={{ children: "Personal access token" }}
-                input={{ type: "password", autoComplete: "off" }}
-              />
-            )}
-          />
-        </form.Form>
-      </AssistantStep>
-    </form.AppForm>
   );
 }

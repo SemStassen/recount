@@ -2,24 +2,6 @@ import { currencyMinorUnits, roundToCurrency } from "@recount/domain/billing";
 import type { CurrencyCode } from "@recount/domain/billing";
 import { BigDecimal } from "effect";
 
-type MoneyFormat = ReturnType<typeof buildMoneyFormat>;
-
-const moneyFormatByCurrency = new Map<CurrencyCode, MoneyFormat>();
-
-/** One set of formatters for each currency, made on first use. */
-export function makeMoneyFormat(currency: CurrencyCode): MoneyFormat {
-  const existing = moneyFormatByCurrency.get(currency);
-
-  if (existing !== undefined) {
-    return existing;
-  }
-
-  const moneyFormat = buildMoneyFormat(currency);
-  moneyFormatByCurrency.set(currency, moneyFormat);
-
-  return moneyFormat;
-}
-
 function buildMoneyFormat(currency: CurrencyCode) {
   const numberFormat = new Intl.NumberFormat(undefined, {
     style: "currency",
@@ -56,4 +38,22 @@ function buildMoneyFormat(currency: CurrencyCode) {
         .formatToParts(0)
         .find((part) => part.type === "currency")?.value ?? currency,
   };
+}
+
+type MoneyFormat = ReturnType<typeof buildMoneyFormat>;
+
+const moneyFormatByCurrency = new Map<CurrencyCode, MoneyFormat>();
+
+/** One set of formatters for each currency, made on first use. */
+export function makeMoneyFormat(currency: CurrencyCode): MoneyFormat {
+  const existing = moneyFormatByCurrency.get(currency);
+
+  if (existing !== undefined) {
+    return existing;
+  }
+
+  const moneyFormat = buildMoneyFormat(currency);
+  moneyFormatByCurrency.set(currency, moneyFormat);
+
+  return moneyFormat;
 }

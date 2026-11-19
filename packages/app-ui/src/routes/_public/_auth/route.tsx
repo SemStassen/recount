@@ -6,19 +6,6 @@ import { createFileRoute, Outlet } from "@tanstack/react-router";
 import type { SearchSchemaInput } from "@tanstack/react-router";
 import { Option, Schema } from "effect";
 
-export const Route = createFileRoute("/_auth")({
-  validateSearch: (
-    search: {
-      email?: string | undefined;
-    } & SearchSchemaInput
-  ) => ({
-    email: Schema.decodeUnknownOption(User.fields.email)(search.email).pipe(
-      Option.getOrUndefined
-    ),
-  }),
-  component: RouteComponent,
-});
-
 function RouteComponent() {
   return (
     <div {...stylex.props(styles.root)}>
@@ -45,4 +32,17 @@ const styles = stylex.create({
     flexDirection: "column",
     marginTop: "max(0px, 50svh - 240px)",
   },
+});
+
+export const Route = createFileRoute("/_auth")({
+  validateSearch: (
+    search: {
+      email?: string | undefined;
+    } & SearchSchemaInput
+  ) => ({
+    email: Schema.decodeUnknownOption(User.fields.email)(search.email).pipe(
+      Option.getOrUndefined
+    ),
+  }),
+  component: RouteComponent,
 });
