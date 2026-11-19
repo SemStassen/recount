@@ -1,3 +1,5 @@
+import { readdirSync } from "node:fs";
+
 import ultraciteOxlintAntiSlop from "ultracite/oxlint/anti-slop";
 import ultraciteOxlintCore from "ultracite/oxlint/core";
 import ultraciteOxlintTanstack from "ultracite/oxlint/tanstack";
@@ -39,6 +41,49 @@ const recountRules = Object.fromEntries(
     .filter((rule) => !scopedRecountRules.has(rule))
     .map((rule) => [`recount/${rule}`, "error"])
 );
+
+// vi.mock hoists only when vi comes from vite-plus/test. Property tests use it.prop from @effect/vitest.
+const frontendRestrictedImports = (
+  patterns: typeof restrictedImportPatterns
+) => ({
+  paths: [{ name: "vitest", message: "Import test APIs from vite-plus/test." }],
+  patterns: [...restrictedImportPatterns, ...patterns],
+});
+
+// The other app-ui areas that each area may import. Every other area is refused, so a new
+// edge between areas is a decision made here.
+const appUiAreaImports = new Map([
+  ["project", ["spend"]],
+  ["reports", ["project"]],
+  ["developer-tools", ["time-entry"]],
+]);
+
+const appUiAreas = readdirSync(
+  new URL("../../packages/app-ui/src/features", import.meta.url)
+);
+
+const appUiAreaOverrides: Array<OxlintOverride> = appUiAreas.map((area) => {
+  const allowed = appUiAreaImports.get(area) ?? [];
+
+  const refused = appUiAreas.filter(
+    (other) => other !== area && !allowed.includes(other)
+  );
+
+  return {
+    files: [`packages/app-ui/src/features/${area}/**`],
+    rules: {
+      "eslint/no-restricted-imports": [
+        "error",
+        frontendRestrictedImports([
+          {
+            regex: `^#features/(?:${refused.join("|")})/`,
+            message: `${area} does not import this area. Add the edge to appUiAreaImports in tools/oxlint/config.ts if it belongs.`,
+          },
+        ]),
+      ],
+    },
+  };
+});
 
 export const lintConfig = {
   // Anti-slop follows core: it turns off core rules whose autofixes loop with its own.
@@ -212,21 +257,13 @@ export const lintConfig = {
         "effecttsgo/global-timers": "off",
         // Frontend tests exercise plain functions and components with plain Vitest.
         "recount/no-manual-effect-runtime-in-tests": "off",
-        // vi.mock hoists only when vi comes from vite-plus/test. Property tests use it.prop from @effect/vitest.
         "eslint/no-restricted-imports": [
           "error",
-          {
-            paths: [
-              {
-                name: "vitest",
-                message: "Import test APIs from vite-plus/test.",
-              },
-            ],
-            patterns: restrictedImportPatterns,
-          },
+          frontendRestrictedImports([]),
         ],
       },
     },
+    ...appUiAreaOverrides,
     {
       // Package entry points are barrels by design.
       files: [
