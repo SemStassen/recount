@@ -3,8 +3,8 @@ import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useState } from "react";
 
-import { listPendingWorkspaceInvitationsQuery } from "#atoms/workspace-invitations.ts";
-import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
+import { listPendingWorkspaceInvitationsQuery } from "#atoms/workspace-invitation.ts";
+import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";

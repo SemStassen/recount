@@ -8,7 +8,7 @@ import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
-import { applyImportMutation } from "#atoms/imports.ts";
+import { applyImportMutation } from "#atoms/import.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 import { workspaceRoute } from "#hooks/workspace-route.ts";
 import { failureMessage } from "#lib/failure-message.ts";
@@ -52,7 +52,9 @@ export function ConfirmStep({
         toastManager.add({
           type: "error",
           title: "Couldn't import",
-          description: failureMessage(cause),
+          description: failureMessage(cause, {
+            BadRequest: "Go back and check the credentials, then try again.",
+          }),
         });
       },
     });

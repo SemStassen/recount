@@ -8,8 +8,8 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { Cause, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
-import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
-import type { ActiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
+import type { ActiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
@@ -26,56 +26,6 @@ import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 import { changedValues } from "#utils/changed-values.ts";
-
-export function ProfileSettingsPage() {
-  const activeWorkspaceMember = useWorkspaceAtomValue(
-    getSelfWorkspaceMemberQuery
-  );
-
-  return (
-    <AppPage>
-      <AppPageContent width="narrow">
-        <SettingsContent title="Profile">
-          <SettingsSection title="Details">
-            {AsyncResult.match(activeWorkspaceMember, {
-              onInitial: () => null,
-              onSuccess: ({ value }) => (
-                <UpdateSelfWorkspaceMemberForm activeWorkspaceMember={value} />
-              ),
-              onFailure: ({ cause }) => {
-                throw Cause.squash(cause);
-              },
-            })}
-          </SettingsSection>
-          <SettingsSection title="Workspace">
-            <SettingsGroup>
-              <SettingsGroupRow
-                label="Leave workspace"
-                description="You lose access. Your time entries stay with the workspace."
-              >
-                <Button
-                  variant="outline"
-                  onClick={() => {
-                    leaveWorkspaceDialogHandle.open(null);
-                  }}
-                >
-                  Leave
-                </Button>
-              </SettingsGroupRow>
-            </SettingsGroup>
-          </SettingsSection>
-          <SettingsSection title="Session">
-            <SettingsGroup>
-              <SettingsGroupRow>
-                <SignOutButton />
-              </SettingsGroupRow>
-            </SettingsGroup>
-          </SettingsSection>
-        </SettingsContent>
-      </AppPageContent>
-    </AppPage>
-  );
-}
 
 const UpdateWorkspaceMemberSchema = Schema.Struct({
   username: WorkspaceMemberUsername,
@@ -182,5 +132,55 @@ function SignOutButton() {
     >
       Sign out
     </Button>
+  );
+}
+
+export function ProfileSettingsPage() {
+  const activeWorkspaceMember = useWorkspaceAtomValue(
+    getSelfWorkspaceMemberQuery
+  );
+
+  return (
+    <AppPage>
+      <AppPageContent width="narrow">
+        <SettingsContent title="Profile">
+          <SettingsSection title="Details">
+            {AsyncResult.match(activeWorkspaceMember, {
+              onInitial: () => null,
+              onSuccess: ({ value }) => (
+                <UpdateSelfWorkspaceMemberForm activeWorkspaceMember={value} />
+              ),
+              onFailure: ({ cause }) => {
+                throw Cause.squash(cause);
+              },
+            })}
+          </SettingsSection>
+          <SettingsSection title="Workspace">
+            <SettingsGroup>
+              <SettingsGroupRow
+                label="Leave workspace"
+                description="You lose access. Your time entries stay with the workspace."
+              >
+                <Button
+                  variant="outline"
+                  onClick={() => {
+                    leaveWorkspaceDialogHandle.open(null);
+                  }}
+                >
+                  Leave
+                </Button>
+              </SettingsGroupRow>
+            </SettingsGroup>
+          </SettingsSection>
+          <SettingsSection title="Session">
+            <SettingsGroup>
+              <SettingsGroupRow>
+                <SignOutButton />
+              </SettingsGroupRow>
+            </SettingsGroup>
+          </SettingsSection>
+        </SettingsContent>
+      </AppPageContent>
+    </AppPage>
   );
 }

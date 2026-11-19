@@ -4,7 +4,7 @@ import type { OxfmtConfig } from "vite-plus/fmt";
 export const fmtConfig = {
   ...ultraciteOxfmt,
   ignorePatterns: [
-    ...(ultraciteOxfmt.ignorePatterns ?? []),
+    ...ultraciteOxfmt.ignorePatterns,
     ".agent/**",
     ".agents/**",
     ".claude/**",

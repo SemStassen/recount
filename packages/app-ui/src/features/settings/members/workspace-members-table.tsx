@@ -8,13 +8,13 @@ import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
-import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
+import type { WorkspaceInvitationView } from "#atoms/workspace-invitation.ts";
 import type {
   ActiveWorkspaceMemberView,
   InactiveWorkspaceMemberView,
   WorkspaceMemberView,
-} from "#atoms/workspace-members.ts";
-import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
+} from "#atoms/workspace-member.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";

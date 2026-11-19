@@ -5,8 +5,8 @@ import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
-import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitations.ts";
-import type { InactiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
+import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
+import type { InactiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
 import { track } from "#runtime/runtime.ts";

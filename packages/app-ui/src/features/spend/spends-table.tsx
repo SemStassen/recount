@@ -13,8 +13,8 @@ import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import { listProjectsQuery } from "#atoms/projects.ts";
-import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
+import { listProjectsQuery } from "#atoms/project.ts";
+import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
@@ -34,6 +34,28 @@ const styles = stylex.create({
     display: "flex",
   },
 });
+
+interface SpendAmountProps {
+  readonly amount: BigDecimal.BigDecimal;
+  readonly includesUnassigned: boolean;
+}
+
+function SpendAmount({ amount, includesUnassigned }: SpendAmountProps) {
+  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
+
+  if (Option.isNone(billing)) {
+    return null;
+  }
+
+  const { format } = makeMoneyFormat(billing.value.settings.currency);
+
+  return (
+    <span {...stylex.props(styles.cell)}>
+      {format(amount)}
+      {includesUnassigned && <Badge>Unassigned</Badge>}
+    </span>
+  );
+}
 
 interface SpendsTableProps {
   readonly spends: Array.NonEmptyReadonlyArray<SpendAllocation>;
@@ -212,27 +234,5 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
         </table.Body>
       </table.Content>
     </table.AppTable>
-  );
-}
-
-interface SpendAmountProps {
-  readonly amount: BigDecimal.BigDecimal;
-  readonly includesUnassigned: boolean;
-}
-
-function SpendAmount({ amount, includesUnassigned }: SpendAmountProps) {
-  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
-
-  if (Option.isNone(billing)) {
-    return null;
-  }
-
-  const { format } = makeMoneyFormat(billing.value.settings.currency);
-
-  return (
-    <span {...stylex.props(styles.cell)}>
-      {format(amount)}
-      {includesUnassigned && <Badge>Unassigned</Badge>}
-    </span>
   );
 }

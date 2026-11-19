@@ -7,7 +7,6 @@ export const env = createEnv({
   client: {
     VITE_WEB_APP_URL: Schema.toStandardSchemaV1(HttpUrlString),
   },
-  // oxlint-disable-next-line recount/no-direct-env -- Vite inlines the build's env.
   runtimeEnv: import.meta.env,
   emptyStringAsUndefined: true,
 });

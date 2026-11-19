@@ -3,8 +3,8 @@ import type { WorkspaceId } from "@recount/kernel";
 import { Array, Option } from "effect";
 import type { AsyncResult, Atom } from "effect/reactivity";
 
-import { listWorkspacesQuery } from "#atoms/workspaces.ts";
-import type { WorkspaceView } from "#atoms/workspaces.ts";
+import { listWorkspacesQuery } from "#atoms/workspace.ts";
+import type { WorkspaceView } from "#atoms/workspace.ts";
 
 import { useQuerySuspense } from "./use-query-suspense.ts";
 import { useWorkspaceId } from "./workspace-route.ts";

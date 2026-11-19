@@ -3,9 +3,9 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
-import { getActivityQuery } from "#atoms/activities.ts";
+import { getActivityQuery } from "#atoms/activity.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
-import { ActivityDetailPage } from "#features/activities/activity-detail-page.tsx";
+import { ActivityDetailPage } from "#features/activity/activity-detail-page.tsx";
 import { appRuntime } from "#runtime/runtime.ts";
 
 export const Route = createFileRoute(

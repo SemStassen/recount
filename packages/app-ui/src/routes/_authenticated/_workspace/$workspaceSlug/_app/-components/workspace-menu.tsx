@@ -13,7 +13,7 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 
-import { listWorkspacesQuery } from "#atoms/workspaces.ts";
+import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { supportDialogHandle } from "#features/support/support-dialog.tsx";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";

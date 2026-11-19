@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import path from "node:path";
 
+import { Predicate } from "effect";
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
@@ -232,6 +233,15 @@ export function importOwnershipViolation(
     return "Deployment composes packages, so packages never depend on deployment.";
   }
 
+  if (
+    source.name === "deployment" &&
+    target?.kind === "packages" &&
+    target.name !== "deployment" &&
+    target.name !== "db"
+  ) {
+    return "Every app imports deployment declarations, so deployment depends only on db. Code that needs more, such as a provider or seed, belongs in stacks/.";
+  }
+
   const isTestSource = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(
     source.file
   );
@@ -323,8 +333,7 @@ export const importOwnershipRule = defineRule({
   },
   createOnce(context) {
     function check(node: ESTree.Node): void {
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- ESTree literals also represent numbers and booleans; import specifiers must be strings.
-      if (node.type !== "Literal" || typeof node.value !== "string") {
+      if (node.type !== "Literal" || !Predicate.isString(node.value)) {
         return;
       }
 

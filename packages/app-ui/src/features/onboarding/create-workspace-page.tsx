@@ -3,16 +3,15 @@ import { Workspace } from "@recount/domain/workspace";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Input } from "@recount/ui/input";
-import { useToastManager } from "@recount/ui/toast";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Link, getRouteApi } from "@tanstack/react-router";
 import { DateTime, Exit, Schema } from "effect";
 
-import { createWorkspaceMutation } from "#atoms/workspaces.ts";
+import { createWorkspaceMutation } from "#atoms/workspace.ts";
 import { useAppForm, FormField } from "#components/app-form.tsx";
-import { failureMessage } from "#lib/failure-message.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { appRuntime, track } from "#runtime/runtime.ts";
 import { slugify } from "#utils/slugify.ts";
 
@@ -60,7 +59,7 @@ const styles = stylex.create({
 export function CreateWorkspacePage() {
   const { auth } = createWorkspaceRoute.useRouteContext();
   const navigate = createWorkspaceRoute.useNavigate();
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const createWorkspace = useAtomSet(createWorkspaceMutation, {
     mode: "promiseExit",
@@ -87,28 +86,22 @@ export function CreateWorkspacePage() {
         timeZone: DateTime.zoneMakeLocal(),
       });
 
-      // Keep the form submitting until the new Workspace has loaded.
-      await Exit.match(exit, {
-        onSuccess: async (workspace) => {
-          track({ name: "workspace_created" });
-          await navigate({
-            to: "/$workspaceSlug",
-            params: {
-              workspaceSlug: workspace.slug,
-            },
-          });
-        },
-        onFailure: (cause) => {
-          toastManager.add({
-            type: "error",
-            title: "Couldn't create workspace",
-            description: failureMessage(cause, {
-              "rpc/v1/WorkspaceSlugTakenError":
-                "That slug is already in use. Choose a different one.",
-            }),
-          });
+      exitToast(exit, {
+        failure: "Couldn't create workspace",
+        errorMessages: {
+          "rpc/v1/WorkspaceSlugTakenError":
+            "That slug is already in use. Choose a different one.",
         },
       });
+
+      if (Exit.isSuccess(exit)) {
+        track({ name: "workspace_created" });
+        // Keep the form submitting until the new Workspace has loaded.
+        await navigate({
+          to: "/$workspaceSlug",
+          params: { workspaceSlug: exit.value.slug },
+        });
+      }
     },
   });
 

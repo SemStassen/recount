@@ -1,5 +1,104 @@
 import { DateTime, Duration, Option } from "effect";
 
+interface ClockTime {
+  hour: number;
+  minute: number;
+}
+
+/** The instants on the calendar date of `day` whose local time is `clock`: none, one, or two. */
+function clockOccurrences(
+  day: DateTime.Zoned,
+  clock: ClockTime
+): Array<DateTime.Zoned> {
+  const { year, month, day: date } = DateTime.toParts(day);
+
+  const instants = (["earlier", "later"] as const).flatMap((disambiguation) =>
+    Option.toArray(
+      DateTime.makeZoned(
+        { year, month, day: date, hour: clock.hour, minute: clock.minute },
+        { timeZone: day.zone, adjustForTimeZone: true, disambiguation }
+      )
+    )
+  );
+
+  return instants.filter((time, index) => {
+    const { hour, minute } = DateTime.toParts(time);
+
+    return (
+      hour === clock.hour &&
+      minute === clock.minute &&
+      instants.findIndex((other) => DateTime.Equivalence(other, time)) === index
+    );
+  });
+}
+
+/**
+ * Reads unfinished input as the earliest time it can still become: "5:3" and "53" are 5:30, "50"
+ * is 5:00. Two digits are an hour while they can be one, so "12" is 12:00. Three digits are a
+ * one-digit hour with minutes while those minutes are valid, so "123" is 1:23 and "170" is 17:00.
+ */
+function splitClock(clock: string): ClockTime {
+  if (clock.includes(":")) {
+    const [hour = "", minute = ""] = clock.split(":");
+
+    return { hour: Number(hour), minute: Number(minute.padEnd(2, "0")) };
+  }
+
+  if (clock.length <= 2 && Number(clock) <= 23) {
+    return { hour: Number(clock), minute: 0 };
+  }
+
+  const hasTwoDigitHour =
+    clock.length === 4 || (clock.length === 3 && Number(clock.slice(1)) > 59);
+
+  const hourLength = hasTwoDigitHour ? 2 : 1;
+
+  return {
+    hour: Number(clock.slice(0, hourLength)),
+    minute: Number(clock.slice(hourLength).padEnd(2, "0")),
+  };
+}
+
+function parseClockTimes(text: string): Array<ClockTime> {
+  const groups =
+    /^(?<clock>\d{1,2}(?::\d{0,2})?|\d{3,4})\s*(?:(?<meridiem>[ap])\.?m?\.?)?$/u.exec(
+      text.trim().toLowerCase()
+    )?.groups;
+
+  if (groups?.clock === undefined) {
+    return [];
+  }
+
+  const { hour, minute } = splitClock(groups.clock);
+  const { meridiem } = groups;
+
+  if (minute > 59) {
+    return [];
+  }
+
+  if (meridiem !== undefined) {
+    if (hour < 1 || hour > 12) {
+      return [];
+    }
+
+    return [{ hour: (hour % 12) + (meridiem === "p" ? 12 : 0), minute }];
+  }
+
+  if (hour > 23) {
+    return [];
+  }
+
+  // A leading zero reads as a 24-hour clock: "0930" is only 9:30 am.
+  if (groups.clock.startsWith("0") || hour < 1 || hour > 12) {
+    return [{ hour, minute }];
+  }
+
+  return [
+    { hour: hour % 12, minute },
+    { hour: (hour % 12) + 12, minute },
+  ];
+}
+
 /**
  * The times on the date of `day` that typed clock text stands for, in the zone of `day`. Without
  * am or pm, both are returned. Unfinished text reads as the earliest time it can still become. A
@@ -72,103 +171,4 @@ export function timesAfterDuration(
   return Duration.isGreaterThan(duration, Duration.zero)
     ? [DateTime.addDuration(start, duration)]
     : [];
-}
-
-/** The instants on the calendar date of `day` whose local time is `clock`: none, one, or two. */
-function clockOccurrences(
-  day: DateTime.Zoned,
-  clock: ClockTime
-): Array<DateTime.Zoned> {
-  const { year, month, day: date } = DateTime.toParts(day);
-
-  const instants = (["earlier", "later"] as const).flatMap((disambiguation) =>
-    Option.toArray(
-      DateTime.makeZoned(
-        { year, month, day: date, hour: clock.hour, minute: clock.minute },
-        { timeZone: day.zone, adjustForTimeZone: true, disambiguation }
-      )
-    )
-  );
-
-  return instants.filter((time, index) => {
-    const { hour, minute } = DateTime.toParts(time);
-
-    return (
-      hour === clock.hour &&
-      minute === clock.minute &&
-      instants.findIndex((other) => DateTime.Equivalence(other, time)) === index
-    );
-  });
-}
-
-interface ClockTime {
-  hour: number;
-  minute: number;
-}
-
-function parseClockTimes(text: string): Array<ClockTime> {
-  const groups =
-    /^(?<clock>\d{1,2}(?::\d{0,2})?|\d{3,4})\s*(?:(?<meridiem>[ap])\.?m?\.?)?$/u.exec(
-      text.trim().toLowerCase()
-    )?.groups;
-
-  if (groups?.clock === undefined) {
-    return [];
-  }
-
-  const { hour, minute } = splitClock(groups.clock);
-  const { meridiem } = groups;
-
-  if (minute > 59) {
-    return [];
-  }
-
-  if (meridiem !== undefined) {
-    if (hour < 1 || hour > 12) {
-      return [];
-    }
-
-    return [{ hour: (hour % 12) + (meridiem === "p" ? 12 : 0), minute }];
-  }
-
-  if (hour > 23) {
-    return [];
-  }
-
-  // A leading zero reads as a 24-hour clock: "0930" is only 9:30 am.
-  if (groups.clock.startsWith("0") || hour < 1 || hour > 12) {
-    return [{ hour, minute }];
-  }
-
-  return [
-    { hour: hour % 12, minute },
-    { hour: (hour % 12) + 12, minute },
-  ];
-}
-
-/**
- * Reads unfinished input as the earliest time it can still become: "5:3" and "53" are 5:30, "50"
- * is 5:00. Two digits are an hour while they can be one, so "12" is 12:00. Three digits are a
- * one-digit hour with minutes while those minutes are valid, so "123" is 1:23 and "170" is 17:00.
- */
-function splitClock(clock: string): ClockTime {
-  if (clock.includes(":")) {
-    const [hour = "", minute = ""] = clock.split(":");
-
-    return { hour: Number(hour), minute: Number(minute.padEnd(2, "0")) };
-  }
-
-  if (clock.length <= 2 && Number(clock) <= 23) {
-    return { hour: Number(clock), minute: 0 };
-  }
-
-  const hasTwoDigitHour =
-    clock.length === 4 || (clock.length === 3 && Number(clock.slice(1)) > 59);
-
-  const hourLength = hasTwoDigitHour ? 2 : 1;
-
-  return {
-    hour: Number(clock.slice(0, hourLength)),
-    minute: Number(clock.slice(hourLength).padEnd(2, "0")),
-  };
 }
