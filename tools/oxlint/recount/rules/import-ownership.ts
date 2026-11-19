@@ -137,6 +137,15 @@ export function importOwnershipViolation(
     return "Deployment composes packages, so packages never depend on deployment.";
   }
 
+  if (
+    source.name === "deployment" &&
+    target?.kind === "packages" &&
+    target.name !== "deployment" &&
+    target.name !== "db"
+  ) {
+    return "Every app imports deployment declarations, so deployment depends only on db. Code that needs more, such as a provider or seed, belongs in stacks/.";
+  }
+
   const isTestSource = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(
     source.file
   );
