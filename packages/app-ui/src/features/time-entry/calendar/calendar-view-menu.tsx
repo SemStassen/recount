@@ -12,7 +12,10 @@ import {
   MenuTrigger,
 } from "@recount/ui/menu";
 
-import { CalendarDayCount, calendarDayCountAtom } from "#atoms/settings.ts";
+import {
+  CalendarDayCount,
+  calendarDayCountAtom,
+} from "#atoms/device-settings.ts";
 
 export function CalendarViewMenu() {
   const [dayCount, setDayCount] = useAtom(calendarDayCountAtom);

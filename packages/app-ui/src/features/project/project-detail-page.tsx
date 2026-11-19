@@ -13,7 +13,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema } from "effect";
 
 import { getManageableBillingQuery } from "#atoms/billing.ts";
-import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
+import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { getProjectQuery } from "#atoms/project.ts";
 import { ActionButtons } from "#components/action-button.tsx";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
@@ -27,14 +27,13 @@ import {
   AppPageToolbar,
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
-import { ProjectSpendSection } from "#features/spend/project-spend-section.tsx";
 import { useActionScope } from "#hooks/use-action-scope.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
-import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
+import { changedValues } from "#utils/changed-values.ts";
 
 import { projectActions } from "./project-actions.ts";
 import { ProjectBudgetSection } from "./project-budget-section.tsx";
@@ -42,6 +41,7 @@ import {
   ProjectPropertiesPanel,
   ProjectPropertiesPanelToggle,
 } from "./project-properties-panel.tsx";
+import { ProjectSpendSection } from "./project-spend-section.tsx";
 import { UpdateProjectForm } from "./update-project-form-schema.ts";
 import type { UpdateProjectFormValues } from "./update-project-form-schema.ts";
 
@@ -85,7 +85,7 @@ export function ProjectDetailPage() {
   });
 
   const viewableProjectBurns = useWorkspaceAtomSuspense(
-    getViewableProjectBurnsQuery
+    listViewableProjectBurnsQuery
   );
 
   const projectBudget = Option.match(viewableProjectBurns, {

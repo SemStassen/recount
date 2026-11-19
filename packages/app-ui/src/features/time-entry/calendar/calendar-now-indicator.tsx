@@ -9,14 +9,14 @@ import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
-import { calendarDayCountAtom } from "#atoms/settings.ts";
+import { calendarDayCountAtom } from "#atoms/device-settings.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useTimeFormat } from "#hooks/use-time-format.ts";
-import { isSameDayInZone } from "#lib/utils/date-time.ts";
+import { isSameDayInZone } from "#lib/date-time.ts";
 
+import { calendarSelectionAtom, calendarScaleAtom } from "../calendar-state.ts";
 import { $calendarLayer } from "./calendar-layout.stylex.ts";
-import { calendarSelectionAtom, calendarScaleAtom } from "./calendar-state.ts";
 import { getCalendarDays } from "./layout/calendar-time-scale.ts";
 
 interface CalendarNowIndicatorProps {

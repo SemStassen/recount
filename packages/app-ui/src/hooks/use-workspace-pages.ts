@@ -5,7 +5,7 @@ import type { HotkeySequence } from "@tanstack/react-hotkeys";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 
-import { useWorkspaceAtomSuspense } from "./workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "./use-workspace-atom.ts";
 
 export interface WorkspacePage {
   readonly label: string;

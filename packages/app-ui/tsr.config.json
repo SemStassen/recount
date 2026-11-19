@@ -1,5 +1,4 @@
 {
   "target": "react",
-  "addExtensions": true,
-  "virtualRouteConfig": "./tsr.routes.ts"
+  "addExtensions": true
 }

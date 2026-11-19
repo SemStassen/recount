@@ -5,14 +5,14 @@ import { Icons } from "@recount/ui/icons";
 import * as stylex from "@stylexjs/stylex";
 
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
-import { calendarDayCountAtom } from "#atoms/settings.ts";
+import { calendarDayCountAtom } from "#atoms/device-settings.ts";
 import {
   addCalendarDays,
   isSameDayInZone,
   startOfDayInZone,
-} from "#lib/utils/date-time.ts";
+} from "#lib/date-time.ts";
 
-import { calendarSelectionAtom } from "./calendar-state.ts";
+import { calendarSelectionAtom } from "../calendar-state.ts";
 
 const styles = stylex.create({
   container: {

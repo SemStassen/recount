@@ -2,7 +2,7 @@ import { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
 import { WorkspaceId } from "@recount/kernel";
 import { Schema } from "effect";
 
-import { AppRpcClient } from "#runtime/rpc-client.ts";
+import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
 import {
   workspaceReactivityKeys,

@@ -58,6 +58,7 @@ export type ClockFormat = typeof ClockFormat.Type;
 export const CalendarDate = Schema.String.check(
   Schema.isPattern(/^\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\d|3[01])$/u),
   Schema.makeFilter(
+    // Date rolls 2026-02-30 over to March 2, so a real date survives the round trip unchanged.
     (value) =>
       !value.startsWith("0000") &&
       DateTime.make(`${value}T00:00:00Z`).pipe(

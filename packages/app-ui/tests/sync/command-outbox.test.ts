@@ -17,8 +17,8 @@ import { TestClock } from "effect/testing";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
-import { isDesktopOutdatedAtom } from "../../src/runtime/desktop-version.ts";
-import { AppRpcClient } from "../../src/runtime/rpc-client.ts";
+import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
+import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
 import { CommandOutbox } from "../../src/sync/command-outbox.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({

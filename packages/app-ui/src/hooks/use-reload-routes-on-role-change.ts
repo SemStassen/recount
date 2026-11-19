@@ -3,7 +3,7 @@ import { useEffect } from "react";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 
-import { useWorkspaceAtomSuspense } from "./workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "./use-workspace-atom.ts";
 
 /** Route guards read the role in `beforeLoad`, so a new role must load the open page again. */
 export function useReloadRoutesOnRoleChange() {

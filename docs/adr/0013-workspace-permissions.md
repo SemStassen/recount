@@ -21,7 +21,7 @@ We rejected role checks at each call site. They spread one product rule over ser
 
 ## Client
 
-- `useWorkspacePermission` reads the role from the signed-in Workspace Member. Routes set `beforeLoad: requireWorkspacePermission(permission)`, which sends everyone else to the Workspace home.
+- The page lists in `hooks/use-workspace-pages.ts` read the role from the signed-in Workspace Member and name each page's permission. Routes set `beforeLoad: requireWorkspacePermission(permission)`, which sends everyone else to the Workspace home.
 - The UI hides what a role cannot use. It does not disable it.
 - When a role may not manage an area, the whole area is hidden. A Member sees no Projects, Clients or Activities pages and no Workspace settings, because a read-only list gives them nothing to do. They still pick those records when tracking time. A layout `route.tsx` guards the area, so the pages inside need no checks.
 - Hiding concerns navigation only. A Member can still read the member list and the Project, Client and Activity catalogues through the API, because tracking time needs them. Writes are refused by each Command's access. Confidential reads are refused by their Query: rates, Project Budgets, Spend, invitations, Integrations and Import previews.

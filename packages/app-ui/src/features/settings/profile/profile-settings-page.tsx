@@ -22,12 +22,12 @@ import {
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { changedValues } from "#lib/utils/changed-values.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
+import { changedValues } from "#utils/changed-values.ts";
 
-const UpdateWorkspaceMemberSchema = Schema.Struct({
+const UpdateWorkspaceMemberForm = Schema.Struct({
   username: WorkspaceMemberUsername,
 });
 
@@ -52,7 +52,7 @@ function UpdateSelfWorkspaceMemberForm({
     exitToast(exit, { failure: "Couldn't update avatar" });
   };
 
-  const defaultValues: typeof UpdateWorkspaceMemberSchema.Encoded = {
+  const defaultValues: typeof UpdateWorkspaceMemberForm.Encoded = {
     username: activeWorkspaceMember.username,
   };
 
@@ -61,11 +61,11 @@ function UpdateSelfWorkspaceMemberForm({
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceMemberSchema),
+      onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceMemberForm),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(UpdateWorkspaceMemberSchema)(value)
+        Schema.decodeEffect(UpdateWorkspaceMemberForm)(value)
       );
 
       const patch = changedValues(activeWorkspaceMember, input);
