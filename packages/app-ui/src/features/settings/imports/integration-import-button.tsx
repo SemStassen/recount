@@ -4,7 +4,7 @@ import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
-import { applyIntegrationImportMutation } from "#atoms/imports.ts";
+import { applyIntegrationImportMutation } from "#atoms/import.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { track } from "#runtime/runtime.ts";

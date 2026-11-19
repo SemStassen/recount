@@ -16,7 +16,7 @@ import { useToastManager } from "@recount/ui/toast";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
-import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitations.ts";
+import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";

@@ -24,16 +24,16 @@ import {
   vi,
 } from "vite-plus/test";
 
-import { calendarSelectionAtom } from "../../../src/features/time-entries/calendar/calendar-state.ts";
+import { calendarSelectionAtom } from "../../../src/features/time-entry/calendar/calendar-state.ts";
 import {
   calendarDayProps,
   calendarEntryProps,
   calendarScrollProps,
-} from "../../../src/features/time-entries/calendar/interaction/calendar-dom.ts";
-import { useCalendarInteraction } from "../../../src/features/time-entries/calendar/interaction/use-calendar-interaction.ts";
-import { useTimeEntryEditor } from "../../../src/features/time-entries/time-entry-editor/use-time-entry-editor.ts";
-import type { TimeEntryEditor } from "../../../src/features/time-entries/time-entry-editor/use-time-entry-editor.ts";
-import type { TimeEntryPreview } from "../../../src/features/time-entries/time-entry-interval.ts";
+} from "../../../src/features/time-entry/calendar/interaction/calendar-dom.ts";
+import { useCalendarInteraction } from "../../../src/features/time-entry/calendar/interaction/use-calendar-interaction.ts";
+import { useTimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
+import type { TimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
+import type { TimeEntryPreview } from "../../../src/features/time-entry/time-entry-interval.ts";
 
 // Use TanStack's real form store without the styled field-control extensions.
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
@@ -114,7 +114,7 @@ vi.mock("#sync/use-push-commands.ts", () => ({
 
 // The signed-in Workspace Member owns new entries; the real query needs the RPC client.
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#atoms/workspace-members.ts", () => ({
+vi.mock("#atoms/workspace-member.ts", () => ({
   getSelfWorkspaceMemberQuery: {},
 }));
 

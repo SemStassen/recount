@@ -1,7 +1,7 @@
 import { useRouter } from "@tanstack/react-router";
 import { useEffect } from "react";
 
-import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 
 import { useWorkspaceAtomSuspense } from "./workspace-atoms.ts";
 

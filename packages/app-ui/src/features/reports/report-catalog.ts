@@ -10,7 +10,7 @@ import { BigDecimal, DateTime, Option } from "effect";
 import type { Duration } from "effect";
 
 import type { BillingView } from "#atoms/billing.ts";
-import type { ProjectView } from "#atoms/projects.ts";
+import type { ProjectView } from "#atoms/project.ts";
 
 export interface Classification {
   readonly project: ProjectView | undefined;

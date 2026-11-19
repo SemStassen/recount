@@ -5,7 +5,7 @@ import { DateTime } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { use, useEffect } from "react";
 
-import { listProjectsQuery } from "#atoms/projects.ts";
+import { listProjectsQuery } from "#atoms/project.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
 import { CalendarEntry } from "../calendar/calendar-entry.tsx";

@@ -3,8 +3,9 @@
 The browser-safe React application that web and desktop share. Time fields follow [time zones](../../docs/guides/time-zones.md).
 
 - [main.tsx](src/main.tsx) composes the app. [routes](src/routes) own routing and route loading. Pages live in features.
-- [features](src/features) own product areas and their pages, such as [Time Entries](src/features/time-entries/time-entries-page.tsx) and its [calendar](src/features/time-entries/calendar/AGENTS.md).
+- [features](src/features) own product areas and their pages, such as [Time Entries](src/features/time-entry/time-entries-page.tsx) and its [calendar](src/features/time-entry/calendar/AGENTS.md).
 - [atoms](src/atoms) own all server query and mutation state.
+- A feature folder or atom file for a capability takes its singular id from domain and runtime-server, such as `features/time-entry` and `atoms/project.ts`. Routes keep plural URL segments.
 - [components](src/components) own repeated Recount patterns and library adapters that two or more areas use. Generic primitives go in [ui](../ui/AGENTS.md).
 - [host](src/host/index.ts) defines the capabilities that web and desktop implement.
 
@@ -14,7 +15,7 @@ After route changes, run `vp run @recount/app-ui#generate-routes`.
 
 Report operation outcomes with `useExitToast`. Do not write an `Exit.match` that only adds toasts.
 
-Build form schemas from canonical entity fields. Form state is the schema's `Encoded` side (`const defaultValues: typeof schema.Encoded = …`), and decoding is the only way to domain values: decode on submit, and decode a live draft through the same schema when reading it as domain values, never re-brand fields by hand. The installed TanStack Form integration validates without replacing state with decoded output. Start from [create-project-dialog.tsx](src/features/projects/create-project-dialog.tsx) and [app-form.tsx](src/components/app-form.tsx).
+Build form schemas from canonical entity fields. Form state is the schema's `Encoded` side (`const defaultValues: typeof schema.Encoded = …`), and decoding is the only way to domain values: decode on submit, and decode a live draft through the same schema when reading it as domain values, never re-brand fields by hand. The installed TanStack Form integration validates without replacing state with decoded output. Start from [create-project-dialog.tsx](src/features/project/create-project-dialog.tsx) and [app-form.tsx](src/components/app-form.tsx).
 
 Render a form as `<form.AppForm><form.Form>`. `form.Form` stops the native submit, keeps it from reaching a form it renders inside, and calls `form.handleSubmit`, and `form.AppForm` gives `form.Form` and `form.SubmitButton` the form, so put it around both. When a submit button sits outside the form element, put `form.AppForm` around both and point the button at the form with `form={formId}`.
 
@@ -52,7 +53,7 @@ A component that shows one entity takes the whole entity as one prop, such as `w
 
 One place decides if a component renders. The parent decides which component fits its data, such as one menu for each row kind. The component returns `null` when it has no content to show, such as a menu with no actions. If the layout of the parent depends on the answer, the parent decides with a shared predicate.
 
-A page composes the parts of [app-page.tsx](src/components/app-page.tsx): `AppPageHeader` for navigation and actions on the entity (archive, delete, create), an optional `AppPageToolbar` row below it for actions on the content (the submit button, a panel toggle), and `AppPageContent`. When a panel sits beside the content, put both in `AppPageBody` and the panel in `AppPanel` ([app-panel.tsx](src/components/app-panel.tsx)), and open it with `AppPanelToggle`. A page that edits one thing renders as its form, `<form.AppForm><AppPage render={<form.Form />}>`, so the submit button goes in the toolbar. A list page is [projects-page.tsx](src/features/projects/projects-page.tsx) with [projects-table.tsx](src/features/projects/projects-table.tsx), and a destructive action is [delete-project-dialog.tsx](src/features/projects/delete-project-dialog.tsx).
+A page composes the parts of [app-page.tsx](src/components/app-page.tsx): `AppPageHeader` for navigation and actions on the entity (archive, delete, create), an optional `AppPageToolbar` row below it for actions on the content (the submit button, a panel toggle), and `AppPageContent`. When a panel sits beside the content, put both in `AppPageBody` and the panel in `AppPanel` ([app-panel.tsx](src/components/app-panel.tsx)), and open it with `AppPanelToggle`. A page that edits one thing renders as its form, `<form.AppForm><AppPage render={<form.Form />}>`, so the submit button goes in the toolbar. A list page is [projects-page.tsx](src/features/project/projects-page.tsx) with [projects-table.tsx](src/features/project/projects-table.tsx), and a destructive action is [delete-project-dialog.tsx](src/features/project/delete-project-dialog.tsx).
 
 Effect atom values belong to the registry: remounting does not reset them and idle disposal is not a semantic boundary. Treat form visibility, draft identity and Workspace/day scope as separate lifetimes.
 

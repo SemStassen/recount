@@ -8,8 +8,8 @@ import {
 import { getRouteApi } from "@tanstack/react-router";
 import { use } from "react";
 
-import { listActivitiesQuery } from "#atoms/activities.ts";
-import { listProjectsQuery } from "#atoms/projects.ts";
+import { listActivitiesQuery } from "#atoms/activity.ts";
+import { listProjectsQuery } from "#atoms/project.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { useAppHost } from "#host/app-host.tsx";
 import { workSuggestionDayRange } from "#host/work-suggestions.ts";

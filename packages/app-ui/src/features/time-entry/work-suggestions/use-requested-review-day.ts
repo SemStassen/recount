@@ -4,7 +4,7 @@ import { DateTime, Effect, Exit } from "effect";
 import { useEffect, useEffectEvent } from "react";
 
 import { calendarDayCountAtom } from "#atoms/settings.ts";
-import type { WorkspaceView } from "#atoms/workspaces.ts";
+import type { WorkspaceView } from "#atoms/workspace.ts";
 import { useAppHost } from "#host/app-host.tsx";
 import { startOfDayInZone } from "#lib/utils/date-time.ts";
 

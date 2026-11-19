@@ -26,20 +26,22 @@ export const effectLint = {
     "effecttsgo/async-function": "off",
     // Execution Layers are provided for each request (ADR-0005).
     "effecttsgo/strict-effect-provide": "off",
-    // `recount/service-key` checks keys by package and capability, which this rule cannot express.
-    "effecttsgo/deterministic-keys": "off",
     // Synchronous decoding is correct in React render and in form validation.
     "effecttsgo/schema-sync": "off",
     // A failure that no caller recovers from dies, so `Effect.try` needs no catch.
     "effecttsgo/effect-try-without-catch": "off",
     // Conflicts with `recount/prefer-effect-gen`, which keeps pipes short.
     "effecttsgo/missed-pipeable-opportunity": "off",
-    // `recount/no-direct-env` also covers `import.meta.env`.
+    // Replaced by a recount rule. Each comment names what the vendor rule lacks. When a release
+    // closes the gap, delete the recount rule and remove the line here.
+    // keyPatterns cannot namespace by capability or protocol version: `recount/service-key`.
+    "effecttsgo/deterministic-keys": "off",
+    // Misses `import.meta.env`: `recount/no-direct-env`.
     "effecttsgo/process-env": "off",
-    // `recount/effect-requires-concurrency` also covers validate, filter, partition and replicateEffect, options
-    // passed as a variable, and "unbounded" over a runtime-sized collection.
+    // Misses validate, filter, partition, replicateEffect, options passed as a variable, and
+    // "unbounded" over a runtime-sized collection: `recount/effect-requires-concurrency`.
     "effecttsgo/missing-concurrency-option": "off",
-    // `recount/one-await-per-call` reports only a call that runs two effects in its arguments.
+    // Has no option to allow a single yield in the arguments: `recount/one-await-per-call`.
     "effecttsgo/yield-in-call-argument": "off",
     // JSON for keys, logs and wire bodies is not untrusted input.
     "effecttsgo/global-json": "off",

@@ -8,8 +8,8 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { Cause, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
-import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
-import type { ActiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
+import type { ActiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";

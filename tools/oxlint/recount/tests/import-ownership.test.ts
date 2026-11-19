@@ -122,6 +122,8 @@ describe("import ownership", () => {
       "packages/runtime-server/seed/workspace.ts",
       "../../deployment/src/stage.ts",
     ],
+    ["packages/deployment/src/stage.ts", "@recount/runtime-server/seed/user"],
+    ["packages/deployment/src/stage.ts", "@recount/domain/project"],
     ["packages/domain/src/project/project-operations.ts", "#sync"],
     ["packages/domain/src/project/project-operations.ts", "../client/index.ts"],
     [
