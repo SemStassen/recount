@@ -7,8 +7,8 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
-import { listClientsQuery } from "#atoms/clients.ts";
-import { previewImportMutation } from "#atoms/imports.ts";
+import { listClientsQuery } from "#atoms/client.ts";
+import { previewImportMutation } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {

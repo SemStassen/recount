@@ -13,8 +13,8 @@ import { BigDecimal, Option } from "effect";
 import type { Array } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import { listProjectsQuery } from "#atoms/projects.ts";
-import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
+import { listProjectsQuery } from "#atoms/project.ts";
+import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";

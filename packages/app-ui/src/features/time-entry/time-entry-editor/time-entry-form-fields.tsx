@@ -9,8 +9,8 @@ import * as stylex from "@stylexjs/stylex";
 import { useSelector } from "@tanstack/react-form";
 import { DateTime, Duration } from "effect";
 
-import { listActivitiesQuery } from "#atoms/activities.ts";
-import { listProjectsQuery } from "#atoms/projects.ts";
+import { listActivitiesQuery } from "#atoms/activity.ts";
+import { listProjectsQuery } from "#atoms/project.ts";
 import { withForm } from "#components/app-form.tsx";
 import { noProjectOption, projectOption } from "#components/picker-options.tsx";
 import { useTimeFormat } from "#hooks/use-time-format.ts";

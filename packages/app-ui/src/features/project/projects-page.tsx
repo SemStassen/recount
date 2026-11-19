@@ -2,7 +2,7 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Array } from "effect";
 
-import { listActivitiesQuery } from "#atoms/activities.ts";
+import { listProjectsQuery } from "#atoms/project.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
@@ -14,37 +14,37 @@ import {
 } from "#components/app-page.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
-import { ActivitiesTable } from "./activities-table.tsx";
-import { createActivityDialogHandle } from "./create-activity-dialog.tsx";
+import { createProjectDialogHandle } from "./create-project-dialog.tsx";
+import { ProjectsTable } from "./projects-table.tsx";
 
-export function ActivitiesPage() {
-  const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
+export function ProjectsPage() {
+  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
 
   return (
     <AppPage>
       <AppPageHeader>
         <AppPageHeaderStart>
-          <AppBreadcrumbs page="Activities" />
+          <AppBreadcrumbs page="Projects" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           <Button
             onClick={() => {
-              createActivityDialogHandle.open(null);
+              createProjectDialogHandle.open(null);
             }}
           >
             <Icons.Plus />
-            New activity
+            New project
           </Button>
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">
         <div>
-          {Array.isReadonlyArrayNonEmpty(activities) ? (
-            <ActivitiesTable activities={activities} />
+          {Array.isReadonlyArrayNonEmpty(projects) ? (
+            <ProjectsTable projects={projects} />
           ) : (
             <AppEmptyState
-              title="No activities yet"
-              description="Create activities such as Design, Development, or Project Management."
+              title="No projects yet"
+              description="Create a project to organize time entries."
             />
           )}
         </div>

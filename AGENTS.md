@@ -42,7 +42,7 @@ Add tests when asked, or when substantial domain logic, security, data integrity
 
 ## Review standards
 
-Check each change against its applicable guidance before sending it. When a rule breaks repeatedly and can be checked mechanically, add an Oxlint rule in `tools/oxlint/recount/`.
+Check each change against its applicable guidance before sending it. When a rule breaks repeatedly and can be checked mechanically, look for a vendor rule first (Oxlint, Ultracite, `@effect/tsgo`, StyleX) and use its options. Add an Oxlint rule in `tools/oxlint/recount/` only when none fits. When it replaces a vendor rule, name the gap where [effect.ts](tools/oxlint/effect.ts) or [config.ts](tools/oxlint/config.ts) turns the vendor rule off, and ask upstream to close it.
 
 When review feedback names a pattern, search the full codebase and fix every instance in the same change. State how many instances you fixed.
 

@@ -1,3 +1,4 @@
+import { previewViewers } from "@recount/deployment/preview-access";
 import type { Activity } from "@recount/domain/activity";
 import { HourlyRateTarget } from "@recount/domain/billing";
 import type { Project } from "@recount/domain/project";
@@ -20,8 +21,6 @@ import {
 import type { WorkspaceMemberSeed } from "@recount/runtime-server/seed/workspace-member";
 import type { Array } from "effect";
 import { DateTime, Duration, Effect, Random } from "effect";
-
-import { previewViewers } from "./preview-access.ts";
 
 const weeksOfHistory = 6;
 

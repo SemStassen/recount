@@ -10,7 +10,7 @@ import * as stylex from "@stylexjs/stylex";
 import { Exit } from "effect";
 import { useRef, useState } from "react";
 
-import { uploadAvatarMutation } from "#atoms/files.ts";
+import { uploadAvatarMutation } from "#atoms/file.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
