@@ -1,70 +1,58 @@
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
+import { MenuItem } from "@recount/ui/menu";
 
 import { useActionContext } from "#hooks/use-action-context.ts";
 import type { Action } from "#lib/action.ts";
+
+import { RowMenu } from "./row-menu.tsx";
+
+interface ActionMenuItemsProps<Subject> {
+  actions: ReadonlyArray<Action<Subject>>;
+  subject: Subject;
+}
+
+/** The available actions as menu items, for a menu the caller owns. */
+export function ActionMenuItems<Subject>({
+  actions,
+  subject,
+}: ActionMenuItemsProps<Subject>) {
+  const context = useActionContext();
+
+  return actions
+    .filter((action) => action.isAvailable(subject, context))
+    .map((action) => (
+      <MenuItem
+        key={action.id}
+        onClick={() => {
+          void action.run(subject, context);
+        }}
+      >
+        {action.label}
+      </MenuItem>
+    ));
+}
 
 interface ActionMenuProps<Subject> {
   /** The trigger's accessible name, such as "Actions for Website redesign". */
   label: string;
   actions: ReadonlyArray<Action<Subject>>;
   subject: Subject;
-  /** Items that are not one verb, such as a role picker. They come first. */
-  children?: React.ReactElement | null;
 }
 
-// Rows are links, so a click in the menu must not open the row.
-const stopRowClick = (event: React.MouseEvent) => {
-  event.preventDefault();
-  event.stopPropagation();
-};
-
-/** The subject's actions behind a "more" button. Renders nothing when it would be empty. */
+/** The subject's actions behind a "more" button. Renders nothing when none is available. */
 export function ActionMenu<Subject>({
   label,
   actions,
   subject,
-  children,
 }: ActionMenuProps<Subject>) {
   const context = useActionContext();
 
-  const availableActions = actions.filter((action) =>
-    action.isAvailable(subject, context)
-  );
-
-  if (availableActions.length === 0 && (children ?? null) === null) {
+  if (!actions.some((action) => action.isAvailable(subject, context))) {
     return null;
   }
 
   return (
-    <Menu>
-      <MenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={label}
-            onClick={stopRowClick}
-          >
-            <Icons.DotsVertical aria-hidden="true" />
-          </Button>
-        }
-      />
-      <MenuContent align="end" onClick={stopRowClick}>
-        {children}
-        {availableActions.map((action) => (
-          <MenuItem
-            key={action.id}
-            onClick={() => {
-              void action.run(subject, context);
-            }}
-          >
-            {action.label}
-          </MenuItem>
-        ))}
-      </MenuContent>
-    </Menu>
+    <RowMenu label={label}>
+      <ActionMenuItems actions={actions} subject={subject} />
+    </RowMenu>
   );
 }

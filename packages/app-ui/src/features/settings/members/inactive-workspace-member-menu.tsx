@@ -1,12 +1,11 @@
 import type { EmailAddress } from "@recount/kernel";
-import { Button } from "@recount/ui/button";
-import { Icons } from "@recount/ui/icons";
-import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
+import { MenuItem } from "@recount/ui/menu";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
 import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
 import type { InactiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
+import { RowMenu } from "#components/row-menu.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 import { track } from "#runtime/runtime.ts";
@@ -50,31 +49,17 @@ export function InactiveWorkspaceMemberMenu({
   }
 
   return (
-    <Menu>
-      <MenuTrigger
-        render={
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            aria-label={`Member actions for ${username}`}
-          >
-            <Icons.DotsVertical aria-hidden="true" />
-          </Button>
-        }
-      />
-      <MenuContent align="end">
-        {emails.map((email) => (
-          <MenuItem
-            key={email}
-            onClick={() => {
-              void handleInvite(email);
-            }}
-          >
-            Invite {email}
-          </MenuItem>
-        ))}
-      </MenuContent>
-    </Menu>
+    <RowMenu label={`Member actions for ${username}`}>
+      {emails.map((email) => (
+        <MenuItem
+          key={email}
+          onClick={() => {
+            void handleInvite(email);
+          }}
+        >
+          Invite {email}
+        </MenuItem>
+      ))}
+    </RowMenu>
   );
 }
