@@ -75,6 +75,10 @@ export const lintConfig = {
       specifier: "./tools/oxlint/anti-slop/effect/index.ts",
     },
     "@stylexjs/eslint-plugin",
+    {
+      name: "landmines-testing",
+      specifier: "@interfere/landmines/testing",
+    },
   ],
   rules: {
     ...recountRules,
@@ -103,6 +107,9 @@ export const lintConfig = {
     "@stylexjs/valid-styles": "error",
     "anti-slop-effect/no-manual-tag-comparison": "error",
     "anti-slop-effect/no-manual-tagged-construction": "error",
+    "landmines-testing/no-fixed-sleep": "error",
+    "landmines-testing/no-flake-masking": "error",
+    "landmines-testing/no-unsignaled-poll": "error",
     // A service's `XShape` interface is the repository convention.
     "anti-slop/no-shape-in-symbol-names": "off",
     "vite-plus/prefer-vite-plus-imports": "error",

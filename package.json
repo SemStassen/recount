@@ -45,6 +45,7 @@
   "devDependencies": {
     "@ast-grep/cli": "^0.51.1",
     "@effect/tsgo": "catalog:effect",
+    "@interfere/landmines": "0.1.1",
     "@recount/config": "workspace:*",
     "@stylexjs/eslint-plugin": "catalog:react",
     "@tools/oxfmt": "workspace:*",
