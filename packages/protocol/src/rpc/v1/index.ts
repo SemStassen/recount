@@ -20,7 +20,7 @@ import { WorkspaceRpcs } from "./workspace.ts";
 
 export { ActivityRpcs } from "./activity.ts";
 
-export { BillingRpcs } from "./billing.ts";
+export { BillingRpcs, BillingView } from "./billing.ts";
 
 export {
   DesktopVersion,
@@ -49,7 +49,7 @@ export {
   IntegrationSummary,
 } from "./integration.ts";
 
-export { ProjectRpcs } from "./project.ts";
+export { ProjectRpcs, ProjectView } from "./project.ts";
 
 export { BudgetRpcs } from "./budget.ts";
 
@@ -63,11 +63,19 @@ export { TimeEntryRpcs } from "./time-entry.ts";
 
 export { UserPreferencesRpcs } from "./user-preferences.ts";
 
-export { WorkspaceRpcs } from "./workspace.ts";
+export { WorkspaceRpcs, WorkspaceView } from "./workspace.ts";
 
-export { WorkspaceMemberRpcs } from "./workspace-member.ts";
+export {
+  ActiveWorkspaceMemberView,
+  InactiveWorkspaceMemberView,
+  WorkspaceMemberRpcs,
+  WorkspaceMemberView,
+} from "./workspace-member.ts";
 
-export { WorkspaceInvitationManagementRpcs } from "./workspace-invitation-management.ts";
+export {
+  WorkspaceInvitationManagementRpcs,
+  WorkspaceInvitationView,
+} from "./workspace-invitation-management.ts";
 
 export { WorkspaceInvitationPublicRpcs } from "./workspace-invitation-public.ts";
 

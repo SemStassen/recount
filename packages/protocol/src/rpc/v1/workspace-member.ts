@@ -23,26 +23,33 @@ const WorkspaceMemberViewFields = Schema.Struct({
   createdAt: Schema.DateTimeUtc,
 });
 
-const RpcV1ActiveWorkspaceMember = Schema.Struct({
+export const ActiveWorkspaceMemberView = Schema.Struct({
   ...Struct.omit(ActiveWorkspaceMember.fields, ["avatarFileId"]),
   ...WorkspaceMemberViewFields.fields,
-}).annotate({ identifier: "RpcV1ActiveWorkspaceMember" });
+}).annotate({ identifier: "RpcV1ActiveWorkspaceMemberView" });
 
-const RpcV1InactiveWorkspaceMember = Schema.Struct({
+export type ActiveWorkspaceMemberView = typeof ActiveWorkspaceMemberView.Type;
+
+export const InactiveWorkspaceMemberView = Schema.Struct({
   ...Struct.omit(InactiveWorkspaceMember.fields, ["avatarFileId"]),
   ...WorkspaceMemberViewFields.fields,
   emails: Schema.Array(EmailAddress),
-}).annotate({ identifier: "RpcV1InactiveWorkspaceMember" });
+}).annotate({ identifier: "RpcV1InactiveWorkspaceMemberView" });
 
-const RpcV1WorkspaceMember = Schema.Union([
-  RpcV1ActiveWorkspaceMember,
-  RpcV1InactiveWorkspaceMember,
-]).annotate({ identifier: "RpcV1WorkspaceMember" });
+export type InactiveWorkspaceMemberView =
+  typeof InactiveWorkspaceMemberView.Type;
+
+export const WorkspaceMemberView = Schema.Union([
+  ActiveWorkspaceMemberView,
+  InactiveWorkspaceMemberView,
+]).annotate({ identifier: "RpcV1WorkspaceMemberView" });
+
+export type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 
 export class WorkspaceMemberRpcs extends RpcGroup.make(
   Rpc.make("v1/workspace-member/get-self", {
     payload: Schema.Void,
-    success: RpcV1ActiveWorkspaceMember,
+    success: ActiveWorkspaceMemberView,
     error: Schema.Union([
       HttpApiError.Forbidden,
       HttpApiError.InternalServerError,
@@ -50,7 +57,7 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/workspace-member/list", {
     payload: Schema.Void,
-    success: Schema.Array(RpcV1WorkspaceMember),
+    success: Schema.Array(WorkspaceMemberView),
     error: HttpApiError.InternalServerError,
   }),
   Rpc.make("v1/workspace-member/change-role", {

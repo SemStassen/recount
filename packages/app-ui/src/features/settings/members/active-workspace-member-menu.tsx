@@ -3,6 +3,7 @@ import {
   canSuspendWorkspaceMember,
 } from "@recount/domain/workspace-member";
 import type { WorkspaceRole } from "@recount/kernel";
+import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc/v1";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
@@ -21,7 +22,6 @@ import {
   changeWorkspaceMemberRoleMutation,
   getSelfWorkspaceMemberQuery,
 } from "#atoms/workspace-member.ts";
-import type { ActiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import { leaveWorkspaceDialogHandle } from "#features/settings/leave-workspace-dialog.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
