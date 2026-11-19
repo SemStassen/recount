@@ -1,3 +1,4 @@
+import { Workspace } from "@recount/domain/workspace";
 import { WorkspaceInvitationId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -11,7 +12,7 @@ export class WorkspaceInvitationPublicRpcs extends RpcGroup.make(
     payload: Schema.Struct({ id: WorkspaceInvitationId }),
     success: Schema.Struct({
       ...RpcV1WorkspaceInvitation.fields,
-      workspaceName: Schema.String,
+      workspaceName: Workspace.fields.name,
     }),
     error: Schema.Union([
       HttpApiError.InternalServerError,
