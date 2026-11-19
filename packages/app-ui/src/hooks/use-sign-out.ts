@@ -4,7 +4,8 @@ import { Effect, Exit } from "effect";
 
 import { sharedFailureMessage } from "#lib/failure-message.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+
+import { useRunEffect } from "./use-run-effect.ts";
 
 const rootRoute = getRouteApi("__root__");
 
@@ -12,9 +13,10 @@ const rootRoute = getRouteApi("__root__");
 export function useSignOut() {
   const navigate = rootRoute.useNavigate();
   const toastManager = useToastManager();
+  const runEffect = useRunEffect();
 
   return async () => {
-    const exit = await appRuntime.runPromiseExit(
+    const exit = await runEffect(
       Effect.gen(function* () {
         const betterAuthClient = yield* BetterAuthClient;
         yield* betterAuthClient.use(async (client) => await client.signOut());
