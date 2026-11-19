@@ -2,7 +2,6 @@ import { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
 import { WorkspaceId } from "@recount/kernel";
 import type { WorkspaceInvitationId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
-import { Reactivity } from "effect/reactivity";
 
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
@@ -12,7 +11,7 @@ import {
 } from "./reactivity-keys.ts";
 import { rpcMutation, rpcQuery } from "./rpc.ts";
 import {
-  workspaceHeaders,
+  inWorkspace,
   workspaceMutation,
   workspaceQuery,
 } from "./workspace-rpc.ts";
@@ -44,11 +43,11 @@ export const resendWorkspaceInvitationMutation = Effect.fn(
 )(function* (workspaceId: WorkspaceId, id: WorkspaceInvitationId) {
   const appRpcClient = yield* AppRpcClient;
 
-  yield* appRpcClient(
-    "v1/workspace-invitation/resend",
-    { id },
-    { headers: workspaceHeaders(workspaceId) }
-  ).pipe(Reactivity.mutation(invitationsReactivityKeys(workspaceId)));
+  yield* inWorkspace(
+    workspaceId,
+    invitationsReactivityKeys,
+    appRpcClient("v1/workspace-invitation/resend", { id })
+  );
 });
 
 export const revokeWorkspaceInvitationMutation = Effect.fn(
@@ -56,11 +55,11 @@ export const revokeWorkspaceInvitationMutation = Effect.fn(
 )(function* (workspaceId: WorkspaceId, id: WorkspaceInvitationId) {
   const appRpcClient = yield* AppRpcClient;
 
-  yield* appRpcClient(
-    "v1/workspace-invitation/revoke",
-    { id },
-    { headers: workspaceHeaders(workspaceId) }
-  ).pipe(Reactivity.mutation(invitationsReactivityKeys(workspaceId)));
+  yield* inWorkspace(
+    workspaceId,
+    invitationsReactivityKeys,
+    appRpcClient("v1/workspace-invitation/revoke", { id })
+  );
 });
 
 export const getWorkspaceInvitationQuery = rpcQuery(
