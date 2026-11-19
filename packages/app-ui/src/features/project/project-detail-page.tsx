@@ -93,7 +93,7 @@ export function ProjectDetailPage() {
       projectBurnByProject.get(project.id)?.budget ?? null,
   });
 
-  const update = usePushCommands();
+  const pushCommands = usePushCommands();
 
   useActionScope(project.name, projectActions, project);
 
@@ -146,7 +146,7 @@ export function ProjectDetailPage() {
         return;
       }
 
-      const exit = await update.pushCommands(commands);
+      const exit = await pushCommands(commands);
 
       exitToast(exit, {
         success: "Project updated",

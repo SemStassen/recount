@@ -29,7 +29,7 @@ export function CreateActivityDialog() {
 
   const exitToast = useExitToast();
 
-  const { pushCommands } = usePushCommands();
+  const pushCommands = usePushCommands();
 
   const defaultValues: typeof CreateActivityForm.Encoded = {
     name: "",

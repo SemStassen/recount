@@ -5,6 +5,7 @@ import {
 } from "@recount/domain/time-entry";
 import type { TimeEntryId } from "@recount/kernel";
 import { Exit } from "effect";
+import { useTransition } from "react";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
@@ -38,57 +39,71 @@ export function useTimeEntryWrites() {
     getSelfWorkspaceMemberQuery
   );
 
-  const { pushCommands, isPending } = usePushCommands();
+  const pushCommands = usePushCommands();
+  const [isWriting, startTransition] = useTransition();
 
-  async function create(input: TimeEntryForm) {
-    const exit = await pushCommands([
-      CreateTimeEntryCommand.make({
-        input: { ...input, workspaceMemberId: selfWorkspaceMember.id },
-      }),
-    ]);
+  const write = async (run: () => Promise<boolean>) => {
+    const isWritten = run();
 
-    exitToast(exit, {
-      failure: "Couldn't save time entry",
-      errorMessages: fieldFailureMessages,
+    startTransition(async () => {
+      await isWritten;
     });
 
-    if (Exit.isSuccess(exit)) {
-      track({ name: "time_entry_created" });
-    }
+    return await isWritten;
+  };
 
-    return Exit.isSuccess(exit);
-  }
+  const create = async (input: TimeEntryForm) =>
+    await write(async () => {
+      const exit = await pushCommands([
+        CreateTimeEntryCommand.make({
+          input: { ...input, workspaceMemberId: selfWorkspaceMember.id },
+        }),
+      ]);
 
-  async function update(id: TimeEntryId, patch: Partial<TimeEntryForm>) {
-    const exit = await pushCommands([
-      UpdateTimeEntryCommand.make({ input: { id, patch } }),
-    ]);
+      exitToast(exit, {
+        failure: "Couldn't save time entry",
+        errorMessages: fieldFailureMessages,
+      });
 
-    exitToast(exit, {
-      failure: "Couldn't save time entry",
-      errorMessages: {
-        ...fieldFailureMessages,
-        "time-entry/TimeEntryNotFoundError": notFoundMessage,
-      },
+      if (Exit.isSuccess(exit)) {
+        track({ name: "time_entry_created" });
+      }
+
+      return Exit.isSuccess(exit);
     });
 
-    return Exit.isSuccess(exit);
-  }
+  const update = async (id: TimeEntryId, patch: Partial<TimeEntryForm>) =>
+    await write(async () => {
+      const exit = await pushCommands([
+        UpdateTimeEntryCommand.make({ input: { id, patch } }),
+      ]);
 
-  async function remove(id: TimeEntryId) {
-    const exit = await pushCommands([
-      DeleteTimeEntryCommand.make({ input: { id } }),
-    ]);
+      exitToast(exit, {
+        failure: "Couldn't save time entry",
+        errorMessages: {
+          ...fieldFailureMessages,
+          "time-entry/TimeEntryNotFoundError": notFoundMessage,
+        },
+      });
 
-    exitToast(exit, {
-      failure: "Couldn't delete time entry",
-      errorMessages: {
-        "time-entry/TimeEntryNotFoundError": notFoundMessage,
-      },
+      return Exit.isSuccess(exit);
     });
 
-    return Exit.isSuccess(exit);
-  }
+  const remove = async (id: TimeEntryId) =>
+    await write(async () => {
+      const exit = await pushCommands([
+        DeleteTimeEntryCommand.make({ input: { id } }),
+      ]);
 
-  return { isWriting: isPending, create, update, remove };
+      exitToast(exit, {
+        failure: "Couldn't delete time entry",
+        errorMessages: {
+          "time-entry/TimeEntryNotFoundError": notFoundMessage,
+        },
+      });
+
+      return Exit.isSuccess(exit);
+    });
+
+  return { isWriting, create, update, remove };
 }

@@ -75,7 +75,7 @@ export function ClientDetailPage() {
     onSome: ({ hourlyRates }) => ownHourlyRate(hourlyRates, rateTarget),
   });
 
-  const update = usePushCommands();
+  const pushCommands = usePushCommands();
 
   useActionScope(client.name, clientActions, client);
 
@@ -116,7 +116,7 @@ export function ClientDetailPage() {
         return;
       }
 
-      const exit = await update.pushCommands(commands);
+      const exit = await pushCommands(commands);
 
       exitToast(exit, {
         success: "Client updated",
