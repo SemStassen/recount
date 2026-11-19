@@ -12,14 +12,16 @@ import {
   CommandMenuItemLabel,
   CommandMenuList,
   CommandMenuShortcut,
+  CommandMenuShortcutSeparator,
 } from "@recount/ui/command-menu";
+import { Kbd, KbdGroup } from "@recount/ui/kbd";
 import {
   useFormatForDisplay,
   useHotkey,
   useHotkeys,
 } from "@tanstack/react-hotkeys";
 import type { Hotkey } from "@tanstack/react-hotkeys";
-import { useState } from "react";
+import { Fragment, useState } from "react";
 
 import { useActionEntries } from "./use-action-entries.tsx";
 import type {
@@ -55,11 +57,26 @@ interface ActionShortcutProps {
 function ActionShortcut({ hotkey }: ActionShortcutProps) {
   const formatForDisplay = useFormatForDisplay();
 
+  const steps = formatForDisplay([hotkey].flat(), { parts: true });
+
   return (
     <CommandMenuShortcut
-      label={formatForDisplay(hotkey, { sequenceSeparator: " then " })}
-      steps={formatForDisplay([hotkey].flat(), { parts: true })}
-    />
+      aria-label={formatForDisplay(hotkey, { sequenceSeparator: " then " })}
+    >
+      {steps.map((keys, step) => (
+        // oxlint-disable-next-line react/no-array-index-key -- A shortcut's steps are fixed and can repeat, such as G then G; position is their identity.
+        <Fragment key={step}>
+          {step > 0 && (
+            <CommandMenuShortcutSeparator>then</CommandMenuShortcutSeparator>
+          )}
+          <KbdGroup aria-hidden>
+            {keys.map((key) => (
+              <Kbd key={key}>{key}</Kbd>
+            ))}
+          </KbdGroup>
+        </Fragment>
+      ))}
+    </CommandMenuShortcut>
   );
 }
 
