@@ -28,6 +28,22 @@ const styles = stylex.create({
   },
 });
 
+interface ActionErrorProps {
+  result: AsyncResult.AsyncResult<RecordedActivityStatus>;
+}
+
+function ActionError({ result }: ActionErrorProps) {
+  if (result.waiting || !AsyncResult.isFailure(result)) {
+    return null;
+  }
+
+  return (
+    <span role="alert" {...stylex.props(styles.error)}>
+      Could not complete the request. Try again or restart Recount.
+    </span>
+  );
+}
+
 export function CaptureControls() {
   const {
     captureStatusResult,
@@ -156,21 +172,5 @@ export function CaptureControls() {
         ),
       })}
     </SettingsSection>
-  );
-}
-
-interface ActionErrorProps {
-  result: AsyncResult.AsyncResult<RecordedActivityStatus>;
-}
-
-function ActionError({ result }: ActionErrorProps) {
-  if (result.waiting || !AsyncResult.isFailure(result)) {
-    return null;
-  }
-
-  return (
-    <span role="alert" {...stylex.props(styles.error)}>
-      Could not complete the request. Try again or restart Recount.
-    </span>
   );
 }

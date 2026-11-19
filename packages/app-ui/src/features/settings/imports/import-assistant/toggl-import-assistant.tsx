@@ -11,8 +11,8 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
-import { listClientsQuery } from "#atoms/clients.ts";
-import { listExternalScopesMutation } from "#atoms/imports.ts";
+import { listClientsQuery } from "#atoms/client.ts";
+import { listExternalScopesMutation } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
@@ -31,12 +31,97 @@ import { ExternalScopeStep } from "./external-scope-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
 
+const TogglCredentialsForm =
+  ExternalScopeListCredentials.cases.toggl.fields.secrets;
+
 interface TogglSource {
   readonly credentials: Extract<
     ExternalScopeListCredentials,
     { readonly provider: "toggl" }
   >;
   readonly externalScopes: ReadonlyArray<ExternalScope>;
+}
+
+interface TogglCredentialsStepProps {
+  source: TogglSource | null;
+  onBack: () => void;
+  onSourceRead: (source: TogglSource) => void;
+}
+
+function TogglCredentialsStep({
+  source,
+  onBack,
+  onSourceRead,
+}: TogglCredentialsStepProps) {
+  const exitToast = useExitToast();
+
+  const listExternalScopes = useWorkspaceAtomSet(listExternalScopesMutation, {
+    mode: "promiseExit",
+  });
+
+  const formId = "import-toggl-credentials";
+
+  const defaultValues: typeof TogglCredentialsForm.Encoded = {
+    apiKey:
+      source === null ? "" : Redacted.value(source.credentials.secrets.apiKey),
+  };
+
+  const form = useAppForm({
+    formId,
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(TogglCredentialsForm),
+    },
+    onSubmit: async ({ value }) => {
+      const secrets = await appRuntime.runPromise(
+        Schema.decodeEffect(TogglCredentialsForm)(value)
+      );
+
+      const credentials = { provider: "toggl", secrets } as const;
+
+      const exit = await listExternalScopes({ credentials });
+
+      exitToast(exit, {
+        failure: "Couldn't read from Toggl",
+        errorMessages: { BadRequest: "Check the API token and try again." },
+      });
+
+      if (Exit.isSuccess(exit)) {
+        onSourceRead({ credentials, externalScopes: exit.value });
+      }
+    },
+  });
+
+  return (
+    <form.AppForm>
+      <AssistantStep
+        title="Toggl API token"
+        description="Your Toggl API token is only used for this import and isn't saved."
+        actions={
+          <>
+            <Button variant="ghost" onClick={onBack}>
+              Back
+            </Button>
+            {/* The actions sit outside the form to stay pinned below the scrolling body, so the button submits the form by id. */}
+            <form.SubmitButton form={formId}>Continue</form.SubmitButton>
+          </>
+        }
+      >
+        <form.Form id={formId}>
+          <form.AppField
+            name="apiKey"
+            children={(field) => (
+              <field.Input
+                label={{ children: "API token" }}
+                input={{ type: "password", autoComplete: "off" }}
+              />
+            )}
+          />
+        </form.Form>
+      </AssistantStep>
+    </form.AppForm>
+  );
 }
 
 type TogglExternalScopePreview = ExternalScopePreview<
@@ -215,90 +300,5 @@ export function TogglImportAssistant() {
         />
       )}
     </AssistantCard>
-  );
-}
-
-const TogglCredentialsForm =
-  ExternalScopeListCredentials.cases.toggl.fields.secrets;
-
-interface TogglCredentialsStepProps {
-  source: TogglSource | null;
-  onBack: () => void;
-  onSourceRead: (source: TogglSource) => void;
-}
-
-function TogglCredentialsStep({
-  source,
-  onBack,
-  onSourceRead,
-}: TogglCredentialsStepProps) {
-  const exitToast = useExitToast();
-
-  const listExternalScopes = useWorkspaceAtomSet(listExternalScopesMutation, {
-    mode: "promiseExit",
-  });
-
-  const formId = "import-toggl-credentials";
-
-  const defaultValues: typeof TogglCredentialsForm.Encoded = {
-    apiKey:
-      source === null ? "" : Redacted.value(source.credentials.secrets.apiKey),
-  };
-
-  const form = useAppForm({
-    formId,
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(TogglCredentialsForm),
-    },
-    onSubmit: async ({ value }) => {
-      const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(TogglCredentialsForm)(value)
-      );
-
-      const credentials = { provider: "toggl", secrets } as const;
-
-      const exit = await listExternalScopes({ credentials });
-
-      exitToast(exit, {
-        failure: "Couldn't read from Toggl",
-        errorMessages: { BadRequest: "Check the API token and try again." },
-      });
-
-      if (Exit.isSuccess(exit)) {
-        onSourceRead({ credentials, externalScopes: exit.value });
-      }
-    },
-  });
-
-  return (
-    <form.AppForm>
-      <AssistantStep
-        title="Toggl API token"
-        description="Your Toggl API token is only used for this import and isn't saved."
-        actions={
-          <>
-            <Button variant="ghost" onClick={onBack}>
-              Back
-            </Button>
-            {/* The actions sit outside the form to stay pinned below the scrolling body, so the button submits the form by id. */}
-            <form.SubmitButton form={formId}>Continue</form.SubmitButton>
-          </>
-        }
-      >
-        <form.Form id={formId}>
-          <form.AppField
-            name="apiKey"
-            children={(field) => (
-              <field.Input
-                label={{ children: "API token" }}
-                input={{ type: "password", autoComplete: "off" }}
-              />
-            )}
-          />
-        </form.Form>
-      </AssistantStep>
-    </form.AppForm>
   );
 }

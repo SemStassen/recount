@@ -21,36 +21,12 @@ import {
 import type { Hotkey } from "@tanstack/react-hotkeys";
 import { useState } from "react";
 
-import { useActionEntries, useRecordEntries } from "./command-menu-entries.tsx";
+import { useActionEntries } from "./command-menu-entries.tsx";
 import type {
   CommandMenuEntry,
   CommandMenuEntryGroup,
 } from "./command-menu-entries.tsx";
-
-/** ⌘K opens it. It also owns the shortcuts of the actions it lists. */
-export function CommandMenu() {
-  const [isOpen, setIsOpen] = useState(false);
-  const actions = useActionEntries();
-
-  useHotkey("Mod+K", () => {
-    setIsOpen((wasOpen) => !wasOpen);
-  });
-
-  useHotkeys(toHotkeys(actions));
-
-  return (
-    <CommandMenuRoot open={isOpen} onOpenChange={setIsOpen}>
-      {isOpen && (
-        <CommandMenuSearch
-          actions={actions}
-          close={() => {
-            setIsOpen(false);
-          }}
-        />
-      )}
-    </CommandMenuRoot>
-  );
-}
+import { useRecordEntries } from "./command-menu-records.tsx";
 
 function toHotkeys(groups: ReadonlyArray<CommandMenuEntryGroup>) {
   return groups.flatMap((group) =>
@@ -63,13 +39,28 @@ function toHotkeys(groups: ReadonlyArray<CommandMenuEntryGroup>) {
         {
           hotkey: entry.hotkey,
           callback: () => {
-            entry.run("hotkey");
+            entry.run();
           },
           // A shortcut with a modifier, such as Mod+Backspace, also edits text, so fields keep it.
           options: { ignoreInputs: true, meta: { name: entry.label } },
         },
       ];
     })
+  );
+}
+
+interface ActionShortcutProps {
+  hotkey: Hotkey;
+}
+
+function ActionShortcut({ hotkey }: ActionShortcutProps) {
+  const formatForDisplay = useFormatForDisplay();
+
+  return (
+    <CommandMenuShortcut
+      label={formatForDisplay(hotkey)}
+      keys={formatForDisplay([hotkey].flat(), { parts: true }).flat()}
+    />
   );
 }
 
@@ -113,7 +104,7 @@ function CommandMenuSearch({ actions, close }: CommandMenuSearchProps) {
                   value={entry}
                   onClick={() => {
                     close();
-                    entry.run("command-menu");
+                    entry.run();
                   }}
                 >
                   <CommandMenuItemIcon>{entry.icon}</CommandMenuItemIcon>
@@ -136,17 +127,27 @@ function CommandMenuSearch({ actions, close }: CommandMenuSearchProps) {
   );
 }
 
-interface ActionShortcutProps {
-  hotkey: Hotkey;
-}
+/** ⌘K opens it. It also owns the shortcuts of the actions it lists. */
+export function CommandMenu() {
+  const [isOpen, setIsOpen] = useState(false);
+  const actions = useActionEntries();
 
-function ActionShortcut({ hotkey }: ActionShortcutProps) {
-  const formatForDisplay = useFormatForDisplay();
+  useHotkey("Mod+K", () => {
+    setIsOpen((wasOpen) => !wasOpen);
+  });
+
+  useHotkeys(toHotkeys(actions));
 
   return (
-    <CommandMenuShortcut
-      label={formatForDisplay(hotkey)}
-      keys={formatForDisplay([hotkey].flat(), { parts: true }).flat()}
-    />
+    <CommandMenuRoot open={isOpen} onOpenChange={setIsOpen}>
+      {isOpen && (
+        <CommandMenuSearch
+          actions={actions}
+          close={() => {
+            setIsOpen(false);
+          }}
+        />
+      )}
+    </CommandMenuRoot>
   );
 }

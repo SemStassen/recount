@@ -15,7 +15,6 @@ import { RoleMenu } from "./role-menu.tsx";
 
 // Previews run production builds, where the TanStack devtools build step and event client remove
 // themselves, so they stay in local development.
-// oxlint-disable-next-line recount/no-direct-env -- Keep Vite's compile-time flag so preview builds eliminate the TanStack devtools.
 const hasTanStackDevtools = import.meta.env.DEV;
 
 const styles = stylex.create({

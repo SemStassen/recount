@@ -11,8 +11,8 @@ import {
 import {
   changeWorkspaceMemberRoleMutation,
   getSelfWorkspaceMemberQuery,
-} from "#atoms/workspace-members.ts";
-import type { ActiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
+} from "#atoms/workspace-member.ts";
+import type { ActiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import { ActionMenu } from "#components/action-menu.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {

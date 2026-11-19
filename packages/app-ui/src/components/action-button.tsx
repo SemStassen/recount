@@ -2,7 +2,6 @@ import { Button } from "@recount/ui/button";
 import { useState } from "react";
 
 import { useActionContext } from "#hooks/use-action-context.ts";
-import { runAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
 
 interface ActionButtonProps<Subject> {
@@ -28,7 +27,7 @@ export function ActionButton<Subject>({
     setIsPending(true);
 
     try {
-      await runAction(action, subject, context, "button");
+      await action.run(subject, context);
     } finally {
       setIsPending(false);
     }

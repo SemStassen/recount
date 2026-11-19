@@ -274,6 +274,7 @@ export function CommandMenuShortcut({ keys, label }: CommandMenuShortcutProps) {
   return (
     <span aria-label={label} {...stylex.props(styles.shortcut)}>
       {keys.map((key, index) => (
+        // oxlint-disable-next-line react/no-array-index-key -- A shortcut's keys are fixed and can repeat, such as G then G; position is their identity.
         <kbd key={index} aria-hidden {...stylex.props(styles.key)}>
           {key}
         </kbd>

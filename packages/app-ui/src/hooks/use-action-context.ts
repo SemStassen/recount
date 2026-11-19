@@ -4,7 +4,7 @@ import { Effect } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { useContext } from "react";
 
-import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { confirmAction } from "#components/confirm-dialog.tsx";
 import type { ActionContext, RunMutation } from "#lib/action.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";

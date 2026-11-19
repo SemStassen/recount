@@ -4,8 +4,8 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option } from "effect";
 import type { AsyncResult, Atom } from "effect/reactivity";
 
-import { listWorkspacesQuery } from "#atoms/workspaces.ts";
-import type { WorkspaceView } from "#atoms/workspaces.ts";
+import { listWorkspacesQuery } from "#atoms/workspace.ts";
+import type { WorkspaceView } from "#atoms/workspace.ts";
 
 import { useQuerySuspense } from "./use-query-suspense.ts";
 

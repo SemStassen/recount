@@ -1,0 +1,46 @@
+import { Array } from "effect";
+
+import { listActivitiesQuery } from "#atoms/activity.ts";
+import { ActionButton } from "#components/action-button.tsx";
+import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
+import { AppEmptyState } from "#components/app-empty-state.tsx";
+import {
+  AppPageHeaderEnd,
+  AppPage,
+  AppPageContent,
+  AppPageHeader,
+  AppPageHeaderStart,
+} from "#components/app-page.tsx";
+import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+
+import { ActivitiesTable } from "./activities-table.tsx";
+import { createActivity } from "./activity-actions.ts";
+
+export function ActivitiesPage() {
+  const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
+
+  return (
+    <AppPage>
+      <AppPageHeader>
+        <AppPageHeaderStart>
+          <AppBreadcrumbs page="Activities" />
+        </AppPageHeaderStart>
+        <AppPageHeaderEnd>
+          <ActionButton action={createActivity} subject={undefined} />
+        </AppPageHeaderEnd>
+      </AppPageHeader>
+      <AppPageContent width="full">
+        <div>
+          {Array.isReadonlyArrayNonEmpty(activities) ? (
+            <ActivitiesTable activities={activities} />
+          ) : (
+            <AppEmptyState
+              title="No activities yet"
+              description="Create activities such as Design, Development, or Project Management."
+            />
+          )}
+        </div>
+      </AppPageContent>
+    </AppPage>
+  );
+}

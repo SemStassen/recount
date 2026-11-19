@@ -107,17 +107,6 @@ function ConfirmDialogContent({
   );
 }
 
-/** The plain confirmation of every action. Mounted once, in the Workspace layout. */
-export function ConfirmDialog() {
-  return (
-    <Dialog handle={confirmDialogHandle}>
-      {({ payload }) =>
-        payload !== undefined && <ConfirmQuestion request={payload} />
-      }
-    </Dialog>
-  );
-}
-
 interface ConfirmQuestionProps {
   readonly request: ConfirmRequest;
 }
@@ -137,5 +126,16 @@ function ConfirmQuestion({ request }: ConfirmQuestionProps) {
     >
       {request.confirmation.description}
     </ConfirmDialogContent>
+  );
+}
+
+/** The plain confirmation of every action. Mounted once, in the Workspace layout. */
+export function ConfirmDialog() {
+  return (
+    <Dialog handle={confirmDialogHandle}>
+      {({ payload }) =>
+        payload !== undefined && <ConfirmQuestion request={payload} />
+      }
+    </Dialog>
   );
 }

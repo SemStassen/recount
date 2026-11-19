@@ -5,7 +5,7 @@ import type { UseNavigateResult } from "@tanstack/react-router";
 import type { Exit } from "effect";
 import type { Atom } from "effect/reactivity";
 
-import type { ActiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
+import type { ActiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import type { ExitToast } from "#hooks/use-exit-toast.ts";
 import type { PushCommands } from "#sync/use-push-commands.ts";
 
@@ -46,7 +46,7 @@ type ActionOutcome = Exit.Exit<unknown, unknown> | undefined;
  * A promise while the action works, so its surface shows it as busy. `undefined` when the action
  * only opened something, such as a create dialog.
  */
-export type ActionResult = Promise<ActionOutcome> | undefined;
+type ActionResult = Promise<ActionOutcome> | undefined;
 
 /** `<entity>.<verb>`, such as `"project.delete"`. */
 type ActionId = `${Lowercase<string>}.${Lowercase<string>}`;
@@ -54,15 +54,13 @@ type ActionId = `${Lowercase<string>}.${Lowercase<string>}`;
 /**
  * One verb a person can run on a subject, such as "Archive" on a Project. Row menus, page headers
  * and the command menu render the same definition, so its label, rule and shortcut live here once.
- * Surfaces run it with `runAction`. An action that asks first asks inside `run`, through
+ * An action that asks first asks inside `run`, through
  * `context.confirm`, so no caller can skip the question.
  */
 export interface Action<Subject> {
-  /** Stable name for keys, telemetry and recents. Never shown, never renamed. */
+  /** Stable name, such as for React keys. Never shown. */
   readonly id: ActionId;
   readonly label: string;
-  /** More words the command menu matches, such as "remove" for Delete. */
-  readonly keywords?: ReadonlyArray<string>;
   readonly icon: (typeof Icons)[keyof typeof Icons];
   readonly hotkey?: Hotkey;
   readonly isAvailable: (subject: Subject, context: ActionContext) => boolean;
@@ -77,28 +75,10 @@ export const defineAction = <Subject = undefined>(action: Action<Subject>) =>
 export interface BoundAction {
   readonly id: ActionId;
   readonly label: string;
-  readonly keywords: ReadonlyArray<string>;
   readonly icon: Action<never>["icon"];
   readonly hotkey: Hotkey | undefined;
   readonly isAvailable: (context: ActionContext) => boolean;
-  readonly run: (
-    context: ActionContext,
-    surface: ActionSurface
-  ) => ActionResult;
-}
-
-/** Where a person ran an action from. */
-export type ActionSurface = "button" | "menu" | "command-menu" | "hotkey";
-
-/** The one place an action runs. Surfaces call it, never `action.run`, so a later hook such as telemetry sees every run. */
-export function runAction<Subject>(
-  action: Action<Subject>,
-  subject: Subject,
-  context: ActionContext,
-  // Not read yet: it is the hook point for telemetry and recents.
-  _surface: ActionSurface
-): ActionResult {
-  return action.run(subject, context);
+  readonly run: (context: ActionContext) => ActionResult;
 }
 
 export function bindAction<Subject>(
@@ -108,11 +88,9 @@ export function bindAction<Subject>(
   return {
     id: action.id,
     label: action.label,
-    keywords: action.keywords ?? [],
     icon: action.icon,
     hotkey: action.hotkey,
     isAvailable: (context) => action.isAvailable(subject, context),
-    run: (context, surface): ActionResult =>
-      runAction(action, subject, context, surface),
+    run: (context): ActionResult => action.run(subject, context),
   };
 }

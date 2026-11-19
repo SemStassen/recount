@@ -3,7 +3,6 @@ import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 
 import { useActionContext } from "#hooks/use-action-context.ts";
-import { runAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
 
 interface ActionMenuProps<Subject> {
@@ -59,7 +58,7 @@ export function ActionMenu<Subject>({
           <MenuItem
             key={action.id}
             onClick={() => {
-              void runAction(action, subject, context, "menu");
+              void action.run(subject, context);
             }}
           >
             {action.label}
