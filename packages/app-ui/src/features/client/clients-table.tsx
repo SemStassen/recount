@@ -8,8 +8,8 @@ import type { Array } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { makeMoneyFormat } from "#lib/money-format.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { deleteClientDialogHandle } from "./delete-client-dialog.tsx";
 import { useClientArchive } from "./use-client-archive.ts";

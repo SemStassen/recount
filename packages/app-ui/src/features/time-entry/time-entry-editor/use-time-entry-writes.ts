@@ -8,7 +8,7 @@ import { Exit } from "effect";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { track } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 

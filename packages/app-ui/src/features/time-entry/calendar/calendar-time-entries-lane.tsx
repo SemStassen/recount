@@ -5,7 +5,7 @@ import type { DateTime } from "effect";
 import { Fragment } from "react";
 
 import { listProjectsQuery } from "#atoms/project.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
 import { calendarScaleAtom } from "../calendar-state.ts";
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";

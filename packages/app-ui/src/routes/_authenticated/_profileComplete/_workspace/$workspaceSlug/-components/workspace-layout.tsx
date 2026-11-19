@@ -20,10 +20,8 @@ import { useRequestedReviewDay } from "#features/time-entry/work-suggestions/use
 import { useShareActiveWorkspaceWithHost } from "#features/time-entry/work-suggestions/use-share-active-workspace-with-host.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useReloadRoutesOnRoleChange } from "#hooks/use-reload-routes-on-role-change.ts";
-import {
-  useWorkspace,
-  useWorkspaceAtomSuspense,
-} from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { useWorkspace } from "#hooks/use-workspace.ts";
 
 export function WorkspaceLayout() {
   const workspace = useWorkspace();

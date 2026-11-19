@@ -3,7 +3,7 @@ import type { WorkspaceId, WorkspacePermission } from "@recount/kernel";
 import { notFound } from "@tanstack/react-router";
 import { AtomRegistry } from "effect/reactivity";
 
-import { appAtomRegistry } from "#atoms/registry.ts";
+import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 

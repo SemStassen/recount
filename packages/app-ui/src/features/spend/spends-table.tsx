@@ -18,9 +18,9 @@ import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { formatDayRange } from "#lib/date-time-format.ts";
-import { makeMoneyFormat } from "#lib/money-format.ts";
+import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { deleteSpendDialogHandle } from "./delete-spend-dialog.tsx";
 import { spendDialogHandle } from "./spend-dialog.tsx";

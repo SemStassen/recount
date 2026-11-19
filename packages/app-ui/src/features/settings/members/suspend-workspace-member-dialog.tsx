@@ -14,7 +14,7 @@ import { Exit } from "effect";
 
 import { suspendWorkspaceMemberMutation } from "#atoms/workspace-member.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
 
 interface SuspendWorkspaceMemberPayload {
   readonly workspaceMemberId: WorkspaceMemberId;

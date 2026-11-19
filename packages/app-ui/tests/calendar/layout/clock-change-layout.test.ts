@@ -4,11 +4,11 @@ import { describe, expect, it } from "vite-plus/test";
 
 import { calendarDayCountAtom } from "../../../src/atoms/settings.ts";
 import { calendarScaleAtom } from "../../../src/features/time-entry/calendar-state.ts";
-import type { CalendarIntervalLayoutPiece } from "../../../src/features/time-entry/calendar/layout/calendar-interval-layout.ts";
 import {
   makeCalendarScale,
   getCalendarDays,
 } from "../../../src/features/time-entry/calendar/layout/calendar-time-scale.ts";
+import type { CalendarIntervalLayoutPiece } from "../../../src/features/time-entry/calendar/layout/layout-calendar-intervals.ts";
 import { startOfDayInZone } from "../../../src/lib/date-time.ts";
 
 const zone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");

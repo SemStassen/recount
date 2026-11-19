@@ -10,7 +10,7 @@ import { appRuntime } from "#runtime/runtime.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import type { TimeEntryInterval } from "../time-entry-interval.ts";
-import { getNewTimeEntryInterval } from "./new-time-entry-interval.ts";
+import { getNewTimeEntryInterval } from "./get-new-time-entry-interval.ts";
 import {
   emptyTimeEntryFormValues,
   TimeEntryFields,

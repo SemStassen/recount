@@ -18,8 +18,8 @@ import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import type { ProjectView } from "#atoms/project.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { makeMoneyFormat } from "#lib/money-format.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
 import { ProjectBudgetMeter } from "./project-budget-meter.tsx";

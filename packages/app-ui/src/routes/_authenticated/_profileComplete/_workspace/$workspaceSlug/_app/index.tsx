@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
-import { appAtomRegistry } from "#atoms/registry.ts";
+import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 import { calendarTimeEntriesQuery } from "#features/time-entry/calendar-time-entries-query.ts";
 import { TimeEntriesPage } from "#features/time-entry/time-entries-page.tsx";
 

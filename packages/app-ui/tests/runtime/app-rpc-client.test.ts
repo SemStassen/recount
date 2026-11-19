@@ -2,8 +2,8 @@ import { Effect, Layer } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { afterEach, describe, expect, it, vi } from "vite-plus/test";
 
-import { isDesktopOutdatedAtom } from "../../src/runtime/desktop-version.ts";
-import { AppRpcClient } from "../../src/runtime/rpc-client.ts";
+import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
+import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
   env: {

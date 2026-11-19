@@ -11,7 +11,7 @@ import { RpcClient, RpcSerialization } from "effect/rpc";
 import { env } from "#env.ts";
 
 import { appAtomRuntime } from "./atom-runtime.ts";
-import { isDesktopOutdatedAtom } from "./desktop-version.ts";
+import { isDesktopOutdatedAtom } from "./is-desktop-outdated-atom.ts";
 
 // The protocol takes its HTTP client from the context, so the desktop version and the refusal
 // apply to every RPC request. A refusal marks the whole app outdated.

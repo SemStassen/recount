@@ -19,7 +19,7 @@ import { $calendarLayer } from "./calendar-layout.stylex.ts";
 import { calendarEntryProps } from "./interaction/calendar-dom.ts";
 import { makeCalendarEntrySurface } from "./layout/calendar-entry-surface.ts";
 import type { CalendarEntrySurface } from "./layout/calendar-entry-surface.ts";
-import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-layout.ts";
+import type { CalendarIntervalLayoutPiece } from "./layout/layout-calendar-intervals.ts";
 
 const entryGapPropertyName = "--calendar-entry-gap";
 

@@ -12,7 +12,7 @@ import {
   AppPageHeaderEnd,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
 import { spendDialogHandle } from "./spend-dialog.tsx";
 import { SpendsTable } from "./spends-table.tsx";

@@ -17,8 +17,8 @@ import { listClientsQuery } from "#atoms/client.ts";
 import { projectPropertiesPanelOpenAtom } from "#atoms/settings.ts";
 import { withForm } from "#components/app-form.tsx";
 import { AppPanel, AppPanelToggle } from "#components/app-panel.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
-import { makeMoneyFormat } from "#lib/money-format.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import {
   emptyUpdateProjectFormValues,

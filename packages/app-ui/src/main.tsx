@@ -8,7 +8,7 @@ import { MotionConfig } from "motion/react";
 import { useLayoutEffect } from "react";
 import type { RootOptions } from "react-dom/client";
 
-import { appAtomRegistry } from "./atoms/registry.ts";
+import { appAtomRegistry } from "./atoms/app-atom-registry.ts";
 import { themePreferenceAtom } from "./atoms/settings.ts";
 import { RouteError } from "./components/route-fallback/route-error.tsx";
 import { RouteNotFound } from "./components/route-fallback/route-not-found.tsx";

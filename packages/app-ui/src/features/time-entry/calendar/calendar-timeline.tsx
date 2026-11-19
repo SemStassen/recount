@@ -20,7 +20,7 @@ import { CalendarNowIndicator } from "./calendar-now-indicator.tsx";
 import { CalendarTimeEntriesLane } from "./calendar-time-entries-lane.tsx";
 import { CalendarTimeGrid } from "./calendar-time-grid.tsx";
 import { useCalendarInteraction } from "./interaction/use-calendar-interaction.ts";
-import { getCalendarLanes } from "./layout/calendar-lanes.ts";
+import { getCalendarLanes } from "./layout/get-calendar-lanes.ts";
 
 interface CalendarTimelineProps {
   readonly editor: TimeEntryEditor;

@@ -18,7 +18,7 @@ import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
 import { ActiveWorkspaceMemberMenu } from "./active-workspace-member-menu.tsx";
 import { InactiveWorkspaceMemberMenu } from "./inactive-workspace-member-menu.tsx";

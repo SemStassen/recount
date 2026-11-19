@@ -3,7 +3,7 @@ import { createFileRoute, notFound, redirect } from "@tanstack/react-router";
 import { Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
-import { appAtomRegistry } from "#atoms/registry.ts";
+import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 import { getWorkspaceInvitationQuery } from "#atoms/workspace-invitation.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { AcceptInvitationPage } from "#features/workspace-invitation/accept-invitation-page.tsx";

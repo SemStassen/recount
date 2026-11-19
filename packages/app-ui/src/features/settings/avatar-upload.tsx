@@ -13,7 +13,7 @@ import { useRef, useState } from "react";
 import { uploadAvatarMutation } from "#atoms/file.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";
 
 import { CropImageDialog } from "./crop-image-dialog.tsx";

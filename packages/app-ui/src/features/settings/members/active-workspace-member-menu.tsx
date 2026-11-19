@@ -27,7 +27,7 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
   useWorkspaceAtomSet,
   useWorkspaceAtomSuspense,
-} from "#hooks/workspace-atoms.ts";
+} from "#hooks/use-workspace-atom.ts";
 
 import { suspendWorkspaceMemberDialogHandle } from "./suspend-workspace-member-dialog.tsx";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";

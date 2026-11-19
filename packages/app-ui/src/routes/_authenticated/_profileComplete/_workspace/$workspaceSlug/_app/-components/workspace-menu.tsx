@@ -18,7 +18,7 @@ import { AppAvatar } from "#components/app-avatar.tsx";
 import { supportDialogHandle } from "#features/support/support-dialog.tsx";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
-import { useWorkspace } from "#hooks/workspace-atoms.ts";
+import { useWorkspace } from "#hooks/use-workspace.ts";
 
 export function WorkspaceMenu() {
   const workspace = useWorkspace();

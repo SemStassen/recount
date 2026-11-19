@@ -2,7 +2,7 @@ import { Effect } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import type { AsyncResult, Atom } from "effect/reactivity";
 
-import { appAtomRegistry } from "#atoms/registry.ts";
+import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 
 import { appRuntime } from "./runtime.ts";
 

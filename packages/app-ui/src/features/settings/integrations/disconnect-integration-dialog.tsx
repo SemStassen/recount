@@ -14,7 +14,7 @@ import { Exit } from "effect";
 
 import { disconnectIntegrationMutation } from "#atoms/integration.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 
 export const disconnectIntegrationDialogHandle =
   createDialogHandle<IntegrationId>();

@@ -8,7 +8,7 @@ import { Exit } from "effect";
 import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
 import type { InactiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 import { track } from "#runtime/runtime.ts";
 
 interface InactiveWorkspaceMemberMenuProps {
