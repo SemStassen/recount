@@ -13,19 +13,19 @@ import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 
-import { AssistantStep } from "./assistant-step.tsx";
+import { ImportAssistantStep } from "./import-assistant-step.tsx";
 
-interface ConfirmStepProps {
+interface ImportConfirmStepProps {
   credentials: ImportSourceCredentials;
   selection: ImportSelection;
   onBack: () => void;
 }
 
-export function ConfirmStep({
+export function ImportConfirmStep({
   credentials,
   selection,
   onBack,
-}: ConfirmStepProps) {
+}: ImportConfirmStepProps) {
   const navigate = workspaceRoute.useNavigate();
   const toastManager = useToastManager();
 
@@ -72,7 +72,7 @@ export function ConfirmStep({
   ).length;
 
   return (
-    <AssistantStep
+    <ImportAssistantStep
       title="Confirm"
       description={
         newClientCount === 0

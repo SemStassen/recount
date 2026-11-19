@@ -36,7 +36,7 @@ const providerLabels = {
   linear: "Linear",
 } satisfies Record<IntegrationSummary["provider"], string>;
 
-const ConnectIntegrationSchema = IntegrationCredentials.fields.secrets;
+const ConnectIntegrationSecretsForm = IntegrationCredentials.fields.secrets;
 
 interface ConnectIntegrationFormProps {
   provider: IntegrationSummary["provider"];
@@ -49,7 +49,7 @@ function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
     mode: "promiseExit",
   });
 
-  const defaultValues: typeof ConnectIntegrationSchema.Encoded = {
+  const defaultValues: typeof ConnectIntegrationSecretsForm.Encoded = {
     apiKey: "",
   };
 
@@ -58,11 +58,11 @@ function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(ConnectIntegrationSchema),
+      onDynamic: Schema.toStandardSchemaV1(ConnectIntegrationSecretsForm),
     },
     onSubmit: async ({ value }) => {
       const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(ConnectIntegrationSchema)(value)
+        Schema.decodeEffect(ConnectIntegrationSecretsForm)(value)
       );
 
       const exit = await connectIntegration({

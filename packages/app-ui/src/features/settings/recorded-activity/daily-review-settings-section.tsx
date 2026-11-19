@@ -19,7 +19,7 @@ import {
 } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import type {
-  DailyReviewSettings as Settings,
+  DailyReviewSettings,
   WorkSuggestions,
 } from "#host/work-suggestions.ts";
 import { instantsEvery } from "#lib/date-time.ts";
@@ -38,7 +38,7 @@ const dailyReviewAtoms = Atom.family((operations: WorkSuggestions) => {
     operations.getSettings.pipe(Effect.tapDefect(Effect.logError))
   );
 
-  const setSettings = Atom.fn((next: Settings, get) =>
+  const setSettings = Atom.fn((next: DailyReviewSettings, get) =>
     operations.setSettings(next).pipe(
       Effect.ensuring(
         Effect.sync(() => {
@@ -52,7 +52,7 @@ const dailyReviewAtoms = Atom.family((operations: WorkSuggestions) => {
   return { settings, setSettings };
 });
 
-interface DailyReviewSettingsProps {
+interface DailyReviewSettingsSectionProps {
   readonly operations: WorkSuggestions;
 }
 
@@ -63,7 +63,9 @@ const styles = stylex.create({
   },
 });
 
-export function DailyReviewSettings({ operations }: DailyReviewSettingsProps) {
+export function DailyReviewSettingsSection({
+  operations,
+}: DailyReviewSettingsSectionProps) {
   const atoms = dailyReviewAtoms(operations);
   const settingsResult = useAtomValue(atoms.settings);
 
@@ -73,7 +75,7 @@ export function DailyReviewSettings({ operations }: DailyReviewSettingsProps) {
 
   const exitToast = useExitToast();
 
-  const save = async (next: Settings) => {
+  const save = async (next: DailyReviewSettings) => {
     const exit = await setSettings(next);
 
     exitToast(exit, { failure: "Couldn't save your daily review settings" });

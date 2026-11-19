@@ -7,7 +7,7 @@ import * as stylex from "@stylexjs/stylex";
 import { DateTime } from "effect";
 import { useState } from "react";
 
-import { calendarDayCountAtom } from "#atoms/settings.ts";
+import { calendarDayCountAtom } from "#atoms/device-settings.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { startOfDayInZone, weekdayIndex } from "#lib/date-time.ts";

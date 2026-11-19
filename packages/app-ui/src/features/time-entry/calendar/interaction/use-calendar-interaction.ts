@@ -4,7 +4,7 @@ import type { Weekday } from "@recount/kernel";
 import { use, useLayoutEffect, useRef, useState } from "react";
 import type { MouseEvent, PointerEvent as ReactPointerEvent } from "react";
 
-import { calendarDayCountAtom } from "#atoms/settings.ts";
+import { calendarDayCountAtom } from "#atoms/device-settings.ts";
 
 import {
   calendarSelectionAtom,

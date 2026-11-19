@@ -2,7 +2,7 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Array, Option } from "effect";
 
-import { getViewableSpendsQuery } from "#atoms/spend.ts";
+import { listViewableSpendsQuery } from "#atoms/spend.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
@@ -18,7 +18,7 @@ import { spendDialogHandle } from "./spend-dialog.tsx";
 import { SpendsTable } from "./spends-table.tsx";
 
 export function SpendPage() {
-  const spends = useWorkspaceAtomSuspense(getViewableSpendsQuery);
+  const spends = useWorkspaceAtomSuspense(listViewableSpendsQuery);
 
   return (
     <AppPage>

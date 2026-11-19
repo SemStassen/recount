@@ -6,7 +6,7 @@ import { AtomRegistry } from "effect/reactivity";
 import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 import { getWorkspaceInvitationQuery } from "#atoms/workspace-invitation.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
-import { AcceptInvitationPage } from "#features/workspace-invitation/accept-invitation-page.tsx";
+import { AcceptWorkspaceInvitationPage } from "#features/workspace-invitation/accept-workspace-invitation-page.tsx";
 import { appRuntime } from "#runtime/runtime.ts";
 
 export const Route = createFileRoute("/invite/$invitationId/accept")({
@@ -55,5 +55,5 @@ export const Route = createFileRoute("/invite/$invitationId/accept")({
       });
     }
   },
-  component: AcceptInvitationPage,
+  component: AcceptWorkspaceInvitationPage,
 });

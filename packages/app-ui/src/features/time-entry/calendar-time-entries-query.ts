@@ -2,7 +2,7 @@ import type { WorkspaceId } from "@recount/kernel";
 import { Array, DateTime } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 
-import { calendarDayCountAtom } from "#atoms/settings.ts";
+import { calendarDayCountAtom } from "#atoms/device-settings.ts";
 import { listTimeEntriesQuery } from "#atoms/time-entry.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { weekdayIndex } from "#lib/date-time.ts";

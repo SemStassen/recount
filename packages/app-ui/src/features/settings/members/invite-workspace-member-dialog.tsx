@@ -22,7 +22,7 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 import { appRuntime, track } from "#runtime/runtime.ts";
 
-const InviteMemberForm = Schema.Struct({
+const InviteWorkspaceMemberForm = Schema.Struct({
   email: WorkspaceInvitation.fields.email,
 });
 
@@ -36,18 +36,18 @@ export function InviteWorkspaceMemberDialog() {
     mode: "promiseExit",
   });
 
-  const defaultValues: typeof InviteMemberForm.Encoded = { email: "" };
+  const defaultValues: typeof InviteWorkspaceMemberForm.Encoded = { email: "" };
 
   const form = useAppForm({
     formId: "invite-workspace-member",
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(InviteMemberForm),
+      onDynamic: Schema.toStandardSchemaV1(InviteWorkspaceMemberForm),
     },
     onSubmit: async ({ value }) => {
       const input = await appRuntime.runPromise(
-        Schema.decodeEffect(InviteMemberForm)(value)
+        Schema.decodeEffect(InviteWorkspaceMemberForm)(value)
       );
 
       const exit = await sendInvitation(input);

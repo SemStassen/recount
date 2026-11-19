@@ -7,7 +7,7 @@ import * as stylex from "@stylexjs/stylex";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 
-interface InvitationDetailsProps {
+interface WorkspaceInvitationDetailsProps {
   invitation: WorkspaceInvitation & { readonly workspaceName: string };
   user: { readonly email: string; readonly emailVerified: boolean } | null;
   children: React.ReactNode;
@@ -20,11 +20,11 @@ const styles = stylex.create({
   },
 });
 
-export function InvitationDetails({
+export function WorkspaceInvitationDetails({
   invitation,
   user,
   children,
-}: InvitationDetailsProps) {
+}: WorkspaceInvitationDetailsProps) {
   const now = useAtomValue(nowUtcMinuteAtom);
   const status = workspaceInvitationStatusAt(invitation, now);
 

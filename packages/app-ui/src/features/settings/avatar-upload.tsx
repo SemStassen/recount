@@ -180,7 +180,7 @@ export function AvatarUpload({
       <CropImageDialog
         imageUrl={pickedImage?.url ?? null}
         shape={shape}
-        isSaving={uploadResult.waiting}
+        isPending={uploadResult.waiting}
         onCancel={closeCropDialog}
         onSave={(crop) => {
           void handleSave(crop);

@@ -1,7 +1,7 @@
 import { useAtom } from "@effect/atom-react";
 import { createFileRoute, Outlet } from "@tanstack/react-router";
 
-import { sidebarOpenAtom } from "#atoms/settings.ts";
+import { isSidebarOpenAtom } from "#atoms/device-settings.ts";
 import {
   AppShell,
   AppShellMain,
@@ -11,7 +11,7 @@ import {
 import { AppSidebar } from "./-components/app-sidebar.tsx";
 
 function RouteComponent() {
-  const [isSidebarOpen, setIsSidebarOpen] = useAtom(sidebarOpenAtom);
+  const [isSidebarOpen, setIsSidebarOpen] = useAtom(isSidebarOpenAtom);
 
   return (
     <AppShell isSidebarOpen={isSidebarOpen}>

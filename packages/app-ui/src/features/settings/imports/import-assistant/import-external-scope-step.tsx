@@ -22,7 +22,7 @@ import { previewImportMutation } from "#atoms/import.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
 
-import { AssistantStep } from "./assistant-step.tsx";
+import { ImportAssistantStep } from "./import-assistant-step.tsx";
 
 export interface ExternalScopePreview<
   Credentials extends ImportSourceCredentials,
@@ -31,7 +31,9 @@ export interface ExternalScopePreview<
   readonly preview: ImportPreview;
 }
 
-interface ExternalScopeStepProps<Credentials extends ImportSourceCredentials> {
+interface ImportExternalScopeStepProps<
+  Credentials extends ImportSourceCredentials,
+> {
   sourceLabel: string;
   /** The source's own word for its external scope, such as "Workspace". */
   scopeLabel: string;
@@ -43,7 +45,9 @@ interface ExternalScopeStepProps<Credentials extends ImportSourceCredentials> {
 }
 
 /** Chooses the external scope to import, for sources whose credentials reach several. */
-export function ExternalScopeStep<Credentials extends ImportSourceCredentials>({
+export function ImportExternalScopeStep<
+  Credentials extends ImportSourceCredentials,
+>({
   sourceLabel,
   scopeLabel,
   externalScopes,
@@ -51,7 +55,7 @@ export function ExternalScopeStep<Credentials extends ImportSourceCredentials>({
   credentialsFor,
   onBack,
   onContinue,
-}: ExternalScopeStepProps<Credentials>) {
+}: ImportExternalScopeStepProps<Credentials>) {
   const exitToast = useExitToast();
 
   const [previewImportResult, previewImport] = useWorkspaceAtom(
@@ -74,7 +78,7 @@ export function ExternalScopeStep<Credentials extends ImportSourceCredentials>({
   }));
 
   return (
-    <AssistantStep
+    <ImportAssistantStep
       title={scopeLabel}
       description={`Choose the ${sourceLabel} ${scopeLabel.toLowerCase()} to import from.`}
       actions={
@@ -130,6 +134,6 @@ export function ExternalScopeStep<Credentials extends ImportSourceCredentials>({
           </SelectContent>
         </Select>
       </Field>
-    </AssistantStep>
+    </ImportAssistantStep>
   );
 }

@@ -19,7 +19,7 @@ import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
-const UpdateWorkspaceSchema = Schema.Struct({
+const UpdateWorkspaceForm = Schema.Struct({
   name: Workspace.fields.name,
   slug: Slug,
   timeZone: Schema.TimeZoneNamedFromString,
@@ -44,7 +44,7 @@ export function WorkspaceSettingsPage() {
     exitToast(exit, { failure: "Couldn't update logo" });
   };
 
-  const defaultValues: typeof UpdateWorkspaceSchema.Encoded = {
+  const defaultValues: typeof UpdateWorkspaceForm.Encoded = {
     name: workspace.name,
     slug: workspace.slug,
     timeZone: DateTime.zoneToString(workspace.timeZone),
@@ -55,12 +55,12 @@ export function WorkspaceSettingsPage() {
     defaultValues,
     validationLogic: revalidateLogic(),
     validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceSchema),
+      onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceForm),
     },
     onSubmit: async ({ value }) => {
       // The slug cannot change yet.
       const { slug: _slug, ...input } = await appRuntime.runPromise(
-        Schema.decodeEffect(UpdateWorkspaceSchema)(value)
+        Schema.decodeEffect(UpdateWorkspaceForm)(value)
       );
 
       const patch = changedValues(workspace, input);

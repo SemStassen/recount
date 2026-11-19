@@ -12,8 +12,8 @@ import { AsyncResult } from "effect/reactivity";
 import { getWorkspaceInvitationQuery } from "#atoms/workspace-invitation.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 
-import { AcceptInvitationButton } from "./accept-invitation-button.tsx";
-import { InvitationDetails } from "./invitation-details.tsx";
+import { AcceptWorkspaceInvitationButton } from "./accept-workspace-invitation-button.tsx";
+import { WorkspaceInvitationDetails } from "./workspace-invitation-details.tsx";
 
 const invitationRoute = getRouteApi("/invite/$invitationId/accept");
 
@@ -38,7 +38,7 @@ const styles = stylex.create({
   },
 });
 
-export function AcceptInvitationPage() {
+export function AcceptWorkspaceInvitationPage() {
   const { invitationId } = invitationRoute.useParams();
   const { auth } = invitationRoute.useRouteContext();
   const navigate = invitationRoute.useNavigate();
@@ -68,12 +68,12 @@ export function AcceptInvitationPage() {
             />
           ),
           onSuccess: ({ value: invitation }) => (
-            <InvitationDetails
+            <WorkspaceInvitationDetails
               invitation={invitation}
               user={auth?.user ?? null}
             >
               {auth ? (
-                <AcceptInvitationButton
+                <AcceptWorkspaceInvitationButton
                   invitationId={invitation.id}
                   onAccepted={(workspaceSlug) => {
                     void navigate({
@@ -108,7 +108,7 @@ export function AcceptInvitationPage() {
                   Sign in
                 </Button>
               )}
-            </InvitationDetails>
+            </WorkspaceInvitationDetails>
           ),
         })}
       </div>

@@ -6,7 +6,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-interface AssistantCardProps {
+interface ImportAssistantCardProps {
   /** The steps in the progress row, in order. Steps before the first, such as the intro, are left out. */
   steps: ReadonlyArray<{ readonly id: string; readonly label: string }>;
   currentStepId: string;
@@ -51,11 +51,11 @@ const styles = stylex.create({
   },
 });
 
-export function AssistantCard({
+export function ImportAssistantCard({
   steps,
   currentStepId,
   children,
-}: AssistantCardProps) {
+}: ImportAssistantCardProps) {
   const stepIndex = steps.findIndex((step) => step.id === currentStepId);
 
   return (

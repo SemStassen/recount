@@ -5,7 +5,7 @@ import { Icons } from "@recount/ui/icons";
 import * as stylex from "@stylexjs/stylex";
 
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
-import { calendarDayCountAtom } from "#atoms/settings.ts";
+import { calendarDayCountAtom } from "#atoms/device-settings.ts";
 import {
   addCalendarDays,
   isSameDayInZone,

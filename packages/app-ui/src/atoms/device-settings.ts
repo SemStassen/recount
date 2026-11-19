@@ -48,10 +48,10 @@ function settingAtom<Key extends keyof Settings>(key: Key) {
 
 export const themePreferenceAtom = settingAtom("theme");
 
-export const sidebarOpenAtom = settingAtom("isSidebarOpen");
+export const isSidebarOpenAtom = settingAtom("isSidebarOpen");
 
 export const calendarDayCountAtom = settingAtom("calendarDayCount");
 
-export const projectPropertiesPanelOpenAtom = settingAtom(
+export const isProjectPropertiesPanelOpenAtom = settingAtom(
   "isProjectPropertiesPanelOpen"
 );

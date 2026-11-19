@@ -2,7 +2,7 @@ import { DateTime } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { describe, expect, it } from "vite-plus/test";
 
-import { calendarDayCountAtom } from "../../../src/atoms/settings.ts";
+import { calendarDayCountAtom } from "../../../src/atoms/device-settings.ts";
 import { calendarScaleAtom } from "../../../src/features/time-entry/calendar-state.ts";
 import {
   makeCalendarScale,
