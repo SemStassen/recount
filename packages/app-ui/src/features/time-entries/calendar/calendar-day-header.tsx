@@ -17,7 +17,7 @@ interface CalendarDayHeaderProps {
 
 const styles = stylex.create({
   root: {
-    flex: 1,
+    flex: "1",
     alignItems: "center",
     display: "flex",
     justifyContent: "center",

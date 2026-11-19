@@ -25,12 +25,96 @@ import { ConfirmStep } from "./confirm-step.tsx";
 import { IntroStep } from "./intro-step.tsx";
 import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
 
+const FloatCredentialsForm = ImportSourceCredentials.cases.float.fields.secrets;
+
 interface FloatSource {
   readonly credentials: Extract<
     ImportSourceCredentials,
     { readonly provider: "float" }
   >;
   readonly preview: ImportPreview;
+}
+
+interface FloatCredentialsStepProps {
+  source: FloatSource | null;
+  onBack: () => void;
+  onSourceRead: (source: FloatSource) => void;
+}
+
+function FloatCredentialsStep({
+  source,
+  onBack,
+  onSourceRead,
+}: FloatCredentialsStepProps) {
+  const exitToast = useExitToast();
+
+  const previewImport = useWorkspaceAtomSet(previewImportMutation, {
+    mode: "promiseExit",
+  });
+
+  const formId = "import-float-credentials";
+
+  const defaultValues: typeof FloatCredentialsForm.Encoded = {
+    apiKey:
+      source === null ? "" : Redacted.value(source.credentials.secrets.apiKey),
+  };
+
+  const form = useAppForm({
+    formId,
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(FloatCredentialsForm),
+    },
+    onSubmit: async ({ value }) => {
+      const secrets = await appRuntime.runPromise(
+        Schema.decodeEffect(FloatCredentialsForm)(value)
+      );
+
+      const credentials = { provider: "float", secrets } as const;
+
+      const exit = await previewImport({ credentials });
+
+      exitToast(exit, {
+        failure: "Couldn't read from Float",
+        errorMessages: { BadRequest: "Check the API key and try again." },
+      });
+
+      if (Exit.isSuccess(exit)) {
+        onSourceRead({ credentials, preview: exit.value });
+      }
+    },
+  });
+
+  return (
+    <form.AppForm>
+      <AssistantStep
+        title="Float API key"
+        description="Your Float API key is only used for this import and isn't saved."
+        actions={
+          <>
+            <Button variant="ghost" onClick={onBack}>
+              Back
+            </Button>
+            {/* The actions sit outside the form to stay pinned below the scrolling body, so the button submits the form by id. */}
+            <form.SubmitButton form={formId}>Continue</form.SubmitButton>
+          </>
+        }
+      >
+        <form.Form id={formId}>
+          <form.AppField
+            name="apiKey"
+            children={(field) => (
+              <field.Input
+                label={{ children: "API key" }}
+                input={{ type: "password", autoComplete: "off" }}
+              />
+            )}
+          />
+        </form.Form>
+      </AssistantStep>
+    </form.AppForm>
+  );
 }
 
 type FloatStep =
@@ -145,89 +229,5 @@ export function FloatImportAssistant() {
         />
       )}
     </AssistantCard>
-  );
-}
-
-const FloatCredentialsForm = ImportSourceCredentials.cases.float.fields.secrets;
-
-interface FloatCredentialsStepProps {
-  source: FloatSource | null;
-  onBack: () => void;
-  onSourceRead: (source: FloatSource) => void;
-}
-
-function FloatCredentialsStep({
-  source,
-  onBack,
-  onSourceRead,
-}: FloatCredentialsStepProps) {
-  const exitToast = useExitToast();
-
-  const previewImport = useWorkspaceAtomSet(previewImportMutation, {
-    mode: "promiseExit",
-  });
-
-  const formId = "import-float-credentials";
-
-  const defaultValues: typeof FloatCredentialsForm.Encoded = {
-    apiKey:
-      source === null ? "" : Redacted.value(source.credentials.secrets.apiKey),
-  };
-
-  const form = useAppForm({
-    formId,
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(FloatCredentialsForm),
-    },
-    onSubmit: async ({ value }) => {
-      const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(FloatCredentialsForm)(value)
-      );
-
-      const credentials = { provider: "float", secrets } as const;
-
-      const exit = await previewImport({ credentials });
-
-      exitToast(exit, {
-        failure: "Couldn't read from Float",
-        errorMessages: { BadRequest: "Check the API key and try again." },
-      });
-
-      if (Exit.isSuccess(exit)) {
-        onSourceRead({ credentials, preview: exit.value });
-      }
-    },
-  });
-
-  return (
-    <form.AppForm>
-      <AssistantStep
-        title="Float API key"
-        description="Your Float API key is only used for this import and isn't saved."
-        actions={
-          <>
-            <Button variant="ghost" onClick={onBack}>
-              Back
-            </Button>
-            {/* The actions sit outside the form to stay pinned below the scrolling body, so the button submits the form by id. */}
-            <form.SubmitButton form={formId}>Continue</form.SubmitButton>
-          </>
-        }
-      >
-        <form.Form id={formId}>
-          <form.AppField
-            name="apiKey"
-            children={(field) => (
-              <field.Input
-                label={{ children: "API key" }}
-                input={{ type: "password", autoComplete: "off" }}
-              />
-            )}
-          />
-        </form.Form>
-      </AssistantStep>
-    </form.AppForm>
   );
 }

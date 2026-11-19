@@ -35,6 +35,28 @@ const styles = stylex.create({
   },
 });
 
+interface SpendAmountProps {
+  readonly amount: BigDecimal.BigDecimal;
+  readonly includesUnassigned: boolean;
+}
+
+function SpendAmount({ amount, includesUnassigned }: SpendAmountProps) {
+  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
+
+  if (Option.isNone(billing)) {
+    return null;
+  }
+
+  const { format } = makeMoneyFormat(billing.value.settings.currency);
+
+  return (
+    <span {...stylex.props(styles.cell)}>
+      {format(amount)}
+      {includesUnassigned && <Badge>Unassigned</Badge>}
+    </span>
+  );
+}
+
 interface SpendsTableProps {
   readonly spends: Array.NonEmptyReadonlyArray<SpendAllocation>;
   /** Shows each Spend's share of this Project instead of its whole amount. */
@@ -206,27 +228,5 @@ export function SpendsTable({ spends, projectId }: SpendsTableProps) {
         </table.Body>
       </table.Content>
     </table.AppTable>
-  );
-}
-
-interface SpendAmountProps {
-  readonly amount: BigDecimal.BigDecimal;
-  readonly includesUnassigned: boolean;
-}
-
-function SpendAmount({ amount, includesUnassigned }: SpendAmountProps) {
-  const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
-
-  if (Option.isNone(billing)) {
-    return null;
-  }
-
-  const { format } = makeMoneyFormat(billing.value.settings.currency);
-
-  return (
-    <span {...stylex.props(styles.cell)}>
-      {format(amount)}
-      {includesUnassigned && <Badge>Unassigned</Badge>}
-    </span>
   );
 }

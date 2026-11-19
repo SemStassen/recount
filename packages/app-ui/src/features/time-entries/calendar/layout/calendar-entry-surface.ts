@@ -7,100 +7,57 @@ interface Point {
 
 const squareCorner: Point = { x: 0, y: 0 };
 
-/** Joins the projected pieces. It does not fill skipped hours or collision gaps. */
-export function makeCalendarEntrySurface(
-  layoutPieces: ReadonlyArray<CalendarRectangle>,
-  rightInsetPercent = 0,
-  cornerRadius: Point = squareCorner
-) {
-  const topPercent = Math.min(...layoutPieces.map((piece) => piece.topPercent));
-
-  const leftPercent = Math.min(
-    ...layoutPieces.map((piece) => piece.leftPercent)
-  );
-
-  const heightPercent =
-    Math.max(
-      ...layoutPieces.map((piece) => piece.topPercent + piece.heightPercent)
-    ) - topPercent;
-
-  const widthPercent =
-    Math.max(
-      ...layoutPieces.map((piece) => piece.leftPercent + piece.widthPercent)
-    ) - leftPercent;
-
-  const rectangles = layoutPieces.map((piece) => {
-    const rectangleTopPercent = toRoundedPercent(
-      piece.topPercent - topPercent,
-      heightPercent
-    );
-
-    const rectangleLeftPercent = toRoundedPercent(
-      piece.leftPercent - leftPercent,
-      widthPercent
-    );
-
-    return {
-      topPercent: rectangleTopPercent,
-      heightPercent:
-        toRoundedPercent(
-          piece.topPercent + piece.heightPercent - topPercent,
-          heightPercent
-        ) - rectangleTopPercent,
-      leftPercent: rectangleLeftPercent,
-      widthPercent:
-        toRoundedPercent(
-          piece.leftPercent + piece.widthPercent - leftPercent,
-          widthPercent
-        ) - rectangleLeftPercent,
-    };
-  });
-
-  let [label] = rectangles;
-
-  if (!label) {
-    throw new Error(
-      "A calendar entry surface requires at least one layout piece"
-    );
-  }
-
-  for (const rectangle of rectangles) {
-    if (
-      rectangle.widthPercent * rectangle.heightPercent >
-      label.widthPercent * label.heightPercent
-    ) {
-      label = rectangle;
-    }
-  }
-
-  const shape = makeSurfaceOutline(rectangles, rightInsetPercent, cornerRadius);
-
-  if (shape.isRectangle) {
-    label = {
-      topPercent: 0,
-      heightPercent: 100,
-      leftPercent: 0,
-      widthPercent: 100,
-    };
-  }
-
-  return {
-    topPercent,
-    leftPercent,
-    heightPercent,
-    widthPercent,
-    label: {
-      ...label,
-      widthPercent: Math.max(0, label.widthPercent - rightInsetPercent),
-    },
-    ...shape,
-  };
-}
-
 function toRoundedPercent(value: number, extent: number) {
   return extent === 0
     ? 0
     : Math.round((value / extent) * 100_000_000) / 1_000_000;
+}
+
+/** Separate view-box radii keep corners circular when the SVG is stretched. */
+function makeRoundedContourPath(points: ReadonlyArray<Point>, radius: Point) {
+  const vertices = points.filter((point, index) => {
+    const previous = points.at(index - 1) ?? point;
+    const next = points[(index + 1) % points.length] ?? point;
+
+    return !(
+      (previous.x === point.x && point.x === next.x) ||
+      (previous.y === point.y && point.y === next.y)
+    );
+  });
+
+  const corners = vertices.map((point, index) => {
+    const previous = vertices.at(index - 1) ?? point;
+    const next = vertices[(index + 1) % vertices.length] ?? point;
+    const incoming = { x: point.x - previous.x, y: point.y - previous.y };
+    const outgoing = { x: next.x - point.x, y: next.y - point.y };
+    const incomingRadius = incoming.x === 0 ? radius.y : radius.x;
+    const outgoingRadius = outgoing.x === 0 ? radius.y : radius.x;
+
+    // Short pieces must not let adjacent curves overlap.
+    const scale = Math.min(
+      1,
+      incomingRadius > 0
+        ? (Math.abs(incoming.x) + Math.abs(incoming.y)) / (2 * incomingRadius)
+        : 1,
+      outgoingRadius > 0
+        ? (Math.abs(outgoing.x) + Math.abs(outgoing.y)) / (2 * outgoingRadius)
+        : 1
+    );
+
+    const x = radius.x * scale;
+    const y = radius.y * scale;
+    const start = `${point.x - Math.sign(incoming.x) * x},${point.y - Math.sign(incoming.y) * y}`;
+    const end = `${point.x + Math.sign(outgoing.x) * x},${point.y + Math.sign(outgoing.y) * y}`;
+    const sweep = incoming.x * outgoing.y - incoming.y * outgoing.x > 0 ? 1 : 0;
+
+    if (x <= 0 || y <= 0) {
+      return `${point.x},${point.y}`;
+    }
+
+    return `${start} A ${x},${y} 0 0 ${sweep} ${end}`;
+  });
+
+  return `M ${corners.join(" L ")} Z`;
 }
 
 function makeSurfaceOutline(
@@ -253,49 +210,94 @@ function makeSurfaceOutline(
   };
 }
 
-/** Separate view-box radii keep corners circular when the SVG is stretched. */
-function makeRoundedContourPath(points: ReadonlyArray<Point>, radius: Point) {
-  const vertices = points.filter((point, index) => {
-    const previous = points.at(index - 1) ?? point;
-    const next = points[(index + 1) % points.length] ?? point;
+/** Joins the projected pieces. It does not fill skipped hours or collision gaps. */
+export function makeCalendarEntrySurface(
+  layoutPieces: ReadonlyArray<CalendarRectangle>,
+  rightInsetPercent = 0,
+  cornerRadius: Point = squareCorner
+) {
+  const topPercent = Math.min(...layoutPieces.map((piece) => piece.topPercent));
 
-    return !(
-      (previous.x === point.x && point.x === next.x) ||
-      (previous.y === point.y && point.y === next.y)
+  const leftPercent = Math.min(
+    ...layoutPieces.map((piece) => piece.leftPercent)
+  );
+
+  const heightPercent =
+    Math.max(
+      ...layoutPieces.map((piece) => piece.topPercent + piece.heightPercent)
+    ) - topPercent;
+
+  const widthPercent =
+    Math.max(
+      ...layoutPieces.map((piece) => piece.leftPercent + piece.widthPercent)
+    ) - leftPercent;
+
+  const rectangles = layoutPieces.map((piece) => {
+    const rectangleTopPercent = toRoundedPercent(
+      piece.topPercent - topPercent,
+      heightPercent
     );
+
+    const rectangleLeftPercent = toRoundedPercent(
+      piece.leftPercent - leftPercent,
+      widthPercent
+    );
+
+    return {
+      topPercent: rectangleTopPercent,
+      heightPercent:
+        toRoundedPercent(
+          piece.topPercent + piece.heightPercent - topPercent,
+          heightPercent
+        ) - rectangleTopPercent,
+      leftPercent: rectangleLeftPercent,
+      widthPercent:
+        toRoundedPercent(
+          piece.leftPercent + piece.widthPercent - leftPercent,
+          widthPercent
+        ) - rectangleLeftPercent,
+    };
   });
 
-  const corners = vertices.map((point, index) => {
-    const previous = vertices.at(index - 1) ?? point;
-    const next = vertices[(index + 1) % vertices.length] ?? point;
-    const incoming = { x: point.x - previous.x, y: point.y - previous.y };
-    const outgoing = { x: next.x - point.x, y: next.y - point.y };
-    const incomingRadius = incoming.x === 0 ? radius.y : radius.x;
-    const outgoingRadius = outgoing.x === 0 ? radius.y : radius.x;
+  let [label] = rectangles;
 
-    // Short pieces must not let adjacent curves overlap.
-    const scale = Math.min(
-      1,
-      incomingRadius > 0
-        ? (Math.abs(incoming.x) + Math.abs(incoming.y)) / (2 * incomingRadius)
-        : 1,
-      outgoingRadius > 0
-        ? (Math.abs(outgoing.x) + Math.abs(outgoing.y)) / (2 * outgoingRadius)
-        : 1
+  if (!label) {
+    throw new Error(
+      "A calendar entry surface requires at least one layout piece"
     );
+  }
 
-    const x = radius.x * scale;
-    const y = radius.y * scale;
-    const start = `${point.x - Math.sign(incoming.x) * x},${point.y - Math.sign(incoming.y) * y}`;
-    const end = `${point.x + Math.sign(outgoing.x) * x},${point.y + Math.sign(outgoing.y) * y}`;
-    const sweep = incoming.x * outgoing.y - incoming.y * outgoing.x > 0 ? 1 : 0;
-
-    if (x <= 0 || y <= 0) {
-      return `${point.x},${point.y}`;
+  for (const rectangle of rectangles) {
+    if (
+      rectangle.widthPercent * rectangle.heightPercent >
+      label.widthPercent * label.heightPercent
+    ) {
+      label = rectangle;
     }
+  }
 
-    return `${start} A ${x},${y} 0 0 ${sweep} ${end}`;
-  });
+  const shape = makeSurfaceOutline(rectangles, rightInsetPercent, cornerRadius);
 
-  return `M ${corners.join(" L ")} Z`;
+  if (shape.isRectangle) {
+    label = {
+      topPercent: 0,
+      heightPercent: 100,
+      leftPercent: 0,
+      widthPercent: 100,
+    };
+  }
+
+  return {
+    topPercent,
+    leftPercent,
+    heightPercent,
+    widthPercent,
+    label: {
+      ...label,
+      widthPercent: Math.max(0, label.widthPercent - rightInsetPercent),
+    },
+    ...shape,
+  };
 }
+
+export type CalendarEntrySurface = ReturnType<typeof makeCalendarEntrySurface>;

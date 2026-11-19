@@ -14,21 +14,10 @@ import type {
   CalendarProposalIntent,
 } from "./calendar-interval-proposal.ts";
 import { startDragAutoscroll } from "./drag/autoscroll.ts";
+import type { DragAutoscroll } from "./drag/autoscroll.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
 import { startPointerDrag } from "./drag/pointer-drag.ts";
 import type { DragPointerEvent } from "./drag/pointer-drag.ts";
-
-/** What a released gesture asks the editor to open. Releasing never saves. */
-export type CalendarGestureCommit =
-  | {
-      readonly kind: "create";
-      readonly interval: TimeEntryInterval;
-    }
-  | {
-      readonly kind: "edit";
-      readonly entry: TimeEntry;
-      readonly interval: TimeEntryInterval;
-    };
 
 export type CalendarGestureSubject =
   | { readonly kind: "empty" }
@@ -41,6 +30,18 @@ export type CalendarGestureSubject =
       readonly kind: "draft";
       readonly draft: TimeEntryPreview;
       readonly action: CalendarEntryAction;
+    };
+
+/** What a released gesture asks the editor to open. Releasing never saves. */
+export type CalendarGestureCommit =
+  | {
+      readonly kind: "create";
+      readonly interval: TimeEntryInterval;
+    }
+  | {
+      readonly kind: "edit";
+      readonly entry: TimeEntry;
+      readonly interval: TimeEntryInterval;
     };
 
 export interface CalendarGestureOptions {
@@ -61,6 +62,13 @@ export interface CalendarGestureOptions {
   readonly onCommit: (commit: CalendarGestureCommit) => void;
   /** Called exactly once, after a release or a cancellation. */
   readonly onEnd: () => void;
+}
+
+function isSameInterval(a: TimeEntryInterval, b: TimeEntryInterval) {
+  return (
+    a.startedAt.epochMilliseconds === b.startedAt.epochMilliseconds &&
+    a.stoppedAt.epochMilliseconds === b.stoppedAt.epochMilliseconds
+  );
 }
 
 /**
@@ -94,29 +102,8 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
   let lastProposal: TimeEntryInterval | null = null;
   let isActive = false;
   let isEnded = false;
-  let autoscroll: ReturnType<typeof startDragAutoscroll> | null = null;
-
-  const pointer = startPointerDrag({
-    target: window,
-    capture: options.root,
-    press: options.press,
-    onStart(event) {
-      isActive = true;
-      point = event;
-      options.onActivate();
-
-      autoscroll = startDragAutoscroll({
-        startedAt: event.timeStamp,
-        scroller: () => findCalendarScroller(options.root),
-        point: () => point,
-        canScroll: (position) => options.hit(position) !== null,
-        onFrame: proposeAt,
-      });
-    },
-    onMove: proposeAt,
-    onRelease: release,
-    onCancel: cancel,
-  });
+  let autoscroll: DragAutoscroll | null = null;
+  const ended = new AbortController();
 
   function propose(hit: CalendarHit) {
     const interval = proposeCalendarInterval(intent, hit);
@@ -155,7 +142,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
     }
 
     isEnded = true;
-    pointer.stop();
+    ended.abort();
     autoscroll?.stop();
 
     if (!isDraggingDraft) {
@@ -197,14 +184,30 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
     }
   }
 
+  startPointerDrag({
+    target: window,
+    capture: options.root,
+    press: options.press,
+    signal: ended.signal,
+    onStart(event) {
+      isActive = true;
+      point = event;
+      options.onActivate();
+
+      autoscroll = startDragAutoscroll({
+        startedAt: event.timeStamp,
+        scroller: () => findCalendarScroller(options.root),
+        point: () => point,
+        canScroll: (position) => options.hit(position) !== null,
+        onFrame: proposeAt,
+      });
+    },
+    onMove: proposeAt,
+    onRelease: release,
+    onCancel: cancel,
+  });
+
   return { cancel };
 }
 
 export type CalendarGesture = ReturnType<typeof startCalendarGesture>;
-
-function isSameInterval(a: TimeEntryInterval, b: TimeEntryInterval) {
-  return (
-    a.startedAt.epochMilliseconds === b.startedAt.epochMilliseconds &&
-    a.stoppedAt.epochMilliseconds === b.stoppedAt.epochMilliseconds
-  );
-}

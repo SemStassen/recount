@@ -27,7 +27,7 @@ class TestKeyboardEvent extends Event {
   readonly key = "Escape";
 }
 
-function setup() {
+function setup(drag = new AbortController()) {
   const target = new EventTarget();
   let isCaptured = false;
 
@@ -48,10 +48,11 @@ function setup() {
     onCancel: vi.fn<() => void>(),
   };
 
-  const drag = startPointerDrag({
+  startPointerDrag({
     target,
     capture,
     press: new TestPointerEvent("pointerdown", 0),
+    signal: drag.signal,
     ...handlers,
   });
 
@@ -124,11 +125,10 @@ describe("pointer drag lifetime", () => {
     expect(handlers.onRelease).not.toHaveBeenCalled();
   });
 
-  it("stops idempotently and removes all input listeners without notifying cancellation", () => {
+  it("stops on abort and removes all input listeners without notifying cancellation", () => {
     const { target, capture, handlers, drag } = setup();
     target.dispatchEvent(new TestPointerEvent("pointermove", 10));
-    drag.stop();
-    drag.stop();
+    drag.abort();
     target.dispatchEvent(new TestPointerEvent("pointermove", 20));
     target.dispatchEvent(new TestPointerEvent("pointerup", 20, 0));
     target.dispatchEvent(new TestPointerEvent("pointercancel", 20));
@@ -138,6 +138,17 @@ describe("pointer drag lifetime", () => {
     expect(handlers.onMove).toHaveBeenCalledOnce();
     expect(handlers.onRelease).not.toHaveBeenCalled();
     expect(handlers.onCancel).not.toHaveBeenCalled();
+  });
+
+  it("never starts with a signal that is already aborted", () => {
+    const drag = new AbortController();
+    drag.abort();
+    const { target, capture, handlers } = setup(drag);
+    target.dispatchEvent(new TestPointerEvent("pointermove", 20));
+    target.dispatchEvent(new TestPointerEvent("pointerup", 20, 0));
+    expect(capture.setPointerCapture).not.toHaveBeenCalled();
+    expect(handlers.onStart).not.toHaveBeenCalled();
+    expect(handlers.onRelease).not.toHaveBeenCalled();
   });
 
   it.each(["escape", "blur", "pointer"] as const)(

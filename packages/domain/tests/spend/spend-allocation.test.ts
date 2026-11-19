@@ -4,7 +4,7 @@ import { Array, BigDecimal, DateTime, Duration, Option } from "effect";
 
 import { CurrencyCode } from "#billing";
 import { allocateSpends, SpendTarget } from "#spend";
-import type { Spend } from "#spend";
+import type { Spend, SpendAllocation } from "#spend";
 import type { TimeEntry } from "#time-entry";
 
 import { makeSpendFixture } from "../fixtures/spend.ts";
@@ -47,7 +47,7 @@ const allocateSpend = (
     )
   );
 
-const formatShares = (allocation: ReturnType<typeof allocateSpend>) =>
+const formatShares = (allocation: SpendAllocation) =>
   allocation.shares.map((share) => [
     share.projectId,
     BigDecimal.format(share.amount),

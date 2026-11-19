@@ -29,7 +29,7 @@ interface CalendarTimelineProps {
 
 const styles = stylex.create({
   root: {
-    flex: 1,
+    flex: "1",
     display: "grid",
     gridTemplateRows: "auto minmax(0, 1fr)",
     position: "relative",

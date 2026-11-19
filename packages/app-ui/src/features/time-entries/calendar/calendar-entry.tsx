@@ -21,9 +21,43 @@ import {
 import { $calendarLayer } from "./calendar-layout.stylex.ts";
 import { calendarEntryProps } from "./interaction/calendar-dom.ts";
 import { makeCalendarEntrySurface } from "./layout/calendar-entry-surface.ts";
+import type { CalendarEntrySurface } from "./layout/calendar-entry-surface.ts";
 import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-layout.ts";
 
 const entryGapPropertyName = "--calendar-entry-gap";
+
+interface CalendarSurfaceSize {
+  readonly width: number;
+  readonly height: number;
+  readonly radius: number;
+  readonly gap: number;
+}
+
+function getEntryGeometry(
+  pieces: ReadonlyArray<CalendarIntervalLayoutPiece>,
+  size: CalendarSurfaceSize
+) {
+  const [first] = pieces;
+
+  if (!first) {
+    return null;
+  }
+
+  if (pieces.length === 1) {
+    return { surface: null, position: first };
+  }
+
+  const joined = makeCalendarEntrySurface(
+    pieces,
+    size.width > 0 ? (size.gap / size.width) * 100 : 0,
+    {
+      x: size.width > 0 ? (size.radius / size.width) * 100 : 0,
+      y: size.height > 0 ? (size.radius / size.height) * 100 : 0,
+    }
+  );
+
+  return { surface: joined.isRectangle ? null : joined, position: joined };
+}
 
 // The card lightness stays in a narrow band per theme for readable text, and
 // follows the Project color's lightness so white and black Projects differ.
@@ -34,20 +68,10 @@ const tint = (color: HexColor, hoverShift: number) => {
   return `light-dark(oklch(from ${color} calc(0.85 + l * 0.08 + ${shift}) min(c, 0.08) h), oklch(from ${color} calc(0.31 + l * 0.1 + ${shift}) min(c, 0.08) h))`;
 };
 
-interface CalendarEntryProps {
-  readonly variant: "recorded" | "suggested" | "preview";
-  readonly entryId?: TimeEntryId | undefined;
-  readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
-  readonly entry: {
-    readonly startedAt: DateTime.Utc;
-    readonly stoppedAt: DateTime.Utc;
-    readonly project: {
-      readonly name: string;
-      readonly color: HexColor;
-    } | null;
-  };
-  readonly zone: DateTime.TimeZone;
-  readonly onClick?: (() => void) | undefined;
+interface EntrySurfaceProps {
+  readonly surface: CalendarEntrySurface | null;
+  readonly isSuggested: boolean;
+  readonly color: HexColor;
 }
 
 const styles = stylex.create({
@@ -65,10 +89,10 @@ const styles = stylex.create({
     textAlign: "start",
     marginRight: "var(--calendar-entry-gap)",
   },
-  fill: (color: HexColor) => ({
+  fill: (defaultColor: string, hoverColor: string) => ({
     backgroundColor: {
-      default: tint(color, 0),
-      ":hover": tint(color, 0.05),
+      default: defaultColor,
+      ":hover": hoverColor,
     },
   }),
   position: (
@@ -149,10 +173,10 @@ const styles = stylex.create({
     top: `${topPercent}%`,
     width: `${widthPercent}%`,
   }),
-  surfaceFill: (color: HexColor) => ({
+  surfaceFill: (defaultColor: string, hoverColor: string) => ({
     fill: {
-      default: tint(color, 0),
-      [stylex.when.ancestor(":hover")]: tint(color, 0.05),
+      default: defaultColor,
+      [stylex.when.ancestor(":hover")]: hoverColor,
     },
   }),
   surfaceAccent: (color: HexColor) => ({
@@ -199,6 +223,126 @@ const styles = stylex.create({
     display: "flex",
   },
 });
+
+function EntrySurface({ surface, isSuggested, color }: EntrySurfaceProps) {
+  const clipId = useId();
+
+  if (!surface) {
+    return isSuggested ? null : (
+      <span {...stylex.props(styles.accent(color))} />
+    );
+  }
+
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 100 100"
+      preserveAspectRatio="none"
+      {...stylex.props(styles.surface)}
+    >
+      <defs>
+        <clipPath id={clipId}>
+          <path d={surface.path} />
+        </clipPath>
+      </defs>
+      <g clipPath={`url(#${clipId})`}>
+        <path
+          d={surface.path}
+          vectorEffect="non-scaling-stroke"
+          {...stylex.props(
+            styles.surfacePath,
+            styles.surfaceFill(tint(color, 0), tint(color, 0.05)),
+            isSuggested && styles.surfacePathSuggested
+          )}
+        />
+        {isSuggested ? null : (
+          <path
+            d={surface.accentPath}
+            vectorEffect="non-scaling-stroke"
+            {...stylex.props(styles.surfaceAccent(color))}
+          />
+        )}
+      </g>
+    </svg>
+  );
+}
+
+interface EntryContentProps {
+  readonly surface: CalendarEntrySurface | null;
+  readonly isSuggested: boolean;
+  readonly isSplit: boolean;
+  readonly hasOffsetTransition: boolean;
+  readonly duration: string;
+  readonly projectName: string;
+  readonly startTime: string;
+  readonly endTime: string;
+}
+
+function EntryContent({
+  surface,
+  isSuggested,
+  isSplit,
+  hasOffsetTransition,
+  duration,
+  projectName,
+  startTime,
+  endTime,
+}: EntryContentProps) {
+  const isCompact = isSplit || hasOffsetTransition;
+
+  return (
+    <span
+      {...stylex.props(
+        styles.content,
+        isSuggested && styles.suggestedContent,
+        isCompact && styles.contentCompact,
+        surface &&
+          styles.contentPosition(
+            surface.label.topPercent,
+            surface.label.heightPercent,
+            surface.label.leftPercent,
+            surface.label.widthPercent
+          )
+      )}
+    >
+      <span {...stylex.props(styles.title, textStyles.truncate)}>
+        {isSplit ? (
+          <>{duration} total</>
+        ) : (
+          <>
+            {projectName}
+            {hasOffsetTransition ? <> · {duration}</> : null}
+          </>
+        )}
+      </span>
+      {isSplit ? (
+        <span {...stylex.props(textStyles.truncate)}>{projectName}</span>
+      ) : null}
+      <span {...stylex.props(styles.time, !isSuggested && styles.recordedTime)}>
+        <span>{startTime}</span>
+        {isSuggested ? "–" : "-"}
+        <span>{endTime}</span>
+      </span>
+      {isSuggested ? <span>Suggested</span> : null}
+    </span>
+  );
+}
+
+interface CalendarEntryProps {
+  readonly variant: "recorded" | "suggested" | "preview";
+  readonly entryId?: TimeEntryId | undefined;
+  readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
+  readonly entry: {
+    readonly startedAt: DateTime.Utc;
+    readonly stoppedAt: DateTime.Utc;
+    readonly project: {
+      readonly name: string;
+      readonly color: HexColor;
+    } | null;
+  };
+  readonly zone: DateTime.TimeZone;
+  readonly onClick?: (() => void) | undefined;
+}
 
 export function CalendarEntry({
   variant,
@@ -296,7 +440,7 @@ export function CalendarEntry({
           position.leftPercent,
           position.widthPercent
         ),
-        styles.fill(color),
+        styles.fill(tint(color, 0), tint(color, 0.05)),
         isSuggested && styles.suggested,
         surface && styles.surfaceRoot,
         surface && stylex.defaultMarker(),
@@ -315,150 +459,5 @@ export function CalendarEntry({
         endTime={endTime}
       />
     </button>
-  );
-}
-
-interface CalendarSurfaceSize {
-  readonly width: number;
-  readonly height: number;
-  readonly radius: number;
-  readonly gap: number;
-}
-
-function getEntryGeometry(
-  pieces: ReadonlyArray<CalendarIntervalLayoutPiece>,
-  size: CalendarSurfaceSize
-) {
-  const [first] = pieces;
-
-  if (!first) {
-    return null;
-  }
-
-  if (pieces.length === 1) {
-    return { surface: null, position: first };
-  }
-
-  const joined = makeCalendarEntrySurface(
-    pieces,
-    size.width > 0 ? (size.gap / size.width) * 100 : 0,
-    {
-      x: size.width > 0 ? (size.radius / size.width) * 100 : 0,
-      y: size.height > 0 ? (size.radius / size.height) * 100 : 0,
-    }
-  );
-
-  return { surface: joined.isRectangle ? null : joined, position: joined };
-}
-
-type CalendarEntrySurface = ReturnType<typeof makeCalendarEntrySurface>;
-
-interface EntrySurfaceProps {
-  readonly surface: CalendarEntrySurface | null;
-  readonly isSuggested: boolean;
-  readonly color: HexColor;
-}
-
-function EntrySurface({ surface, isSuggested, color }: EntrySurfaceProps) {
-  const clipId = useId();
-
-  if (!surface) {
-    return isSuggested ? null : (
-      <span {...stylex.props(styles.accent(color))} />
-    );
-  }
-
-  return (
-    <svg
-      aria-hidden="true"
-      viewBox="0 0 100 100"
-      preserveAspectRatio="none"
-      {...stylex.props(styles.surface)}
-    >
-      <defs>
-        <clipPath id={clipId}>
-          <path d={surface.path} />
-        </clipPath>
-      </defs>
-      <g clipPath={`url(#${clipId})`}>
-        <path
-          d={surface.path}
-          vectorEffect="non-scaling-stroke"
-          {...stylex.props(
-            styles.surfacePath,
-            styles.surfaceFill(color),
-            isSuggested && styles.surfacePathSuggested
-          )}
-        />
-        {isSuggested ? null : (
-          <path
-            d={surface.accentPath}
-            vectorEffect="non-scaling-stroke"
-            {...stylex.props(styles.surfaceAccent(color))}
-          />
-        )}
-      </g>
-    </svg>
-  );
-}
-
-interface EntryContentProps {
-  readonly surface: CalendarEntrySurface | null;
-  readonly isSuggested: boolean;
-  readonly isSplit: boolean;
-  readonly hasOffsetTransition: boolean;
-  readonly duration: string;
-  readonly projectName: string;
-  readonly startTime: string;
-  readonly endTime: string;
-}
-
-function EntryContent({
-  surface,
-  isSuggested,
-  isSplit,
-  hasOffsetTransition,
-  duration,
-  projectName,
-  startTime,
-  endTime,
-}: EntryContentProps) {
-  const isCompact = isSplit || hasOffsetTransition;
-
-  return (
-    <span
-      {...stylex.props(
-        styles.content,
-        isSuggested && styles.suggestedContent,
-        isCompact && styles.contentCompact,
-        surface &&
-          styles.contentPosition(
-            surface.label.topPercent,
-            surface.label.heightPercent,
-            surface.label.leftPercent,
-            surface.label.widthPercent
-          )
-      )}
-    >
-      <span {...stylex.props(styles.title, textStyles.truncate)}>
-        {isSplit ? (
-          <>{duration} total</>
-        ) : (
-          <>
-            {projectName}
-            {hasOffsetTransition ? <> · {duration}</> : null}
-          </>
-        )}
-      </span>
-      {isSplit ? (
-        <span {...stylex.props(textStyles.truncate)}>{projectName}</span>
-      ) : null}
-      <span {...stylex.props(styles.time, !isSuggested && styles.recordedTime)}>
-        <span>{startTime}</span>
-        {isSuggested ? "–" : "-"}
-        <span>{endTime}</span>
-      </span>
-      {isSuggested ? <span>Suggested</span> : null}
-    </span>
   );
 }

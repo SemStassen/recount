@@ -26,7 +26,7 @@ const styles = stylex.create({
     backgroundImage: `repeating-linear-gradient(135deg, transparent 0px 6px, ${$color.border} 6px 7px)`,
   },
   occurrence: {
-    flex: 1,
+    flex: "1",
     minWidth: 0,
   },
   separator: {

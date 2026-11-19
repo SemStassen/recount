@@ -8,12 +8,6 @@ import {
 
 import { SettingsSidebar } from "./-components/settings-sidebar.tsx";
 
-export const Route = createFileRoute(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings"
-)({
-  component: RouteComponent,
-});
-
 function RouteComponent() {
   return (
     <AppShell isSidebarOpen>
@@ -26,3 +20,9 @@ function RouteComponent() {
     </AppShell>
   );
 }
+
+export const Route = createFileRoute(
+  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/settings"
+)({
+  component: RouteComponent,
+});
