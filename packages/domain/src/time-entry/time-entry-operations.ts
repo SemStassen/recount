@@ -80,10 +80,9 @@ export class TimeEntryOperations extends Context.Service<
           Effect.fn("TimeEntryOperations.create")(function* ({ input }) {
             const timeEntry = yield* makeTimeEntry(input);
 
-            yield* workspaceMemberLookupRepository.getById({
-              workspaceId: workspaceActor.workspaceId,
-              workspaceMemberId: timeEntry.workspaceMemberId,
-            });
+            yield* workspaceMemberLookupRepository.getById(
+              timeEntry.workspaceMemberId
+            );
 
             if (timeEntry.projectId !== null) {
               yield* checkProjectAssignment(timeEntry.projectId);

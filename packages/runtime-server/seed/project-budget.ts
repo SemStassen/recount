@@ -1,31 +1,21 @@
 import { Database, projectBudgetsTable } from "@recount/db";
-import {
-  ProjectBudget,
-  ProjectBudgetAmountFromString,
-} from "@recount/domain/budget";
-import type { Project } from "@recount/domain/project";
+import { makeProjectBudgetFixture } from "@recount/domain/fixtures/project-budget";
+import type { ProjectBudgetFixtureInput } from "@recount/domain/fixtures/project-budget";
 import type { Workspace } from "@recount/domain/workspace";
 import { Transaction } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
 import { ProjectBudgetRow } from "#capabilities/budget/adapters";
 
+/** Store a Project Budget in a Workspace through the row schema of its repository. Unset fields take the defaults of `makeProjectBudgetFixture`. */
 export const seedProjectBudget = Effect.fnUntraced(function* ({
   workspace,
-  project,
-  amount,
-}: {
-  readonly workspace: Workspace;
-  readonly project: Project;
-  readonly amount: string;
-}) {
+  ...input
+}: { readonly workspace: Workspace } & ProjectBudgetFixtureInput) {
   const database = yield* Database;
   const transaction = yield* Transaction;
 
-  const projectBudget = ProjectBudget.make({
-    projectId: project.id,
-    amount: yield* Schema.decodeEffect(ProjectBudgetAmountFromString)(amount),
-  });
+  const projectBudget = makeProjectBudgetFixture(input);
 
   const row = yield* Schema.encodeEffect(ProjectBudgetRow)(projectBudget);
 

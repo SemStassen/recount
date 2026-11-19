@@ -63,7 +63,7 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
   };
 });
 
-export type WorkspaceMemberSeed = Effect.Success<
+export type SeededWorkspaceMember = Effect.Success<
   ReturnType<typeof seedWorkspaceMember>
 >;
 

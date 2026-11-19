@@ -284,6 +284,18 @@ export function importOwnershipViolation(
     return "Production modules cannot import test support.";
   }
 
+  // The preview database seed in stacks/ is outside packages, so it is not checked here.
+  const seedOrFixture = /(?:^|\/)(?:seed|fixtures)\//u;
+
+  if (
+    target !== undefined &&
+    seedOrFixture.test(targetPath) &&
+    !isTestSource &&
+    !seedOrFixture.test(source.file)
+  ) {
+    return "Only tests, seeds, and fixtures import seeds and fixtures.";
+  }
+
   if (source.name === "domain") {
     const allowed = target
       ? target.kind === "packages" &&

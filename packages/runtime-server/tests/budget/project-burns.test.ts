@@ -4,7 +4,7 @@ import {
   isProjectBudgetOverspent,
   projectBurnSpent,
 } from "@recount/domain/budget";
-import { SpendTarget } from "@recount/domain/spend";
+import { SpendTarget, SpendVendor } from "@recount/domain/spend";
 import { CalendarDate } from "@recount/kernel";
 import { BigDecimal, DateTime, Duration, Effect } from "effect";
 
@@ -43,7 +43,11 @@ describe("project burns", () => {
         const project = yield* seedProject({ workspace });
         const otherProject = yield* seedProject({ workspace });
         const client = yield* seedClient({ workspace });
-        const clientProject = yield* seedProject({ workspace, client });
+
+        const clientProject = yield* seedProject({
+          workspace,
+          clientId: client.id,
+        });
 
         const owner = yield* seedUserWithWorkspaceMembership({
           workspace,
@@ -73,7 +77,7 @@ describe("project burns", () => {
         });
         yield* seedProjectBudget({
           workspace: otherWorkspace,
-          project: otherWorkspaceProject,
+          projectId: otherWorkspaceProject.id,
           amount: "500",
         });
         yield* seedSpend({
@@ -83,7 +87,7 @@ describe("project burns", () => {
           }),
           period: november,
           amount: "40",
-          vendor: "Review tool",
+          vendor: SpendVendor.make("Review tool"),
         });
 
         yield* seedHourlyRate({
@@ -93,7 +97,11 @@ describe("project burns", () => {
           }),
           amount: "50",
         });
-        yield* seedProjectBudget({ workspace, project, amount: "120" });
+        yield* seedProjectBudget({
+          workspace,
+          projectId: project.id,
+          amount: "120",
+        });
         yield* seedHourlyRate({
           workspace,
           target: HourlyRateTarget.cases.Client.make({ clientId: client.id }),
@@ -102,31 +110,31 @@ describe("project burns", () => {
 
         yield* seedTimeEntry({
           member: teamMember,
-          project,
+          projectId: project.id,
           startedAt: at("09:00:00"),
           stoppedAt: at("11:00:00"),
         });
         yield* seedTimeEntry({
           member: teamMember,
-          project: otherProject,
+          projectId: otherProject.id,
           startedAt: at("12:00:00"),
           stoppedAt: at("14:00:00"),
         });
         yield* seedTimeEntry({
           member: teamMember,
-          project: clientProject,
+          projectId: clientProject.id,
           startedAt: at("15:00:00"),
           stoppedAt: at("16:00:00"),
         });
         yield* seedTimeEntry({
           member: owner,
-          project,
+          projectId: project.id,
           startedAt: at("09:00:00"),
           stoppedAt: at("10:00:00"),
         });
         yield* seedTimeEntry({
           member: otherWorkspaceMember,
-          project: otherWorkspaceProject,
+          projectId: otherWorkspaceProject.id,
           startedAt: at("09:00:00"),
           stoppedAt: at("17:00:00"),
         });
@@ -136,7 +144,7 @@ describe("project burns", () => {
           target: SpendTarget.cases.Project.make({ projectId: project.id }),
           period: november,
           amount: "60",
-          vendor: "Review tool",
+          vendor: SpendVendor.make("Review tool"),
         });
         // Split 2 : 2 : 1 by the Workspace Member's time on three Projects.
         yield* seedSpend({
@@ -146,7 +154,7 @@ describe("project burns", () => {
           }),
           period: november,
           amount: "30",
-          vendor: "Agent seat",
+          vendor: SpendVendor.make("Agent seat"),
         });
 
         const projectBurns = yield* listProjectBurns.pipe(

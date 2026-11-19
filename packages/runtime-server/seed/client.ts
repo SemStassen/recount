@@ -1,30 +1,21 @@
 import { clientsTable, Database } from "@recount/db";
-import { Client, ClientName } from "@recount/domain/client";
+import { makeClientFixture } from "@recount/domain/fixtures/client";
+import type { ClientFixtureInput } from "@recount/domain/fixtures/client";
 import type { Workspace } from "@recount/domain/workspace";
-import { ClientId, generateUuid, Transaction } from "@recount/kernel";
+import { Transaction } from "@recount/kernel";
 import { Effect, Schema } from "effect";
-import type { DateTime } from "effect";
 
 import { ClientRow } from "#capabilities/client/adapters";
 
-/** Store a Client in a Workspace through the row schema of its repository. Unset fields take the domain defaults. */
+/** Store a Client in a Workspace through the row schema of its repository. Unset fields take the defaults of `makeClientFixture`. */
 export const seedClient = Effect.fnUntraced(function* ({
   workspace,
-  name = "Test client",
-  ...overrides
-}: {
-  readonly workspace: Workspace;
-  readonly name?: string;
-  readonly archivedAt?: DateTime.Utc | null;
-}) {
+  ...input
+}: { readonly workspace: Workspace } & ClientFixtureInput) {
   const database = yield* Database;
   const transaction = yield* Transaction;
 
-  const client = Client.make({
-    id: ClientId.make(generateUuid()),
-    name: ClientName.make(name),
-    ...overrides,
-  });
+  const client = makeClientFixture(input);
 
   const row = yield* Schema.encodeEffect(ClientRow)(client).pipe(Effect.orDie);
 
