@@ -59,12 +59,6 @@ interface FakeElectronState {
   consentPrompts: number;
   readonly errorBoxes: Array<{ title: string; content: string }>;
   readonly openedExternally: Array<string>;
-  // oxlint-disable-next-line eslint/no-use-before-define -- The fake menu records itself in this state, so the two refer to each other.
-  applicationMenu: FakeMenu | undefined;
-  // oxlint-disable-next-line eslint/no-use-before-define -- The fake window records itself in this state, so the two refer to each other.
-  readonly windows: Array<FakeBrowserWindow>;
-  // oxlint-disable-next-line eslint/no-use-before-define -- The fake tray records itself in this state, so the two refer to each other.
-  readonly trays: Array<FakeTray>;
   readonly ipcHandlers: Map<string, IpcHandler>;
   readonly mainWorld: Map<string, DesktopBridge>;
 }
@@ -79,9 +73,6 @@ const initialState = (): FakeElectronState => ({
   consentPrompts: 0,
   errorBoxes: [],
   openedExternally: [],
-  applicationMenu: undefined,
-  windows: [],
-  trays: [],
   ipcHandlers: new Map(),
   mainWorld: new Map(),
 });
@@ -144,107 +135,6 @@ export const app = Object.assign(new EventEmitter(), {
 
 // A getter, so a test can package the app after the module has loaded.
 Object.defineProperty(app, "isPackaged", { get: () => state.isPackaged });
-
-const currentWindow = () =>
-  state.windows.findLast((window) => !window.isDestroyed());
-
-const findItem = (
-  items: ReadonlyArray<MenuTemplateItem>,
-  matches: (item: MenuTemplateItem) => boolean
-): MenuTemplateItem | undefined => {
-  for (const item of items) {
-    if (matches(item)) {
-      return item;
-    }
-
-    const nested = item.submenu && findItem(item.submenu, matches);
-
-    if (nested) {
-      return nested;
-    }
-  }
-
-  return undefined;
-};
-
-const activate = (item: MenuTemplateItem | undefined, name: string) => {
-  if (item === undefined || item.enabled === false) {
-    throw new Error(`No enabled menu item ${name}.`);
-  }
-
-  if (item.click) {
-    item.click(item);
-  } else if (item.role === "quit") {
-    app.quit();
-  } else if (item.role === "close") {
-    currentWindow()?.close();
-  } else {
-    throw new Error(`The fake does not perform the ${item.role} role.`);
-  }
-};
-
-class FakeMenu extends EventEmitter {
-  readonly template: ReadonlyArray<MenuTemplateItem>;
-
-  constructor(template: ReadonlyArray<MenuTemplateItem>) {
-    super();
-    this.template = template;
-  }
-
-  static buildFromTemplate(template: ReadonlyArray<MenuTemplateItem>) {
-    return new FakeMenu(template);
-  }
-
-  static setApplicationMenu(menu: FakeMenu | null) {
-    state.applicationMenu = menu ?? undefined;
-    notify();
-  }
-
-  getMenuItemById(id: string) {
-    return findItem(this.template, (item) => item.id === id) ?? null;
-  }
-
-  click(label: string) {
-    this.emit("menu-will-show");
-    activate(
-      findItem(this.template, (item) => item.label === label),
-      `"${label}"`
-    );
-  }
-
-  labels() {
-    return this.template.flatMap((item) =>
-      item.label === undefined ? [] : [item.label]
-    );
-  }
-}
-
-class FakeTray extends EventEmitter {
-  toolTip = "";
-  contextMenu: FakeMenu | undefined;
-  isDestroyed = false;
-
-  constructor() {
-    super();
-    state.trays.push(this);
-    notify();
-  }
-
-  setToolTip(toolTip: string) {
-    this.toolTip = toolTip;
-    notify();
-  }
-
-  setContextMenu(menu: FakeMenu) {
-    this.contextMenu = menu;
-    notify();
-  }
-
-  destroy() {
-    this.isDestroyed = true;
-    notify();
-  }
-}
 
 class FakeWebContents extends EventEmitter {
   readonly id: number;
@@ -328,6 +218,8 @@ class FakeWebContents extends EventEmitter {
 }
 
 export class FakeBrowserWindow extends EventEmitter {
+  static readonly windows: Array<FakeBrowserWindow> = [];
+
   readonly options: Electron.BrowserWindowConstructorOptions;
   readonly webContents = new FakeWebContents();
   url: string | undefined;
@@ -336,7 +228,7 @@ export class FakeBrowserWindow extends EventEmitter {
   constructor(options: Electron.BrowserWindowConstructorOptions) {
     super();
     this.options = options;
-    state.windows.push(this);
+    FakeBrowserWindow.windows.push(this);
     notify();
   }
 
@@ -392,6 +284,111 @@ export class FakeBrowserWindow extends EventEmitter {
     this.isDestroyedFlag = true;
     this.webContents.destroy();
     this.emit("closed");
+    notify();
+  }
+}
+
+const currentWindow = () =>
+  FakeBrowserWindow.windows.findLast((window) => !window.isDestroyed());
+
+const findItem = (
+  items: ReadonlyArray<MenuTemplateItem>,
+  matches: (item: MenuTemplateItem) => boolean
+): MenuTemplateItem | undefined => {
+  for (const item of items) {
+    if (matches(item)) {
+      return item;
+    }
+
+    const nested = item.submenu && findItem(item.submenu, matches);
+
+    if (nested) {
+      return nested;
+    }
+  }
+
+  return undefined;
+};
+
+const activate = (item: MenuTemplateItem | undefined, name: string) => {
+  if (item === undefined || item.enabled === false) {
+    throw new Error(`No enabled menu item ${name}.`);
+  }
+
+  if (item.click) {
+    item.click(item);
+  } else if (item.role === "quit") {
+    app.quit();
+  } else if (item.role === "close") {
+    currentWindow()?.close();
+  } else {
+    throw new Error(`The fake does not perform the ${item.role} role.`);
+  }
+};
+
+class FakeMenu extends EventEmitter {
+  static applicationMenu: FakeMenu | undefined;
+
+  readonly template: ReadonlyArray<MenuTemplateItem>;
+
+  constructor(template: ReadonlyArray<MenuTemplateItem>) {
+    super();
+    this.template = template;
+  }
+
+  static buildFromTemplate(template: ReadonlyArray<MenuTemplateItem>) {
+    return new FakeMenu(template);
+  }
+
+  static setApplicationMenu(menu: FakeMenu | null) {
+    FakeMenu.applicationMenu = menu ?? undefined;
+    notify();
+  }
+
+  getMenuItemById(id: string) {
+    return findItem(this.template, (item) => item.id === id) ?? null;
+  }
+
+  click(label: string) {
+    this.emit("menu-will-show");
+    activate(
+      findItem(this.template, (item) => item.label === label),
+      `"${label}"`
+    );
+  }
+
+  labels() {
+    return this.template.flatMap((item) =>
+      item.label === undefined ? [] : [item.label]
+    );
+  }
+}
+
+class FakeTray extends EventEmitter {
+  static readonly trays: Array<FakeTray> = [];
+
+  toolTip = "";
+  contextMenu: FakeMenu | undefined;
+  isDestroyed = false;
+
+  constructor() {
+    super();
+    FakeTray.trays.push(this);
+    notify();
+  }
+
+  setToolTip(toolTip: string) {
+    this.toolTip = toolTip;
+    notify();
+  }
+
+  setContextMenu(menu: FakeMenu) {
+    this.contextMenu = menu;
+    notify();
+  }
+
+  destroy() {
+    this.isDestroyed = true;
     notify();
   }
 }
@@ -527,12 +524,12 @@ export const fakeElectron = {
     return currentWindow();
   },
   get tray() {
-    return state.trays.findLast((tray) => !tray.isDestroyed);
+    return FakeTray.trays.findLast((tray) => !tray.isDestroyed);
   },
   press: (accelerator: string) => {
     activate(
       findItem(
-        state.applicationMenu?.template ?? [],
+        FakeMenu.applicationMenu?.template ?? [],
         (item) =>
           (item.accelerator ?? roleAccelerators.get(item.role ?? "")) ===
           accelerator
@@ -555,8 +552,9 @@ export const fakeElectron = {
       .eventNames()
       .reduce((count, name) => count + powerMonitor.listenerCount(name), 0),
     ipcHandlers: state.ipcHandlers.size,
-    trays: state.trays.filter((tray) => !tray.isDestroyed).length,
-    windows: state.windows.filter((window) => !window.isDestroyed()).length,
+    trays: FakeTray.trays.filter((tray) => !tray.isDestroyed).length,
+    windows: FakeBrowserWindow.windows.filter((window) => !window.isDestroyed())
+      .length,
   }),
   waitFor: Effect.fnUntraced(function* (isReached: () => boolean) {
     const reached = yield* Latch.make();
@@ -584,5 +582,8 @@ export const fakeElectron = {
     powerMonitor.removeAllListeners();
     changes.removeAllListeners();
     state = initialState();
+    FakeMenu.applicationMenu = undefined;
+    FakeTray.trays.length = 0;
+    FakeBrowserWindow.windows.length = 0;
   },
 };
