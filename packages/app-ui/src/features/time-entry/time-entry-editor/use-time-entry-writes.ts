@@ -9,10 +9,14 @@ import { useTransition } from "react";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import {
+  useWorkspaceAtomSuspense,
+  useWorkspaceQuerySettled,
+} from "#hooks/use-workspace-atom.ts";
 import { track } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
+import { calendarTimeEntriesQuery } from "../calendar-time-entries-query.ts";
 import type { TimeEntryForm } from "./time-entry-form-schema.ts";
 
 const fieldFailureMessages = {
@@ -29,8 +33,9 @@ const fieldFailureMessages = {
 const notFoundMessage = "This time entry no longer exists.";
 
 /**
- * Time Entry writes for the editor and the review. Each write resolves to whether it succeeded. A
- * toast reports a failure. Thus callers decide only what success means for the draft.
+ * Time Entry writes for the editor and the review. Each write resolves to whether it succeeded,
+ * once the calendar shows the change, so a closed draft never uncovers the old entries. A toast
+ * reports a failure. Thus callers decide only what success means for the draft.
  */
 export function useTimeEntryWrites() {
   const exitToast = useExitToast();
@@ -40,10 +45,21 @@ export function useTimeEntryWrites() {
   );
 
   const pushCommands = usePushCommands();
+  const calendarSettled = useWorkspaceQuerySettled(calendarTimeEntriesQuery);
   const [isWriting, startTransition] = useTransition();
 
-  const write = async (run: () => Promise<boolean>) => {
-    const isWritten = run();
+  const pushUntilShown = async (push: () => Promise<boolean>) => {
+    const isWritten = await push();
+
+    if (isWritten) {
+      await calendarSettled();
+    }
+
+    return isWritten;
+  };
+
+  const write = async (push: () => Promise<boolean>) => {
+    const isWritten = pushUntilShown(push);
 
     startTransition(async () => {
       await isWritten;
