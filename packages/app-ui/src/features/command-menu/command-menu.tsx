@@ -41,7 +41,6 @@ function toHotkeys(groups: ReadonlyArray<CommandMenuEntryGroup>) {
           callback: () => {
             entry.run();
           },
-          // A shortcut with a modifier, such as Mod+Backspace, also edits text, so fields keep it.
           options: { ignoreInputs: true, meta: { name: entry.label } },
         },
       ];
@@ -69,7 +68,6 @@ interface CommandMenuSearchProps {
   close: () => void;
 }
 
-/** Mounted only while open, so records load on the first ⌘K, not on every page. */
 function CommandMenuSearch({ actions, close }: CommandMenuSearchProps) {
   const [query, setQuery] = useState("");
   const records = useRecordEntries();
@@ -127,7 +125,6 @@ function CommandMenuSearch({ actions, close }: CommandMenuSearchProps) {
   );
 }
 
-/** ⌘K opens it. It also owns the shortcuts of the actions it lists. */
 export function CommandMenu() {
   const [isOpen, setIsOpen] = useState(false);
   const actions = useActionEntries();

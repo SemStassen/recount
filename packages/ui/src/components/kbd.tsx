@@ -37,7 +37,6 @@ const styles = stylex.create({
 export interface KbdProps
   extends BaseProps<ComponentProps<"kbd">>, StyleXProps {}
 
-/** One keyboard key, such as `<Kbd>K</Kbd>`. */
 export function Kbd({ xstyle, ...props }: KbdProps) {
   return <kbd {...props} {...stylex.props(styles.kbd, xstyle)} />;
 }
@@ -45,7 +44,6 @@ export function Kbd({ xstyle, ...props }: KbdProps) {
 export interface KbdGroupProps
   extends BaseProps<ComponentProps<"span">>, StyleXProps {}
 
-/** Keys pressed together, such as Ctrl and K. */
 export function KbdGroup({ xstyle, ...props }: KbdGroupProps) {
   return <span {...props} {...stylex.props(styles.group, xstyle)} />;
 }

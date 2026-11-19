@@ -57,10 +57,6 @@ export interface CommandSchema<
   readonly rejects: Rejects;
 }
 
-/**
- * Whether the role passes the Command's access, so a client can offer it. A rule about one record
- * can still refuse it, and the server checks access again.
- */
 export const mayRunCommand = (
   role: WorkspaceRole,
   command: Pick<CommandSchema, "access">

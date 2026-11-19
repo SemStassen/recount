@@ -9,24 +9,17 @@ import type { ActiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import type { ExitToast } from "#hooks/use-exit-toast.ts";
 import type { PushCommands } from "#sync/use-push-commands.ts";
 
-/** Runs a server mutation of the open Workspace, such as suspending a Member. */
 export type RunMutation = <Payload, A, E>(
   mutation: (workspaceId: WorkspaceId) => Atom.AtomResultFn<Payload, A, E>,
   payload: Payload
 ) => Promise<Exit.Exit<A, E>>;
 
-/** What every action may use. Surfaces build it with `useActionContext`. */
 export interface ActionContext {
   readonly self: ActiveWorkspaceMemberView;
   readonly pushCommands: PushCommands;
   readonly runMutation: RunMutation;
   readonly exitToast: ExitToast;
   readonly navigate: UseNavigateResult<"/$workspaceSlug">;
-  /**
-   * Asks in the shared confirm dialog, then runs `write`. The dialog stays open when the write
-   * fails. Resolves `undefined` when the person cancels. A question that needs its own body, such
-   * as typing a name, is a feature dialog built on `ConfirmDialogContent` that `run` opens instead.
-   */
   readonly confirm: <A, E>(
     confirmation: ActionConfirmation,
     write: () => Promise<Exit.Exit<A, E>>
@@ -39,30 +32,15 @@ export interface ActionConfirmation {
   readonly confirmLabel: string;
 }
 
-/** The write's outcome, or `undefined` when the person cancelled. */
 type ActionOutcome = Exit.Exit<unknown, unknown> | undefined;
 
-/**
- * A promise while the action works, so its surface shows it as busy. `undefined` when the action
- * only opened something, such as a create dialog.
- */
 type ActionResult = Promise<ActionOutcome> | undefined;
 
-/** `<entity>.<verb>`, such as `"project.delete"`. */
 type ActionId = `${Lowercase<string>}.${Lowercase<string>}`;
 
-/**
- * One verb a person can run on a subject, such as "Archive" on a Project. Row menus, page headers
- * and the command menu render the same definition, so its label, rule and shortcut live here once.
- * An action that asks first asks inside `run`, through
- * `context.confirm`, so no caller can skip the question.
- */
 export interface Action<Subject> {
-  /** Stable name, such as for React keys. Never shown. */
   readonly id: ActionId;
-  /** Shown beside the record, where its kind goes without saying, such as "Delete". */
   readonly label: string;
-  /** Shown in the command menu, when `label` does not name the record kind, such as "Delete project". */
   readonly commandLabel?: string;
   readonly icon: (typeof Icons)[keyof typeof Icons];
   readonly hotkey?: Hotkey;
@@ -70,14 +48,11 @@ export interface Action<Subject> {
   readonly run: (subject: Subject, context: ActionContext) => ActionResult;
 }
 
-/** `Subject` is `undefined` for an action on nothing, such as "New project". */
 export const defineAction = <Subject = undefined>(action: Action<Subject>) =>
   action;
 
-/** An action with its subject filled in, for surfaces that hold actions of several subjects. */
 export interface BoundAction {
   readonly id: ActionId;
-  /** The command menu's label: `commandLabel`, else `label`. */
   readonly label: string;
   readonly icon: Action<never>["icon"];
   readonly hotkey: Hotkey | undefined;

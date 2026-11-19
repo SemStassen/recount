@@ -58,6 +58,5 @@ const revokeInvitation = defineAction<WorkspaceInvitationView>({
   },
 });
 
-/** Every action on one pending invitation, in the order the members table shows them. */
 export const invitationActions: ReadonlyArray<Action<WorkspaceInvitationView>> =
   [resendInvitation, revokeInvitation];

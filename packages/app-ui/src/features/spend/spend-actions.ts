@@ -12,7 +12,6 @@ import type { Action } from "#lib/action.ts";
 
 import { spendDialogHandle } from "./spend-dialog.tsx";
 
-/** The subject is what the new spend goes to, such as the Project on screen, or `null` to pick it in the dialog. */
 export const addSpend = defineAction<SpendTarget | null>({
   id: "spend.add",
   label: "Add spend",
@@ -65,7 +64,6 @@ const deleteSpend = defineAction<Spend>({
     ),
 });
 
-/** Every action on one spend, in the order surfaces show them. */
 export const spendActions: ReadonlyArray<Action<Spend>> = [
   editSpend,
   deleteSpend,

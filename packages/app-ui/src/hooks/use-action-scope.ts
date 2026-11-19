@@ -6,11 +6,6 @@ import type { ActionScope } from "#lib/action-scopes-atom.ts";
 import { bindAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
 
-/**
- * Puts the actions of the subject on screen in the command menu, and makes their shortcuts work,
- * while the caller is mounted. Pass module-level actions and an entity, so the scope changes only
- * when the entity does.
- */
 export function useActionScope<Subject>(
   title: string,
   actions: ReadonlyArray<Action<Subject>>,

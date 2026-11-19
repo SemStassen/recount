@@ -35,7 +35,6 @@ export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
         });
 
         if (Exit.isSuccess(exit)) {
-          // A full load, so no open page of this Workspace reads the Workspace list without it.
           void navigate({ to: "/", reloadDocument: true });
         }
 
@@ -75,7 +74,6 @@ const suspendMember = defineAction<ActiveWorkspaceMemberView>({
     ),
 });
 
-/** Every action on one active Member, in the order the members table shows them. */
 export const activeMemberActions: ReadonlyArray<
   Action<ActiveWorkspaceMemberView>
 > = [leaveWorkspace, suspendMember];

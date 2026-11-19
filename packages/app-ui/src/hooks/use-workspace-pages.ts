@@ -18,7 +18,6 @@ export interface WorkspacePage {
     | "/$workspaceSlug/activities"
     | "/$workspaceSlug/spend";
   readonly hotkey: HotkeySequence;
-  /** The route guard asks for the same permission. */
   readonly permission: WorkspacePermission | null;
 }
 
@@ -79,7 +78,6 @@ export interface SettingsPage {
     | "/$workspaceSlug/settings/billing"
     | "/$workspaceSlug/settings/integrations"
     | "/$workspaceSlug/settings/imports";
-  /** The route guard asks for the same permission. */
   readonly permission: WorkspacePermission | null;
 }
 
@@ -144,12 +142,10 @@ function useAllowedPages<
   );
 }
 
-/** The Workspace pages that the signed-in Member's role can open, for the sidebar and the command menu. */
 export function useWorkspacePages(): ReadonlyArray<WorkspacePage> {
   return useAllowedPages(workspacePages);
 }
 
-/** The settings pages that the signed-in Member's role can open, for the settings sidebar. */
 export function useSettingsPages(): ReadonlyArray<SettingsPage> {
   return useAllowedPages(settingsPages);
 }

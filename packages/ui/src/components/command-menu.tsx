@@ -141,16 +141,10 @@ type CommandMenuContentProps<Groups extends CommandMenuGroups> = BaseProps<
     "items"
   >
 > & {
-  /** The dialog's accessible name. */
   readonly label: string;
-  /** Items come in groups, each rendered with `CommandMenuGroup`. */
   readonly items: Groups;
 };
 
-/**
- * The dialog popup with its search list. The list is always open and inline, and the first
- * match stays highlighted, so Enter runs it.
- */
 export function CommandMenuContent<Groups extends CommandMenuGroups>({
   label,
   ...props
@@ -237,7 +231,6 @@ export function CommandMenuItem(props: CommandMenuItemProps) {
 
 type CommandMenuItemIconProps = BaseProps<React.ComponentProps<"span">>;
 
-/** Gives every item's icon the same width, so labels line up. */
 export function CommandMenuItemIcon(props: CommandMenuItemIconProps) {
   return <span {...props} {...stylex.props(styles.itemIcon)} />;
 }
@@ -250,18 +243,15 @@ export function CommandMenuItemLabel(props: CommandMenuItemLabelProps) {
 
 type CommandMenuItemDetailProps = BaseProps<React.ComponentProps<"span">>;
 
-/** Muted text after the label, such as a state. */
 export function CommandMenuItemDetail(props: CommandMenuItemDetailProps) {
   return <span {...props} {...stylex.props(styles.itemDetail)} />;
 }
 
 interface CommandMenuShortcutProps {
-  /** The keys of each step, as `formatForDisplay(hotkey, { parts: true })` returns them for a sequence. */
   readonly steps: ReadonlyArray<ReadonlyArray<string>>;
   readonly label: string;
 }
 
-/** A shortcut's keys. Steps of a sequence, such as G then P, are pressed one after another. */
 export function CommandMenuShortcut({
   steps,
   label,

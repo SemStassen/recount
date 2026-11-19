@@ -111,7 +111,6 @@ const deleteActivity = defineAction<Activity>({
     ),
 });
 
-/** Every action on one Activity, in the order surfaces show them. */
 export const activityActions: ReadonlyArray<Action<Activity>> = [
   archiveActivity,
   unarchiveActivity,
