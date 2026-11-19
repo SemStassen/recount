@@ -1,9 +1,11 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "@effect/vitest";
 
 import {
   appUiRpcSeam,
+  appUiSealedImport,
+  appUiSealedSeamAllowlist,
   importOwnershipViolation,
   importOwnershipRule,
 } from "../rules/import-ownership.ts";
@@ -193,4 +195,83 @@ describe("import ownership", () => {
       )
     ).toBe(true);
   });
+
+  ruleTester.run("seals app-ui's atom seam", importOwnershipRule, {
+    valid: [
+      {
+        code: `import { Atom } from "effect/reactivity";`,
+        filename: "packages/app-ui/src/atoms/project.ts",
+      },
+      {
+        code: `import { Atom } from "effect/reactivity";`,
+        filename: "packages/app-ui/src/features/reports/reports-state.ts",
+      },
+      {
+        code: `import { useAtomValue } from "@effect/atom-react";`,
+        filename: "packages/app-ui/src/features/project/project-page.tsx",
+      },
+      {
+        code: `import { appRuntime } from "#runtime/runtime.ts";`,
+        filename: "packages/app-ui/tests/project/project-page.test.tsx",
+      },
+    ],
+    invalid: [
+      {
+        code: `import { AsyncResult } from "effect/reactivity";`,
+        errors: 1,
+        filename: "packages/app-ui/src/features/project/project-page.tsx",
+      },
+      {
+        code: `import type { Atom } from "effect/reactivity";`,
+        errors: 1,
+        filename: "packages/app-ui/src/components/project-card.tsx",
+      },
+      {
+        code: `import { appRuntime } from "#runtime/runtime.ts";`,
+        errors: 1,
+        filename: "packages/app-ui/src/features/project/project-page.tsx",
+      },
+      {
+        code: `import { appAtomRegistry } from "../../atoms/app-atom-registry.ts";`,
+        errors: 1,
+        filename: "packages/app-ui/src/features/project/project-page.tsx",
+      },
+    ],
+  });
+
+  it.each([...appUiSealedSeamAllowlist])(
+    "allows %s, a file that still imports a sealed name",
+    (file) => {
+      const url = new URL(
+        `../../../../packages/app-ui/${file}`,
+        import.meta.url
+      );
+
+      const source = existsSync(url) ? readFileSync(url, "utf-8") : "";
+
+      const imports = source.matchAll(
+        /import\s+(?:type\s+)?\{(?<names>[^}]*)\}\s+from\s+"(?<specifier>[^"]+)"/gu
+      );
+
+      const sealed = [...imports].some(({ groups }) => {
+        const names = (groups?.names ?? "").split(",").map(
+          (name) =>
+            name
+              .replace(/^\s*type\s+/u, "")
+              .split(" as ")[0]
+              ?.trim() ?? ""
+        );
+
+        return (
+          appUiSealedImport(
+            `packages/app-ui/${file}`,
+            groups?.specifier ?? "",
+            names
+          ) !== undefined
+        );
+      });
+
+      expect(sealed).toBe(true);
+    }
+  );
 });
