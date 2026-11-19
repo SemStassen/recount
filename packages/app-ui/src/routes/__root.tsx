@@ -6,19 +6,19 @@ import { Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { Suspense, lazy, useEffect } from "react";
 
-import { appAtomRegistry } from "#atoms/registry.ts";
+import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 import { sessionAtom } from "#atoms/session.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { RouteFallback } from "#components/route-fallback/route-fallback.tsx";
 import { useAppHost } from "#host/app-host.tsx";
 import { Analytics } from "#runtime/analytics.ts";
-import { isDesktopOutdatedAtom } from "#runtime/desktop-version.ts";
+import { isDesktopOutdatedAtom } from "#runtime/is-desktop-outdated-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 // Local development and pull request previews get the developer tools. Vite replaces both flags at
 // build time, so production builds eliminate them.
 const hasDeveloperTools =
-  // oxlint-disable-next-line recount/no-direct-env -- Keep Vite's compile-time flags for dead code elimination.
+  // oxlint-disable-next-line recount/no-direct-env -- Vite replaces VITE_DEVELOPER_TOOLS at build time, so production builds eliminate the tools.
   import.meta.env.DEV || import.meta.env.VITE_DEVELOPER_TOOLS === "true";
 
 // React Scan hooks into React on import, so it loads before the app renders.
@@ -26,24 +26,6 @@ if (hasDeveloperTools) {
   // oxlint-disable-next-line recount/no-dynamic-import -- Keep React Scan out of production bundles.
   await import("react-scan");
 }
-
-export const Route = createRootRoute({
-  validateSearch: (search: { redirect?: unknown }): { redirect?: string } =>
-    Schema.decodeUnknownOption(
-      Schema.String.check(Schema.isPattern(/^\/(?!\/)[^\\\s]*$/u))
-    )(search.redirect).pipe(
-      Option.match({
-        onNone: () => ({}),
-        onSome: (redirect) => ({ redirect }),
-      })
-    ),
-  beforeLoad: async () => ({
-    auth: await appRuntime.runPromise(
-      AtomRegistry.getResult(appAtomRegistry, sessionAtom)
-    ),
-  }),
-  component: RootLayout,
-});
 
 const styles = stylex.create({
   content: {
@@ -106,3 +88,21 @@ function RootLayout() {
     </>
   );
 }
+
+export const Route = createRootRoute({
+  validateSearch: (search: { redirect?: unknown }): { redirect?: string } =>
+    Schema.decodeUnknownOption(
+      Schema.String.check(Schema.isPattern(/^\/(?!\/)[^\\\s]*$/u))
+    )(search.redirect).pipe(
+      Option.match({
+        onNone: () => ({}),
+        onSome: (redirect) => ({ redirect }),
+      })
+    ),
+  beforeLoad: async () => ({
+    auth: await appRuntime.runPromise(
+      AtomRegistry.getResult(appAtomRegistry, sessionAtom)
+    ),
+  }),
+  component: RootLayout,
+});

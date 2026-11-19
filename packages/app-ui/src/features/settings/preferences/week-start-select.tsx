@@ -17,7 +17,7 @@ import {
 } from "#atoms/user-preferences.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
-import { weekdayIndex } from "#lib/utils/date-time.ts";
+import { weekdayIndex } from "#lib/date-time.ts";
 
 const weekStartItems = Weekday.literals.map((weekday) => ({
   // 4 January 1970 was a Sunday.

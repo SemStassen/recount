@@ -12,7 +12,7 @@ const listProjectBurnsQuery = workspaceQuery("v1/budget/list-project-burns", {
   reactivityKeys: workspaceReactivityKeys("billing", "spends", "timeEntries"),
 });
 
-export const getViewableProjectBurnsQuery = Atom.family(
+export const listViewableProjectBurnsQuery = Atom.family(
   (workspaceId: WorkspaceId) =>
     Atom.make(
       Effect.fnUntraced(function* (get) {

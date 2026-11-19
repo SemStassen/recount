@@ -9,8 +9,8 @@ import {
 import { EarlyImportAssistant } from "#features/settings/imports/import-assistant/early-import-assistant.tsx";
 import { FloatImportAssistant } from "#features/settings/imports/import-assistant/float-import-assistant.tsx";
 import { HarvestImportAssistant } from "#features/settings/imports/import-assistant/harvest-import-assistant.tsx";
-import { importSourceDisplay } from "#features/settings/imports/import-assistant/import-source-display.ts";
 import { TogglImportAssistant } from "#features/settings/imports/import-assistant/toggl-import-assistant.tsx";
+import { importSourceDisplay } from "#features/settings/imports/import-source-display.ts";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 
 const importSourceRoute = getRouteApi(

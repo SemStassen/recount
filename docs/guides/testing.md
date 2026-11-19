@@ -11,7 +11,7 @@ A test sits in `src` only when it exercises one file. Mirror that file's name an
 - A seed is a stored row. Its Effect writes and is named `seed…`, such as `seedProject`. Put it in the package's `seed/` directory, because tests and preview deployments both use it.
 - A harness is a resource with a lifetime, such as a database or a process. Put it in `harness/`.
 
-Only tests, seeds, fixtures and the [preview seed](../../packages/deployment/src/preview-seed.ts) import from `seed/` or `fixtures/`; `import-ownership` enforces this. Name process-spawning tests `*.process.test.ts`.
+In packages, only tests, seeds and fixtures import from `seed/` or `fixtures/`; `import-ownership` enforces this. The [preview database seed](../../stacks/preview-database/seed.ts) also imports seeds. Name process-spawning tests `*.process.test.ts`.
 
 Test the public surface. Do not export a value only for a test. If logic needs its own test, move it into a module that production code imports. A type that names part of a public signature can be exported for tests. `knip --production --exclude types` enforces production exports. `ready` also fails on unused exports of entry points (barrels and package `exports`). `packages/ui` is excluded, because it exports the full API of each component.
 
@@ -27,7 +27,7 @@ Share a helper when repeated setup has the same meaning. Keep these visible in t
 ## Server: real storage and explicit Workspace authority
 
 - [`@recount/db/tests/harness/pglite`](../../packages/db/tests/harness/pglite.ts) supplies a fresh, migrated PGlite `Database` and the real SQL `Transaction` on each acquisition. A Vitest global setup ([`pglite-setup.ts`](../../packages/db/tests/harness/pglite-setup.ts)) migrates once for each run. Each package that uses it lists it in its `vite.config.ts`. The setup gives the workers the files of the migrated data directory. Each acquisition copies them into its own in-memory filesystem. Thus no test migrates, unpacks an archive, or shares a database. The scope closes the database.
-- [Seeds](../../packages/runtime-server/seed) store the data that a test starts from. They also store the demo data of [preview deployments](../../packages/deployment/src/preview-seed.ts). A seed is an Effect over `Database`. It builds the entity with the builder of that entity, writes it, and returns it.
+- [Seeds](../../packages/runtime-server/seed) store the data that a test starts from. They also store the demo data of [preview deployments](../../stacks/preview-database/seed.ts). A seed is an Effect over `Database`. It builds the entity with the builder of that entity, writes it, and returns it.
 - Each entity has one fixture builder with its defaults in [domain fixtures](../../packages/domain/fixtures), such as `makeProjectFixture({ name: "Website redesign" })`. Tests that need a value and seeds both build through it, so each default lives in one place. A seed takes the same fields: `seedProject({ workspace, clientId: client.id })`.
   - Seeds require parents and roles. A Workspace-scoped seed takes its Workspace. `seedUserWithWorkspaceMembership({ workspace, role })` returns a `SeededWorkspaceMember`: `user`, `activeWorkspaceMember` and `actor`.
   - All other fields default to the plain valid state of the domain. A test passes only the values that it is about, so each value that it writes is important.
@@ -133,4 +133,4 @@ it.effect("capture starts only when the user enables it", () =>
 - In Effect 4, `it.effect` scopes each test. **`layer(...)` and `it.layer(...)` share acquired services across their block**, although each inner test has its own scope. Do not move stateful tests to those blocks without an explicit reset or isolation strategy.
 - Pair acquisition with cleanup before assertions. Close runtimes, fibers, servers or child processes before you remove their files. Do not use arbitrary sleeps as readiness signals.
 - Pure schemas, entity functions, synchronous atoms and value utilities need no test Layers. Test a domain rule next to its file (for example [`time-entry.test.ts`](../../packages/domain/src/time-entry/time-entry.test.ts)).
-- Use `it.prop` when a rule holds for every input, such as date and interval arithmetic. Generate inputs from Schemas. Before you trust a new property, put a bug in the code and make sure that the property fails (for example [`date-time.test.ts`](../../packages/app-ui/src/lib/utils/date-time.test.ts)).
+- Use `it.prop` when a rule holds for every input, such as date and interval arithmetic. Generate inputs from Schemas. Before you trust a new property, put a bug in the code and make sure that the property fails (for example [`date-time.test.ts`](../../packages/app-ui/src/lib/date-time.test.ts)).

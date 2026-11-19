@@ -43,7 +43,7 @@ const styles = stylex.create({
     minHeight: $appPageHeader.height,
   },
   headerStart: {
-    flex: 1,
+    flex: "1",
     gap: $spacing[3],
     alignItems: "center",
     display: "flex",
@@ -56,7 +56,7 @@ const styles = stylex.create({
     flexShrink: 0,
   },
   body: {
-    flex: 1,
+    flex: "1",
     overflow: "hidden",
     display: "flex",
     minHeight: 0,

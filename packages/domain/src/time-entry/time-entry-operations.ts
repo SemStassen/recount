@@ -4,6 +4,7 @@ import { Context, Effect, Layer } from "effect";
 
 import { ActivityLookupRepository } from "#activity";
 import { ProjectLookupRepository } from "#project";
+import { WorkspaceMemberLookupRepository } from "#workspace-member";
 
 import {
   CreateTimeEntryCommand,
@@ -41,6 +42,9 @@ export class TimeEntryOperations extends Context.Service<
       const activityLookupRepository = yield* ActivityLookupRepository;
       const projectLookupRepository = yield* ProjectLookupRepository;
 
+      const workspaceMemberLookupRepository =
+        yield* WorkspaceMemberLookupRepository;
+
       const checkProjectAssignment = Effect.fnUntraced(function* (
         projectId: ProjectId
       ) {
@@ -75,6 +79,10 @@ export class TimeEntryOperations extends Context.Service<
           workspaceActor,
           Effect.fn("TimeEntryOperations.create")(function* ({ input }) {
             const timeEntry = yield* makeTimeEntry(input);
+
+            yield* workspaceMemberLookupRepository.getById(
+              timeEntry.workspaceMemberId
+            );
 
             if (timeEntry.projectId !== null) {
               yield* checkProjectAssignment(timeEntry.projectId);

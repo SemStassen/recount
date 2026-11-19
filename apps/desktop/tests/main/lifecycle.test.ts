@@ -53,6 +53,23 @@ describe("desktop lifecycle", () => {
       })
   );
 
+  it.effect("second-instance restores and focuses the open dashboard", () =>
+    Effect.gen(function* () {
+      yield* startDesktop;
+      yield* fakeElectron.waitFor(
+        () => fakeElectron.window?.isVisibleFlag === true
+      );
+      const dashboard = fakeElectron.window;
+      dashboard?.minimize();
+
+      fakeElectron.app.emit("second-instance");
+
+      yield* fakeElectron.waitFor(() => dashboard?.isFocusedFlag === true);
+      expect(dashboard?.isMinimizedFlag).toBe(false);
+      expect(fakeElectron.window).toBe(dashboard);
+    })
+  );
+
   it.effect("a login launch stays in the menu bar", () =>
     Effect.gen(function* () {
       process.argv.push("--opened-at-login");

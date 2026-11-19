@@ -122,6 +122,52 @@ export function ListBody({ xstyle, ...props }: ListBodyProps) {
   );
 }
 
+type ListRowProps = BaseProps<useRender.ComponentProps<"div">> &
+  StyleXProps & {
+    variant?: "body" | "header";
+  };
+
+export function ListRow({
+  variant = "body",
+  render,
+  ref,
+  xstyle,
+  ...props
+}: ListRowProps) {
+  return useRender({
+    defaultTagName: "div",
+    render,
+    ref,
+    props: {
+      role: "row",
+      ...props,
+      ...stylex.props(
+        styles.subgrid,
+        styles.row,
+        variant === "body" && styles.bodyRow,
+        xstyle
+      ),
+    },
+  });
+}
+
+type ListCellProps = BaseProps<React.ComponentProps<"div">> &
+  StyleXProps & {
+    colSpan?: number;
+  };
+
+export function ListCell({ colSpan = 1, xstyle, ...props }: ListCellProps) {
+  return (
+    <div
+      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Preserve table semantics with CSS grid layout.
+      role="cell"
+      aria-colspan={colSpan > 1 ? colSpan : undefined}
+      {...props}
+      {...stylex.props(styles.cell, styles.span(colSpan), xstyle)}
+    />
+  );
+}
+
 type ListGroupProps = ListBodyProps & {
   label: string;
   colSpan: number;
@@ -152,35 +198,6 @@ export function ListGroup({
   );
 }
 
-type ListRowProps = BaseProps<useRender.ComponentProps<"div">> &
-  StyleXProps & {
-    variant?: "body" | "header";
-  };
-
-export function ListRow({
-  variant = "body",
-  render,
-  ref,
-  xstyle,
-  ...props
-}: ListRowProps) {
-  return useRender({
-    defaultTagName: "div",
-    render,
-    ref,
-    props: {
-      role: "row",
-      ...props,
-      ...stylex.props(
-        styles.subgrid,
-        styles.row,
-        variant === "body" && styles.bodyRow,
-        xstyle
-      ),
-    },
-  });
-}
-
 type ListHeadProps = BaseProps<React.ComponentProps<"div">> &
   StyleXProps & {
     colSpan?: number;
@@ -194,23 +211,6 @@ export function ListHead({ colSpan = 1, xstyle, ...props }: ListHeadProps) {
       aria-colspan={colSpan > 1 ? colSpan : undefined}
       {...props}
       {...stylex.props(styles.cell, styles.head, styles.span(colSpan), xstyle)}
-    />
-  );
-}
-
-type ListCellProps = BaseProps<React.ComponentProps<"div">> &
-  StyleXProps & {
-    colSpan?: number;
-  };
-
-export function ListCell({ colSpan = 1, xstyle, ...props }: ListCellProps) {
-  return (
-    <div
-      // oxlint-disable-next-line jsx-a11y/prefer-tag-over-role -- Preserve table semantics with CSS grid layout.
-      role="cell"
-      aria-colspan={colSpan > 1 ? colSpan : undefined}
-      {...props}
-      {...stylex.props(styles.cell, styles.span(colSpan), xstyle)}
     />
   );
 }

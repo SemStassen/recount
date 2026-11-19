@@ -51,7 +51,7 @@ const styles = stylex.create({
     display: "flex",
   },
   body: {
-    flex: 1,
+    flex: "1",
     gap: $spacing[1],
     display: "flex",
     flexDirection: "column",
