@@ -8,7 +8,7 @@ import { Schema } from "effect";
 import {
   connectIntegrationMutation,
   listIntegrationsQuery,
-} from "#atoms/integrations.ts";
+} from "#atoms/integration.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";

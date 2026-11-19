@@ -7,8 +7,8 @@ import { useToastManager } from "@recount/ui/toast";
 import { DateTime, Effect, Exit, Struct } from "effect";
 import { use } from "react";
 
-import { listActivitiesQuery } from "#atoms/activities.ts";
-import { listProjectsQuery } from "#atoms/projects.ts";
+import { listActivitiesQuery } from "#atoms/activity.ts";
+import { listProjectsQuery } from "#atoms/project.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { subtractIntervals } from "#host/work-suggestions.ts";
 import type {

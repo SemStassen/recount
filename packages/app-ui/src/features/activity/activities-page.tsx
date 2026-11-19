@@ -2,7 +2,7 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Array } from "effect";
 
-import { listClientsQuery } from "#atoms/clients.ts";
+import { listActivitiesQuery } from "#atoms/activity.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
@@ -14,37 +14,37 @@ import {
 } from "#components/app-page.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
-import { ClientsTable } from "./clients-table.tsx";
-import { createClientDialogHandle } from "./create-client-dialog.tsx";
+import { ActivitiesTable } from "./activities-table.tsx";
+import { createActivityDialogHandle } from "./create-activity-dialog.tsx";
 
-export function ClientsPage() {
-  const clients = useWorkspaceAtomSuspense(listClientsQuery);
+export function ActivitiesPage() {
+  const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
 
   return (
     <AppPage>
       <AppPageHeader>
         <AppPageHeaderStart>
-          <AppBreadcrumbs page="Clients" />
+          <AppBreadcrumbs page="Activities" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           <Button
             onClick={() => {
-              createClientDialogHandle.open(null);
+              createActivityDialogHandle.open(null);
             }}
           >
             <Icons.Plus />
-            New client
+            New activity
           </Button>
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">
         <div>
-          {Array.isReadonlyArrayNonEmpty(clients) ? (
-            <ClientsTable clients={clients} />
+          {Array.isReadonlyArrayNonEmpty(activities) ? (
+            <ActivitiesTable activities={activities} />
           ) : (
             <AppEmptyState
-              title="No clients yet"
-              description="Create a client to organize time entries."
+              title="No activities yet"
+              description="Create activities such as Design, Development, or Project Management."
             />
           )}
         </div>

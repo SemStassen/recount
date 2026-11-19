@@ -1,7 +1,7 @@
 import { hasPermission } from "@recount/kernel";
 import type { WorkspacePermission } from "@recount/kernel";
 
-import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 
 import { useWorkspaceAtomSuspense } from "./workspace-atoms.ts";
 

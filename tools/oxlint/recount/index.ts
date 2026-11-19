@@ -1,6 +1,7 @@
 import { eslintCompatPlugin } from "vite-plus/lint/plugins";
 
 import { booleanNamingRule } from "./rules/boolean-naming.ts";
+import { capabilityNameRule } from "./rules/capability-name.ts";
 import { capabilityRolesRule } from "./rules/capability-roles.ts";
 import { commandTagMatchesBindingRule } from "./rules/command-tag-matches-binding.ts";
 import { componentPropsInterfaceRule } from "./rules/component-props-interface.ts";
@@ -40,6 +41,7 @@ export default eslintCompatPlugin({
   meta: { name: "recount" },
   rules: {
     "boolean-naming": booleanNamingRule,
+    "capability-name": capabilityNameRule,
     "capability-roles": capabilityRolesRule,
     "command-tag-matches-binding": commandTagMatchesBindingRule,
     "component-props-interface": componentPropsInterfaceRule,

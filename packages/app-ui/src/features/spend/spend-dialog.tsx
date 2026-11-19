@@ -22,9 +22,9 @@ import { Array, DateTime, Exit, Option, Schema } from "effect";
 import { Suspense } from "react";
 
 import { getBillingQuery } from "#atoms/billing.ts";
-import { listProjectsQuery } from "#atoms/projects.ts";
+import { listProjectsQuery } from "#atoms/project.ts";
 import { getViewableSpendsQuery } from "#atoms/spend.ts";
-import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
+import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { PendingIndicator } from "#components/pending-indicator.tsx";
 import { memberOption, projectOption } from "#components/picker-options.tsx";

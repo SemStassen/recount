@@ -4,7 +4,7 @@ import * as stylex from "@stylexjs/stylex";
 import type { DateTime } from "effect";
 import { Fragment } from "react";
 
-import { listProjectsQuery } from "#atoms/projects.ts";
+import { listProjectsQuery } from "#atoms/project.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";

@@ -4,7 +4,7 @@ import { notFound } from "@tanstack/react-router";
 import { AtomRegistry } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/registry.ts";
-import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 /**
