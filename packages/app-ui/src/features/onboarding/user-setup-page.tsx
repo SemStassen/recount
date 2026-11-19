@@ -1,13 +1,12 @@
 import { User } from "@recount/domain/identity";
-import { useToastManager } from "@recount/ui/toast";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Effect, Exit, Schema } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
-import { sharedFailureMessage } from "#lib/failure-message.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
@@ -44,7 +43,7 @@ const styles = stylex.create({
 
 export function UserSetupPage() {
   const resumeNavigation = useResumeNavigation();
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
 
   const defaultValues: typeof UpdateUserForm.Encoded = {
     fullName: "",
@@ -72,16 +71,11 @@ export function UserSetupPage() {
         })
       );
 
-      await Exit.match(exit, {
-        onSuccess: resumeNavigation,
-        onFailure: (cause) => {
-          toastManager.add({
-            type: "error",
-            title: "Couldn't save your name",
-            description: sharedFailureMessage(cause),
-          });
-        },
-      });
+      exitToast(exit, { failure: "Couldn't save your name" });
+
+      if (Exit.isSuccess(exit)) {
+        await resumeNavigation();
+      }
     },
   });
 

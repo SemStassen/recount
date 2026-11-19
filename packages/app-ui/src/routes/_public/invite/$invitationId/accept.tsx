@@ -4,9 +4,9 @@ import { Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/registry.ts";
-import { getWorkspaceInvitationQuery } from "#atoms/workspace-invitations.ts";
-import { listWorkspacesQuery } from "#atoms/workspaces.ts";
-import { AcceptInvitationPage } from "#features/invitation/accept-invitation-page.tsx";
+import { getWorkspaceInvitationQuery } from "#atoms/workspace-invitation.ts";
+import { listWorkspacesQuery } from "#atoms/workspace.ts";
+import { AcceptInvitationPage } from "#features/workspace-invitation/accept-invitation-page.tsx";
 import { appRuntime } from "#runtime/runtime.ts";
 
 export const Route = createFileRoute("/invite/$invitationId/accept")({

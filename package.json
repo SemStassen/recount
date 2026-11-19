@@ -29,9 +29,15 @@
     "@alchemy.run/docker": "catalog:alchemy",
     "@alchemy.run/github": "catalog:alchemy",
     "@alchemy.run/planetscale": "catalog:alchemy",
+    "@alchemy.run/sql": "catalog:alchemy",
     "@effect/platform-bun": "catalog:effect",
     "@effect/platform-node": "catalog:effect",
+    "@effect/sql-pg": "catalog:effect",
+    "@recount/db": "workspace:*",
     "@recount/deployment": "workspace:*",
+    "@recount/domain": "workspace:*",
+    "@recount/kernel": "workspace:*",
+    "@recount/runtime-server": "workspace:*",
     "alchemy": "catalog:alchemy",
     "effect": "catalog:effect",
     "pg": "catalog:"
@@ -44,16 +50,18 @@
     "@tools/oxfmt": "workspace:*",
     "@tools/oxlint": "workspace:*",
     "@types/node": "catalog:",
+    "@types/pg": "catalog:",
     "knip": "^6.44.1",
     "lefthook": "^2.2.2",
+    "oxlint-tsgolint": "7.0.2007",
     "typescript": "7.0.2",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   },
   "overrides": {
     "@effect/platform-node-shared": "4.1.2",
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
-    "vitest": "5.0.5"
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
+    "vitest": "5.1.0"
   },
   "devEngines": {
     "packageManager": {
@@ -72,9 +80,9 @@
     "drizzle-orm": "1.0.0-rc.5-5935859",
     "drizzle-kit": "1.0.0-rc.5-5935859",
     "pg": "^8.23.1",
-    "ultracite": "8.1.0",
-    "vite": "npm:@voidzero-dev/vite-plus-core@1.4.0",
-    "vite-plus": "1.4.0"
+    "ultracite": "8.3.0",
+    "vite": "npm:@voidzero-dev/vite-plus-core@1.6.0",
+    "vite-plus": "1.6.0"
   },
   "catalogs": {
     "alchemy": {
@@ -93,14 +101,14 @@
       "@effect/sql-pg": "4.1.2",
       "@effect/sql-pglite": "4.1.2",
       "@electric-sql/pglite": "0.5.14",
-      "@effect/tsgo": "0.64.1",
+      "@effect/tsgo": "0.70.0",
       "effect": "4.1.2"
     },
     "react": {
       "@base-ui/react": "^1.9.0",
-      "@stylexjs/eslint-plugin": "^0.19.1",
-      "@stylexjs/stylex": "^0.19.1",
-      "@stylexjs/unplugin": "^0.19.1",
+      "@stylexjs/eslint-plugin": "^0.19.2",
+      "@stylexjs/stylex": "^0.19.2",
+      "@stylexjs/unplugin": "^0.19.2",
       "@types/react": "^19.3.0",
       "@types/react-dom": "^19.3.0",
       "motion": "^14.9.0",

@@ -55,6 +55,21 @@ export function projectBudgetSpentRatio({
   return BigDecimal.toNumberUnsafe(spent) / BigDecimal.toNumberUnsafe(budget);
 }
 
+function spendSharesByProject(
+  spendAllocations: ReadonlyArray<SpendAllocation>
+) {
+  return Array.groupBy(
+    spendAllocations.flatMap(({ shares }) => shares),
+    ({ projectId }) => projectId
+  );
+}
+
+function sumSpendShares(
+  spendShares: ReadonlyArray<SpendShare> = []
+): BigDecimal.BigDecimal {
+  return BigDecimal.sumAll(spendShares.map(({ amount }) => amount));
+}
+
 export function makeProjectBurns({
   currency,
   hourlyRates,
@@ -142,19 +157,4 @@ export function makeProjectBurns({
       },
     };
   });
-}
-
-function spendSharesByProject(
-  spendAllocations: ReadonlyArray<SpendAllocation>
-) {
-  return Array.groupBy(
-    spendAllocations.flatMap(({ shares }) => shares),
-    ({ projectId }) => projectId
-  );
-}
-
-function sumSpendShares(
-  spendShares: ReadonlyArray<SpendShare> = []
-): BigDecimal.BigDecimal {
-  return BigDecimal.sumAll(spendShares.map(({ amount }) => amount));
 }

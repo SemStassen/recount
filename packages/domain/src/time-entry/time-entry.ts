@@ -13,6 +13,15 @@ import type { Project } from "#project";
 
 import { InvalidTimeEntryIntervalError } from "./time-entry-errors.ts";
 
+function hasValidInterval(
+  timeEntry: Pick<TimeEntry, "startedAt" | "stoppedAt">
+): boolean {
+  return DateTime.isGreaterThanOrEqualTo(
+    timeEntry.stoppedAt,
+    timeEntry.startedAt
+  );
+}
+
 export const TimeEntry = Schema.Struct({
   id: TimeEntryId,
   workspaceMemberId: WorkspaceMemberId,
@@ -89,13 +98,4 @@ export function canAssignProject(project: Project): boolean {
 
 export function canAssignActivity(activity: Activity): boolean {
   return activity.archivedAt === null;
-}
-
-function hasValidInterval(
-  timeEntry: Pick<TimeEntry, "startedAt" | "stoppedAt">
-): boolean {
-  return DateTime.isGreaterThanOrEqualTo(
-    timeEntry.stoppedAt,
-    timeEntry.startedAt
-  );
 }

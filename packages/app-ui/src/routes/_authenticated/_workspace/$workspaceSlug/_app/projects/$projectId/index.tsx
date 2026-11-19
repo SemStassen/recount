@@ -4,11 +4,11 @@ import { Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import { getProjectQuery } from "#atoms/projects.ts";
+import { getProjectQuery } from "#atoms/project.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { getViewableSpendsQuery } from "#atoms/spend.ts";
-import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
-import { ProjectDetailPage } from "#features/projects/project-detail-page.tsx";
+import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
+import { ProjectDetailPage } from "#features/project/project-detail-page.tsx";
 import { preloadQueries } from "#runtime/preload-queries.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 

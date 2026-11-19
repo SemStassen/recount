@@ -84,9 +84,9 @@ export interface CommandOperation<Command extends CommandSchema, A> {
  * keep their exact types inside the body; indexing `Command` alone would widen them to `unknown`.
  */
 export const makeCommandOperation = <
-  Command extends CommandSchema<AccessRejects, Rejects>,
   AccessRejects extends ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top>,
+  Command extends CommandSchema<AccessRejects, Rejects>,
   A,
 >(
   command: Command & CommandSchema<AccessRejects, Rejects>,

@@ -43,7 +43,10 @@ const recountRules = Object.fromEntries(
 export const lintConfig = {
   // Anti-slop follows core: it turns off core rules whose autofixes loop with its own.
   extends: [ultraciteOxlintCore, ultraciteOxlintAntiSlop, testLint, effectLint],
+  // Oxlint does not take env or ignorePatterns from extended configs.
+  env: ultraciteOxlintCore.env,
   ignorePatterns: [
+    ...ultraciteOxlintCore.ignorePatterns,
     ".agent/**",
     ".agents/**",
     ".claude/**",
@@ -94,7 +97,10 @@ export const lintConfig = {
         patterns: restrictedImportPatterns,
       },
     ],
+    "@stylexjs/no-unused": "error",
     "@stylexjs/sort-keys": "error",
+    "@stylexjs/valid-shorthands": "error",
+    "@stylexjs/valid-styles": "error",
     "anti-slop-effect/no-manual-tag-comparison": "error",
     "anti-slop-effect/no-manual-tagged-construction": "error",
     // A service's `XShape` interface is the repository convention.
@@ -134,12 +140,13 @@ export const lintConfig = {
       { allowArrowFunctions: true },
     ],
     "eslint/max-classes-per-file": "off",
-    "eslint/no-inline-comments": "off",
-    // Function declarations hoist. Values are defined above their first use.
-    "eslint/no-use-before-define": [
-      "error",
-      { functions: false, classes: true, variables: true },
-    ],
+    "eslint/max-depth": "error",
+    "eslint/no-implicit-coercion": "error",
+    "eslint/no-useless-assignment": "error",
+    "promise/no-return-in-finally": "error",
+    "typescript/prefer-optional-chain": "error",
+    "unicorn/no-useless-iterator-to-array": "error",
+    "unicorn/prefer-top-level-await": "error",
     "import/no-default-export": "error",
     "eslint/sort-keys": "off",
     "import/extensions": [
@@ -147,7 +154,6 @@ export const lintConfig = {
       "always",
       { ignorePackages: true, checkTypeImports: true },
     ],
-    "oxc/no-accumulating-spread": "error",
     // Effect's Schema.TaggedError superclass is a factory, not an error throw.
     "unicorn/throw-new-error": "off",
     // Effect's data-first APIs (Effect.forEach, Array.map) take the callback second, which the rule reads as a thisArg.
@@ -193,7 +199,11 @@ export const lintConfig = {
       },
     },
     {
-      files: ["packages/app-ui/**", "packages/ui/**"],
+      files: [
+        "packages/app-ui/**",
+        "packages/ui/**",
+        "apps/desktop/src/renderer/**",
+      ],
       plugins: reactLint.plugins,
       rules: {
         ...reactLint.rules,
@@ -239,23 +249,30 @@ export const lintConfig = {
       rules: { "import/no-default-export": "off" },
     },
     {
-      // Oxlint runs plugin rules synchronously, outside an Effect runtime.
-      files: ["tools/oxlint/**"],
+      // Electron's main process and its fakes run on Node, where events are EventEmitters.
+      files: ["apps/desktop/src/main/**", "apps/desktop/tests/**"],
+      rules: { "unicorn/prefer-event-target": "off" },
+    },
+    {
+      // Oxlint and Vite load these modules synchronously, outside an Effect runtime.
+      files: ["tools/oxlint/**", "**/vite.config.ts"],
       rules: { "effecttsgo/node-builtin-import": "off" },
+    },
+    {
+      // Vite's env enters these apps here, decoded by a schema.
+      files: ["apps/landing/src/env.ts", "packages/app-ui/src/env.ts"],
+      rules: { "recount/no-direct-env": "off" },
     },
     {
       files: ["**/*.ts", "**/*.tsx"],
       // The JS rule flags valid schema value/type pairs; TypeScript checks redeclarations.
       rules: { "eslint/no-redeclare": "off" },
     },
-    ...scopeOverrides(
-      "packages/app-ui",
-      ultraciteOxlintTanstack.overrides ?? []
-    ),
+    ...scopeOverrides("packages/app-ui", ultraciteOxlintTanstack.overrides),
     {
       files: ["apps/landing/**"],
       ...reactLint,
     },
-    ...scopeOverrides("apps/landing", ultraciteOxlintTanstack.overrides ?? []),
+    ...scopeOverrides("apps/landing", ultraciteOxlintTanstack.overrides),
   ],
 } satisfies OxlintConfig;
