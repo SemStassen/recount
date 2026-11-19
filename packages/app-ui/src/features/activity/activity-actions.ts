@@ -79,7 +79,6 @@ const deleteActivity = defineAction<Activity>({
   label: "Delete",
   commandLabel: "Delete activity",
   icon: Icons.Delete,
-  hotkey: "Mod+Backspace",
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteActivityCommand),
   run: async (activity, { confirm, pushCommands, exitToast, navigate }) =>
     await confirm(

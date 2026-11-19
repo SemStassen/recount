@@ -79,7 +79,6 @@ const deleteProject = defineAction<ProjectView>({
   label: "Delete",
   commandLabel: "Delete project",
   icon: Icons.Delete,
-  hotkey: "Mod+Backspace",
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteProjectCommand),
   run: async (project, { confirm, pushCommands, exitToast, navigate }) =>
     await confirm(
