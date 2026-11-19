@@ -13,7 +13,7 @@ import { ProjectId } from "@recount/kernel";
 import { DateTime, Deferred, Effect, Exit, Schema } from "effect";
 import type { Array } from "effect";
 import { AtomRegistry } from "effect/reactivity";
-import { act, useLayoutEffect, useState } from "react";
+import { act, useLayoutEffect } from "react";
 import { createRoot } from "react-dom/client";
 import {
   afterEach,
@@ -96,27 +96,9 @@ async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
   throw new Error(`The editor does not push ${command._tag}`);
 }
 
-// Follows the contract of `usePushCommands`: `isPending` is on while a push of this caller has no
-// outcome.
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("#sync/use-push-commands.ts", () => ({
-  usePushCommands: () => {
-    const [pendingCount, setPendingCount] = useState(0);
-
-    async function pushCommands(
-      commands: Array.NonEmptyReadonlyArray<SyncCommand>
-    ) {
-      setPendingCount((count) => count + 1);
-
-      const exit = await send(commands);
-
-      setPendingCount((count) => count - 1);
-
-      return exit;
-    }
-
-    return { pushCommands, isPending: pendingCount > 0 };
-  },
+  usePushCommands: () => send,
 }));
 
 // The signed-in Workspace Member owns new entries; the real query needs the RPC client.

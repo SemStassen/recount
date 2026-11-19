@@ -50,7 +50,7 @@ export function ActivityDetailPage() {
     getActivityQuery(workspaceId, { id: activityId })
   );
 
-  const update = usePushCommands();
+  const pushCommands = usePushCommands();
 
   useActionScope(activity.name, activityActions, activity);
 
@@ -74,7 +74,7 @@ export function ActivityDetailPage() {
         return;
       }
 
-      const exit = await update.pushCommands([
+      const exit = await pushCommands([
         UpdateActivityCommand.make({ input: { id: activity.id, patch } }),
       ]);
 

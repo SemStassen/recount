@@ -1,38 +1,18 @@
 import type { SyncCommand } from "@recount/domain/sync";
 import type { Array, Exit } from "effect";
-import { useState } from "react";
 
+import { useRunEffect } from "#hooks/use-run-effect.ts";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 
 import { pushCommands } from "./command-outbox.ts";
 import type { PushCommandFailure } from "./command-outbox.ts";
 
-/**
- * Pushes the Commands of one save in one request. `isPending` is on while a push of this caller has
- * no outcome, so each caller sees only its own writes.
- */
 export function usePushCommands() {
   const workspaceId = useWorkspaceId();
+  const runEffect = useRunEffect();
 
-  // A push is a promise, not an atom, so the hook counts its own pushes. Pushes can overlap.
-  const [pendingCount, setPendingCount] = useState(0);
-
-  async function push<
-    Commands extends Array.NonEmptyReadonlyArray<SyncCommand>,
-  >(
+  return async <Commands extends Array.NonEmptyReadonlyArray<SyncCommand>>(
     commands: Commands
-  ): Promise<Exit.Exit<void, PushCommandFailure<Commands[number]>>> {
-    setPendingCount((count) => count + 1);
-
-    const exit = await appRuntime.runPromiseExit(
-      pushCommands(workspaceId, commands)
-    );
-
-    setPendingCount((count) => count - 1);
-
-    return exit;
-  }
-
-  return { pushCommands: push, isPending: pendingCount > 0 };
+  ): Promise<Exit.Exit<void, PushCommandFailure<Commands[number]>>> =>
+    await runEffect(pushCommands(workspaceId, commands));
 }

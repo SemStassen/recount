@@ -33,7 +33,7 @@ export function WorkspaceSettingsPage() {
   const workspace = useWorkspace();
   const exitToast = useExitToast();
 
-  const { pushCommands } = usePushCommands();
+  const pushCommands = usePushCommands();
 
   const handleLogoChange = async (logoFileId: FileId | null) => {
     const exit = await pushCommands([

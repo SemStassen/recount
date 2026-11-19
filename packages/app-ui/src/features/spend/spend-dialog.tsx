@@ -88,7 +88,7 @@ interface SpendDialogFormProps {
 
 function SpendDialogForm({ payload }: SpendDialogFormProps) {
   const exitToast = useExitToast();
-  const { pushCommands } = usePushCommands();
+  const pushCommands = usePushCommands();
   const workspace = useWorkspace();
 
   const { settings } = useWorkspaceAtomSuspense(getBillingQuery);
