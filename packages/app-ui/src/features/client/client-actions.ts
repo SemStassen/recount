@@ -10,6 +10,7 @@ import { Icons } from "@recount/ui/icons";
 import { Exit } from "effect";
 
 import { defineAction } from "#lib/action.ts";
+import type { Action } from "#lib/action.ts";
 
 import { createClientDialogHandle } from "./create-client-dialog.tsx";
 
@@ -107,9 +108,9 @@ const deleteClient = defineAction<Client>({
     ),
 });
 
-/** The actions on one Client, in the order surfaces show them. */
-export const clientActions = [
+/** Every action on one Client, in the order surfaces show them. */
+export const clientActions: ReadonlyArray<Action<Client>> = [
   archiveClient,
   unarchiveClient,
   deleteClient,
-] as const;
+];

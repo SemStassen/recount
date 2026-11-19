@@ -8,6 +8,7 @@ import {
 } from "#atoms/workspace-member.ts";
 import type { ActiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import { defineAction } from "#lib/action.ts";
+import type { Action } from "#lib/action.ts";
 
 export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
   id: "member.leave",
@@ -74,5 +75,7 @@ const suspendMember = defineAction<ActiveWorkspaceMemberView>({
     ),
 });
 
-/** The actions on one active Member, in the order the members table shows them. */
-export const activeMemberActions = [leaveWorkspace, suspendMember] as const;
+/** Every action on one active Member, in the order the members table shows them. */
+export const activeMemberActions: ReadonlyArray<
+  Action<ActiveWorkspaceMemberView>
+> = [leaveWorkspace, suspendMember];

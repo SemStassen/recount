@@ -10,6 +10,7 @@ import { Exit } from "effect";
 
 import type { ProjectView } from "#atoms/project.ts";
 import { defineAction } from "#lib/action.ts";
+import type { Action } from "#lib/action.ts";
 
 import { createProjectDialogHandle } from "./create-project-dialog.tsx";
 
@@ -107,9 +108,9 @@ const deleteProject = defineAction<ProjectView>({
     ),
 });
 
-/** The actions on one Project, in the order surfaces show them. */
-export const projectActions = [
+/** Every action on one Project, in the order surfaces show them. */
+export const projectActions: ReadonlyArray<Action<ProjectView>> = [
   archiveProject,
   unarchiveProject,
   deleteProject,
-] as const;
+];

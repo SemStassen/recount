@@ -10,6 +10,7 @@ import { Icons } from "@recount/ui/icons";
 import { Exit } from "effect";
 
 import { defineAction } from "#lib/action.ts";
+import type { Action } from "#lib/action.ts";
 
 import { createActivityDialogHandle } from "./create-activity-dialog.tsx";
 
@@ -107,9 +108,9 @@ const deleteActivity = defineAction<Activity>({
     ),
 });
 
-/** The actions on one Activity, in the order surfaces show them. */
-export const activityActions = [
+/** Every action on one Activity, in the order surfaces show them. */
+export const activityActions: ReadonlyArray<Action<Activity>> = [
   archiveActivity,
   unarchiveActivity,
   deleteActivity,
-] as const;
+];

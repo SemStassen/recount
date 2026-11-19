@@ -8,6 +8,7 @@ import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
 
 import { defineAction } from "#lib/action.ts";
+import type { Action } from "#lib/action.ts";
 
 import { spendDialogHandle } from "./spend-dialog.tsx";
 
@@ -62,5 +63,8 @@ const deleteSpend = defineAction<Spend>({
     ),
 });
 
-/** The actions on one spend, in the order surfaces show them. */
-export const spendActions = [editSpend, deleteSpend] as const;
+/** Every action on one spend, in the order surfaces show them. */
+export const spendActions: ReadonlyArray<Action<Spend>> = [
+  editSpend,
+  deleteSpend,
+];

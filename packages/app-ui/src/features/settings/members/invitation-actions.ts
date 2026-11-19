@@ -7,6 +7,7 @@ import {
 } from "#atoms/workspace-invitation.ts";
 import type { WorkspaceInvitationView } from "#atoms/workspace-invitation.ts";
 import { defineAction } from "#lib/action.ts";
+import type { Action } from "#lib/action.ts";
 
 const invitationFailureMessages = {
   "rpc/v1/WorkspaceInvitationNotFoundError":
@@ -57,5 +58,6 @@ const revokeInvitation = defineAction<WorkspaceInvitationView>({
   },
 });
 
-/** The actions on one pending invitation, in the order the members table shows them. */
-export const invitationActions = [resendInvitation, revokeInvitation] as const;
+/** Every action on one pending invitation, in the order the members table shows them. */
+export const invitationActions: ReadonlyArray<Action<WorkspaceInvitationView>> =
+  [resendInvitation, revokeInvitation];
