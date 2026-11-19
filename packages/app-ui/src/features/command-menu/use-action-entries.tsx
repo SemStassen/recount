@@ -68,8 +68,8 @@ function toEntries(
 const hotkeyText = (hotkey: Hotkey) => [hotkey].flat().join(" ");
 
 /**
- * What the screen shows right now and innermost-wins cannot settle: one key twice in a group, or
- * a key that starts a longer shortcut and so swallows it.
+ * What the screen shows right now and shadowing cannot settle: one key twice in a group, or a key
+ * that starts a longer shortcut and so swallows it.
  */
 function findHotkeyClashes(
   groups: ReadonlyArray<CommandMenuEntryGroup>
@@ -111,9 +111,9 @@ function findHotkeyClashes(
 }
 
 /**
- * One entry per key, the first: groups come innermost scope first, so the open record's Delete
- * wins over an outer one. A shadowed entry still runs from the menu, without printing a key that
- * would run something else.
+ * One entry per key, the first: groups come newest scope first, so when two scopes list the same
+ * key, the one registered last wins. A shadowed entry still runs from the menu, without printing a
+ * key that would run something else.
  */
 function withoutShadowedHotkeys(
   groups: ReadonlyArray<CommandMenuEntryGroup>
