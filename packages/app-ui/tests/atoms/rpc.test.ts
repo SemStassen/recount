@@ -93,6 +93,32 @@ describe("RPC domain mapping", () => {
     );
   });
 
+  it("decodes a response once while it revalidates", () => {
+    const registry = AtomRegistry.make();
+    const source = Atom.make(AsyncResult.success(response));
+
+    vi.spyOn(AppRpcClient, "query").mockReturnValue(source);
+
+    const query = rpcQuery("v1/activity/get", { schema: Activity })({
+      id: response.id,
+    });
+
+    try {
+      registry.mount(query);
+      const loaded = AsyncResult.value(registry.get(query));
+
+      registry.set(source, AsyncResult.success(response, { waiting: true }));
+      const revalidating = registry.get(query);
+
+      expect(revalidating.waiting).toBe(true);
+      expect(Option.getOrThrow(AsyncResult.value(revalidating))).toBe(
+        Option.getOrThrow(loaded)
+      );
+    } finally {
+      registry.dispose();
+    }
+  });
+
   it("preserves initial state and transport failures with validated stale data", () => {
     const initial = AsyncResult.initial(true);
     expect(decode(initial)).toBe(initial);
