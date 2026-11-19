@@ -16,7 +16,7 @@ import { Exit, Schema } from "effect";
 import { sendSupportMessageMutation } from "#atoms/support.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 
 export const supportDialogHandle = createDialogHandle();
 

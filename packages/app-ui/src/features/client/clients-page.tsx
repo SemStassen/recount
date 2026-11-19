@@ -12,7 +12,7 @@ import {
   AppPageHeader,
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
 import { ClientsTable } from "./clients-table.tsx";
 import { createClientDialogHandle } from "./create-client-dialog.tsx";

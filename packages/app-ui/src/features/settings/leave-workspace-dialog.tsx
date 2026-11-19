@@ -14,8 +14,9 @@ import { AsyncResult } from "effect/reactivity";
 
 import { leaveWorkspaceMutation } from "#atoms/workspace-member.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspace, useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
-import { workspaceRoute } from "#hooks/workspace-route.ts";
+import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
+import { useWorkspace } from "#hooks/use-workspace.ts";
+import { workspaceRoute } from "#lib/workspace-route.ts";
 
 export const leaveWorkspaceDialogHandle = createDialogHandle();
 

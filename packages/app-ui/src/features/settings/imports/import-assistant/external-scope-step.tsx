@@ -20,7 +20,7 @@ import { useState } from "react";
 
 import { previewImportMutation } from "#atoms/import.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
 
 import { AssistantStep } from "./assistant-step.tsx";
 

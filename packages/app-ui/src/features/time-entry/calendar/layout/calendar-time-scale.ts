@@ -9,8 +9,8 @@ import {
   zonedDayBounds,
 } from "#lib/date-time.ts";
 
-import { layoutCalendarIntervals } from "./calendar-interval-layout.ts";
-import type { CalendarInterval } from "./calendar-interval-layout.ts";
+import { layoutCalendarIntervals } from "./layout-calendar-intervals.ts";
+import type { CalendarInterval } from "./layout-calendar-intervals.ts";
 
 export const calendarMinHourHeight = 64;
 

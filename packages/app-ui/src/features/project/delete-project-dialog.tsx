@@ -14,7 +14,7 @@ import {
 import { Exit } from "effect";
 
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { workspaceRoute } from "#hooks/workspace-route.ts";
+import { workspaceRoute } from "#lib/workspace-route.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 export const deleteProjectDialogHandle = createDialogHandle<ProjectId>();

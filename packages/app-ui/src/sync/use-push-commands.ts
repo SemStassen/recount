@@ -3,7 +3,7 @@ import { Effect } from "effect";
 import type { Array, Exit } from "effect";
 import { useState } from "react";
 
-import { useWorkspaceId } from "#hooks/workspace-route.ts";
+import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 import { CommandOutbox } from "./command-outbox.ts";

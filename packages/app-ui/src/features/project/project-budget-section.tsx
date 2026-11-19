@@ -15,9 +15,9 @@ import { BigDecimal, Option } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { formatDuration } from "#lib/date-time-format.ts";
-import { makeMoneyFormat } from "#lib/money-format.ts";
+import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { ProjectBudgetMeter } from "./project-budget-meter.tsx";
 

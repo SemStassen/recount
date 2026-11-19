@@ -8,7 +8,7 @@ import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomValue } from "#hooks/use-workspace-atom.ts";
 
 import { InviteWorkspaceMemberDialog } from "./invite-workspace-member-dialog.tsx";
 import { SuspendWorkspaceMemberDialog } from "./suspend-workspace-member-dialog.tsx";

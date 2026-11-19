@@ -1,29 +1,14 @@
 import { useAtom, useAtomSet, useAtomValue } from "@effect/atom-react";
 import type { WorkspaceId } from "@recount/kernel";
-import { Array, Option } from "effect";
 import type { AsyncResult, Atom } from "effect/reactivity";
 
-import { listWorkspacesQuery } from "#atoms/workspace.ts";
-import type { WorkspaceView } from "#atoms/workspace.ts";
-
 import { useQuerySuspense } from "./use-query-suspense.ts";
-import { useWorkspaceId } from "./workspace-route.ts";
+import { useWorkspaceId } from "./use-workspace-id.ts";
 
 /** Returns a stable atom for each workspace, usually through Atom.family. */
 type WorkspaceAtom<A extends Atom.Atom<unknown>> = (
   workspaceId: WorkspaceId
 ) => A;
-
-/** The open Workspace, read from the live Workspace list so edits show up without navigation. */
-export function useWorkspace(): WorkspaceView {
-  const workspaceId = useWorkspaceId();
-
-  const workspaces = useQuerySuspense(listWorkspacesQuery);
-
-  return Array.findFirst(workspaces, ({ id }) => id === workspaceId).pipe(
-    Option.getOrThrow
-  );
-}
 
 function useScopedAtom<A extends Atom.Atom<unknown>>(
   atom: WorkspaceAtom<A>

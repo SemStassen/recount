@@ -19,7 +19,7 @@ import { Exit, Schema } from "effect";
 import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 import { appRuntime, track } from "#runtime/runtime.ts";
 
 const InviteMemberForm = Schema.Struct({

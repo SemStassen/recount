@@ -5,7 +5,7 @@ import { useEffect } from "react";
 import { listActivitiesQuery } from "#atoms/activity.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
 import type { WorkspaceView } from "#atoms/workspace.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { useAppHost } from "#host/app-host.tsx";
 
 import { calendarSelectionAtom } from "../calendar-state.ts";

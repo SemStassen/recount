@@ -3,8 +3,8 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect, Option, Schema } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
+import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 import { getClientQuery } from "#atoms/client.ts";
-import { appAtomRegistry } from "#atoms/registry.ts";
 import { ClientDetailPage } from "#features/client/client-detail-page.tsx";
 import { appRuntime } from "#runtime/runtime.ts";
 

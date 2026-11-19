@@ -10,7 +10,7 @@ import { getViewableSpendsQuery } from "#atoms/spend.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { spendDialogHandle } from "#features/spend/spend-dialog.tsx";
 import { SpendsTable } from "#features/spend/spends-table.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
 const styles = stylex.create({
   section: {

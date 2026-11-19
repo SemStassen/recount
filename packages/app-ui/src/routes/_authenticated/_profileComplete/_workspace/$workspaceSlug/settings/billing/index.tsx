@@ -2,7 +2,7 @@ import { createFileRoute } from "@tanstack/react-router";
 
 import { getBillingQuery } from "#atoms/billing.ts";
 import { BillingSettingsPage } from "#features/settings/billing/billing-settings-page.tsx";
-import { requireWorkspacePermission } from "#lib/workspace-permission.ts";
+import { requireWorkspacePermission } from "#lib/require-workspace-permission.ts";
 import { preloadQueries } from "#runtime/preload-queries.ts";
 
 export const Route = createFileRoute(

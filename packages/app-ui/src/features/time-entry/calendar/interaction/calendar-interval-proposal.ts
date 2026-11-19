@@ -2,7 +2,7 @@ import { DateTime, Duration } from "effect";
 
 import { timeEntryStep } from "../../time-entry-interval.ts";
 import type { TimeEntryInterval } from "../../time-entry-interval.ts";
-import type { CalendarIntervalLayoutPiece } from "../layout/calendar-interval-layout.ts";
+import type { CalendarIntervalLayoutPiece } from "../layout/layout-calendar-intervals.ts";
 
 const stepMillis = Duration.toMillis(timeEntryStep);
 

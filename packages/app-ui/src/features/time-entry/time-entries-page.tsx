@@ -12,7 +12,7 @@ import {
   AppPageHeaderStart,
 } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
-import { useWorkspaceAtomValue } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomValue } from "#hooks/use-workspace-atom.ts";
 
 import { calendarSelectionAtom } from "./calendar-state.ts";
 import { calendarTimeEntriesQuery } from "./calendar-time-entries-query.ts";

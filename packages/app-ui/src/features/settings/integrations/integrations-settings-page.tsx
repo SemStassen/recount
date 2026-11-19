@@ -24,7 +24,7 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
   useWorkspaceAtomSet,
   useWorkspaceAtomValue,
-} from "#hooks/workspace-atoms.ts";
+} from "#hooks/use-workspace-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 import {

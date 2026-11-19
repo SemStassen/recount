@@ -7,8 +7,8 @@ import {
   vi,
 } from "vite-plus/test";
 
-import { startPointerDrag } from "./pointer-drag.ts";
-import type { DragPointerEvent } from "./pointer-drag.ts";
+import { startPointerDrag } from "./start-pointer-drag.ts";
+import type { DragPointerEvent } from "./start-pointer-drag.ts";
 
 class TestPointerEvent extends Event {
   readonly pointerId: number;

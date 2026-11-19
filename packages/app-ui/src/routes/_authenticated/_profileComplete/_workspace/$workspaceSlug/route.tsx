@@ -2,9 +2,9 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { AtomRegistry } from "effect/reactivity";
 
 import { listActivitiesQuery } from "#atoms/activity.ts";
+import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 import { listClientsQuery } from "#atoms/client.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
-import { appAtomRegistry } from "#atoms/registry.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";

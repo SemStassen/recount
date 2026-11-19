@@ -10,7 +10,7 @@ import { useState } from "react";
 import { previewImportMutation } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 import { AssistantCard } from "./assistant-card.tsx";

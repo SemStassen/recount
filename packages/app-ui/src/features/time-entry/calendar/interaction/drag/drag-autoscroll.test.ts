@@ -1,7 +1,7 @@
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { startDragAutoscroll } from "./autoscroll.ts";
-import type { AnimationFrames } from "./autoscroll.ts";
+import { startDragAutoscroll } from "./drag-autoscroll.ts";
+import type { AnimationFrames } from "./drag-autoscroll.ts";
 
 function clock() {
   const callbacks = new Map<number, (now: number) => void>();

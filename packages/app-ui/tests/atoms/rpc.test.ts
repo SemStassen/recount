@@ -23,7 +23,7 @@ import {
 
 import { rpcQuery, rpcMutation } from "../../src/atoms/rpc.ts";
 import type { RpcPayload } from "../../src/atoms/rpc.ts";
-import { AppRpcClient } from "../../src/runtime/rpc-client.ts";
+import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
 
 type FlatCall = (
   tag: "v1/workspace/create",

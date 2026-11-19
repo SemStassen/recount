@@ -15,7 +15,7 @@ import { Exit, Schema } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { workspaceRoute } from "#hooks/workspace-route.ts";
+import { workspaceRoute } from "#lib/workspace-route.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 

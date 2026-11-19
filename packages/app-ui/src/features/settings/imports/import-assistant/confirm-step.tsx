@@ -9,9 +9,9 @@ import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
 import { applyImportMutation } from "#atoms/import.ts";
-import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
-import { workspaceRoute } from "#hooks/workspace-route.ts";
+import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
 import { failureMessage } from "#lib/failure-message.ts";
+import { workspaceRoute } from "#lib/workspace-route.ts";
 
 import { AssistantStep } from "./assistant-step.tsx";
 
