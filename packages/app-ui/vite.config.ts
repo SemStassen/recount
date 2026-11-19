@@ -11,8 +11,6 @@ import { Config, ConfigProvider, Effect, Option } from "effect";
 import type { Plugin, PluginOption } from "vite-plus";
 import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
 
-import { routes } from "./tsr.routes.ts";
-
 const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 const makePlugins = (): Array<PluginOption> => {
@@ -43,7 +41,6 @@ const makePlugins = (): Array<PluginOption> => {
       autoCodeSplitting: true,
       addExtensions: true,
       routesDirectory: `${import.meta.dirname}/src/routes`,
-      virtualRouteConfig: routes,
       generatedRouteTree: `${import.meta.dirname}/src/routeTree.gen.ts`,
     }),
     {
