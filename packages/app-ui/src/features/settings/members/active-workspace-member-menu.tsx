@@ -14,7 +14,7 @@ import { ActionMenuItems } from "#components/action-menu.tsx";
 import { RowMenu } from "#components/row-menu.tsx";
 import { useActionViewer } from "#hooks/use-action-viewer.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
+import { appRuntime } from "#runtime/runtime.ts";
 
 import { activeMemberActions } from "./member-actions.ts";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
@@ -34,19 +34,18 @@ export function ActiveWorkspaceMemberMenu({
     workspaceMember
   );
 
-  const changeRole = useWorkspaceAtomSet(changeWorkspaceMemberRoleMutation, {
-    mode: "promiseExit",
-  });
-
   const handleChangeRole = async (role: WorkspaceRole) => {
     if (role === workspaceMember.role) {
       return;
     }
 
-    const exit = await changeRole({
-      workspaceMemberId: workspaceMember.id,
-      role,
-    });
+    const exit = await appRuntime.runPromiseExit(
+      changeWorkspaceMemberRoleMutation(
+        viewer.workspace.id,
+        workspaceMember.id,
+        role
+      )
+    );
 
     exitToast(exit, {
       failure: "Couldn't change role",

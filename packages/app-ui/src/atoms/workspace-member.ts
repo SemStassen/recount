@@ -14,11 +14,7 @@ import { Atom, Reactivity } from "effect/reactivity";
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
-import {
-  workspaceHeaders,
-  workspaceMutation,
-  workspaceQuery,
-} from "./workspace-rpc.ts";
+import { workspaceHeaders, workspaceQuery } from "./workspace-rpc.ts";
 
 const membersReactivityKeys = workspaceReactivityKeys("members");
 
@@ -70,10 +66,21 @@ export const suspendWorkspaceMemberMutation = Effect.fn(
   ).pipe(Reactivity.mutation(membersReactivityKeys(workspaceId)));
 });
 
-export const changeWorkspaceMemberRoleMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace-member/change-role"),
-  { schema: Schema.Void, reactivityKeys: membersReactivityKeys }
-);
+export const changeWorkspaceMemberRoleMutation = Effect.fn(
+  "changeWorkspaceMemberRoleMutation"
+)(function* (
+  workspaceId: WorkspaceId,
+  workspaceMemberId: WorkspaceMemberId,
+  role: WorkspaceRole
+) {
+  const appRpcClient = yield* AppRpcClient;
+
+  yield* appRpcClient(
+    "v1/workspace-member/change-role",
+    { workspaceMemberId, role },
+    { headers: workspaceHeaders(workspaceId) }
+  ).pipe(Reactivity.mutation(membersReactivityKeys(workspaceId)));
+});
 
 export const leaveWorkspaceMutation = Effect.fn("leaveWorkspaceMutation")(
   function* (workspaceId: WorkspaceId) {
