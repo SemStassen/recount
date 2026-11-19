@@ -62,7 +62,7 @@ describe("import ownership", () => {
     ],
     [
       "packages/runtime-server/tests/project.test.ts",
-      "../../src/capabilities/project/project-queries.ts",
+      "../src/capabilities/project/project-queries.ts",
     ],
     ["packages/app-ui/src/runtime/auth-client.ts", "better-auth/react"],
     ["packages/app-ui/src/host/app-host.tsx", "./recorded-activity.ts"],
