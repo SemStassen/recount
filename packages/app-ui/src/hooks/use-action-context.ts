@@ -27,8 +27,6 @@ export function useActionContext(): ActionContext {
     select: (context) => context.workspaceId,
   });
 
-  // The same steps as `useAtomSet(mutation, { mode: "promiseExit" })`, with the mount held only
-  // while the call runs, because an action has no component to hold it.
   const runMutation: RunMutation = async (mutation, payload) => {
     const atom = mutation(workspaceId);
     const unmount = registry.mount(atom);

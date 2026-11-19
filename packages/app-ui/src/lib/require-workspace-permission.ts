@@ -9,7 +9,6 @@ import { appRuntime } from "#runtime/runtime.ts";
 
 /**
  * A route guard for pages that need a permission: it sends everyone else to the Workspace home.
- * Sidebars read the page lists in `use-workspace-pages.ts`, which name the same permission.
  */
 export const requireWorkspacePermission =
   (permission: WorkspacePermission) =>

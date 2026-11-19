@@ -10,7 +10,6 @@ interface ActionMenuItemsProps<Subject> {
   subject: Subject;
 }
 
-/** The available actions as menu items, for a menu the caller owns. */
 export function ActionMenuItems<Subject>({
   actions,
   subject,
@@ -32,13 +31,11 @@ export function ActionMenuItems<Subject>({
 }
 
 interface ActionMenuProps<Subject> {
-  /** The trigger's accessible name, such as "Actions for Website redesign". */
   label: string;
   actions: ReadonlyArray<Action<Subject>>;
   subject: Subject;
 }
 
-/** The subject's actions behind a "more" button. Renders nothing when none is available. */
 export function ActionMenu<Subject>({
   label,
   actions,

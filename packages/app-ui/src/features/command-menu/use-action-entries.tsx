@@ -13,15 +13,12 @@ import { actionScopesAtom } from "#lib/action-scopes-atom.ts";
 import { bindAction } from "#lib/action.ts";
 import type { ActionContext, BoundAction } from "#lib/action.ts";
 
-/** One thing a person can do from the command menu, and from its shortcut when it has one. */
 export interface CommandMenuEntry {
   readonly id: string;
   readonly label: string;
-  /** What a search matches: the label, plus the group for actions. */
   readonly searchText: string;
   readonly icon: ReactNode;
   readonly hotkey?: Hotkey | undefined;
-  /** Muted text after the label, such as "Archived". */
   readonly detail?: string | undefined;
   readonly run: () => void;
 }
@@ -35,11 +32,9 @@ const createActions = [
   bindAction(createProject, undefined),
   bindAction(createClient, undefined),
   bindAction(createActivity, undefined),
-  // From the command menu, the dialog asks what the spend is for.
   bindAction(addSpend, null),
 ];
 
-/** The available actions, as entries with ids unique within `group`. */
 function toEntries(
   group: string,
   actions: ReadonlyArray<BoundAction>,
@@ -67,10 +62,6 @@ function toEntries(
 
 const hotkeyText = (hotkey: Hotkey) => [hotkey].flat().join(" ");
 
-/**
- * What the screen shows right now and shadowing cannot settle: one key twice in a group, or a key
- * that starts a longer shortcut and so swallows it.
- */
 function findHotkeyClashes(
   groups: ReadonlyArray<CommandMenuEntryGroup>
 ): ReadonlyArray<string> {
@@ -110,11 +101,6 @@ function findHotkeyClashes(
   );
 }
 
-/**
- * One entry per key, the first: groups come newest scope first, so when two scopes list the same
- * key, the one registered last wins. A shadowed entry still runs from the menu, without printing a
- * key that would run something else.
- */
 function withoutShadowedHotkeys(
   groups: ReadonlyArray<CommandMenuEntryGroup>
 ): ReadonlyArray<CommandMenuEntryGroup> {
@@ -140,10 +126,6 @@ function withoutShadowedHotkeys(
   }));
 }
 
-/**
- * The actions of the subjects on screen, newest first, then Go to and Create. Always mounted,
- * because their shortcuts work while the menu is closed.
- */
 export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   const pages = useWorkspacePages();
   const context = useActionContext();

@@ -17,13 +17,11 @@ import type { ActionConfirmation, ActionContext } from "#lib/action.ts";
 interface ConfirmRequest {
   readonly confirmation: ActionConfirmation;
   readonly onConfirm: () => Promise<Exit.Exit<unknown, unknown>>;
-  /** Settles the asker's promise with `undefined`. Does nothing once the write succeeded. */
   readonly onCancel: () => void;
 }
 
 const confirmDialogHandle = createAlertDialogHandle<ConfirmRequest>();
 
-/** `ActionContext["confirm"]`, backed by the one `ConfirmDialog`. */
 export const confirmAction: ActionContext["confirm"] = async (
   confirmation,
   write
@@ -50,17 +48,12 @@ export const confirmAction: ActionContext["confirm"] = async (
 interface ConfirmDialogContentProps {
   readonly title: string;
   readonly confirmLabel: string;
-  /** False while the question's own input is not done, such as a name typed only in part. */
   readonly canConfirm?: boolean;
   readonly onConfirm: () => Promise<Exit.Exit<unknown, unknown>>;
   readonly close: () => void;
   readonly children: React.ReactNode;
 }
 
-/**
- * Header, body and buttons of a confirmation. A feature dialog with its own body uses it too, so
- * every confirmation shows the write as pending and stays open when it fails.
- */
 function ConfirmDialogContent({
   title,
   confirmLabel,
@@ -112,7 +105,6 @@ interface ConfirmQuestionProps {
 }
 
 function ConfirmQuestion({ request }: ConfirmQuestionProps) {
-  // The question leaves the screen when it closes or another replaces it. Unanswered, it settles.
   useEffect(() => request.onCancel, [request]);
 
   return (
@@ -129,7 +121,6 @@ function ConfirmQuestion({ request }: ConfirmQuestionProps) {
   );
 }
 
-/** The plain confirmation of every action. Mounted once, in the Workspace layout. */
 export function ConfirmDialog() {
   return (
     <AlertDialog handle={confirmDialogHandle}>

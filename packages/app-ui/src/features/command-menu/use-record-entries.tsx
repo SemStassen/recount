@@ -22,7 +22,6 @@ interface CommandMenuRecord {
   readonly id: string;
   readonly label: string;
   readonly icon: ReactNode;
-  /** Muted text after the label, such as "Archived". */
   readonly detail: string | undefined;
   readonly open: (context: ActionContext) => void;
 }
@@ -49,12 +48,10 @@ const defineRecordSource = <Row, E>(source: {
   load: (get, workspaceId) =>
     get.result(source.query(workspaceId)).pipe(
       Effect.map((rows) => rows.map(source.toRecord)),
-      // A source that fails to load drops out of the search; the other groups still show.
       Effect.orElseSucceed(() => [])
     ),
 });
 
-// Each group follows the rule of its pages: whoever may edit the records may open them.
 const recordSources: ReadonlyArray<RecordSource> = [
   defineRecordSource({
     group: "Projects",
@@ -124,11 +121,9 @@ const recordGroupsQuery = Atom.family((workspaceId: WorkspaceId) =>
   )
 );
 
-/** Records by name, for a typed search. Read only while the menu is open. */
 export function useRecordEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   const context = useActionContext();
 
-  // Not suspense: the menu opens at once and records join the list when they arrive.
   const groups = Option.getOrElse(
     AsyncResult.value(useWorkspaceAtomValue(recordGroupsQuery)),
     () => []

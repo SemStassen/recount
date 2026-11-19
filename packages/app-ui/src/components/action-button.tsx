@@ -12,7 +12,6 @@ interface ActionButtonProps<Subject> extends Omit<
   subject: Subject;
 }
 
-/** Renders nothing when the action is not available for the subject. */
 export function ActionButton<Subject>({
   action,
   subject,

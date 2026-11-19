@@ -111,7 +111,6 @@ const deleteProject = defineAction<ProjectView>({
     ),
 });
 
-/** Every action on one Project, in the order surfaces show them. */
 export const projectActions: ReadonlyArray<Action<ProjectView>> = [
   archiveProject,
   unarchiveProject,

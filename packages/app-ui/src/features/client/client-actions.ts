@@ -111,7 +111,6 @@ const deleteClient = defineAction<Client>({
     ),
 });
 
-/** Every action on one Client, in the order surfaces show them. */
 export const clientActions: ReadonlyArray<Action<Client>> = [
   archiveClient,
   unarchiveClient,
