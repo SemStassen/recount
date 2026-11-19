@@ -77,7 +77,6 @@ export function CalendarTimeline({
           {isRecorded ? (
             <CalendarDayHeader day={day} />
           ) : (
-            // Accepting subtracts the logged time, so the suggestions wait for it and the calendar does not.
             <Suspense fallback={null}>
               <WorkSuggestionsControls editor={editor} />
             </Suspense>
