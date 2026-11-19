@@ -5,15 +5,17 @@ import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const RpcV1Billing = Schema.Struct({
+export const BillingView = Schema.Struct({
   settings: BillingSettings,
   hourlyRates: Schema.Array(HourlyRate),
-}).annotate({ identifier: "RpcV1Billing" });
+}).annotate({ identifier: "RpcV1BillingView" });
+
+export type BillingView = typeof BillingView.Type;
 
 export class BillingRpcs extends RpcGroup.make(
   Rpc.make("v1/billing/get", {
     payload: Schema.Void,
-    success: RpcV1Billing,
+    success: BillingView,
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.Forbidden,

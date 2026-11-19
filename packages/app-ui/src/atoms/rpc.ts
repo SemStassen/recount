@@ -14,10 +14,6 @@ export type RpcPayload<Tag extends Rpc.Tag<AppRpc>> = Rpc.PayloadConstructor<
   Rpc.ExtractTag<AppRpc, Tag>
 >;
 
-export type RpcSuccess<Tag extends Rpc.Tag<AppRpc>> = Rpc.Success<
-  Rpc.ExtractTag<AppRpc, Tag>
->;
-
 type QueryOptions = NonNullable<Parameters<typeof AppRpcClient.query>[2]>;
 
 export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>>(

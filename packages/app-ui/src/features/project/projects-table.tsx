@@ -5,6 +5,7 @@ import {
   projectBurnSpent,
 } from "@recount/domain/budget";
 import type { ProjectBurn } from "@recount/domain/budget";
+import type { ProjectView } from "@recount/protocol/rpc/v1";
 import { MenuItem } from "@recount/ui/menu";
 import { textStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
@@ -15,7 +16,6 @@ import type { Array } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
-import type { ProjectView } from "#atoms/project.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";

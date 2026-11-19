@@ -7,10 +7,12 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { WorkspaceSlugTakenError } from "./errors.ts";
 import { SessionRpcMiddleware } from "./middleware.ts";
 
-const RpcV1Workspace = Schema.Struct({
+export const WorkspaceView = Schema.Struct({
   ...Struct.omit(Workspace.fields, ["logoFileId"]),
   logoUrl: Schema.NullOr(HttpUrlString),
-}).annotate({ identifier: "RpcV1Workspace" });
+}).annotate({ identifier: "RpcV1WorkspaceView" });
+
+export type WorkspaceView = typeof WorkspaceView.Type;
 
 export class WorkspaceRpcs extends RpcGroup.make(
   Rpc.make("v1/workspace/create", {
@@ -19,7 +21,7 @@ export class WorkspaceRpcs extends RpcGroup.make(
       slug: Slug,
       timeZone: Schema.TimeZoneNamed,
     }),
-    success: RpcV1Workspace,
+    success: WorkspaceView,
     error: Schema.Union([
       WorkspaceSlugTakenError,
       HttpApiError.BadRequest,
@@ -28,7 +30,7 @@ export class WorkspaceRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/workspace/list", {
     payload: Schema.Void,
-    success: Schema.Array(RpcV1Workspace),
+    success: Schema.Array(WorkspaceView),
     error: Schema.Union([HttpApiError.InternalServerError]),
   })
 ).middleware(SessionRpcMiddleware) {}
