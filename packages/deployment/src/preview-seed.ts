@@ -17,7 +17,7 @@ import {
   seedInactiveWorkspaceMember,
   seedWorkspaceMember,
 } from "@recount/runtime-server/seed/workspace-member";
-import type { WorkspaceMemberSeed } from "@recount/runtime-server/seed/workspace-member";
+import type { SeededWorkspaceMember } from "@recount/runtime-server/seed/workspace-member";
 import type { Array } from "effect";
 import { DateTime, Duration, Effect, Random } from "effect";
 
@@ -76,7 +76,7 @@ const seedWorkStretch = Effect.fnUntraced(function* ({
   end,
   now,
 }: {
-  readonly member: WorkspaceMemberSeed;
+  readonly member: SeededWorkspaceMember;
   readonly works: Array.NonEmptyReadonlyArray<Work>;
   readonly start: DateTime.Zoned;
   readonly end: DateTime.Zoned;

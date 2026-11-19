@@ -22,7 +22,7 @@ import { Effect } from "effect";
 
 import { seedUser } from "./user.ts";
 
-export type WorkspaceMemberSeed = Effect.Success<
+export type SeededWorkspaceMember = Effect.Success<
   ReturnType<typeof seedWorkspaceMember>
 >;
 

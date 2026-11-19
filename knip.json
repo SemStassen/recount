@@ -54,7 +54,7 @@
       "project": ["src/**/*.ts!", "*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
     },
     "packages/domain": {
-      "project": ["src/**/*.ts!", "*.ts", "seed/**/*.ts", "tests/**/*.ts"]
+      "project": ["src/**/*.ts!", "*.ts", "fixtures/**/*.ts", "tests/**/*.ts"]
     },
     "packages/ui": {
       "includeEntryExports": false

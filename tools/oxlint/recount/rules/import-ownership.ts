@@ -147,6 +147,18 @@ export function importOwnershipViolation(
     return "Production modules cannot import test support.";
   }
 
+  const seedOrFixture = /(?:^|\/)(?:seed|fixtures)\//u;
+
+  if (
+    target !== undefined &&
+    seedOrFixture.test(targetPath) &&
+    !isTestSource &&
+    !seedOrFixture.test(source.file) &&
+    !(source.name === "deployment" && source.file === "src/preview-seed.ts")
+  ) {
+    return "Only tests, seeds, fixtures, and the preview seed import seeds and fixtures.";
+  }
+
   if (source.name === "domain") {
     const allowed = target
       ? target.kind === "packages" &&

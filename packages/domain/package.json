@@ -39,7 +39,7 @@
     "./workspace-member": "./src/workspace-member/index.ts",
     "./workspace-member/ports": "./src/workspace-member/ports.ts",
     "./workspace/ports": "./src/workspace/ports.ts",
-    "./seed/*": "./seed/*.ts"
+    "./fixtures/*": "./fixtures/*.ts"
   },
   "scripts": {
     "test": "vp test run"
