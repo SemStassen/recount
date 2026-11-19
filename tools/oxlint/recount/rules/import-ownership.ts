@@ -109,12 +109,19 @@ function crossesPrivateCapability(
   );
 }
 
-const appUiRpcSeam = new Set([
-  "src/runtime/rpc-client.ts",
+// The cross-area imports app-ui allows: area -> the areas it may import.
+const appUiAreaImports = new Map([
+  ["project", ["spend"]],
+  ["reports", ["project"]],
+  ["developer-tools", ["time-entry"]],
+]);
+
+export const appUiRpcSeam = new Set([
+  "src/runtime/app-rpc-client.ts",
   "src/atoms/rpc.ts",
   "src/atoms/workspace-rpc.ts",
   "src/atoms/reactivity-keys.ts",
-  "src/atoms/revalidation.ts",
+  "src/atoms/with-revalidation.ts",
 ]);
 
 function appUiArea(
@@ -152,6 +159,33 @@ function appUiUtilsViolation(
   return "utils/ imports nothing from Recount. Code that needs Recount types goes in lib/.";
 }
 
+type AppUiArea = ReturnType<typeof appUiArea>;
+
+function appUiAreaEdgeViolation(
+  sourceArea: AppUiArea,
+  targetArea: AppUiArea
+): string | undefined {
+  if (
+    sourceArea === undefined ||
+    targetArea === undefined ||
+    sourceArea.area === targetArea.area
+  ) {
+    return undefined;
+  }
+
+  if (
+    appUiAreaImports.get(sourceArea.area)?.includes(targetArea.area) !== true
+  ) {
+    return `${sourceArea.area} does not import ${targetArea.area}. Add the edge to appUiAreaImports in tools/oxlint/recount/rules/import-ownership.ts if it belongs.`;
+  }
+
+  if (targetArea.rest.includes("/")) {
+    return "Import another area only from its top level, never from its subfolders.";
+  }
+
+  return undefined;
+}
+
 /** The folder rules of packages/app-ui/AGENTS.md that a machine can check. */
 function appUiFolderViolation(
   source: Owner,
@@ -186,13 +220,10 @@ function appUiFolderViolation(
     return "Shared folders do not import features. Move the code to the lowest folder that holds all its users.";
   }
 
-  if (
-    sourceArea !== undefined &&
-    targetArea !== undefined &&
-    sourceArea.area !== targetArea.area &&
-    targetArea.rest.includes("/")
-  ) {
-    return "Import another area only from its top level, never from its subfolders.";
+  const edgeReason = appUiAreaEdgeViolation(sourceArea, targetArea);
+
+  if (edgeReason !== undefined) {
+    return edgeReason;
   }
 
   if (
