@@ -98,7 +98,7 @@ const deleteClient = defineAction<Client>({
           errorMessages: {
             ...notFoundMessages,
             "client/ClientInUseError":
-              "This client has clients. Archive it instead.",
+              "This client has projects. Archive it instead.",
           },
         });
 
