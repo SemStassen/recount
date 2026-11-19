@@ -1,4 +1,3 @@
-import { useAtomSet } from "@effect/atom-react";
 import { Weekday } from "@recount/kernel";
 import {
   Select,
@@ -17,6 +16,7 @@ import {
 } from "#atoms/user-preferences.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
+import { useRunEffect } from "#hooks/use-run-effect.ts";
 import { weekdayIndex } from "#lib/date-time.ts";
 
 const weekStartItems = Weekday.literals.map((weekday) => ({
@@ -29,15 +29,14 @@ const weekStartItems = Weekday.literals.map((weekday) => ({
 }));
 
 export function WeekStartSelect() {
+  const runEffect = useRunEffect();
   const exitToast = useExitToast();
   const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
 
-  const updatePreferences = useAtomSet(updateUserPreferencesMutation, {
-    mode: "promiseExit",
-  });
-
   const handleChange = async (value: Weekday) => {
-    const exit = await updatePreferences({ weekStartsOn: value });
+    const exit = await runEffect(
+      updateUserPreferencesMutation({ weekStartsOn: value })
+    );
 
     exitToast(exit, { failure: "Couldn't change your week start" });
   };
