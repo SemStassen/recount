@@ -16,11 +16,12 @@ import {
   SelectValue,
 } from "@recount/ui/select";
 import { Exit } from "effect";
-import { useState } from "react";
+import { useState, useTransition } from "react";
 
 import { previewImportMutation } from "#atoms/import.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
+import { useRunEffect } from "#hooks/use-run-effect.ts";
+import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
 
@@ -56,12 +57,10 @@ export function ImportExternalScopeStep<
   onBack,
   onContinue,
 }: ImportExternalScopeStepProps<Credentials>) {
+  const workspaceId = useWorkspaceId();
+  const runEffect = useRunEffect();
   const exitToast = useExitToast();
-
-  const [previewImportResult, previewImport] = useWorkspaceAtom(
-    previewImportMutation,
-    { mode: "promiseExit" }
-  );
+  const [isPending, startTransition] = useTransition();
 
   // With one external scope there is nothing to choose, so it starts selected.
   const [externalScopeId, setExternalScopeId] =
@@ -83,30 +82,30 @@ export function ImportExternalScopeStep<
       description={`Choose the ${sourceLabel} ${scopeLabel.toLowerCase()} to import from.`}
       actions={
         <>
-          <Button
-            variant="ghost"
-            disabled={previewImportResult.waiting}
-            onClick={onBack}
-          >
+          <Button variant="ghost" disabled={isPending} onClick={onBack}>
             Back
           </Button>
           <Button
-            disabled={externalScopeId === null || previewImportResult.waiting}
-            aria-busy={previewImportResult.waiting}
-            onClick={async () => {
+            disabled={externalScopeId === null || isPending}
+            aria-busy={isPending}
+            onClick={() => {
               if (externalScopeId === null) {
                 return;
               }
 
               const credentials = credentialsFor(externalScopeId);
 
-              const exit = await previewImport({ credentials });
+              startTransition(async () => {
+                const exit = await runEffect(
+                  previewImportMutation(workspaceId, { credentials })
+                );
 
-              exitToast(exit, { failure: `Couldn't read ${sourceLabel}` });
+                exitToast(exit, { failure: `Couldn't read ${sourceLabel}` });
 
-              if (Exit.isSuccess(exit)) {
-                onContinue({ credentials, preview: exit.value });
-              }
+                if (Exit.isSuccess(exit)) {
+                  onContinue({ credentials, preview: exit.value });
+                }
+              });
             }}
           >
             Continue
