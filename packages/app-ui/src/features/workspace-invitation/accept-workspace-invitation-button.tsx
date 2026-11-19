@@ -1,10 +1,11 @@
-import { useAtom } from "@effect/atom-react";
 import type { WorkspaceInvitationId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Exit } from "effect";
+import { useTransition } from "react";
 
 import { acceptWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { useRunEffect } from "#hooks/use-run-effect.ts";
 
 interface AcceptWorkspaceInvitationButtonProps {
   invitationId: WorkspaceInvitationId;
@@ -17,19 +18,14 @@ export function AcceptWorkspaceInvitationButton({
   onAccepted,
   onBeforeAccept,
 }: AcceptWorkspaceInvitationButtonProps) {
+  const runEffect = useRunEffect();
   const exitToast = useExitToast();
-
-  const [acceptResult, acceptInvitation] = useAtom(
-    acceptWorkspaceInvitationMutation,
-    { mode: "promiseExit" }
-  );
+  const [isPending, startTransition] = useTransition();
 
   const handleAccept = async () => {
-    if (!onBeforeAccept()) {
-      return;
-    }
-
-    const exit = await acceptInvitation({ id: invitationId });
+    const exit = await runEffect(
+      acceptWorkspaceInvitationMutation(invitationId)
+    );
 
     exitToast(exit, {
       failure: "Couldn't accept invitation",
@@ -55,12 +51,14 @@ export function AcceptWorkspaceInvitationButton({
   return (
     <Button
       size="xl"
-      disabled={acceptResult.waiting}
+      disabled={isPending}
       onClick={() => {
-        void handleAccept();
+        if (onBeforeAccept()) {
+          startTransition(handleAccept);
+        }
       }}
     >
-      {acceptResult.waiting ? "Joining…" : "Accept invitation"}
+      {isPending ? "Joining…" : "Accept invitation"}
     </Button>
   );
 }

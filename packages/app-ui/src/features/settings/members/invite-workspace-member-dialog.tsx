@@ -19,7 +19,8 @@ import { Exit, Schema } from "effect";
 import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
+import { useRunEffect } from "#hooks/use-run-effect.ts";
+import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import { appRuntime, track } from "#runtime/runtime.ts";
 
 const InviteWorkspaceMemberForm = Schema.Struct({
@@ -29,12 +30,10 @@ const InviteWorkspaceMemberForm = Schema.Struct({
 const inviteWorkspaceMemberDialogHandle = createDialogHandle();
 
 export function InviteWorkspaceMemberDialog() {
+  const workspaceId = useWorkspaceId();
+  const runEffect = useRunEffect();
   const toastManager = useToastManager();
   const exitToast = useExitToast();
-
-  const sendInvitation = useWorkspaceAtomSet(sendWorkspaceInvitationMutation, {
-    mode: "promiseExit",
-  });
 
   const defaultValues: typeof InviteWorkspaceMemberForm.Encoded = { email: "" };
 
@@ -50,7 +49,9 @@ export function InviteWorkspaceMemberDialog() {
         Schema.decodeEffect(InviteWorkspaceMemberForm)(value)
       );
 
-      const exit = await sendInvitation(input);
+      const exit = await runEffect(
+        sendWorkspaceInvitationMutation(workspaceId, input.email)
+      );
 
       exitToast(exit, {
         failure: "Couldn't invite member",
