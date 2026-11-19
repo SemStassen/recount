@@ -9,12 +9,12 @@ import type {
   WorkspaceRole,
 } from "@recount/kernel";
 import { Effect, Schema, Struct } from "effect";
-import { Atom, Reactivity } from "effect/reactivity";
+import { Atom } from "effect/reactivity";
 
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
-import { workspaceHeaders, workspaceQuery } from "./workspace-rpc.ts";
+import { inWorkspace, workspaceQuery } from "./workspace-rpc.ts";
 
 const membersReactivityKeys = workspaceReactivityKeys("members");
 
@@ -59,11 +59,11 @@ export const suspendWorkspaceMemberMutation = Effect.fn(
 )(function* (workspaceId: WorkspaceId, workspaceMemberId: WorkspaceMemberId) {
   const appRpcClient = yield* AppRpcClient;
 
-  yield* appRpcClient(
-    "v1/workspace-member/suspend",
-    { workspaceMemberId },
-    { headers: workspaceHeaders(workspaceId) }
-  ).pipe(Reactivity.mutation(membersReactivityKeys(workspaceId)));
+  yield* inWorkspace(
+    workspaceId,
+    membersReactivityKeys,
+    appRpcClient("v1/workspace-member/suspend", { workspaceMemberId })
+  );
 });
 
 export const changeWorkspaceMemberRoleMutation = Effect.fn(
@@ -75,20 +75,22 @@ export const changeWorkspaceMemberRoleMutation = Effect.fn(
 ) {
   const appRpcClient = yield* AppRpcClient;
 
-  yield* appRpcClient(
-    "v1/workspace-member/change-role",
-    { workspaceMemberId, role },
-    { headers: workspaceHeaders(workspaceId) }
-  ).pipe(Reactivity.mutation(membersReactivityKeys(workspaceId)));
+  yield* inWorkspace(
+    workspaceId,
+    membersReactivityKeys,
+    appRpcClient("v1/workspace-member/change-role", { workspaceMemberId, role })
+  );
 });
 
 export const leaveWorkspaceMutation = Effect.fn("leaveWorkspaceMutation")(
   function* (workspaceId: WorkspaceId) {
     const appRpcClient = yield* AppRpcClient;
 
-    yield* appRpcClient("v1/workspace-member/leave", undefined, {
-      headers: workspaceHeaders(workspaceId),
-    }).pipe(Reactivity.mutation(membersReactivityKeys(workspaceId)));
+    yield* inWorkspace(
+      workspaceId,
+      membersReactivityKeys,
+      appRpcClient("v1/workspace-member/leave", undefined)
+    );
   }
 );
 
