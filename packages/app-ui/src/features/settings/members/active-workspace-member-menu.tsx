@@ -8,17 +8,12 @@ import {
   MenuSubmenuTrigger,
 } from "@recount/ui/menu";
 
-import {
-  changeWorkspaceMemberRoleMutation,
-  getSelfWorkspaceMemberQuery,
-} from "#atoms/workspace-member.ts";
+import { changeWorkspaceMemberRoleMutation } from "#atoms/workspace-member.ts";
 import type { ActiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
-import { ActionMenu } from "#components/action-menu.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomSuspense,
-} from "#hooks/use-workspace-atom.ts";
+import { ActionMenuItems } from "#components/action-menu.tsx";
+import { RowMenu } from "#components/row-menu.tsx";
+import { useActionContext } from "#hooks/use-action-context.ts";
+import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 
 import { activeMemberActions } from "./member-actions.ts";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
@@ -30,16 +25,12 @@ interface ActiveWorkspaceMemberMenuProps {
 export function ActiveWorkspaceMemberMenu({
   workspaceMember,
 }: ActiveWorkspaceMemberMenuProps) {
-  const selfWorkspaceMember = useWorkspaceAtomSuspense(
-    getSelfWorkspaceMemberQuery
-  );
+  const context = useActionContext();
 
   const assignableRoles = assignableWorkspaceRoles(
-    selfWorkspaceMember,
+    context.self,
     workspaceMember
   );
-
-  const exitToast = useExitToast();
 
   const changeRole = useWorkspaceAtomSet(changeWorkspaceMemberRoleMutation, {
     mode: "promiseExit",
@@ -55,7 +46,7 @@ export function ActiveWorkspaceMemberMenu({
       role,
     });
 
-    exitToast(exit, {
+    context.exitToast(exit, {
       failure: "Couldn't change role",
       errorMessages: {
         "rpc/v1/LastWorkspaceOwnerError":
@@ -66,41 +57,48 @@ export function ActiveWorkspaceMemberMenu({
     });
   };
 
-  let roleSubmenu: React.ReactElement | null = null;
+  const canChangeRole = assignableRoles.some(
+    (role) => role !== workspaceMember.role
+  );
 
-  if (assignableRoles.some((role) => role !== workspaceMember.role)) {
-    roleSubmenu = (
-      <MenuSubmenu>
-        <MenuSubmenuTrigger>Change role</MenuSubmenuTrigger>
-        <MenuSubmenuContent>
-          <MenuRadioGroup
-            value={workspaceMember.role}
-            onValueChange={(value: WorkspaceRole) => {
-              void handleChangeRole(value);
-            }}
-          >
-            {assignableRoles.map((assignableRole) => (
-              <MenuRadioItem
-                key={assignableRole}
-                value={assignableRole}
-                closeOnClick
-              >
-                {workspaceRoleLabels[assignableRole]}
-              </MenuRadioItem>
-            ))}
-          </MenuRadioGroup>
-        </MenuSubmenuContent>
-      </MenuSubmenu>
-    );
+  if (
+    !canChangeRole &&
+    !activeMemberActions.some((action) =>
+      action.isAvailable(workspaceMember, context)
+    )
+  ) {
+    return null;
   }
 
   return (
-    <ActionMenu
-      label={`Member actions for ${workspaceMember.username}`}
-      actions={activeMemberActions}
-      subject={workspaceMember}
-    >
-      {roleSubmenu}
-    </ActionMenu>
+    <RowMenu label={`Member actions for ${workspaceMember.username}`}>
+      {canChangeRole && (
+        <MenuSubmenu>
+          <MenuSubmenuTrigger>Change role</MenuSubmenuTrigger>
+          <MenuSubmenuContent>
+            <MenuRadioGroup
+              value={workspaceMember.role}
+              onValueChange={(value: WorkspaceRole) => {
+                void handleChangeRole(value);
+              }}
+            >
+              {assignableRoles.map((assignableRole) => (
+                <MenuRadioItem
+                  key={assignableRole}
+                  value={assignableRole}
+                  closeOnClick
+                >
+                  {workspaceRoleLabels[assignableRole]}
+                </MenuRadioItem>
+              ))}
+            </MenuRadioGroup>
+          </MenuSubmenuContent>
+        </MenuSubmenu>
+      )}
+      <ActionMenuItems
+        actions={activeMemberActions}
+        subject={workspaceMember}
+      />
+    </RowMenu>
   );
 }
