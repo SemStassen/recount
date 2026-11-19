@@ -3,14 +3,22 @@ import {
   InactiveWorkspaceMember,
 } from "@recount/domain/workspace-member";
 import { EmailAddress, HttpUrlString } from "@recount/kernel";
-import type { WorkspaceId, WorkspaceRole } from "@recount/kernel";
+import type {
+  WorkspaceId,
+  WorkspaceMemberId,
+  WorkspaceRole,
+} from "@recount/kernel";
 import { Effect, Schema, Struct } from "effect";
-import { Atom } from "effect/reactivity";
+import { Atom, Reactivity } from "effect/reactivity";
 
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
-import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
+import {
+  workspaceHeaders,
+  workspaceMutation,
+  workspaceQuery,
+} from "./workspace-rpc.ts";
 
 const membersReactivityKeys = workspaceReactivityKeys("members");
 
@@ -50,19 +58,31 @@ export const listWorkspaceMembersQuery = workspaceQuery(
   }
 );
 
-export const suspendWorkspaceMemberMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace-member/suspend"),
-  { schema: Schema.Void, reactivityKeys: membersReactivityKeys }
-);
+export const suspendWorkspaceMemberMutation = Effect.fn(
+  "suspendWorkspaceMemberMutation"
+)(function* (workspaceId: WorkspaceId, workspaceMemberId: WorkspaceMemberId) {
+  const appRpcClient = yield* AppRpcClient;
+
+  yield* appRpcClient(
+    "v1/workspace-member/suspend",
+    { workspaceMemberId },
+    { headers: workspaceHeaders(workspaceId) }
+  ).pipe(Reactivity.mutation(membersReactivityKeys(workspaceId)));
+});
 
 export const changeWorkspaceMemberRoleMutation = workspaceMutation(
   AppRpcClient.mutation("v1/workspace-member/change-role"),
   { schema: Schema.Void, reactivityKeys: membersReactivityKeys }
 );
 
-export const leaveWorkspaceMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace-member/leave"),
-  { schema: Schema.Void, reactivityKeys: membersReactivityKeys }
+export const leaveWorkspaceMutation = Effect.fn("leaveWorkspaceMutation")(
+  function* (workspaceId: WorkspaceId) {
+    const appRpcClient = yield* AppRpcClient;
+
+    yield* appRpcClient("v1/workspace-member/leave", undefined, {
+      headers: workspaceHeaders(workspaceId),
+    }).pipe(Reactivity.mutation(membersReactivityKeys(workspaceId)));
+  }
 );
 
 export const developerRoleOverrideAtom = Atom.make<WorkspaceRole | null>(

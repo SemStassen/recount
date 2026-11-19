@@ -6,11 +6,13 @@ import {
 } from "@recount/domain/project";
 import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
-import { Exit } from "effect";
+import { Effect, Exit } from "effect";
 
 import type { ProjectView } from "#atoms/project.ts";
 import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
+import { confirm, navigate, toastExit } from "#runtime/action-services.ts";
+import { pushCommands } from "#sync/command-outbox.ts";
 
 import { createProjectDialogHandle } from "./create-project-dialog.tsx";
 
@@ -23,9 +25,10 @@ export const createProject = defineAction({
   label: "New project",
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateProjectCommand),
-  run: () => {
-    createProjectDialogHandle.open(null);
-  },
+  run: () =>
+    Effect.sync(() => {
+      createProjectDialogHandle.open(null);
+    }),
 });
 
 const archiveProject = defineAction<ProjectView>({
@@ -36,19 +39,16 @@ const archiveProject = defineAction<ProjectView>({
   isAvailable: (project, { self }) =>
     project.archivedAt === null &&
     mayRunCommand(self.role, ArchiveProjectCommand),
-  run: async (project, { pushCommands, exitToast }) => {
-    const exit = await pushCommands([
+  run: (project, { workspace }) =>
+    pushCommands(workspace.id, [
       ArchiveProjectCommand.make({ input: { id: project.id } }),
-    ]);
-
-    exitToast(exit, {
-      success: "Project archived",
-      failure: "Couldn't archive project",
-      errorMessages: notFoundMessages,
-    });
-
-    return exit;
-  },
+    ]).pipe(
+      toastExit({
+        success: "Project archived",
+        failure: "Couldn't archive project",
+        errorMessages: notFoundMessages,
+      })
+    ),
 });
 
 const unarchiveProject = defineAction<ProjectView>({
@@ -59,19 +59,16 @@ const unarchiveProject = defineAction<ProjectView>({
   isAvailable: (project, { self }) =>
     project.archivedAt !== null &&
     mayRunCommand(self.role, UnarchiveProjectCommand),
-  run: async (project, { pushCommands, exitToast }) => {
-    const exit = await pushCommands([
+  run: (project, { workspace }) =>
+    pushCommands(workspace.id, [
       UnarchiveProjectCommand.make({ input: { id: project.id } }),
-    ]);
-
-    exitToast(exit, {
-      success: "Project unarchived",
-      failure: "Couldn't unarchive project",
-      errorMessages: notFoundMessages,
-    });
-
-    return exit;
-  },
+    ]).pipe(
+      toastExit({
+        success: "Project unarchived",
+        failure: "Couldn't unarchive project",
+        errorMessages: notFoundMessages,
+      })
+    ),
 });
 
 const deleteProject = defineAction<ProjectView>({
@@ -80,33 +77,36 @@ const deleteProject = defineAction<ProjectView>({
   commandLabel: "Delete project",
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteProjectCommand),
-  run: async (project, { confirm, pushCommands, exitToast, navigate }) =>
-    await confirm(
+  run: (project, { workspace }) =>
+    confirm(
       {
         title: `Delete ${project.name}`,
         description: "Deleted projects are permanently lost.",
         confirmLabel: "Delete project",
       },
-      async () => {
-        const exit = await pushCommands([
+      Effect.gen(function* () {
+        const exit = yield* pushCommands(workspace.id, [
           DeleteProjectCommand.make({ input: { id: project.id } }),
-        ]);
-
-        exitToast(exit, {
-          failure: "Couldn't delete project",
-          errorMessages: {
-            ...notFoundMessages,
-            "project/ProjectInUseError":
-              "This project has time entries or spend. Archive it instead.",
-          },
-        });
+        ]).pipe(
+          toastExit({
+            failure: "Couldn't delete project",
+            errorMessages: {
+              ...notFoundMessages,
+              "project/ProjectInUseError":
+                "This project has time entries or spend. Archive it instead.",
+            },
+          })
+        );
 
         if (Exit.isSuccess(exit)) {
-          void navigate({ to: "/$workspaceSlug/projects" });
+          yield* navigate({
+            to: "/$workspaceSlug/projects",
+            params: { workspaceSlug: workspace.slug },
+          });
         }
 
         return exit;
-      }
+      })
     ),
 });
 

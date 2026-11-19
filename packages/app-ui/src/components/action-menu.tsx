@@ -1,6 +1,7 @@
 import { MenuItem } from "@recount/ui/menu";
 
-import { useActionContext } from "#hooks/use-action-context.ts";
+import { useActionViewer } from "#hooks/use-action-viewer.ts";
+import { useRunAction } from "#hooks/use-run-action.ts";
 import type { Action } from "#lib/action.ts";
 
 import { RowMenu } from "./row-menu.tsx";
@@ -14,15 +15,16 @@ export function ActionMenuItems<Subject>({
   actions,
   subject,
 }: ActionMenuItemsProps<Subject>) {
-  const context = useActionContext();
+  const viewer = useActionViewer();
+  const runAction = useRunAction();
 
   return actions
-    .filter((action) => action.isAvailable(subject, context))
+    .filter((action) => action.isAvailable(subject, viewer))
     .map((action) => (
       <MenuItem
         key={action.id}
         onClick={() => {
-          void action.run(subject, context);
+          runAction(action.id, action.run(subject, viewer));
         }}
       >
         {action.label}
@@ -41,9 +43,9 @@ export function ActionMenu<Subject>({
   actions,
   subject,
 }: ActionMenuProps<Subject>) {
-  const context = useActionContext();
+  const viewer = useActionViewer();
 
-  if (!actions.some((action) => action.isAvailable(subject, context))) {
+  if (!actions.some((action) => action.isAvailable(subject, viewer))) {
     return null;
   }
 

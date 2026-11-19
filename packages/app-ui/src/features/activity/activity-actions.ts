@@ -7,10 +7,12 @@ import {
 import type { Activity } from "@recount/domain/activity";
 import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
-import { Exit } from "effect";
+import { Effect, Exit } from "effect";
 
 import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
+import { confirm, navigate, toastExit } from "#runtime/action-services.ts";
+import { pushCommands } from "#sync/command-outbox.ts";
 
 import { createActivityDialogHandle } from "./create-activity-dialog.tsx";
 
@@ -23,9 +25,10 @@ export const createActivity = defineAction({
   label: "New activity",
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateActivityCommand),
-  run: () => {
-    createActivityDialogHandle.open(null);
-  },
+  run: () =>
+    Effect.sync(() => {
+      createActivityDialogHandle.open(null);
+    }),
 });
 
 const archiveActivity = defineAction<Activity>({
@@ -36,19 +39,16 @@ const archiveActivity = defineAction<Activity>({
   isAvailable: (activity, { self }) =>
     activity.archivedAt === null &&
     mayRunCommand(self.role, ArchiveActivityCommand),
-  run: async (activity, { pushCommands, exitToast }) => {
-    const exit = await pushCommands([
+  run: (activity, { workspace }) =>
+    pushCommands(workspace.id, [
       ArchiveActivityCommand.make({ input: { id: activity.id } }),
-    ]);
-
-    exitToast(exit, {
-      success: "Activity archived",
-      failure: "Couldn't archive activity",
-      errorMessages: notFoundMessages,
-    });
-
-    return exit;
-  },
+    ]).pipe(
+      toastExit({
+        success: "Activity archived",
+        failure: "Couldn't archive activity",
+        errorMessages: notFoundMessages,
+      })
+    ),
 });
 
 const unarchiveActivity = defineAction<Activity>({
@@ -59,19 +59,16 @@ const unarchiveActivity = defineAction<Activity>({
   isAvailable: (activity, { self }) =>
     activity.archivedAt !== null &&
     mayRunCommand(self.role, UnarchiveActivityCommand),
-  run: async (activity, { pushCommands, exitToast }) => {
-    const exit = await pushCommands([
+  run: (activity, { workspace }) =>
+    pushCommands(workspace.id, [
       UnarchiveActivityCommand.make({ input: { id: activity.id } }),
-    ]);
-
-    exitToast(exit, {
-      success: "Activity unarchived",
-      failure: "Couldn't unarchive activity",
-      errorMessages: notFoundMessages,
-    });
-
-    return exit;
-  },
+    ]).pipe(
+      toastExit({
+        success: "Activity unarchived",
+        failure: "Couldn't unarchive activity",
+        errorMessages: notFoundMessages,
+      })
+    ),
 });
 
 const deleteActivity = defineAction<Activity>({
@@ -80,33 +77,36 @@ const deleteActivity = defineAction<Activity>({
   commandLabel: "Delete activity",
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteActivityCommand),
-  run: async (activity, { confirm, pushCommands, exitToast, navigate }) =>
-    await confirm(
+  run: (activity, { workspace }) =>
+    confirm(
       {
         title: `Delete ${activity.name}`,
         description: "Deleted activities are permanently lost.",
         confirmLabel: "Delete activity",
       },
-      async () => {
-        const exit = await pushCommands([
+      Effect.gen(function* () {
+        const exit = yield* pushCommands(workspace.id, [
           DeleteActivityCommand.make({ input: { id: activity.id } }),
-        ]);
-
-        exitToast(exit, {
-          failure: "Couldn't delete activity",
-          errorMessages: {
-            ...notFoundMessages,
-            "activity/ActivityInUseError":
-              "This activity has time entries. Archive it instead.",
-          },
-        });
+        ]).pipe(
+          toastExit({
+            failure: "Couldn't delete activity",
+            errorMessages: {
+              ...notFoundMessages,
+              "activity/ActivityInUseError":
+                "This activity has time entries. Archive it instead.",
+            },
+          })
+        );
 
         if (Exit.isSuccess(exit)) {
-          void navigate({ to: "/$workspaceSlug/activities" });
+          yield* navigate({
+            to: "/$workspaceSlug/activities",
+            params: { workspaceSlug: workspace.slug },
+          });
         }
 
         return exit;
-      }
+      })
     ),
 });
 

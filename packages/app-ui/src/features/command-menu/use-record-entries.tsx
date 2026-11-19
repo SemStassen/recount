@@ -4,6 +4,8 @@ import { UpdateProjectCommand } from "@recount/domain/project";
 import type { WorkspaceId } from "@recount/kernel";
 import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
+import { useNavigate } from "@tanstack/react-router";
+import type { UseNavigateResult } from "@tanstack/react-router";
 import { Effect } from "effect";
 import type { AsyncResult } from "effect/reactivity";
 import { Atom } from "effect/reactivity";
@@ -13,9 +15,9 @@ import { listActivitiesQuery } from "#atoms/activity.ts";
 import { listClientsQuery } from "#atoms/client.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
 import { ColorDot } from "#components/color-dot.tsx";
-import { useActionContext } from "#hooks/use-action-context.ts";
+import { useActionViewer } from "#hooks/use-action-viewer.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
-import type { ActionContext, ActionViewer } from "#lib/action.ts";
+import type { ActionViewer } from "#lib/action.ts";
 
 import type { CommandMenuEntryGroup } from "./use-action-entries.tsx";
 
@@ -24,7 +26,7 @@ interface CommandMenuRecord {
   readonly label: string;
   readonly icon: ReactNode;
   readonly detail: string | undefined;
-  readonly open: (context: ActionContext) => void;
+  readonly open: (navigate: UseNavigateResult<"/$workspaceSlug">) => void;
 }
 
 interface RecordSource<E> {
@@ -62,7 +64,7 @@ const recordSources = [
       label: project.name,
       icon: <ColorDot color={project.color} />,
       detail: project.archivedAt === null ? undefined : "Archived",
-      open: ({ navigate }) => {
+      open: (navigate) => {
         void navigate({
           to: "/$workspaceSlug/projects/$projectId",
           params: (params) => ({ ...params, projectId: project.id }),
@@ -79,7 +81,7 @@ const recordSources = [
       label: client.name,
       icon: <Icons.UserGroup />,
       detail: client.archivedAt === null ? undefined : "Archived",
-      open: ({ navigate }) => {
+      open: (navigate) => {
         void navigate({
           to: "/$workspaceSlug/clients/$clientId",
           params: (params) => ({ ...params, clientId: client.id }),
@@ -96,7 +98,7 @@ const recordSources = [
       label: activity.name,
       icon: <Icons.Tag />,
       detail: activity.archivedAt === null ? undefined : "Archived",
-      open: ({ navigate }) => {
+      open: (navigate) => {
         void navigate({
           to: "/$workspaceSlug/activities/$activityId",
           params: (params) => ({ ...params, activityId: activity.id }),
@@ -122,12 +124,13 @@ const recordGroupsQuery = Atom.family((workspaceId: WorkspaceId) =>
 );
 
 export function useRecordEntries(): ReadonlyArray<CommandMenuEntryGroup> {
-  const context = useActionContext();
+  const viewer = useActionViewer();
+  const navigate = useNavigate({ from: "/$workspaceSlug" });
 
   const groups = useWorkspaceAtomSuspense(recordGroupsQuery);
 
   return groups.flatMap(({ source, records }) => {
-    if (!source.isAvailable(context)) {
+    if (!source.isAvailable(viewer)) {
       return [];
     }
 
@@ -141,7 +144,7 @@ export function useRecordEntries(): ReadonlyArray<CommandMenuEntryGroup> {
           icon: record.icon,
           detail: record.detail,
           run: () => {
-            record.open(context);
+            record.open(navigate);
           },
         })),
       },

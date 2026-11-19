@@ -12,7 +12,8 @@ import { changeWorkspaceMemberRoleMutation } from "#atoms/workspace-member.ts";
 import type { ActiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import { ActionMenuItems } from "#components/action-menu.tsx";
 import { RowMenu } from "#components/row-menu.tsx";
-import { useActionContext } from "#hooks/use-action-context.ts";
+import { useActionViewer } from "#hooks/use-action-viewer.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 
 import { activeMemberActions } from "./member-actions.ts";
@@ -25,10 +26,11 @@ interface ActiveWorkspaceMemberMenuProps {
 export function ActiveWorkspaceMemberMenu({
   workspaceMember,
 }: ActiveWorkspaceMemberMenuProps) {
-  const context = useActionContext();
+  const viewer = useActionViewer();
+  const exitToast = useExitToast();
 
   const assignableRoles = assignableWorkspaceRoles(
-    context.self,
+    viewer.self,
     workspaceMember
   );
 
@@ -46,7 +48,7 @@ export function ActiveWorkspaceMemberMenu({
       role,
     });
 
-    context.exitToast(exit, {
+    exitToast(exit, {
       failure: "Couldn't change role",
       errorMessages: {
         "rpc/v1/LastWorkspaceOwnerError":
@@ -64,7 +66,7 @@ export function ActiveWorkspaceMemberMenu({
   if (
     !canChangeRole &&
     !activeMemberActions.some((action) =>
-      action.isAvailable(workspaceMember, context)
+      action.isAvailable(workspaceMember, viewer)
     )
   ) {
     return null;

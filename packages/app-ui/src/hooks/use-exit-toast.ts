@@ -19,5 +19,3 @@ export function useExitToast() {
     }
   };
 }
-
-export type ExitToast = ReturnType<typeof useExitToast>;

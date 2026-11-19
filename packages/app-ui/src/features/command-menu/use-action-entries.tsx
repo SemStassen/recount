@@ -1,5 +1,6 @@
 import { useAtomValue } from "@effect/atom-react";
 import type { Hotkey } from "@tanstack/react-hotkeys";
+import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 
@@ -7,11 +8,12 @@ import { createActivity } from "#features/activity/activity-actions.ts";
 import { createClient } from "#features/client/client-actions.ts";
 import { createProject } from "#features/project/project-actions.ts";
 import { addSpend } from "#features/spend/spend-actions.ts";
-import { useActionContext } from "#hooks/use-action-context.ts";
+import { useActionViewer } from "#hooks/use-action-viewer.ts";
+import { useRunAction } from "#hooks/use-run-action.ts";
 import { useWorkspacePages } from "#hooks/use-workspace-pages.ts";
 import { actionScopesAtom } from "#lib/action-scopes-atom.ts";
 import { bindAction } from "#lib/action.ts";
-import type { ActionContext, BoundAction } from "#lib/action.ts";
+import type { ActionViewer, BoundAction } from "#lib/action.ts";
 
 export interface CommandMenuEntry {
   readonly id: string;
@@ -38,10 +40,11 @@ const createActions = [
 function toEntries(
   group: string,
   actions: ReadonlyArray<BoundAction>,
-  context: ActionContext
+  viewer: ActionViewer,
+  runAction: ReturnType<typeof useRunAction>
 ): ReadonlyArray<CommandMenuEntry> {
   return actions.flatMap((action) => {
-    if (!action.isAvailable(context)) {
+    if (!action.isAvailable(viewer)) {
       return [];
     }
 
@@ -55,7 +58,7 @@ function toEntries(
         icon: <action.icon />,
         hotkey: action.hotkey,
         run: () => {
-          void action.run(context);
+          runAction(action.id, action.run(viewer));
         },
       },
     ];
@@ -130,12 +133,14 @@ function withoutShadowedHotkeys(
 
 export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   const pages = useWorkspacePages();
-  const context = useActionContext();
+  const viewer = useActionViewer();
+  const runAction = useRunAction();
+  const navigate = useNavigate({ from: "/$workspaceSlug" });
   const scopes = useAtomValue(actionScopesAtom);
 
   const onScreen = scopes.toReversed().map((scope) => ({
     value: scope.title,
-    items: toEntries(scope.title, scope.actions, context),
+    items: toEntries(scope.title, scope.actions, viewer, runAction),
   }));
 
   const goTo: ReadonlyArray<CommandMenuEntry> = pages.map((page) => ({
@@ -145,11 +150,11 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
     icon: <page.icon />,
     hotkey: page.hotkey,
     run: () => {
-      void context.navigate({ to: page.to });
+      void navigate({ to: page.to });
     },
   }));
 
-  const create = toEntries("Create", createActions, context);
+  const create = toEntries("Create", createActions, viewer, runAction);
 
   const groups = [
     ...onScreen,
