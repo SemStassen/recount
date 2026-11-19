@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 import { RegistryContext } from "@effect/atom-react";
-import type { SyncCommand } from "@recount/domain/sync";
 import { makeTimeEntrySeed } from "@recount/domain/seed/time-entry";
+import type { SyncCommand } from "@recount/domain/sync";
 import {
   CreateTimeEntryCommand,
   DeleteTimeEntryCommand,
