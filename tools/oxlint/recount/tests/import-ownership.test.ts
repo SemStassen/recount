@@ -214,6 +214,10 @@ describe("import ownership", () => {
         code: `import { appRuntime } from "#runtime/runtime.ts";`,
         filename: "packages/app-ui/tests/project/project-page.test.tsx",
       },
+      {
+        code: `import { env } from "#env.ts";`,
+        filename: "packages/app-ui/src/runtime/runtime.ts",
+      },
     ],
     invalid: [
       {
@@ -228,6 +232,11 @@ describe("import ownership", () => {
       },
       {
         code: `import { appRuntime } from "#runtime/runtime.ts";`,
+        errors: 1,
+        filename: "packages/app-ui/src/features/project/project-page.tsx",
+      },
+      {
+        code: `import { env } from "#env.ts";`,
         errors: 1,
         filename: "packages/app-ui/src/features/project/project-page.tsx",
       },
