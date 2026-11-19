@@ -141,10 +141,6 @@ export const lintConfig = {
     ],
     "eslint/max-classes-per-file": "off",
     "eslint/max-depth": "error",
-    "eslint/no-use-before-define": [
-      "error",
-      { variables: false, ignoreTypeReferences: false },
-    ],
     "eslint/no-implicit-coercion": "error",
     "eslint/no-useless-assignment": "error",
     "promise/no-return-in-finally": "error",

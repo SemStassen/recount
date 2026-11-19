@@ -13,10 +13,9 @@ import type { Project } from "#project";
 
 import { InvalidTimeEntryIntervalError } from "./time-entry-errors.ts";
 
-function hasValidInterval(timeEntry: {
-  readonly startedAt: DateTime.Utc;
-  readonly stoppedAt: DateTime.Utc;
-}): boolean {
+function hasValidInterval(
+  timeEntry: Pick<TimeEntry, "startedAt" | "stoppedAt">
+): boolean {
   return DateTime.isGreaterThanOrEqualTo(
     timeEntry.stoppedAt,
     timeEntry.startedAt
