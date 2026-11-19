@@ -15,7 +15,7 @@ import { Array, Option, Schema } from "effect";
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { getProjectQuery } from "#atoms/project.ts";
-import { ActionButtons } from "#components/action-button.tsx";
+import { ActionButton } from "#components/action-button.tsx";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
@@ -183,7 +183,14 @@ export function ProjectDetailPage() {
             />
           </AppPageHeaderStart>
           <AppPageHeaderEnd>
-            <ActionButtons actions={projectActions} subject={project} />
+            {projectActions.map((action) => (
+              <ActionButton
+                key={action.id}
+                action={action}
+                subject={project}
+                variant="ghost"
+              />
+            ))}
           </AppPageHeaderEnd>
         </AppPageHeader>
         <AppPageToolbar>

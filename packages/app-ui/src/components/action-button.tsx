@@ -4,17 +4,19 @@ import { useState } from "react";
 import { useActionContext } from "#hooks/use-action-context.ts";
 import type { Action } from "#lib/action.ts";
 
-interface ActionButtonProps<Subject> {
+interface ActionButtonProps<Subject> extends Omit<
+  React.ComponentProps<typeof Button>,
+  "children" | "onClick" | "disabled"
+> {
   action: Action<Subject>;
   subject: Subject;
-  variant?: NonNullable<React.ComponentProps<typeof Button>["variant"]>;
 }
 
 /** Renders nothing when the action is not available for the subject. */
 export function ActionButton<Subject>({
   action,
   subject,
-  variant = "primary",
+  ...props
 }: ActionButtonProps<Subject>) {
   const context = useActionContext();
   const [isPending, setIsPending] = useState(false);
@@ -35,7 +37,7 @@ export function ActionButton<Subject>({
 
   return (
     <Button
-      variant={variant}
+      {...props}
       disabled={isPending}
       onClick={() => {
         void run();
@@ -45,24 +47,4 @@ export function ActionButton<Subject>({
       {action.label}
     </Button>
   );
-}
-
-interface ActionButtonsProps<Subject> {
-  actions: ReadonlyArray<Action<Subject>>;
-  subject: Subject;
-}
-
-/** The actions of a page's subject, as ghost buttons in its header. */
-export function ActionButtons<Subject>({
-  actions,
-  subject,
-}: ActionButtonsProps<Subject>) {
-  return actions.map((action) => (
-    <ActionButton
-      key={action.id}
-      action={action}
-      subject={subject}
-      variant="ghost"
-    />
-  ));
 }

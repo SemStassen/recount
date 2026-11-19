@@ -14,7 +14,7 @@ import { Array, Option, Schema } from "effect";
 
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { getClientQuery } from "#atoms/client.ts";
-import { ActionButtons } from "#components/action-button.tsx";
+import { ActionButton } from "#components/action-button.tsx";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
@@ -150,7 +150,14 @@ export function ClientDetailPage() {
             />
           </AppPageHeaderStart>
           <AppPageHeaderEnd>
-            <ActionButtons actions={clientActions} subject={client} />
+            {clientActions.map((action) => (
+              <ActionButton
+                key={action.id}
+                action={action}
+                subject={client}
+                variant="ghost"
+              />
+            ))}
           </AppPageHeaderEnd>
         </AppPageHeader>
         <AppPageToolbar>
