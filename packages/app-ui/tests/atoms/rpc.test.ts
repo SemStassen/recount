@@ -9,8 +9,8 @@ import {
   Layer,
   Option,
   Schema,
+  Struct,
 } from "effect";
-import type { Headers } from "effect/http";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 import {
   afterEach,
@@ -22,14 +22,8 @@ import {
 } from "vite-plus/test";
 
 import { rpcQuery, rpcMutation } from "../../src/atoms/rpc.ts";
-import type { RpcPayload } from "../../src/atoms/rpc.ts";
 import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
-
-type FlatCall = (
-  tag: "v1/workspace/create",
-  payload: RpcPayload<"v1/workspace/create">,
-  options: { readonly headers: Headers.Input | undefined }
-) => Effect.Effect<unknown>;
+import { fakeAppRpcClient } from "../harness/app-rpc-client.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
   env: {
@@ -45,11 +39,15 @@ const response = {
   archivedAt: null,
 };
 
+const WorkspaceFields = Schema.Struct(
+  Struct.omit(Workspace.fields, ["logoFileId"])
+);
+
 const workspace = {
   id: WorkspaceId.make(generateUuid()),
   name: "Design",
   slug: Slug.make("design"),
-  logoFileId: null,
+  logoUrl: null,
   timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
 };
 
@@ -161,27 +159,21 @@ describe("unscoped RPC wrappers", () => {
   });
 
   it("decodes mutation responses", async () => {
-    const call = vi.fn<FlatCall>(() => Effect.succeed(workspace));
+    const appRpcClient = fakeAppRpcClient({
+      "v1/workspace/create": () => Effect.succeed(workspace),
+    });
 
     const registry = AtomRegistry.make({
       initialValues: [
         Atom.initialValue(
           AppRpcClient.runtime.layer,
-          Layer.mergeAll(
-            Layer.succeed(
-              AppRpcClient,
-              // SAFETY: the tests call only the RPC tags they assert on, with the matching payload.
-              // oxlint-disable-next-line anti-slop/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- The flat client's overloads cannot be implemented by one fake.
-              call as unknown as AppRpcClient["Service"]
-            ),
-            Reactivity.layer
-          )
+          Layer.mergeAll(appRpcClient.layer, Reactivity.layer)
         ),
       ],
     });
 
     const mutation = rpcMutation(AppRpcClient.mutation("v1/workspace/create"), {
-      schema: Workspace,
+      schema: WorkspaceFields,
       reactivityKeys: ["workspaces"],
       headers: { "x-test": "value" },
     });
@@ -194,16 +186,22 @@ describe("unscoped RPC wrappers", () => {
         timeZone: workspace.timeZone,
       });
 
-      const decoded = Schema.decodeSync(Workspace)(workspace);
+      const decoded = Schema.decodeSync(WorkspaceFields)(workspace);
 
       await expect(
         Effect.runPromise(AtomRegistry.getResult(registry, mutation))
       ).resolves.toStrictEqual(decoded);
-      expect(call).toHaveBeenCalledExactlyOnceWith(
-        "v1/workspace/create",
-        { name: "Design", slug: workspace.slug, timeZone: workspace.timeZone },
-        { headers: { "x-test": "value" } }
-      );
+      expect(appRpcClient.calls).toStrictEqual([
+        {
+          tag: "v1/workspace/create",
+          payload: {
+            name: "Design",
+            slug: workspace.slug,
+            timeZone: workspace.timeZone,
+          },
+          options: { headers: { "x-test": "value" } },
+        },
+      ]);
     } finally {
       registry.dispose();
     }
