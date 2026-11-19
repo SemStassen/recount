@@ -8,11 +8,10 @@ import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
 import { previewImportMutation } from "#atoms/import.ts";
-import { useAppForm } from "#components/app-form.tsx";
+import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useRunEffect } from "#hooks/use-run-effect.ts";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -68,9 +67,7 @@ function EarlyCredentialsStep({
       onDynamic: Schema.toStandardSchemaV1(EarlyCredentialsForm),
     },
     onSubmit: async ({ value }) => {
-      const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(EarlyCredentialsForm)(value)
-      );
+      const secrets = decodeForm(EarlyCredentialsForm, value);
 
       const credentials = { provider: "early", secrets } as const;
 

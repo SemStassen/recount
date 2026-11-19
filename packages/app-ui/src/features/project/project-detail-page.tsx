@@ -17,7 +17,7 @@ import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { getProjectQuery } from "#atoms/project.ts";
 import { ActionButton } from "#components/action-button.tsx";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
-import { useAppForm } from "#components/app-form.tsx";
+import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageBody,
@@ -31,7 +31,6 @@ import { useActionScope } from "#hooks/use-action-scope.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
@@ -116,9 +115,7 @@ export function ProjectDetailPage() {
       onDynamic: Schema.toStandardSchemaV1(UpdateProjectForm),
     },
     onSubmit: async ({ value }) => {
-      const decoded = await appRuntime.runPromise(
-        Schema.decodeEffect(UpdateProjectForm)(value)
-      );
+      const decoded = decodeForm(UpdateProjectForm, value);
 
       const { hourlyRate, budget, ...patch } = changedValues(
         { ...project, hourlyRate: projectHourlyRate, budget: projectBudget },
