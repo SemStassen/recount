@@ -1,13 +1,13 @@
+import { AlertDialog, createAlertDialogHandle } from "@recount/ui/alert-dialog";
 import { Button } from "@recount/ui/button";
 import {
-  Dialog,
   DialogBody,
   DialogClose,
   DialogContent,
+  DialogDescription,
   DialogFooter,
   DialogHeader,
   DialogTitle,
-  createDialogHandle,
 } from "@recount/ui/dialog";
 import { Exit } from "effect";
 import { useEffect, useState } from "react";
@@ -21,7 +21,7 @@ interface ConfirmRequest {
   readonly onCancel: () => void;
 }
 
-const confirmDialogHandle = createDialogHandle<ConfirmRequest>();
+const confirmDialogHandle = createAlertDialogHandle<ConfirmRequest>();
 
 /** `ActionContext["confirm"]`, backed by the one `ConfirmDialog`. */
 export const confirmAction: ActionContext["confirm"] = async (
@@ -124,7 +124,7 @@ function ConfirmQuestion({ request }: ConfirmQuestionProps) {
         confirmDialogHandle.close();
       }}
     >
-      {request.confirmation.description}
+      <DialogDescription>{request.confirmation.description}</DialogDescription>
     </ConfirmDialogContent>
   );
 }
@@ -132,10 +132,10 @@ function ConfirmQuestion({ request }: ConfirmQuestionProps) {
 /** The plain confirmation of every action. Mounted once, in the Workspace layout. */
 export function ConfirmDialog() {
   return (
-    <Dialog handle={confirmDialogHandle}>
+    <AlertDialog handle={confirmDialogHandle}>
       {({ payload }) =>
         payload !== undefined && <ConfirmQuestion request={payload} />
       }
-    </Dialog>
+    </AlertDialog>
   );
 }
