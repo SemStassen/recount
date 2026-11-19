@@ -72,11 +72,6 @@ function makeFakeHost() {
     listForDay: () => Effect.sync(() => stored),
     recordDecision: () => Effect.sync(() => stored),
     onDayChanged: () => () => {},
-    getSettings: Effect.die(new Error("Not used by these tests")),
-    setSettings: () => Effect.die(new Error("Not used by these tests")),
-    setActiveWorkspace: () => Effect.die(new Error("Not used by these tests")),
-    takeDayToOpen: Effect.succeed(null),
-    onDayToOpen: () => () => {},
   };
 
   const complete = (runId: string) => {

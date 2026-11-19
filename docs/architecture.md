@@ -129,6 +129,7 @@ Shared UI depends on browser-safe contracts in `packages/app-ui/src/host`. Web a
 | **RecordingEngine** (`recorder/recording-engine.ts`) | Port for capture and history. One RecordingEngineSession serves history and acquires scoped CaptureSessions. |
 | **Recorded Activity** (`packages/app-ui/src/host/recorded-activity.ts`) | Host capability for capture controls and captured history. Not related to the Activity classification of a Workspace. |
 | **Work Suggestions** (`apps/desktop/src/main/work-suggestions`) | Local evidence preparation, interval construction, classification validation and reviewable proposals. |
+| **Daily Review** (`packages/app-ui/src/host/daily-review.ts`) | Host capability for daily review settings, the open Workspace that background runs use, and the day a reminder asks to open. |
 | **Work Classifier** (`native/work-classifier.swift`, `apple-work-classifier.ts`) | Private on-device model adapter. Chooses existing Project and Activity IDs, or unknown. |
 
 The Time Entry capability owns accepted Time Entries. It does not own capture or inference. When the user approves a Work Suggestion, only the edited Time Entry fields go through the normal create mutation. Evidence and model output do not leave the device. Refer to [the desktop guide](../apps/desktop/AGENTS.md).
