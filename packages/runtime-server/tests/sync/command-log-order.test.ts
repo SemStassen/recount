@@ -20,93 +20,87 @@ const createClient = (name: string) =>
 
 describe("Command Log order", () => {
   // Live clock: the lock check below polls Postgres on a real schedule.
-  it.live(
-    "appends the Commands of one Workspace in commit order",
-    () =>
-      Effect.gen(function* () {
-        const workspace = yield* seedWorkspace();
+  it.live("appends the Commands of one Workspace in commit order", () =>
+    Effect.gen(function* () {
+      const workspace = yield* seedWorkspace();
 
-        const owner = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "owner",
-        });
+      const owner = yield* seedUserWithWorkspaceMembership({
+        workspace,
+        role: "owner",
+      });
 
-        const firstLogged = yield* Latch.make();
-        const commitFirst = yield* Latch.make();
+      const firstLogged = yield* Latch.make();
+      const commitFirst = yield* Latch.make();
 
-        // The first Command is logged but not committed, so the second one must wait for it.
-        const first = yield* Effect.forkScoped(
-          Effect.gen(function* () {
-            const commandDispatcher = yield* CommandDispatcher;
+      // The first Command is logged but not committed, so the second one must wait for it.
+      const first = yield* Effect.forkScoped(
+        Effect.gen(function* () {
+          const commandDispatcher = yield* CommandDispatcher;
 
-            return yield* commandDispatcher.withTransaction(
-              ApplyImportCommand,
-              Effect.fnUntraced(function* (dispatch) {
-                yield* dispatch(createClient("Acme"));
+          return yield* commandDispatcher.withTransaction(
+            ApplyImportCommand,
+            Effect.fnUntraced(function* (dispatch) {
+              yield* dispatch(createClient("Acme"));
 
-                yield* firstLogged.open;
-                yield* commitFirst.await;
-              })
-            );
-          }).pipe(asWorkspaceMember(owner))
-        );
+              yield* firstLogged.open;
+              yield* commitFirst.await;
+            })
+          );
+        }).pipe(asWorkspaceMember(owner))
+      );
 
-        yield* firstLogged.await;
+      yield* firstLogged.await;
 
-        const second = yield* Effect.forkScoped(
-          dispatchAs(owner)(createClient("Globex"))
-        );
+      const second = yield* Effect.forkScoped(
+        dispatchAs(owner)(createClient("Globex"))
+      );
 
-        yield* untilAdvisoryLockWaiters(1);
+      yield* untilAdvisoryLockWaiters(1);
 
-        yield* commitFirst.open;
+      yield* commitFirst.open;
 
-        yield* Fiber.join(first);
-        yield* Fiber.join(second);
+      yield* Fiber.join(first);
+      yield* Fiber.join(second);
 
-        const database = yield* Database;
+      const database = yield* Database;
 
-        const logged = yield* database.drizzle
-          .select({ input: commandLogTable.input })
-          .from(commandLogTable)
-          .orderBy(commandLogTable.seq)
-          .execute();
+      const logged = yield* database.drizzle
+        .select({ input: commandLogTable.input })
+        .from(commandLogTable)
+        .orderBy(commandLogTable.seq)
+        .execute();
 
-        expect(logged).toMatchObject([
-          { input: { name: "Acme" } },
-          { input: { name: "Globex" } },
-        ]);
-      }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer)),
-    { timeout: 15_000 }
+      expect(logged).toMatchObject([
+        { input: { name: "Acme" } },
+        { input: { name: "Globex" } },
+      ]);
+    }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 
-  it.live(
-    "applies one of two concurrent pushes of the same Command",
-    () =>
-      Effect.gen(function* () {
-        const owner = yield* seedUserWithWorkspaceMembership({
-          workspace: yield* seedWorkspace(),
-          role: "owner",
-        });
+  it.live("applies one of two concurrent pushes of the same Command", () =>
+    Effect.gen(function* () {
+      const owner = yield* seedUserWithWorkspaceMembership({
+        workspace: yield* seedWorkspace(),
+        role: "owner",
+      });
 
-        const command = createClient("Acme");
+      const command = createClient("Acme");
 
-        const receipts = yield* Effect.all(
-          [dispatchAs(owner)(command), dispatchAs(owner)(command)],
-          { concurrency: 2 }
-        );
+      const receipts = yield* Effect.all(
+        [dispatchAs(owner)(command), dispatchAs(owner)(command)],
+        { concurrency: 2 }
+      );
 
-        const database = yield* Database;
+      const database = yield* Database;
 
-        expect(receipts.toSorted()).toStrictEqual(["Applied", "Duplicate"]);
+      expect(receipts.toSorted()).toStrictEqual(["Applied", "Duplicate"]);
 
-        const rows = yield* database.drizzle
-          .select()
-          .from(commandLogTable)
-          .execute();
+      const rows = yield* database.drizzle
+        .select()
+        .from(commandLogTable)
+        .execute();
 
-        expect(rows).toHaveLength(1);
-      }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer)),
-    { timeout: 15_000 }
+      expect(rows).toHaveLength(1);
+    }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 });
