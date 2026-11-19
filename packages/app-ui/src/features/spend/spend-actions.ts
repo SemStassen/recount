@@ -6,9 +6,12 @@ import {
 import type { Spend, SpendTarget } from "@recount/domain/spend";
 import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
+import { Effect } from "effect";
 
 import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
+import { confirm, toastExit } from "#runtime/action-services.ts";
+import { pushCommands } from "#sync/command-outbox.ts";
 
 import { spendDialogHandle } from "./spend-dialog.tsx";
 
@@ -17,9 +20,10 @@ export const addSpend = defineAction<SpendTarget | null>({
   label: "Add spend",
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateSpendCommand),
-  run: (target) => {
-    spendDialogHandle.openWithPayload({ kind: "create", target });
-  },
+  run: (target) =>
+    Effect.sync(() => {
+      spendDialogHandle.openWithPayload({ kind: "create", target });
+    }),
 });
 
 const editSpend = defineAction<Spend>({
@@ -28,9 +32,10 @@ const editSpend = defineAction<Spend>({
   commandLabel: "Edit spend",
   icon: Icons.Edit,
   isAvailable: (_, { self }) => mayRunCommand(self.role, UpdateSpendCommand),
-  run: (spend) => {
-    spendDialogHandle.openWithPayload({ kind: "edit", spend });
-  },
+  run: (spend) =>
+    Effect.sync(() => {
+      spendDialogHandle.openWithPayload({ kind: "edit", spend });
+    }),
 });
 
 const deleteSpend = defineAction<Spend>({
@@ -39,28 +44,24 @@ const deleteSpend = defineAction<Spend>({
   commandLabel: "Delete spend",
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteSpendCommand),
-  run: async (spend, { confirm, pushCommands, exitToast }) =>
-    await confirm(
+  run: (spend, { workspace }) =>
+    confirm(
       {
         title: `Delete spend from ${spend.vendor}`,
         description:
           "Budgets no longer count it. Deleted spend is permanently lost.",
         confirmLabel: "Delete spend",
       },
-      async () => {
-        const exit = await pushCommands([
-          DeleteSpendCommand.make({ input: { id: spend.id } }),
-        ]);
-
-        exitToast(exit, {
+      pushCommands(workspace.id, [
+        DeleteSpendCommand.make({ input: { id: spend.id } }),
+      ]).pipe(
+        toastExit({
           failure: "Couldn't delete spend",
           errorMessages: {
             "spend/SpendNotFoundError": "This spend no longer exists.",
           },
-        });
-
-        return exit;
-      }
+        })
+      )
     ),
 });
 

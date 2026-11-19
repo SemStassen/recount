@@ -1,3 +1,4 @@
+import { useAtom } from "@effect/atom-react";
 import { AlertDialog, createAlertDialogHandle } from "@recount/ui/alert-dialog";
 import { Button } from "@recount/ui/button";
 import {
@@ -9,48 +10,63 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { Exit } from "effect";
-import { useEffect, useState } from "react";
+import { Effect, Exit, Layer } from "effect";
+import { Atom } from "effect/reactivity";
+import { useEffect } from "react";
 
-import type { ActionConfirmation, ActionContext } from "#lib/action.ts";
+import { Confirm } from "#runtime/action-services.ts";
+import type { ActionConfirmation } from "#runtime/action-services.ts";
 
 interface ConfirmRequest {
   readonly confirmation: ActionConfirmation;
-  readonly onConfirm: () => Promise<Exit.Exit<unknown, unknown>>;
-  readonly onCancel: () => void;
+  readonly write: Effect.Effect<Exit.Exit<unknown, unknown>>;
+  readonly onClose: () => void;
 }
 
 const confirmDialogHandle = createAlertDialogHandle<ConfirmRequest>();
 
-export const confirmAction: ActionContext["confirm"] = async (
-  confirmation,
-  write
-) =>
-  // oxlint-disable-next-line promise/avoid-new, effecttsgo/new-promise -- A dialog answers through callbacks, and the asker awaits one answer.
-  await new Promise((resolve) => {
-    confirmDialogHandle.openWithPayload({
-      confirmation,
-      onConfirm: async () => {
-        const exit = await write();
+const confirmWriteAtom = Atom.fn((write: ConfirmRequest["write"]) =>
+  Effect.uninterruptible(write)
+);
 
-        if (Exit.isSuccess(exit)) {
-          resolve(exit);
-        }
+export const confirmDialogLayer = Layer.succeed(Confirm, {
+  ask: Effect.fnUntraced(function* <A, E, R>(
+    confirmation: ActionConfirmation,
+    write: Effect.Effect<Exit.Exit<A, E>, never, R>
+  ) {
+    const context = yield* Effect.context<R>();
 
-        return exit;
-      },
-      onCancel: () => {
-        resolve(undefined);
-      },
+    yield* Effect.callback((resume) => {
+      confirmDialogHandle.openWithPayload({
+        confirmation,
+        write: write.pipe(
+          Effect.tap((exit) =>
+            Exit.isSuccess(exit)
+              ? Effect.sync(() => {
+                  confirmDialogHandle.close();
+                })
+              : Effect.void
+          ),
+          Effect.provideContext(context)
+        ),
+        onClose: () => {
+          resume(Effect.void);
+        },
+      });
+
+      return Effect.sync(() => {
+        confirmDialogHandle.close();
+      });
     });
-  });
+  }),
+});
 
 interface ConfirmDialogContentProps {
   readonly title: string;
   readonly confirmLabel: string;
   readonly canConfirm?: boolean;
-  readonly onConfirm: () => Promise<Exit.Exit<unknown, unknown>>;
-  readonly close: () => void;
+  readonly isPending: boolean;
+  readonly onConfirm: () => void;
   readonly children: React.ReactNode;
 }
 
@@ -58,26 +74,10 @@ function ConfirmDialogContent({
   title,
   confirmLabel,
   canConfirm = true,
+  isPending,
   onConfirm,
-  close,
   children,
 }: ConfirmDialogContentProps) {
-  const [isPending, setIsPending] = useState(false);
-
-  const confirm = async () => {
-    setIsPending(true);
-
-    try {
-      const exit = await onConfirm();
-
-      if (Exit.isSuccess(exit)) {
-        close();
-      }
-    } finally {
-      setIsPending(false);
-    }
-  };
-
   return (
     <DialogContent>
       <DialogHeader>
@@ -89,9 +89,7 @@ function ConfirmDialogContent({
         <Button
           variant="primary"
           disabled={!canConfirm || isPending}
-          onClick={() => {
-            void confirm();
-          }}
+          onClick={onConfirm}
         >
           {confirmLabel}
         </Button>
@@ -105,15 +103,17 @@ interface ConfirmQuestionProps {
 }
 
 function ConfirmQuestion({ request }: ConfirmQuestionProps) {
-  useEffect(() => request.onCancel, [request]);
+  const [result, runWrite] = useAtom(confirmWriteAtom);
+
+  useEffect(() => request.onClose, [request]);
 
   return (
     <ConfirmDialogContent
       title={request.confirmation.title}
       confirmLabel={request.confirmation.confirmLabel}
-      onConfirm={async () => await request.onConfirm()}
-      close={() => {
-        confirmDialogHandle.close();
+      isPending={result.waiting}
+      onConfirm={() => {
+        runWrite(request.write);
       }}
     >
       <DialogDescription>{request.confirmation.description}</DialogDescription>

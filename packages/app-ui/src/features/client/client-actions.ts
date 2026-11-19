@@ -7,10 +7,12 @@ import {
 import type { Client } from "@recount/domain/client";
 import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
-import { Exit } from "effect";
+import { Effect, Exit } from "effect";
 
 import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
+import { confirm, navigate, toastExit } from "#runtime/action-services.ts";
+import { pushCommands } from "#sync/command-outbox.ts";
 
 import { createClientDialogHandle } from "./create-client-dialog.tsx";
 
@@ -23,9 +25,10 @@ export const createClient = defineAction({
   label: "New client",
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateClientCommand),
-  run: () => {
-    createClientDialogHandle.open(null);
-  },
+  run: () =>
+    Effect.sync(() => {
+      createClientDialogHandle.open(null);
+    }),
 });
 
 const archiveClient = defineAction<Client>({
@@ -36,19 +39,16 @@ const archiveClient = defineAction<Client>({
   isAvailable: (client, { self }) =>
     client.archivedAt === null &&
     mayRunCommand(self.role, ArchiveClientCommand),
-  run: async (client, { pushCommands, exitToast }) => {
-    const exit = await pushCommands([
+  run: (client, { workspace }) =>
+    pushCommands(workspace.id, [
       ArchiveClientCommand.make({ input: { id: client.id } }),
-    ]);
-
-    exitToast(exit, {
-      success: "Client archived",
-      failure: "Couldn't archive client",
-      errorMessages: notFoundMessages,
-    });
-
-    return exit;
-  },
+    ]).pipe(
+      toastExit({
+        success: "Client archived",
+        failure: "Couldn't archive client",
+        errorMessages: notFoundMessages,
+      })
+    ),
 });
 
 const unarchiveClient = defineAction<Client>({
@@ -59,19 +59,16 @@ const unarchiveClient = defineAction<Client>({
   isAvailable: (client, { self }) =>
     client.archivedAt !== null &&
     mayRunCommand(self.role, UnarchiveClientCommand),
-  run: async (client, { pushCommands, exitToast }) => {
-    const exit = await pushCommands([
+  run: (client, { workspace }) =>
+    pushCommands(workspace.id, [
       UnarchiveClientCommand.make({ input: { id: client.id } }),
-    ]);
-
-    exitToast(exit, {
-      success: "Client unarchived",
-      failure: "Couldn't unarchive client",
-      errorMessages: notFoundMessages,
-    });
-
-    return exit;
-  },
+    ]).pipe(
+      toastExit({
+        success: "Client unarchived",
+        failure: "Couldn't unarchive client",
+        errorMessages: notFoundMessages,
+      })
+    ),
 });
 
 const deleteClient = defineAction<Client>({
@@ -80,33 +77,36 @@ const deleteClient = defineAction<Client>({
   commandLabel: "Delete client",
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteClientCommand),
-  run: async (client, { confirm, pushCommands, exitToast, navigate }) =>
-    await confirm(
+  run: (client, { workspace }) =>
+    confirm(
       {
         title: `Delete ${client.name}`,
         description: "Deleted clients are permanently lost.",
         confirmLabel: "Delete client",
       },
-      async () => {
-        const exit = await pushCommands([
+      Effect.gen(function* () {
+        const exit = yield* pushCommands(workspace.id, [
           DeleteClientCommand.make({ input: { id: client.id } }),
-        ]);
-
-        exitToast(exit, {
-          failure: "Couldn't delete client",
-          errorMessages: {
-            ...notFoundMessages,
-            "client/ClientInUseError":
-              "This client has projects. Archive it instead.",
-          },
-        });
+        ]).pipe(
+          toastExit({
+            failure: "Couldn't delete client",
+            errorMessages: {
+              ...notFoundMessages,
+              "client/ClientInUseError":
+                "This client has projects. Archive it instead.",
+            },
+          })
+        );
 
         if (Exit.isSuccess(exit)) {
-          void navigate({ to: "/$workspaceSlug/clients" });
+          yield* navigate({
+            to: "/$workspaceSlug/clients",
+            params: { workspaceSlug: workspace.slug },
+          });
         }
 
         return exit;
-      }
+      })
     ),
 });
 

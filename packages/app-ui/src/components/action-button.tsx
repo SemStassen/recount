@@ -1,12 +1,12 @@
 import { Button } from "@recount/ui/button";
-import { useState } from "react";
 
-import { useActionContext } from "#hooks/use-action-context.ts";
+import { useActionViewer } from "#hooks/use-action-viewer.ts";
+import { useRunAction } from "#hooks/use-run-action.ts";
 import type { Action } from "#lib/action.ts";
 
 interface ActionButtonProps<Subject> extends Omit<
   React.ComponentProps<typeof Button>,
-  "children" | "onClick" | "disabled"
+  "children" | "onClick"
 > {
   action: Action<Subject>;
   subject: Subject;
@@ -17,29 +17,18 @@ export function ActionButton<Subject>({
   subject,
   ...props
 }: ActionButtonProps<Subject>) {
-  const context = useActionContext();
-  const [isPending, setIsPending] = useState(false);
+  const viewer = useActionViewer();
+  const runAction = useRunAction();
 
-  if (!action.isAvailable(subject, context)) {
+  if (!action.isAvailable(subject, viewer)) {
     return null;
   }
-
-  const run = async () => {
-    setIsPending(true);
-
-    try {
-      await action.run(subject, context);
-    } finally {
-      setIsPending(false);
-    }
-  };
 
   return (
     <Button
       {...props}
-      disabled={isPending}
       onClick={() => {
-        void run();
+        runAction(action.id, action.run(subject, viewer));
       }}
     >
       <action.icon />

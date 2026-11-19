@@ -1,6 +1,8 @@
 import { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
 import { WorkspaceId } from "@recount/kernel";
-import { Schema } from "effect";
+import type { WorkspaceInvitationId } from "@recount/kernel";
+import { Effect, Schema } from "effect";
+import { Reactivity } from "effect/reactivity";
 
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
@@ -9,7 +11,11 @@ import {
   workspacesReactivityKeys,
 } from "./reactivity-keys.ts";
 import { rpcMutation, rpcQuery } from "./rpc.ts";
-import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
+import {
+  workspaceHeaders,
+  workspaceMutation,
+  workspaceQuery,
+} from "./workspace-rpc.ts";
 
 const invitationsReactivityKeys = workspaceReactivityKeys("invitations");
 
@@ -33,15 +39,29 @@ export const sendWorkspaceInvitationMutation = workspaceMutation(
   { schema: WorkspaceInvitation, reactivityKeys: invitationsReactivityKeys }
 );
 
-export const resendWorkspaceInvitationMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace-invitation/resend"),
-  { schema: Schema.Void, reactivityKeys: invitationsReactivityKeys }
-);
+export const resendWorkspaceInvitationMutation = Effect.fn(
+  "resendWorkspaceInvitationMutation"
+)(function* (workspaceId: WorkspaceId, id: WorkspaceInvitationId) {
+  const appRpcClient = yield* AppRpcClient;
 
-export const revokeWorkspaceInvitationMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace-invitation/revoke"),
-  { schema: Schema.Void, reactivityKeys: invitationsReactivityKeys }
-);
+  yield* appRpcClient(
+    "v1/workspace-invitation/resend",
+    { id },
+    { headers: workspaceHeaders(workspaceId) }
+  ).pipe(Reactivity.mutation(invitationsReactivityKeys(workspaceId)));
+});
+
+export const revokeWorkspaceInvitationMutation = Effect.fn(
+  "revokeWorkspaceInvitationMutation"
+)(function* (workspaceId: WorkspaceId, id: WorkspaceInvitationId) {
+  const appRpcClient = yield* AppRpcClient;
+
+  yield* appRpcClient(
+    "v1/workspace-invitation/revoke",
+    { id },
+    { headers: workspaceHeaders(workspaceId) }
+  ).pipe(Reactivity.mutation(invitationsReactivityKeys(workspaceId)));
+});
 
 export const getWorkspaceInvitationQuery = rpcQuery(
   "v1/workspace-invitation/get",
