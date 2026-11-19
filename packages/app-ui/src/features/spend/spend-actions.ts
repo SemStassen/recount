@@ -25,7 +25,8 @@ export const addSpend = defineAction<SpendTarget | null>({
 
 const editSpend = defineAction<Spend>({
   id: "spend.edit",
-  label: "Edit spend",
+  label: "Edit",
+  commandLabel: "Edit spend",
   icon: Icons.Edit,
   isAvailable: (_, { self }) => mayRunCommand(self.role, UpdateSpendCommand),
   run: (spend) => {
@@ -35,7 +36,8 @@ const editSpend = defineAction<Spend>({
 
 const deleteSpend = defineAction<Spend>({
   id: "spend.delete",
-  label: "Delete spend",
+  label: "Delete",
+  commandLabel: "Delete spend",
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteSpendCommand),
   run: async (spend, { confirm, pushCommands, exitToast }) =>

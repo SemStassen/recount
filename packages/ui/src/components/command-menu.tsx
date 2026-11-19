@@ -9,7 +9,6 @@ import {
   $boxShadow,
   $color,
   $controlHeight,
-  $fontFamily,
   $fontSize,
   $fontWeight,
   $radius,
@@ -18,6 +17,7 @@ import {
 } from "../tokens.stylex.ts";
 import { Icons } from "./icons.tsx";
 import { InputGroupInput } from "./input-group.tsx";
+import { Kbd, KbdGroup } from "./kbd.tsx";
 
 const styles = stylex.create({
   backdrop: {
@@ -117,21 +117,6 @@ const styles = stylex.create({
   shortcutThen: {
     color: $color.mutedForeground,
     fontSize: $fontSize.xs,
-  },
-  key: {
-    borderColor: $color.border,
-    borderRadius: $radius.sm,
-    borderStyle: "solid",
-    borderWidth: 1,
-    paddingInline: $spacing[1],
-    alignItems: "center",
-    color: $color.mutedForeground,
-    display: "inline-flex",
-    fontFamily: $fontFamily.monospace,
-    fontSize: $fontSize.xs,
-    justifyContent: "center",
-    height: 20,
-    minWidth: 20,
   },
   empty: {
     padding: $spacing[4],
@@ -291,11 +276,11 @@ export function CommandMenuShortcut({
               then
             </span>
           )}
-          {keys.map((key) => (
-            <kbd key={key} aria-hidden {...stylex.props(styles.key)}>
-              {key}
-            </kbd>
-          ))}
+          <KbdGroup aria-hidden>
+            {keys.map((key) => (
+              <Kbd key={key}>{key}</Kbd>
+            ))}
+          </KbdGroup>
         </Fragment>
       ))}
     </span>
