@@ -22,8 +22,8 @@ import type { Rpc, RpcGroup } from "effect/rpc";
 
 import { allWorkspaceReactivityKeys } from "#atoms/reactivity-keys.ts";
 import { workspaceHeaders } from "#atoms/workspace-rpc.ts";
-import { isDesktopOutdatedAtom } from "#runtime/desktop-version.ts";
-import { AppRpcClient } from "#runtime/rpc-client.ts";
+import { AppRpcClient } from "#runtime/app-rpc-client.ts";
+import { isDesktopOutdatedAtom } from "#runtime/is-desktop-outdated-atom.ts";
 
 export type PushCommandFailure<Command extends SyncCommand> =
   | SyncCommandRejection<Command>

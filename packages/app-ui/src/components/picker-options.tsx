@@ -1,5 +1,5 @@
-import type { ProjectView } from "#atoms/projects.ts";
-import type { WorkspaceMemberView } from "#atoms/workspace-members.ts";
+import type { ProjectView } from "#atoms/project.ts";
+import type { WorkspaceMemberView } from "#atoms/workspace-member.ts";
 
 import { AppAvatar } from "./app-avatar.tsx";
 import { ColorDot } from "./color-dot.tsx";
@@ -17,9 +17,14 @@ export function projectOption(project: ProjectView) {
   };
 }
 
-export function memberOption(member: WorkspaceMemberView) {
+export function workspaceMemberOption(workspaceMember: WorkspaceMemberView) {
   return {
-    label: member.username,
-    icon: <AppAvatar imageUrl={member.avatarUrl} name={member.username} />,
+    label: workspaceMember.username,
+    icon: (
+      <AppAvatar
+        imageUrl={workspaceMember.avatarUrl}
+        name={workspaceMember.username}
+      />
+    ),
   };
 }

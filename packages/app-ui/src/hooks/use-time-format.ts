@@ -1,5 +1,5 @@
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
-import { makeTimeFormat } from "#lib/utils/date-time-format.ts";
+import { makeTimeFormat } from "#lib/date-time-format.ts";
 
 import { useQuerySuspense } from "./use-query-suspense.ts";
 

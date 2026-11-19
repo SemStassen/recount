@@ -1,4 +1,3 @@
-// oxlint-disable-next-line effecttsgo/node-builtin-import -- Vite loads this config outside an Effect runtime.
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 
@@ -12,12 +11,10 @@ import { Config, ConfigProvider, Effect, Option } from "effect";
 import type { Plugin, PluginOption } from "vite-plus";
 import { defineConfig, lazyPlugins, loadEnv } from "vite-plus";
 
-import { routes } from "./tsr.routes.ts";
-
 const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
 
-/* oxlint-disable typescript/no-unsafe-assignment,  -- @stylexjs/unplugin and @posthog/rollup-plugin lack a Vite return type. */
 const makePlugins = (): Array<PluginOption> => {
+  // oxlint-disable-next-line typescript/no-unsafe-assignment -- @stylexjs/unplugin types its Vite plugin as any.
   const stylexPlugin: PluginOption = stylex({
     // Color tokens follow color-scheme through light-dark(). These browsers support it
     // natively. For older browsers, Lightning CSS polyfills it from the OS setting only,
@@ -37,15 +34,13 @@ const makePlugins = (): Array<PluginOption> => {
   });
 
   return [
-    // oxlint-disable-next-line recount/no-direct-env -- StyleX ties its CSS-update timer cleanup to an HTTP server that Vitest does not run.
-    process.env.VITEST === "true" ? undefined : stylexPlugin,
+    stylexPlugin,
     devtools(),
     tanstackRouter({
       target: "react",
       autoCodeSplitting: true,
       addExtensions: true,
       routesDirectory: `${import.meta.dirname}/src/routes`,
-      virtualRouteConfig: routes,
       generatedRouteTree: `${import.meta.dirname}/src/routeTree.gen.ts`,
     }),
     {
@@ -106,6 +101,7 @@ export const sourceMapUploadPlugin = (release: {
     return undefined;
   }
 
+  // oxlint-disable-next-line typescript/no-unsafe-assignment -- Its types import rollup, which Vite+ does not install.
   const plugin: Plugin = posthog({
     ...upload.value,
     // Deploys build from the repository root, where Bun links no posthog-cli binary.

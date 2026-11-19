@@ -17,56 +17,7 @@ import { useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import type { Area, Point } from "react-easy-crop";
 
-import type { ImageCrop } from "#lib/crop-image.ts";
-
-interface CropImageDialogProps {
-  /** The picked image; the dialog is open while it is set. */
-  imageUrl: string | null;
-  shape: NonNullable<AvatarProps["shape"]>;
-  isSaving: boolean;
-  onCancel: () => void;
-  onSave: (crop: ImageCrop) => void;
-}
-
-export function CropImageDialog({
-  imageUrl,
-  shape,
-  isSaving,
-  onCancel,
-  onSave,
-}: CropImageDialogProps) {
-  return (
-    <Dialog
-      open={imageUrl != null}
-      onOpenChange={(open) => {
-        if (!open) {
-          onCancel();
-        }
-      }}
-    >
-      <DialogContent>
-        <DialogHeader>
-          <DialogTitle>Crop image</DialogTitle>
-        </DialogHeader>
-        {imageUrl != null && (
-          <ImageCropper
-            imageUrl={imageUrl}
-            shape={shape}
-            isSaving={isSaving}
-            onSave={onSave}
-          />
-        )}
-      </DialogContent>
-    </Dialog>
-  );
-}
-
-interface ImageCropperProps {
-  imageUrl: string;
-  shape: NonNullable<AvatarProps["shape"]>;
-  isSaving: boolean;
-  onSave: (crop: ImageCrop) => void;
-}
+import type { ImageCrop } from "#utils/crop-image.ts";
 
 const minZoom = 1;
 
@@ -96,10 +47,17 @@ const styles = stylex.create({
   },
 });
 
+interface ImageCropperProps {
+  imageUrl: string;
+  shape: NonNullable<AvatarProps["shape"]>;
+  isPending: boolean;
+  onSave: (crop: ImageCrop) => void;
+}
+
 function ImageCropper({
   imageUrl,
   shape,
-  isSaving,
+  isPending,
   onSave,
 }: ImageCropperProps) {
   const [crop, setCrop] = useState<Point>({ x: 0, y: 0 });
@@ -185,7 +143,7 @@ function ImageCropper({
         <Button
           type="button"
           variant="primary"
-          disabled={isSaving}
+          disabled={isPending}
           onClick={() => {
             if (areaRef.current !== null) {
               onSave({ area: areaRef.current, rotation });
@@ -196,5 +154,47 @@ function ImageCropper({
         </Button>
       </DialogFooter>
     </>
+  );
+}
+
+interface CropImageDialogProps {
+  /** The picked image; the dialog is open while it is set. */
+  imageUrl: string | null;
+  shape: NonNullable<AvatarProps["shape"]>;
+  isPending: boolean;
+  onCancel: () => void;
+  onSave: (crop: ImageCrop) => void;
+}
+
+export function CropImageDialog({
+  imageUrl,
+  shape,
+  isPending,
+  onCancel,
+  onSave,
+}: CropImageDialogProps) {
+  return (
+    <Dialog
+      open={imageUrl != null}
+      onOpenChange={(open) => {
+        if (!open) {
+          onCancel();
+        }
+      }}
+    >
+      <DialogContent>
+        <DialogHeader>
+          <DialogTitle>Crop image</DialogTitle>
+        </DialogHeader>
+        {imageUrl != null && (
+          <ImageCropper
+            imageUrl={imageUrl}
+            shape={shape}
+            isPending={isPending}
+            onSave={onSave}
+          />
+        )}
+      </DialogContent>
+    </Dialog>
   );
 }
