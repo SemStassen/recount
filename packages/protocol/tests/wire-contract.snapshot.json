@@ -155,7 +155,7 @@
               "type": "null"
             },
             "success": {
-              "$ref": "#/$defs/RpcV1Billing"
+              "$ref": "#/$defs/RpcV1BillingView"
             },
             "error": {
               "anyOf": [
@@ -3024,58 +3024,7 @@
             "success": {
               "type": "array",
               "items": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                    "format": "uuid"
-                  },
-                  "workspaceId": {
-                    "type": "string",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                    "format": "uuid"
-                  },
-                  "email": {
-                    "type": "string"
-                  },
-                  "inactiveWorkspaceMemberId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                        "format": "uuid"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "status": {
-                    "type": "string",
-                    "enum": [
-                      "pending",
-                      "accepted",
-                      "revoked"
-                    ]
-                  },
-                  "expiresAt": {
-                    "type": "string"
-                  },
-                  "createdAt": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id",
-                  "workspaceId",
-                  "email",
-                  "inactiveWorkspaceMemberId",
-                  "status",
-                  "expiresAt",
-                  "createdAt"
-                ],
-                "additionalProperties": true
+                "$ref": "#/$defs/RpcV1WorkspaceInvitationView"
               }
             },
             "error": {
@@ -3385,7 +3334,7 @@
               "type": "null"
             },
             "success": {
-              "$ref": "#/$defs/RpcV1ActiveWorkspaceMember"
+              "$ref": "#/$defs/RpcV1ActiveWorkspaceMemberView"
             },
             "error": {
               "anyOf": [
@@ -3477,7 +3426,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1WorkspaceMember"
+                "$ref": "#/$defs/RpcV1WorkspaceMemberView"
               }
             },
             "error": {
@@ -3601,7 +3550,7 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1Workspace"
+              "$ref": "#/$defs/RpcV1WorkspaceView"
             },
             "error": {
               "anyOf": [
@@ -3642,7 +3591,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1Workspace"
+                "$ref": "#/$defs/RpcV1WorkspaceView"
               }
             },
             "error": {
@@ -3814,7 +3763,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1Billing": {
+      "RpcV1BillingView": {
         "type": "object",
         "properties": {
           "settings": {
@@ -5125,6 +5074,60 @@
         ],
         "additionalProperties": true
       },
+      "RpcV1WorkspaceInvitationView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "inactiveWorkspaceMemberId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "revoked"
+            ]
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspaceId",
+          "email",
+          "inactiveWorkspaceMemberId",
+          "status",
+          "expiresAt",
+          "createdAt"
+        ],
+        "additionalProperties": true
+      },
       "RpcV1WorkspaceInvitation": {
         "type": "object",
         "properties": {
@@ -5220,7 +5223,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1ActiveWorkspaceMember": {
+      "RpcV1ActiveWorkspaceMemberView": {
         "type": "object",
         "properties": {
           "status": {
@@ -5275,7 +5278,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1InactiveWorkspaceMember": {
+      "RpcV1InactiveWorkspaceMemberView": {
         "type": "object",
         "properties": {
           "status": {
@@ -5339,17 +5342,17 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1WorkspaceMember": {
+      "RpcV1WorkspaceMemberView": {
         "anyOf": [
           {
-            "$ref": "#/$defs/RpcV1ActiveWorkspaceMember"
+            "$ref": "#/$defs/RpcV1ActiveWorkspaceMemberView"
           },
           {
-            "$ref": "#/$defs/RpcV1InactiveWorkspaceMember"
+            "$ref": "#/$defs/RpcV1InactiveWorkspaceMemberView"
           }
         ]
       },
-      "RpcV1Workspace": {
+      "RpcV1WorkspaceView": {
         "type": "object",
         "properties": {
           "id": {
@@ -5524,7 +5527,7 @@
               "type": "null"
             },
             "success": {
-              "$ref": "#/$defs/RpcV1Billing"
+              "$ref": "#/$defs/RpcV1BillingView"
             },
             "error": {
               "anyOf": [
@@ -8430,67 +8433,7 @@
             "success": {
               "type": "array",
               "items": {
-                "type": "object",
-                "properties": {
-                  "id": {
-                    "type": "string",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                    "format": "uuid"
-                  },
-                  "workspaceId": {
-                    "type": "string",
-                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                    "format": "uuid"
-                  },
-                  "email": {
-                    "type": "string",
-                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-                    "allOf": [
-                      {
-                        "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
-                      },
-                      {
-                        "pattern": "^[^A-Z]*$"
-                      }
-                    ]
-                  },
-                  "inactiveWorkspaceMemberId": {
-                    "anyOf": [
-                      {
-                        "type": "string",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                        "format": "uuid"
-                      },
-                      {
-                        "type": "null"
-                      }
-                    ]
-                  },
-                  "status": {
-                    "type": "string",
-                    "enum": [
-                      "pending",
-                      "accepted",
-                      "revoked"
-                    ]
-                  },
-                  "expiresAt": {
-                    "type": "string"
-                  },
-                  "createdAt": {
-                    "type": "string"
-                  }
-                },
-                "required": [
-                  "id",
-                  "workspaceId",
-                  "email",
-                  "inactiveWorkspaceMemberId",
-                  "status",
-                  "expiresAt",
-                  "createdAt"
-                ],
-                "additionalProperties": true
+                "$ref": "#/$defs/RpcV1WorkspaceInvitationView"
               }
             },
             "error": {
@@ -8809,7 +8752,7 @@
               "type": "null"
             },
             "success": {
-              "$ref": "#/$defs/RpcV1ActiveWorkspaceMember"
+              "$ref": "#/$defs/RpcV1ActiveWorkspaceMemberView"
             },
             "error": {
               "anyOf": [
@@ -8901,7 +8844,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1WorkspaceMember"
+                "$ref": "#/$defs/RpcV1WorkspaceMemberView"
               }
             },
             "error": {
@@ -9025,7 +8968,7 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1Workspace"
+              "$ref": "#/$defs/RpcV1WorkspaceView"
             },
             "error": {
               "anyOf": [
@@ -9066,7 +9009,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1Workspace"
+                "$ref": "#/$defs/RpcV1WorkspaceView"
               }
             },
             "error": {
@@ -9240,7 +9183,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1Billing": {
+      "RpcV1BillingView": {
         "type": "object",
         "properties": {
           "settings": {
@@ -10560,6 +10503,69 @@
         ],
         "additionalProperties": true
       },
+      "RpcV1WorkspaceInvitationView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+            "allOf": [
+              {
+                "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
+              },
+              {
+                "pattern": "^[^A-Z]*$"
+              }
+            ]
+          },
+          "inactiveWorkspaceMemberId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "revoked"
+            ]
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "createdAt": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspaceId",
+          "email",
+          "inactiveWorkspaceMemberId",
+          "status",
+          "expiresAt",
+          "createdAt"
+        ],
+        "additionalProperties": true
+      },
       "RpcV1WorkspaceInvitation": {
         "type": "object",
         "properties": {
@@ -10664,7 +10670,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1ActiveWorkspaceMember": {
+      "RpcV1ActiveWorkspaceMemberView": {
         "type": "object",
         "properties": {
           "status": {
@@ -10721,7 +10727,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1InactiveWorkspaceMember": {
+      "RpcV1InactiveWorkspaceMemberView": {
         "type": "object",
         "properties": {
           "status": {
@@ -10796,17 +10802,17 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1WorkspaceMember": {
+      "RpcV1WorkspaceMemberView": {
         "anyOf": [
           {
-            "$ref": "#/$defs/RpcV1ActiveWorkspaceMember"
+            "$ref": "#/$defs/RpcV1ActiveWorkspaceMemberView"
           },
           {
-            "$ref": "#/$defs/RpcV1InactiveWorkspaceMember"
+            "$ref": "#/$defs/RpcV1InactiveWorkspaceMemberView"
           }
         ]
       },
-      "RpcV1Workspace": {
+      "RpcV1WorkspaceView": {
         "type": "object",
         "properties": {
           "id": {

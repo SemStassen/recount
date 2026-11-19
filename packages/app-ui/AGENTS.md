@@ -31,7 +31,7 @@ Controls convert between widget values and form input. Option values are stable 
 
 ## Query state and routes
 
-[atoms/rpc.ts](src/atoms/rpc.ts) and [atoms/workspace-rpc.ts](src/atoms/workspace-rpc.ts) supply Workspace transport context. The RPC client decodes each response with its protocol schema, which is built from domain schemas, so an atom adds no schema and names its view type with `RpcSuccess<Tag>`.
+[atoms/rpc.ts](src/atoms/rpc.ts) and [atoms/workspace-rpc.ts](src/atoms/workspace-rpc.ts) supply Workspace transport context. The RPC client decodes each response with its protocol schema, which is built from domain schemas, so an atom adds no schema or type. A component names a response by the type protocol exports with its schema, such as `ProjectView`, or by the domain entity the response reuses.
 
 - Query atoms yield `AsyncResult`. Render them with [QueryResult](src/components/query-result.tsx), or with `useWorkspaceAtomSuspense` where a loader already loaded the data. Both keep the last value when a refresh fails, and show Reload only when there is no value. Do not fall back to an empty array. It hides failures.
 - Every user-visible failure goes through [failureMessage](src/lib/failure-message.ts). Its map is partial and keyed by the errors the RPC declares, so a stale or misspelled key fails to compile.

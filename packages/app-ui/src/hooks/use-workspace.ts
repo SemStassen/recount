@@ -1,7 +1,7 @@
+import type { WorkspaceView } from "@recount/protocol/rpc/v1";
 import { Array, Option } from "effect";
 
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
-import type { WorkspaceView } from "#atoms/workspace.ts";
 
 import { useQuerySuspense } from "./use-query-suspense.ts";
 import { useWorkspaceId } from "./use-workspace-id.ts";

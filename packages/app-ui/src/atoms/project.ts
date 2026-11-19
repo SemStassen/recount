@@ -1,8 +1,5 @@
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
-import type { RpcSuccess } from "./rpc.ts";
 import { workspaceQuery } from "./workspace-rpc.ts";
-
-export type ProjectView = RpcSuccess<"v1/project/get">;
 
 const projectsReactivityKeys = workspaceReactivityKeys("projects");
 

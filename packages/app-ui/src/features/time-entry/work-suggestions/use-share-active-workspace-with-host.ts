@@ -1,10 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
+import type { WorkspaceView } from "@recount/protocol/rpc/v1";
 import { Effect } from "effect";
 import { useEffect } from "react";
 
 import { listActivitiesQuery } from "#atoms/activity.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
-import type { WorkspaceView } from "#atoms/workspace.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { useAppHost } from "#host/app-host.tsx";
 
