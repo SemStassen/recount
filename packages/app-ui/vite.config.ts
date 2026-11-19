@@ -16,14 +16,6 @@ import { routes } from "./tsr.routes.ts";
 const repositoryRoot = fileURLToPath(new URL("../..", import.meta.url));
 
 const makePlugins = (): Array<PluginOption> => {
-  // Vitest sets exactly "true"; any other value is a build.
-  const isVitest =
-    Effect.runSync(
-      Config.String("VITEST")
-        .pipe(Config.withDefault(""))
-        .parse(ConfigProvider.fromEnv())
-    ) === "true";
-
   // oxlint-disable-next-line typescript/no-unsafe-assignment -- @stylexjs/unplugin types its Vite plugin as any.
   const stylexPlugin: PluginOption = stylex({
     // Color tokens follow color-scheme through light-dark(). These browsers support it
@@ -44,8 +36,7 @@ const makePlugins = (): Array<PluginOption> => {
   });
 
   return [
-    // StyleX ties its CSS-update timer cleanup to an HTTP server that Vitest does not run.
-    isVitest ? undefined : stylexPlugin,
+    stylexPlugin,
     devtools(),
     tanstackRouter({
       target: "react",
