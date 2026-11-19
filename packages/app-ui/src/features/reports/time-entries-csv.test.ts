@@ -6,8 +6,8 @@ import {
   HourlyRateTarget,
 } from "@recount/domain/billing";
 import { Client } from "@recount/domain/client";
+import { makeTimeEntryFixture } from "@recount/domain/fixtures/time-entry";
 import { Project } from "@recount/domain/project";
-import { makeTimeEntrySeed } from "@recount/domain/seed/time-entry";
 import type { TimeEntry } from "@recount/domain/time-entry";
 import {
   ActivityId,
@@ -69,7 +69,7 @@ const entry = (
   stoppedAt: string,
   assignment: Pick<TimeEntry, "projectId" | "activityId">
 ) =>
-  makeTimeEntrySeed({
+  makeTimeEntryFixture({
     startedAt: DateTime.makeUnsafe(startedAt),
     stoppedAt: DateTime.makeUnsafe(stoppedAt),
     ...assignment,

@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
 /* oxlint-disable vitest/prefer-import-in-mock -- These mocks deliberately replace UI and runtime adapters with smaller test implementations. */
 import { RegistryContext } from "@effect/atom-react";
-import { makeTimeEntrySeed } from "@recount/domain/seed/time-entry";
+import { makeTimeEntryFixture } from "@recount/domain/fixtures/time-entry";
 import { SyncCommand } from "@recount/domain/sync";
 import { TimeEntry } from "@recount/domain/time-entry";
 import type { TimeEntryId } from "@recount/kernel";
@@ -120,7 +120,7 @@ const zone = DateTime.zoneMakeNamedUnsafe("UTC");
 
 const day = DateTime.setZone(utc("2026-10-16T00:00:00Z"), zone);
 
-const entry = makeTimeEntrySeed({
+const entry = makeTimeEntryFixture({
   startedAt: utc("2026-10-16T08:00:00Z"),
   stoppedAt: utc("2026-10-16T09:00:00Z"),
 });

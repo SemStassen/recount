@@ -5,7 +5,13 @@
 
 ## Placement and public surfaces
 
-A test sits in `src` only when it exercises one file. Mirror that file's name and import only it and libraries. Put every other test in the package's `tests/` directory, grouped by capability. Use `fixtures` for values and `harness` for resources with a lifetime. Put seeds in the package's `seed/` directory because tests and preview deployments both use them. Name process-spawning tests `*.process.test.ts`.
+A test sits in `src` only when it exercises one file. Mirror that file's name and import only it, libraries and fixtures. Put every other test in the package's `tests/` directory, grouped by capability. Name test support by what it gives:
+
+- A fixture is a value. Its builder is pure and named `make…`, such as `makeProjectFixture`. Put it in `fixtures/`.
+- A seed is a stored row. Its Effect writes and is named `seed…`, such as `seedProject`. Put it in the package's `seed/` directory, because tests and preview deployments both use it.
+- A harness is a resource with a lifetime, such as a database or a process. Put it in `harness/`.
+
+Only tests, seeds, fixtures and the [preview seed](../../packages/deployment/src/preview-seed.ts) import from `seed/` or `fixtures/`; `import-ownership` enforces this. Name process-spawning tests `*.process.test.ts`.
 
 Test the public surface. Do not export a value only for a test. If logic needs its own test, move it into a module that production code imports. A type that names part of a public signature can be exported for tests. `knip --production --exclude types` enforces production exports. `ready` also fails on unused exports of entry points (barrels and package `exports`). `packages/ui` is excluded, because it exports the full API of each component.
 
@@ -22,13 +28,13 @@ Share a helper when repeated setup has the same meaning. Keep these visible in t
 
 - [`@recount/db/tests/harness/pglite`](../../packages/db/tests/harness/pglite.ts) supplies a fresh, migrated PGlite `Database` and the real SQL `Transaction` on each acquisition. A Vitest global setup ([`pglite-setup.ts`](../../packages/db/tests/harness/pglite-setup.ts)) migrates once for each run. Each package that uses it lists it in its `vite.config.ts`. The setup gives the workers the files of the migrated data directory. Each acquisition copies them into its own in-memory filesystem. Thus no test migrates, unpacks an archive, or shares a database. The scope closes the database.
 - [Seeds](../../packages/runtime-server/seed) store the data that a test starts from. They also store the demo data of [preview deployments](../../packages/deployment/src/preview-seed.ts). A seed is an Effect over `Database`. It builds the entity with the builder of that entity, writes it, and returns it.
-- Each entity has one builder with its defaults in [domain seeds](../../packages/domain/seed), such as `makeProjectSeed({ name: "Website redesign" })`. Tests that need a value and store seeds both build through it, so each default lives in one place. A store seed takes the same fields: `seedProject({ workspace, clientId: client.id })`.
-  - Seeds require parents and roles. A Workspace-scoped seed takes its Workspace. `seedUserWithWorkspaceMembership({ workspace, role })` returns `user`, `member` and `actor`.
+- Each entity has one fixture builder with its defaults in [domain fixtures](../../packages/domain/fixtures), such as `makeProjectFixture({ name: "Website redesign" })`. Tests that need a value and seeds both build through it, so each default lives in one place. A seed takes the same fields: `seedProject({ workspace, clientId: client.id })`.
+  - Seeds require parents and roles. A Workspace-scoped seed takes its Workspace. `seedUserWithWorkspaceMembership({ workspace, role })` returns a `SeededWorkspaceMember`: `user`, `activeWorkspaceMember` and `actor`.
   - All other fields default to the plain valid state of the domain. A test passes only the values that it is about, so each value that it writes is important.
   - Types do not tie a parent to a Workspace. A Client from a different Workspace type-checks. Only the Workspace-scoped foreign keys reject it.
   - Add a seed only when a test must start from that entity.
 - [`pgliteRuntimeTestLayer`](../../packages/runtime-server/tests/harness/runtime.ts) provides fresh, migrated PGlite storage on each provide. Its `Mailer` and `Encryption` die when called. A test that sends mail or encrypts provides its own before the layer. A test that expects one kind of mail spreads the exported `unexpectedMailer` and replaces that one method.
-- `asWorkspaceMember(member)` runs an effect through the production `workspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` of a seeded member. `asUser(user)` does the same with `userExecutionLayer`, for a person without Workspace authority, such as an invitation recipient. A test that provides an actor itself builds it with [`makeUserActor`](../../packages/runtime-server/tests/fixtures/user-actor.ts). A test that needs a Time Entry as input builds it with [`makeTimeEntrySeed`](../../packages/domain/seed/time-entry.ts) and sets only the fields it asserts on.
+- `asWorkspaceMember(member)` runs an effect through the production `workspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` of a seeded member. `asUser(user)` does the same with `userExecutionLayer`, for a person without Workspace authority, such as an invitation recipient. A test that provides an actor itself builds it with [`makeUserActor`](../../packages/runtime-server/tests/fixtures/user-actor.ts). A test that needs a Time Entry as input builds it with [`makeTimeEntryFixture`](../../packages/domain/fixtures/time-entry.ts) and sets only the fields it asserts on.
 
 Seed the world, act as one person, then assert:
 

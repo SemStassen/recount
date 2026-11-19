@@ -1,21 +1,21 @@
 import { Database, projectsTable } from "@recount/db";
-import { makeProjectSeed } from "@recount/domain/seed/project";
-import type { ProjectSeedInput } from "@recount/domain/seed/project";
+import { makeProjectFixture } from "@recount/domain/fixtures/project";
+import type { ProjectFixtureInput } from "@recount/domain/fixtures/project";
 import type { Workspace } from "@recount/domain/workspace";
 import { Transaction } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
 import { ProjectRow } from "#capabilities/project/adapters";
 
-/** Store a Project in a Workspace through the row schema of its repository. Unset fields take the defaults of `makeProjectSeed`. */
+/** Store a Project in a Workspace through the row schema of its repository. Unset fields take the defaults of `makeProjectFixture`. */
 export const seedProject = Effect.fnUntraced(function* ({
   workspace,
   ...input
-}: { readonly workspace: Workspace } & ProjectSeedInput) {
+}: { readonly workspace: Workspace } & ProjectFixtureInput) {
   const database = yield* Database;
   const transaction = yield* Transaction;
 
-  const project = makeProjectSeed(input);
+  const project = makeProjectFixture(input);
 
   const row = yield* Schema.encodeEffect(ProjectRow)(project).pipe(
     Effect.orDie

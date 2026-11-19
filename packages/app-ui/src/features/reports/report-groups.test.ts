@@ -1,45 +1,29 @@
-import { Activity } from "@recount/domain/activity";
-import {
-  CurrencyCode,
-  HourlyRate,
-  HourlyRateAmount,
-  HourlyRateTarget,
-} from "@recount/domain/billing";
-import { Client } from "@recount/domain/client";
+import { CurrencyCode, HourlyRateTarget } from "@recount/domain/billing";
+import { makeActivityFixture } from "@recount/domain/fixtures/activity";
+import { makeClientFixture } from "@recount/domain/fixtures/client";
+import { makeHourlyRateFixture } from "@recount/domain/fixtures/hourly-rate";
+import { makeTimeEntryFixture } from "@recount/domain/fixtures/time-entry";
 import { Project } from "@recount/domain/project";
-import { makeTimeEntrySeed } from "@recount/domain/seed/time-entry";
 import type { TimeEntry } from "@recount/domain/time-entry";
-import {
-  ActivityId,
-  ClientId,
-  generateUuid,
-  HexColor,
-  ProjectId,
-} from "@recount/kernel";
-import { BigDecimal, DateTime, Duration, Option, Schema } from "effect";
+import { generateUuid, HexColor, ProjectId } from "@recount/kernel";
+import { BigDecimal, DateTime, Duration, Option } from "effect";
 import { describe, expect, it } from "vite-plus/test";
 
 import { makeReportCatalog } from "./report-catalog.ts";
 import { groupTimeEntries } from "./report-groups.ts";
 import type { ReportGroup } from "./report-groups.ts";
 
-const rate = (target: HourlyRateTarget, amount: string) =>
-  HourlyRate.make({
-    target,
-    amount: Schema.decodeSync(HourlyRateAmount)(
-      BigDecimal.fromStringUnsafe(amount)
-    ),
-  });
-
 const billing = {
   settings: { currency: CurrencyCode.make("EUR") },
-  hourlyRates: [rate(HourlyRateTarget.cases.Workspace.make({}), "100")],
+  hourlyRates: [
+    makeHourlyRateFixture({
+      target: HourlyRateTarget.cases.Workspace.make({}),
+      amount: "100",
+    }),
+  ],
 };
 
-const client = Client.make({
-  id: ClientId.make(generateUuid()),
-  name: Client.fields.name.make("Acme"),
-});
+const client = makeClientFixture({ name: "Acme" });
 
 const billableProject = {
   ...Project.make({
@@ -53,15 +37,9 @@ const billableProject = {
   externalProject: null,
 };
 
-const design = Activity.make({
-  id: ActivityId.make(generateUuid()),
-  name: Activity.fields.name.make("Design"),
-});
+const design = makeActivityFixture({ name: "Design" });
 
-const development = Activity.make({
-  id: ActivityId.make(generateUuid()),
-  name: Activity.fields.name.make("Development"),
-});
+const development = makeActivityFixture({ name: "Development" });
 
 const catalog = makeReportCatalog({
   billing: Option.some(billing),
@@ -76,7 +54,7 @@ const entry = (
 ) => {
   const startedAt = DateTime.makeUnsafe("2026-10-12T09:00:00Z");
 
-  return makeTimeEntrySeed({
+  return makeTimeEntryFixture({
     startedAt,
     stoppedAt: DateTime.add(startedAt, { minutes }),
     ...assignment,
@@ -203,10 +181,12 @@ describe("report groups", () => {
           ...billing,
           hourlyRates: [
             ...billing.hourlyRates,
-            rate(
-              HourlyRateTarget.cases.Client.make({ clientId: client.id }),
-              "80"
-            ),
+            makeHourlyRateFixture({
+              target: HourlyRateTarget.cases.Client.make({
+                clientId: client.id,
+              }),
+              amount: "80",
+            }),
           ],
         }),
         projects,

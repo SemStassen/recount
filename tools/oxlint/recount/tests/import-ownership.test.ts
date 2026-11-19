@@ -74,6 +74,23 @@ describe("import ownership", () => {
     ["packages/deployment/src/database.ts", "./local-database.ts"],
     ["packages/domain/src/sync/sync-command.ts", "#project"],
     ["packages/protocol/src/rpc/v1/sync.ts", "@recount/domain/sync"],
+    [
+      "packages/domain/tests/budget/project-burn.test.ts",
+      "../../fixtures/time-entry.ts",
+    ],
+    [
+      "packages/app-ui/tests/calendar/interaction/interaction-state.test.tsx",
+      "@recount/domain/fixtures/time-entry",
+    ],
+    [
+      "packages/runtime-server/seed/project.ts",
+      "@recount/domain/fixtures/project",
+    ],
+    ["packages/domain/fixtures/project.ts", "#project"],
+    [
+      "packages/deployment/src/preview-seed.ts",
+      "@recount/runtime-server/seed/project",
+    ],
   ])("allows %s to import %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
@@ -130,6 +147,16 @@ describe("import ownership", () => {
     ],
     ["packages/domain/src/billing/billing-operations.ts", "../sync/index.ts"],
     ["packages/protocol/src/rpc/v1/project.ts", "@recount/domain/project"],
+    ["packages/app-ui/src/main.tsx", "@recount/domain/fixtures/time-entry"],
+    ["packages/domain/src/project/project.ts", "../../fixtures/project.ts"],
+    [
+      "packages/deployment/src/database.ts",
+      "@recount/runtime-server/seed/project",
+    ],
+    [
+      "packages/runtime-server/src/capabilities/project/project-queries.ts",
+      "../../../seed/project.ts",
+    ],
   ])("rejects %s importing %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
