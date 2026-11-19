@@ -248,9 +248,14 @@ export const lintConfig = {
       rules: { "unicorn/prefer-event-target": "off" },
     },
     {
-      // Oxlint runs plugin rules synchronously, outside an Effect runtime.
-      files: ["tools/oxlint/**"],
+      // Oxlint and Vite load these modules synchronously, outside an Effect runtime.
+      files: ["tools/oxlint/**", "**/vite.config.ts"],
       rules: { "effecttsgo/node-builtin-import": "off" },
+    },
+    {
+      // The env module is where the build's env enters the app, decoded by its schema.
+      files: ["apps/*/src/env.ts", "packages/*/src/env.ts"],
+      rules: { "recount/no-direct-env": "off" },
     },
     {
       files: ["**/*.ts", "**/*.tsx"],

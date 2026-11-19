@@ -21,7 +21,6 @@ import { Header } from "../components/header.tsx";
 import "../styles.css";
 
 // The StyleX plugin serves dev CSS from its own endpoint and appends it to styles.css only in builds.
-// oxlint-disable-next-line recount/no-direct-env -- Vite replaces DEV at build time.
 const isDev = import.meta.env.DEV;
 
 export const Route = createRootRoute({

@@ -166,23 +166,14 @@ class FakeWebContents extends EventEmitter {
 
   /** A link or script asks to leave the page; returns whether the app allowed it. */
   navigate(url: string) {
-    let isPrevented = false;
-    this.emit(
-      "will-navigate",
-      {
-        preventDefault: () => {
-          isPrevented = true;
-        },
-      },
-      url
-    );
+    const event = new Event("will-navigate", { cancelable: true });
+    this.emit("will-navigate", event, url);
 
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- The will-navigate handler sets it, which TypeScript does not see.
-    if (!isPrevented) {
+    if (!event.defaultPrevented) {
       this.loadDocument();
     }
 
-    return !isPrevented;
+    return !event.defaultPrevented;
   }
 
   /** The page asks to open a new window, as a `target="_blank"` link does. */
@@ -224,10 +215,14 @@ export class FakeBrowserWindow extends EventEmitter {
   readonly webContents = new FakeWebContents();
   url: string | undefined;
   isDestroyedFlag = false;
+  isMinimizedFlag = false;
+  isFocusedFlag = false;
+  isVisibleFlag: boolean;
 
   constructor(options: Electron.BrowserWindowConstructorOptions) {
     super();
     this.options = options;
+    this.isVisibleFlag = options.show ?? true;
     FakeBrowserWindow.windows.push(this);
     notify();
   }
@@ -235,6 +230,7 @@ export class FakeBrowserWindow extends EventEmitter {
   async loadURL(url: string) {
     this.url = url;
     this.webContents.loadDocument();
+    this.emit("ready-to-show");
     await Promise.resolve();
   }
 
@@ -252,24 +248,29 @@ export class FakeBrowserWindow extends EventEmitter {
     return this.isDestroyedFlag;
   }
 
-  // oxlint-disable-next-line class-methods-use-this -- Electron exposes this as a window method.
+  minimize() {
+    this.isMinimizedFlag = true;
+    this.isFocusedFlag = false;
+    notify();
+  }
+
   isMinimized() {
-    return false;
+    return this.isMinimizedFlag;
   }
 
-  // oxlint-disable-next-line class-methods-use-this -- Electron exposes this as a window method.
   restore() {
-    // Never minimized.
+    this.isMinimizedFlag = false;
+    notify();
   }
 
-  // oxlint-disable-next-line class-methods-use-this -- Electron exposes this as a window method.
   show() {
-    // Always shown.
+    this.isVisibleFlag = true;
+    notify();
   }
 
-  // oxlint-disable-next-line class-methods-use-this -- Electron exposes this as a window method.
   focus() {
-    // Focus is not observed.
+    this.isFocusedFlag = true;
+    notify();
   }
 
   close() {
