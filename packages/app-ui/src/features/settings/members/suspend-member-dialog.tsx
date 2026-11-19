@@ -12,7 +12,7 @@ import {
 } from "@recount/ui/dialog";
 import { Exit } from "effect";
 
-import { suspendWorkspaceMemberMutation } from "#atoms/workspace-members.ts";
+import { suspendWorkspaceMemberMutation } from "#atoms/workspace-member.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 

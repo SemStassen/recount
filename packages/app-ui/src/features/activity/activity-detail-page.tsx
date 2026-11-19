@@ -8,7 +8,7 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Schema } from "effect";
 
-import { getActivityQuery } from "#atoms/activities.ts";
+import { getActivityQuery } from "#atoms/activity.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {

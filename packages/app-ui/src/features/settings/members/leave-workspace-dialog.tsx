@@ -13,7 +13,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Exit } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
-import { leaveWorkspaceMutation } from "#atoms/workspace-members.ts";
+import { leaveWorkspaceMutation } from "#atoms/workspace-member.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspace, useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 

@@ -15,7 +15,7 @@ import type { Array } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
-import type { ProjectView } from "#atoms/projects.ts";
+import type { ProjectView } from "#atoms/project.ts";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
 import { ProjectBudgetMeter } from "#components/project-budget-meter.tsx";

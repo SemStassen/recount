@@ -3,8 +3,8 @@ import { Effect } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/registry.ts";
-import { calendarTimeEntriesQuery } from "#features/time-entries/calendar-time-entries-query.ts";
-import { TimeEntriesPage } from "#features/time-entries/time-entries-page.tsx";
+import { calendarTimeEntriesQuery } from "#features/time-entry/calendar-time-entries-query.ts";
+import { TimeEntriesPage } from "#features/time-entry/time-entries-page.tsx";
 
 export const Route = createFileRoute(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/"

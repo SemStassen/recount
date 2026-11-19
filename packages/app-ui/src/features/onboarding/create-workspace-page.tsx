@@ -9,7 +9,7 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { Link, getRouteApi } from "@tanstack/react-router";
 import { DateTime, Exit, Schema } from "effect";
 
-import { createWorkspaceMutation } from "#atoms/workspaces.ts";
+import { createWorkspaceMutation } from "#atoms/workspace.ts";
 import { useAppForm, FormField } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { slugify } from "#lib/utils/slugify.ts";

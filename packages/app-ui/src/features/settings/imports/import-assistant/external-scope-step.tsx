@@ -18,7 +18,7 @@ import {
 import { Exit } from "effect";
 import { useState } from "react";
 
-import { previewImportMutation } from "#atoms/imports.ts";
+import { previewImportMutation } from "#atoms/import.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtom } from "#hooks/workspace-atoms.ts";
 

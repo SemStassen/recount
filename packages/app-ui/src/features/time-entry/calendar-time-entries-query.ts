@@ -3,7 +3,7 @@ import { Array, DateTime } from "effect";
 import { AsyncResult, Atom } from "effect/reactivity";
 
 import { calendarDayCountAtom } from "#atoms/settings.ts";
-import { listTimeEntriesQuery } from "#atoms/time-entries.ts";
+import { listTimeEntriesQuery } from "#atoms/time-entry.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { weekdayIndex } from "#lib/utils/date-time.ts";
 

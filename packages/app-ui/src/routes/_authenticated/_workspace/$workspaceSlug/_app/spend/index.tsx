@@ -4,7 +4,7 @@ import { AtomRegistry } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { getViewableSpendsQuery } from "#atoms/spend.ts";
-import { listWorkspaceMembersQuery } from "#atoms/workspace-members.ts";
+import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { SpendPage } from "#features/spend/spend-page.tsx";
 import { requireWorkspacePermission } from "#lib/workspace-permission.ts";
 import { appRuntime } from "#runtime/runtime.ts";

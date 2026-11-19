@@ -2,7 +2,7 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Array } from "effect";
 
-import { listProjectsQuery } from "#atoms/projects.ts";
+import { listClientsQuery } from "#atoms/client.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import {
@@ -14,37 +14,37 @@ import {
 } from "#components/app-page.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 
-import { createProjectDialogHandle } from "./create-project-dialog.tsx";
-import { ProjectsTable } from "./projects-table.tsx";
+import { ClientsTable } from "./clients-table.tsx";
+import { createClientDialogHandle } from "./create-client-dialog.tsx";
 
-export function ProjectsPage() {
-  const projects = useWorkspaceAtomSuspense(listProjectsQuery);
+export function ClientsPage() {
+  const clients = useWorkspaceAtomSuspense(listClientsQuery);
 
   return (
     <AppPage>
       <AppPageHeader>
         <AppPageHeaderStart>
-          <AppBreadcrumbs page="Projects" />
+          <AppBreadcrumbs page="Clients" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
           <Button
             onClick={() => {
-              createProjectDialogHandle.open(null);
+              createClientDialogHandle.open(null);
             }}
           >
             <Icons.Plus />
-            New project
+            New client
           </Button>
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">
         <div>
-          {Array.isReadonlyArrayNonEmpty(projects) ? (
-            <ProjectsTable projects={projects} />
+          {Array.isReadonlyArrayNonEmpty(clients) ? (
+            <ClientsTable clients={clients} />
           ) : (
             <AppEmptyState
-              title="No projects yet"
-              description="Create a project to organize time entries."
+              title="No clients yet"
+              description="Create a client to organize time entries."
             />
           )}
         </div>

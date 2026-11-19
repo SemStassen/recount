@@ -15,7 +15,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema } from "effect";
 
 import { getManageableBillingQuery } from "#atoms/billing.ts";
-import { getClientQuery } from "#atoms/clients.ts";
+import { getClientQuery } from "#atoms/client.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {

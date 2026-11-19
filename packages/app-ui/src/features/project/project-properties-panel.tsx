@@ -12,7 +12,7 @@ import { useSelector } from "@tanstack/react-form";
 import { Option, Schema } from "effect";
 
 import { getManageableBillingQuery } from "#atoms/billing.ts";
-import { listClientsQuery } from "#atoms/clients.ts";
+import { listClientsQuery } from "#atoms/client.ts";
 import { projectPropertiesPanelOpenAtom } from "#atoms/settings.ts";
 import { withForm } from "#components/app-form.tsx";
 import { AppPanel, AppPanelToggle } from "#components/app-panel.tsx";

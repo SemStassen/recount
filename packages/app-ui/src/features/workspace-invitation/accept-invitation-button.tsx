@@ -3,7 +3,7 @@ import type { WorkspaceInvitationId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { Exit } from "effect";
 
-import { acceptWorkspaceInvitationMutation } from "#atoms/workspace-invitations.ts";
+import { acceptWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 
 interface AcceptInvitationButtonProps {

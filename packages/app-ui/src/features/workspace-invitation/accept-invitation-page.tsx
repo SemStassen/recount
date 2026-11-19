@@ -9,7 +9,7 @@ import { getRouteApi, Link, useLocation } from "@tanstack/react-router";
 import { Cause, Option, Predicate, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
-import { getWorkspaceInvitationQuery } from "#atoms/workspace-invitations.ts";
+import { getWorkspaceInvitationQuery } from "#atoms/workspace-invitation.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 
 import { AcceptInvitationButton } from "./accept-invitation-button.tsx";
