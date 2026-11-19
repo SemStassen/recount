@@ -14,7 +14,11 @@ const WireContract = Schema.Struct(
       Schema.Struct({
         payload: rpc.payloadSchema,
         success: rpc.successSchema,
-        error: rpc.errorSchema,
+        // Middleware failures reach the client on the same channel as the RPC's own errors.
+        error: Schema.Union([
+          rpc.errorSchema,
+          ...[...rpc.middlewares].map((middleware) => middleware.error),
+        ]),
       }),
     ])
   )
