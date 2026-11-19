@@ -79,7 +79,6 @@ const deleteClient = defineAction<Client>({
   label: "Delete",
   commandLabel: "Delete client",
   icon: Icons.Delete,
-  hotkey: "Mod+Backspace",
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteClientCommand),
   run: async (client, { confirm, pushCommands, exitToast, navigate }) =>
     await confirm(
