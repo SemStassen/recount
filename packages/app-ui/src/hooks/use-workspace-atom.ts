@@ -1,9 +1,4 @@
-import {
-  RegistryContext,
-  useAtom,
-  useAtomSet,
-  useAtomValue,
-} from "@effect/atom-react";
+import { RegistryContext, useAtomSet, useAtomValue } from "@effect/atom-react";
 import type { WorkspaceId } from "@recount/kernel";
 import { Effect } from "effect";
 import { AtomRegistry } from "effect/reactivity";
@@ -60,15 +55,4 @@ export function useWorkspaceAtomSet<
   options?: Parameters<typeof useAtomSet<R, W, Mode>>[1]
 ): ReturnType<typeof useAtomSet<R, W, Mode>> {
   return useAtomSet(useScopedAtom(atom), options);
-}
-
-export function useWorkspaceAtom<
-  R,
-  W,
-  const Mode extends "value" | "promise" | "promiseExit" = never,
->(
-  atom: WorkspaceAtom<Atom.Writable<R, W>>,
-  options?: Parameters<typeof useAtom<R, W, Mode>>[1]
-): ReturnType<typeof useAtom<R, W, Mode>> {
-  return useAtom(useScopedAtom(atom), options);
 }

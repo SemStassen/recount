@@ -289,7 +289,7 @@ export function appUiSealedImport(
 }
 
 /** Components read atoms through hooks, and run Effects through useRunEffect. */
-export function appUiSealedSeamViolation(
+function appUiSealedSeamViolation(
   filename: string,
   specifier: string,
   names: ReadonlyArray<string>
