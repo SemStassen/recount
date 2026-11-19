@@ -18,7 +18,8 @@ const captureControlsAtoms = Atom.family((operations: RecordedActivity) => {
           get.refresh(captureStatus);
         })
       ),
-      Effect.tapDefect(Effect.logError)
+      Effect.tapDefect(Effect.logError),
+      Effect.uninterruptible
     )
   );
 
@@ -29,7 +30,8 @@ const captureControlsAtoms = Atom.family((operations: RecordedActivity) => {
           get.refresh(captureStatus);
         })
       ),
-      Effect.tapDefect(Effect.logError)
+      Effect.tapDefect(Effect.logError),
+      Effect.uninterruptible
     )
   );
 
