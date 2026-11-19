@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { Schema } from "effect";
+import { Schema, SchemaAST } from "effect";
 
 import { AppRpcs } from "#rpc/v1/index.ts";
 
@@ -24,9 +24,32 @@ const WireContract = Schema.Struct(
   )
 );
 
+/** The response field names, so a new entity field shows as one line naming each RPC it reaches. */
+const responseFields = (ast: SchemaAST.AST): ReadonlyArray<string> => {
+  if (SchemaAST.isObjects(ast)) {
+    return ast.propertySignatures.map(({ name }) => String(name));
+  }
+
+  if (SchemaAST.isArrays(ast)) {
+    return ast.rest.flatMap(responseFields);
+  }
+
+  if (SchemaAST.isUnion(ast)) {
+    return [...new Set(ast.types.flatMap(responseFields))];
+  }
+
+  return [];
+};
+
 describe("v1 wire contract", () => {
   it("matches the committed snapshot", async () => {
     const snapshot = {
+      fields: Object.fromEntries(
+        rpcs.map((rpc) => [
+          rpc._tag,
+          responseFields(Schema.toType(rpc.successSchema).ast).join(" "),
+        ])
+      ),
       wire: Schema.toJsonSchemaDocument(WireContract),
       rules: Schema.toJsonSchemaDocument(Schema.toType(WireContract)),
     };
