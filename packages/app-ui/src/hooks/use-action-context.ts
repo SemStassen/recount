@@ -11,6 +11,7 @@ import { usePushCommands } from "#sync/use-push-commands.ts";
 
 import { useExitToast } from "./use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "./use-workspace-atom.ts";
+import { useWorkspace } from "./use-workspace.ts";
 
 const workspaceRoute = getRouteApi(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
@@ -18,6 +19,7 @@ const workspaceRoute = getRouteApi(
 
 export function useActionContext(): ActionContext {
   const self = useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
+  const workspace = useWorkspace();
   const { pushCommands } = usePushCommands();
   const exitToast = useExitToast();
   const navigate = useNavigate({ from: "/$workspaceSlug" });
@@ -44,6 +46,7 @@ export function useActionContext(): ActionContext {
 
   return {
     self,
+    workspace,
     pushCommands,
     runMutation,
     exitToast,

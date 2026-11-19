@@ -15,10 +15,10 @@ export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
   label: "Leave workspace",
   icon: Icons.ArrowLeft,
   isAvailable: (workspaceMember, { self }) => workspaceMember.id === self.id,
-  run: async (_, { confirm, runMutation, exitToast, navigate }) =>
+  run: async (_, { workspace, confirm, runMutation, exitToast, navigate }) =>
     await confirm(
       {
-        title: "Leave workspace",
+        title: `Leave ${workspace.name}`,
         description:
           "You lose access to this workspace. Your time entries stay. If you are invited again, you get your access and history back.",
         confirmLabel: "Leave workspace",
