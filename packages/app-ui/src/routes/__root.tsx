@@ -18,7 +18,7 @@ import { appRuntime } from "#runtime/runtime.ts";
 // Local development and pull request previews get the developer tools. Vite replaces both flags at
 // build time, so production builds eliminate them.
 const hasDeveloperTools =
-  // oxlint-disable-next-line recount/no-direct-env -- Keep Vite's compile-time flags for dead code elimination.
+  // oxlint-disable-next-line recount/no-direct-env -- Vite replaces VITE_DEVELOPER_TOOLS at build time, so production builds eliminate the tools.
   import.meta.env.DEV || import.meta.env.VITE_DEVELOPER_TOOLS === "true";
 
 // React Scan hooks into React on import, so it loads before the app renders.

@@ -9,40 +9,40 @@ import {
 import { StatusDot } from "@recount/ui/status-dot";
 import { useEffect, useState } from "react";
 
+function slowDownAnimations(speed: number) {
+  // `motion` drives its JavaScript animations from performance.now, so a
+  // slower clock slows every one of them, whatever its transition.
+  const realNow = performance.now.bind(performance);
+  const slowedFrom = realNow();
+  performance.now = () => slowedFrom + (realNow() - slowedFrom) * speed;
+
+  // CSS transitions and animations are Web Animations, and so are the ones
+  // that `motion` gives to the browser. Each frame finds the ones that just started.
+  let frame = requestAnimationFrame(function applySpeed() {
+    for (const animation of document.getAnimations()) {
+      animation.playbackRate = speed;
+    }
+
+    frame = requestAnimationFrame(applySpeed);
+  });
+
+  return () => {
+    cancelAnimationFrame(frame);
+    Reflect.deleteProperty(performance, "now");
+
+    for (const animation of document.getAnimations()) {
+      animation.playbackRate = 1;
+    }
+  };
+}
+
 export function AnimationSpeedMenu() {
   const [speed, setSpeed] = useState(1);
 
-  useEffect(() => {
-    if (speed === 1) {
-      return;
-    }
-
-    // `motion` drives its JavaScript animations from performance.now, so a
-    // slower clock slows every one of them, whatever its transition.
-    const realNow = performance.now.bind(performance);
-    const slowedFrom = realNow();
-    performance.now = () => slowedFrom + (realNow() - slowedFrom) * speed;
-
-    // CSS transitions and animations are Web Animations, and so are the ones
-    // that `motion` gives to the browser. Each frame finds the ones that just started.
-    let frame = requestAnimationFrame(function applySpeed() {
-      for (const animation of document.getAnimations()) {
-        animation.playbackRate = speed;
-      }
-
-      frame = requestAnimationFrame(applySpeed);
-    });
-
-    // oxlint-disable-next-line typescript/consistent-return -- Normal speed sets nothing up, so it has nothing to clean up.
-    return () => {
-      cancelAnimationFrame(frame);
-      Reflect.deleteProperty(performance, "now");
-
-      for (const animation of document.getAnimations()) {
-        animation.playbackRate = 1;
-      }
-    };
-  }, [speed]);
+  useEffect(
+    () => (speed === 1 ? undefined : slowDownAnimations(speed)),
+    [speed]
+  );
 
   return (
     <Menu>

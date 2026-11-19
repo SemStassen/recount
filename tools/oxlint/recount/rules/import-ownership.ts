@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import path from "node:path";
 
+import { Predicate } from "effect";
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
@@ -220,8 +221,7 @@ export const importOwnershipRule = defineRule({
   },
   createOnce(context) {
     function check(node: ESTree.Node): void {
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- ESTree literals also represent numbers and booleans; import specifiers must be strings.
-      if (node.type !== "Literal" || typeof node.value !== "string") {
+      if (node.type !== "Literal" || !Predicate.isString(node.value)) {
         return;
       }
 

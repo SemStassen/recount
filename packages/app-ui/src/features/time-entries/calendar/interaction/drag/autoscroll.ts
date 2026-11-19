@@ -81,12 +81,9 @@ export function startDragAutoscroll(
       scroller.scrollTop += speed * elapsed * maxSpeedPixelsPerMillis;
     }
 
+    // Requested first, so a stop() from onFrame cancels it.
+    frame = frames.request(tick);
     options.onFrame(point);
-
-    // oxlint-disable-next-line typescript/no-unnecessary-condition -- onFrame can call stop(), which TypeScript does not see.
-    if (isRunning) {
-      frame = frames.request(tick);
-    }
   }
 
   frame = frames.request(tick);
