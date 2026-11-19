@@ -1,6 +1,6 @@
 import { UserPreferences } from "@recount/domain/identity";
 
-import { AppRpcClient } from "#runtime/rpc-client.ts";
+import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
 import { userPreferencesReactivityKeys } from "./reactivity-keys.ts";
 import { rpcMutation, rpcQuery } from "./rpc.ts";

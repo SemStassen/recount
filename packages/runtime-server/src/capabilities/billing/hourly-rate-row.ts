@@ -14,6 +14,16 @@ export const HourlyRateTargetColumns = Schema.Struct({
 
 export type HourlyRateTargetColumns = typeof HourlyRateTargetColumns.Type;
 
+export function hourlyRateTargetColumns(
+  target: HourlyRateTarget
+): HourlyRateTargetColumns {
+  return HourlyRateTarget.match(target, {
+    Workspace: () => ({ projectId: null, clientId: null }),
+    Client: ({ clientId }) => ({ projectId: null, clientId }),
+    Project: ({ projectId }) => ({ projectId, clientId: null }),
+  });
+}
+
 export const HourlyRateRow = Schema.Struct({
   ...HourlyRateTargetColumns.fields,
   amount: HourlyRateAmountFromString,
@@ -45,13 +55,3 @@ export const HourlyRateRow = Schema.Struct({
     })
   )
 );
-
-export function hourlyRateTargetColumns(
-  target: HourlyRateTarget
-): HourlyRateTargetColumns {
-  return HourlyRateTarget.match(target, {
-    Workspace: () => ({ projectId: null, clientId: null }),
-    Client: ({ clientId }) => ({ projectId: null, clientId }),
-    Project: ({ projectId }) => ({ projectId, clientId: null }),
-  });
-}

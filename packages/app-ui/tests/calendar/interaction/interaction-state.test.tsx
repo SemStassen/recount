@@ -1,12 +1,16 @@
 // @vitest-environment happy-dom
-/* oxlint-disable vitest/prefer-import-in-mock -- These mocks deliberately replace UI and runtime adapters with smaller test implementations. */
 import { RegistryContext } from "@effect/atom-react";
 import { makeTimeEntryFixture } from "@recount/domain/fixtures/time-entry";
-import { SyncCommand } from "@recount/domain/sync";
-import { TimeEntry } from "@recount/domain/time-entry";
+import type { SyncCommand } from "@recount/domain/sync";
+import {
+  CreateTimeEntryCommand,
+  DeleteTimeEntryCommand,
+  TimeEntry,
+  UpdateTimeEntryCommand,
+} from "@recount/domain/time-entry";
 import type { TimeEntryId } from "@recount/kernel";
 import { ProjectId } from "@recount/kernel";
-import { DateTime, Deferred, Effect, Exit } from "effect";
+import { DateTime, Deferred, Effect, Exit, Schema } from "effect";
 import type { Array } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { act, useLayoutEffect, useState } from "react";
@@ -20,18 +24,19 @@ import {
   vi,
 } from "vite-plus/test";
 
-import { calendarSelectionAtom } from "../../../src/features/time-entries/calendar/calendar-state.ts";
+import { calendarSelectionAtom } from "../../../src/features/time-entry/calendar-state.ts";
 import {
   calendarDayProps,
   calendarEntryProps,
   calendarScrollProps,
-} from "../../../src/features/time-entries/calendar/interaction/calendar-dom.ts";
-import { useCalendarInteraction } from "../../../src/features/time-entries/calendar/interaction/use-calendar-interaction.ts";
-import { useTimeEntryEditor } from "../../../src/features/time-entries/time-entry-editor/use-time-entry-editor.ts";
-import type { TimeEntryEditor } from "../../../src/features/time-entries/time-entry-editor/use-time-entry-editor.ts";
-import type { TimeEntryPreview } from "../../../src/features/time-entries/time-entry-interval.ts";
+} from "../../../src/features/time-entry/calendar/interaction/calendar-dom.ts";
+import { useCalendarInteraction } from "../../../src/features/time-entry/calendar/interaction/use-calendar-interaction.ts";
+import { useTimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
+import type { TimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
+import type { TimeEntryPreview } from "../../../src/features/time-entry/time-entry-interval.ts";
 
 // Use TanStack's real form store without the styled field-control extensions.
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("#components/app-form.tsx", async () => {
   const { useForm } = await import("@tanstack/react-form");
 
@@ -61,8 +66,32 @@ const mutations = vi.hoisted(() => ({
     >(),
 }));
 
+async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
+  if (Schema.is(CreateTimeEntryCommand)(command)) {
+    const { startedAt, stoppedAt, projectId, activityId } = command.input;
+
+    return await mutations.create({
+      startedAt,
+      stoppedAt,
+      projectId,
+      activityId,
+    });
+  }
+
+  if (Schema.is(UpdateTimeEntryCommand)(command)) {
+    return await mutations.update(command.input);
+  }
+
+  if (Schema.is(DeleteTimeEntryCommand)(command)) {
+    return await mutations.delete(command.input);
+  }
+
+  throw new Error(`The editor does not push ${command._tag}`);
+}
+
 // Follows the contract of `usePushCommands`: `isPending` is on while a push of this caller has no
 // outcome.
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("#sync/use-push-commands.ts", () => ({
   usePushCommands: () => {
     const [pendingCount, setPendingCount] = useState(0);
@@ -84,20 +113,24 @@ vi.mock("#sync/use-push-commands.ts", () => ({
 }));
 
 // The signed-in Workspace Member owns new entries; the real query needs the RPC client.
-vi.mock("#atoms/workspace-members.ts", () => ({
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
+vi.mock("#atoms/workspace-member.ts", () => ({
   getSelfWorkspaceMemberQuery: {},
 }));
 
-vi.mock("#hooks/workspace-atoms.ts", () => ({
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
+vi.mock("#hooks/use-workspace-atom.ts", () => ({
   useWorkspaceAtomSuspense: () => ({
     id: "00000000-0000-7000-8000-000000000003",
   }),
 }));
 
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("@recount/ui/toast", () => ({
   useToastManager: () => ({ add: mutations.toast }),
 }));
 
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("#runtime/runtime.ts", async () => {
   const effect = await import("effect");
 
@@ -116,15 +149,6 @@ const suggestedProjectId = ProjectId.make(
 
 const utc = DateTime.makeUnsafe;
 
-const zone = DateTime.zoneMakeNamedUnsafe("UTC");
-
-const day = DateTime.setZone(utc("2026-10-16T00:00:00Z"), zone);
-
-const entry = makeTimeEntryFixture({
-  startedAt: utc("2026-10-16T08:00:00Z"),
-  stoppedAt: utc("2026-10-16T09:00:00Z"),
-});
-
 const interval = (start: string, stop: string) => ({
   startedAt: utc(start),
   stoppedAt: utc(stop),
@@ -136,6 +160,167 @@ const encoded = (start: string, stop: string) => ({
 });
 
 const disposals: Array<() => void> = [];
+
+const zone = DateTime.zoneMakeNamedUnsafe("UTC");
+
+const day = DateTime.setZone(utc("2026-10-16T00:00:00Z"), zone);
+
+const entry = makeTimeEntryFixture({
+  startedAt: utc("2026-10-16T08:00:00Z"),
+  stoppedAt: utc("2026-10-16T09:00:00Z"),
+});
+
+interface Rendered {
+  readonly editor: TimeEntryEditor;
+  readonly draft: TimeEntryPreview | null;
+}
+
+interface HarnessProps {
+  readonly entries: ReadonlyArray<TimeEntry>;
+  readonly onRender: (rendered: Rendered) => void;
+}
+
+function Harness({ entries, onRender }: HarnessProps) {
+  const editor = useTimeEntryEditor();
+
+  const interaction = useCalendarInteraction({
+    timeEntries: entries,
+    editor,
+    weekStartsOn: "monday",
+  });
+
+  useLayoutEffect(() => {
+    onRender({ editor, draft: interaction.draft });
+  });
+
+  return (
+    <section {...interaction.rootProps}>
+      <div {...calendarScrollProps}>
+        <div {...calendarDayProps(day)}>
+          <button
+            type="button"
+            {...calendarEntryProps(interaction.draft?.id ?? entry.id, "move")}
+          >
+            Entry
+          </button>
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function setup() {
+  const registry = AtomRegistry.make();
+  registry.set(calendarSelectionAtom, { focusedDay: day });
+  const container = document.createElement("div");
+  document.body.append(container);
+  const root = createRoot(container);
+  let rendered: Rendered | undefined;
+
+  const handleRender = (next: Rendered) => {
+    rendered = next;
+  };
+
+  function render(entries: ReadonlyArray<TimeEntry> = [entry]) {
+    act(() => {
+      root.render(
+        <RegistryContext value={registry}>
+          <Harness entries={entries} onRender={handleRender} />
+        </RegistryContext>
+      );
+    });
+  }
+
+  render();
+  const section = container.querySelector("section");
+
+  if (!section) {
+    throw new Error("Calendar did not mount");
+  }
+
+  Object.assign(section, {
+    setPointerCapture() {},
+    hasPointerCapture() {
+      return false;
+    },
+    releasePointerCapture() {},
+  });
+
+  for (const element of container.querySelectorAll(
+    "[data-calendar-scroll], [data-calendar-day]"
+  )) {
+    element.getBoundingClientRect = () => new DOMRect(0, 0, 100, 1440);
+  }
+
+  function pointer(type: string, minutes: number, x = 50, isEmpty = false) {
+    const target =
+      type === "pointerdown"
+        ? container.querySelector(isEmpty ? "[data-calendar-day]" : "button")
+        : window;
+
+    if (!target) {
+      throw new Error("Calendar pointer target is missing");
+    }
+
+    act(() => {
+      target.dispatchEvent(
+        new PointerEvent(type, {
+          bubbles: true,
+          button: 0,
+          buttons: type === "pointerup" ? 0 : 1,
+          pointerId: 1,
+          isPrimary: true,
+          pointerType: "mouse",
+          clientX: x,
+          clientY: minutes,
+        })
+      );
+    });
+  }
+
+  function click(selector: string) {
+    const target = container.querySelector(selector);
+
+    if (!target) {
+      throw new Error("Calendar click target is missing");
+    }
+
+    act(() => {
+      target.dispatchEvent(
+        new MouseEvent("click", { bubbles: true, detail: 1 })
+      );
+    });
+  }
+
+  disposals.push(() => {
+    act(() => {
+      root.unmount();
+    });
+    registry.dispose();
+    container.remove();
+  });
+
+  return {
+    get editor() {
+      if (!rendered) {
+        throw new Error("Editor did not mount");
+      }
+
+      return rendered.editor;
+    },
+    get draft() {
+      if (!rendered) {
+        throw new Error("Editor did not mount");
+      }
+
+      return rendered.draft;
+    },
+    pointer,
+    click,
+    registry,
+    render,
+  };
+}
 
 describe("form-owned calendar editing", () => {
   beforeEach(() => {
@@ -413,178 +598,3 @@ describe("form-owned calendar editing", () => {
     expect(c.editor.selection).toBeNull();
   });
 });
-
-async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
-  if (SyncCommand.guards["time-entry/CreateTimeEntry"](command)) {
-    const { startedAt, stoppedAt, projectId, activityId } = command.input;
-
-    return await mutations.create({
-      startedAt,
-      stoppedAt,
-      projectId,
-      activityId,
-    });
-  }
-
-  if (SyncCommand.guards["time-entry/UpdateTimeEntry"](command)) {
-    return await mutations.update(command.input);
-  }
-
-  if (SyncCommand.guards["time-entry/DeleteTimeEntry"](command)) {
-    return await mutations.delete(command.input);
-  }
-
-  throw new Error(`The editor does not push ${command._tag}`);
-}
-
-interface Rendered {
-  readonly editor: TimeEntryEditor;
-  readonly draft: TimeEntryPreview | null;
-}
-
-function setup() {
-  const registry = AtomRegistry.make();
-  registry.set(calendarSelectionAtom, { focusedDay: day });
-  const container = document.createElement("div");
-  document.body.append(container);
-  const root = createRoot(container);
-  let rendered: Rendered | undefined;
-
-  const handleRender = (next: Rendered) => {
-    rendered = next;
-  };
-
-  function render(entries: ReadonlyArray<TimeEntry> = [entry]) {
-    act(() => {
-      root.render(
-        <RegistryContext value={registry}>
-          <Harness entries={entries} onRender={handleRender} />
-        </RegistryContext>
-      );
-    });
-  }
-
-  render();
-  const section = container.querySelector("section");
-
-  if (!section) {
-    throw new Error("Calendar did not mount");
-  }
-
-  Object.assign(section, {
-    setPointerCapture() {},
-    hasPointerCapture() {
-      return false;
-    },
-    releasePointerCapture() {},
-  });
-
-  for (const element of container.querySelectorAll(
-    "[data-calendar-scroll], [data-calendar-day]"
-  )) {
-    element.getBoundingClientRect = () => new DOMRect(0, 0, 100, 1440);
-  }
-
-  function pointer(type: string, minutes: number, x = 50, isEmpty = false) {
-    const target =
-      type === "pointerdown"
-        ? container.querySelector(isEmpty ? "[data-calendar-day]" : "button")
-        : window;
-
-    if (!target) {
-      throw new Error("Calendar pointer target is missing");
-    }
-
-    act(() => {
-      target.dispatchEvent(
-        new PointerEvent(type, {
-          bubbles: true,
-          button: 0,
-          buttons: type === "pointerup" ? 0 : 1,
-          pointerId: 1,
-          isPrimary: true,
-          pointerType: "mouse",
-          clientX: x,
-          clientY: minutes,
-        })
-      );
-    });
-  }
-
-  function click(selector: string) {
-    const target = container.querySelector(selector);
-
-    if (!target) {
-      throw new Error("Calendar click target is missing");
-    }
-
-    act(() => {
-      target.dispatchEvent(
-        new MouseEvent("click", { bubbles: true, detail: 1 })
-      );
-    });
-  }
-
-  disposals.push(() => {
-    act(() => {
-      root.unmount();
-    });
-    registry.dispose();
-    container.remove();
-  });
-
-  return {
-    get editor() {
-      if (!rendered) {
-        throw new Error("Editor did not mount");
-      }
-
-      return rendered.editor;
-    },
-    get draft() {
-      if (!rendered) {
-        throw new Error("Editor did not mount");
-      }
-
-      return rendered.draft;
-    },
-    pointer,
-    click,
-    registry,
-    render,
-  };
-}
-
-interface HarnessProps {
-  readonly entries: ReadonlyArray<TimeEntry>;
-  readonly onRender: (rendered: Rendered) => void;
-}
-
-function Harness({ entries, onRender }: HarnessProps) {
-  const editor = useTimeEntryEditor();
-
-  const interaction = useCalendarInteraction({
-    timeEntries: entries,
-    editor,
-    weekStartsOn: "monday",
-  });
-
-  useLayoutEffect(() => {
-    onRender({ editor, draft: interaction.draft });
-  });
-
-  return (
-    <section {...interaction.rootProps}>
-      <div {...calendarScrollProps}>
-        <div {...calendarDayProps(day)}>
-          <button
-            type="button"
-            {...calendarEntryProps(interaction.draft?.id ?? entry.id, "move")}
-          >
-            Entry
-          </button>
-        </div>
-      </div>
-    </section>
-  );
-}

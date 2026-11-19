@@ -77,6 +77,21 @@ function isImportMeta(expression: ESTree.Node): boolean {
   );
 }
 
+// Vite replaces these with constants at build time, so a check on them is removed from the bundle.
+const viteBuildConstants = new Set(["DEV", "PROD", "MODE", "SSR", "BASE_URL"]);
+
+function isViteBuildConstant(env: ESTree.MemberExpression): boolean {
+  const { parent } = env;
+
+  return (
+    parent.type === "MemberExpression" &&
+    parent.object === env &&
+    !parent.computed &&
+    parent.property.type === "Identifier" &&
+    viteBuildConstants.has(parent.property.name)
+  );
+}
+
 export const noDirectEnvRule = defineRule({
   meta: {
     type: "problem",
@@ -117,7 +132,7 @@ export const noDirectEnvRule = defineRule({
         if (
           hasPropertyName(node.property, node.computed, "env") &&
           (isProcess(context.sourceCode, node.object) ||
-            isImportMeta(node.object))
+            (isImportMeta(node.object) && !isViteBuildConstant(node)))
         ) {
           context.report({ node, messageId: "config" });
         }

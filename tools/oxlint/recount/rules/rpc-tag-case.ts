@@ -1,3 +1,4 @@
+import { Predicate } from "effect";
 import { defineRule } from "vite-plus/lint/plugins";
 
 export const rpcTagCaseRule = defineRule({
@@ -32,8 +33,7 @@ export const rpcTagCaseRule = defineRule({
 
         if (
           tag?.type === "Literal" &&
-          // oxlint-disable-next-line anti-slop/no-runtime-typeof -- ESTree literals also represent numbers and booleans; RPC tags must be strings.
-          typeof tag.value === "string" &&
+          Predicate.isString(tag.value) &&
           !/^v\d+(?:\/[a-z0-9]+(?:-[a-z0-9]+)*){2,}$/u.test(tag.value)
         ) {
           context.report({ node: tag, messageId: "rpcTag" });

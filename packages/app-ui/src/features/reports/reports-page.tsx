@@ -16,12 +16,12 @@ import * as stylex from "@stylexjs/stylex";
 import { DateTime, Effect, Option, Schema } from "effect";
 import { Atom, AsyncResult } from "effect/reactivity";
 
-import { listActivitiesQuery } from "#atoms/activities.ts";
+import { listActivitiesQuery } from "#atoms/activity.ts";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import { listClientsQuery } from "#atoms/clients.ts";
+import { listClientsQuery } from "#atoms/client.ts";
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
-import { listProjectsQuery } from "#atoms/projects.ts";
-import { listTimeEntriesQuery } from "#atoms/time-entries.ts";
+import { listProjectsQuery } from "#atoms/project.ts";
+import { listTimeEntriesQuery } from "#atoms/time-entry.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import {
@@ -36,16 +36,16 @@ import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import {
   useWorkspaceAtomSuspense,
   useWorkspaceAtomValue,
-} from "#hooks/workspace-atoms.ts";
+} from "#hooks/use-workspace-atom.ts";
+import { startOfDayInZone, weekdayIndex } from "#lib/date-time.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
-import { startOfDayInZone, weekdayIndex } from "#lib/utils/date-time.ts";
-import { localStorageAtomRuntime } from "#runtime/local-storage.ts";
+import { localStorageAtomRuntime } from "#runtime/local-storage-atom-runtime.ts";
 import { track } from "#runtime/runtime.ts";
 
+import { formatTimeEntriesCsv } from "./format-time-entries-csv.ts";
 import { makeReportCatalog } from "./report-catalog.ts";
 import { ReportGrouping } from "./report-groups.ts";
 import { ReportSummary } from "./report-summary.tsx";
-import { formatTimeEntriesCsv } from "./time-entries-csv.ts";
 
 const ReportPeriod = Schema.Literals(["week", "month"]);
 

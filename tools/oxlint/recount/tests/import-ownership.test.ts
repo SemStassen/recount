@@ -1,6 +1,9 @@
-import { describe, expect, test } from "@effect/vitest";
+import { existsSync } from "node:fs";
+
+import { describe, expect, it } from "@effect/vitest";
 
 import {
+  appUiRpcSeam,
   importOwnershipViolation,
   importOwnershipRule,
 } from "../rules/import-ownership.ts";
@@ -37,7 +40,7 @@ describe("import ownership", () => {
     }
   );
 
-  test.each([
+  it.each([
     ["packages/domain/src/project/project.ts", "@recount/kernel"],
     ["packages/domain/src/project/project.ts", "effect/sql"],
     ["packages/domain/src/project/project-operations.ts", "#client"],
@@ -75,6 +78,22 @@ describe("import ownership", () => {
     ["packages/domain/src/sync/sync-command.ts", "#project"],
     ["packages/protocol/src/rpc/v1/sync.ts", "@recount/domain/sync"],
     [
+      "packages/app-ui/src/features/project/project-detail-page.tsx",
+      "#features/spend/spends-table.tsx",
+    ],
+    [
+      "packages/app-ui/src/features/time-entry/calendar/calendar-lane.tsx",
+      "../calendar-state.ts",
+    ],
+    [
+      "packages/app-ui/src/routes/_authenticated/route.tsx",
+      "#features/time-entry/work-suggestions/use-requested-review-day.ts",
+    ],
+    ["packages/app-ui/src/atoms/project.ts", "./workspace-rpc.ts"],
+    ["packages/app-ui/tests/atoms/rpc.test.ts", "../../src/atoms/rpc.ts"],
+    ["packages/app-ui/src/utils/time-text.ts", "effect"],
+    ["packages/app-ui/src/utils/time-text.test.ts", "#utils/time-text.ts"],
+    [
       "packages/domain/tests/budget/project-burn.test.ts",
       "../../fixtures/time-entry.ts",
     ],
@@ -87,17 +106,14 @@ describe("import ownership", () => {
       "@recount/domain/fixtures/project",
     ],
     ["packages/domain/fixtures/project.ts", "#project"],
-    [
-      "packages/deployment/src/preview-seed.ts",
-      "@recount/runtime-server/seed/project",
-    ],
+    ["stacks/preview-database/seed.ts", "@recount/runtime-server/seed/project"],
   ])("allows %s to import %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
     ).toBeUndefined();
   });
 
-  test.each([
+  it.each([
     ["packages/domain/src/project/project.ts", "@recount/db"],
     ["packages/domain/src/project/project.test.ts", "@recount/db"],
     ["packages/domain/src/project/project.ts", "@recount/api"],
@@ -139,6 +155,8 @@ describe("import ownership", () => {
       "packages/runtime-server/seed/workspace.ts",
       "../../deployment/src/stage.ts",
     ],
+    ["packages/deployment/src/stage.ts", "@recount/runtime-server/seed/user"],
+    ["packages/deployment/src/stage.ts", "@recount/domain/project"],
     ["packages/domain/src/project/project-operations.ts", "#sync"],
     ["packages/domain/src/project/project-operations.ts", "../client/index.ts"],
     [
@@ -147,12 +165,41 @@ describe("import ownership", () => {
     ],
     ["packages/domain/src/billing/billing-operations.ts", "../sync/index.ts"],
     ["packages/protocol/src/rpc/v1/project.ts", "@recount/domain/project"],
-    ["packages/app-ui/src/main.tsx", "@recount/domain/fixtures/time-entry"],
-    ["packages/domain/src/project/project.ts", "../../fixtures/project.ts"],
     [
-      "packages/deployment/src/database.ts",
-      "@recount/runtime-server/seed/project",
+      "packages/app-ui/src/features/developer-tools/clock-menu.tsx",
+      "#features/time-entry/calendar/calendar-state.ts",
     ],
+    [
+      "packages/app-ui/src/components/app-table.tsx",
+      "#features/spend/spends-table.tsx",
+    ],
+    ["packages/app-ui/src/features/spend/spend-page.tsx", "#routes/__root.tsx"],
+    [
+      "packages/app-ui/src/features/spend/spend-page.tsx",
+      "#atoms/workspace-rpc.ts",
+    ],
+    ["packages/app-ui/src/hooks/use-sign-out.ts", "#runtime/app-rpc-client.ts"],
+    [
+      "packages/app-ui/src/features/client/clients-page.tsx",
+      "#features/spend/spends-table.tsx",
+    ],
+    [
+      "packages/app-ui/src/features/client/clients-page.tsx",
+      "../spend/spends-table.tsx",
+    ],
+    [
+      "packages/app-ui/src/features/spend/components/spend-row.tsx",
+      "#atoms/spend.ts",
+    ],
+    ["packages/app-ui/src/features/spend/index.ts", "./spend-page.tsx"],
+    ["packages/app-ui/src/utils/slugify.ts", "@recount/kernel"],
+    ["packages/app-ui/src/utils/crop-image.ts", "#lib/date-time.ts"],
+    [
+      "packages/runtime-server/src/capabilities/project/project-queries.ts",
+      "@recount/domain/fixtures/project",
+    ],
+    ["packages/domain/src/project/project.ts", "../../fixtures/project.ts"],
+    ["apps/api/src/worker.ts", "@recount/runtime-server/seed/project"],
     [
       "packages/runtime-server/src/capabilities/project/project-queries.ts",
       "../../../seed/project.ts",
@@ -161,5 +208,13 @@ describe("import ownership", () => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
     ).toBeDefined();
+  });
+
+  it.each([...appUiRpcSeam])("lists %s, a file that exists", (file) => {
+    expect(
+      existsSync(
+        new URL(`../../../../packages/app-ui/${file}`, import.meta.url)
+      )
+    ).toBe(true);
   });
 });

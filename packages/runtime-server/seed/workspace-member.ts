@@ -22,10 +22,6 @@ import { Effect } from "effect";
 
 import { seedUser } from "./user.ts";
 
-export type SeededWorkspaceMember = Effect.Success<
-  ReturnType<typeof seedWorkspaceMember>
->;
-
 export const seedWorkspaceMember = Effect.fnUntraced(function* ({
   user,
   workspace,
@@ -66,6 +62,10 @@ export const seedWorkspaceMember = Effect.fnUntraced(function* ({
     }),
   };
 });
+
+export type SeededWorkspaceMember = Effect.Success<
+  ReturnType<typeof seedWorkspaceMember>
+>;
 
 export const seedUserWithWorkspaceMembership = Effect.fnUntraced(function* ({
   workspace,

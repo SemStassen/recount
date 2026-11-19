@@ -4,9 +4,9 @@ import type { Headers } from "effect/http";
 import { AsyncResult, Atom } from "effect/reactivity";
 import type { Rpc, RpcGroup } from "effect/rpc";
 
-import { AppRpcClient } from "#runtime/rpc-client.ts";
+import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
-import { withRevalidation } from "./revalidation.ts";
+import { withRevalidation } from "./with-revalidation.ts";
 
 export type AppRpc = RpcGroup.Rpcs<typeof AppRpcs>;
 

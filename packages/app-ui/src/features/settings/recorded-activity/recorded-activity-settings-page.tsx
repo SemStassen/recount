@@ -4,7 +4,7 @@ import { SettingsContent } from "#features/settings/settings-content.tsx";
 import { useAppHost } from "#host/app-host.tsx";
 
 import { CaptureControls } from "./capture-controls.tsx";
-import { DailyReviewSettings } from "./daily-review-settings.tsx";
+import { DailyReviewSettingsSection } from "./daily-review-settings-section.tsx";
 
 export function RecordedActivitySettingsPage() {
   const { recordedActivity, workSuggestions } = useAppHost();
@@ -17,7 +17,9 @@ export function RecordedActivitySettingsPage() {
             <>
               <CaptureControls />
               {workSuggestions.kind === "supported" && (
-                <DailyReviewSettings operations={workSuggestions.operations} />
+                <DailyReviewSettingsSection
+                  operations={workSuggestions.operations}
+                />
               )}
             </>
           ) : (

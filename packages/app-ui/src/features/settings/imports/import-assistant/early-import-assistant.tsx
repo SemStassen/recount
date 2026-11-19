@@ -7,17 +7,22 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
-import { previewImportMutation } from "#atoms/imports.ts";
+import { previewImportMutation } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-import { AssistantCard } from "./assistant-card.tsx";
-import { AssistantStep } from "./assistant-step.tsx";
-import { ConfirmStep } from "./confirm-step.tsx";
-import { IntroStep } from "./intro-step.tsx";
-import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
+import { ImportAssistantCard } from "./import-assistant-card.tsx";
+import { ImportAssistantStep } from "./import-assistant-step.tsx";
+import { ImportConfirmStep } from "./import-confirm-step.tsx";
+import { ImportIntroStep } from "./import-intro-step.tsx";
+import {
+  ImportProjectsStep,
+  unimportedProjectIds,
+} from "./import-projects-step.tsx";
+
+const EarlyCredentialsForm = ImportSourceCredentials.cases.early.fields.secrets;
 
 interface EarlySource {
   readonly credentials: Extract<
@@ -26,95 +31,6 @@ interface EarlySource {
   >;
   readonly preview: ImportPreview;
 }
-
-type EarlyStep =
-  | {
-      readonly id: "intro" | "credentials";
-      readonly source: EarlySource | null;
-    }
-  | {
-      readonly id: "projects" | "confirm";
-      readonly source: EarlySource;
-    };
-
-/** Early has no clients, so its activities import as projects without one. */
-export function EarlyImportAssistant() {
-  const [step, setStep] = useState<EarlyStep>({
-    id: "intro",
-    source: null,
-  });
-
-  const [selectedProjectIds, setSelectedProjectIds] = useState<
-    ReadonlySet<ExternalProjectId>
-  >(new Set());
-
-  return (
-    <AssistantCard
-      steps={[
-        { id: "credentials", label: "API key" },
-        { id: "projects", label: "Projects" },
-        { id: "confirm", label: "Confirm" },
-      ]}
-      currentStepId={step.id}
-    >
-      {step.id === "intro" && (
-        <IntroStep
-          sourceLabel="Early"
-          description="Enter your Early API key and pick the activities you want as projects. Nothing changes in Early."
-          onContinue={() => {
-            setStep({ id: "credentials", source: step.source });
-          }}
-        />
-      )}
-
-      {step.id === "credentials" && (
-        <EarlyCredentialsStep
-          source={step.source}
-          onBack={() => {
-            setStep({ id: "intro", source: step.source });
-          }}
-          onSourceRead={(source) => {
-            setSelectedProjectIds(unimportedProjectIds(source.preview));
-            setStep({ id: "projects", source });
-          }}
-        />
-      )}
-
-      {step.id === "projects" && (
-        <ProjectsStep
-          sourceLabel="Early"
-          preview={step.source.preview}
-          selectedProjectIds={selectedProjectIds}
-          onSelectedProjectIdsChange={setSelectedProjectIds}
-          onBack={() => {
-            setStep({ id: "credentials", source: step.source });
-          }}
-          onContinue={() => {
-            setStep({ id: "confirm", source: step.source });
-          }}
-        />
-      )}
-
-      {step.id === "confirm" && (
-        <ConfirmStep
-          credentials={step.source.credentials}
-          selection={{
-            externalProjectIds: planImport(
-              step.source.preview,
-              selectedProjectIds
-            ).projects.map((project) => project.externalId),
-            clients: {},
-          }}
-          onBack={() => {
-            setStep({ id: "projects", source: step.source });
-          }}
-        />
-      )}
-    </AssistantCard>
-  );
-}
-
-const EarlyCredentialsForm = ImportSourceCredentials.cases.early.fields.secrets;
 
 interface EarlyCredentialsStepProps {
   source: EarlySource | null;
@@ -175,7 +91,7 @@ function EarlyCredentialsStep({
 
   return (
     <form.AppForm>
-      <AssistantStep
+      <ImportAssistantStep
         title="Early API key"
         description="Your Early API key and secret are only used for this import and aren't saved."
         actions={
@@ -208,7 +124,94 @@ function EarlyCredentialsStep({
             )}
           />
         </form.Form>
-      </AssistantStep>
+      </ImportAssistantStep>
     </form.AppForm>
+  );
+}
+
+type EarlyStep =
+  | {
+      readonly id: "intro" | "credentials";
+      readonly source: EarlySource | null;
+    }
+  | {
+      readonly id: "projects" | "confirm";
+      readonly source: EarlySource;
+    };
+
+/** Early has no clients, so its activities import as projects without one. */
+export function EarlyImportAssistant() {
+  const [step, setStep] = useState<EarlyStep>({
+    id: "intro",
+    source: null,
+  });
+
+  const [selectedProjectIds, setSelectedProjectIds] = useState<
+    ReadonlySet<ExternalProjectId>
+  >(new Set());
+
+  return (
+    <ImportAssistantCard
+      steps={[
+        { id: "credentials", label: "API key" },
+        { id: "projects", label: "Projects" },
+        { id: "confirm", label: "Confirm" },
+      ]}
+      currentStepId={step.id}
+    >
+      {step.id === "intro" && (
+        <ImportIntroStep
+          sourceLabel="Early"
+          description="Enter your Early API key and pick the activities you want as projects. Nothing changes in Early."
+          onContinue={() => {
+            setStep({ id: "credentials", source: step.source });
+          }}
+        />
+      )}
+
+      {step.id === "credentials" && (
+        <EarlyCredentialsStep
+          source={step.source}
+          onBack={() => {
+            setStep({ id: "intro", source: step.source });
+          }}
+          onSourceRead={(source) => {
+            setSelectedProjectIds(unimportedProjectIds(source.preview));
+            setStep({ id: "projects", source });
+          }}
+        />
+      )}
+
+      {step.id === "projects" && (
+        <ImportProjectsStep
+          sourceLabel="Early"
+          preview={step.source.preview}
+          selectedProjectIds={selectedProjectIds}
+          onSelectedProjectIdsChange={setSelectedProjectIds}
+          onBack={() => {
+            setStep({ id: "credentials", source: step.source });
+          }}
+          onContinue={() => {
+            setStep({ id: "confirm", source: step.source });
+          }}
+        />
+      )}
+
+      {step.id === "confirm" && (
+        <ImportConfirmStep
+          credentials={step.source.credentials}
+          selection={{
+            externalProjectIds: planImport(
+              step.source.preview,
+              selectedProjectIds
+            ).projects.map((project) => project.externalId),
+            clients: {},
+          }}
+          onBack={() => {
+            setStep({ id: "projects", source: step.source });
+          }}
+        />
+      )}
+    </ImportAssistantCard>
   );
 }
