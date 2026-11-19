@@ -4,6 +4,7 @@ import { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 import { env } from "#env.ts";
+import { isUnexpectedFailure } from "#lib/failure-message.ts";
 import { CommandOutbox } from "#sync/command-outbox.ts";
 
 import type { AnalyticsEvent } from "./analytics-event.ts";
@@ -64,11 +65,14 @@ export const track = (event: AnalyticsEvent): void => {
 };
 
 /**
- * Reports a failure the app did not expect: to the console, and to PostHog when it is configured.
- * A Cause or error object is reported once, however often it is passed.
+ * Reports a defect or a broken contract: to the console, and to PostHog when it is configured.
+ * Failures that the operation declares are expected and not reported. A Cause or error object
+ * is reported once, however often it is passed.
  */
 export const reportUnexpectedFailure = (cause: Cause.Cause<unknown>): void => {
-  appRuntime.runFork(ErrorReporter.report(cause));
+  if (isUnexpectedFailure(cause)) {
+    appRuntime.runFork(ErrorReporter.report(cause));
+  }
 };
 
 if (import.meta.hot) {

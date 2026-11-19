@@ -20,10 +20,8 @@ import {
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomValue,
-} from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 import {
@@ -90,7 +88,7 @@ function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
 }
 
 export function IntegrationsSettingsPage() {
-  const integrations = useWorkspaceAtomValue(listIntegrationsQuery);
+  const workspaceId = useWorkspaceId();
 
   return (
     <AppPage>
@@ -108,7 +106,7 @@ export function IntegrationsSettingsPage() {
           </SettingsSection>
           <SettingsSection title="Connected integrations">
             <QueryResult
-              result={integrations}
+              query={listIntegrationsQuery(workspaceId)}
               failureTitle="Couldn't load integrations"
             >
               {(loaded) =>
