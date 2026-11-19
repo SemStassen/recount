@@ -237,6 +237,78 @@ function appUiFolderViolation(
   return undefined;
 }
 
+const appUiSealedNames = new Map([
+  ["effect/reactivity", new Set(["Atom", "AsyncResult", "AtomRegistry"])],
+  ["src/runtime/runtime.ts", new Set(["appRuntime"])],
+  ["src/atoms/app-atom-registry.ts", new Set(["appAtomRegistry"])],
+]);
+
+// The files that reached past the seam when it was sealed. Remove a file once it no longer does;
+// never add one.
+export const appUiSealedSeamAllowlist = new Set([
+  "src/components/confirm-dialog.tsx",
+  "src/features/command-menu/use-record-entries.tsx",
+  "src/features/reports/reports-page.tsx",
+  "src/features/settings/recorded-activity/capture-controls.tsx",
+  "src/features/settings/recorded-activity/daily-review-settings-section.tsx",
+  "src/features/settings/recorded-activity/use-capture-controls.ts",
+  "src/features/time-entry/time-entries-page.tsx",
+  "src/features/time-entry/work-suggestions/work-suggestions-controls.tsx",
+  "src/features/time-entry/work-suggestions/work-suggestions-lane.tsx",
+  "src/features/workspace-invitation/accept-workspace-invitation-page.tsx",
+  "src/lib/require-workspace-permission.ts",
+]);
+
+function mayReachAtomSeam(file: string): boolean {
+  return (
+    /^src\/(?:atoms|sync|runtime|hooks|routes)\//u.test(file) ||
+    /^src\/features\/.+-(?:state|query)\.ts$/u.test(file) ||
+    file === "src/main.tsx" ||
+    file === "src/components/query-result.tsx" ||
+    appUiSealedSeamAllowlist.has(file)
+  );
+}
+
+/** The sealed name an import brings in, if any. */
+export function appUiSealedImport(
+  filename: string,
+  specifier: string,
+  names: ReadonlyArray<string>
+): string | undefined {
+  const target = owner(importedFile(filename, specifier));
+
+  const sealed = appUiSealedNames.get(
+    target?.name === "app-ui" ? target.file : specifier
+  );
+
+  return names.find((name) => sealed?.has(name) === true);
+}
+
+/** Components read atoms through hooks, and run Effects through useRunEffect. */
+export function appUiSealedSeamViolation(
+  filename: string,
+  specifier: string,
+  names: ReadonlyArray<string>
+): string | undefined {
+  const source = owner(filename);
+
+  if (
+    source?.name !== "app-ui" ||
+    !source.file.startsWith("src/") ||
+    mayReachAtomSeam(source.file)
+  ) {
+    return undefined;
+  }
+
+  const name = appUiSealedImport(filename, specifier, names);
+
+  if (name === undefined) {
+    return undefined;
+  }
+
+  return `${name} stays behind atoms/, hooks/ and *-state.ts or *-query.ts files. Read results with the hooks, define atoms in a state or query file, and run Effects through useRunEffect.`;
+}
+
 /** Checks ownership for literal imports, including relative and package-alias imports. */
 // oxlint-disable-next-line eslint/complexity -- A flat list of independent checks; each branch only returns its reason.
 export function importOwnershipViolation(
@@ -379,6 +451,31 @@ export const importOwnershipRule = defineRule({
     return {
       ImportDeclaration: (node) => {
         check(node.source);
+
+        const names = node.specifiers.flatMap((specifier) => {
+          if (
+            specifier.type !== "ImportSpecifier" ||
+            specifier.imported.type !== "Identifier"
+          ) {
+            return [];
+          }
+
+          return [specifier.imported.name];
+        });
+
+        const reason = appUiSealedSeamViolation(
+          context.filename,
+          node.source.value,
+          names
+        );
+
+        if (reason !== undefined) {
+          context.report({
+            node: node.source,
+            messageId: "ownership",
+            data: { reason },
+          });
+        }
       },
       ExportNamedDeclaration: (node) => {
         if (node.source !== null) {

@@ -1,6 +1,6 @@
 import { Atom } from "effect/reactivity";
 
-import type { BoundAction } from "./action.ts";
+import type { BoundAction } from "#lib/action.ts";
 
 export interface ActionScope {
   readonly title: string;
