@@ -9,6 +9,7 @@ import { directiveReasonRule } from "./rules/directive-reason.ts";
 import { effectDieRequiresErrorRule } from "./rules/effect-die-requires-error.ts";
 import { effectFnWrapperPipeableRule } from "./rules/effect-fn-wrapper-pipeable.ts";
 import { effectRequiresConcurrencyRule } from "./rules/effect-requires-concurrency.ts";
+import { fileNameMatchesExportRule } from "./rules/file-name-matches-export.ts";
 import { identifierCaseRule } from "./rules/identifier-case.ts";
 import { importOwnershipRule } from "./rules/import-ownership.ts";
 import { layerNamingRule } from "./rules/layer-naming.ts";
@@ -47,6 +48,7 @@ export default eslintCompatPlugin({
     "component-props-interface": componentPropsInterfaceRule,
     "effect-requires-concurrency": effectRequiresConcurrencyRule,
     "effect-die-requires-error": effectDieRequiresErrorRule,
+    "file-name-matches-export": fileNameMatchesExportRule,
     "identifier-case": identifierCaseRule,
     "import-ownership": importOwnershipRule,
     "layer-naming": layerNamingRule,

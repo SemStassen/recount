@@ -24,7 +24,7 @@ import {
   vi,
 } from "vite-plus/test";
 
-import { calendarSelectionAtom } from "../../../src/features/time-entry/calendar/calendar-state.ts";
+import { calendarSelectionAtom } from "../../../src/features/time-entry/calendar-state.ts";
 import {
   calendarDayProps,
   calendarEntryProps,
@@ -119,7 +119,7 @@ vi.mock("#atoms/workspace-member.ts", () => ({
 }));
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#hooks/workspace-atoms.ts", () => ({
+vi.mock("#hooks/use-workspace-atom.ts", () => ({
   useWorkspaceAtomSuspense: () => ({
     id: "00000000-0000-7000-8000-000000000003",
   }),

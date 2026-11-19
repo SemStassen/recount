@@ -6,7 +6,7 @@ import type { TimeEntryInterval } from "../time-entry-interval.ts";
 import { $calendarLayer } from "./calendar-layout.stylex.ts";
 import { calendarEntryProps } from "./interaction/calendar-dom.ts";
 import { getCalendarResizePieces } from "./interaction/calendar-interval-proposal.ts";
-import type { CalendarIntervalLayoutPiece } from "./layout/calendar-interval-layout.ts";
+import type { CalendarIntervalLayoutPiece } from "./layout/layout-calendar-intervals.ts";
 
 interface CalendarResizeHandlesProps {
   readonly id: TimeEntryId;

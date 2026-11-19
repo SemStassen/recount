@@ -23,19 +23,20 @@ import { Suspense } from "react";
 
 import { getBillingQuery } from "#atoms/billing.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
-import { getViewableSpendsQuery } from "#atoms/spend.ts";
+import { listViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { PendingIndicator } from "#components/pending-indicator.tsx";
-import { memberOption, projectOption } from "#components/picker-options.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
-  useWorkspace,
-  useWorkspaceAtomSuspense,
-} from "#hooks/workspace-atoms.ts";
+  workspaceMemberOption,
+  projectOption,
+} from "#components/picker-options.tsx";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { useWorkspace } from "#hooks/use-workspace.ts";
 import { SpendAmountInput } from "#lib/amount-input.ts";
-import { makeMoneyFormat } from "#lib/money-format.ts";
-import type { DayRange } from "#lib/utils/date-time-format.ts";
+import type { DayRange } from "#lib/date-time-format.ts";
+import { makeMoneyFormat } from "#lib/make-money-format.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
@@ -93,8 +94,8 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
 
   const { settings } = useWorkspaceAtomSuspense(getBillingQuery);
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
-  const members = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
-  const spends = useWorkspaceAtomSuspense(getViewableSpendsQuery);
+  const workspaceMembers = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
+  const spends = useWorkspaceAtomSuspense(listViewableSpendsQuery);
 
   const vendors = Array.dedupe(
     Option.getOrElse(spends, Array.empty).map(({ spend }) => spend.vendor)
@@ -118,16 +119,18 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
     return [{ value, ...projectOption(project) }];
   });
 
-  const memberItems = members.map((member) => ({
+  const workspaceMemberItems = workspaceMembers.map((workspaceMember) => ({
     value: Schema.encodeSync(SpendTargetKey)(
-      SpendTarget.cases.WorkspaceMember.make({ workspaceMemberId: member.id })
+      SpendTarget.cases.WorkspaceMember.make({
+        workspaceMemberId: workspaceMember.id,
+      })
     ),
-    ...memberOption(member),
+    ...workspaceMemberOption(workspaceMember),
   }));
 
   const targetGroups = [
     { label: "Projects", items: projectItems },
-    { label: "People", items: memberItems },
+    { label: "People", items: workspaceMemberItems },
   ].filter(({ items }) => items.length > 0);
 
   const defaultValues: typeof SpendForm.Encoded =

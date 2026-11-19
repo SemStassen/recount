@@ -15,7 +15,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema } from "effect";
 
 import { getManageableBillingQuery } from "#atoms/billing.ts";
-import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
+import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { getProjectQuery } from "#atoms/project.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -29,11 +29,11 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
-import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
+import { changedValues } from "#utils/changed-values.ts";
 
 import { deleteProjectDialogHandle } from "./delete-project-dialog.tsx";
 import { ProjectBudgetSection } from "./project-budget-section.tsx";
@@ -86,7 +86,7 @@ export function ProjectDetailPage() {
   });
 
   const viewableProjectBurns = useWorkspaceAtomSuspense(
-    getViewableProjectBurnsQuery
+    listViewableProjectBurnsQuery
   );
 
   const projectBudget = Option.match(viewableProjectBurns, {

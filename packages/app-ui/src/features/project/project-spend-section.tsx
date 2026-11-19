@@ -6,11 +6,11 @@ import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Array, Option } from "effect";
 
-import { getViewableSpendsQuery } from "#atoms/spend.ts";
+import { listViewableSpendsQuery } from "#atoms/spend.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { spendDialogHandle } from "#features/spend/spend-dialog.tsx";
 import { SpendsTable } from "#features/spend/spends-table.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
 const styles = stylex.create({
   section: {
@@ -36,7 +36,7 @@ interface ProjectSpendSectionProps {
 }
 
 export function ProjectSpendSection({ projectId }: ProjectSpendSectionProps) {
-  const spends = useWorkspaceAtomSuspense(getViewableSpendsQuery);
+  const spends = useWorkspaceAtomSuspense(listViewableSpendsQuery);
 
   if (Option.isNone(spends)) {
     return null;

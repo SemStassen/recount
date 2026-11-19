@@ -18,10 +18,10 @@ import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
-import { ActiveMemberMenu } from "./active-member-menu.tsx";
-import { InactiveMemberMenu } from "./inactive-member-menu.tsx";
+import { ActiveWorkspaceMemberMenu } from "./active-workspace-member-menu.tsx";
+import { InactiveWorkspaceMemberMenu } from "./inactive-workspace-member-menu.tsx";
 import { WorkspaceInvitationMenu } from "./workspace-invitation-menu.tsx";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
 
@@ -45,14 +45,14 @@ const styles = stylex.create({
 });
 
 interface WorkspaceMembersTableProps {
-  members: ReadonlyArray<WorkspaceMemberView>;
+  workspaceMembers: ReadonlyArray<WorkspaceMemberView>;
   invitations: ReadonlyArray<WorkspaceInvitationView>;
   search: string;
   onSearchChange: Dispatch<SetStateAction<string>>;
 }
 
 export function WorkspaceMembersTable({
-  members,
+  workspaceMembers,
   invitations,
   search,
   onSearchChange,
@@ -143,30 +143,30 @@ export function WorkspaceMembersTable({
         }
 
         if (row.original.kind === "active") {
-          return <ActiveMemberMenu workspaceMember={row.original} />;
+          return <ActiveWorkspaceMemberMenu workspaceMember={row.original} />;
         }
 
-        return <InactiveMemberMenu workspaceMember={row.original} />;
+        return <InactiveWorkspaceMemberMenu workspaceMember={row.original} />;
       },
     }),
   ]);
 
   const data = useMemo<ReadonlyArray<WorkspaceMemberRow>>(
     () => [
-      ...members.map((member) =>
-        member.status === "active"
-          ? { kind: "active" as const, ...member }
-          : { kind: "inactive" as const, ...member }
+      ...workspaceMembers.map((workspaceMember) =>
+        workspaceMember.status === "active"
+          ? { kind: "active" as const, ...workspaceMember }
+          : { kind: "inactive" as const, ...workspaceMember }
       ),
       ...invitations.map((invitation) => ({
         kind: "invitation" as const,
-        joinsAs: members.find(
+        joinsAs: workspaceMembers.find(
           ({ id }) => id === invitation.inactiveWorkspaceMemberId
         )?.username,
         ...invitation,
       })),
     ],
-    [members, invitations]
+    [workspaceMembers, invitations]
   );
 
   const table = useAppTable(

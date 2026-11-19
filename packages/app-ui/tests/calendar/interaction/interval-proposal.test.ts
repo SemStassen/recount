@@ -11,7 +11,7 @@ import type {
 } from "../../../src/features/time-entry/calendar/interaction/calendar-interval-proposal.ts";
 import { makeCalendarScale } from "../../../src/features/time-entry/calendar/layout/calendar-time-scale.ts";
 import { timeEntryStep } from "../../../src/features/time-entry/time-entry-interval.ts";
-import { startOfDayInZone } from "../../../src/lib/utils/date-time.ts";
+import { startOfDayInZone } from "../../../src/lib/date-time.ts";
 
 const utc = DateTime.makeUnsafe;
 

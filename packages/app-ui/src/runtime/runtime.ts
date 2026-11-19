@@ -2,16 +2,16 @@ import { Effect, ErrorReporter, Layer, ManagedRuntime } from "effect";
 import type { Cause } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
-import { appAtomRegistry } from "#atoms/registry.ts";
+import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 import { env } from "#env.ts";
 import { CommandOutbox } from "#sync/command-outbox.ts";
 
 import type { AnalyticsEvent } from "./analytics-event.ts";
 import { analyticsPosthogLayer } from "./analytics.posthog.ts";
 import { Analytics } from "./analytics.ts";
+import { AppRpcClient } from "./app-rpc-client.ts";
 import { appMemoMap } from "./atom-runtime.ts";
 import { BetterAuthClient } from "./better-auth-client.ts";
-import { AppRpcClient } from "./rpc-client.ts";
 
 function analyticsLayer() {
   if (

@@ -13,11 +13,11 @@ import type {
   CalendarHit,
   CalendarProposalIntent,
 } from "./calendar-interval-proposal.ts";
-import { startDragAutoscroll } from "./drag/autoscroll.ts";
-import type { DragAutoscroll } from "./drag/autoscroll.ts";
+import { startDragAutoscroll } from "./drag/drag-autoscroll.ts";
+import type { DragAutoscroll } from "./drag/drag-autoscroll.ts";
 import type { DragPoint } from "./drag/drag-point.ts";
-import { startPointerDrag } from "./drag/pointer-drag.ts";
-import type { DragPointerEvent } from "./drag/pointer-drag.ts";
+import { startPointerDrag } from "./drag/start-pointer-drag.ts";
+import type { DragPointerEvent } from "./drag/start-pointer-drag.ts";
 
 export type CalendarGestureSubject =
   | { readonly kind: "empty" }

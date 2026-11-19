@@ -17,9 +17,14 @@ export function projectOption(project: ProjectView) {
   };
 }
 
-export function memberOption(member: WorkspaceMemberView) {
+export function workspaceMemberOption(workspaceMember: WorkspaceMemberView) {
   return {
-    label: member.username,
-    icon: <AppAvatar imageUrl={member.avatarUrl} name={member.username} />,
+    label: workspaceMember.username,
+    icon: (
+      <AppAvatar
+        imageUrl={workspaceMember.avatarUrl}
+        name={workspaceMember.username}
+      />
+    ),
   };
 }

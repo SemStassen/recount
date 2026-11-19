@@ -6,18 +6,18 @@ Compositions and cards are at the root of this folder. Pure projection and geome
 
 ## State and editor lifetime
 
-[calendarSelectionAtom](./calendar-state.ts) holds `focusedDay`. The day count (1 to 7, default 1) is a device setting in [recount.settings](../../../atoms/settings.ts). Day view and Week view in the view menu set the day count to 1 and 7. A change of the day count keeps the focused day and zone. Seven days show the week of the focused day, from the user's `weekStartsOn` preference. Fewer days start at the focused day. Navigation moves by the day count. The visible days come from the focused day and the day count. `calendarScaleAtom(day)` shares the projection of each day. The clock is not a scale dependency.
+[calendarSelectionAtom](../calendar-state.ts) holds `focusedDay`. The day count (1 to 7, default 1) is a device setting in [recount.settings](../../../atoms/device-settings.ts). Day view and Week view in the view menu set the day count to 1 and 7. A change of the day count keeps the focused day and zone. Seven days show the week of the focused day, from the user's `weekStartsOn` preference. Fewer days start at the focused day. Navigation moves by the day count. The visible days come from the focused day and the day count. `calendarScaleAtom(day)` shares the projection of each day. The clock is not a scale dependency.
 
 When the editor opens, it captures a day. Later navigation does not change that day.
 
-- New time entry uses the focused day and [fills the gap after its last entry](../time-entry-editor/new-time-entry-interval.ts). Today, it ends at the next 15-minute step after now. On other days, it lasts one hour. An empty day starts one hour before now or at 09:00.
+- New time entry uses the focused day and [fills the gap after its last entry](../time-entry-editor/get-new-time-entry-interval.ts). Today, it ends at the next 15-minute step after now. On other days, it lasts one hour. An empty day starts one hour before now or at 09:00.
 - Edit and review use the original start date of the interval in the calendar zone. If the user selects a continuation on a different date, the original day stays.
 
 Update and review forms are keyed by entry or suggestion ID. Thus a different item resets the form, and the same item does not.
 
 ## Composition
 
-[calendar-lanes.ts](./layout/calendar-lanes.ts) supplies one ordered lane description for header, body, and track construction. Several days have one recorded lane per day. A single day may add a suggestion lane for the same date on supported hosts. The time axis belongs to the grid, not a `CalendarLane`. Each content lane has a clock-change overlay and now indicator.
+[get-calendar-lanes.ts](./layout/get-calendar-lanes.ts) supplies one ordered lane description for header, body, and track construction. Several days have one recorded lane per day. A single day may add a suggestion lane for the same date on supported hosts. The time axis belongs to the grid, not a `CalendarLane`. Each content lane has a clock-change overlay and now indicator.
 
 The timeline owns the grid tracks. Header and content rows inherit them through CSS subgrid, so headers share height even when controls wrap. Suggestions use a maximum of 360px or half the content width, whichever is smaller. Recorded entries fill the remaining width, or the full width on hosts without suggestions.
 
@@ -51,7 +51,7 @@ Drag empty space to select an interval. Drag the middle of a card to move it. Dr
 
 [calendar-dom.ts](./interaction/calendar-dom.ts) owns the `data-calendar-*` attributes. With them, one delegated pointer handler finds the pressed entry, the day column under the pointer, and the scroller. No other code writes those names.
 
-[Pointer drags](./interaction/drag/pointer-drag.ts) own the movement threshold, capture and native cancel lifetime. [Autoscroll](./interaction/drag/autoscroll.ts) owns frame scheduling and bounded edge scrolling. Calendar hit testing decides where scroll and drop are permitted. These primitives contain no Time Entry policy.
+[Pointer drags](./interaction/drag/start-pointer-drag.ts) own the movement threshold, capture and native cancel lifetime. [Autoscroll](./interaction/drag/drag-autoscroll.ts) owns frame scheduling and bounded edge scrolling. Calendar hit testing decides where scroll and drop are permitted. These primitives contain no Time Entry policy.
 
 - The DOM adapter measures lane positions again during autoscroll.
 - The pointer drag module tracks window-level movement and release independently of element capture. Thus a lost capture does not stop a drag.
@@ -81,7 +81,7 @@ The host stores suggestions for each Workspace by instant. It returns a day as a
 | **Layout piece** (`CalendarIntervalLayoutPiece`) | One projected part of an interval. `layoutPieces` belongs to one entry. `layoutPiecesByEntryId` is the layout map. |
 | **Rectangle / surface / path** | Percentage geometry / joined card shape / serialized SVG shape |
 
-At the Amsterdam spring change, 02:00–03:00 has no occurrences. At the autumn change, it has two, with UTC+02:00 and UTC+01:00 offsets. An ordinary day can be one 00:00–24:00 band. [getCalendarWallTimeBands](./layout/calendar-time-scale.ts) uses [getOffsetTransitions](../../../lib/utils/date-time.ts). Developer presets use the same transition facts. They do not interpret rendered geometry.
+At the Amsterdam spring change, 02:00–03:00 has no occurrences. At the autumn change, it has two, with UTC+02:00 and UTC+01:00 offsets. An ordinary day can be one 00:00–24:00 band. [getCalendarWallTimeBands](./layout/calendar-time-scale.ts) uses [getOffsetTransitions](../../../lib/date-time.ts). Developer presets use the same transition facts. They do not interpret rendered geometry.
 
 Use `layoutPieces` rather than ambiguous `segments`. Style names identify anatomy/concept, with meaningful modifiers such as `titleCompact`. General naming follows [code conventions](../../../../../../docs/guides/code-conventions.md#names-and-types).
 
@@ -91,7 +91,7 @@ Use `layoutPieces` rather than ambiguous `segments`. Style names identify anatom
 
 - A single day uses a chronological 23/24/25-hour elapsed axis, omits skipped clock ranges, and stacks repeated occurrences vertically. Entries crossing a transition remain continuous. The same projection serves suggestions.
 - Several days keep shared 24-hour wall-clock rows with a 64px minimum hour height. Skipped ranges are shaded. Repeated occurrences get separate horizontal lanes with offset labels, even when one has no entries. Overlaps are calculated within each occurrence.
-- [Interval layout](./layout/calendar-interval-layout.ts) clips to the displayed day and occurrences, and returns pieces in time order. Visibility is decided before visual minimums. A visual minimum of 20 elapsed minutes applies before the split and collision calculation. Pieces can be smaller, and day bounds still clip them. Actual timestamps and duration do not change. Cards have no separate CSS minimum height that could cover a gap.
+- [Interval layout](./layout/layout-calendar-intervals.ts) clips to the displayed day and occurrences, and returns pieces in time order. Visibility is decided before visual minimums. A visual minimum of 20 elapsed minutes applies before the split and collision calculation. Pieces can be smaller, and day bounds still clip them. Actual timestamps and duration do not change. Cards have no separate CSS minimum height that could cover a gap.
 - Entries and suggestions calculate collisions independently. [CalendarEntry](./calendar-entry.tsx) renders one native button, joined surface and keyboard target for each interval. It has recorded or suggested styles, Project labels, focus behavior and a shared right margin. Suggestions add a dashed border and a review accessible name. Labels describe the full original interval one time.
 - [makeCalendarEntrySurface](./layout/calendar-entry-surface.ts) joins pieces into a stepped outline and keeps skipped-hour and collision gaps. Labels use the largest piece. Rectangular cards use CSS. Only non-rectangular surfaces need SVG and measurement for pixel-sized rounding and spacing.
 

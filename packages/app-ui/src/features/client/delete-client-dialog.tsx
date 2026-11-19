@@ -11,20 +11,16 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { getRouteApi } from "@tanstack/react-router";
 import { Exit } from "effect";
 
 import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { workspaceRoute } from "#lib/workspace-route.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 export const deleteClientDialogHandle = createDialogHandle<ClientId>();
 
-const clientRoute = getRouteApi(
-  "/_authenticated/_profileComplete/_workspace/$workspaceSlug/_app/clients/$clientId/"
-);
-
 export function DeleteClientDialog() {
-  const navigate = clientRoute.useNavigate();
+  const navigate = workspaceRoute.useNavigate();
 
   const exitToast = useExitToast();
 
