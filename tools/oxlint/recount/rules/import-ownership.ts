@@ -1,6 +1,7 @@
 import { readdirSync } from "node:fs";
 import path from "node:path";
 
+import { Predicate } from "effect";
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
@@ -108,6 +109,133 @@ function crossesPrivateCapability(
   );
 }
 
+// The cross-area imports app-ui allows: area -> the areas it may import.
+const appUiAreaImports = new Map([
+  ["project", ["spend"]],
+  ["reports", ["project"]],
+  ["developer-tools", ["time-entry"]],
+]);
+
+export const appUiRpcSeam = new Set([
+  "src/runtime/app-rpc-client.ts",
+  "src/atoms/rpc.ts",
+  "src/atoms/workspace-rpc.ts",
+  "src/atoms/reactivity-keys.ts",
+  "src/atoms/with-revalidation.ts",
+]);
+
+function appUiArea(
+  file: string
+): { readonly area: string; readonly rest: string } | undefined {
+  const match = /^src\/features\/(?<area>[^/]+)\/(?<rest>.+)$/u.exec(file);
+  const area = match?.groups?.area;
+  const rest = match?.groups?.rest;
+
+  if (area === undefined || rest === undefined) {
+    return undefined;
+  }
+
+  return { area, rest };
+}
+
+function isAppUiUtils(file: string): boolean {
+  return file.startsWith("src/utils/");
+}
+
+/** app-ui's utils/ holds helpers that would work unchanged in any app. */
+function appUiUtilsViolation(
+  source: Owner,
+  target: Owner | undefined
+): string | undefined {
+  if (
+    source.name !== "app-ui" ||
+    !isAppUiUtils(source.file) ||
+    target === undefined ||
+    (target.name === "app-ui" && isAppUiUtils(target.file))
+  ) {
+    return undefined;
+  }
+
+  return "utils/ imports nothing from Recount. Code that needs Recount types goes in lib/.";
+}
+
+type AppUiArea = ReturnType<typeof appUiArea>;
+
+function appUiAreaEdgeViolation(
+  sourceArea: AppUiArea,
+  targetArea: AppUiArea
+): string | undefined {
+  if (
+    sourceArea === undefined ||
+    targetArea === undefined ||
+    sourceArea.area === targetArea.area
+  ) {
+    return undefined;
+  }
+
+  if (
+    appUiAreaImports.get(sourceArea.area)?.includes(targetArea.area) !== true
+  ) {
+    return `${sourceArea.area} does not import ${targetArea.area}. Add the edge to appUiAreaImports in tools/oxlint/recount/rules/import-ownership.ts if it belongs.`;
+  }
+
+  if (targetArea.rest.includes("/")) {
+    return "Import another area only from its top level, never from its subfolders.";
+  }
+
+  return undefined;
+}
+
+/** The folder rules of packages/app-ui/AGENTS.md that a machine can check. */
+function appUiFolderViolation(
+  source: Owner,
+  target: Owner | undefined
+): string | undefined {
+  if (
+    source.name !== "app-ui" ||
+    target?.name !== "app-ui" ||
+    !source.file.startsWith("src/")
+  ) {
+    return undefined;
+  }
+
+  const sourceArea = appUiArea(source.file);
+  const targetArea = appUiArea(target.file);
+  const isRoute = source.file.startsWith("src/routes/");
+
+  if (
+    sourceArea !== undefined &&
+    /(?:^|\/)(?:components|hooks|utils)\/|(?:^|\/)index\.tsx?$/u.test(
+      sourceArea.rest
+    )
+  ) {
+    return "A feature has no kind folders (components/, hooks/, utils/) and no index barrels. Name the file for what it is.";
+  }
+
+  if (target.file.startsWith("src/routes/") && !isRoute) {
+    return "Only routes import routes.";
+  }
+
+  if (targetArea !== undefined && sourceArea === undefined && !isRoute) {
+    return "Shared folders do not import features. Move the code to the lowest folder that holds all its users.";
+  }
+
+  const edgeReason = appUiAreaEdgeViolation(sourceArea, targetArea);
+
+  if (edgeReason !== undefined) {
+    return edgeReason;
+  }
+
+  if (
+    appUiRpcSeam.has(target.file) &&
+    !/^src\/(?:atoms|sync|runtime)\//u.test(source.file)
+  ) {
+    return "Only atoms/, sync/ and runtime/ reach the RPC client and reactivity keys. Read data through an atom.";
+  }
+
+  return undefined;
+}
+
 /** Checks ownership for literal imports, including relative and package-alias imports. */
 // oxlint-disable-next-line eslint/complexity -- A flat list of independent checks; each branch only returns its reason.
 export function importOwnershipViolation(
@@ -134,6 +262,15 @@ export function importOwnershipViolation(
     target.name === "deployment"
   ) {
     return "Deployment composes packages, so packages never depend on deployment.";
+  }
+
+  if (
+    source.name === "deployment" &&
+    target?.kind === "packages" &&
+    target.name !== "deployment" &&
+    target.name !== "db"
+  ) {
+    return "Every app imports deployment declarations, so deployment depends only on db. Code that needs more, such as a provider or seed, belongs in stacks/.";
   }
 
   const isTestSource = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(
@@ -190,6 +327,13 @@ export function importOwnershipViolation(
     return "Browser UI depends on browser-safe contracts, not server or host implementations.";
   }
 
+  const appUiReason =
+    appUiUtilsViolation(source, target) ?? appUiFolderViolation(source, target);
+
+  if (appUiReason !== undefined) {
+    return appUiReason;
+  }
+
   if (crossesPrivateCapability(source, target, specifier)) {
     return "Cross-capability imports use the owning capability's public entry point, ports, or adapters.";
   }
@@ -220,8 +364,7 @@ export const importOwnershipRule = defineRule({
   },
   createOnce(context) {
     function check(node: ESTree.Node): void {
-      // oxlint-disable-next-line anti-slop/no-runtime-typeof -- ESTree literals also represent numbers and booleans; import specifiers must be strings.
-      if (node.type !== "Literal" || typeof node.value !== "string") {
+      if (node.type !== "Literal" || !Predicate.isString(node.value)) {
         return;
       }
 

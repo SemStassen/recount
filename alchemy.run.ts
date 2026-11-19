@@ -3,7 +3,6 @@ import * as Docker from "@alchemy.run/docker";
 import * as GitHub from "@alchemy.run/github";
 import * as Planetscale from "@alchemy.run/planetscale";
 import { previewComment } from "@recount/deployment/preview-comment";
-import { previewDatabaseProviderLayer } from "@recount/deployment/preview-database-provider";
 import { isPreviewStage, productionStage } from "@recount/deployment/stage";
 import * as Alchemy from "alchemy";
 import { PLACEHOLDER_STAGE } from "alchemy/Alchemist/Operations";
@@ -19,6 +18,7 @@ import LandingWorkerLayer from "./apps/landing/worker.ts";
 import NotificationsWorkerLayer from "./apps/notifications/src/worker.ts";
 import { WebWorker } from "./apps/web/deployment.ts";
 import WebWorkerLayer from "./apps/web/worker.ts";
+import { previewDatabaseProviderLayer } from "./stacks/preview-database/provider.ts";
 
 // State/provider construction stays in the deployment root so shared config
 // cannot pull local deployment tooling into a Worker bundle.

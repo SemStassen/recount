@@ -18,23 +18,25 @@ import {
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
-import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
+import { changedValues } from "#utils/changed-values.ts";
 
 const BillingForm = Schema.Struct({
   currency: CurrencyCode,
   defaultHourlyRate: HourlyRateInput,
 });
 
+const currencyNames = new Intl.DisplayNames(undefined, { type: "currency" });
+
 const currencyItems = Intl.supportedValuesOf("currency").map((code) => {
   const currency = CurrencyCode.make(code);
 
   return {
     value: currency,
-    label: `${new Intl.DisplayNames(undefined, { type: "currency" }).of(currency) ?? currency} (${currency})`,
+    label: `${currencyNames.of(currency) ?? currency} (${currency})`,
   };
 });
 

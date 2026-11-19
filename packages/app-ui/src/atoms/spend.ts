@@ -20,7 +20,7 @@ const listSpendsQuery = workspaceQuery("v1/spend/list", {
   reactivityKeys: workspaceReactivityKeys("spends", "timeEntries"),
 });
 
-export const getViewableSpendsQuery = Atom.family((workspaceId: WorkspaceId) =>
+export const listViewableSpendsQuery = Atom.family((workspaceId: WorkspaceId) =>
   Atom.make(
     Effect.fnUntraced(function* (get) {
       const billing = yield* get.result(getViewableBillingQuery(workspaceId));

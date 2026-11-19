@@ -7,10 +7,10 @@ import { Exit } from "effect";
 import {
   resendWorkspaceInvitationMutation,
   revokeWorkspaceInvitationMutation,
-} from "#atoms/workspace-invitations.ts";
-import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
+} from "#atoms/workspace-invitation.ts";
+import type { WorkspaceInvitationView } from "#atoms/workspace-invitation.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/workspace-atoms.ts";
+import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 
 interface WorkspaceInvitationMenuProps {
   invitation: WorkspaceInvitationView;

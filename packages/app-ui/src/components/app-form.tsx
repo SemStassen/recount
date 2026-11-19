@@ -48,9 +48,9 @@ import { DateTime, Option, Schema } from "effect";
 import type { ComponentProps, PropsWithChildren } from "react";
 
 import { HourlyRateInput } from "#lib/amount-input.ts";
-import { makeMoneyFormat } from "#lib/money-format.ts";
-import type { DayRange } from "#lib/utils/date-time-format.ts";
-import { zonedFromMillis } from "#lib/utils/date-time.ts";
+import type { DayRange } from "#lib/date-time-format.ts";
+import { zonedFromMillis } from "#lib/date-time.ts";
+import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { AppCombobox } from "./app-combobox.tsx";
 import type { AppComboboxProps, AppComboboxValue } from "./app-combobox.tsx";
@@ -62,33 +62,7 @@ import type { TimeComboboxProps } from "./time-combobox.tsx";
 const { fieldContext, formContext, useFieldContext, useFormContext } =
   createFormHookContexts();
 
-export const { useAppForm, withForm } = createFormHook({
-  fieldComponents: {
-    Input: FormInput,
-    InputGroup: FormInputGroup,
-    HourlyRate: FormHourlyRate,
-    Textarea: FormTextarea,
-    Select: FormSelect,
-    Combobox: FormCombobox,
-    TimeCombobox: FormTimeCombobox,
-    Switch: FormSwitch,
-    ColorPicker: FormColorPicker,
-    DayRangePicker: FormDayRangePicker,
-  },
-  formComponents: { Form: FormRoot, SubmitButton: FormSubmitButton },
-  fieldContext,
-  formContext,
-});
-
 const ValidationError = Schema.Struct({ message: Schema.String });
-
-interface FormFieldProps extends PropsWithChildren {
-  layout?: FieldProps["layout"];
-  field?: Omit<FieldProps, "dirty" | "invalid" | "layout" | "name" | "touched">;
-  label: Omit<FieldLabelProps, "children"> & { children: React.ReactNode };
-  description?: FieldDescriptionProps;
-  error?: Omit<FieldErrorProps, "children">;
-}
 
 const styles = stylex.create({
   submitLabel: {
@@ -116,6 +90,14 @@ const styles = stylex.create({
     flexDirection: "column",
   },
 });
+
+interface FormFieldProps extends PropsWithChildren {
+  layout?: FieldProps["layout"];
+  field?: Omit<FieldProps, "dirty" | "invalid" | "layout" | "name" | "touched">;
+  label: Omit<FieldLabelProps, "children"> & { children: React.ReactNode };
+  description?: FieldDescriptionProps;
+  error?: Omit<FieldErrorProps, "children">;
+}
 
 export function FormField({
   layout = "vertical",
@@ -526,3 +508,21 @@ function FormSubmitButton({
     </form.Subscribe>
   );
 }
+
+export const { useAppForm, withForm } = createFormHook({
+  fieldComponents: {
+    Input: FormInput,
+    InputGroup: FormInputGroup,
+    HourlyRate: FormHourlyRate,
+    Textarea: FormTextarea,
+    Select: FormSelect,
+    Combobox: FormCombobox,
+    TimeCombobox: FormTimeCombobox,
+    Switch: FormSwitch,
+    ColorPicker: FormColorPicker,
+    DayRangePicker: FormDayRangePicker,
+  },
+  formComponents: { Form: FormRoot, SubmitButton: FormSubmitButton },
+  fieldContext,
+  formContext,
+});

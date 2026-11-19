@@ -4,7 +4,7 @@ import { Atom } from "effect/reactivity";
 import { appAtomRuntime } from "#runtime/atom-runtime.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
 
-import { withRevalidation } from "./revalidation.ts";
+import { withRevalidation } from "./with-revalidation.ts";
 
 const betterAuthAtomRuntime = appAtomRuntime(BetterAuthClient.layer);
 

@@ -8,8 +8,8 @@ import { MotionConfig } from "motion/react";
 import { useLayoutEffect } from "react";
 import type { RootOptions } from "react-dom/client";
 
-import { appAtomRegistry } from "./atoms/registry.ts";
-import { themePreferenceAtom } from "./atoms/settings.ts";
+import { appAtomRegistry } from "./atoms/app-atom-registry.ts";
+import { themePreferenceAtom } from "./atoms/device-settings.ts";
 import { RouteError } from "./components/route-fallback/route-error.tsx";
 import { RouteNotFound } from "./components/route-fallback/route-not-found.tsx";
 import { RoutePending } from "./components/route-fallback/route-pending.tsx";
@@ -52,6 +52,23 @@ export const appRootOptions: RootOptions = {
   },
 };
 
+/**
+ * Sets color-scheme on the document element. Every color token resolves through it, so
+ * portalled popups, dialogs and toasts also follow the theme. "system" removes it, which
+ * leaves the stylesheet's `light dark`. public/stored-theme.js applies the same rule
+ * before first paint.
+ */
+function DocumentTheme() {
+  const theme = useAtomValue(themePreferenceAtom);
+
+  useLayoutEffect(() => {
+    document.documentElement.style.colorScheme =
+      theme === "system" ? "" : theme;
+  }, [theme]);
+
+  return null;
+}
+
 interface AppProps {
   readonly host: AppHost;
 }
@@ -72,21 +89,4 @@ export function App({ host }: AppProps) {
       </RegistryContext.Provider>
     </AppHostProvider>
   );
-}
-
-/**
- * Sets color-scheme on the document element. Every color token resolves through it, so
- * portalled popups, dialogs and toasts also follow the theme. "system" removes it, which
- * leaves the stylesheet's `light dark`. public/stored-theme.js applies the same rule
- * before first paint.
- */
-function DocumentTheme() {
-  const theme = useAtomValue(themePreferenceAtom);
-
-  useLayoutEffect(() => {
-    document.documentElement.style.colorScheme =
-      theme === "system" ? "" : theme;
-  }, [theme]);
-
-  return null;
 }

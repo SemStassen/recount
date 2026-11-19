@@ -304,6 +304,29 @@ describe("Float project import", () => {
       const previewFailure = yield* preview(401).pipe(Effect.flip);
       expect(previewFailure).toBeInstanceOf(ProviderCredentialsRejectedError);
 
+      const applyFailure = yield* Effect.gen(function* () {
+        const importOperations = yield* ImportOperations;
+
+        const command = yield* ApplyImportCommand.makeEffect({
+          input: {
+            credentials: {
+              provider: "float",
+              secrets: { apiKey: Redacted.make("float-token") },
+            },
+            externalProjectIds: [],
+            clients: {},
+          },
+        });
+
+        return yield* importOperations.apply(command);
+      }).pipe(
+        asWorkspaceMember(ownerWorkspaceMember),
+        Effect.provide(floatStatusHttpClientLayer(401)),
+        Effect.flip
+      );
+
+      expect(applyFailure).toBeInstanceOf(ProviderCredentialsRejectedError);
+
       const notFound = yield* preview(404).pipe(Effect.exit);
 
       expect(Exit.isFailure(notFound) && Cause.hasDies(notFound.cause)).toBe(
