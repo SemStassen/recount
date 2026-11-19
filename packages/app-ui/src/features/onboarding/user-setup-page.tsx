@@ -7,8 +7,8 @@ import { Effect, Exit, Schema } from "effect";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
+import { useRunEffect } from "#hooks/use-run-effect.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 
 const UpdateUserForm = Schema.Struct({
   fullName: User.fields.fullName,
@@ -44,6 +44,7 @@ const styles = stylex.create({
 export function UserSetupPage() {
   const resumeNavigation = useResumeNavigation();
   const exitToast = useExitToast();
+  const runEffect = useRunEffect();
 
   const defaultValues: typeof UpdateUserForm.Encoded = {
     fullName: "",
@@ -56,7 +57,7 @@ export function UserSetupPage() {
       onDynamic: Schema.toStandardSchemaV1(UpdateUserForm),
     },
     onSubmit: async ({ value }) => {
-      const exit = await appRuntime.runPromiseExit(
+      const exit = await runEffect(
         Effect.gen(function* () {
           const input = yield* Schema.decodeEffect(UpdateUserForm)(value);
 
