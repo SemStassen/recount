@@ -97,4 +97,26 @@ describe("JSON document", () => {
       })
     )
   );
+
+  it.live.each([
+    ["a version below 1", { version: 0, value: { reminderMinutes: 30 } }],
+    ["a malformed envelope", { version: "2", value: { reminderMinutes: 30 } }],
+  ])("refuses a file with %s", ([, contents]) =>
+    withDocumentFile((filePath) =>
+      Effect.gen(function* () {
+        const fileSystem = yield* FileSystem.FileSystem;
+        yield* fileSystem.writeFileString(filePath, JSON.stringify(contents));
+
+        const document = yield* makeJsonDocument({
+          schema: Settings,
+          filePath,
+          initial: { reminderMinutes: 0 },
+        });
+
+        const exit = yield* Effect.exit(document.get);
+
+        expect(Exit.hasDies(exit)).toBe(true);
+      })
+    )
+  );
 });

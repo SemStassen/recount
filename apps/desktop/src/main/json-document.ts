@@ -5,9 +5,11 @@ import { Effect, FileSystem, Path, Schema, Semaphore } from "effect";
 export type JsonMigration = (previous: Schema.Json) => Schema.Json;
 
 const VersionedDocument = Schema.Struct({
-  version: Schema.Int,
+  version: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
   value: Schema.Json,
 });
+
+const HasVersion = Schema.Struct({ version: Schema.Unknown });
 
 const StoredJson = Schema.fromJsonString(Schema.Json);
 
@@ -47,11 +49,10 @@ export const makeJsonDocument = Effect.fnUntraced(function* <A, I>({
       yield* fileSystem.readFileString(filePath)
     );
 
-    // Files from before versions held the bare value. They are version 1.
-    const { version: storedVersion, value } = Schema.is(VersionedDocument)(
-      stored
-    )
-      ? stored
+    // Files from before versions held the bare value, which never has a `version` key. They are
+    // version 1. A file with that key must be a whole envelope.
+    const { version: storedVersion, value } = Schema.is(HasVersion)(stored)
+      ? yield* Schema.decodeUnknownEffect(VersionedDocument)(stored)
       : { version: 1, value: stored };
 
     if (storedVersion > version) {
