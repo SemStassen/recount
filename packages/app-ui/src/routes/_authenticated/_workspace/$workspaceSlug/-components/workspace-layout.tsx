@@ -1,19 +1,19 @@
 import { Outlet } from "@tanstack/react-router";
 import { Fragment } from "react";
 
-import { listActivitiesQuery } from "#atoms/activities.ts";
-import { listClientsQuery } from "#atoms/clients.ts";
-import { listProjectsQuery } from "#atoms/projects.ts";
-import { listWorkspacesQuery } from "#atoms/workspaces.ts";
+import { listActivitiesQuery } from "#atoms/activity.ts";
+import { listClientsQuery } from "#atoms/client.ts";
+import { listProjectsQuery } from "#atoms/project.ts";
+import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { ConfirmDialog } from "#components/confirm-dialog.tsx";
-import { CreateActivityDialog } from "#features/activities/create-activity-dialog.tsx";
-import { CreateClientDialog } from "#features/clients/create-client-dialog.tsx";
+import { CreateActivityDialog } from "#features/activity/create-activity-dialog.tsx";
+import { CreateClientDialog } from "#features/client/create-client-dialog.tsx";
 import { CommandMenu } from "#features/command-menu/command-menu.tsx";
-import { CreateProjectDialog } from "#features/projects/create-project-dialog.tsx";
+import { CreateProjectDialog } from "#features/project/create-project-dialog.tsx";
 import { SpendDialog } from "#features/spend/spend-dialog.tsx";
 import { SupportDialog } from "#features/support/support-dialog.tsx";
-import { useRequestedReviewDay } from "#features/time-entries/work-suggestions/use-requested-review-day.ts";
-import { useShareActiveWorkspaceWithHost } from "#features/time-entries/work-suggestions/use-share-active-workspace-with-host.ts";
+import { useRequestedReviewDay } from "#features/time-entry/work-suggestions/use-requested-review-day.ts";
+import { useShareActiveWorkspaceWithHost } from "#features/time-entry/work-suggestions/use-share-active-workspace-with-host.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useReloadRoutesOnRoleChange } from "#hooks/use-reload-routes-on-role-change.ts";
 import {

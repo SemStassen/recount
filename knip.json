@@ -6,7 +6,8 @@
     "@ast-grep/cli",
     "@effect/language-service",
     "@fontsource-variable/geist",
-    "@fontsource-variable/geist-mono"
+    "@fontsource-variable/geist-mono",
+    "oxlint-tsgolint"
   ],
   "ignoreIssues": {
     "alchemy.run.ts": ["exports"],

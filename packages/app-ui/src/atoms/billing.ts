@@ -5,7 +5,7 @@ import { Effect, Option, Schema } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
-import { getSelfWorkspaceMemberQuery } from "./workspace-members.ts";
+import { getSelfWorkspaceMemberQuery } from "./workspace-member.ts";
 import { workspaceQuery } from "./workspace-rpc.ts";
 
 const BillingView = Schema.Struct({

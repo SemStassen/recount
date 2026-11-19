@@ -12,6 +12,38 @@ export const ReportGrouping = Schema.Literals([
 
 export type ReportGrouping = typeof ReportGrouping.Type;
 
+// A Project belongs to one Client, so nothing nests a Client under a Project.
+const levelsByGrouping = {
+  project: ["project", "activity"],
+  client: ["client", "project", "activity"],
+  activity: ["activity", "project"],
+} satisfies Record<ReportGrouping, ReadonlyArray<ReportGrouping>>;
+
+const noAmount = BigDecimal.fromBigInt(0n);
+
+function dimension(level: ReportGrouping, classification: Classification) {
+  const { project, client, activity } = classification;
+
+  return Match.value(level).pipe(
+    Match.when("project", () => ({
+      id: project?.id ?? null,
+      name: project?.name ?? "No project",
+      color: project?.color ?? null,
+    })),
+    Match.when("client", () => ({
+      id: client?.id ?? null,
+      name: client?.name ?? "No client",
+      color: null,
+    })),
+    Match.when("activity", () => ({
+      id: activity?.id ?? null,
+      name: activity?.name ?? "No activity",
+      color: null,
+    })),
+    Match.exhaustive
+  );
+}
+
 export interface ReportGroup {
   readonly id: string;
   readonly name: string;
@@ -23,50 +55,6 @@ export interface ReportGroup {
   readonly billableAmount: BigDecimal.BigDecimal;
   readonly share: number | null;
   readonly subGroups: ReadonlyArray<ReportGroup>;
-}
-
-// A Project belongs to one Client, so nothing nests a Client under a Project.
-const levelsByGrouping = {
-  project: ["project", "activity"],
-  client: ["client", "project", "activity"],
-  activity: ["activity", "project"],
-} satisfies Record<ReportGrouping, ReadonlyArray<ReportGrouping>>;
-
-const noAmount = BigDecimal.fromBigInt(0n);
-
-export function groupTimeEntries(
-  timeEntries: ReadonlyArray<TimeEntry>,
-  grouping: ReportGrouping,
-  catalog: ReportCatalog
-) {
-  const groups = groupLevel(
-    timeEntries.map(catalog.classify),
-    levelsByGrouping[grouping],
-    "report"
-  );
-
-  let duration = Duration.zero;
-  let billableDuration = Duration.zero;
-  let amount = noAmount;
-
-  for (const group of groups) {
-    duration = Duration.sum(duration, group.duration);
-    billableDuration = Duration.sum(billableDuration, group.billableDuration);
-    amount = BigDecimal.sum(amount, group.billableAmount);
-  }
-
-  return {
-    groups: groups.map((group) => ({
-      ...group,
-      share: Duration.isZero(duration)
-        ? 0
-        : Duration.toMillis(group.duration) / Duration.toMillis(duration),
-    })),
-    duration,
-    billableDuration,
-    billableAmount: amount,
-    timeEntryCount: timeEntries.length,
-  };
 }
 
 function groupLevel(
@@ -151,25 +139,37 @@ function groupLevel(
   );
 }
 
-function dimension(level: ReportGrouping, classification: Classification) {
-  const { project, client, activity } = classification;
-
-  return Match.value(level).pipe(
-    Match.when("project", () => ({
-      id: project?.id ?? null,
-      name: project?.name ?? "No project",
-      color: project?.color ?? null,
-    })),
-    Match.when("client", () => ({
-      id: client?.id ?? null,
-      name: client?.name ?? "No client",
-      color: null,
-    })),
-    Match.when("activity", () => ({
-      id: activity?.id ?? null,
-      name: activity?.name ?? "No activity",
-      color: null,
-    })),
-    Match.exhaustive
+export function groupTimeEntries(
+  timeEntries: ReadonlyArray<TimeEntry>,
+  grouping: ReportGrouping,
+  catalog: ReportCatalog
+) {
+  const groups = groupLevel(
+    timeEntries.map(catalog.classify),
+    levelsByGrouping[grouping],
+    "report"
   );
+
+  let duration = Duration.zero;
+  let billableDuration = Duration.zero;
+  let amount = noAmount;
+
+  for (const group of groups) {
+    duration = Duration.sum(duration, group.duration);
+    billableDuration = Duration.sum(billableDuration, group.billableDuration);
+    amount = BigDecimal.sum(amount, group.billableAmount);
+  }
+
+  return {
+    groups: groups.map((group) => ({
+      ...group,
+      share: Duration.isZero(duration)
+        ? 0
+        : Duration.toMillis(group.duration) / Duration.toMillis(duration),
+    })),
+    duration,
+    billableDuration,
+    billableAmount: amount,
+    timeEntryCount: timeEntries.length,
+  };
 }

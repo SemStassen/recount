@@ -2,13 +2,13 @@ import { createFileRoute, notFound } from "@tanstack/react-router";
 import { Effect } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
-import { listActivitiesQuery } from "#atoms/activities.ts";
-import { listClientsQuery } from "#atoms/clients.ts";
-import { listProjectsQuery } from "#atoms/projects.ts";
+import { listActivitiesQuery } from "#atoms/activity.ts";
+import { listClientsQuery } from "#atoms/client.ts";
+import { listProjectsQuery } from "#atoms/project.ts";
 import { appAtomRegistry } from "#atoms/registry.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
-import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
-import { listWorkspacesQuery } from "#atoms/workspaces.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
+import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 import { WorkspaceLayout } from "./-components/workspace-layout.tsx";

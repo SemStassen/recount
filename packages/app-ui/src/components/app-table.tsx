@@ -50,22 +50,6 @@ const appTableFeatures = tableFeatures({
 const { tableContext, cellContext, useTableContext, useCellContext } =
   createTableHookContexts<typeof appTableFeatures>();
 
-const appTableHook = createTableHook({
-  features: appTableFeatures,
-  tableContext,
-  cellContext,
-  enableMultiSort: false,
-  tableComponents: {
-    Content: TableContent,
-    Header: TableHeader,
-    Body: TableBody,
-    Row: TableRow,
-  },
-  cellComponents: { ExpandableCell },
-});
-
-export const { useAppTable, createAppColumnHelper } = appTableHook;
-
 type TableContentProps = React.ComponentProps<typeof List> & {
   label: string;
   columns: string;
@@ -228,10 +212,6 @@ function TableRow<TData extends RowData>({
   );
 }
 
-interface ExpandableCellProps {
-  children: React.ReactNode;
-}
-
 const styles = stylex.create({
   expandable: (depth: number) => ({
     gap: $spacing[2],
@@ -252,6 +232,10 @@ const styles = stylex.create({
     width: $controlHeight.sm,
   },
 });
+
+interface ExpandableCellProps {
+  children: React.ReactNode;
+}
 
 function ExpandableCell({ children }: ExpandableCellProps) {
   const table = useTableContext();
@@ -293,3 +277,19 @@ function ExpandableCell({ children }: ExpandableCellProps) {
     </span>
   );
 }
+
+const appTableHook = createTableHook({
+  features: appTableFeatures,
+  tableContext,
+  cellContext,
+  enableMultiSort: false,
+  tableComponents: {
+    Content: TableContent,
+    Header: TableHeader,
+    Body: TableBody,
+    Row: TableRow,
+  },
+  cellComponents: { ExpandableCell },
+});
+
+export const { useAppTable, createAppColumnHelper } = appTableHook;

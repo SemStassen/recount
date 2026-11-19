@@ -3,7 +3,7 @@ import { Array, Option } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/registry.ts";
-import { listWorkspacesQuery } from "#atoms/workspaces.ts";
+import { listWorkspacesQuery } from "#atoms/workspace.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 export const Route = createFileRoute(

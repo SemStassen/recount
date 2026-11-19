@@ -4,8 +4,8 @@ import { Icons } from "@recount/ui/icons";
 import {
   resendWorkspaceInvitationMutation,
   revokeWorkspaceInvitationMutation,
-} from "#atoms/workspace-invitations.ts";
-import type { WorkspaceInvitationView } from "#atoms/workspace-invitations.ts";
+} from "#atoms/workspace-invitation.ts";
+import type { WorkspaceInvitationView } from "#atoms/workspace-invitation.ts";
 import { defineAction } from "#lib/action.ts";
 
 const invitationFailureMessages = {

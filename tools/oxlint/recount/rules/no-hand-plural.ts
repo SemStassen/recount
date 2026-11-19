@@ -1,3 +1,4 @@
+import { Predicate } from "effect";
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
@@ -13,8 +14,7 @@ function words(node: ESTree.Node): ReadonlyArray<string> {
     return node.value.cooked?.toLowerCase().match(/[a-z]+/gu) ?? [];
   }
 
-  // oxlint-disable-next-line anti-slop/no-runtime-typeof -- ESTree literals also represent numbers and booleans; only strings hold words.
-  if (node.type === "Literal" && typeof node.value === "string") {
+  if (node.type === "Literal" && Predicate.isString(node.value)) {
     return node.value.toLowerCase().match(/[a-z]+/gu) ?? [];
   }
 

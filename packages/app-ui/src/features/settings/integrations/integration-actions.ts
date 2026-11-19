@@ -2,7 +2,7 @@ import { hasPermission } from "@recount/kernel";
 import type { IntegrationSummary } from "@recount/protocol/rpc/v1";
 import { Icons } from "@recount/ui/icons";
 
-import { disconnectIntegrationMutation } from "#atoms/integrations.ts";
+import { disconnectIntegrationMutation } from "#atoms/integration.ts";
 import { defineAction } from "#lib/action.ts";
 
 export const providerLabels = {

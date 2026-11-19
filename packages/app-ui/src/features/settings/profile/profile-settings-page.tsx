@@ -7,8 +7,8 @@ import { Button } from "@recount/ui/button";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Schema } from "effect";
 
-import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-members.ts";
-import type { ActiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
+import type { ActiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import { ActionButton } from "#components/action-button.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
@@ -26,43 +26,6 @@ import { useWorkspaceAtomSuspense } from "#hooks/workspace-atoms.ts";
 import { changedValues } from "#lib/utils/changed-values.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
-
-export function ProfileSettingsPage() {
-  const self = useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
-
-  return (
-    <AppPage>
-      <AppPageContent width="narrow">
-        <SettingsContent title="Profile">
-          <SettingsSection title="Details">
-            <UpdateSelfWorkspaceMemberForm activeWorkspaceMember={self} />
-          </SettingsSection>
-          <SettingsSection title="Workspace">
-            <SettingsGroup>
-              <SettingsGroupRow
-                label="Leave workspace"
-                description="You lose access. Your time entries stay with the workspace."
-              >
-                <ActionButton
-                  action={leaveWorkspace}
-                  subject={self}
-                  variant="outline"
-                />
-              </SettingsGroupRow>
-            </SettingsGroup>
-          </SettingsSection>
-          <SettingsSection title="Session">
-            <SettingsGroup>
-              <SettingsGroupRow>
-                <SignOutButton />
-              </SettingsGroupRow>
-            </SettingsGroup>
-          </SettingsSection>
-        </SettingsContent>
-      </AppPageContent>
-    </AppPage>
-  );
-}
 
 const UpdateWorkspaceMemberSchema = Schema.Struct({
   username: WorkspaceMemberUsername,
@@ -169,5 +132,42 @@ function SignOutButton() {
     >
       Sign out
     </Button>
+  );
+}
+
+export function ProfileSettingsPage() {
+  const self = useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery);
+
+  return (
+    <AppPage>
+      <AppPageContent width="narrow">
+        <SettingsContent title="Profile">
+          <SettingsSection title="Details">
+            <UpdateSelfWorkspaceMemberForm activeWorkspaceMember={self} />
+          </SettingsSection>
+          <SettingsSection title="Workspace">
+            <SettingsGroup>
+              <SettingsGroupRow
+                label="Leave workspace"
+                description="You lose access. Your time entries stay with the workspace."
+              >
+                <ActionButton
+                  action={leaveWorkspace}
+                  subject={self}
+                  variant="outline"
+                />
+              </SettingsGroupRow>
+            </SettingsGroup>
+          </SettingsSection>
+          <SettingsSection title="Session">
+            <SettingsGroup>
+              <SettingsGroupRow>
+                <SignOutButton />
+              </SettingsGroupRow>
+            </SettingsGroup>
+          </SettingsSection>
+        </SettingsContent>
+      </AppPageContent>
+    </AppPage>
   );
 }

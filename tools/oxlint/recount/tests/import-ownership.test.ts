@@ -1,4 +1,4 @@
-import { describe, expect, test } from "@effect/vitest";
+import { describe, expect, it } from "@effect/vitest";
 
 import {
   importOwnershipViolation,
@@ -37,7 +37,7 @@ describe("import ownership", () => {
     }
   );
 
-  test.each([
+  it.each([
     ["packages/domain/src/project/project.ts", "@recount/kernel"],
     ["packages/domain/src/project/project.ts", "effect/sql"],
     ["packages/domain/src/project/project-operations.ts", "#client"],
@@ -80,7 +80,7 @@ describe("import ownership", () => {
     ).toBeUndefined();
   });
 
-  test.each([
+  it.each([
     ["packages/domain/src/project/project.ts", "@recount/db"],
     ["packages/domain/src/project/project.test.ts", "@recount/db"],
     ["packages/domain/src/project/project.ts", "@recount/api"],
@@ -122,6 +122,8 @@ describe("import ownership", () => {
       "packages/runtime-server/seed/workspace.ts",
       "../../deployment/src/stage.ts",
     ],
+    ["packages/deployment/src/stage.ts", "@recount/runtime-server/seed/user"],
+    ["packages/deployment/src/stage.ts", "@recount/domain/project"],
     ["packages/domain/src/project/project-operations.ts", "#sync"],
     ["packages/domain/src/project/project-operations.ts", "../client/index.ts"],
     [

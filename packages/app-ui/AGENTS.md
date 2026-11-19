@@ -3,8 +3,9 @@
 The browser-safe React application that web and desktop share. Time fields follow [time zones](../../docs/guides/time-zones.md).
 
 - [main.tsx](src/main.tsx) composes the app. [routes](src/routes) own routing and route loading. Pages live in features.
-- [features](src/features) own product areas and their pages, such as [Time Entries](src/features/time-entries/time-entries-page.tsx) and its [calendar](src/features/time-entries/calendar/AGENTS.md).
+- [features](src/features) own product areas and their pages, such as [Time Entries](src/features/time-entry/time-entries-page.tsx) and its [calendar](src/features/time-entry/calendar/AGENTS.md).
 - [atoms](src/atoms) own all server query and mutation state.
+- A feature folder or atom file for a capability takes its singular id from domain and runtime-server, such as `features/time-entry` and `atoms/project.ts`. Routes keep plural URL segments.
 - [components](src/components) own repeated Recount patterns and library adapters that two or more areas use. Generic primitives go in [ui](../ui/AGENTS.md).
 - [host](src/host/index.ts) defines the capabilities that web and desktop implement.
 
@@ -14,7 +15,7 @@ After route changes, run `vp run @recount/app-ui#generate-routes`.
 
 Report operation outcomes with `useExitToast`. Do not write an `Exit.match` that only adds toasts.
 
-Build form schemas from canonical entity fields. Form state is the schema's `Encoded` side (`const defaultValues: typeof schema.Encoded = …`), and decoding is the only way to domain values: decode on submit, and decode a live draft through the same schema when reading it as domain values, never re-brand fields by hand. The installed TanStack Form integration validates without replacing state with decoded output. Start from [create-project-dialog.tsx](src/features/projects/create-project-dialog.tsx) and [app-form.tsx](src/components/app-form.tsx).
+Build form schemas from canonical entity fields. Form state is the schema's `Encoded` side (`const defaultValues: typeof schema.Encoded = …`), and decoding is the only way to domain values: decode on submit, and decode a live draft through the same schema when reading it as domain values, never re-brand fields by hand. The installed TanStack Form integration validates without replacing state with decoded output. Start from [create-project-dialog.tsx](src/features/project/create-project-dialog.tsx) and [app-form.tsx](src/components/app-form.tsx).
 
 Render a form as `<form.AppForm><form.Form>`. `form.Form` stops the native submit, keeps it from reaching a form it renders inside, and calls `form.handleSubmit`, and `form.AppForm` gives `form.Form` and `form.SubmitButton` the form, so put it around both. When a submit button sits outside the form element, put `form.AppForm` around both and point the button at the form with `form={formId}`.
 
@@ -52,7 +53,7 @@ A component that shows one entity takes the whole entity as one prop, such as `w
 
 One place decides if a component renders. The parent decides which component fits its data, such as one menu for each row kind. The component returns `null` when it has no content to show, such as a menu with no actions. If the layout of the parent depends on the answer, the parent decides with a shared predicate.
 
-A page composes the parts of [app-page.tsx](src/components/app-page.tsx): `AppPageHeader` for navigation and actions on the entity (archive, delete, create), an optional `AppPageToolbar` row below it for actions on the content (the submit button, a panel toggle), and `AppPageContent`. When a panel sits beside the content, put both in `AppPageBody` and the panel in `AppPanel` ([app-panel.tsx](src/components/app-panel.tsx)), and open it with `AppPanelToggle`. A page that edits one thing renders as its form, `<form.AppForm><AppPage render={<form.Form />}>`, so the submit button goes in the toolbar.
+A page composes the parts of [app-page.tsx](src/components/app-page.tsx): `AppPageHeader` for navigation and actions on the entity (archive, delete, create), an optional `AppPageToolbar` row below it for actions on the content (the submit button, a panel toggle), and `AppPageContent`. When a panel sits beside the content, put both in `AppPageBody` and the panel in `AppPanel` ([app-panel.tsx](src/components/app-panel.tsx)), and open it with `AppPanelToggle`. A page that edits one thing renders as its form, `<form.AppForm><AppPage render={<form.Form />}>`, so the submit button goes in the toolbar. A list page is [projects-page.tsx](src/features/project/projects-page.tsx) with [projects-table.tsx](src/features/project/projects-table.tsx), and a destructive action is `deleteProject` in [project-actions.ts](src/features/project/project-actions.ts).
 
 Effect atom values belong to the registry: remounting does not reset them and idle disposal is not a semantic boundary. Treat form visibility, draft identity and Workspace/day scope as separate lifetimes.
 
@@ -64,22 +65,21 @@ Create an `Intl` formatter once, not in each call: at module level and exported 
 
 ## Actions
 
-A verb a person runs on a record, such as Archive on a Project, is an action: `defineAction<Subject>` in `features/<area>/<entity>-actions.ts`, next to the area's dialogs. Start from [project-actions.ts](src/features/projects/project-actions.ts). Its `id` is `<entity>.<verb>`, such as `project.delete`, and never changes once shipped.
+A verb a person runs on a record, such as Archive on a Project, is an action: `defineAction<Subject>` in `features/<area>/<entity>-actions.ts`, next to the area's dialogs. Start from [project-actions.ts](src/features/project/project-actions.ts). Its `id` is `<entity>.<verb>`, such as `project.delete`.
 
-- `isAvailable` decides who sees it. Derive it from the Command with `mayRunCommand(self.role, Command)`, or from a domain predicate such as `canSuspendWorkspaceMember`, never from a permission name written again. A server mutation with no Command in kernel uses `hasPermission` with the permission its server check names.
-- `run` holds the whole verb, and surfaces call it through `runAction` with where it ran from, so a later hook such as telemetry sees every run. It does the write and its toast. A destructive action asks inside `run` with `context.confirm(question, write)`: the [shared confirm dialog](src/components/confirm-dialog.tsx) runs `write` and stays open when it fails. A question with its own body, such as typing a name or picking who takes over, is a feature dialog built on `ConfirmDialogContent` (export it with its first such dialog), opened by `run`.
+- `isAvailable` decides who sees it. Derive it from the Command with `mayRunCommand(self.role, Command)`, or from a domain predicate such as `canSuspendWorkspaceMember`, never from a permission name written again. A server mutation whose Command lives only in runtime-server uses `hasPermission` with the permission that Command names, until the Command moves somewhere the UI can import.
+- `run` holds the whole verb: the write and its toast. A destructive action asks inside `run` with `context.confirm(question, write)`: the [shared confirm dialog](src/components/confirm-dialog.tsx) runs `write` and stays open when it fails. A question with its own body, such as typing a name or picking who takes over, is a feature dialog built on `ConfirmDialogContent` (export it with its first such dialog), opened by `run`.
 - Surfaces render the definition: [ActionMenu](src/components/action-menu.tsx) for a row, [ActionButtons](src/components/action-button.tsx) for a page header, `ActionButton` for one verb. Each hides an action that is not available, and a menu with nothing in it is not rendered.
-- An area adds its create actions and its record search to the command menu with one `<area>-command-menu.ts(x)` file, listed in [contributions.ts](src/features/command-menu/contributions.ts). The command menu imports the areas, never the other way.
 - A detail page calls [useActionScope](src/hooks/use-action-scope.ts) with its entity, so the [command menu](src/features/command-menu/command-menu.tsx) lists the entity's actions and their shortcuts work. Pass a module-level action list and an entity, never a value made during render.
 - Form submits, field controls and editor state (close a panel, dismiss a draft) stay where they are. They are not verbs on a record.
 
-Keyboard shortcuts use `@tanstack/react-hotkeys`, never a `keydown` listener. The command menu registers the shortcut of every action it lists, so the menu always prints the keys that work, and a shortcut does nothing while a text field has focus. When two listed actions share a key, the innermost scope wins, so `Mod+Backspace` deletes what the page shows. [action-conventions.test.ts](src/lib/action-conventions.test.ts) checks that every action id is unique and starts with its entity. In development, the command menu warns when the shortcuts on screen clash: one key twice in a group, or a key that starts a longer shortcut such as `G`. The `recount/action-boundaries` lint rule keeps `defineAction` in action files and `confirmAction` behind `context.confirm`. The sidebar and the menu read the same pages from [useWorkspacePages](src/hooks/use-workspace-pages.ts).
+Keyboard shortcuts use `@tanstack/react-hotkeys`, never a `keydown` listener. The command menu registers the shortcut of every action it lists, so the menu always prints the keys that work, and a shortcut does nothing while a text field has focus. When two listed actions share a key, the innermost scope wins, so `Mod+Backspace` deletes what the page shows. In development, the command menu warns when the shortcuts on screen clash: one key twice in a group, or a key that starts a longer shortcut such as `G`. The sidebars and the menu read the same typed pages from [use-workspace-pages.ts](src/hooks/use-workspace-pages.ts), and each page names the permission its route guard asks for.
 
 ## Folder structure
 
 - A route file holds only routing: `createFileRoute`, params, `beforeLoad`, the loader and `component: ProjectDetailPage`. The page reads its params with `getRouteApi`. A route `-components/` folder holds only the shell that its layout route renders, such as the app sidebar.
 - `features/` holds product areas, named as the user sees them in the sidebar and the URL: `time-entries`, `reports`, `projects`, `clients`, `activities`, `spend`, `settings`. Areas outside the sidebar use names that a user knows, such as `auth`, `onboarding` and `invitation`. Do not match a feature to a domain module only because the names are the same.
-- A feature can use a named module from another feature when the dependency goes one way. For example, [Project detail](src/features/projects/project-detail-page.tsx) shows the [Project spend section](src/features/spend/project-spend-section.tsx), which spend owns. Shared components and query atoms have no feature dependencies.
+- A feature can use a named module from another feature when the dependency goes one way. For example, [Project detail](src/features/project/project-detail-page.tsx) shows the [Project spend section](src/features/spend/project-spend-section.tsx), which spend owns. Shared components and query atoms have no feature dependencies.
 - `settings/` has one folder for each section, the same as `/settings/<section>`, also for a section with one file. The settings page parts are at the root of `settings/`.
 - Put code in the lowest folder that contains all its users. Code for one file stays in that file. Code for one area goes in that area. Code for two or more areas goes in `components/` (React components), `hooks/` (React hooks) or `lib/` (everything without React, such as codecs, parsers and helpers). `lib/utils/` holds only generic code that knows nothing about Recount, such as `slugify`.
 - `atoms/` is the exception: all server queries and mutations stay there, one file for each kind of data. The screens that read data change frequently, but the data does not. Features keep only atoms for screen state, such as `calendar-state.ts`.
@@ -89,14 +89,8 @@ Keyboard shortcuts use `@tanstack/react-hotkeys`, never a `keydown` listener. Th
 
 For StyleX work, follow the [official Style Authoring Guide](https://stylexjs.com/docs/llm-resources#style-authoring-guide).
 
-- Define styles with `stylex.create` and apply them with `stylex.props`.
-- Prefer longhand properties and single-value shorthands.
-- Put conditions, media queries, and pseudo-classes inside their property values.
-- Use `null` to unset a property.
-- Name a style for its element, then its state: `indicator`, `indicatorOverspent`, `remainingOverspent`. Delete a style when its element goes.
-- Use `defineConsts` for shared static values and `defineVars` for themeable values.
+- Name a style for its element, then its state: `indicator`, `indicatorOverspent`, `remainingOverspent`.
 - Write each color token as a `light-dark(light, dark)` pair. Dark mode is the `color-scheme` on `<html>`, not a theme class. Thus the page has the correct colors before React mounts.
-- Do not combine `className` or inline `style` with a `stylex.props` spread on the same element.
 
 ### Motion
 

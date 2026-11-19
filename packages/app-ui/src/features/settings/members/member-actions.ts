@@ -5,8 +5,8 @@ import { Exit } from "effect";
 import {
   leaveWorkspaceMutation,
   suspendWorkspaceMemberMutation,
-} from "#atoms/workspace-members.ts";
-import type { ActiveWorkspaceMemberView } from "#atoms/workspace-members.ts";
+} from "#atoms/workspace-member.ts";
+import type { ActiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import { defineAction } from "#lib/action.ts";
 
 export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
