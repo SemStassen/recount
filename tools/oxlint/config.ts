@@ -1,5 +1,6 @@
 import ultraciteOxlintAntiSlop from "ultracite/oxlint/anti-slop";
 import ultraciteOxlintCore from "ultracite/oxlint/core";
+import ultraciteOxlintLandmines from "ultracite/oxlint/landmines";
 import ultraciteOxlintTanstack from "ultracite/oxlint/tanstack";
 import type { OxlintConfig, OxlintOverride } from "vite-plus/lint";
 
@@ -7,6 +8,7 @@ import { effectLint } from "./effect.ts";
 import { reactLint, testLint } from "./presets.ts";
 import recountPlugin from "./recount/index.ts";
 
+// Backend `routes/` directories, such as apps/api/src/routes, are not file routes.
 const scopeOverrides = (
   scope: string,
   overrides: Array<OxlintOverride>
@@ -42,7 +44,13 @@ const recountRules = Object.fromEntries(
 
 export const lintConfig = {
   // Anti-slop follows core: it turns off core rules whose autofixes loop with its own.
-  extends: [ultraciteOxlintCore, ultraciteOxlintAntiSlop, testLint, effectLint],
+  extends: [
+    ultraciteOxlintCore,
+    ultraciteOxlintAntiSlop,
+    ultraciteOxlintLandmines,
+    testLint,
+    effectLint,
+  ],
   // Oxlint does not take env or ignorePatterns from extended configs.
   env: ultraciteOxlintCore.env,
   ignorePatterns: [
@@ -75,14 +83,8 @@ export const lintConfig = {
       specifier: "./tools/oxlint/anti-slop/effect/index.ts",
     },
     "@stylexjs/eslint-plugin",
-    {
-      name: "landmines-structure",
-      specifier: "@interfere/landmines/structure",
-    },
-    {
-      name: "landmines-testing",
-      specifier: "@interfere/landmines/testing",
-    },
+    // Knip reads jsPlugins only from the root config.
+    ...ultraciteOxlintLandmines.jsPlugins,
   ],
   rules: {
     ...recountRules,
@@ -111,10 +113,15 @@ export const lintConfig = {
     "@stylexjs/valid-styles": "error",
     "anti-slop-effect/no-manual-tag-comparison": "error",
     "anti-slop-effect/no-manual-tagged-construction": "error",
-    "landmines-structure/package-exports": "error",
-    "landmines-testing/no-fixed-sleep": "error",
-    "landmines-testing/no-flake-masking": "error",
-    "landmines-testing/no-unsignaled-poll": "error",
+    // Comments that say what the code cannot stay (AGENTS.md).
+    "landmines-style/no-comments": "off",
+    // Return types on exported functions are contracts, and they keep type checking fast.
+    "landmines-types/no-explicit-return-types": "off",
+    // Tests live in `src` beside one file or in the package's `tests/`, with `harness/` and `fixtures/` (docs/guides/testing.md).
+    "landmines-structure/test-file-names": "off",
+    "landmines-structure/colocated-tests": "off",
+    // Fakes sit at Effect Layers and the typed app-ui RPC client, not MSW (docs/guides/testing.md).
+    "landmines-testing/no-test-doubles": "off",
     // A service's `XShape` interface is the repository convention.
     "anti-slop/no-shape-in-symbol-names": "off",
     "vite-plus/prefer-vite-plus-imports": "error",
