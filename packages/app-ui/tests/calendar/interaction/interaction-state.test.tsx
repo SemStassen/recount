@@ -39,8 +39,15 @@ import type { TimeEntryPreview } from "../../../src/features/time-entry/time-ent
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("#components/app-form.tsx", async () => {
   const { useForm } = await import("@tanstack/react-form");
+  const effect = await import("effect");
 
-  return { useAppForm: useForm };
+  return {
+    useAppForm: useForm,
+    decodeForm: <S extends Schema.ConstraintDecoder<unknown>>(
+      schema: S,
+      value: S["Encoded"]
+    ): S["Type"] => effect.Schema.decodeSync(schema)(value),
+  };
 });
 
 type EditableFields = Pick<
@@ -131,15 +138,10 @@ vi.mock("@recount/ui/toast", () => ({
 }));
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#runtime/runtime.ts", async () => {
-  const effect = await import("effect");
-
-  return {
-    appRuntime: { runPromise: effect.Effect.runPromise },
-    track: vi.fn<() => void>(),
-    reportUnexpectedFailure: vi.fn<() => void>(),
-  };
-});
+vi.mock("#runtime/runtime.ts", () => ({
+  track: vi.fn<() => void>(),
+  reportUnexpectedFailure: vi.fn<() => void>(),
+}));
 
 const chosenProjectId = ProjectId.make("00000000-0000-7000-8000-000000000101");
 

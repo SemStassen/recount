@@ -13,10 +13,9 @@ import {
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
-import { useAppForm } from "#components/app-form.tsx";
+import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 export const createActivityDialogHandle = createDialogHandle();
@@ -44,9 +43,7 @@ export function CreateActivityDialog() {
       onDynamic: Schema.toStandardSchemaV1(CreateActivityForm),
     },
     onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(CreateActivityForm)(value)
-      );
+      const input = decodeForm(CreateActivityForm, value);
 
       const command = CreateActivityCommand.make({ input });
       const exit = await pushCommands([command]);

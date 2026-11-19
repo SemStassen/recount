@@ -9,7 +9,7 @@ import { Schema } from "effect";
 import { getActivityQuery } from "#atoms/activity.ts";
 import { ActionButton } from "#components/action-button.tsx";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
-import { useAppForm } from "#components/app-form.tsx";
+import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageContent,
@@ -21,7 +21,6 @@ import {
 import { useActionScope } from "#hooks/use-action-scope.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
@@ -67,9 +66,7 @@ export function ActivityDetailPage() {
       onDynamic: Schema.toStandardSchemaV1(UpdateActivityForm),
     },
     onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(UpdateActivityForm)(value)
-      );
+      const input = decodeForm(UpdateActivityForm, value);
 
       const patch = changedValues(activity, input);
 

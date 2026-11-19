@@ -17,11 +17,11 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
 import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
-import { useAppForm } from "#components/app-form.tsx";
+import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useRunEffect } from "#hooks/use-run-effect.ts";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
-import { appRuntime, track } from "#runtime/runtime.ts";
+import { track } from "#runtime/runtime.ts";
 
 const InviteWorkspaceMemberForm = Schema.Struct({
   email: WorkspaceInvitation.fields.email,
@@ -45,9 +45,7 @@ export function InviteWorkspaceMemberDialog() {
       onDynamic: Schema.toStandardSchemaV1(InviteWorkspaceMemberForm),
     },
     onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(InviteWorkspaceMemberForm)(value)
-      );
+      const input = decodeForm(InviteWorkspaceMemberForm, value);
 
       const exit = await runEffect(
         sendWorkspaceInvitationMutation(workspaceId, input.email)

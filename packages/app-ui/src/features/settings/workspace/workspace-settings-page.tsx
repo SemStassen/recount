@@ -4,7 +4,7 @@ import type { FileId } from "@recount/kernel";
 import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Schema } from "effect";
 
-import { useAppForm } from "#components/app-form.tsx";
+import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
@@ -15,7 +15,6 @@ import {
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
@@ -59,9 +58,7 @@ export function WorkspaceSettingsPage() {
     },
     onSubmit: async ({ value }) => {
       // The slug cannot change yet.
-      const { slug: _slug, ...input } = await appRuntime.runPromise(
-        Schema.decodeEffect(UpdateWorkspaceForm)(value)
-      );
+      const { slug: _slug, ...input } = decodeForm(UpdateWorkspaceForm, value);
 
       const patch = changedValues(workspace, input);
 

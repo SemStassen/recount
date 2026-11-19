@@ -5,8 +5,7 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Schema } from "effect";
 import { useState } from "react";
 
-import { useAppForm } from "#components/app-form.tsx";
-import { appRuntime } from "#runtime/runtime.ts";
+import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { changedValues } from "#utils/changed-values.ts";
 
 import type { TimeEntryInterval } from "../time-entry-interval.ts";
@@ -86,9 +85,7 @@ export function useTimeEntryEditor() {
         return;
       }
 
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(TimeEntryForm)(value)
-      );
+      const input = decodeForm(TimeEntryForm, value);
 
       if (selection.kind === "new") {
         if (await writes.create(input)) {

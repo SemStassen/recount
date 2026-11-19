@@ -1,10 +1,9 @@
-import { useToastManager } from "@recount/ui/toast";
 import { getRouteApi } from "@tanstack/react-router";
 import { Effect, Exit } from "effect";
 
-import { sharedFailureMessage } from "#lib/failure-message.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
 
+import { useExitToast } from "./use-exit-toast.ts";
 import { useRunEffect } from "./use-run-effect.ts";
 
 const rootRoute = getRouteApi("__root__");
@@ -12,7 +11,7 @@ const rootRoute = getRouteApi("__root__");
 /** Ends the session, then reloads at login so no authenticated state survives. */
 export function useSignOut() {
   const navigate = rootRoute.useNavigate();
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
   const runEffect = useRunEffect();
 
   return async () => {
@@ -23,17 +22,10 @@ export function useSignOut() {
       })
     );
 
-    Exit.match(exit, {
-      onSuccess: () => {
-        void navigate({ to: "/login", reloadDocument: true });
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't sign out",
-          description: sharedFailureMessage(cause),
-        });
-      },
-    });
+    exitToast(exit, { failure: "Couldn't sign out" });
+
+    if (Exit.isSuccess(exit)) {
+      await navigate({ to: "/login", reloadDocument: true });
+    }
   };
 }

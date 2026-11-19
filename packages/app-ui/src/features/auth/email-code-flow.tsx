@@ -18,7 +18,8 @@ import { Cause, Effect, Exit, Option, Schema, Struct } from "effect";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
-import { useAppForm } from "#components/app-form.tsx";
+import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
 import { useRunEffect } from "#hooks/use-run-effect.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
@@ -113,7 +114,7 @@ function EnterEmailStep({
   onBack,
 }: EnterEmailStepProps) {
   const { email } = authRoute.useSearch();
-  const toastManager = useToastManager();
+  const exitToast = useExitToast();
   const runEffect = useRunEffect();
 
   const defaultValues: typeof SendVerificationOtpForm.Encoded = {
@@ -127,12 +128,10 @@ function EnterEmailStep({
       onDynamic: Schema.toStandardSchemaV1(SendVerificationOtpForm),
     },
     onSubmit: async ({ value }) => {
+      const input = decodeForm(SendVerificationOtpForm, value);
+
       const exit = await runEffect(
         Effect.gen(function* () {
-          const input = yield* Schema.decodeEffect(SendVerificationOtpForm)(
-            value
-          );
-
           const betterAuthClient = yield* BetterAuthClient;
 
           yield* betterAuthClient.use(
@@ -142,21 +141,14 @@ function EnterEmailStep({
                 type: "sign-in",
               })
           );
-
-          return input.email;
         })
       );
 
-      Exit.match(exit, {
-        onSuccess: onEnterEmail,
-        onFailure: (cause) => {
-          toastManager.add({
-            type: "error",
-            title: "Couldn't send a login code",
-            description: sharedFailureMessage(cause),
-          });
-        },
-      });
+      exitToast(exit, { failure: "Couldn't send a login code" });
+
+      if (Exit.isSuccess(exit)) {
+        onEnterEmail(input.email);
+      }
     },
   });
 
@@ -226,12 +218,10 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
       onDynamic: Schema.toStandardSchemaV1(CheckVerificationOtpForm),
     },
     onSubmit: async ({ value }) => {
+      const input = decodeForm(CheckVerificationOtpForm, value);
+
       const exit = await runEffect(
         Effect.gen(function* () {
-          const input = yield* Schema.decodeEffect(CheckVerificationOtpForm)(
-            value
-          );
-
           const betterAuthClient = yield* BetterAuthClient;
 
           yield* betterAuthClient.use(

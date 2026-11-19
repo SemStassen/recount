@@ -9,7 +9,7 @@ import {
 } from "#atoms/integration.ts";
 import { ActionButton } from "#components/action-button.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
-import { useAppForm } from "#components/app-form.tsx";
+import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
 import { IntegrationImportButton } from "#features/settings/integrations/integration-import-button.tsx";
@@ -22,7 +22,6 @@ import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 
 import {
   disconnectIntegration,
@@ -54,9 +53,7 @@ function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
       onDynamic: Schema.toStandardSchemaV1(ConnectIntegrationSecretsForm),
     },
     onSubmit: async ({ value }) => {
-      const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(ConnectIntegrationSecretsForm)(value)
-      );
+      const secrets = decodeForm(ConnectIntegrationSecretsForm, value);
 
       const exit = await connectIntegration({
         credentials: { provider, secrets },
