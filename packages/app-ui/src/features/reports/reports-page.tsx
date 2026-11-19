@@ -1,4 +1,5 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
@@ -33,10 +34,8 @@ import {
 } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
-import {
-  useWorkspaceAtomSuspense,
-  useWorkspaceAtomValue,
-} from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import { startOfDayInZone, weekdayIndex } from "#lib/date-time.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
 import { localStorageAtomRuntime } from "#runtime/local-storage-atom-runtime.ts";
@@ -96,6 +95,7 @@ const styles = stylex.create({
 });
 
 export function ReportsPage() {
+  const workspaceId = useWorkspaceId();
   const [view, setView] = useAtom(reportViewAtom);
   const { period, grouping } = view;
   const [shownDay, setShownDay] = useAtom(shownDayAtom);
@@ -133,22 +133,18 @@ export function ReportsPage() {
   const includesToday =
     !DateTime.isLessThan(today, start) && DateTime.isLessThan(today, end);
 
+  const timeEntriesQuery = listTimeEntriesQuery(workspaceId, {
+    start: DateTime.toUtc(start),
+    end: DateTime.toUtc(end),
+  });
+
+  const timeEntriesResult = useAtomValue(timeEntriesQuery);
+
   // The list also holds entries crossing the period's edges. One counts whole in the period it
   // starts in.
-  const timeEntriesResult = AsyncResult.map(
-    useWorkspaceAtomValue((workspaceId) =>
-      listTimeEntriesQuery(workspaceId, {
-        start: DateTime.toUtc(start),
-        end: DateTime.toUtc(end),
-      })
-    ),
-    (timeEntries) =>
-      timeEntries.filter(
-        (entry) =>
-          !DateTime.isLessThan(entry.startedAt, start) &&
-          DateTime.isLessThan(entry.startedAt, end)
-      )
-  );
+  const startsInPeriod = (entry: TimeEntry) =>
+    !DateTime.isLessThan(entry.startedAt, start) &&
+    DateTime.isLessThan(entry.startedAt, end);
 
   const handleExport = () => {
     const timeEntries = AsyncResult.value(timeEntriesResult);
@@ -165,7 +161,11 @@ export function ReportsPage() {
       return;
     }
 
-    const csv = formatTimeEntriesCsv(timeEntries.value, catalog, zone);
+    const csv = formatTimeEntriesCsv(
+      timeEntries.value.filter(startsInPeriod),
+      catalog,
+      zone
+    );
 
     // The byte order mark makes Excel read the file as UTF-8.
     const url = URL.createObjectURL(
@@ -280,12 +280,12 @@ export function ReportsPage() {
       </AppPageHeader>
       <AppPageContent width="wide">
         <QueryResult
-          result={timeEntriesResult}
+          query={timeEntriesQuery}
           failureTitle="Couldn't load the report"
         >
           {(timeEntries) => (
             <ReportSummary
-              timeEntries={timeEntries}
+              timeEntries={timeEntries.filter(startsInPeriod)}
               grouping={grouping}
               catalog={catalog}
             />
