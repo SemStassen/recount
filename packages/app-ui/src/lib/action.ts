@@ -56,6 +56,7 @@ export const defineAction = <Subject = undefined>(action: Action<Subject>) =>
 export interface BoundAction {
   readonly id: ActionId;
   readonly label: string;
+  readonly commandLabel: string | undefined;
   readonly icon: Action<never>["icon"];
   readonly hotkey: Hotkey | undefined;
   readonly isAvailable: (viewer: ActionViewer) => boolean;
@@ -68,7 +69,8 @@ export function bindAction<Subject>(
 ): BoundAction {
   return {
     id: action.id,
-    label: action.commandLabel ?? action.label,
+    label: action.label,
+    commandLabel: action.commandLabel,
     icon: action.icon,
     hotkey: action.hotkey,
     isAvailable: (viewer) => action.isAvailable(subject, viewer),

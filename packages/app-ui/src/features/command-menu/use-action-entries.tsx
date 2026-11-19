@@ -45,11 +45,13 @@ function toEntries(
       return [];
     }
 
+    const label = action.commandLabel ?? action.label;
+
     return [
       {
         id: `${group}:${action.id}`,
-        label: action.label,
-        searchText: `${action.label} ${group}`,
+        label,
+        searchText: `${label} ${group}`,
         icon: <action.icon />,
         hotkey: action.hotkey,
         run: () => {
