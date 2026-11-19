@@ -8,12 +8,13 @@ import { $duration } from "@recount/ui/tokens.stylex";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
 import { Exit } from "effect";
-import { useRef, useState } from "react";
+import { useRef, useState, useTransition } from "react";
 
 import { uploadAvatarMutation } from "#atoms/file.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
+import { useRunEffect } from "#hooks/use-run-effect.ts";
+import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";
 
 import { CropImageDialog } from "./crop-image-dialog.tsx";
@@ -64,13 +65,12 @@ export function AvatarUpload({
   shape,
   onChange,
 }: AvatarUploadProps) {
+  const workspaceId = useWorkspaceId();
+  const runEffect = useRunEffect();
   const exitToast = useExitToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [pickedImage, setPickedImage] = useState<PickedImage | null>(null);
-
-  const [uploadResult, uploadAvatar] = useWorkspaceAtom(uploadAvatarMutation, {
-    mode: "promiseExit",
-  });
+  const [isPending, startTransition] = useTransition();
 
   const closeCropDialog = () => {
     if (pickedImage !== null) {
@@ -80,12 +80,10 @@ export function AvatarUpload({
     setPickedImage(null);
   };
 
-  const handleSave = async (crop: ImageCrop) => {
-    if (pickedImage === null) {
-      return;
-    }
-
-    const exit = await uploadAvatar({ image: pickedImage.file, ...crop });
+  const handleSave = async (image: PickedImage, crop: ImageCrop) => {
+    const exit = await runEffect(
+      uploadAvatarMutation(workspaceId, { image: image.file, ...crop })
+    );
 
     exitToast(exit, {
       failure: "Couldn't upload this image",
@@ -180,10 +178,14 @@ export function AvatarUpload({
       <CropImageDialog
         imageUrl={pickedImage?.url ?? null}
         shape={shape}
-        isPending={uploadResult.waiting}
+        isPending={isPending}
         onCancel={closeCropDialog}
         onSave={(crop) => {
-          void handleSave(crop);
+          if (pickedImage !== null) {
+            startTransition(async () => {
+              await handleSave(pickedImage, crop);
+            });
+          }
         }}
       />
     </>
