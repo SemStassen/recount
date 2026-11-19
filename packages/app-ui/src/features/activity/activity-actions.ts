@@ -10,7 +10,7 @@ import { Icons } from "@recount/ui/icons";
 import { Effect, Exit } from "effect";
 
 import { defineAction } from "#lib/action.ts";
-import type { Action } from "#lib/action.ts";
+import type { Action, ActionViewer } from "#lib/action.ts";
 import { confirm, navigate, toastExit } from "#runtime/action-services.ts";
 import { pushCommands } from "#sync/command-outbox.ts";
 
@@ -39,16 +39,22 @@ const archiveActivity = defineAction<Activity>({
   isAvailable: (activity, { self }) =>
     activity.archivedAt === null &&
     mayRunCommand(self.role, ArchiveActivityCommand),
-  run: (activity, { workspace }) =>
-    pushCommands(workspace.id, [
-      ArchiveActivityCommand.make({ input: { id: activity.id } }),
-    ]).pipe(
-      toastExit({
-        success: "Activity archived",
-        failure: "Couldn't archive activity",
-        errorMessages: notFoundMessages,
-      })
-    ),
+  run: Effect.fnUntraced(function* (
+    activity: Activity,
+    { workspace }: ActionViewer
+  ) {
+    const exit = yield* Effect.exit(
+      pushCommands(workspace.id, [
+        ArchiveActivityCommand.make({ input: { id: activity.id } }),
+      ])
+    );
+
+    yield* toastExit(exit, {
+      success: "Activity archived",
+      failure: "Couldn't archive activity",
+      errorMessages: notFoundMessages,
+    });
+  }),
 });
 
 const unarchiveActivity = defineAction<Activity>({
@@ -59,16 +65,22 @@ const unarchiveActivity = defineAction<Activity>({
   isAvailable: (activity, { self }) =>
     activity.archivedAt !== null &&
     mayRunCommand(self.role, UnarchiveActivityCommand),
-  run: (activity, { workspace }) =>
-    pushCommands(workspace.id, [
-      UnarchiveActivityCommand.make({ input: { id: activity.id } }),
-    ]).pipe(
-      toastExit({
-        success: "Activity unarchived",
-        failure: "Couldn't unarchive activity",
-        errorMessages: notFoundMessages,
-      })
-    ),
+  run: Effect.fnUntraced(function* (
+    activity: Activity,
+    { workspace }: ActionViewer
+  ) {
+    const exit = yield* Effect.exit(
+      pushCommands(workspace.id, [
+        UnarchiveActivityCommand.make({ input: { id: activity.id } }),
+      ])
+    );
+
+    yield* toastExit(exit, {
+      success: "Activity unarchived",
+      failure: "Couldn't unarchive activity",
+      errorMessages: notFoundMessages,
+    });
+  }),
 });
 
 const deleteActivity = defineAction<Activity>({
@@ -85,18 +97,20 @@ const deleteActivity = defineAction<Activity>({
         confirmLabel: "Delete activity",
       },
       Effect.gen(function* () {
-        const exit = yield* pushCommands(workspace.id, [
-          DeleteActivityCommand.make({ input: { id: activity.id } }),
-        ]).pipe(
-          toastExit({
-            failure: "Couldn't delete activity",
-            errorMessages: {
-              ...notFoundMessages,
-              "activity/ActivityInUseError":
-                "This activity has time entries. Archive it instead.",
-            },
-          })
+        const exit = yield* Effect.exit(
+          pushCommands(workspace.id, [
+            DeleteActivityCommand.make({ input: { id: activity.id } }),
+          ])
         );
+
+        yield* toastExit(exit, {
+          failure: "Couldn't delete activity",
+          errorMessages: {
+            ...notFoundMessages,
+            "activity/ActivityInUseError":
+              "This activity has time entries. Archive it instead.",
+          },
+        });
 
         if (Exit.isSuccess(exit)) {
           yield* navigate({
