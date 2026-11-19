@@ -24,7 +24,6 @@ export const workspacesTable = pgTable(
     foreignKey({
       name: "workspaces_logo_file_id_id_fkey",
       columns: [table.logoFileId, table.id],
-      // oxlint-disable-next-line eslint/no-use-before-define -- Workspaces and files reference each other; this callback runs after both exist.
       foreignColumns: [filesTable.id, filesTable.workspaceId],
     }),
   ]

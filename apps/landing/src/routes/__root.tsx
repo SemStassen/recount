@@ -23,36 +23,6 @@ import "../styles.css";
 // The StyleX plugin serves dev CSS from its own endpoint and appends it to styles.css only in builds.
 const isDev = import.meta.env.DEV;
 
-export const Route = createRootRoute({
-  head: () => ({
-    meta: [
-      { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
-      { title: "Recount" },
-    ],
-    links: [
-      ...(isDev ? [{ rel: "stylesheet", href: "/virtual:stylex.css" }] : []),
-      // Fetch the font with the HTML, not after the CSS, so text paints in Geist right away.
-      {
-        rel: "preload",
-        href: geistLatin,
-        as: "font",
-        type: "font/woff2",
-        crossOrigin: "anonymous",
-      },
-      { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
-      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
-      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
-    ],
-    scripts: isDev
-      ? [{ type: "module", src: "/@id/virtual:stylex:runtime" }]
-      : [],
-  }),
-  shellComponent: RootDocument,
-  component: RootLayout,
-  notFoundComponent: NotFound,
-});
-
 interface RootDocumentProps {
   readonly children: ReactNode;
 }
@@ -121,4 +91,34 @@ const styles = stylex.create({
   notFoundDescription: {
     color: $color.mutedForeground,
   },
+});
+
+export const Route = createRootRoute({
+  head: () => ({
+    meta: [
+      { charSet: "utf-8" },
+      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { title: "Recount" },
+    ],
+    links: [
+      ...(isDev ? [{ rel: "stylesheet", href: "/virtual:stylex.css" }] : []),
+      // Fetch the font with the HTML, not after the CSS, so text paints in Geist right away.
+      {
+        rel: "preload",
+        href: geistLatin,
+        as: "font",
+        type: "font/woff2",
+        crossOrigin: "anonymous",
+      },
+      { rel: "icon", href: "/favicon.ico", sizes: "32x32" },
+      { rel: "icon", href: "/favicon.svg", type: "image/svg+xml" },
+      { rel: "apple-touch-icon", href: "/apple-touch-icon.png" },
+    ],
+    scripts: isDev
+      ? [{ type: "module", src: "/@id/virtual:stylex:runtime" }]
+      : [],
+  }),
+  shellComponent: RootDocument,
+  component: RootLayout,
+  notFoundComponent: NotFound,
 });

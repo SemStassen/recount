@@ -31,6 +31,37 @@ import {
 } from "#hooks/workspace-atoms.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
+function RouteComponent() {
+  const workspace = useWorkspace();
+
+  // Keep preloaded queries subscribed while this Workspace is open, so route preloads read the
+  // cache instead of fetching again; surface query errors.
+  const workspaces = useQuerySuspense(listWorkspacesQuery);
+  useWorkspaceAtomSuspense(listProjectsQuery);
+  useWorkspaceAtomSuspense(listClientsQuery);
+  useWorkspaceAtomSuspense(listActivitiesQuery);
+  useReloadRoutesOnRoleChange();
+  useShareActiveWorkspaceWithHost(workspace);
+  useRequestedReviewDay(workspaces);
+
+  return (
+    <Fragment key={workspace.id}>
+      <Outlet />
+      <CreateProjectDialog />
+      <DeleteProjectDialog />
+      <CreateActivityDialog />
+      <DeleteActivityDialog />
+      <CreateClientDialog />
+      <DeleteClientDialog />
+      <SpendDialog />
+      <DeleteSpendDialog />
+      <DisconnectIntegrationDialog />
+      <LeaveWorkspaceDialog />
+      <SupportDialog />
+    </Fragment>
+  );
+}
+
 export const Route = createFileRoute(
   "/_authenticated/_profileComplete/_workspace/$workspaceSlug"
 )({
@@ -89,34 +120,3 @@ export const Route = createFileRoute(
   },
   component: RouteComponent,
 });
-
-function RouteComponent() {
-  const workspace = useWorkspace();
-
-  // Keep preloaded queries subscribed while this Workspace is open, so route preloads read the
-  // cache instead of fetching again; surface query errors.
-  const workspaces = useQuerySuspense(listWorkspacesQuery);
-  useWorkspaceAtomSuspense(listProjectsQuery);
-  useWorkspaceAtomSuspense(listClientsQuery);
-  useWorkspaceAtomSuspense(listActivitiesQuery);
-  useReloadRoutesOnRoleChange();
-  useShareActiveWorkspaceWithHost(workspace);
-  useRequestedReviewDay(workspaces);
-
-  return (
-    <Fragment key={workspace.id}>
-      <Outlet />
-      <CreateProjectDialog />
-      <DeleteProjectDialog />
-      <CreateActivityDialog />
-      <DeleteActivityDialog />
-      <CreateClientDialog />
-      <DeleteClientDialog />
-      <SpendDialog />
-      <DeleteSpendDialog />
-      <DisconnectIntegrationDialog />
-      <LeaveWorkspaceDialog />
-      <SupportDialog />
-    </Fragment>
-  );
-}

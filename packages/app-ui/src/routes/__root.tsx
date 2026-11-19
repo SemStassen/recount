@@ -27,24 +27,6 @@ if (hasDeveloperTools) {
   await import("react-scan");
 }
 
-export const Route = createRootRoute({
-  validateSearch: (search: { redirect?: unknown }): { redirect?: string } =>
-    Schema.decodeUnknownOption(
-      Schema.String.check(Schema.isPattern(/^\/(?!\/)[^\\\s]*$/u))
-    )(search.redirect).pipe(
-      Option.match({
-        onNone: () => ({}),
-        onSome: (redirect) => ({ redirect }),
-      })
-    ),
-  beforeLoad: async () => ({
-    auth: await appRuntime.runPromise(
-      AtomRegistry.getResult(appAtomRegistry, sessionAtom)
-    ),
-  }),
-  component: RootLayout,
-});
-
 const styles = stylex.create({
   content: {
     display: "flex",
@@ -106,3 +88,21 @@ function RootLayout() {
     </>
   );
 }
+
+export const Route = createRootRoute({
+  validateSearch: (search: { redirect?: unknown }): { redirect?: string } =>
+    Schema.decodeUnknownOption(
+      Schema.String.check(Schema.isPattern(/^\/(?!\/)[^\\\s]*$/u))
+    )(search.redirect).pipe(
+      Option.match({
+        onNone: () => ({}),
+        onSome: (redirect) => ({ redirect }),
+      })
+    ),
+  beforeLoad: async () => ({
+    auth: await appRuntime.runPromise(
+      AtomRegistry.getResult(appAtomRegistry, sessionAtom)
+    ),
+  }),
+  component: RootLayout,
+});

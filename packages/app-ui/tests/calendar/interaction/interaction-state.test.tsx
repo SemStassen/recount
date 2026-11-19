@@ -1,11 +1,16 @@
 // @vitest-environment happy-dom
 import { RegistryContext } from "@effect/atom-react";
-import { SyncCommand } from "@recount/domain/sync";
+import type { SyncCommand } from "@recount/domain/sync";
 import { makeTimeEntryFixture } from "@recount/domain/tests/fixtures/time-entry";
-import { TimeEntry } from "@recount/domain/time-entry";
+import {
+  CreateTimeEntryCommand,
+  DeleteTimeEntryCommand,
+  TimeEntry,
+  UpdateTimeEntryCommand,
+} from "@recount/domain/time-entry";
 import type { TimeEntryId } from "@recount/kernel";
 import { ProjectId } from "@recount/kernel";
-import { DateTime, Deferred, Effect, Exit } from "effect";
+import { DateTime, Deferred, Effect, Exit, Schema } from "effect";
 import type { Array } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { act, useLayoutEffect, useState } from "react";
@@ -62,7 +67,7 @@ const mutations = vi.hoisted(() => ({
 }));
 
 async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
-  if (SyncCommand.guards["time-entry/CreateTimeEntry"](command)) {
+  if (Schema.is(CreateTimeEntryCommand)(command)) {
     const { startedAt, stoppedAt, projectId, activityId } = command.input;
 
     return await mutations.create({
@@ -73,11 +78,11 @@ async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
     });
   }
 
-  if (SyncCommand.guards["time-entry/UpdateTimeEntry"](command)) {
+  if (Schema.is(UpdateTimeEntryCommand)(command)) {
     return await mutations.update(command.input);
   }
 
-  if (SyncCommand.guards["time-entry/DeleteTimeEntry"](command)) {
+  if (Schema.is(DeleteTimeEntryCommand)(command)) {
     return await mutations.delete(command.input);
   }
 
