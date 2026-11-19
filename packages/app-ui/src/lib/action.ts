@@ -6,6 +6,7 @@ import type { Exit } from "effect";
 import type { Atom } from "effect/reactivity";
 
 import type { ActiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
+import type { WorkspaceView } from "#atoms/workspace.ts";
 import type { ExitToast } from "#hooks/use-exit-toast.ts";
 import type { PushCommands } from "#sync/use-push-commands.ts";
 
@@ -16,6 +17,7 @@ export type RunMutation = <Payload, A, E>(
 
 export interface ActionContext {
   readonly self: ActiveWorkspaceMemberView;
+  readonly workspace: WorkspaceView;
   readonly pushCommands: PushCommands;
   readonly runMutation: RunMutation;
   readonly exitToast: ExitToast;
