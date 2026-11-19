@@ -25,6 +25,7 @@ interface ConfirmRequest {
 
 const confirmDialogHandle = createAlertDialogHandle<ConfirmRequest>();
 
+// oxlint-disable-next-line recount/no-atom-in-component -- The dialog mounts once and owns this write, so the atom stays private to it.
 const confirmWriteAtom = Atom.fn((write: ConfirmRequest["write"]) =>
   Effect.uninterruptible(write)
 );
