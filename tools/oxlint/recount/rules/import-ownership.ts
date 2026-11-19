@@ -227,6 +227,10 @@ function appUiFolderViolation(
     return edgeReason;
   }
 
+  if (target.file === "src/env.ts" && !source.file.startsWith("src/runtime/")) {
+    return "Only runtime/ reads env.ts. Take the value from a runtime service or hook.";
+  }
+
   if (
     appUiRpcSeam.has(target.file) &&
     !/^src\/(?:atoms|sync|runtime)\//u.test(source.file)
