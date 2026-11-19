@@ -13,11 +13,14 @@ import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-import { AssistantCard } from "./assistant-card.tsx";
-import { AssistantStep } from "./assistant-step.tsx";
-import { ConfirmStep } from "./confirm-step.tsx";
-import { IntroStep } from "./intro-step.tsx";
-import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
+import { ImportAssistantCard } from "./import-assistant-card.tsx";
+import { ImportAssistantStep } from "./import-assistant-step.tsx";
+import { ImportConfirmStep } from "./import-confirm-step.tsx";
+import { ImportIntroStep } from "./import-intro-step.tsx";
+import {
+  ImportProjectsStep,
+  unimportedProjectIds,
+} from "./import-projects-step.tsx";
 
 const EarlyCredentialsForm = ImportSourceCredentials.cases.early.fields.secrets;
 
@@ -88,7 +91,7 @@ function EarlyCredentialsStep({
 
   return (
     <form.AppForm>
-      <AssistantStep
+      <ImportAssistantStep
         title="Early API key"
         description="Your Early API key and secret are only used for this import and aren't saved."
         actions={
@@ -121,7 +124,7 @@ function EarlyCredentialsStep({
             )}
           />
         </form.Form>
-      </AssistantStep>
+      </ImportAssistantStep>
     </form.AppForm>
   );
 }
@@ -148,7 +151,7 @@ export function EarlyImportAssistant() {
   >(new Set());
 
   return (
-    <AssistantCard
+    <ImportAssistantCard
       steps={[
         { id: "credentials", label: "API key" },
         { id: "projects", label: "Projects" },
@@ -157,7 +160,7 @@ export function EarlyImportAssistant() {
       currentStepId={step.id}
     >
       {step.id === "intro" && (
-        <IntroStep
+        <ImportIntroStep
           sourceLabel="Early"
           description="Enter your Early API key and pick the activities you want as projects. Nothing changes in Early."
           onContinue={() => {
@@ -180,7 +183,7 @@ export function EarlyImportAssistant() {
       )}
 
       {step.id === "projects" && (
-        <ProjectsStep
+        <ImportProjectsStep
           sourceLabel="Early"
           preview={step.source.preview}
           selectedProjectIds={selectedProjectIds}
@@ -195,7 +198,7 @@ export function EarlyImportAssistant() {
       )}
 
       {step.id === "confirm" && (
-        <ConfirmStep
+        <ImportConfirmStep
           credentials={step.source.credentials}
           selection={{
             externalProjectIds: planImport(
@@ -209,6 +212,6 @@ export function EarlyImportAssistant() {
           }}
         />
       )}
-    </AssistantCard>
+    </ImportAssistantCard>
   );
 }

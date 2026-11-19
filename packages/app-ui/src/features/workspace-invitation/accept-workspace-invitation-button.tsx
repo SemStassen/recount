@@ -6,17 +6,17 @@ import { Exit } from "effect";
 import { acceptWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 
-interface AcceptInvitationButtonProps {
+interface AcceptWorkspaceInvitationButtonProps {
   invitationId: WorkspaceInvitationId;
   onAccepted: (workspaceSlug: string) => void;
   onBeforeAccept: () => boolean;
 }
 
-export function AcceptInvitationButton({
+export function AcceptWorkspaceInvitationButton({
   invitationId,
   onAccepted,
   onBeforeAccept,
-}: AcceptInvitationButtonProps) {
+}: AcceptWorkspaceInvitationButtonProps) {
   const exitToast = useExitToast();
 
   const [acceptResult, acceptInvitation] = useAtom(

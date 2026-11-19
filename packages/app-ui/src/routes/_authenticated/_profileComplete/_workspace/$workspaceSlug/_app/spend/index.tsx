@@ -1,7 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import { getViewableSpendsQuery } from "#atoms/spend.ts";
+import { listViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { SpendPage } from "#features/spend/spend-page.tsx";
 import { requireWorkspacePermission } from "#lib/require-workspace-permission.ts";
@@ -13,7 +13,7 @@ export const Route = createFileRoute(
   beforeLoad: requireWorkspacePermission("manageBilling"),
   loader: async ({ context: { workspaceId } }) => {
     await preloadQueries(
-      getViewableSpendsQuery(workspaceId),
+      listViewableSpendsQuery(workspaceId),
       listWorkspaceMembersQuery(workspaceId),
       getViewableBillingQuery(workspaceId)
     );

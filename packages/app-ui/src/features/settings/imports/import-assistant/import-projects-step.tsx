@@ -7,9 +7,12 @@ import * as stylex from "@stylexjs/stylex";
 
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 
-import { AssistantStep, AssistantStepText } from "./assistant-step.tsx";
+import {
+  ImportAssistantStep,
+  AssistantStepText,
+} from "./import-assistant-step.tsx";
 
-interface ProjectsStepProps {
+interface ImportProjectsStepProps {
   sourceLabel: string;
   preview: ImportPreview;
   selectedProjectIds: ReadonlySet<ExternalProjectId>;
@@ -33,14 +36,14 @@ const styles = stylex.create({
   },
 });
 
-export function ProjectsStep({
+export function ImportProjectsStep({
   sourceLabel,
   preview,
   selectedProjectIds,
   onSelectedProjectIdsChange,
   onBack,
   onContinue,
-}: ProjectsStepProps) {
+}: ImportProjectsStepProps) {
   const setSelected = (externalId: ExternalProjectId, isSelected: boolean) => {
     const next = new Set(selectedProjectIds);
 
@@ -105,7 +108,7 @@ export function ProjectsStep({
   );
 
   return (
-    <AssistantStep
+    <ImportAssistantStep
       title="Projects"
       description={`Choose the active ${sourceLabel} projects to import.`}
       actions={
@@ -136,7 +139,7 @@ export function ProjectsStep({
           </table.Content>
         </table.AppTable>
       )}
-    </AssistantStep>
+    </ImportAssistantStep>
   );
 }
 

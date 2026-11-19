@@ -9,7 +9,7 @@ import { useLayoutEffect } from "react";
 import type { RootOptions } from "react-dom/client";
 
 import { appAtomRegistry } from "./atoms/app-atom-registry.ts";
-import { themePreferenceAtom } from "./atoms/settings.ts";
+import { themePreferenceAtom } from "./atoms/device-settings.ts";
 import { RouteError } from "./components/route-fallback/route-error.tsx";
 import { RouteNotFound } from "./components/route-fallback/route-not-found.tsx";
 import { RoutePending } from "./components/route-fallback/route-pending.tsx";

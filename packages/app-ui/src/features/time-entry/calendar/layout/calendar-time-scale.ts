@@ -1,7 +1,7 @@
 import type { Weekday } from "@recount/kernel";
 import { Array, DateTime, Duration } from "effect";
 
-import type { CalendarDayCount } from "#atoms/settings.ts";
+import type { CalendarDayCount } from "#atoms/device-settings.ts";
 import {
   addCalendarDays,
   weekdayIndex,

@@ -15,7 +15,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema } from "effect";
 
 import { getManageableBillingQuery } from "#atoms/billing.ts";
-import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
+import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { getProjectQuery } from "#atoms/project.ts";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
@@ -86,7 +86,7 @@ export function ProjectDetailPage() {
   });
 
   const viewableProjectBurns = useWorkspaceAtomSuspense(
-    getViewableProjectBurnsQuery
+    listViewableProjectBurnsQuery
   );
 
   const projectBudget = Option.match(viewableProjectBurns, {

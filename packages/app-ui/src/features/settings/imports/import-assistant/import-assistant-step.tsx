@@ -6,7 +6,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-interface AssistantStepProps {
+interface ImportAssistantStepProps {
   title: string;
   description: string;
   children?: React.ReactNode;
@@ -50,12 +50,12 @@ const styles = stylex.create({
   },
 });
 
-export function AssistantStep({
+export function ImportAssistantStep({
   title,
   description,
   children,
   actions,
-}: AssistantStepProps) {
+}: ImportAssistantStepProps) {
   return (
     <>
       <div {...stylex.props(styles.body)}>

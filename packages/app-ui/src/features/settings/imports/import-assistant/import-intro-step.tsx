@@ -1,20 +1,23 @@
 import { Button } from "@recount/ui/button";
 
-import { AssistantStep, AssistantStepText } from "./assistant-step.tsx";
+import {
+  ImportAssistantStep,
+  AssistantStepText,
+} from "./import-assistant-step.tsx";
 
-interface IntroStepProps {
+interface ImportIntroStepProps {
   sourceLabel: string;
   description: string;
   onContinue: () => void;
 }
 
-export function IntroStep({
+export function ImportIntroStep({
   sourceLabel,
   description,
   onContinue,
-}: IntroStepProps) {
+}: ImportIntroStepProps) {
   return (
-    <AssistantStep
+    <ImportAssistantStep
       title={`Bring your ${sourceLabel} work into Recount`}
       description={description}
       actions={<Button onClick={onContinue}>Continue</Button>}
@@ -22,6 +25,6 @@ export function IntroStep({
       <AssistantStepText>
         Import again any time: projects that are already here are skipped.
       </AssistantStepText>
-    </AssistantStep>
+    </ImportAssistantStep>
   );
 }

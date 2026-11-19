@@ -2,7 +2,7 @@ import { useAtomValue } from "@effect/atom-react";
 import type { TimeEntry } from "@recount/domain/time-entry";
 import * as stylex from "@stylexjs/stylex";
 
-import { calendarDayCountAtom } from "#atoms/settings.ts";
+import { calendarDayCountAtom } from "#atoms/device-settings.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
 import { useAppHost } from "#host/app-host.tsx";

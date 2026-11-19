@@ -23,7 +23,7 @@ import { Suspense } from "react";
 
 import { getBillingQuery } from "#atoms/billing.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
-import { getViewableSpendsQuery } from "#atoms/spend.ts";
+import { listViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { PendingIndicator } from "#components/pending-indicator.tsx";
@@ -95,7 +95,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
   const { settings } = useWorkspaceAtomSuspense(getBillingQuery);
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const workspaceMembers = useWorkspaceAtomSuspense(listWorkspaceMembersQuery);
-  const spends = useWorkspaceAtomSuspense(getViewableSpendsQuery);
+  const spends = useWorkspaceAtomSuspense(listViewableSpendsQuery);
 
   const vendors = Array.dedupe(
     Option.getOrElse(spends, Array.empty).map(({ spend }) => spend.vendor)

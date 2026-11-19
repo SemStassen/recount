@@ -21,7 +21,10 @@ import {
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { equalsIgnoreCase } from "#utils/equals-ignore-case.ts";
 
-import { AssistantStep, AssistantStepText } from "./assistant-step.tsx";
+import {
+  ImportAssistantStep,
+  AssistantStepText,
+} from "./import-assistant-step.tsx";
 
 /**
  * `"new"` creates a Client from the external client. Select compares values by
@@ -37,7 +40,7 @@ interface ClientRow {
 
 const columnHelper = createAppColumnHelper<ClientRow>();
 
-interface ClientsStepProps {
+interface ImportClientsStepProps {
   sourceLabel: string;
   externalClients: ReadonlyArray<ClientRow>;
   clients: ReadonlyArray<Client>;
@@ -46,14 +49,14 @@ interface ClientsStepProps {
   onContinue: () => void;
 }
 
-export function ClientsStep({
+export function ImportClientsStep({
   sourceLabel,
   externalClients,
   clients,
   onChoiceChange,
   onBack,
   onContinue,
-}: ClientsStepProps) {
+}: ImportClientsStepProps) {
   const choiceItems: ReadonlyArray<{ value: ClientChoice; label: string }> = [
     { value: "new", label: "New client" },
     ...clients.map((client) => ({
@@ -103,7 +106,7 @@ export function ClientsStep({
   );
 
   return (
-    <AssistantStep
+    <ImportAssistantStep
       title="Clients"
       description={`Choose a client for each ${sourceLabel} client.`}
       actions={
@@ -132,7 +135,7 @@ export function ClientsStep({
           </table.Content>
         </table.AppTable>
       )}
-    </AssistantStep>
+    </ImportAssistantStep>
   );
 }
 

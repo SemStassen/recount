@@ -6,7 +6,7 @@ Compositions and cards are at the root of this folder. Pure projection and geome
 
 ## State and editor lifetime
 
-[calendarSelectionAtom](../calendar-state.ts) holds `focusedDay`. The day count (1 to 7, default 1) is a device setting in [recount.settings](../../../atoms/settings.ts). Day view and Week view in the view menu set the day count to 1 and 7. A change of the day count keeps the focused day and zone. Seven days show the week of the focused day, from the user's `weekStartsOn` preference. Fewer days start at the focused day. Navigation moves by the day count. The visible days come from the focused day and the day count. `calendarScaleAtom(day)` shares the projection of each day. The clock is not a scale dependency.
+[calendarSelectionAtom](../calendar-state.ts) holds `focusedDay`. The day count (1 to 7, default 1) is a device setting in [recount.settings](../../../atoms/device-settings.ts). Day view and Week view in the view menu set the day count to 1 and 7. A change of the day count keeps the focused day and zone. Seven days show the week of the focused day, from the user's `weekStartsOn` preference. Fewer days start at the focused day. Navigation moves by the day count. The visible days come from the focused day and the day count. `calendarScaleAtom(day)` shares the projection of each day. The clock is not a scale dependency.
 
 When the editor opens, it captures a day. Later navigation does not change that day.
 

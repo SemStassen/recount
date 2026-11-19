@@ -14,7 +14,7 @@ import * as stylex from "@stylexjs/stylex";
 import { BigDecimal, Option } from "effect";
 
 import { getViewableBillingQuery } from "#atoms/billing.ts";
-import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
+import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { formatDuration } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
@@ -78,7 +78,7 @@ interface ProjectBudgetSectionProps {
 
 export function ProjectBudgetSection({ projectId }: ProjectBudgetSectionProps) {
   const billing = useWorkspaceAtomSuspense(getViewableBillingQuery);
-  const projectBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
+  const projectBurns = useWorkspaceAtomSuspense(listViewableProjectBurnsQuery);
 
   const maybeProjectBurn = Option.flatMapNullishOr(
     projectBurns,

@@ -17,7 +17,7 @@ import {
 import * as stylex from "@stylexjs/stylex";
 import { Array, BigDecimal, Duration, Option } from "effect";
 
-import { getViewableProjectBurnsQuery } from "#atoms/budget.ts";
+import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { ColorDot } from "#components/color-dot.tsx";
@@ -76,7 +76,7 @@ export function ReportSummary({
   catalog,
 }: ReportSummaryProps) {
   const moneyFormat = Option.map(catalog.currency, makeMoneyFormat);
-  const projectBurns = useWorkspaceAtomSuspense(getViewableProjectBurnsQuery);
+  const projectBurns = useWorkspaceAtomSuspense(listViewableProjectBurnsQuery);
 
   const { groups, duration, billableDuration, billableAmount, timeEntryCount } =
     groupTimeEntries(timeEntries, grouping, catalog);

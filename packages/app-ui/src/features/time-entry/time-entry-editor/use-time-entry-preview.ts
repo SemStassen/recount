@@ -2,7 +2,7 @@ import { useSelector } from "@tanstack/react-form";
 import { Option, Schema, Struct } from "effect";
 
 import type { TimeEntryPreview } from "../time-entry-interval.ts";
-import { TimeEntryFields } from "./time-entry-form-schema.ts";
+import { TimeEntryForm } from "./time-entry-form-schema.ts";
 import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
 
 /**
@@ -24,7 +24,7 @@ export function useTimeEntryPreview({
 
   // Only the fields the card shows, so typing notes does not re-render the calendar.
   return Schema.decodeOption(
-    TimeEntryFields.mapFields(
+    TimeEntryForm.mapFields(
       Struct.pick(["startedAt", "stoppedAt", "projectId"])
     )
   )({

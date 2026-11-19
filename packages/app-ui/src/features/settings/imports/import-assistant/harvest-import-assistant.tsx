@@ -21,15 +21,18 @@ import {
 } from "#hooks/use-workspace-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-import { AssistantCard } from "./assistant-card.tsx";
-import { AssistantStep } from "./assistant-step.tsx";
-import type { ClientChoice } from "./clients-step.tsx";
-import { ClientsStep, planClientImport } from "./clients-step.tsx";
-import { ConfirmStep } from "./confirm-step.tsx";
-import type { ExternalScopePreview } from "./external-scope-step.tsx";
-import { ExternalScopeStep } from "./external-scope-step.tsx";
-import { IntroStep } from "./intro-step.tsx";
-import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
+import { ImportAssistantCard } from "./import-assistant-card.tsx";
+import { ImportAssistantStep } from "./import-assistant-step.tsx";
+import type { ClientChoice } from "./import-clients-step.tsx";
+import { ImportClientsStep, planClientImport } from "./import-clients-step.tsx";
+import { ImportConfirmStep } from "./import-confirm-step.tsx";
+import type { ExternalScopePreview } from "./import-external-scope-step.tsx";
+import { ImportExternalScopeStep } from "./import-external-scope-step.tsx";
+import { ImportIntroStep } from "./import-intro-step.tsx";
+import {
+  ImportProjectsStep,
+  unimportedProjectIds,
+} from "./import-projects-step.tsx";
 
 const HarvestCredentialsForm =
   ExternalScopeListCredentials.cases.harvest.fields.secrets;
@@ -97,7 +100,7 @@ function HarvestCredentialsStep({
 
   return (
     <form.AppForm>
-      <AssistantStep
+      <ImportAssistantStep
         title="Harvest access token"
         description="Your Harvest personal access token is only used for this import and isn't saved."
         actions={
@@ -121,7 +124,7 @@ function HarvestCredentialsStep({
             )}
           />
         </form.Form>
-      </AssistantStep>
+      </ImportAssistantStep>
     </form.AppForm>
   );
 }
@@ -173,7 +176,7 @@ export function HarvestImportAssistant() {
     });
 
   return (
-    <AssistantCard
+    <ImportAssistantCard
       steps={[
         { id: "credentials", label: "Access token" },
         { id: "externalScope", label: "Account" },
@@ -184,7 +187,7 @@ export function HarvestImportAssistant() {
       currentStepId={step.id}
     >
       {step.id === "intro" && (
-        <IntroStep
+        <ImportIntroStep
           sourceLabel="Harvest"
           description="Enter your Harvest personal access token, pick the projects you want, and match their clients to yours. Nothing changes in Harvest."
           onContinue={() => {
@@ -206,7 +209,7 @@ export function HarvestImportAssistant() {
       )}
 
       {step.id === "externalScope" && (
-        <ExternalScopeStep
+        <ImportExternalScopeStep
           sourceLabel="Harvest"
           scopeLabel="Account"
           externalScopes={step.source.externalScopes}
@@ -233,7 +236,7 @@ export function HarvestImportAssistant() {
       )}
 
       {step.id === "projects" && (
-        <ProjectsStep
+        <ImportProjectsStep
           sourceLabel="Harvest"
           preview={step.externalScope.preview}
           selectedProjectIds={selectedProjectIds}
@@ -256,7 +259,7 @@ export function HarvestImportAssistant() {
       )}
 
       {step.id === "clients" && (
-        <ClientsStep
+        <ImportClientsStep
           sourceLabel="Harvest"
           externalClients={
             importPlan(step.externalScope.preview).externalClients
@@ -283,7 +286,7 @@ export function HarvestImportAssistant() {
       )}
 
       {step.id === "confirm" && (
-        <ConfirmStep
+        <ImportConfirmStep
           credentials={step.externalScope.credentials}
           selection={importPlan(step.externalScope.preview).selection}
           onBack={() => {
@@ -295,6 +298,6 @@ export function HarvestImportAssistant() {
           }}
         />
       )}
-    </AssistantCard>
+    </ImportAssistantCard>
   );
 }

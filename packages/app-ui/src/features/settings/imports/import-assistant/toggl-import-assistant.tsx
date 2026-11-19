@@ -21,15 +21,18 @@ import {
 } from "#hooks/use-workspace-atom.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-import { AssistantCard } from "./assistant-card.tsx";
-import { AssistantStep } from "./assistant-step.tsx";
-import type { ClientChoice } from "./clients-step.tsx";
-import { ClientsStep, planClientImport } from "./clients-step.tsx";
-import { ConfirmStep } from "./confirm-step.tsx";
-import type { ExternalScopePreview } from "./external-scope-step.tsx";
-import { ExternalScopeStep } from "./external-scope-step.tsx";
-import { IntroStep } from "./intro-step.tsx";
-import { ProjectsStep, unimportedProjectIds } from "./projects-step.tsx";
+import { ImportAssistantCard } from "./import-assistant-card.tsx";
+import { ImportAssistantStep } from "./import-assistant-step.tsx";
+import type { ClientChoice } from "./import-clients-step.tsx";
+import { ImportClientsStep, planClientImport } from "./import-clients-step.tsx";
+import { ImportConfirmStep } from "./import-confirm-step.tsx";
+import type { ExternalScopePreview } from "./import-external-scope-step.tsx";
+import { ImportExternalScopeStep } from "./import-external-scope-step.tsx";
+import { ImportIntroStep } from "./import-intro-step.tsx";
+import {
+  ImportProjectsStep,
+  unimportedProjectIds,
+} from "./import-projects-step.tsx";
 
 const TogglCredentialsForm =
   ExternalScopeListCredentials.cases.toggl.fields.secrets;
@@ -95,7 +98,7 @@ function TogglCredentialsStep({
 
   return (
     <form.AppForm>
-      <AssistantStep
+      <ImportAssistantStep
         title="Toggl API token"
         description="Your Toggl API token is only used for this import and isn't saved."
         actions={
@@ -119,7 +122,7 @@ function TogglCredentialsStep({
             )}
           />
         </form.Form>
-      </AssistantStep>
+      </ImportAssistantStep>
     </form.AppForm>
   );
 }
@@ -171,7 +174,7 @@ export function TogglImportAssistant() {
     });
 
   return (
-    <AssistantCard
+    <ImportAssistantCard
       steps={[
         { id: "credentials", label: "API token" },
         { id: "externalScope", label: "Workspace" },
@@ -182,7 +185,7 @@ export function TogglImportAssistant() {
       currentStepId={step.id}
     >
       {step.id === "intro" && (
-        <IntroStep
+        <ImportIntroStep
           sourceLabel="Toggl"
           description="Enter your Toggl API token, pick the projects you want, and match their clients to yours. Nothing changes in Toggl."
           onContinue={() => {
@@ -208,7 +211,7 @@ export function TogglImportAssistant() {
       )}
 
       {step.id === "externalScope" && (
-        <ExternalScopeStep
+        <ImportExternalScopeStep
           sourceLabel="Toggl"
           scopeLabel="Workspace"
           externalScopes={step.source.externalScopes}
@@ -237,7 +240,7 @@ export function TogglImportAssistant() {
       )}
 
       {step.id === "projects" && (
-        <ProjectsStep
+        <ImportProjectsStep
           sourceLabel="Toggl"
           preview={step.externalScopePreview.preview}
           selectedProjectIds={selectedProjectIds}
@@ -260,7 +263,7 @@ export function TogglImportAssistant() {
       )}
 
       {step.id === "clients" && (
-        <ClientsStep
+        <ImportClientsStep
           sourceLabel="Toggl"
           externalClients={
             importPlan(step.externalScopePreview.preview).externalClients
@@ -287,7 +290,7 @@ export function TogglImportAssistant() {
       )}
 
       {step.id === "confirm" && (
-        <ConfirmStep
+        <ImportConfirmStep
           credentials={step.externalScopePreview.credentials}
           selection={importPlan(step.externalScopePreview.preview).selection}
           onBack={() => {
@@ -299,6 +302,6 @@ export function TogglImportAssistant() {
           }}
         />
       )}
-    </AssistantCard>
+    </ImportAssistantCard>
   );
 }

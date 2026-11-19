@@ -6,7 +6,7 @@ import { AtomRegistry } from "effect/reactivity";
 import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
 import { getProjectQuery } from "#atoms/project.ts";
-import { getViewableSpendsQuery } from "#atoms/spend.ts";
+import { listViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import { ProjectDetailPage } from "#features/project/project-detail-page.tsx";
 import { preloadQueries } from "#runtime/preload-queries.ts";
@@ -34,7 +34,7 @@ export const Route = createFileRoute(
         )
       ),
       preloadQueries(
-        getViewableSpendsQuery(workspaceId),
+        listViewableSpendsQuery(workspaceId),
         listWorkspaceMembersQuery(workspaceId),
         getViewableBillingQuery(workspaceId)
       ),
