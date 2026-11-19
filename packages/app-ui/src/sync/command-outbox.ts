@@ -141,3 +141,13 @@ export class CommandOutbox extends Context.Service<
     })
   );
 }
+
+export const pushCommands = <
+  Commands extends Array.NonEmptyReadonlyArray<SyncCommand>,
+>(
+  workspaceId: WorkspaceId,
+  commands: Commands
+) =>
+  CommandOutbox.pipe(
+    Effect.flatMap((commandOutbox) => commandOutbox.push(workspaceId, commands))
+  );
