@@ -1,3 +1,4 @@
+import { IntegrationProvider } from "@recount/domain/connector";
 import { IntegrationId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -5,16 +6,6 @@ import { Rpc, RpcGroup } from "effect/rpc";
 
 import { IntegrationNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
-
-export const IntegrationProvider = Schema.Literals([
-  "linear",
-  "float",
-  "early",
-  "toggl",
-  "harvest",
-]);
-
-export type IntegrationProvider = typeof IntegrationProvider.Type;
 
 export const IntegrationSummary = Schema.Struct({
   id: IntegrationId,

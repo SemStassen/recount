@@ -1,28 +1,18 @@
-import { Workspace } from "@recount/domain/workspace";
-import { HttpUrlString } from "@recount/kernel";
-import { Schema, Struct } from "effect";
-
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
 import { workspacesReactivityKeys } from "./reactivity-keys.ts";
 import { rpcMutation, rpcQuery } from "./rpc.ts";
+import type { RpcSuccess } from "./rpc.ts";
 
-const WorkspaceView = Schema.Struct({
-  ...Struct.omit(Workspace.fields, ["logoFileId"]),
-  logoUrl: Schema.NullOr(HttpUrlString),
-});
-
-export type WorkspaceView = typeof WorkspaceView.Type;
+export type WorkspaceView = RpcSuccess<"v1/workspace/create">;
 
 export const listWorkspacesQuery = rpcQuery("v1/workspace/list", {
-  schema: Schema.Array(WorkspaceView),
   reactivityKeys: workspacesReactivityKeys(),
 })();
 
 export const createWorkspaceMutation = rpcMutation(
   AppRpcClient.mutation("v1/workspace/create"),
   {
-    schema: WorkspaceView,
     reactivityKeys: workspacesReactivityKeys(),
   }
 );

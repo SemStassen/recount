@@ -1,24 +1,5 @@
-import {
-  WorkspaceId,
-  WorkspaceInvitationId,
-  EmailAddress,
-  WorkspaceMemberId,
-} from "@recount/kernel";
-import { Schema } from "effect";
+import { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
 
-export const WorkspaceInvitationStatus = Schema.Literals([
-  "pending",
-  "accepted",
-  "revoked",
-]);
-
-export const WorkspaceInvitation = Schema.Struct({
-  id: WorkspaceInvitationId,
-  workspaceId: WorkspaceId,
-  email: EmailAddress,
-  inactiveWorkspaceMemberId: Schema.NullOr(WorkspaceMemberId),
-  status: WorkspaceInvitationStatus,
-  expiresAt: Schema.DateTimeUtc,
+export const RpcV1WorkspaceInvitation = WorkspaceInvitation.annotate({
+  identifier: "RpcV1WorkspaceInvitation",
 });
-
-export type WorkspaceInvitation = typeof WorkspaceInvitation.Type;

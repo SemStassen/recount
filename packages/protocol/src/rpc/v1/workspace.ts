@@ -1,17 +1,15 @@
-import { HttpUrlString, Slug, WorkspaceId } from "@recount/kernel";
-import { Schema } from "effect";
+import { Workspace } from "@recount/domain/workspace";
+import { HttpUrlString, Slug } from "@recount/kernel";
+import { Schema, Struct } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { WorkspaceSlugTakenError } from "./errors.ts";
 import { SessionRpcMiddleware } from "./middleware.ts";
 
-const Workspace = Schema.Struct({
-  id: WorkspaceId,
-  name: Schema.String,
-  slug: Slug,
+const RpcV1Workspace = Schema.Struct({
+  ...Struct.omit(Workspace.fields, ["logoFileId"]),
   logoUrl: Schema.NullOr(HttpUrlString),
-  timeZone: Schema.TimeZoneNamed,
 }).annotate({ identifier: "RpcV1Workspace" });
 
 export class WorkspaceRpcs extends RpcGroup.make(
@@ -21,7 +19,7 @@ export class WorkspaceRpcs extends RpcGroup.make(
       slug: Slug,
       timeZone: Schema.TimeZoneNamed,
     }),
-    success: Workspace,
+    success: RpcV1Workspace,
     error: Schema.Union([
       WorkspaceSlugTakenError,
       HttpApiError.BadRequest,
@@ -30,7 +28,7 @@ export class WorkspaceRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/workspace/list", {
     payload: Schema.Void,
-    success: Schema.Array(Workspace),
+    success: Schema.Array(RpcV1Workspace),
     error: Schema.Union([HttpApiError.InternalServerError]),
   })
 ).middleware(SessionRpcMiddleware) {}

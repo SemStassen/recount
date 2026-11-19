@@ -1,27 +1,26 @@
-import { ClockFormat, Weekday } from "@recount/kernel";
+import {
+  UserPreferences,
+  UserPreferencesPatch,
+} from "@recount/domain/identity";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware } from "./middleware.ts";
 
-const UserPreferences = Schema.Struct({
-  weekStartsOn: Weekday,
-  clockFormat: ClockFormat,
-}).annotate({ identifier: "RpcV1UserPreferences" });
+const RpcV1UserPreferences = UserPreferences.annotate({
+  identifier: "RpcV1UserPreferences",
+});
 
 export class UserPreferencesRpcs extends RpcGroup.make(
   Rpc.make("v1/user-preferences/get", {
     payload: Schema.Void,
-    success: UserPreferences,
+    success: RpcV1UserPreferences,
     error: Schema.Union([HttpApiError.InternalServerError]),
   }),
   Rpc.make("v1/user-preferences/update", {
-    payload: Schema.Struct({
-      weekStartsOn: Schema.optionalKey(Weekday),
-      clockFormat: Schema.optionalKey(ClockFormat),
-    }),
-    success: UserPreferences,
+    payload: UserPreferencesPatch,
+    success: RpcV1UserPreferences,
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,

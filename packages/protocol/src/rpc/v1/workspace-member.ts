@@ -1,10 +1,14 @@
 import {
+  ActiveWorkspaceMember,
+  InactiveWorkspaceMember,
+} from "@recount/domain/workspace-member";
+import {
   EmailAddress,
   HttpUrlString,
-  UserId,
   WorkspaceMemberId,
+  WorkspaceRole,
 } from "@recount/kernel";
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
@@ -14,39 +18,31 @@ import {
 } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const WorkspaceRole = Schema.Literals(["owner", "admin", "member"]);
-
-const WorkspaceMemberFields = Schema.Struct({
-  id: WorkspaceMemberId,
-  username: Schema.String,
+const WorkspaceMemberViewFields = Schema.Struct({
   avatarUrl: Schema.NullOr(HttpUrlString),
   createdAt: Schema.DateTimeUtc,
 });
 
-const ActiveWorkspaceMember = Schema.Struct({
-  status: Schema.Literal("active"),
-  ...WorkspaceMemberFields.fields,
-  userId: UserId,
-  role: WorkspaceRole,
+const RpcV1ActiveWorkspaceMember = Schema.Struct({
+  ...Struct.omit(ActiveWorkspaceMember.fields, ["avatarFileId"]),
+  ...WorkspaceMemberViewFields.fields,
 }).annotate({ identifier: "RpcV1ActiveWorkspaceMember" });
 
-const InactiveWorkspaceMember = Schema.Struct({
-  status: Schema.Literal("inactive"),
-  ...WorkspaceMemberFields.fields,
-  userId: Schema.NullOr(UserId),
-  role: Schema.Null,
+const RpcV1InactiveWorkspaceMember = Schema.Struct({
+  ...Struct.omit(InactiveWorkspaceMember.fields, ["avatarFileId"]),
+  ...WorkspaceMemberViewFields.fields,
   emails: Schema.Array(EmailAddress),
 }).annotate({ identifier: "RpcV1InactiveWorkspaceMember" });
 
-const WorkspaceMember = Schema.Union([
-  ActiveWorkspaceMember,
-  InactiveWorkspaceMember,
+const RpcV1WorkspaceMember = Schema.Union([
+  RpcV1ActiveWorkspaceMember,
+  RpcV1InactiveWorkspaceMember,
 ]).annotate({ identifier: "RpcV1WorkspaceMember" });
 
 export class WorkspaceMemberRpcs extends RpcGroup.make(
   Rpc.make("v1/workspace-member/get-self", {
     payload: Schema.Void,
-    success: ActiveWorkspaceMember,
+    success: RpcV1ActiveWorkspaceMember,
     error: Schema.Union([
       HttpApiError.Forbidden,
       HttpApiError.InternalServerError,
@@ -54,7 +50,7 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
   }),
   Rpc.make("v1/workspace-member/list", {
     payload: Schema.Void,
-    success: Schema.Array(WorkspaceMember),
+    success: Schema.Array(RpcV1WorkspaceMember),
     error: HttpApiError.InternalServerError,
   }),
   Rpc.make("v1/workspace-member/change-role", {

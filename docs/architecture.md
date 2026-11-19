@@ -7,7 +7,7 @@ Local rows, a persistent Command Outbox and optimistic apply are not built yet. 
 ```text
 kernel                  IDs, primitives, actors, Transaction, authorization errors
 domain → kernel         entities, policy, Commands, operations, repository ports
-protocol → kernel       versioned browser-safe RPC contracts (v1/sync also → domain)
+protocol → domain       versioned browser-safe RPC contracts built from domain schemas
 runtime-server          SQL adapters, queries, server-only operations, auth, composition
 api                     HTTP/RPC transport and Worker bindings
 app-ui                  shared browser-safe UI, query/mutation state, host interfaces
@@ -47,7 +47,7 @@ Put a type in the package that owns its meaning, not in the package that is shar
 
 - Kernel holds vocabulary that no capability owns: IDs (also external IDs), formats such as `EmailAddress` and `Weekday`, and the execution ports. `WorkspaceRole` is in kernel because `WorkspaceActor` carries it.
 - A closed set that grows with the product goes in its capability, for example `IntegrationProvider` in `domain/connector`.
-- Protocol read contracts import only kernel and declare their own literal sets. Thus domain changes do not change released read contracts. The sync contract uses domain Commands and errors directly, because a client builds and will apply the same Commands locally; a copy would be a second definition of the Command, not a separate contract. Its stability comes from stable tags and additive rejection sets instead. [ADR-0012](adr/0012-one-write-path-through-the-command-log.md#wire-compatibility) owns compatibility and the required pre-release tests. Keep `v1` readable by supported clients. Put breaking read-contract changes in a new version.
+- Protocol contracts build responses from domain entity and leaf schemas, imported through each capability's entry point. The client decodes once, in the RPC client, and the UI types from the contract. A protocol copy would not isolate released builds: they decode with the domain rules compiled into them. Stability comes from reviewing the wire, not from a second spelling. The sync contract uses domain Commands and errors directly, with stable tags and additive rejection sets. [ADR-0012](adr/0012-one-write-path-through-the-command-log.md#wire-compatibility) owns compatibility and the required pre-release tests. Keep `v1` readable by supported clients. Put breaking read-contract changes in a new version.
 
 ## Operations
 

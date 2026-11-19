@@ -35,7 +35,7 @@ The current [outbox](../../packages/app-ui/src/sync/command-outbox.ts) owns time
 
 ## Wire compatibility
 
-The sync contract uses domain Command and rejection schemas directly. Read RPCs keep independent protocol schemas. After the first desktop release, treat Command tags (`<capability>/<Verb><Entity>`) and declared rejection sets as wire contracts. Keep existing tags stable and rejection sets additive. Add optional fields or new tags without breaking older supported builds. When meaning changes, add a tag and retain the old case until no supported build sends it.
+The sync contract uses domain Command and rejection schemas directly. Read RPCs build their responses from the same domain schemas. After the first desktop release, treat Command tags (`<capability>/<Verb><Entity>`) and declared rejection sets as wire contracts. Keep existing tags stable and rejection sets additive. Add optional fields or new tags without breaking older supported builds. When meaning changes, add a tag and retain the old case until no supported build sends it.
 
 Each desktop build sends its version. Raising the server's minimum retires unsupported cases or faulty builds. Reject outdated builds with HTTP 426 before decoding, so removed payloads still receive one clear upgrade response. The app shows an update screen and stops retries. Browsers run the current deployment and send no version. The response deliberately omits `Upgrade`: an app version is not a transport protocol.
 

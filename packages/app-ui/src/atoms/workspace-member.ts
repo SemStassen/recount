@@ -1,68 +1,46 @@
-import {
-  ActiveWorkspaceMember,
-  InactiveWorkspaceMember,
-} from "@recount/domain/workspace-member";
-import { EmailAddress, HttpUrlString } from "@recount/kernel";
 import type { WorkspaceId, WorkspaceRole } from "@recount/kernel";
-import { Effect, Schema, Struct } from "effect";
+import { Effect } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
+import type { RpcSuccess } from "./rpc.ts";
 import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
 const membersReactivityKeys = workspaceReactivityKeys("members");
 
-const WorkspaceMemberViewFields = Schema.Struct({
-  avatarUrl: Schema.NullOr(HttpUrlString),
-  createdAt: Schema.DateTimeUtc,
-});
+export type ActiveWorkspaceMemberView =
+  RpcSuccess<"v1/workspace-member/get-self">;
 
-const ActiveWorkspaceMemberView = Schema.Struct({
-  ...Struct.omit(ActiveWorkspaceMember.fields, ["avatarFileId"]),
-  ...WorkspaceMemberViewFields.fields,
-});
+export type WorkspaceMemberView =
+  RpcSuccess<"v1/workspace-member/list">[number];
 
-const InactiveWorkspaceMemberView = Schema.Struct({
-  ...Struct.omit(InactiveWorkspaceMember.fields, ["avatarFileId"]),
-  emails: Schema.Array(EmailAddress),
-  ...WorkspaceMemberViewFields.fields,
-});
-
-const WorkspaceMemberView = Schema.Union([
-  ActiveWorkspaceMemberView,
-  InactiveWorkspaceMemberView,
-]);
-
-export type ActiveWorkspaceMemberView = typeof ActiveWorkspaceMemberView.Type;
-
-export type InactiveWorkspaceMemberView =
-  typeof InactiveWorkspaceMemberView.Type;
-
-export type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
+export type InactiveWorkspaceMemberView = Extract<
+  WorkspaceMemberView,
+  { readonly status: "inactive" }
+>;
 
 export const listWorkspaceMembersQuery = workspaceQuery(
   "v1/workspace-member/list",
   {
-    schema: Schema.Array(WorkspaceMemberView),
     reactivityKeys: membersReactivityKeys,
   }
 );
 
 export const suspendWorkspaceMemberMutation = workspaceMutation(
   AppRpcClient.mutation("v1/workspace-member/suspend"),
-  { schema: Schema.Void, reactivityKeys: membersReactivityKeys }
+  { reactivityKeys: membersReactivityKeys }
 );
 
 export const changeWorkspaceMemberRoleMutation = workspaceMutation(
   AppRpcClient.mutation("v1/workspace-member/change-role"),
-  { schema: Schema.Void, reactivityKeys: membersReactivityKeys }
+  { reactivityKeys: membersReactivityKeys }
 );
 
 export const leaveWorkspaceMutation = workspaceMutation(
   AppRpcClient.mutation("v1/workspace-member/leave"),
-  { schema: Schema.Void, reactivityKeys: membersReactivityKeys }
+  { reactivityKeys: membersReactivityKeys }
 );
 
 export const developerRoleOverrideAtom = Atom.make<WorkspaceRole | null>(
@@ -73,7 +51,6 @@ export const developerRoleOverrideAtom = Atom.make<WorkspaceRole | null>(
 export const getSelfWorkspaceMemberQuery = Atom.family(
   (workspaceId: WorkspaceId) => {
     const query = workspaceQuery("v1/workspace-member/get-self", {
-      schema: ActiveWorkspaceMemberView,
       reactivityKeys: membersReactivityKeys,
     })(workspaceId);
 
