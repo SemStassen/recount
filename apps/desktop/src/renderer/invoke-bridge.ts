@@ -1,6 +1,7 @@
 import { Effect, Schema } from "effect";
 
-import type { DesktopBridge, DesktopSignal } from "../ipc/contracts.ts";
+import type { DesktopIpcChannel, DesktopSignal } from "../ipc/contracts.ts";
+import type { IpcContract, PayloadArgs } from "../ipc/define-ipc-contract.ts";
 
 const preloadBridge = () => {
   const bridge = globalThis.window.recount;
@@ -13,19 +14,24 @@ const preloadBridge = () => {
 };
 
 /**
- * Calls the preload bridge and decodes the reply. A rejected call is a defect. A reply that breaks
+ * Sends one request through the preload bridge. A rejected call is a defect. A reply that breaks
  * its contract is also a defect. Expected failures come inside the reply.
  */
-export const invokeBridge = Effect.fn("invokeBridge")(function* <A, E>(
-  call: (bridge: DesktopBridge) => Promise<Schema.Json>,
-  contract: {
-    readonly decode: (
-      raw: Schema.Json
-    ) => Effect.Effect<A, E | Schema.SchemaError>;
-  }
+export const invokeBridge = Effect.fn("invokeBridge")(function* <
+  P extends Schema.Codec<unknown, unknown>,
+  A,
+  E,
+>(
+  contract: IpcContract<DesktopIpcChannel, P, A, E>,
+  ...payload: PayloadArgs<P>
 ) {
+  yield* Effect.annotateCurrentSpan("channel", contract.channel);
   const bridge = yield* Effect.sync(preloadBridge);
-  const raw = yield* Effect.promise(async () => await call(bridge));
+  const args = yield* contract.encodeArgs(...payload);
+
+  const raw = yield* Effect.promise(
+    async () => await bridge.invoke(contract.channel, ...args)
+  );
 
   return yield* contract
     .decode(raw)

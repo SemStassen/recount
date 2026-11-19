@@ -13,18 +13,18 @@ import { calendarSelectionAtom } from "../calendar-state.ts";
 export function useRequestedReviewDay(
   workspaces: ReadonlyArray<WorkspaceView>
 ) {
-  const { workSuggestions } = useAppHost();
+  const { dailyReview } = useAppHost();
   const setSelection = useAtomSet(calendarSelectionAtom);
   const setDayCount = useAtomSet(calendarDayCountAtom);
   const navigate = useNavigate();
 
   const openRequestedDay = useEffectEvent(async () => {
-    if (workSuggestions.kind === "unsupported") {
+    if (dailyReview.kind === "unsupported") {
       return;
     }
 
     const exit = await Effect.runPromiseExit(
-      workSuggestions.operations.takeDayToOpen
+      dailyReview.operations.takeDayToOpen
     );
 
     const day = Exit.isSuccess(exit) ? exit.value : null;
@@ -52,10 +52,10 @@ export function useRequestedReviewDay(
   useEffect(() => {
     void openRequestedDay();
 
-    return workSuggestions.kind === "supported"
-      ? workSuggestions.operations.onDayToOpen(() => {
+    return dailyReview.kind === "supported"
+      ? dailyReview.operations.onDayToOpen(() => {
           void openRequestedDay();
         })
       : undefined;
-  }, [workSuggestions]);
+  }, [dailyReview]);
 }

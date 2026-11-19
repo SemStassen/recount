@@ -10,9 +10,11 @@ export {
 
 export type { RecordedActivity } from "./recorded-activity.ts";
 
+export { ActiveWorkspace, DailyReviewSettings } from "./daily-review.ts";
+
+export type { DailyReview } from "./daily-review.ts";
+
 export {
-  ActiveWorkspace,
-  DailyReviewSettings,
   ReviewedWorkSuggestion,
   WorkSuggestion,
   WorkSuggestionDay,

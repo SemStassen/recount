@@ -14,7 +14,7 @@ import {
 import { Schema } from "effect";
 
 import { defineIpcContract } from "./define-ipc-contract.ts";
-import type { BridgeOf, OperationsOf } from "./define-ipc-contract.ts";
+import type { ChannelsOf } from "./define-ipc-contract.ts";
 
 export const desktopIpc = {
   recordedActivity: {
@@ -71,25 +71,24 @@ export const desktopIpc = {
       success: WorkSuggestionDay,
       error: Schema.Never,
     }),
-    getSettings: defineIpcContract("workSuggestions:getSettings", {
+  },
+  dailyReview: {
+    getSettings: defineIpcContract("dailyReview:getSettings", {
       payload: Schema.Void,
       success: DailyReviewSettings,
       error: Schema.Never,
     }),
-    setSettings: defineIpcContract("workSuggestions:setSettings", {
+    setSettings: defineIpcContract("dailyReview:setSettings", {
       payload: DailyReviewSettings,
       success: Schema.Void,
       error: Schema.Never,
     }),
-    setActiveWorkspace: defineIpcContract(
-      "workSuggestions:setActiveWorkspace",
-      {
-        payload: ActiveWorkspace,
-        success: Schema.Void,
-        error: Schema.Never,
-      }
-    ),
-    takeDayToOpen: defineIpcContract("workSuggestions:takeDayToOpen", {
+    setActiveWorkspace: defineIpcContract("dailyReview:setActiveWorkspace", {
+      payload: ActiveWorkspace,
+      success: Schema.Void,
+      error: Schema.Never,
+    }),
+    takeDayToOpen: defineIpcContract("dailyReview:takeDayToOpen", {
       payload: Schema.Void,
       success: Schema.NullOr(WorkSuggestionDayRange),
       error: Schema.Never,
@@ -102,20 +101,36 @@ export const desktopIpc = {
  * details through requests.
  */
 export const desktopSignals = {
-  dayToOpen: "workSuggestions:dayToOpen",
+  dayToOpen: "dailyReview:dayToOpen",
   dayChanged: "workSuggestions:dayChanged",
 } as const;
 
 export type DesktopSignal =
   (typeof desktopSignals)[keyof typeof desktopSignals];
 
-export type DesktopBridge = BridgeOf<typeof desktopIpc> & {
+export type DesktopIpcChannel = ChannelsOf<typeof desktopIpc>;
+
+export const desktopIpcChannels: ReadonlySet<string> = new Set(
+  Object.values(desktopIpc).flatMap((capability) =>
+    Object.values<{ readonly channel: string }>(capability).map(
+      ({ channel }) => channel
+    )
+  )
+);
+
+/**
+ * What the preload exposes. It forwards JSON on the contract channels and never encodes or decodes:
+ * the contract does that on each side of the wire.
+ */
+export interface DesktopBridge {
+  readonly invoke: (
+    channel: DesktopIpcChannel,
+    ...args: ReadonlyArray<Schema.Json>
+  ) => Promise<Schema.Json>;
   readonly signals: {
     readonly subscribe: (
       signal: DesktopSignal,
       listener: () => void
     ) => () => void;
   };
-};
-
-export type DesktopIpcOperation = OperationsOf<typeof desktopIpc>;
+}
