@@ -78,6 +78,8 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
     Effect.catchTags({
       "authorization/AuthorizationError": () =>
         Effect.fail(new HttpApiError.Forbidden()),
+      "connector/ProviderCredentialsRejectedError": () =>
+        Effect.fail(new HttpApiError.BadRequest()),
     })
   ),
 });
