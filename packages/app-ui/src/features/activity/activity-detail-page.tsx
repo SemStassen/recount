@@ -7,7 +7,7 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Schema } from "effect";
 
 import { getActivityQuery } from "#atoms/activity.ts";
-import { ActionButtons } from "#components/action-button.tsx";
+import { ActionButton } from "#components/action-button.tsx";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import {
@@ -110,7 +110,14 @@ export function ActivityDetailPage() {
             />
           </AppPageHeaderStart>
           <AppPageHeaderEnd>
-            <ActionButtons actions={activityActions} subject={activity} />
+            {activityActions.map((action) => (
+              <ActionButton
+                key={action.id}
+                action={action}
+                subject={activity}
+                variant="ghost"
+              />
+            ))}
           </AppPageHeaderEnd>
         </AppPageHeader>
         <AppPageToolbar>
