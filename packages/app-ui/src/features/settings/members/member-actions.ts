@@ -25,15 +25,15 @@ export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
         confirmLabel: "Leave workspace",
       },
       Effect.gen(function* () {
-        const exit = yield* leaveWorkspaceMutation(workspace.id).pipe(
-          toastExit({
-            failure: "Couldn't leave workspace",
-            errorMessages: {
-              "rpc/v1/LastWorkspaceOwnerError":
-                "You are the only owner of this workspace. Make someone else an owner first.",
-            },
-          })
-        );
+        const exit = yield* Effect.exit(leaveWorkspaceMutation(workspace.id));
+
+        yield* toastExit(exit, {
+          failure: "Couldn't leave workspace",
+          errorMessages: {
+            "rpc/v1/LastWorkspaceOwnerError":
+              "You are the only owner of this workspace. Make someone else an owner first.",
+          },
+        });
 
         if (Exit.isSuccess(exit)) {
           // A full load, so no open page of this Workspace reads the Workspace list without it.
@@ -58,15 +58,21 @@ const suspendMember = defineAction<ActiveWorkspaceMemberView>({
         description: `${workspaceMember.username} loses access to this workspace. Their time entries stay. Inviting them again gives back their access and history.`,
         confirmLabel: "Suspend member",
       },
-      suspendWorkspaceMemberMutation(workspace.id, workspaceMember.id).pipe(
-        toastExit({
+      Effect.gen(function* () {
+        const exit = yield* Effect.exit(
+          suspendWorkspaceMemberMutation(workspace.id, workspaceMember.id)
+        );
+
+        yield* toastExit(exit, {
           failure: "Couldn't suspend member",
           errorMessages: {
             "rpc/v1/WorkspaceMemberNotFoundError":
               "This member no longer exists.",
           },
-        })
-      )
+        });
+
+        return exit;
+      })
     ),
 });
 
