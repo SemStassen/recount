@@ -1,4 +1,3 @@
-import { WorkspaceName } from "@recount/domain/workspace";
 import type { Workspace } from "@recount/domain/workspace";
 import { UserActor } from "@recount/kernel";
 import { WorkspaceRpcs } from "@recount/protocol/rpc";
@@ -9,7 +8,7 @@ import {
   WorkspaceCreationOperations,
   WorkspaceQueries,
 } from "@recount/runtime-server/workspace";
-import { Effect, Schema, SchemaIssue } from "effect";
+import { Effect, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 import { withUserExecution } from "./with-user-execution.ts";
@@ -35,12 +34,7 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
       Effect.gen(function* () {
         const workspaceCreationOperations = yield* WorkspaceCreationOperations;
 
-        const name = yield* Schema.decodeEffect(WorkspaceName)(payload.name);
-
-        const command = yield* CreateWorkspaceCommand.makeEffect({
-          ...payload,
-          name,
-        });
+        const command = yield* CreateWorkspaceCommand.makeEffect(payload);
 
         const workspace = yield* workspaceCreationOperations.create(command);
 
@@ -51,7 +45,6 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
       Effect.fail(new HttpApiError.BadRequest())
     ),
     Effect.catchTags({
-      SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
       "workspace/WorkspaceSlugTakenError": () =>
         Effect.fail(new WorkspaceSlugTakenError()),
     })

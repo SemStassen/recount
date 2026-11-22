@@ -9,7 +9,7 @@ Separate **when something happened** (an instant) from **which clock and calenda
 | `DateTime.Utc` | One exact instant | A Time Entry's start and stop, transport, and domain rules | A selected calendar day or a user's wall-clock input |
 | `DateTime.Zoned` | An instant interpreted in a time zone | Calendar navigation, local day bounds, and display in the calendar's chosen zone | A second stored copy of a Time Entry's start or stop |
 | `Duration` | Elapsed time | A 15-minute step, an entry's length, or a 24-hour elapsed limit | “Tomorrow” or “the end of this calendar day” |
-| Epoch milliseconds | A primitive encoding of an instant | The encoded `DateTimeUtcFromMillis` form fields | A date-only value such as a birthday |
+| Epoch milliseconds | A primitive encoding of an instant | Arithmetic on instants, such as the developer clock offset | A date-only value such as a birthday |
 | A calendar date | A year, month, and day, without an instant or zone | Choosing which day the calendar shows | Identifying the instants within that day before choosing a zone |
 
 `DateTime.setZone(instant, zone)` keeps the same `epochMilliseconds`. It changes only how the instant is read. A named zone such as `Europe/Amsterdam` has daylight-saving rules. A fixed offset such as `+01:00` does not represent that region for the whole year. [Effect DateTime reference](https://effect.website/docs/v4/data-types/datetime)
@@ -25,7 +25,7 @@ A date-only value has no zone. Choose a zone when you must turn that date into a
 
 ## Recount's current rule
 
-Time Entries store their interval as a kernel `TimeRange` of two `DateTime.Utc` instants in the [domain schema](../../packages/domain/src/time-entry/time-entry.ts). Every other span of instants (query windows, calendar days, Work Suggestions) is a `TimeRange` too. The database edge uses `DateTimeUtcFromDate` in the [row schema](../../packages/runtime-server/src/capabilities/time-entry/time-entry-row.ts). The [time-entry form](../../packages/app-ui/src/features/time-entry/time-entry-editor/time-entry-form-fields.tsx) stores epoch milliseconds, with `DateTimeUtcFromMillis` as its form schema. Its time pickers show and choose `DateTime.Zoned` values in the form's zone. Convert at these edges.
+Time Entries store their interval as a kernel `TimeRange` of two `DateTime.Utc` instants in the [domain schema](../../packages/domain/src/time-entry/time-entry.ts). Every other span of instants (query windows, calendar days, Work Suggestions) is a `TimeRange` too. The database edge uses `DateTimeUtcFromDate` in the [row schema](../../packages/runtime-server/src/capabilities/time-entry/time-entry-row.ts). The [time-entry form](../../packages/app-ui/src/features/time-entry/time-entry-editor/time-entry-form-fields.tsx) stores the `TimeRange` itself. Its time pickers show and choose `DateTime.Zoned` values in the form's zone. Convert at these edges.
 
 A Spend's period is two calendar dates, its first and last day (`CalendarDate`). Allocation turns them into instants in the Workspace Time Zone, from midnight of the first day to midnight after the last, so every Admin sees the same month. Billing and reports draw their day bounds in that zone too; tracking and the calendar keep each person's zone.
 

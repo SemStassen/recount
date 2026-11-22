@@ -131,7 +131,7 @@ export function useTimeEntryEditor() {
       id: TimeEntryId.make(generateUuid()),
       zone,
       suggestion,
-      initialValues: Schema.encodeSync(TimeEntryForm)({ ...draft, notes: "" }),
+      initialValues: { ...draft, notes: "" },
     });
   }
 
@@ -166,21 +166,17 @@ export function useTimeEntryEditor() {
       id: entry.id,
       entry,
       zone,
-      initialValues: Schema.encodeSync(TimeEntryForm)({
+      initialValues: {
         interval,
         projectId: entry.projectId,
         activityId: entry.activityId,
         notes: entry.notes,
-      }),
+      },
     });
   }
 
   function handleIntervalChange(interval: TimeRange) {
-    form.setFieldValue(
-      "interval",
-      Schema.encodeSync(TimeEntryForm.fields.interval)(interval),
-      { dontRunListeners: true }
-    );
+    form.setFieldValue("interval", interval, { dontRunListeners: true });
   }
 
   /** Deletes the open saved entry; the panel closes when the write lands. */
