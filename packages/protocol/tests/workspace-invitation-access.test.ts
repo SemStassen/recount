@@ -22,8 +22,8 @@ describe("invitation RPC access", () => {
   ] as const)("guards %s with exactly this access", (tag, keys) => {
     expect(
       new Set(
-        [...(AppRpcs.requests.get(tag)?.middlewares ?? [])].flatMap(
-          ({ key }) => (accessKeys.has(key) ? [key] : [])
+        [...(AppRpcs.requests.get(tag)?.middlewares ?? [])].flatMap(({ key }) =>
+          accessKeys.has(key) ? [key] : []
         )
       )
     ).toStrictEqual(new Set(keys));
