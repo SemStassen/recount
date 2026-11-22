@@ -18,10 +18,7 @@ import {
   SettingsSubsection,
 } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import type {
-  DailyReviewSettings,
-  WorkSuggestions,
-} from "#host/work-suggestions.ts";
+import type { DailyReview, DailyReviewSettings } from "#host/daily-review.ts";
 import { instantsEvery } from "#lib/date-time.ts";
 import { clockTimesOnDay } from "#utils/time-text.ts";
 
@@ -33,7 +30,7 @@ const clockDay = DateTime.makeZonedUnsafe(0, {
   timeZone: DateTime.zoneMakeOffset(0),
 });
 
-const dailyReviewAtoms = Atom.family((operations: WorkSuggestions) => {
+const dailyReviewAtoms = Atom.family((operations: DailyReview) => {
   const settings = Atom.make(
     operations.getSettings.pipe(Effect.tapDefect(Effect.logError))
   );
@@ -53,7 +50,7 @@ const dailyReviewAtoms = Atom.family((operations: WorkSuggestions) => {
 });
 
 interface DailyReviewSettingsSectionProps {
-  readonly operations: WorkSuggestions;
+  readonly operations: DailyReview;
 }
 
 const styles = stylex.create({

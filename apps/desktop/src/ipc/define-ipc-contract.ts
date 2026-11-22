@@ -1,8 +1,37 @@
-import { Effect, Schema } from "effect";
+import { Effect, Schema, SchemaAST } from "effect";
+
+type Payload = Schema.Codec<unknown, unknown>;
+
+const JsonArgs = Schema.Array(Schema.Json);
+
+/** The arguments a caller passes: none for a `Schema.Void` payload, else the payload. */
+export type PayloadArgs<P extends Payload> = P extends typeof Schema.Void
+  ? []
+  : [payload: P["Type"]];
+
+/**
+ * One request from the renderer to the main process. The contract owns both ends of the wire: it
+ * encodes the payload and the reply to JSON and decodes them again, so callers pass and receive
+ * domain values only.
+ */
+export interface IpcContract<Channel extends string, P extends Payload, A, E> {
+  readonly channel: Channel;
+  readonly encodeArgs: (
+    ...payload: PayloadArgs<P>
+  ) => Effect.Effect<ReadonlyArray<Schema.Json>>;
+  readonly handle: <R>(
+    handler: (payload: P["Type"]) => Effect.Effect<A, E, R>
+  ) => (
+    ...rawArgs: ReadonlyArray<Schema.Json | undefined>
+  ) => Effect.Effect<Schema.Json, Schema.SchemaError, R>;
+  readonly decode: (
+    raw: Schema.Json
+  ) => Effect.Effect<A, E | Schema.SchemaError>;
+}
 
 export const defineIpcContract = <
   const Channel extends string,
-  P extends Schema.Constraint,
+  P extends Payload,
   A,
   AI,
   E,
@@ -18,61 +47,40 @@ export const defineIpcContract = <
     readonly success: Schema.Codec<A, AI>;
     readonly error: Schema.Codec<E, EI>;
   }
-) => {
+): IpcContract<Channel, P, A, E> => {
   const reply = Schema.toCodecJson(Schema.Result(success, error));
 
-  const args = Object.is(payload, Schema.Void)
-    ? Schema.Tuple([])
-    : Schema.Tuple([payload]);
+  const args = Schema.toCodecJson(
+    SchemaAST.isVoid(payload.ast) ? Schema.Tuple([]) : Schema.Tuple([payload])
+  );
 
   return {
     channel,
-    payload,
-    reply,
+    encodeArgs: (...input) =>
+      Schema.encodeUnknownEffect(args)(input).pipe(
+        Effect.flatMap(Schema.decodeUnknownEffect(JsonArgs)),
+        Effect.orDie
+      ),
     handle:
-      <R>(handler: (payload: P["Type"]) => Effect.Effect<A, E, R>) =>
-      (...rawArgs: ReadonlyArray<Schema.Json | undefined>) =>
+      (handler) =>
+      (...rawArgs) =>
         Effect.gen(function* () {
           const [decoded] = yield* Schema.decodeUnknownEffect(args)(rawArgs);
           const result = yield* Effect.result(handler(decoded));
 
           return yield* Schema.encodeEffect(reply)(result);
         }),
-    decode: (raw: Schema.Json) =>
+    decode: (raw) =>
       Schema.decodeEffect(reply)(raw).pipe(Effect.flatMap(Effect.fromResult)),
   };
 };
 
-interface Operation {
-  readonly channel: string;
-  readonly payload: Schema.Constraint;
-  readonly reply: Schema.Constraint;
-}
-
-export type Invoke<Contract extends Operation> = (
-  ...args: [Contract["payload"]["Encoded"]] extends [Schema.Void["Encoded"]]
-    ? []
-    : [payload: Contract["payload"]["Encoded"]]
-) => Promise<Contract["reply"]["Encoded"]>;
-
-export type BridgeOf<
+export type ChannelsOf<
   Capabilities extends Readonly<
-    Record<string, Readonly<Record<string, Operation>>>
-  >,
-> = {
-  readonly [Capability in keyof Capabilities]: {
-    readonly [Name in keyof Capabilities[Capability]]: Invoke<
-      Capabilities[Capability][Name]
-    >;
-  };
-};
-
-export type OperationsOf<
-  Capabilities extends Readonly<
-    Record<string, Readonly<Record<string, Operation>>>
+    Record<string, Readonly<Record<string, { readonly channel: string }>>>
   >,
 > = {
   [
     Capability in keyof Capabilities
-  ]: Capabilities[Capability][keyof Capabilities[Capability]];
+  ]: Capabilities[Capability][keyof Capabilities[Capability]]["channel"];
 }[keyof Capabilities];

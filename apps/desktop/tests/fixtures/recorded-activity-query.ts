@@ -1,5 +1,5 @@
-import { RecordedActivitySummaryQuery } from "@recount/app-ui/host";
-import { DateTime, Duration, Schema } from "effect";
+import type { RecordedActivitySummaryQuery } from "@recount/app-ui/host";
+import { DateTime, Duration } from "effect";
 
 /** A fixed anchor keeps non-live tests deterministic. Callers choose the duration. */
 const makeRecordedActivityQuery = (
@@ -12,6 +12,8 @@ const makeRecordedActivityQuery = (
 
 export const recordedActivityQuery = makeRecordedActivityQuery();
 
-export const encodedRecordedActivityQuery = Schema.encodeSync(
-  RecordedActivitySummaryQuery
-)(recordedActivityQuery);
+/** The query as it crosses IPC and reaches Screenpipe. */
+export const encodedRecordedActivityQuery = {
+  start: DateTime.formatIso(recordedActivityQuery.start),
+  end: DateTime.formatIso(recordedActivityQuery.end),
+};

@@ -1,42 +1,19 @@
+import { Schema } from "effect";
 import { contextBridge, ipcRenderer } from "electron";
 
 import type { DesktopBridge } from "../ipc/contracts.ts";
-import { desktopIpc } from "../ipc/contracts.ts";
-import { invokeIpc } from "./invoke-ipc.ts";
+import { desktopIpcChannels } from "../ipc/contracts.ts";
 
 const bridge: DesktopBridge = {
-  workSuggestions: {
-    generate: async (payload) =>
-      await invokeIpc(desktopIpc.workSuggestions.generate, payload),
-    progress: async (payload) =>
-      await invokeIpc(desktopIpc.workSuggestions.progress, payload),
-    cancel: async (payload) =>
-      await invokeIpc(desktopIpc.workSuggestions.cancel, payload),
-    listForDay: async (payload) =>
-      await invokeIpc(desktopIpc.workSuggestions.listForDay, payload),
-    recordDecision: async (payload) =>
-      await invokeIpc(desktopIpc.workSuggestions.recordDecision, payload),
-    getSettings: async () =>
-      await invokeIpc(desktopIpc.workSuggestions.getSettings),
-    setSettings: async (payload) =>
-      await invokeIpc(desktopIpc.workSuggestions.setSettings, payload),
-    setActiveWorkspace: async (payload) =>
-      await invokeIpc(desktopIpc.workSuggestions.setActiveWorkspace, payload),
-    takeDayToOpen: async () =>
-      await invokeIpc(desktopIpc.workSuggestions.takeDayToOpen),
-  },
-  recordedActivity: {
-    getRecordedActivitySummary: async (payload) =>
-      await invokeIpc(
-        desktopIpc.recordedActivity.getRecordedActivitySummary,
-        payload
-      ),
-    getCaptureStatus: async () =>
-      await invokeIpc(desktopIpc.recordedActivity.getCaptureStatus),
-    retryCapture: async () =>
-      await invokeIpc(desktopIpc.recordedActivity.retryCapture),
-    setCaptureEnabled: async (payload) =>
-      await invokeIpc(desktopIpc.recordedActivity.setCaptureEnabled, payload),
+  invoke: async (channel, ...args) => {
+    // The renderer is typed, but the bridge is a security boundary, so it checks at run time too.
+    if (!desktopIpcChannels.has(channel)) {
+      throw new Error(`Unknown desktop channel: ${channel}`);
+    }
+
+    const result: unknown = await ipcRenderer.invoke(channel, ...args);
+
+    return Schema.decodeUnknownSync(Schema.Json)(result);
   },
   signals: {
     subscribe: (signal, listener) => {

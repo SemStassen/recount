@@ -8,7 +8,7 @@ One Electron process in the menu bar. It runs the Recorder for its whole life an
 | [`src/main/recorder`](src/main/recorder) | The Recorder: capture intent, power events, preferences, the Screenpipe adapter |
 | [`src/main/work-suggestions`](src/main/work-suggestions) | Local Work Suggestions: generation, the suggestion timeline and its store, the Work Classifier adapter |
 | [`src/main/daily-review`](src/main/daily-review) | When suggestions are made and reviewed: the background pass, the reminder, their settings |
-| [`src/preload`](src/preload) | The dashboard's narrow bridge, in the renderer's isolated context |
+| [`src/preload`](src/preload) | The dashboard's bridge, in the renderer's isolated context: one `invoke` limited to the contract channels, and signals |
 | [`src/renderer`](src/renderer) | Adapts the bridge to app-ui's host contracts |
 | [`src/ipc`](src/ipc) | Electron-free IPC contracts shared by all three |
 
@@ -32,12 +32,12 @@ Login launches (`wasOpenedAtLogin` on macOS) start without a window. Cmd+Q is Qu
 ## Request path
 
 ```text
-Shared UI → renderer/recorded-activity.ts → preload/main.ts
+Shared UI → renderer/recorded-activity.ts → renderer/invoke-bridge.ts → preload/main.ts
   → [IPC: ipc/contracts.ts] → main/register-ipc.ts → main/ipc-handlers.ts
   → recorder/recorder.ts → recorder/screenpipe/session.ts → Screenpipe HTTP
 ```
 
-[ipc/contracts.ts](src/ipc/contracts.ts) declares the payload, success and error schemas of each channel once, with the app-ui host schemas. Requests are objects. Operations without input use `Schema.Void`. [register-ipc.ts](src/main/register-ipc.ts) validates the sender. [renderer-request-owner.ts](src/main/renderer-request-owner.ts) cancels reads and generation when the window or document goes away. Capture mutations finish even if the renderer disappears.
+[ipc/contracts.ts](src/ipc/contracts.ts) declares the payload, success and error schemas of each channel once, with the app-ui host schemas. Requests are objects. Operations without input use `Schema.Void`. The contract owns both ends of the wire ([define-ipc-contract.ts](src/ipc/define-ipc-contract.ts)): `invokeBridge(contract, payload)` encodes to JSON and decodes the reply, and `contract.handle` decodes the payload and encodes the reply. Adapters pass domain values (`DateTime.Utc`, not ISO strings) and never call `Schema.encode` themselves. A new operation is one contract, one handler and one adapter line. The preload needs no change. [register-ipc.ts](src/main/register-ipc.ts) validates the sender. [renderer-request-owner.ts](src/main/renderer-request-owner.ts) cancels reads and generation when the window or document goes away. Capture mutations finish even if the renderer disappears.
 
 - Follow the [failure policy](../../docs/guides/code-conventions.md#failures-and-schemas) for typed errors and defects.
 - The returned status carries the actionable reason of a failed capture (`permissionRequired` or `unavailable`).
@@ -50,7 +50,7 @@ The [dashboard window](src/main/main-window.ts) is sandboxed with context isolat
 The Mac changes recorded work into suggested Time Entries. The user reviews them in the calendar. The server gets nothing until the user accepts a suggestion as a Time Entry.
 
 ```text
-Recorder evidence → preparation → Work Classifier → generation → suggestion timeline (work-suggestions.json)
+Recorder evidence → preparation → Work Classifier → generation → suggestion timeline (suggestions.json)
        ↑ background pass every 15 min · reminder at the end of the day · Generate in the calendar
                                          → review in the calendar → Time Entries
 ```
@@ -77,7 +77,11 @@ Inference stays in the main process. app-ui owns only the browser-safe [host con
 - **Reminder** ([review-reminder.ts](src/main/daily-review/review-reminder.ts)): off by default. When it is on, the default time is 17:30 on weekdays. It checks every minute. It skips a day when it is more than one hour late ([schedule](src/main/daily-review/reminder-schedule.ts)). When the reminder is due, it brings today up to date, also when background generation is off. It shows a notification only when pending suggestions exist. A click on the notification opens the window on that day (`dayToOpen`).
 - **Generate / Regenerate day**: a button in the calendar header, for the day on the screen.
 
-After a run, the main process sends `dayChanged`. Then an open window reads the day again. `daily-review/daily-review.json` holds the settings, the active Workspace and the last reminded day ([store](src/main/daily-review/daily-review-store.ts)). The settings are in Settings › Recorded Activity, under Daily review.
+After a run, the main process sends `dayChanged`. Then an open window reads the day again. `daily-review/daily-review.json` holds the settings, the active Workspace and the last reminded day ([store](src/main/daily-review/daily-review-store.ts)). The settings are in Settings › Recorded Activity, under Daily review. Settings, the active Workspace and `dayToOpen` are their own host capability ([daily-review.ts](../../packages/app-ui/src/host/daily-review.ts), `dailyReview:*` channels), apart from generating and reviewing suggestions.
+
+### Local files
+
+Each store is one [JSON document](src/main/json-document.ts) stored as `{ version, value }`. The file outlives the build that wrote it, so a schema change that an older file cannot decode adds a migration to the store's `migrations`, and the version becomes `1 + migrations.length`. Reads migrate older files. A file from a newer build is a defect, not a reset.
 
 ### Review
 

@@ -37,8 +37,8 @@ export function canRetryCapture(status: RecordedActivityStatus): boolean {
 }
 
 export const RecordedActivitySummaryQuery = Schema.Struct({
-  start: Schema.DateTimeUtcFromString,
-  end: Schema.DateTimeUtcFromString,
+  start: Schema.DateTimeUtc,
+  end: Schema.DateTimeUtc,
 });
 
 export type RecordedActivitySummaryQuery =
