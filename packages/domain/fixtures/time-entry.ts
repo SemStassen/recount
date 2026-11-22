@@ -2,7 +2,7 @@ import { generateUuid, TimeEntryId, WorkspaceMemberId } from "@recount/kernel";
 
 import { TimeEntry } from "#time-entry";
 
-export type TimeEntryFixtureInput = Pick<TimeEntry, "startedAt" | "stoppedAt"> &
+export type TimeEntryFixtureInput = Pick<TimeEntry, "interval"> &
   Partial<TimeEntry>;
 
 /** A Time Entry with no assignment and empty notes, unless a test or seed sets them. */

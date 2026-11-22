@@ -26,8 +26,10 @@ const timeEntry = (
   makeTimeEntryFixture({
     workspaceMemberId,
     projectId,
-    startedAt,
-    stoppedAt: DateTime.addDuration(startedAt, duration),
+    interval: {
+      startedAt,
+      stoppedAt: DateTime.addDuration(startedAt, duration),
+    },
   });
 
 // In id order, because the shares are allocated in id order.

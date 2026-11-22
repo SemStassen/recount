@@ -6,58 +6,39 @@ import {
   WorkspaceMemberId,
 } from "@recount/kernel";
 import type { WorkspaceActorShape } from "@recount/kernel";
-import { DateTime, Effect, Schema } from "effect";
+import { DateTime, Schema } from "effect";
 
 import type { Activity } from "#activity";
 import type { Project } from "#project";
 
-import { InvalidTimeEntryIntervalError } from "./time-entry-errors.ts";
+export const TimeEntryInterval = Schema.Struct({
+  startedAt: Schema.DateTimeUtc,
+  stoppedAt: Schema.DateTimeUtc,
+}).check(
+  Schema.makeFilter(({ startedAt, stoppedAt }) =>
+    DateTime.isLessThan(stoppedAt, startedAt)
+      ? { path: ["stoppedAt"], issue: "Stop at or after the start" }
+      : true
+  )
+);
 
-function hasValidInterval(
-  timeEntry: Pick<TimeEntry, "startedAt" | "stoppedAt">
-): boolean {
-  return DateTime.isGreaterThanOrEqualTo(
-    timeEntry.stoppedAt,
-    timeEntry.startedAt
-  );
-}
+export type TimeEntryInterval = typeof TimeEntryInterval.Type;
 
 export const TimeEntry = Schema.Struct({
   id: TimeEntryId,
   workspaceMemberId: WorkspaceMemberId,
   projectId: Schema.NullOr(ProjectId),
   activityId: Schema.NullOr(ActivityId),
-  startedAt: Schema.DateTimeUtc,
-  stoppedAt: Schema.DateTimeUtc,
+  interval: TimeEntryInterval,
   notes: Schema.Trim,
-}).check(
-  Schema.makeFilter((timeEntry) =>
-    hasValidInterval(timeEntry)
-      ? true
-      : {
-          path: ["stoppedAt"],
-          issue: "stoppedAt must not be before startedAt",
-        }
-  )
-);
+});
 
 export type TimeEntry = typeof TimeEntry.Type;
-
-export const makeTimeEntry = Effect.fnUntraced(function* (
-  timeEntry: TimeEntry
-): Effect.fn.Return<TimeEntry, InvalidTimeEntryIntervalError> {
-  if (!hasValidInterval(timeEntry)) {
-    return yield* new InvalidTimeEntryIntervalError();
-  }
-
-  return TimeEntry.make(timeEntry, { disableChecks: true });
-});
 
 export const TimeEntryPatch = Schema.Struct({
   projectId: Schema.optionalKey(TimeEntry.fields.projectId),
   activityId: Schema.optionalKey(TimeEntry.fields.activityId),
-  startedAt: Schema.optionalKey(TimeEntry.fields.startedAt),
-  stoppedAt: Schema.optionalKey(TimeEntry.fields.stoppedAt),
+  interval: Schema.optionalKey(TimeEntry.fields.interval),
   notes: Schema.optionalKey(TimeEntry.fields.notes),
 });
 

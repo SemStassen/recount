@@ -1,11 +1,8 @@
-import type { TimeEntry } from "@recount/domain/time-entry";
+import type { TimeEntry, TimeEntryInterval } from "@recount/domain/time-entry";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
 import type { DateTime } from "effect";
 
-import type {
-  TimeEntryInterval,
-  TimeEntryPreview,
-} from "../../time-entry-interval.ts";
+import type { TimeEntryPreview } from "../../time-entry-editor/use-time-entry-preview.ts";
 import { findCalendarScroller } from "./calendar-dom.ts";
 import type { CalendarEntryAction } from "./calendar-dom.ts";
 import { proposeCalendarInterval } from "./calendar-interval-proposal.ts";
@@ -85,8 +82,11 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
 
   const original: TimeEntryInterval =
     subject.kind === "draft"
-      ? subject.draft
-      : (source ?? { startedAt: firstHit.floor, stoppedAt: firstHit.floor });
+      ? subject.draft.interval
+      : (source?.interval ?? {
+          startedAt: firstHit.floor,
+          stoppedAt: firstHit.floor,
+        });
 
   const intent: CalendarProposalIntent = {
     mode: subject.kind === "empty" ? "create" : subject.action,
@@ -118,7 +118,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
       options.onDraftInterval(interval);
     } else {
       options.onPreview({
-        ...interval,
+        interval,
         id: previewId,
         projectId: source?.projectId ?? null,
       });

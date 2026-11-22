@@ -27,7 +27,7 @@ import {
   timesAfterDuration,
 } from "#utils/time-text.ts";
 
-import { timeEntryStep } from "../time-entry-interval.ts";
+import { timeEntryStep } from "../time-entry-step.ts";
 import { emptyTimeEntryFormValues } from "./time-entry-form-schema.ts";
 
 const stopChoicesWindow = Duration.hours(24);
@@ -78,7 +78,7 @@ export const TimeEntryFormFields = withForm({
 
     const startedAt = useSelector(
       form.store,
-      (state) => state.values.startedAt
+      (state) => state.values.interval.startedAt
     );
 
     // Both fields hold epoch milliseconds. Only the start needs a zone, because both pickers build
@@ -87,17 +87,21 @@ export const TimeEntryFormFields = withForm({
 
     const durationMillis = useSelector(
       form.store,
-      (state) => state.values.stoppedAt - state.values.startedAt
+      (state) =>
+        state.values.interval.stoppedAt - state.values.interval.startedAt
     );
 
     return (
       <div {...stylex.props(styles.root)}>
         <div {...stylex.props(styles.timeProperties)}>
           <form.AppField
-            name="startedAt"
+            name="interval.startedAt"
             listeners={{
               onChange: ({ value }) => {
-                form.setFieldValue("stoppedAt", value + durationMillis);
+                form.setFieldValue(
+                  "interval.stoppedAt",
+                  value + durationMillis
+                );
               },
             }}
             children={(field) => (
@@ -129,7 +133,7 @@ export const TimeEntryFormFields = withForm({
             )}
           />
           <form.AppField
-            name="stoppedAt"
+            name="interval.stoppedAt"
             children={(field) => (
               <field.TimeCombobox
                 field={{ xstyle: styles.timePropertiesField }}

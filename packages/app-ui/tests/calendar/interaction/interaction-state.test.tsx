@@ -10,7 +10,7 @@ import {
 } from "@recount/domain/time-entry";
 import type { TimeEntryId } from "@recount/kernel";
 import { ProjectId } from "@recount/kernel";
-import { DateTime, Deferred, Effect, Exit, Schema } from "effect";
+import { DateTime, Deferred, Effect, Exit, Schema, Struct } from "effect";
 import type { Array } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { act, useLayoutEffect, useState } from "react";
@@ -33,7 +33,7 @@ import {
 import { useCalendarInteraction } from "../../../src/features/time-entry/calendar/interaction/use-calendar-interaction.ts";
 import { useTimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
-import type { TimeEntryPreview } from "../../../src/features/time-entry/time-entry-interval.ts";
+import type { TimeEntryPreview } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-preview.ts";
 
 // Use TanStack's real form store without the styled field-control extensions.
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
@@ -43,10 +43,7 @@ vi.mock("#components/app-form.tsx", async () => {
   return { useAppForm: useForm };
 });
 
-type EditableFields = Pick<
-  TimeEntry,
-  "startedAt" | "stoppedAt" | "projectId" | "activityId"
->;
+type EditableFields = Pick<TimeEntry, "interval" | "projectId" | "activityId">;
 
 const mutations = vi.hoisted(() => ({
   create:
@@ -68,14 +65,9 @@ const mutations = vi.hoisted(() => ({
 
 async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
   if (Schema.is(CreateTimeEntryCommand)(command)) {
-    const { startedAt, stoppedAt, projectId, activityId } = command.input;
-
-    return await mutations.create({
-      startedAt,
-      stoppedAt,
-      projectId,
-      activityId,
-    });
+    return await mutations.create(
+      Struct.pick(command.input, ["interval", "projectId", "activityId"])
+    );
   }
 
   if (Schema.is(UpdateTimeEntryCommand)(command)) {
@@ -155,8 +147,10 @@ const interval = (start: string, stop: string) => ({
 });
 
 const encoded = (start: string, stop: string) => ({
-  startedAt: utc(start).epochMilliseconds,
-  stoppedAt: utc(stop).epochMilliseconds,
+  interval: {
+    startedAt: utc(start).epochMilliseconds,
+    stoppedAt: utc(stop).epochMilliseconds,
+  },
 });
 
 const disposals: Array<() => void> = [];
@@ -166,8 +160,7 @@ const zone = DateTime.zoneMakeNamedUnsafe("UTC");
 const day = DateTime.setZone(utc("2026-10-16T00:00:00Z"), zone);
 
 const entry = makeTimeEntryFixture({
-  startedAt: utc("2026-10-16T08:00:00Z"),
-  stoppedAt: utc("2026-10-16T09:00:00Z"),
+  interval: interval("2026-10-16T08:00:00Z", "2026-10-16T09:00:00Z"),
 });
 
 interface Rendered {
@@ -358,7 +351,9 @@ describe("form-owned calendar editing", () => {
     });
     expect(mutations.update).toHaveBeenCalledExactlyOnceWith({
       id: entry.id,
-      patch: interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
+      patch: {
+        interval: interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
+      },
     });
     expect(c.editor.selection).toBeNull();
   });
@@ -381,7 +376,9 @@ describe("form-owned calendar editing", () => {
       expect(c.editor.form.state.values).toMatchObject(
         encoded("2026-10-16T12:00:00Z", "2026-10-16T13:00:00Z")
       );
-      expect(c.draft?.startedAt).toStrictEqual(utc("2026-10-16T12:00:00Z"));
+      expect(c.draft?.interval.startedAt).toStrictEqual(
+        utc("2026-10-16T12:00:00Z")
+      );
 
       if (reason === "escape") {
         act(() => {
@@ -412,7 +409,7 @@ describe("form-owned calendar editing", () => {
     const c = setup();
     act(() => {
       c.editor.handleCreateFrom(zone, {
-        ...interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
+        interval: interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
         projectId: null,
         activityId: null,
       });
@@ -474,7 +471,7 @@ describe("form-owned calendar editing", () => {
     c.render([
       TimeEntry.make({
         ...entry,
-        stoppedAt: utc("2026-10-16T15:00:00Z"),
+        interval: { ...entry.interval, stoppedAt: utc("2026-10-16T15:00:00Z") },
       }),
     ]);
     expect(c.editor.selection).toMatchObject({ kind: "edit", entry });
@@ -486,7 +483,9 @@ describe("form-owned calendar editing", () => {
       await c.editor.form.handleSubmit();
     });
     expect(c.editor.selection?.id).toBe(entry.id);
-    expect(c.draft?.startedAt).toStrictEqual(utc("2026-10-16T10:00:00Z"));
+    expect(c.draft?.interval.startedAt).toStrictEqual(
+      utc("2026-10-16T10:00:00Z")
+    );
     expect(mutations.toast).toHaveBeenCalledExactlyOnceWith({
       type: "error",
       title: "Couldn't save time entry",
@@ -503,13 +502,15 @@ describe("form-owned calendar editing", () => {
     expect(c.editor.form.state.values).toMatchObject(
       encoded("2026-10-16T01:00:00Z", "2026-10-16T02:00:00Z")
     );
-    expect(c.draft?.startedAt).toStrictEqual(utc("2026-10-16T01:00:00Z"));
+    expect(c.draft?.interval.startedAt).toStrictEqual(
+      utc("2026-10-16T01:00:00Z")
+    );
     expect(mutations.create).not.toHaveBeenCalled();
     await act(async () => {
       await c.editor.form.handleSubmit();
     });
     expect(mutations.create).toHaveBeenCalledExactlyOnceWith({
-      ...interval("2026-10-16T01:00:00Z", "2026-10-16T02:00:00Z"),
+      interval: interval("2026-10-16T01:00:00Z", "2026-10-16T02:00:00Z"),
       projectId: null,
       activityId: null,
     });
@@ -520,13 +521,13 @@ describe("form-owned calendar editing", () => {
     const c = setup();
     act(() => {
       c.editor.handleCreateFrom(zone, {
-        ...interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
+        interval: interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
         projectId: suggestedProjectId,
         activityId: null,
       });
     });
     expect(c.draft).toMatchObject({
-      ...interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
+      interval: interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
       projectId: suggestedProjectId,
     });
     act(() => {

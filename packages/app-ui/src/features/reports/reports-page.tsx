@@ -145,8 +145,8 @@ export function ReportsPage() {
     (timeEntries) =>
       timeEntries.filter(
         (entry) =>
-          !DateTime.isLessThan(entry.startedAt, start) &&
-          DateTime.isLessThan(entry.startedAt, end)
+          !DateTime.isLessThan(entry.interval.startedAt, start) &&
+          DateTime.isLessThan(entry.interval.startedAt, end)
       )
   );
 

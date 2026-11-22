@@ -111,32 +111,42 @@ describe("project burns", () => {
         yield* seedTimeEntry({
           member: teamMember,
           projectId: project.id,
-          startedAt: at("09:00:00"),
-          stoppedAt: at("11:00:00"),
+          interval: {
+            startedAt: at("09:00:00"),
+            stoppedAt: at("11:00:00"),
+          },
         });
         yield* seedTimeEntry({
           member: teamMember,
           projectId: otherProject.id,
-          startedAt: at("12:00:00"),
-          stoppedAt: at("14:00:00"),
+          interval: {
+            startedAt: at("12:00:00"),
+            stoppedAt: at("14:00:00"),
+          },
         });
         yield* seedTimeEntry({
           member: teamMember,
           projectId: clientProject.id,
-          startedAt: at("15:00:00"),
-          stoppedAt: at("16:00:00"),
+          interval: {
+            startedAt: at("15:00:00"),
+            stoppedAt: at("16:00:00"),
+          },
         });
         yield* seedTimeEntry({
           member: owner,
           projectId: project.id,
-          startedAt: at("09:00:00"),
-          stoppedAt: at("10:00:00"),
+          interval: {
+            startedAt: at("09:00:00"),
+            stoppedAt: at("10:00:00"),
+          },
         });
         yield* seedTimeEntry({
           member: otherWorkspaceMember,
           projectId: otherWorkspaceProject.id,
-          startedAt: at("09:00:00"),
-          stoppedAt: at("17:00:00"),
+          interval: {
+            startedAt: at("09:00:00"),
+            stoppedAt: at("17:00:00"),
+          },
         });
 
         yield* seedSpend({

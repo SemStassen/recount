@@ -2,8 +2,10 @@ import { TimeEntry } from "@recount/domain/time-entry";
 import { Schema } from "effect";
 
 export const TimeEntryForm = Schema.Struct({
-  startedAt: Schema.DateTimeUtcFromMillis,
-  stoppedAt: Schema.DateTimeUtcFromMillis,
+  interval: Schema.Struct({
+    startedAt: Schema.DateTimeUtcFromMillis,
+    stoppedAt: Schema.DateTimeUtcFromMillis,
+  }).pipe(Schema.decodeTo(TimeEntry.fields.interval)),
   projectId: TimeEntry.fields.projectId,
   activityId: TimeEntry.fields.activityId,
   notes: TimeEntry.fields.notes,
@@ -15,8 +17,7 @@ export type TimeEntryForm = typeof TimeEntryForm.Type;
 export type TimeEntryFormValues = typeof TimeEntryForm.Encoded;
 
 export const emptyTimeEntryFormValues: TimeEntryFormValues = {
-  startedAt: 0,
-  stoppedAt: 0,
+  interval: { startedAt: 0, stoppedAt: 0 },
   projectId: null,
   activityId: null,
   notes: "",

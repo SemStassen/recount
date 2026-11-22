@@ -11,6 +11,7 @@ export {
   canAssignProject,
   isInTimeEntryScope,
   TimeEntry,
+  TimeEntryInterval,
   TimeEntryScope,
   timeEntryScope,
 } from "./time-entry.ts";
