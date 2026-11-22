@@ -16,8 +16,9 @@ import {
   ComboboxValue,
 } from "@recount/ui/combobox";
 import { Icons } from "@recount/ui/icons";
+import { Equal } from "effect";
 
-export type AppComboboxValue = string | number | bigint | null;
+export type AppComboboxValue = string | number | object | null;
 
 export interface AppComboboxItem<Value extends AppComboboxValue> {
   value: Value;
@@ -59,7 +60,7 @@ export interface AppComboboxProps<Value extends AppComboboxValue> extends Omit<
   trigger?: ComboboxTriggerProps;
 }
 
-/** A searchable picker of plain values, each shown with an optional icon, flat or in groups. */
+/** A searchable picker of ids or plain data, matched by Effect equality, each shown with an optional icon, flat or in groups. */
 export function AppCombobox<Value extends AppComboboxValue>({
   value,
   onValueChange,
@@ -68,14 +69,12 @@ export function AppCombobox<Value extends AppComboboxValue>({
   trigger,
   ...combobox
 }: AppComboboxProps<Value>) {
-  const itemsByValue = new Map<Value | null, AppComboboxItem<Value>>(
-    items
-      .flatMap((entry) => ("items" in entry ? entry.items : [entry]))
-      .map((item) => [item.value, item])
-  );
+  const selectedItem = items
+    .flatMap((entry) => ("items" in entry ? entry.items : [entry]))
+    .find((item) => Equal.equals(item.value, value));
 
   const renderItem = (item: AppComboboxItem<Value>) => (
-    <ComboboxItem key={String(item.value)} value={item}>
+    <ComboboxItem key={JSON.stringify(item.value)} value={item}>
       <AppComboboxItemContent item={item} />
     </ComboboxItem>
   );
@@ -84,7 +83,7 @@ export function AppCombobox<Value extends AppComboboxValue>({
     <Combobox
       {...combobox}
       items={items}
-      value={itemsByValue.get(value) ?? null}
+      value={selectedItem ?? null}
       onValueChange={(item) => {
         // Selecting the item object lets a null-valued row behave like every other option.
         onValueChange(item?.value ?? null);

@@ -10,7 +10,7 @@ import {
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { useSelector } from "@tanstack/react-form";
-import { Option, Schema } from "effect";
+import { Option } from "effect";
 
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { listClientsQuery } from "#atoms/client.ts";
@@ -20,10 +20,7 @@ import { AppPanel, AppPanelToggle } from "#components/app-panel.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
-import {
-  emptyUpdateProjectFormValues,
-  UpdateProjectForm,
-} from "./update-project-form-schema.ts";
+import { emptyUpdateProjectFormValues } from "./update-project-form-schema.ts";
 
 const styles = stylex.create({
   scroll: {
@@ -67,9 +64,7 @@ export const ProjectPropertiesPanel = withForm({
       getManageableBillingQuery
     );
 
-    const clientId = Schema.decodeSync(UpdateProjectForm.fields.clientId)(
-      useSelector(form.store, (state) => state.values.clientId)
-    );
+    const clientId = useSelector(form.store, (state) => state.values.clientId);
 
     return (
       <AppPanel isOpen={isOpen}>
