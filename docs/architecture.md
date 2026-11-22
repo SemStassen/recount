@@ -4,17 +4,32 @@ Capability modules do not depend on a runtime. The server runtime executes them 
 
 Local rows, a persistent Command Outbox and optimistic apply are not built yet. The current outbox holds pending Commands in memory.
 
+The packages form two zones. The rule that matters is that nothing in the browser-safe zone imports the server-only zone: domain is the code that a local-first client will also run, so it must never pull in Postgres, Node or Better Auth.
+
 ```text
-kernel                  IDs, primitives, actors, Transaction, authorization errors
-domain → kernel         entities, policy, Commands, operations, repository ports
-protocol → domain       browser-safe RPC contracts built from domain schemas
-runtime-server          SQL adapters, queries, server-only operations, auth, composition
-api                     HTTP/RPC transport and Worker bindings
-app-ui                  shared browser-safe UI, query/mutation state, host interfaces
-web / desktop           host composition; desktop also owns the local Recorder
+ BROWSER-SAFE (browser, Electron renderer, later a CLI and local rows)   SERVER-ONLY (Worker, Node tools, tests)
+
+ kernel          IDs, primitives, actors, Transaction, permissions        db              tables, migrations
+ domain          entities, Commands, Operations, repository ports         runtime-server  SQL adapters, Queries, server-only
+ protocol        RPC contracts from domain schemas, public API                             Operations, auth, composition
+ ui, app-ui      design system, shared UI and host interfaces             notifications-  Mailer contract between runtime-server
+ web, desktop    host composition; desktop also owns the Recorder           shared        and the notifications Worker
+ landing         marketing site                                           api, notifications   Workers
+                                                                          stacks          infrastructure, preview seed
+
+ HOST EDGES (outside both zones)
+ deployment      stages, domains, placement and database wiring for each Worker. Only Worker entry points, the
+                 desktop main process and build scripts import it; its database modules use db.
 ```
 
-Arrows are imports. Domain does not import the database, the server, transport, browser state, Electron or provider SDKs. `recount/import-ownership` enforces the package boundaries.
+Each package exists for one of four reasons:
+
+- **Zone.** Browser-safe code never imports db, runtime-server or api.
+- **Executor.** Domain holds what the server runs now and a client will run on local rows. A capability's `ports.ts` is the contract each executor implements.
+- **Public surface.** Protocol is what a client needs and server code must not: the RPC contracts and the wire snapshot. Queries and Operations do not know the transport.
+- **Leaf consumers.** Kernel serves code that needs IDs, actors or `Transaction` without entities: db, notifications, landing and the desktop main process.
+
+`recount/import-ownership` lists every allowed package edge in one table, and a test keeps that table equal to each package's `package.json` dependencies. Because each package declares only what it uses, TypeScript also refuses a browser-safe import of db or runtime-server. Deployment and config are still hoisted to the root, so only the lint rule refuses those.
 
 A capability's `index.ts` serves consumers. It exports only what another module imports: entities, value objects, Commands, errors, Operations, pure rules and the lookup port. Its `ports.ts` exports the repository ports that adapters implement. Each name has one entry point. Runtime `adapters.ts` exports concrete implementations. Execution-root and test `composition.ts` files wire dependencies. Import other capabilities through public entry points, `/ports` or `/adapters`. Production modules do not import test support: fixtures (values), seeds (stored rows) or harnesses (resources with a lifetime). The [preview database seed](../stacks/preview-database/seed.ts) is the one production importer of seeds.
 
