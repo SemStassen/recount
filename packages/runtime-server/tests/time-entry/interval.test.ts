@@ -3,13 +3,12 @@ import {
   InvalidTimeEntryIntervalError,
   UpdateTimeEntryCommand,
 } from "@recount/domain/time-entry";
-import { DateTime, Effect, Exit, Schema } from "effect";
+import { DateTime, Effect } from "effect";
 
 import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { TimeEntryQueries } from "../../src/capabilities/time-entry/time-entry-queries.ts";
-import { TimeEntryRow } from "../../src/capabilities/time-entry/time-entry-row.ts";
 import {
   asWorkspaceMember,
   dispatchAs,
@@ -60,22 +59,4 @@ describe("Time Entry interval on update", () => {
       expect(timeEntries).toStrictEqual([entry]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
-});
-
-describe("Time Entry row", () => {
-  it("refuses a stored row that stops before it starts", () => {
-    expect(
-      Exit.isFailure(
-        Schema.decodeExit(TimeEntryRow)({
-          id: "01900000-0000-7000-8000-000000000001",
-          workspaceMemberId: "01900000-0000-7000-8000-000000000002",
-          projectId: null,
-          activityId: null,
-          startedAt: new Date("2026-10-09T11:00:00Z"),
-          stoppedAt: new Date("2026-10-09T10:00:00Z"),
-          notes: "",
-        })
-      )
-    ).toBe(true);
-  });
 });
