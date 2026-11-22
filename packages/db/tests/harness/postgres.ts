@@ -9,15 +9,18 @@ import { Database } from "../../src/database.ts";
 import { transactionPgLayer } from "../../src/transaction.pg.ts";
 import { postgresServer, postgresUrl } from "./postgres-server.ts";
 
-const port = inject("postgresPort");
+const postgres = inject("postgres");
 
 const maintenanceSql = Effect.fnUntraced(
-  function* (statement: string) {
+  function* (_port: number, statement: string) {
     const sqlClient = yield* SqlClient.SqlClient;
 
     yield* sqlClient.unsafe(statement);
   },
-  Effect.provide(PgClient.layer({ url: postgresUrl(port, "postgres") })),
+  (effect, port) =>
+    effect.pipe(
+      Effect.provide(PgClient.layer({ url: postgresUrl(port, "postgres") }))
+    ),
   Effect.orDie
 );
 
@@ -30,13 +33,19 @@ export const postgresDatabaseLayer = transactionPgLayer.pipe(
   Layer.provideMerge(
     Layer.unwrap(
       Effect.gen(function* () {
+        if (postgres.status === "unavailable") {
+          return yield* Effect.die(new Error(postgres.reason));
+        }
+
+        const { port } = postgres;
         const database = `test_${generateUuid().replaceAll("-", "")}`;
 
         yield* Effect.acquireRelease(
           maintenanceSql(
+            port,
             `create database ${database} template ${postgresServer.templateDatabase}`
           ),
-          () => maintenanceSql(`drop database ${database} with (force)`)
+          () => maintenanceSql(port, `drop database ${database} with (force)`)
         );
 
         return Database.layer({
