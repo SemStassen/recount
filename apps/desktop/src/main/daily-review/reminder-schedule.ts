@@ -1,5 +1,5 @@
 import type { DailyReviewSettings } from "@recount/app-ui/host";
-import { DateTime } from "effect";
+import { DateTime, Equal } from "effect";
 
 /**
  * If the app misses the reminder by more than this (the Mac slept, the app was closed), the
@@ -21,7 +21,9 @@ export function isReminderDue(
     weekDay !== 6 &&
     minutesLate >= 0 &&
     minutesLate <= lateLimitMinutes &&
-    (lastRemindedDayStart === null ||
-      !DateTime.Equivalence(DateTime.startOf(now, "day"), lastRemindedDayStart))
+    !Equal.equals(
+      DateTime.toUtc(DateTime.startOf(now, "day")),
+      lastRemindedDayStart
+    )
   );
 }
