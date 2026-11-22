@@ -1,4 +1,3 @@
-import type { Duration } from "effect";
 import { DateTime, Schema } from "effect";
 
 /** A span between two instants, from `start` up to but not including `end`. It may be empty. */
@@ -20,20 +19,12 @@ export const TimeRange = Schema.Struct({
 
 export type TimeRange = typeof TimeRange.Type;
 
-export function timeRangeDuration(range: TimeRange): Duration.Duration {
-  return DateTime.distance(range.start, range.end);
-}
-
 /** Whether the two share an instant. An empty range shares none, also inside another range. */
 export function timeRangesOverlap(a: TimeRange, b: TimeRange): boolean {
   return DateTime.isLessThan(
     DateTime.max(a.start, b.start),
     DateTime.min(a.end, b.end)
   );
-}
-
-function isTimeRangeEmpty(range: TimeRange): boolean {
-  return DateTime.Equivalence(range.start, range.end);
 }
 
 export function timeRangeContains(
@@ -51,7 +42,7 @@ export function subtractTimeRanges(
   range: TimeRange,
   removed: ReadonlyArray<TimeRange>
 ): Array<TimeRange> {
-  let parts = isTimeRangeEmpty(range) ? [] : [range];
+  let parts = DateTime.isLessThan(range.start, range.end) ? [range] : [];
 
   for (const covered of removed) {
     parts = parts.flatMap((part) => {
@@ -68,12 +59,6 @@ export function subtractTimeRanges(
 
   return parts;
 }
-
-/** Epoch milliseconds on the encoded side, for form state. */
-export const TimeRangeFromMillis = Schema.Struct({
-  start: Schema.DateTimeUtcFromMillis,
-  end: Schema.DateTimeUtcFromMillis,
-}).pipe(Schema.decodeTo(TimeRange));
 
 /** JavaScript dates on the encoded side, for database columns. */
 export const TimeRangeFromDate = Schema.Struct({

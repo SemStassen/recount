@@ -1,5 +1,5 @@
 import { workSuggestionDayRange } from "@recount/app-ui/host";
-import { plural, timeRangeDuration } from "@recount/kernel";
+import { plural } from "@recount/kernel";
 import { DateTime, Duration, Effect, Layer, Result, Schedule } from "effect";
 import { Notification } from "electron";
 
@@ -64,7 +64,8 @@ const remindIfDue = Effect.fn("remindIfDue")(function* (
   const pendingMinutes = Math.round(
     pending.reduce(
       (total, { interval }) =>
-        total + Duration.toMillis(timeRangeDuration(interval)),
+        total +
+        Duration.toMillis(DateTime.distance(interval.start, interval.end)),
       0
     ) / 60_000
   );

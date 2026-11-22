@@ -41,7 +41,7 @@ const suggestion = (
   evidence: [],
 });
 
-const run = (
+const generateUpTo = (
   timeline: WorkSuggestionTimeline,
   end: DateTime.Utc,
   ...suggestions: Array<GeneratedSuggestion>
@@ -85,7 +85,7 @@ const spans = (timeline: WorkSuggestionTimeline) =>
 
 describe("generating a day in steps", () => {
   it("holds back the suggestion still in progress and starts the next run there", () => {
-    const first = run(
+    const first = generateUpTo(
       empty,
       atHour(11),
       suggestion("a", atHour(9), atHour(10)),
@@ -98,7 +98,7 @@ describe("generating a day in steps", () => {
     expect(through(first, dayRange)).toStrictEqual(atHour(10));
     expect(nextRunStart(first, dayRange)).toStrictEqual(atHour(10));
 
-    const second = run(
+    const second = generateUpTo(
       first,
       atHour(12),
       suggestion("b", atHour(10), atHour(11))
@@ -112,13 +112,13 @@ describe("generating a day in steps", () => {
   });
 
   it("reads the last minute again, so work too short to suggest yet keeps its start", () => {
-    const early = run(empty, atHour(9, 0, 30));
+    const early = generateUpTo(empty, atHour(9, 0, 30));
 
     expect(nextRunStart(early, dayRange)).toStrictEqual(atHour(8, 59, 30));
   });
 
   it("keeps the last suggestion of a day that is over", () => {
-    const over = run(
+    const over = generateUpTo(
       empty,
       atHour(24),
       suggestion("a", atHour(23), atHour(24))
@@ -135,7 +135,7 @@ describe("generating a day in steps", () => {
 describe("viewing the timeline by day", () => {
   it("keeps decisions and progress when the calendar's zone changes", () => {
     const reviewed = applyDecision(
-      run(empty, atHour(13), suggestion("a", atHour(9), atHour(10))),
+      generateUpTo(empty, atHour(13), suggestion("a", atHour(9), atHour(10))),
       { kind: "accepted", suggestionId: "a" }
     );
 
@@ -160,7 +160,7 @@ describe("viewing the timeline by day", () => {
 
     expect(
       dayView(
-        run(empty, atHour(13), suggestion("a", atHour(9), atHour(10))),
+        generateUpTo(empty, atHour(13), suggestion("a", atHour(9), atHour(10))),
         yesterdayRange
       )
     ).toStrictEqual({ ...yesterdayRange, through: null, suggestions: [] });
@@ -184,14 +184,20 @@ describe("reviewing suggestions", () => {
   });
 
   it("keeps earlier pending suggestions in a later run and replaces them when regenerated", () => {
-    const first = run(
+    const first = generateUpTo(
       empty,
       atHour(11),
       suggestion("a", atHour(9), atHour(10))
     );
 
     expect(
-      spans(run(first, atHour(12), suggestion("b", atHour(11), atHour(11, 55))))
+      spans(
+        generateUpTo(
+          first,
+          atHour(12),
+          suggestion("b", atHour(11), atHour(11, 55))
+        )
+      )
     ).toStrictEqual([
       ["a", atHour(9), atHour(10), "pending"],
       ["b", atHour(11), atHour(11, 55), "pending"],
@@ -251,7 +257,7 @@ describe("where covered time ends before an instant", () => {
   });
 
   it("is the end of the last range covered earlier", () => {
-    const covered = run(
+    const covered = generateUpTo(
       empty,
       atHour(11),
       suggestion("a", atHour(9), atHour(10))
@@ -261,7 +267,7 @@ describe("where covered time ends before an instant", () => {
   });
 
   it("stops at the instant when a covered range spans it", () => {
-    const covered = run(
+    const covered = generateUpTo(
       empty,
       atHour(11),
       suggestion("a", atHour(9), atHour(10))

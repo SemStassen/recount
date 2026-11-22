@@ -6,7 +6,6 @@ import {
   timeRangeContains,
   TimeRange,
   TimeRangeFromDate,
-  TimeRangeFromMillis,
   timeRangesOverlap,
 } from "./time-range.ts";
 
@@ -35,26 +34,20 @@ describe(TimeRange, () => {
     ).toBe(true);
   });
 
-  it.each([
-    [
-      "epoch milliseconds",
-      (start: DateTime.Utc, end: DateTime.Utc) =>
-        Schema.decodeOption(TimeRangeFromMillis)({
-          start: start.epochMilliseconds,
-          end: end.epochMilliseconds,
-        }),
-    ],
-    [
-      "Date",
-      (start: DateTime.Utc, end: DateTime.Utc) =>
-        Schema.decodeOption(TimeRangeFromDate)({
-          start: DateTime.toDate(start),
-          end: DateTime.toDate(end),
-        }),
-    ],
-  ])("keeps the check when decoded from %s", (_name, decode) => {
-    expect(Option.isSome(decode(atHour(9), atHour(10)))).toBe(true);
-    expect(Option.isNone(decode(atHour(10), atHour(9)))).toBe(true);
+  it("keeps the check when decoded from database dates", () => {
+    const nine = DateTime.toDate(atHour(9));
+    const ten = DateTime.toDate(atHour(10));
+
+    expect(
+      Option.isSome(
+        Schema.decodeOption(TimeRangeFromDate)({ start: nine, end: ten })
+      )
+    ).toBe(true);
+    expect(
+      Option.isNone(
+        Schema.decodeOption(TimeRangeFromDate)({ start: ten, end: nine })
+      )
+    ).toBe(true);
   });
 });
 
