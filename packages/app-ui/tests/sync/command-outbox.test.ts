@@ -9,7 +9,7 @@ import {
   WorkspaceId,
   generateUuid,
 } from "@recount/kernel";
-import { CommandOutcome } from "@recount/protocol/rpc/v1";
+import { CommandOutcome } from "@recount/protocol/rpc";
 import { Effect, Exit, Fiber, Latch, Layer, Option } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
@@ -82,8 +82,8 @@ const outboxLayer = (appRpcClient: AppRpcClientFake) =>
     )
   );
 
-const fakePush = (handler: AppRpcHandler<"v1/sync/push">) =>
-  fakeAppRpcClient({ "v1/sync/push": handler });
+const fakePush = (handler: AppRpcHandler<"sync/push">) =>
+  fakeAppRpcClient({ "sync/push": handler });
 
 describe(CommandOutbox, () => {
   it("sends a Command only after the Command before it has an outcome", async () => {
@@ -94,7 +94,7 @@ describe(CommandOutbox, () => {
         const releaseFirst = yield* Latch.make();
 
         const handler = vi
-          .fn<AppRpcHandler<"v1/sync/push">>()
+          .fn<AppRpcHandler<"sync/push">>()
           .mockImplementationOnce(({ commands }) =>
             Effect.gen(function* () {
               sent.push("first");
@@ -133,7 +133,7 @@ describe(CommandOutbox, () => {
     const sent: Array<string> = [];
 
     const handler = vi
-      .fn<AppRpcHandler<"v1/sync/push">>()
+      .fn<AppRpcHandler<"sync/push">>()
       .mockReturnValueOnce(
         Effect.gen(function* () {
           sent.push("first");

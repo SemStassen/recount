@@ -42,22 +42,6 @@ describe("service-key", () => {
     }
   );
 
-  ruleTester.run("keys a protocol service by its version", serviceKeyRule, {
-    valid: [
-      {
-        code: `class SessionRpcMiddleware extends RpcMiddleware.Service<SessionRpcMiddleware>()("@recount/protocol/rpc/v1/SessionRpcMiddleware", {}) {}`,
-        filename: "packages/protocol/src/rpc/v1/middleware.ts",
-      },
-    ],
-    invalid: [
-      {
-        code: `class SessionRpcMiddleware extends RpcMiddleware.Service<SessionRpcMiddleware>()("@recount/protocol/SessionRpcMiddleware", {}) {}`,
-        errors: 1,
-        filename: "packages/protocol/src/rpc/v1/middleware.ts",
-      },
-    ],
-  });
-
   describe("keys a capability service by its capability", () => {
     ruleTester.run("service-key", serviceKeyRule, {
       valid: [

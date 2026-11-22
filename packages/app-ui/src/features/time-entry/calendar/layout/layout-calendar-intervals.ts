@@ -1,3 +1,4 @@
+import type { TimeRange } from "@recount/kernel";
 import { DateTime } from "effect";
 
 import type { CalendarRectangle } from "./calendar-geometry.ts";
@@ -7,22 +8,19 @@ import type {
 } from "./calendar-time-scale.ts";
 
 export interface CalendarIntervalLayoutPiece extends CalendarRectangle {
-  readonly startUtc: DateTime.Utc;
-  readonly endUtc: DateTime.Utc;
+  readonly range: TimeRange;
   readonly offset: string;
 }
 
 export interface CalendarInterval<Id extends string> {
   readonly id: Id;
-  readonly startedAt: DateTime.Utc;
-  readonly stoppedAt: DateTime.Utc;
+  readonly interval: TimeRange;
 }
 
 interface OccurrenceClippedInterval<
   Id extends string,
 > extends CalendarInterval<Id> {
-  startUtc: DateTime.Utc;
-  endUtc: DateTime.Utc;
+  clipped: TimeRange;
   startMinute: number;
   endMinute: number;
 }
@@ -38,13 +36,13 @@ function clipEntriesToOccurrence<Id extends string>(
 ): Array<OccurrenceClippedInterval<Id>> {
   return entries.flatMap((entry) => {
     const start = Math.max(
-      entry.startedAt.epochMilliseconds,
-      occurrence.startUtc.epochMilliseconds
+      entry.interval.start.epochMilliseconds,
+      occurrence.range.start.epochMilliseconds
     );
 
     const end = Math.min(
-      entry.stoppedAt.epochMilliseconds,
-      occurrence.endUtc.epochMilliseconds
+      entry.interval.end.epochMilliseconds,
+      occurrence.range.end.epochMilliseconds
     );
 
     // The scale already padded zero-duration entries. Touching edges do not overlap.
@@ -55,14 +53,16 @@ function clipEntriesToOccurrence<Id extends string>(
     return [
       {
         ...entry,
-        startUtc: DateTime.makeUnsafe(start),
-        endUtc: DateTime.makeUnsafe(end),
+        clipped: {
+          start: DateTime.makeUnsafe(start),
+          end: DateTime.makeUnsafe(end),
+        },
         startMinute:
           occurrence.startMinute +
-          (start - occurrence.startUtc.epochMilliseconds) / 60_000,
+          (start - occurrence.range.start.epochMilliseconds) / 60_000,
         endMinute:
           occurrence.startMinute +
-          (end - occurrence.startUtc.epochMilliseconds) / 60_000,
+          (end - occurrence.range.start.epochMilliseconds) / 60_000,
       },
     ];
   });
@@ -137,8 +137,7 @@ function layoutOverlapCluster<Id extends string>(
       leftPercent:
         ((occurrenceIndex + lane / laneCount) / occurrenceCount) * 100,
       widthPercent: 100 / (laneCount * occurrenceCount),
-      startUtc: entry.startUtc,
-      endUtc: entry.endUtc,
+      range: entry.clipped,
       offset,
     } satisfies CalendarIntervalLayoutPiece,
   }));
@@ -180,7 +179,8 @@ export function layoutCalendarIntervals<Id extends string>(
     Array.from(layoutPiecesByEntryId, ([id, layoutPieces]) => [
       id,
       layoutPieces.toSorted(
-        (a, b) => a.startUtc.epochMilliseconds - b.startUtc.epochMilliseconds
+        (a, b) =>
+          a.range.start.epochMilliseconds - b.range.start.epochMilliseconds
       ),
     ])
   );

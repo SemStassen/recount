@@ -2,8 +2,8 @@ import { plural } from "@recount/kernel";
 import type {
   ImportSelection,
   ImportSourceCredentials,
-} from "@recount/protocol/rpc/v1";
-import { ClientImport } from "@recount/protocol/rpc/v1";
+} from "@recount/protocol/rpc";
+import { ClientImport } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";

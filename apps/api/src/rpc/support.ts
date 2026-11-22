@@ -1,6 +1,6 @@
 import { UserActor } from "@recount/kernel";
-import { SupportRpcs } from "@recount/protocol/rpc/v1";
-import { TooManyRequestsError } from "@recount/protocol/rpc/v1/errors";
+import { SupportRpcs } from "@recount/protocol/rpc";
+import { TooManyRequestsError } from "@recount/protocol/rpc/errors";
 import {
   SendSupportMessageCommand,
   SupportOperations,
@@ -12,7 +12,7 @@ import { RateLimits } from "../rate-limits.ts";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const supportRpcHandlersLayer = SupportRpcs.toLayer({
-  "v1/support/send-message": Effect.fn("Rpc.Support.sendMessage")(
+  "support/send-message": Effect.fn("Rpc.Support.sendMessage")(
     function* (payload) {
       const userActor = yield* UserActor;
       const rateLimits = yield* RateLimits;

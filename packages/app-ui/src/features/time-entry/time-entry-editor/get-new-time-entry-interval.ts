@@ -1,9 +1,9 @@
+import type { TimeRange } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
-import { zonedDayBounds } from "#lib/date-time.ts";
+import { zonedDayRange } from "#lib/date-time.ts";
 
-import { timeEntryStep } from "../time-entry-interval.ts";
-import type { TimeEntryInterval } from "../time-entry-interval.ts";
+import { timeEntryStep } from "../time-entry-step.ts";
 
 const stepMillis = Duration.toMillis(timeEntryStep);
 
@@ -23,19 +23,19 @@ const workdayStartHour = 9;
 export function getNewTimeEntryInterval(
   day: DateTime.Zoned,
   now: DateTime.Utc,
-  entries: ReadonlyArray<TimeEntryInterval>
-): TimeEntryInterval {
-  const { start, end } = zonedDayBounds(day);
-  const dayStart = start.epochMilliseconds;
-  const dayEnd = end.epochMilliseconds + 1;
+  entries: ReadonlyArray<TimeRange>
+): TimeRange {
+  const range = zonedDayRange(day);
+  const dayStart = range.start.epochMilliseconds;
+  const dayEnd = range.end.epochMilliseconds;
 
   const clamp = (millis: number) =>
     Math.max(dayStart, Math.min(dayEnd, millis));
 
   let lastStop = -Infinity;
 
-  for (const { stoppedAt } of entries) {
-    const millis = stoppedAt.epochMilliseconds;
+  for (const entry of entries) {
+    const millis = entry.end.epochMilliseconds;
 
     if (millis > dayStart && millis <= dayEnd && millis > lastStop) {
       lastStop = millis;
@@ -58,7 +58,9 @@ export function getNewTimeEntryInterval(
   } else {
     startMillis = hasEntry
       ? lastStop
-      : DateTime.setParts(start, { hour: workdayStartHour }).epochMilliseconds;
+      : DateTime.setParts(DateTime.startOf(day, "day"), {
+          hour: workdayStartHour,
+        }).epochMilliseconds;
     stopMillis = startMillis + defaultLengthMillis;
   }
 
@@ -72,7 +74,7 @@ export function getNewTimeEntryInterval(
   }
 
   return {
-    startedAt: DateTime.makeUnsafe(startMillis),
-    stoppedAt: DateTime.makeUnsafe(stopMillis),
+    start: DateTime.makeUnsafe(startMillis),
+    end: DateTime.makeUnsafe(stopMillis),
   };
 }

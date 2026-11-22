@@ -11,11 +11,11 @@ import {
   UserActor,
   WorkspaceActor,
 } from "@recount/kernel";
-import { CommandOutcome, SyncRpcs } from "@recount/protocol/rpc/v1";
+import { CommandOutcome, SyncRpcs } from "@recount/protocol/rpc";
 import {
   SessionRpcMiddleware,
   WorkspaceRpcMiddleware,
-} from "@recount/protocol/rpc/v1/middleware";
+} from "@recount/protocol/rpc/middleware";
 import { seedWorkspace } from "@recount/runtime-server/seed/workspace";
 import { seedUserWithWorkspaceMembership } from "@recount/runtime-server/seed/workspace-member";
 import { makeUserActor } from "@recount/runtime-server/tests/fixtures/user-actor";
@@ -25,7 +25,7 @@ import { RpcTest } from "effect/rpc";
 
 import { syncRpcHandlersLayer } from "../../src/rpc/sync.ts";
 
-describe("v1/sync/push", () => {
+describe("sync/push", () => {
   it.effect(
     "answers each Command and applies the Commands after a rejected one",
     () =>
@@ -59,7 +59,7 @@ describe("v1/sync/push", () => {
           input: { id: ClientId.make(generateUuid()) },
         });
 
-        const [rejected, applied] = yield* client["v1/sync/push"]({
+        const [rejected, applied] = yield* client["sync/push"]({
           commands: [
             rejectedCommand,
             CreateClientCommand.make({

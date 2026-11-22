@@ -23,7 +23,7 @@ import {
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
-const at = (time: string) => DateTime.makeUnsafe(`2026-11-02T${time}Z`);
+const testDayAt = (time: string) => DateTime.makeUnsafe(`2026-11-02T${time}Z`);
 
 const november = {
   firstDay: CalendarDate.make("2026-11-01"),
@@ -111,32 +111,42 @@ describe("project burns", () => {
         yield* seedTimeEntry({
           member: teamMember,
           projectId: project.id,
-          startedAt: at("09:00:00"),
-          stoppedAt: at("11:00:00"),
+          interval: {
+            start: testDayAt("09:00:00"),
+            end: testDayAt("11:00:00"),
+          },
         });
         yield* seedTimeEntry({
           member: teamMember,
           projectId: otherProject.id,
-          startedAt: at("12:00:00"),
-          stoppedAt: at("14:00:00"),
+          interval: {
+            start: testDayAt("12:00:00"),
+            end: testDayAt("14:00:00"),
+          },
         });
         yield* seedTimeEntry({
           member: teamMember,
           projectId: clientProject.id,
-          startedAt: at("15:00:00"),
-          stoppedAt: at("16:00:00"),
+          interval: {
+            start: testDayAt("15:00:00"),
+            end: testDayAt("16:00:00"),
+          },
         });
         yield* seedTimeEntry({
           member: owner,
           projectId: project.id,
-          startedAt: at("09:00:00"),
-          stoppedAt: at("10:00:00"),
+          interval: {
+            start: testDayAt("09:00:00"),
+            end: testDayAt("10:00:00"),
+          },
         });
         yield* seedTimeEntry({
           member: otherWorkspaceMember,
           projectId: otherWorkspaceProject.id,
-          startedAt: at("09:00:00"),
-          stoppedAt: at("17:00:00"),
+          interval: {
+            start: testDayAt("09:00:00"),
+            end: testDayAt("17:00:00"),
+          },
         });
 
         yield* seedSpend({

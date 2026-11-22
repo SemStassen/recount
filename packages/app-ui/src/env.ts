@@ -1,5 +1,5 @@
 import { HttpUrlString } from "@recount/kernel";
-import { DesktopVersion } from "@recount/protocol/rpc/v1";
+import { DesktopVersion } from "@recount/protocol/rpc";
 import { createEnv } from "@t3-oss/env-core";
 import { Schema } from "effect";
 

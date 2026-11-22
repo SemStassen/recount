@@ -1,4 +1,5 @@
-import type { CalendarDate, ProjectId } from "@recount/kernel";
+import { timeRangeContains } from "@recount/kernel";
+import type { CalendarDate, ProjectId, TimeRange } from "@recount/kernel";
 import type { Option } from "effect";
 import {
   Array,
@@ -117,10 +118,7 @@ export function allocateSpends({
 }: {
   readonly spends: ReadonlyArray<Spend>;
   readonly timeEntries: ReadonlyArray<
-    Pick<
-      TimeEntry,
-      "workspaceMemberId" | "projectId" | "startedAt" | "stoppedAt"
-    >
+    Pick<TimeEntry, "workspaceMemberId" | "projectId" | "interval">
   >;
   readonly currency: CurrencyCode;
   /** The Workspace time zone, in which a Spend's days start and end. */
@@ -136,17 +134,18 @@ export function allocateSpends({
     shares: SpendTarget.match(spend.target, {
       Project: ({ projectId }) => [{ projectId, amount: spend.amount }],
       WorkspaceMember: ({ workspaceMemberId }) => {
-        const periodStart = midnight(spend.period.firstDay, timeZone, 0);
-        const periodEnd = midnight(spend.period.lastDay, timeZone, 1);
+        const periodRange: TimeRange = {
+          start: midnight(spend.period.firstDay, timeZone, 0),
+          end: midnight(spend.period.lastDay, timeZone, 1),
+        };
 
         const periodTime = (
           timeEntriesByMember[workspaceMemberId] ?? []
-        ).flatMap(({ projectId, startedAt, stoppedAt }) => {
-          const startsInPeriod =
-            !DateTime.isLessThan(startedAt, periodStart) &&
-            DateTime.isLessThan(startedAt, periodEnd);
-
-          if (projectId === null || !startsInPeriod) {
+        ).flatMap(({ projectId, interval }) => {
+          if (
+            projectId === null ||
+            !timeRangeContains(periodRange, interval.start)
+          ) {
             return [];
           }
 
@@ -154,7 +153,7 @@ export function allocateSpends({
             {
               projectId,
               millis: Duration.toMillis(
-                DateTime.distance(startedAt, stoppedAt)
+                DateTime.distance(interval.start, interval.end)
               ),
             },
           ];

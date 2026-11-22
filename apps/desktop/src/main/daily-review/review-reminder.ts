@@ -1,6 +1,6 @@
 import { workSuggestionDayRange } from "@recount/app-ui/host";
 import { plural } from "@recount/kernel";
-import { DateTime, Effect, Layer, Result, Schedule } from "effect";
+import { DateTime, Duration, Effect, Layer, Result, Schedule } from "effect";
 import { Notification } from "electron";
 
 import { desktopSignals } from "../../ipc/contracts.ts";
@@ -51,12 +51,9 @@ const remindIfDue = Effect.fn("remindIfDue")(function* (
     return;
   }
 
-  yield* dailyReviewStore.update((current) => ({
-    ...current,
-    lastRemindedDayStart: dayRange.start,
-  }));
+  yield* dailyReviewStore.markReminded(dayRange.range.start);
 
-  const pending = (yield* workSuggestionHost.listForDay(
+  const pending = (yield* workSuggestionHost.getDay(
     dayRange
   )).suggestions.filter((suggestion) => suggestion.status.kind === "pending");
 
@@ -65,13 +62,18 @@ const remindIfDue = Effect.fn("remindIfDue")(function* (
   }
 
   const pendingMinutes = Math.round(
-    pending.reduce((total, { start, end }) => total + end - start, 0) / 60_000
+    pending.reduce(
+      (total, { interval }) =>
+        total +
+        Duration.toMillis(DateTime.distance(interval.start, interval.end)),
+      0
+    ) / 60_000
   );
 
   const openReview = Effect.gen(function* () {
-    yield* dailyReviewStore.requestDayToOpen(dayRange);
+    yield* dailyReviewStore.requestReviewDay(dayRange);
     yield* mainWindow.openOrFocus;
-    mainWindow.signal(desktopSignals.dayToOpen);
+    mainWindow.signal(desktopSignals.reviewDayRequested);
   }).pipe(
     Effect.catchCause((cause) =>
       Effect.logError("[desktop] could not open the review.", cause)
