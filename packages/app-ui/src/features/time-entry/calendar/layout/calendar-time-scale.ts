@@ -7,7 +7,6 @@ import {
   addCalendarDays,
   weekdayIndex,
   getOffsetTransitions,
-  zonedDayBounds,
   zonedDayRange,
 } from "#lib/date-time.ts";
 
@@ -117,10 +116,10 @@ const calendarHours = 24;
 function getCalendarWallTimeBands(
   day: DateTime.Zoned
 ): Array<CalendarWallTimeBand> {
-  // getOffsetTransitions includes its end, so it takes the day's last instant, not the next midnight.
-  const { start: startZoned, end: endZoned } = zonedDayBounds(day);
-  const dayStart = startZoned.epochMilliseconds;
-  const dayEnd = endZoned.epochMilliseconds + 1;
+  const startZoned = DateTime.startOf(day, "day");
+  const range = zonedDayRange(day);
+  const dayStart = range.start.epochMilliseconds;
+  const dayEnd = range.end.epochMilliseconds;
   const parts = DateTime.toParts(startZoned);
   const localMidnight = Date.UTC(parts.year, parts.month - 1, parts.day);
 
@@ -142,7 +141,7 @@ function getCalendarWallTimeBands(
     });
   };
 
-  for (const transition of getOffsetTransitions(startZoned, endZoned)) {
+  for (const transition of getOffsetTransitions(range, day.zone)) {
     addPeriod(transition.atUtc.epochMilliseconds);
     periodStart = transition.atUtc.epochMilliseconds;
     offset = transition.offsetAfterMillis;

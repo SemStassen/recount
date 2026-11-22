@@ -5,6 +5,7 @@ import { DateTime } from "effect";
 import type { GeneratedSuggestion } from "./ports.ts";
 import {
   applyDecision,
+  coveredBefore,
   dayView,
   emptyWorkSuggestionTimeline,
   generationStart,
@@ -213,5 +214,23 @@ describe("reviewing suggestions", () => {
     expect(applyDecision(once, { kind: "dismissed", suggestionId: "a" })).toBe(
       once
     );
+  });
+});
+
+describe("where covered time ends before an instant", () => {
+  it("is unknown when nothing is covered", () => {
+    expect(coveredBefore(empty, at(12))).toBeNull();
+  });
+
+  it("is the end of the last range covered earlier", () => {
+    const covered = run(empty, at(11), suggestion("a", at(9), at(10)));
+
+    expect(coveredBefore(covered, at(24))).toStrictEqual(at(10, 59));
+  });
+
+  it("stops at the instant when a covered range spans it", () => {
+    const covered = run(empty, at(11), suggestion("a", at(9), at(10)));
+
+    expect(coveredBefore(covered, at(5))).toStrictEqual(at(5));
   });
 });

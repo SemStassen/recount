@@ -82,6 +82,37 @@ describe("clock-change calendar layout", () => {
     }
   );
 
+  it.each([1, 7] as const)(
+    "starts a day whose midnight is skipped at its first hour in a %i-day view",
+    (dayCount) => {
+      const scale = makeCalendarScale(
+        day(
+          "2026-09-06T12:00:00Z",
+          DateTime.zoneMakeNamedUnsafe("America/Santiago")
+        ),
+        dayCount
+      );
+
+      const pieces =
+        scale
+          .layout([
+            entry("first", "2026-09-06T04:00:00Z", "2026-09-06T05:00:00Z"),
+          ])
+          .get("first") ?? [];
+
+      expect(
+        scale.clockChangeBands.map(({ isSkipped, topPercent }) => ({
+          isSkipped,
+          topPercent,
+        }))
+      ).toStrictEqual(
+        dayCount === 7 ? [{ isSkipped: true, topPercent: 0 }] : []
+      );
+      expect(pieces).toHaveLength(1);
+      expect(elapsedMinutes(pieces)).toBe(60);
+    }
+  );
+
   it("splits the visual minimum around a skipped range rather than painting through it", () => {
     const pieces =
       makeCalendarScale(day("2026-03-29T12:00:00Z"), 7)

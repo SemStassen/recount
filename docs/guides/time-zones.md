@@ -42,13 +42,17 @@ const label = formatTimeWithMinutes(startedAtZoned);
 Use calendar-aware day bounds in the selected zone. A daylight-saving change can make a local day 23 or 25 elapsed hours.
 
 ```ts
-const { start: dayStartZoned, end: dayEndZoned } = zonedDayBounds(focusedDay);
-const slots = instantsEvery(dayStartZoned, dayEndZoned, Duration.minutes(15));
+const day = zonedDayRange(focusedDay); // TimeRange: ends where the next day starts
+const slots = instantsEvery(
+  DateTime.startOf(focusedDay, "day"),
+  DateTime.endOf(focusedDay, "day"),
+  Duration.minutes(15)
+);
 ```
 
-`dayEndZoned` is **23:59:59.999 in the selected zone**. `instantsEvery` includes its end when a step lands on it, so the last 15-minute start choice is 23:45. Keep the end as a zoned instant. A fixed 24-hour duration makes choices outside the selected day on DST transitions. Stop choices are the 15-minute steps of the day, counted from its start, in the 24 elapsed hours after the selected start. Use `DateTime.addDuration` to make them across calendar-day and DST boundaries.
+A day as a span of instants is `zonedDayRange`, half-open like every `TimeRange`; offset changes inside it come from `getOffsetTransitions(range, zone)`, so a change at the next midnight belongs to the next day. `DateTime.endOf(day, "day")` is **23:59:59.999 in the selected zone**. `instantsEvery` includes its end when a step lands on it, so the last 15-minute start choice is 23:45. Keep the end as a zoned instant. A fixed 24-hour duration makes choices outside the selected day on DST transitions. Stop choices are the 15-minute steps of the day, counted from its start, in the 24 elapsed hours after the selected start. Use `DateTime.addDuration` to make them across calendar-day and DST boundaries.
 
-When you need the next date's start, use [addCalendarDays(dayStartZoned, 1)](../../packages/app-ui/src/lib/date-time.ts), not `DateTime.addDuration(dayStartZoned, Duration.hours(24))`. This date-based helper returns the target day's start rather than preserving the original clock time. It normalizes after calendar addition: a skipped midnight can resolve today's start to 01:00, which must not carry into the following date. Use Effect's `DateTime.add` directly when preserving a local clock time is intended. `zonedDayBounds` derives its inclusive end by subtracting one millisecond from that next start, preserving a repeated final hour. For an exclusive range such as suggestion generation, use its `end.epochMilliseconds + 1`. Conversely, do not use calendar-day addition to measure an elapsed 24-hour limit.
+When you need the next date's start, use [addCalendarDays(dayStartZoned, 1)](../../packages/app-ui/src/lib/date-time.ts), not `DateTime.addDuration(dayStartZoned, Duration.hours(24))`. This date-based helper returns the target day's start rather than preserving the original clock time. It normalizes after calendar addition: a skipped midnight can resolve today's start to 01:00, which must not carry into the following date. Use Effect's `DateTime.add` directly when preserving a local clock time is intended. `zonedDayRange` ends at that next start, so a repeated final hour stays inside the day. Conversely, do not use calendar-day addition to measure an elapsed 24-hour limit.
 
 ## Formatting
 
