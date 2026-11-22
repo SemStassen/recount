@@ -17,14 +17,14 @@ export function useTimeEntryPreview({
   selection,
 }: Pick<TimeEntryEditor, "draftState" | "selection">): TimeEntryPreview | null {
   // Subscribe to primitives only, so unrelated form state does not re-render the calendar.
-  const startedAt = useSelector(
+  const startMillis = useSelector(
     draftState,
-    (state) => state.values.interval.startedAt
+    (state) => state.values.interval.start
   );
 
-  const stoppedAt = useSelector(
+  const endMillis = useSelector(
     draftState,
-    (state) => state.values.interval.stoppedAt
+    (state) => state.values.interval.end
   );
 
   const projectId = useSelector(draftState, (state) => state.values.projectId);
@@ -37,7 +37,7 @@ export function useTimeEntryPreview({
   return Schema.decodeOption(
     TimeEntryForm.mapFields(Struct.pick(["interval", "projectId"]))
   )({
-    interval: { startedAt, stoppedAt },
+    interval: { start: startMillis, end: endMillis },
     projectId,
   }).pipe(
     Option.map((draft) => ({ id: selection.id, ...draft })),

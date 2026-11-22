@@ -1,19 +1,18 @@
-import { ActivityId, ProjectId, WorkspaceId } from "@recount/kernel";
-import type { DateTime, Effect } from "effect";
-import { Schema } from "effect";
+import {
+  ActivityId,
+  ProjectId,
+  TimeRangeFromMillis,
+  WorkspaceId,
+} from "@recount/kernel";
+import type { Effect } from "effect";
+import { DateTime, Duration, Schema } from "effect";
 
 import { zonedDayBounds } from "#lib/date-time.ts";
 
-const Instant = Schema.Finite;
-
-/**
- * One calendar day of a Workspace, in the calendar time zone. `end` is the start of the next day
- * (exclusive).
- */
+/** One calendar day of a Workspace, in the calendar time zone. The range ends where the next day starts. */
 export const WorkSuggestionDayRange = Schema.Struct({
   workspaceId: WorkspaceId,
-  start: Instant,
-  end: Instant,
+  range: TimeRangeFromMillis,
 });
 
 export type WorkSuggestionDayRange = typeof WorkSuggestionDayRange.Type;
@@ -26,31 +25,11 @@ export function workSuggestionDayRange(
 
   return {
     workspaceId,
-    start: start.epochMilliseconds,
-    end: end.epochMilliseconds + 1,
+    range: {
+      start: DateTime.toUtc(start),
+      end: DateTime.toUtc(DateTime.addDuration(end, Duration.millis(1))),
+    },
   };
-}
-
-export function subtractIntervals(
-  interval: { readonly start: number; readonly end: number },
-  removed: ReadonlyArray<{ readonly start: number; readonly end: number }>
-): Array<{ start: number; end: number }> {
-  let parts = [{ start: interval.start, end: interval.end }];
-
-  for (const covered of removed) {
-    parts = parts.flatMap((part) => {
-      if (covered.end <= part.start || covered.start >= part.end) {
-        return [part];
-      }
-
-      return [
-        { start: part.start, end: covered.start },
-        { start: covered.end, end: part.end },
-      ].filter(({ start, end }) => end > start);
-    });
-  }
-
-  return parts;
 }
 
 export const WorkSuggestionCatalog = Schema.Struct({
@@ -78,8 +57,7 @@ export type WorkSuggestionRequest = typeof WorkSuggestionRequest.Type;
 
 export const WorkSuggestion = Schema.Struct({
   id: Schema.String,
-  start: Instant,
-  end: Instant,
+  interval: TimeRangeFromMillis,
   projectId: Schema.NullOr(ProjectId),
   activityId: Schema.NullOr(ActivityId),
 });
@@ -120,7 +98,7 @@ export const WorkSuggestionDay = Schema.Struct({
    * Suggestions are final up to this point. Work after it that is still in progress is not shown
    * yet. Null when no run covered a part of the day.
    */
-  through: Schema.NullOr(Instant),
+  through: Schema.NullOr(Schema.DateTimeUtcFromMillis),
   suggestions: Schema.Array(ReviewedWorkSuggestion),
 });
 

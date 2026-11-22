@@ -218,7 +218,7 @@ describe("runtime test harness", () => {
 
         const entry = yield* seedTimeEntry({
           member: memberWithEntry,
-          interval: { startedAt, stoppedAt },
+          interval: { start: startedAt, end: stoppedAt },
         });
 
         const memberWithEntryRead = read.pipe(asMemberWithEntry);

@@ -1,4 +1,5 @@
-import type { TimeEntry, TimeEntryInterval } from "@recount/domain/time-entry";
+import type { TimeEntry } from "@recount/domain/time-entry";
+import type { TimeRange } from "@recount/kernel";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
 import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Schema } from "effect";
@@ -154,7 +155,7 @@ export function useTimeEntryEditor() {
   function handleEdit(
     entry: TimeEntry,
     zone: DateTime.TimeZone,
-    interval: TimeEntryInterval = entry.interval
+    interval: TimeRange = entry.interval
   ) {
     if (selection?.id === entry.id) {
       return;
@@ -174,7 +175,7 @@ export function useTimeEntryEditor() {
     });
   }
 
-  function handleIntervalChange(interval: TimeEntryInterval) {
+  function handleIntervalChange(interval: TimeRange) {
     form.setFieldValue(
       "interval",
       Schema.encodeSync(TimeEntryForm.fields.interval)(interval),

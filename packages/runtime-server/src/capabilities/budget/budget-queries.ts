@@ -104,8 +104,8 @@ export class BudgetQueries extends Context.Service<
               workspaceMemberId: timeEntriesTable.workspaceMemberId,
               projectId: timeEntriesTable.projectId,
               interval: {
-                startedAt: timeEntriesTable.startedAt,
-                stoppedAt: timeEntriesTable.stoppedAt,
+                start: timeEntriesTable.startedAt,
+                end: timeEntriesTable.stoppedAt,
               },
             })
             .from(timeEntriesTable)

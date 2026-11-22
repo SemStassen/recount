@@ -27,8 +27,8 @@ const timeEntry = (projectId: ProjectId, duration: Duration.Duration) =>
     workspaceMemberId,
     projectId,
     interval: {
-      startedAt,
-      stoppedAt: DateTime.addDuration(startedAt, duration),
+      start: startedAt,
+      end: DateTime.addDuration(startedAt, duration),
     },
   });
 

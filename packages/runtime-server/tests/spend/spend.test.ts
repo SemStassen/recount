@@ -147,31 +147,31 @@ describe("spend", () => {
           member: spender,
           projectId: project.id,
           interval: {
-            startedAt: DateTime.makeUnsafe("2026-10-31T23:00:00Z"),
-            stoppedAt: DateTime.makeUnsafe("2026-11-01T02:00:00Z"),
+            start: DateTime.makeUnsafe("2026-10-31T23:00:00Z"),
+            end: DateTime.makeUnsafe("2026-11-01T02:00:00Z"),
           },
         });
         yield* seedTimeEntry({
           member: spender,
           projectId: otherProject.id,
           interval: {
-            startedAt: DateTime.makeUnsafe("2026-11-01T09:00:00Z"),
-            stoppedAt: DateTime.makeUnsafe("2026-11-01T17:00:00Z"),
+            start: DateTime.makeUnsafe("2026-11-01T09:00:00Z"),
+            end: DateTime.makeUnsafe("2026-11-01T17:00:00Z"),
           },
         });
         yield* seedTimeEntry({
           member: spender,
           interval: {
-            startedAt: DateTime.makeUnsafe("2026-10-10T09:00:00Z"),
-            stoppedAt: DateTime.makeUnsafe("2026-10-10T17:00:00Z"),
+            start: DateTime.makeUnsafe("2026-10-10T09:00:00Z"),
+            end: DateTime.makeUnsafe("2026-10-10T17:00:00Z"),
           },
         });
         yield* seedTimeEntry({
           member: owner,
           projectId: otherProject.id,
           interval: {
-            startedAt: DateTime.makeUnsafe("2026-10-10T09:00:00Z"),
-            stoppedAt: DateTime.makeUnsafe("2026-10-10T17:00:00Z"),
+            start: DateTime.makeUnsafe("2026-10-10T09:00:00Z"),
+            end: DateTime.makeUnsafe("2026-10-10T17:00:00Z"),
           },
         });
 

@@ -1,4 +1,8 @@
-import { ActiveWorkspace } from "@recount/app-ui/host";
+import {
+  ActiveWorkspace,
+  WorkSuggestionDayRange,
+  WorkSuggestionRequest,
+} from "@recount/app-ui/host";
 import type { WorkSuggestions } from "@recount/app-ui/host";
 import { Schema } from "effect";
 
@@ -8,7 +12,10 @@ import { invokeBridge, subscribeToSignal } from "./invoke-bridge.ts";
 export const desktopWorkSuggestions: WorkSuggestions = {
   generate: (request) =>
     invokeBridge(
-      async ({ workSuggestions }) => await workSuggestions.generate(request),
+      async ({ workSuggestions }) =>
+        await workSuggestions.generate(
+          Schema.encodeSync(WorkSuggestionRequest)(request)
+        ),
       desktopIpc.workSuggestions.generate
     ),
   progress: (runId) =>
@@ -23,13 +30,19 @@ export const desktopWorkSuggestions: WorkSuggestions = {
     ),
   listForDay: (dayRange) =>
     invokeBridge(
-      async ({ workSuggestions }) => await workSuggestions.listForDay(dayRange),
+      async ({ workSuggestions }) =>
+        await workSuggestions.listForDay(
+          Schema.encodeSync(WorkSuggestionDayRange)(dayRange)
+        ),
       desktopIpc.workSuggestions.listForDay
     ),
   recordDecision: (dayRange, decision) =>
     invokeBridge(
       async ({ workSuggestions }) =>
-        await workSuggestions.recordDecision({ dayRange, decision }),
+        await workSuggestions.recordDecision({
+          dayRange: Schema.encodeSync(WorkSuggestionDayRange)(dayRange),
+          decision,
+        }),
       desktopIpc.workSuggestions.recordDecision
     ),
   onDayChanged: (listener) =>

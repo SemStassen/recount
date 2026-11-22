@@ -147,7 +147,7 @@ export function useCalendarInteraction({
       press: event.nativeEvent,
       subject,
       firstHit,
-      range: { start: first.scale.startUtc, end: last.scale.endUtc },
+      range: { start: first.scale.range.start, end: last.scale.range.end },
       hit,
       onActivate: () => {
         suppressClick.current = true;

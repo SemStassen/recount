@@ -71,8 +71,8 @@ const entry = (
 ) =>
   makeTimeEntryFixture({
     interval: {
-      startedAt: DateTime.makeUnsafe(startedAt),
-      stoppedAt: DateTime.makeUnsafe(stoppedAt),
+      start: DateTime.makeUnsafe(startedAt),
+      end: DateTime.makeUnsafe(stoppedAt),
     },
     ...assignment,
   });

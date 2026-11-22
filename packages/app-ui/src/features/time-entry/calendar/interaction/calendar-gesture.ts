@@ -1,6 +1,7 @@
-import type { TimeEntry, TimeEntryInterval } from "@recount/domain/time-entry";
+import type { TimeEntry } from "@recount/domain/time-entry";
+import type { TimeRange } from "@recount/kernel";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
-import type { DateTime } from "effect";
+import { DateTime } from "effect";
 
 import type { TimeEntryPreview } from "../../time-entry-editor/use-time-entry-preview.ts";
 import { findCalendarScroller } from "./calendar-dom.ts";
@@ -33,12 +34,12 @@ export type CalendarGestureSubject =
 export type CalendarGestureCommit =
   | {
       readonly kind: "create";
-      readonly interval: TimeEntryInterval;
+      readonly interval: TimeRange;
     }
   | {
       readonly kind: "edit";
       readonly entry: TimeEntry;
-      readonly interval: TimeEntryInterval;
+      readonly interval: TimeRange;
     };
 
 export interface CalendarGestureOptions {
@@ -46,25 +47,21 @@ export interface CalendarGestureOptions {
   readonly press: DragPointerEvent;
   readonly subject: CalendarGestureSubject;
   readonly firstHit: CalendarHit;
-  readonly range: {
-    readonly start: DateTime.Utc;
-    readonly end: DateTime.Utc;
-  };
+  readonly range: TimeRange;
   readonly hit: (point: DragPoint) => CalendarHit | null;
   /** Called once the pointer passes the drag threshold. */
   readonly onActivate: () => void;
   readonly onPreview: (preview: TimeEntryPreview | null) => void;
   /** Writes times into the open draft while that draft itself is dragged. */
-  readonly onDraftInterval: (interval: TimeEntryInterval) => void;
+  readonly onDraftInterval: (interval: TimeRange) => void;
   readonly onCommit: (commit: CalendarGestureCommit) => void;
   /** Called exactly once, after a release or a cancellation. */
   readonly onEnd: () => void;
 }
 
-function isSameInterval(a: TimeEntryInterval, b: TimeEntryInterval) {
+function isSameInterval(a: TimeRange, b: TimeRange) {
   return (
-    a.startedAt.epochMilliseconds === b.startedAt.epochMilliseconds &&
-    a.stoppedAt.epochMilliseconds === b.stoppedAt.epochMilliseconds
+    DateTime.Equivalence(a.start, b.start) && DateTime.Equivalence(a.end, b.end)
   );
 }
 
@@ -80,26 +77,25 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
   const isDraggingDraft = subject.kind === "draft";
   const source = subject.kind === "entry" ? subject.entry : null;
 
-  const original: TimeEntryInterval =
+  const original: TimeRange =
     subject.kind === "draft"
       ? subject.draft.interval
       : (source?.interval ?? {
-          startedAt: firstHit.floor,
-          stoppedAt: firstHit.floor,
+          start: firstHit.floor,
+          end: firstHit.floor,
         });
 
   const intent: CalendarProposalIntent = {
     mode: subject.kind === "empty" ? "create" : subject.action,
     original,
     anchor: firstHit.instant,
-    rangeStart: options.range.start,
-    rangeEnd: options.range.end,
+    range: options.range,
   };
 
   const previewId = source?.id ?? TimeEntryId.make(generateUuid());
 
   let point: DragPoint = options.press;
-  let lastProposal: TimeEntryInterval | null = null;
+  let lastProposal: TimeRange | null = null;
   let isActive = false;
   let isEnded = false;
   let autoscroll: DragAutoscroll | null = null;

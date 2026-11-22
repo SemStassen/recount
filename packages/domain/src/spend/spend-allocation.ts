@@ -140,8 +140,8 @@ export function allocateSpends({
           timeEntriesByMember[workspaceMemberId] ?? []
         ).flatMap(({ projectId, interval }) => {
           const startsInPeriod =
-            !DateTime.isLessThan(interval.startedAt, periodStart) &&
-            DateTime.isLessThan(interval.startedAt, periodEnd);
+            !DateTime.isLessThan(interval.start, periodStart) &&
+            DateTime.isLessThan(interval.start, periodEnd);
 
           if (projectId === null || !startsInPeriod) {
             return [];
@@ -151,7 +151,7 @@ export function allocateSpends({
             {
               projectId,
               millis: Duration.toMillis(
-                DateTime.distance(interval.startedAt, interval.stoppedAt)
+                DateTime.distance(interval.start, interval.end)
               ),
             },
           ];

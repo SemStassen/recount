@@ -56,7 +56,7 @@ export const generateInBackground = Effect.fn("generateInBackground")(
     const recorder = yield* Recorder;
     const backgroundWorkConditions = yield* BackgroundWorkConditions;
 
-    yield* workSuggestionStore.deleteExpired(now.epochMilliseconds);
+    yield* workSuggestionStore.deleteExpired(DateTime.toUtc(now));
 
     const { settings, activeWorkspace } = yield* dailyReviewStore.get;
     const { historyAvailability } = yield* recorder.getCaptureStatus;
@@ -75,18 +75,14 @@ export const generateInBackground = Effect.fn("generateInBackground")(
 
     const { through } = yield* workSuggestionHost.listForDay({
       workspaceId: activeWorkspace.workspaceId,
-      start: 0,
-      end: today.start,
+      range: { start: DateTime.makeUnsafe(0), end: today.range.start },
     });
 
-    if (through !== null && through < today.start) {
+    if (through !== null && DateTime.isLessThan(through, today.range.start)) {
       yield* continueDay(
         workSuggestionDayRange(
           activeWorkspace.workspaceId,
-          DateTime.setZone(
-            DateTime.makeUnsafe(through),
-            activeWorkspace.calendarZone
-          )
+          DateTime.setZone(through, activeWorkspace.calendarZone)
         ),
         activeWorkspace
       );
