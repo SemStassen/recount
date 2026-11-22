@@ -17,7 +17,8 @@ describe("recorder preference persistence", () => {
         yield* fileSystem.writeFileString(
           statePath,
           JSON.stringify({
-            isCaptureEnabled: true,
+            version: 1,
+            value: { isCaptureEnabled: true },
           })
         );
 

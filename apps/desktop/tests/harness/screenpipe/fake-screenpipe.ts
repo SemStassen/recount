@@ -120,7 +120,7 @@ export const makeFakeScreenpipe = Effect.fnUntraced(function* ({
   if (isCaptureEnabled) {
     yield* fileSystem.writeFileString(
       path.join(directory, "recorder-preferences.json"),
-      JSON.stringify({ isCaptureEnabled })
+      JSON.stringify({ version: 1, value: { isCaptureEnabled } })
     );
   }
 
