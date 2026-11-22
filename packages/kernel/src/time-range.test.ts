@@ -3,8 +3,11 @@ import { DateTime, Option, Schema } from "effect";
 
 import {
   subtractTimeRanges,
+  timeRangeContains,
   TimeRange,
+  TimeRangeFromDate,
   TimeRangeFromMillis,
+  timeRangesOverlap,
 } from "./time-range.ts";
 
 const at = (hour: number) => DateTime.makeUnsafe(Date.UTC(2026, 10, 22, hour));
@@ -31,13 +34,45 @@ describe(TimeRange, () => {
     ).toBe(true);
   });
 
-  it("refuses an end before the start from epoch milliseconds too", () => {
-    const decoded = Schema.decodeOption(TimeRangeFromMillis)({
-      start: at(10).epochMilliseconds,
-      end: at(9).epochMilliseconds,
-    });
+  it.each([
+    [
+      "epoch milliseconds",
+      (start: DateTime.Utc, end: DateTime.Utc) =>
+        Schema.decodeOption(TimeRangeFromMillis)({
+          start: start.epochMilliseconds,
+          end: end.epochMilliseconds,
+        }),
+    ],
+    [
+      "Date",
+      (start: DateTime.Utc, end: DateTime.Utc) =>
+        Schema.decodeOption(TimeRangeFromDate)({
+          start: DateTime.toDate(start),
+          end: DateTime.toDate(end),
+        }),
+    ],
+  ])("keeps the check when decoded from %s", (_name, decode) => {
+    expect(Option.isSome(decode(at(9), at(10)))).toBe(true);
+    expect(Option.isNone(decode(at(10), at(9)))).toBe(true);
+  });
+});
 
-    expect(Option.isNone(decoded)).toBe(true);
+describe("comparing time ranges", () => {
+  it.each([
+    ["ranges that share an hour", { start: at(10), end: at(12) }, true],
+    ["ranges that only touch", { start: at(11), end: at(12) }, false],
+    ["an empty range inside", { start: at(10), end: at(10) }, false],
+  ])("overlap for %s is %s", (_name, other, expected) => {
+    expect(timeRangesOverlap({ start: at(9), end: at(11) }, other)).toBe(
+      expected
+    );
+  });
+
+  it("contains its start and not its end", () => {
+    const range = { start: at(9), end: at(10) };
+
+    expect(timeRangeContains(range, at(9))).toBe(true);
+    expect(timeRangeContains(range, at(10))).toBe(false);
   });
 });
 

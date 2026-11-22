@@ -10,7 +10,7 @@ export const desktopDailyReview = {
   setSettings: (settings) => invokeBridge(dailyReview.setSettings, settings),
   setActiveWorkspace: (workspace) =>
     invokeBridge(dailyReview.setActiveWorkspace, workspace),
-  takeDayToOpen: invokeBridge(dailyReview.takeDayToOpen),
-  onDayToOpen: (listener) =>
-    subscribeToSignal(desktopSignals.dayToOpen, listener),
+  takeRequestedReviewDay: invokeBridge(dailyReview.takeRequestedReviewDay),
+  onReviewDayRequested: (listener) =>
+    subscribeToSignal(desktopSignals.reviewDayRequested, listener),
 } satisfies DailyReview;

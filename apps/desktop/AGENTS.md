@@ -74,10 +74,10 @@ Inference stays in the main process. app-ui owns only the browser-safe [host con
 
   If a run is already in progress, the pass stops. The next pass does the remaining work.
 
-- **Reminder** ([review-reminder.ts](src/main/daily-review/review-reminder.ts)): off by default. When it is on, the default time is 17:30 on weekdays. It checks every minute. It skips a day when it is more than one hour late ([schedule](src/main/daily-review/reminder-schedule.ts)). When the reminder is due, it brings today up to date, also when background generation is off. It shows a notification only when pending suggestions exist. A click on the notification opens the window on that day (`dayToOpen`).
+- **Reminder** ([review-reminder.ts](src/main/daily-review/review-reminder.ts)): off by default. When it is on, the default time is 17:30 on weekdays. It checks every minute. It skips a day when it is more than one hour late ([schedule](src/main/daily-review/reminder-schedule.ts)). When the reminder is due, it brings today up to date, also when background generation is off. It shows a notification only when pending suggestions exist. A click on the notification opens the window on that day (`reviewDayRequested`).
 - **Generate / Regenerate day**: a button in the calendar header, for the day on the screen.
 
-After a run, the main process sends `dayChanged`. Then an open window reads the day again. `daily-review/daily-review.json` holds the settings, the active Workspace and the last reminded day ([store](src/main/daily-review/daily-review-store.ts)). The settings are in Settings › Recorded Activity, under Daily review. Settings, the active Workspace and `dayToOpen` are their own host capability ([daily-review.ts](../../packages/app-ui/src/host/daily-review.ts), `dailyReview:*` channels), apart from generating and reviewing suggestions.
+After a run, the main process sends `suggestionsChanged`. Then an open window reads the day again. `daily-review/daily-review.json` holds the settings, the active Workspace and the last reminded day ([store](src/main/daily-review/daily-review-store.ts)). The settings are in Settings › Recorded Activity, under Daily review. Settings, the active Workspace and the requested review day are their own host capability ([daily-review.ts](../../packages/app-ui/src/host/daily-review.ts), `daily-review/*` channels), apart from generating and reviewing suggestions.
 
 ### Local files
 

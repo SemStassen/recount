@@ -74,15 +74,38 @@ describe("IPC contract", () => {
       });
 
       const handle = listForRange.handle(() => Effect.void);
+      const nine = "2026-06-09T09:00:00.000Z";
+      const ten = "2026-06-09T10:00:00.000Z";
 
-      const exit = yield* handle({
-        range: {
-          start: "2026-06-09T10:00:00.000Z",
-          end: "2026-06-09T09:00:00.000Z",
-        },
+      const forward = yield* handle({ range: { start: nine, end: ten } }).pipe(
+        Effect.exit
+      );
+
+      const backwards = yield* handle({
+        range: { start: ten, end: nine },
       }).pipe(Effect.exit);
 
-      assert.ok(Exit.isFailure(exit));
+      assert.ok(Exit.isSuccess(forward));
+      assert.ok(Exit.isFailure(backwards));
+    })
+  );
+
+  it.effect("sends no arguments for a Void payload, also when annotated", () =>
+    Effect.gen(function* () {
+      const plain = defineIpcContract("test/status", {
+        payload: Schema.Void,
+        success: Schema.String,
+        error: Rejected,
+      });
+
+      const annotated = defineIpcContract("test/annotated", {
+        payload: Schema.Void.annotate({ description: "No input" }),
+        success: Schema.String,
+        error: Rejected,
+      });
+
+      expect(yield* plain.encodeArgs()).toStrictEqual([]);
+      expect(yield* annotated.encodeArgs()).toStrictEqual([]);
     })
   );
 
@@ -95,16 +118,6 @@ describe("IPC contract", () => {
         success: Schema.String,
         error: Rejected,
       });
-
-      expect(yield* operation.encodeArgs()).toStrictEqual([]);
-
-      const annotated = defineIpcContract("test/annotated", {
-        payload: Schema.Void.annotate({ description: "No input" }),
-        success: Schema.String,
-        error: Rejected,
-      });
-
-      expect(yield* annotated.encodeArgs()).toStrictEqual([]);
 
       const handle = operation.handle(() => Effect.die(defect));
       const exit = yield* handle().pipe(Effect.exit);

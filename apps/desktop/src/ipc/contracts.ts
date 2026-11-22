@@ -51,7 +51,7 @@ export const desktopIpc = {
       success: WorkSuggestionDay,
       error: WorkSuggestionError,
     }),
-    progress: defineIpcContract("work-suggestions/progress", {
+    getProgress: defineIpcContract("work-suggestions/get-progress", {
       payload: Schema.Struct({ runId: Schema.String }),
       success: WorkSuggestionProgress,
       error: WorkSuggestionError,
@@ -61,7 +61,7 @@ export const desktopIpc = {
       success: Schema.Void,
       error: Schema.Never,
     }),
-    listForDay: defineIpcContract("work-suggestions/list-for-day", {
+    getDay: defineIpcContract("work-suggestions/get-day", {
       payload: WorkSuggestionDayRange,
       success: WorkSuggestionDay,
       error: Schema.Never,
@@ -91,11 +91,14 @@ export const desktopIpc = {
       success: Schema.Void,
       error: Schema.Never,
     }),
-    takeDayToOpen: defineIpcContract("daily-review/take-day-to-open", {
-      payload: Schema.Void,
-      success: Schema.NullOr(WorkSuggestionDayRange),
-      error: Schema.Never,
-    }),
+    takeRequestedReviewDay: defineIpcContract(
+      "daily-review/take-requested-review-day",
+      {
+        payload: Schema.Void,
+        success: Schema.NullOr(WorkSuggestionDayRange),
+        error: Schema.Never,
+      }
+    ),
   },
 };
 
@@ -104,8 +107,8 @@ export const desktopIpc = {
  * details through requests.
  */
 export const desktopSignals = {
-  dayToOpen: "daily-review/day-to-open",
-  dayChanged: "work-suggestions/day-changed",
+  reviewDayRequested: "daily-review/review-day-requested",
+  suggestionsChanged: "work-suggestions/changed",
 } as const;
 
 export type DesktopSignal =

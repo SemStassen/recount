@@ -42,6 +42,6 @@ export interface DailyReview {
     workspace: ActiveWorkspace
   ) => Effect.Effect<void>;
   /** The day that a notification asked to review, one time. Null when no day waits. */
-  readonly takeDayToOpen: Effect.Effect<WorkSuggestionDayRange | null>;
-  readonly onDayToOpen: (listener: () => void) => () => void;
+  readonly takeRequestedReviewDay: Effect.Effect<WorkSuggestionDayRange | null>;
+  readonly onReviewDayRequested: (listener: () => void) => () => void;
 }

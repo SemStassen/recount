@@ -26,7 +26,7 @@ export const continueDay = Effect.fn("continueDay")(
       ...dayRange,
       ...catalog,
     });
-    mainWindow.signal(desktopSignals.dayChanged);
+    mainWindow.signal(desktopSignals.suggestionsChanged);
   },
   Effect.catchIf(
     (error) => error.reason !== "busy",
