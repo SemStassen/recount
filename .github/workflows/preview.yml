@@ -1,8 +1,8 @@
 name: Preview
 
 # Deploys each pull request as its own Alchemy stage and destroys it on close.
-# Verification runs locally. This workflow only deploys previews. Draft pull requests
-# deploy when they are marked ready.
+# Verification runs locally, except the wire check in wire.yml. This workflow only deploys
+# previews. Draft pull requests deploy when they are marked ready.
 
 on:
   pull_request:
