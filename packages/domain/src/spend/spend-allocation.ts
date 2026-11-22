@@ -1,4 +1,4 @@
-import { timeRangeContains, timeRangeDuration } from "@recount/kernel";
+import { timeRangeContains } from "@recount/kernel";
 import type { CalendarDate, ProjectId, TimeRange } from "@recount/kernel";
 import type { Option } from "effect";
 import {
@@ -152,7 +152,9 @@ export function allocateSpends({
           return [
             {
               projectId,
-              millis: Duration.toMillis(timeRangeDuration(interval)),
+              millis: Duration.toMillis(
+                DateTime.distance(interval.start, interval.end)
+              ),
             },
           ];
         });

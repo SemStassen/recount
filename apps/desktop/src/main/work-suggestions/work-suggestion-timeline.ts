@@ -6,7 +6,6 @@ import type {
 } from "@recount/app-ui/host";
 import {
   subtractTimeRanges,
-  timeRangeDuration,
   TimeRange,
   timeRangesOverlap,
 } from "@recount/kernel";
@@ -189,7 +188,7 @@ export function withGeneratedSuggestions(
     )
     .filter(({ interval }) =>
       Duration.isGreaterThanOrEqualTo(
-        timeRangeDuration(interval),
+        DateTime.distance(interval.start, interval.end),
         minimumSuggestionDuration
       )
     )
