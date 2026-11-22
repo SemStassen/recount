@@ -35,13 +35,13 @@ import { useTimeEntryEditor } from "../../../src/features/time-entry/time-entry-
 import type { TimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryPreview } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-preview.ts";
 
-vi.mock(import("../../../src/env.ts"), () => ({
-  env: {
-    VITE_BACKEND_URL: "http://localhost:3001",
-    VITE_POSTHOG_KEY: "test-key",
-    VITE_POSTHOG_HOST: "https://us.i.posthog.com",
-  },
-}));
+// Use TanStack's real form store without the styled field-control extensions.
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
+vi.mock("#components/app-form.tsx", async () => {
+  const { useForm } = await import("@tanstack/react-form");
+
+  return { useAppForm: useForm };
+});
 
 type EditableFields = Pick<TimeEntry, "interval" | "projectId" | "activityId">;
 
@@ -123,10 +123,15 @@ vi.mock("@recount/ui/toast", () => ({
 }));
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#runtime/runtime.ts", () => ({
-  track: vi.fn<() => void>(),
-  reportUnexpectedFailure: vi.fn<() => void>(),
-}));
+vi.mock("#runtime/runtime.ts", async () => {
+  const effect = await import("effect");
+
+  return {
+    appRuntime: { runPromise: effect.Effect.runPromise },
+    track: vi.fn<() => void>(),
+    reportUnexpectedFailure: vi.fn<() => void>(),
+  };
+});
 
 const chosenProjectId = ProjectId.make("00000000-0000-7000-8000-000000000101");
 

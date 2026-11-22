@@ -43,11 +43,7 @@ import { Switch } from "@recount/ui/switch";
 import { Textarea } from "@recount/ui/textarea";
 import type { TextareaProps } from "@recount/ui/textarea";
 import * as stylex from "@stylexjs/stylex";
-import {
-  createFormHook,
-  createFormHookContexts,
-  revalidateLogic,
-} from "@tanstack/react-form";
+import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
 import { DateTime, Option, Schema } from "effect";
 import type { ComponentProps, PropsWithChildren } from "react";
 
@@ -513,7 +509,7 @@ function FormSubmitButton({
   );
 }
 
-const formHook = createFormHook({
+export const { useAppForm, withForm } = createFormHook({
   fieldComponents: {
     Input: FormInput,
     InputGroup: FormInputGroup,
@@ -530,33 +526,3 @@ const formHook = createFormHook({
   fieldContext,
   formContext,
 });
-
-export const { withForm } = formHook;
-
-type AppFormOptions<Type, Encoded> = {
-  readonly formId: string;
-  readonly schema: Schema.Codec<Type, Encoded>;
-  readonly onSubmit: (submission: {
-    readonly value: Type;
-  }) => void | Promise<void>;
-} & ({ readonly initialValue: Type } | { readonly defaultValues: Encoded });
-
-export function useAppForm<Type, Encoded>(
-  options: AppFormOptions<Type, Encoded>
-) {
-  const { formId, schema, onSubmit } = options;
-
-  return formHook.useAppForm({
-    formId,
-    defaultValues:
-      "initialValue" in options
-        ? Schema.encodeSync(schema)(options.initialValue)
-        : options.defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: { onDynamic: Schema.toStandardSchemaV1(schema) },
-    // TanStack Form calls onSubmit only after the validator accepted these values.
-    onSubmit: async ({ value }) => {
-      await onSubmit({ value: Schema.decodeSync(schema)(value) });
-    },
-  });
-}

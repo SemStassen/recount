@@ -10,8 +10,9 @@ import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
-import { Array, Option } from "effect";
+import { Array, Option, Schema } from "effect";
 
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
@@ -29,6 +30,8 @@ import {
 } from "#components/app-page.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
+import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
@@ -40,6 +43,7 @@ import {
 } from "./project-properties-panel.tsx";
 import { ProjectSpendSection } from "./project-spend-section.tsx";
 import { UpdateProjectForm } from "./update-project-form-schema.ts";
+import type { UpdateProjectFormValues } from "./update-project-form-schema.ts";
 import { useProjectArchive } from "./use-project-archive.ts";
 
 const projectRoute = getRouteApi(
@@ -95,20 +99,31 @@ export function ProjectDetailPage() {
 
   const projectArchive = useProjectArchive();
 
-  const initialValue = {
-    ...project,
-    hourlyRate: projectHourlyRate,
-    budget: projectBudget,
+  const defaultValues: UpdateProjectFormValues = {
+    clientId: project.clientId,
+    name: project.name,
+    isBillable: project.isBillable,
+    hourlyRate: Schema.encodeSync(HourlyRateInput)(projectHourlyRate),
+    budget: Schema.encodeSync(ProjectBudgetInput)(projectBudget),
+    color: project.color,
+    summary: project.summary,
   };
 
   const form = useAppForm({
     formId: "update-project",
-    schema: UpdateProjectForm,
-    initialValue,
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(UpdateProjectForm),
+    },
     onSubmit: async ({ value }) => {
+      const decoded = await appRuntime.runPromise(
+        Schema.decodeEffect(UpdateProjectForm)(value)
+      );
+
       const { hourlyRate, budget, ...patch } = changedValues(
-        initialValue,
-        value
+        { ...project, hourlyRate: projectHourlyRate, budget: projectBudget },
+        decoded
       );
 
       const commands = [

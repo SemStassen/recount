@@ -3,13 +3,15 @@ import type { ExternalProjectId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc";
 import { ImportSourceCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
-import { Exit, Redacted } from "effect";
+import { revalidateLogic } from "@tanstack/react-form";
+import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
 import { previewImportMutation } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
+import { appRuntime } from "#runtime/runtime.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -60,9 +62,16 @@ function EarlyCredentialsStep({
 
   const form = useAppForm({
     formId,
-    schema: EarlyCredentialsForm,
     defaultValues,
-    onSubmit: async ({ value: secrets }) => {
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(EarlyCredentialsForm),
+    },
+    onSubmit: async ({ value }) => {
+      const secrets = await appRuntime.runPromise(
+        Schema.decodeEffect(EarlyCredentialsForm)(value)
+      );
+
       const credentials = { provider: "early", secrets } as const;
 
       const exit = await previewImport({ credentials });

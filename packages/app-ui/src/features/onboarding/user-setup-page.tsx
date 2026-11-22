@@ -1,6 +1,7 @@
 import { User } from "@recount/domain/identity";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { revalidateLogic } from "@tanstack/react-form";
 import { Effect, Exit, Schema } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
@@ -49,12 +50,16 @@ export function UserSetupPage() {
   };
 
   const form = useAppForm({
-    formId: "update-user",
-    schema: UpdateUserForm,
     defaultValues,
-    onSubmit: async ({ value: input }) => {
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(UpdateUserForm),
+    },
+    onSubmit: async ({ value }) => {
       const exit = await appRuntime.runPromiseExit(
         Effect.gen(function* () {
+          const input = yield* Schema.decodeEffect(UpdateUserForm)(value);
+
           const betterAuthClient = yield* BetterAuthClient;
 
           yield* betterAuthClient.use(

@@ -17,6 +17,7 @@ import {
 } from "@recount/ui/dialog";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { revalidateLogic } from "@tanstack/react-form";
 import { Array, DateTime, Equal, Exit, Option, Schema } from "effect";
 import { Suspense } from "react";
 
@@ -37,6 +38,7 @@ import { useWorkspace } from "#hooks/use-workspace.ts";
 import { SpendAmountInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
+import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 type SpendDialogPayload =
@@ -123,21 +125,35 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
     { label: "People", items: workspaceMemberItems },
   ].filter(({ items }) => items.length > 0);
 
+  const defaultValues: typeof SpendForm.Encoded =
+    payload.kind === "edit"
+      ? {
+          target: initialTarget,
+          period: payload.spend.period,
+          amount: Schema.encodeSync(SpendAmountInput)(payload.spend.amount),
+          vendor: payload.spend.vendor,
+          notes: payload.spend.notes,
+        }
+      : {
+          target: initialTarget,
+          period: currentMonth(workspace.timeZone),
+          amount: "",
+          vendor: "",
+          notes: "",
+        };
+
   const form = useAppForm({
     formId: "spend",
-    schema: SpendForm,
-    ...(payload.kind === "edit"
-      ? { initialValue: payload.spend }
-      : {
-          defaultValues: {
-            target: payload.target,
-            period: currentMonth(workspace.timeZone),
-            amount: "",
-            vendor: "",
-            notes: "",
-          },
-        }),
-    onSubmit: async ({ value: input }) => {
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(SpendForm),
+    },
+    onSubmit: async ({ value }) => {
+      const input = await appRuntime.runPromise(
+        Schema.decodeEffect(SpendForm)(value)
+      );
+
       const command =
         payload.kind === "edit"
           ? UpdateSpendCommand.make({
