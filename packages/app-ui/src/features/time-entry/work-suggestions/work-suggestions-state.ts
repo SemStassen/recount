@@ -46,8 +46,8 @@ const workSuggestionDayAtoms = Atom.family((host: WorkSuggestions) =>
 
 export const workSuggestionDayAtom = (
   host: WorkSuggestions,
-  { workspaceId, start, end }: WorkSuggestionDayRange
-) => workSuggestionDayAtoms(host)({ workspaceId, start, end });
+  { workspaceId, range }: WorkSuggestionDayRange
+) => workSuggestionDayAtoms(host)({ workspaceId, range });
 
 export async function generateWorkSuggestions(
   registry: AtomRegistry.AtomRegistry,
@@ -64,8 +64,7 @@ export async function generateWorkSuggestions(
 
   const dayRange = {
     workspaceId: request.workspaceId,
-    start: request.start,
-    end: request.end,
+    range: request.range,
   };
 
   registry.set(workSuggestionGenerationAtom, {

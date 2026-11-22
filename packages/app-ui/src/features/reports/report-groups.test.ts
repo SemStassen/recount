@@ -56,8 +56,8 @@ const entry = (
 
   return makeTimeEntryFixture({
     interval: {
-      startedAt,
-      stoppedAt: DateTime.add(startedAt, { minutes }),
+      start: startedAt,
+      end: DateTime.add(startedAt, { minutes }),
     },
     ...assignment,
   });

@@ -60,10 +60,7 @@ export function makeReportCatalog({
           ? undefined
           : clientsById.get(project.clientId);
 
-      const duration = DateTime.distance(
-        interval.startedAt,
-        interval.stoppedAt
-      );
+      const duration = DateTime.distance(interval.start, interval.end);
 
       const rate = Option.match(billing, {
         onNone: () => null,

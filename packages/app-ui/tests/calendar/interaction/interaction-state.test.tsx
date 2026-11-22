@@ -142,14 +142,14 @@ const suggestedProjectId = ProjectId.make(
 const utc = DateTime.makeUnsafe;
 
 const interval = (start: string, stop: string) => ({
-  startedAt: utc(start),
-  stoppedAt: utc(stop),
+  start: utc(start),
+  end: utc(stop),
 });
 
 const encoded = (start: string, stop: string) => ({
   interval: {
-    startedAt: utc(start).epochMilliseconds,
-    stoppedAt: utc(stop).epochMilliseconds,
+    start: utc(start).epochMilliseconds,
+    end: utc(stop).epochMilliseconds,
   },
 });
 
@@ -376,7 +376,7 @@ describe("form-owned calendar editing", () => {
       expect(c.editor.form.state.values).toMatchObject(
         encoded("2026-10-16T12:00:00Z", "2026-10-16T13:00:00Z")
       );
-      expect(c.draft?.interval.startedAt).toStrictEqual(
+      expect(c.draft?.interval.start).toStrictEqual(
         utc("2026-10-16T12:00:00Z")
       );
 
@@ -471,7 +471,7 @@ describe("form-owned calendar editing", () => {
     c.render([
       TimeEntry.make({
         ...entry,
-        interval: { ...entry.interval, stoppedAt: utc("2026-10-16T15:00:00Z") },
+        interval: { ...entry.interval, end: utc("2026-10-16T15:00:00Z") },
       }),
     ]);
     expect(c.editor.selection).toMatchObject({ kind: "edit", entry });
@@ -483,9 +483,7 @@ describe("form-owned calendar editing", () => {
       await c.editor.form.handleSubmit();
     });
     expect(c.editor.selection?.id).toBe(entry.id);
-    expect(c.draft?.interval.startedAt).toStrictEqual(
-      utc("2026-10-16T10:00:00Z")
-    );
+    expect(c.draft?.interval.start).toStrictEqual(utc("2026-10-16T10:00:00Z"));
     expect(mutations.toast).toHaveBeenCalledExactlyOnceWith({
       type: "error",
       title: "Couldn't save time entry",
@@ -502,9 +500,7 @@ describe("form-owned calendar editing", () => {
     expect(c.editor.form.state.values).toMatchObject(
       encoded("2026-10-16T01:00:00Z", "2026-10-16T02:00:00Z")
     );
-    expect(c.draft?.interval.startedAt).toStrictEqual(
-      utc("2026-10-16T01:00:00Z")
-    );
+    expect(c.draft?.interval.start).toStrictEqual(utc("2026-10-16T01:00:00Z"));
     expect(mutations.create).not.toHaveBeenCalled();
     await act(async () => {
       await c.editor.form.handleSubmit();

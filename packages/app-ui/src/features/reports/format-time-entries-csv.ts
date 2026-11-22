@@ -26,10 +26,7 @@ export function formatTimeEntriesCsv(
 
   const rows = Array.sort(
     timeEntries,
-    Order.mapInput(
-      DateTime.Order,
-      (entry: TimeEntry) => entry.interval.startedAt
-    )
+    Order.mapInput(DateTime.Order, (entry: TimeEntry) => entry.interval.start)
   ).map((entry) => {
     const {
       project,
@@ -42,8 +39,8 @@ export function formatTimeEntriesCsv(
     } = catalog.classify(entry);
 
     return [
-      localDateTime(entry.interval.startedAt),
-      localDateTime(entry.interval.stoppedAt),
+      localDateTime(entry.interval.start),
+      localDateTime(entry.interval.end),
       Duration.toHours(duration).toFixed(2),
       project?.name ?? "",
       client?.name ?? "",

@@ -109,8 +109,8 @@ describe("suspending a Workspace Member", () => {
       const timeEntry = yield* seedTimeEntry({
         member,
         interval: {
-          startedAt: DateTime.makeUnsafe("2026-11-10T09:00:00Z"),
-          stoppedAt: DateTime.makeUnsafe("2026-11-10T10:00:00Z"),
+          start: DateTime.makeUnsafe("2026-11-10T09:00:00Z"),
+          end: DateTime.makeUnsafe("2026-11-10T10:00:00Z"),
         },
       });
 

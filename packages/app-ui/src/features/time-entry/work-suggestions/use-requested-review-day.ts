@@ -1,7 +1,7 @@
 import { useAtomSet } from "@effect/atom-react";
 import type { WorkspaceView } from "@recount/protocol/rpc";
 import { useNavigate } from "@tanstack/react-router";
-import { DateTime, Effect, Exit } from "effect";
+import { Effect, Exit } from "effect";
 import { useEffect, useEffectEvent } from "react";
 
 import { calendarDayCountAtom } from "#atoms/device-settings.ts";
@@ -35,10 +35,7 @@ export function useRequestedReviewDay(
     }
 
     setSelection((current) => ({
-      focusedDay: startOfDayInZone(
-        DateTime.makeUnsafe(day.start),
-        current.focusedDay.zone
-      ),
+      focusedDay: startOfDayInZone(day.range.start, current.focusedDay.zone),
     }));
     // Only the single-day calendar has the suggestions lane.
     setDayCount(1);

@@ -61,7 +61,7 @@ export function CalendarTimeEntriesLane({
   ];
 
   const layoutPiecesByEntryId = scale.layout(
-    laneEntries.map(({ entry }) => ({ id: entry.id, ...entry.interval }))
+    laneEntries.map(({ entry }) => entry)
   );
 
   return (
@@ -69,8 +69,8 @@ export function CalendarTimeEntriesLane({
       {laneEntries
         .toSorted(
           (a, b) =>
-            a.entry.interval.startedAt.epochMilliseconds -
-            b.entry.interval.startedAt.epochMilliseconds
+            a.entry.interval.start.epochMilliseconds -
+            b.entry.interval.start.epochMilliseconds
         )
         .map((laneEntry) => {
           const { entry } = laneEntry;
@@ -98,7 +98,7 @@ export function CalendarTimeEntriesLane({
                 entryId={entry.id}
                 variant={laneEntry.kind}
                 zone={day.zone}
-                entry={{ ...entry.interval, project }}
+                entry={{ interval: entry.interval, project }}
                 onClick={openEditor}
                 layoutPieces={layoutPieces}
               />

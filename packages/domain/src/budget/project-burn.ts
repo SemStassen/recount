@@ -100,10 +100,7 @@ export function makeProjectBurns({
         : [
             {
               projectId,
-              duration: DateTime.distance(
-                interval.startedAt,
-                interval.stoppedAt
-              ),
+              duration: DateTime.distance(interval.start, interval.end),
             },
           ]
     ),

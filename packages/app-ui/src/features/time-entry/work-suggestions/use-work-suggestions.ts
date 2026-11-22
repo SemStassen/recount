@@ -5,6 +5,7 @@ import {
   canAssignActivity,
   canAssignProject,
 } from "@recount/domain/time-entry";
+import { Equal } from "effect";
 import { use } from "react";
 
 import { listActivitiesQuery } from "#atoms/activity.ts";
@@ -104,8 +105,7 @@ export function useWorkSuggestionGeneration(dayRange: WorkSuggestionDayRange) {
   const isThisDay =
     generation.kind !== "idle" &&
     generation.dayRange.workspaceId === dayRange.workspaceId &&
-    generation.dayRange.start === dayRange.start &&
-    generation.dayRange.end === dayRange.end;
+    Equal.equals(generation.dayRange.range, dayRange.range);
 
   const isBusy =
     generation.kind === "generating" || generation.kind === "cancelling";

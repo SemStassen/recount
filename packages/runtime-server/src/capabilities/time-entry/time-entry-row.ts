@@ -1,28 +1,30 @@
-import { TimeEntry, TimeEntryInterval } from "@recount/domain/time-entry";
+import { TimeEntry } from "@recount/domain/time-entry";
+import { TimeRange } from "@recount/kernel";
 import { Schema, SchemaTransformation, Struct } from "effect";
 
-const TimeEntryIntervalColumns = Schema.Struct({
-  startedAt: Schema.DateTimeUtcFromDate,
-  stoppedAt: Schema.DateTimeUtcFromDate,
-});
-
-/** For a projection, which selects the two columns as one `interval` object. */
-export const TimeEntryIntervalRow = TimeEntryIntervalColumns.pipe(
-  Schema.decodeTo(TimeEntryInterval)
-);
+/** For a projection, which selects the two columns as one `interval: { start, end }` object. */
+export const TimeEntryIntervalRow = Schema.Struct({
+  start: Schema.DateTimeUtcFromDate,
+  end: Schema.DateTimeUtcFromDate,
+}).pipe(Schema.decodeTo(TimeRange));
 
 export const TimeEntryRow = Schema.Struct({
   ...Struct.omit(TimeEntry.fields, ["interval"]),
-  ...TimeEntryIntervalColumns.fields,
+  startedAt: Schema.DateTimeUtcFromDate,
+  stoppedAt: Schema.DateTimeUtcFromDate,
 }).pipe(
   Schema.decodeTo(
     Schema.toType(TimeEntry),
     SchemaTransformation.transform({
       decode: ({ startedAt, stoppedAt, ...row }) => ({
         ...row,
-        interval: { startedAt, stoppedAt },
+        interval: { start: startedAt, end: stoppedAt },
       }),
-      encode: ({ interval, ...timeEntry }) => ({ ...timeEntry, ...interval }),
+      encode: ({ interval, ...timeEntry }) => ({
+        ...timeEntry,
+        startedAt: interval.start,
+        stoppedAt: interval.end,
+      }),
     })
   )
 );

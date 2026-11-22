@@ -46,18 +46,25 @@ export function WorkSuggestionsLane({ editor }: WorkSuggestionsLaneProps) {
     day?.suggestions.filter(({ status }) => status.kind === "pending") ?? [];
 
   // Background runs store days on their own. The shown day reads again after each of them.
+  // The day range is a new object on each render, so the effect depends on its instants.
+  const { workspaceId, range } = dayRange;
+  const dayStart = range.start.epochMilliseconds;
+  const dayEnd = range.end.epochMilliseconds;
+
   useEffect(
     () =>
       host.onDayChanged(() => {
         registry.refresh(
           workSuggestionDayAtom(host, {
-            workspaceId: dayRange.workspaceId,
-            start: dayRange.start,
-            end: dayRange.end,
+            workspaceId,
+            range: {
+              start: DateTime.makeUnsafe(dayStart),
+              end: DateTime.makeUnsafe(dayEnd),
+            },
           })
         );
       }),
-    [host, registry, dayRange.workspaceId, dayRange.start, dayRange.end]
+    [host, registry, workspaceId, dayStart, dayEnd]
   );
 
   const projectsById = new Map(
@@ -67,8 +74,7 @@ export function WorkSuggestionsLane({ editor }: WorkSuggestionsLaneProps) {
   const entries = pending.map((suggestion) => ({
     id: suggestion.id,
     suggestion,
-    startedAt: DateTime.makeUnsafe(suggestion.start),
-    stoppedAt: DateTime.makeUnsafe(suggestion.end),
+    interval: suggestion.interval,
     project:
       suggestion.projectId === null
         ? null

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { ProjectId, WorkspaceId } from "@recount/kernel";
+import { DateTime } from "effect";
 
 import type { GeneratedSuggestion } from "./ports.ts";
 import {
@@ -17,12 +18,16 @@ const dayStart = Date.parse("2026-10-02T00:00:00Z");
 
 const hour = (h: number) => dayStart + h * 60 * minute;
 
+const rangeOf = (start: number, end: number) => ({
+  start: DateTime.makeUnsafe(start),
+  end: DateTime.makeUnsafe(end),
+});
+
 const projectId = ProjectId.make("00000000-0000-7000-8000-000000000101");
 
 const day = {
   workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
-  start: dayStart,
-  end: hour(24),
+  range: rangeOf(dayStart, hour(24)),
 };
 
 const empty = emptyWorkSuggestionTimeline;
@@ -34,8 +39,7 @@ const suggestion = (
   named: ProjectId | null = projectId
 ): GeneratedSuggestion => ({
   id,
-  start: from,
-  end: to,
+  interval: rangeOf(from, to),
   projectId: named,
   activityId: null,
   evidence: [],
@@ -46,15 +50,12 @@ const run = (
   end: number,
   ...suggestions: Array<GeneratedSuggestion>
 ) => {
-  const start = generationStart(timeline, day, "remaining");
+  const start = generationStart(timeline, day.range, "remaining");
 
   return withGeneratedSuggestions(
     timeline,
-    {
-      end,
-      suggestions,
-    },
-    { start, end: day.end }
+    { end: DateTime.makeUnsafe(end), suggestions },
+    { start, end: day.range.end }
   );
 };
 
@@ -64,21 +65,23 @@ const regenerate = (
 ) =>
   withGeneratedSuggestions(
     timeline,
-    {
-      end: day.end,
-      suggestions,
-    },
-    day
+    { end: day.range.end, suggestions },
+    day.range
   );
 
-const through = (timeline: WorkSuggestionTimeline) =>
-  dayView(timeline, day).through;
+const through = (
+  timeline: WorkSuggestionTimeline,
+  dayRange: typeof day = day
+) => dayView(timeline, dayRange).through?.epochMilliseconds ?? null;
+
+const startsAt = (timeline: WorkSuggestionTimeline, dayRange: typeof day) =>
+  generationStart(timeline, dayRange.range, "remaining").epochMilliseconds;
 
 const spans = (timeline: WorkSuggestionTimeline) =>
-  timeline.suggestions.map(({ id, start, end, status }) => [
+  timeline.suggestions.map(({ id, interval, status }) => [
     id,
-    start,
-    end,
+    interval.start.epochMilliseconds,
+    interval.end.epochMilliseconds,
     status.kind,
   ]);
 
@@ -93,7 +96,7 @@ describe("generating a day in steps", () => {
 
     expect(spans(first)).toStrictEqual([["a", hour(9), hour(10), "pending"]]);
     expect(through(first)).toBe(hour(10));
-    expect(generationStart(first, day, "remaining")).toBe(hour(10));
+    expect(startsAt(first, day)).toBe(hour(10));
 
     const second = run(first, hour(12), suggestion("b", hour(10), hour(11)));
 
@@ -107,7 +110,7 @@ describe("generating a day in steps", () => {
   it("reads the last minute again, so work too short to suggest yet keeps its start", () => {
     const early = run(empty, hour(9) + 30_000);
 
-    expect(generationStart(early, day, "remaining")).toBe(hour(9) - 30_000);
+    expect(startsAt(early, day)).toBe(hour(9) - 30_000);
   });
 
   it("keeps the last suggestion of a day that is over", () => {
@@ -115,7 +118,7 @@ describe("generating a day in steps", () => {
 
     expect(spans(over)).toStrictEqual([["a", hour(23), hour(24), "pending"]]);
     expect(through(over)).toBe(hour(24));
-    expect(generationStart(over, day, "remaining")).toBe(day.end);
+    expect(startsAt(over, day)).toBe(hour(24));
   });
 });
 
@@ -127,19 +130,17 @@ describe("viewing the timeline by day", () => {
     );
 
     // The same day two hours further east: it starts and ends two hours earlier.
-    const east = { ...day, start: hour(-2), end: hour(22) };
+    const east = { ...day, range: rangeOf(hour(-2), hour(22)) };
 
-    expect(dayView(reviewed, east)).toMatchObject({
-      through: hour(13) - minute,
-      suggestions: [{ id: "a", status: { kind: "accepted" } }],
-    });
-    expect(generationStart(reviewed, east, "remaining")).toBe(
-      hour(13) - minute
-    );
+    expect(through(reviewed, east)).toBe(hour(13) - minute);
+    expect(dayView(reviewed, east).suggestions).toMatchObject([
+      { id: "a", status: { kind: "accepted" } },
+    ]);
+    expect(startsAt(reviewed, east)).toBe(hour(13) - minute);
   });
 
   it("shows a day nothing covered yet as not generated", () => {
-    const yesterday = { ...day, start: hour(-24), end: day.start };
+    const yesterday = { ...day, range: rangeOf(hour(-24), dayStart) };
 
     expect(
       dayView(
@@ -186,10 +187,10 @@ describe("reviewing suggestions", () => {
     const earlier = withGeneratedSuggestions(
       empty,
       {
-        end: hour(2),
+        end: DateTime.makeUnsafe(hour(2)),
         suggestions: [suggestion("a", hour(-1), hour(1))],
       },
-      { start: hour(-2), end: hour(2) }
+      rangeOf(hour(-2), hour(2))
     );
 
     expect(spans(regenerate(earlier))).toStrictEqual([

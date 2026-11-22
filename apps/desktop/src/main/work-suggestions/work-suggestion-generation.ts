@@ -3,7 +3,7 @@ import type {
   WorkSuggestionRequest,
   WorkSuggestionProgress,
 } from "@recount/app-ui/host";
-import { Effect, Result, Schema } from "effect";
+import { DateTime, Effect, Result, Schema } from "effect";
 import type { Scope } from "effect";
 
 import type { RecordedActivityEvidence } from "../recorder/recording-engine.ts";
@@ -65,8 +65,8 @@ function validSnapshot(
   snapshot: RecordedActivityEvidence
 ) {
   return (
-    snapshot.start === request.start &&
-    snapshot.end <= request.end &&
+    snapshot.start === request.range.start.epochMilliseconds &&
+    snapshot.end <= request.range.end.epochMilliseconds &&
     snapshot.end >= snapshot.start &&
     !snapshot.observations.some(
       (e) =>
@@ -79,9 +79,14 @@ function validSnapshot(
   );
 }
 
+interface ClassifiedCandidate extends Candidate {
+  readonly projectId: GeneratedSuggestion["projectId"];
+  readonly activityId: GeneratedSuggestion["activityId"];
+}
+
 function canMerge(
-  previous: GeneratedSuggestion,
-  suggestion: GeneratedSuggestion,
+  previous: ClassifiedCandidate,
+  suggestion: ClassifiedCandidate,
   snapshot: RecordedActivityEvidence
 ) {
   const previousContext = previous.evidence.at(-1);
@@ -137,7 +142,7 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
     const { candidates } = prepareCandidates(snapshot);
 
     const classifier = yield* Effect.cached(dependencies.acquireClassifier);
-    const proposals: Array<GeneratedSuggestion> = [];
+    const proposals: Array<ClassifiedCandidate> = [];
     let unclassifiedBlocks = 0;
     let lastBlockFailure: WorkSuggestionError | null = null;
 
@@ -178,7 +183,7 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
         ? classified.success
         : { projectId: null, activityId: null };
 
-      const suggestion: GeneratedSuggestion = {
+      const suggestion: ClassifiedCandidate = {
         id: `${request.runId}:${candidate.id}`,
         start: candidate.start,
         end: candidate.end,
@@ -216,8 +221,16 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
     });
 
     return {
-      end: snapshot.end,
-      suggestions: proposals,
+      end: DateTime.makeUnsafe(snapshot.end),
+      suggestions: proposals.map(
+        ({ start, end, ...proposal }): GeneratedSuggestion => ({
+          ...proposal,
+          interval: {
+            start: DateTime.makeUnsafe(start),
+            end: DateTime.makeUnsafe(end),
+          },
+        })
+      ),
     };
   }
 );

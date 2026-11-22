@@ -3,8 +3,8 @@ import { Schema } from "effect";
 
 export const TimeEntryForm = Schema.Struct({
   interval: Schema.Struct({
-    startedAt: Schema.DateTimeUtcFromMillis,
-    stoppedAt: Schema.DateTimeUtcFromMillis,
+    start: Schema.DateTimeUtcFromMillis,
+    end: Schema.DateTimeUtcFromMillis,
   }).pipe(Schema.decodeTo(TimeEntry.fields.interval)),
   projectId: TimeEntry.fields.projectId,
   activityId: TimeEntry.fields.activityId,
@@ -17,7 +17,7 @@ export type TimeEntryForm = typeof TimeEntryForm.Type;
 export type TimeEntryFormValues = typeof TimeEntryForm.Encoded;
 
 export const emptyTimeEntryFormValues: TimeEntryFormValues = {
-  interval: { startedAt: 0, stoppedAt: 0 },
+  interval: { start: 0, end: 0 },
   projectId: null,
   activityId: null,
   notes: "",

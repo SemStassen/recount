@@ -1,5 +1,14 @@
 import { WorkspaceId } from "@recount/kernel";
-import { Context, Duration, Effect, Layer, Path, Schema } from "effect";
+import type { TimeRange } from "@recount/kernel";
+import {
+  Context,
+  DateTime,
+  Duration,
+  Effect,
+  Layer,
+  Path,
+  Schema,
+} from "effect";
 
 import { makeJsonDocument } from "../json-document.ts";
 import {
@@ -18,7 +27,7 @@ interface WorkSuggestionStoreShape {
     workspaceId: WorkspaceId,
     update: (timeline: WorkSuggestionTimeline) => WorkSuggestionTimeline
   ) => Effect.Effect<WorkSuggestionTimeline>;
-  readonly deleteExpired: (now: number) => Effect.Effect<void>;
+  readonly deleteExpired: (now: DateTime.Utc) => Effect.Effect<void>;
 }
 
 /**
@@ -63,24 +72,28 @@ export class WorkSuggestionStore extends Context.Service<
                     timelines[workspaceId] ?? emptyWorkSuggestionTimeline
                 )
               ),
-          deleteExpired: (now) =>
-            document
+          deleteExpired: (now) => {
+            const keepFrom = DateTime.subtractDuration(now, retention);
+
+            const isKept = (range: TimeRange) =>
+              DateTime.isGreaterThanOrEqualTo(range.end, keepFrom);
+
+            return document
               .update((timelines) =>
                 Object.fromEntries(
                   Object.entries(timelines).map(([workspaceId, timeline]) => [
                     workspaceId,
                     {
-                      covered: timeline.covered.filter(
-                        ({ end }) => end >= now - Duration.toMillis(retention)
-                      ),
-                      suggestions: timeline.suggestions.filter(
-                        ({ end }) => end >= now - Duration.toMillis(retention)
+                      covered: timeline.covered.filter(isKept),
+                      suggestions: timeline.suggestions.filter(({ interval }) =>
+                        isKept(interval)
                       ),
                     },
                   ])
                 )
               )
-              .pipe(Effect.asVoid),
+              .pipe(Effect.asVoid);
+          },
         });
       })
     );

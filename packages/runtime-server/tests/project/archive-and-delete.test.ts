@@ -80,7 +80,7 @@ describe("project archive and delete", () => {
             workspaceMemberId: member.activeWorkspaceMember.id,
             projectId,
             activityId: null,
-            interval: { startedAt, stoppedAt },
+            interval: { start: startedAt, end: stoppedAt },
           },
         });
 
@@ -144,7 +144,7 @@ describe("project archive and delete", () => {
         const entry = yield* seedTimeEntry({
           member,
           projectId: project.id,
-          interval: { startedAt, stoppedAt },
+          interval: { start: startedAt, end: stoppedAt },
         });
 
         yield* dispatch(
@@ -157,8 +157,8 @@ describe("project archive and delete", () => {
         );
 
         const updatedInterval = {
-          startedAt,
-          stoppedAt: DateTime.makeUnsafe("2026-10-08T11:00:00Z"),
+          start: startedAt,
+          end: DateTime.makeUnsafe("2026-10-08T11:00:00Z"),
         };
 
         yield* dispatch(
@@ -189,7 +189,7 @@ describe("project archive and delete", () => {
       yield* seedTimeEntry({
         member,
         projectId: project.id,
-        interval: { startedAt, stoppedAt },
+        interval: { start: startedAt, end: stoppedAt },
       });
 
       const deleteError = yield* dispatch(

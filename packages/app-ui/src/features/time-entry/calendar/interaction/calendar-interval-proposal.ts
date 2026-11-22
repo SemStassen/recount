@@ -1,4 +1,5 @@
-import type { TimeEntryInterval } from "@recount/domain/time-entry";
+import { timeRangeContains } from "@recount/kernel";
+import type { TimeRange } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
 import { timeEntryStep } from "../../time-entry-step.ts";
@@ -16,19 +17,18 @@ export interface CalendarHit {
 
 export interface CalendarProposalIntent {
   readonly mode: CalendarProposalMode;
-  readonly original: TimeEntryInterval;
+  readonly original: TimeRange;
   readonly anchor: DateTime.Utc;
-  readonly rangeStart: DateTime.Utc;
-  readonly rangeEnd: DateTime.Utc;
+  readonly range: TimeRange;
 }
 
 /** Interval arithmetic for the UI only. The server owns persistence and authorization. */
 export function proposeCalendarInterval(
   intent: CalendarProposalIntent,
   hit: CalendarHit
-): TimeEntryInterval {
-  const originalStart = intent.original.startedAt.epochMilliseconds;
-  const originalStop = intent.original.stoppedAt.epochMilliseconds;
+): TimeRange {
+  const originalStart = intent.original.start.epochMilliseconds;
+  const originalStop = intent.original.end.epochMilliseconds;
 
   const delta =
     Math.round(
@@ -39,8 +39,8 @@ export function proposeCalendarInterval(
   if (intent.mode === "move") {
     // Keep the grabbed point, including on a continuation, and preserve all precision.
     return {
-      startedAt: DateTime.makeUnsafe(originalStart + delta),
-      stoppedAt: DateTime.makeUnsafe(originalStop + delta),
+      start: DateTime.makeUnsafe(originalStart + delta),
+      end: DateTime.makeUnsafe(originalStop + delta),
     };
   }
 
@@ -52,8 +52,8 @@ export function proposeCalendarInterval(
       : (intent.mode === "start" ? originalStart : originalStop) + delta;
 
   const moving = Math.max(
-    intent.rangeStart.epochMilliseconds,
-    Math.min(intent.rangeEnd.epochMilliseconds, proposed)
+    intent.range.start.epochMilliseconds,
+    Math.min(intent.range.end.epochMilliseconds, proposed)
   );
 
   const start = Math.min(fixed, moving);
@@ -61,42 +61,38 @@ export function proposeCalendarInterval(
 
   // Create and resize never make an empty interval. Keep at least one step.
   if (start === stop) {
-    stop = Math.min(intent.rangeEnd.epochMilliseconds, start + stepMillis);
+    stop = Math.min(intent.range.end.epochMilliseconds, start + stepMillis);
 
     if (stop === start) {
       return {
-        startedAt: DateTime.makeUnsafe(
-          Math.max(intent.rangeStart.epochMilliseconds, start - stepMillis)
+        start: DateTime.makeUnsafe(
+          Math.max(intent.range.start.epochMilliseconds, start - stepMillis)
         ),
-        stoppedAt: DateTime.makeUnsafe(stop),
+        end: DateTime.makeUnsafe(stop),
       };
     }
   }
 
   return {
-    startedAt: DateTime.makeUnsafe(start),
-    stoppedAt: DateTime.makeUnsafe(stop),
+    start: DateTime.makeUnsafe(start),
+    end: DateTime.makeUnsafe(stop),
   };
 }
 
-const contains = (piece: CalendarIntervalLayoutPiece, millis: number) =>
-  piece.startUtc.epochMilliseconds <= millis &&
-  piece.endUtc.epochMilliseconds > millis;
-
 /** Padded layout pieces are geometry, never the source of persisted timestamps. */
 export function getCalendarResizePieces(
-  interval: TimeEntryInterval,
+  interval: TimeRange,
   pieces: ReadonlyArray<CalendarIntervalLayoutPiece>
 ) {
-  const startMillis = interval.startedAt.epochMilliseconds;
-
-  const lastMillis = Math.max(
-    startMillis,
-    interval.stoppedAt.epochMilliseconds - 1
+  const last = DateTime.max(
+    interval.start,
+    DateTime.subtractDuration(interval.end, Duration.millis(1))
   );
 
   return {
-    start: pieces.find((piece) => contains(piece, startMillis)) ?? null,
-    stop: pieces.find((piece) => contains(piece, lastMillis)) ?? null,
+    start:
+      pieces.find((piece) => timeRangeContains(piece.range, interval.start)) ??
+      null,
+    stop: pieces.find((piece) => timeRangeContains(piece.range, last)) ?? null,
   };
 }

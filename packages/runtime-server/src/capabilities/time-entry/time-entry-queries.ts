@@ -1,8 +1,8 @@
 import { Database, timeEntriesTable } from "@recount/db";
 import type { TimeEntry } from "@recount/domain/time-entry";
 import { WorkspaceActor } from "@recount/kernel";
+import type { TimeRange } from "@recount/kernel";
 import { and, eq, gt, lt } from "drizzle-orm";
-import type { DateTime } from "effect";
 import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
@@ -10,10 +10,7 @@ import { TimeEntryRow } from "./time-entry-row.ts";
 
 interface TimeEntryQueriesShape {
   /** The actor's Time Entries that overlap [start, end). */
-  readonly list: (range: {
-    readonly start: DateTime.Utc;
-    readonly end: DateTime.Utc;
-  }) => Effect.Effect<ReadonlyArray<TimeEntry>>;
+  readonly list: (range: TimeRange) => Effect.Effect<ReadonlyArray<TimeEntry>>;
 }
 
 export class TimeEntryQueries extends Context.Service<

@@ -105,8 +105,8 @@ const seedWorkStretch = Effect.fnUntraced(function* ({
       projectId: work.project?.id ?? null,
       activityId: work.activity.id,
       interval: {
-        startedAt: DateTime.toUtc(entryStart),
-        stoppedAt: DateTime.toUtc(entryStop),
+        start: DateTime.toUtc(entryStart),
+        end: DateTime.toUtc(entryStop),
       },
     });
 

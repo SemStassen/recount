@@ -3,33 +3,21 @@ import {
   hasPermission,
   ProjectId,
   TimeEntryId,
+  TimeRange,
   WorkspaceMemberId,
 } from "@recount/kernel";
 import type { WorkspaceActorShape } from "@recount/kernel";
-import { DateTime, Schema } from "effect";
+import { Schema } from "effect";
 
 import type { Activity } from "#activity";
 import type { Project } from "#project";
-
-export const TimeEntryInterval = Schema.Struct({
-  startedAt: Schema.DateTimeUtc,
-  stoppedAt: Schema.DateTimeUtc,
-}).check(
-  Schema.makeFilter(({ startedAt, stoppedAt }) =>
-    DateTime.isLessThan(stoppedAt, startedAt)
-      ? { path: ["stoppedAt"], issue: "Stop at or after the start" }
-      : true
-  )
-);
-
-export type TimeEntryInterval = typeof TimeEntryInterval.Type;
 
 export const TimeEntry = Schema.Struct({
   id: TimeEntryId,
   workspaceMemberId: WorkspaceMemberId,
   projectId: Schema.NullOr(ProjectId),
   activityId: Schema.NullOr(ActivityId),
-  interval: TimeEntryInterval,
+  interval: TimeRange,
   notes: Schema.Trim,
 });
 
