@@ -1,14 +1,12 @@
-import { ProjectBurn } from "@recount/domain/budget";
 import type { WorkspaceId } from "@recount/kernel";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Option } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { getViewableBillingQuery } from "./billing.ts";
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceQuery } from "./workspace-rpc.ts";
 
-const listProjectBurnsQuery = workspaceQuery("v1/budget/list-project-burns", {
-  schema: Schema.Array(ProjectBurn),
+const listProjectBurnsQuery = workspaceQuery("budget/list-project-burns", {
   reactivityKeys: workspaceReactivityKeys("billing", "spends", "timeEntries"),
 });
 

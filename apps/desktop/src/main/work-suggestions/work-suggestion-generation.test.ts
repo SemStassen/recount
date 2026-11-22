@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { WorkSuggestionError } from "@recount/app-ui/host";
 import { ActivityId, ProjectId, WorkspaceId } from "@recount/kernel";
-import { Effect, Exit } from "effect";
+import { DateTime, Effect, Exit } from "effect";
 
 import { generateWorkSuggestions } from "./work-suggestion-generation.ts";
 
@@ -17,8 +17,10 @@ const request = {
   runId: "run",
   scope: "day" as const,
   workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
-  start,
-  end: start + 86_400_000,
+  range: {
+    start: DateTime.makeUnsafe(start),
+    end: DateTime.makeUnsafe(start + 86_400_000),
+  },
   projects: [{ id: recount, name: "Recount" }],
   activities: [{ id: development, name: "Development" }],
 };
@@ -55,10 +57,13 @@ const assign =
 const generate = (
   observations: ReadonlyArray<Observation>,
   classify: Classify,
-  end = request.end
+  end = request.range.end.epochMilliseconds
 ) =>
   generateWorkSuggestions(
-    { ...request, end },
+    {
+      ...request,
+      range: { start: request.range.start, end: DateTime.makeUnsafe(end) },
+    },
     {
       readEvidence: () => Effect.succeed({ start, end, observations }),
       acquireClassifier: Effect.succeed({ classify }),
@@ -214,8 +219,8 @@ describe("work suggestion generation", () => {
 
         expect(
           result.suggestions.map((suggestion) => [
-            (suggestion.start - start) / minute,
-            (suggestion.end - start) / minute,
+            (suggestion.interval.start.epochMilliseconds - start) / minute,
+            (suggestion.interval.end.epochMilliseconds - start) / minute,
           ])
         ).toStrictEqual(suggestions);
         expect(
@@ -286,7 +291,11 @@ describe("work suggestion generation", () => {
     Effect.gen(function* () {
       const result = yield* generateWorkSuggestions(request, {
         readEvidence: () =>
-          Effect.succeed({ start, end: request.end, observations: [] }),
+          Effect.succeed({
+            start,
+            end: request.range.end.epochMilliseconds,
+            observations: [],
+          }),
         acquireClassifier: Effect.die(
           new Error("No classifier is needed without Recorded Activity")
         ),

@@ -7,7 +7,7 @@ import { CaptureControls } from "./capture-controls.tsx";
 import { DailyReviewSettingsSection } from "./daily-review-settings-section.tsx";
 
 export function RecordedActivitySettingsPage() {
-  const { recordedActivity, workSuggestions } = useAppHost();
+  const { recordedActivity, dailyReview } = useAppHost();
 
   return (
     <AppPage>
@@ -16,9 +16,9 @@ export function RecordedActivitySettingsPage() {
           {recordedActivity.kind === "supported" ? (
             <>
               <CaptureControls />
-              {workSuggestions.kind === "supported" && (
+              {dailyReview.kind === "supported" && (
                 <DailyReviewSettingsSection
-                  operations={workSuggestions.operations}
+                  operations={dailyReview.operations}
                 />
               )}
             </>

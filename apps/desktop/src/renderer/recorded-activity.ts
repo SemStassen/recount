@@ -1,36 +1,14 @@
-import type {
-  RecordedActivitySummaryQuery,
-  RecordedActivity,
-} from "@recount/app-ui/host";
-import { DateTime } from "effect";
+import type { RecordedActivity } from "@recount/app-ui/host";
 
 import { desktopIpc } from "../ipc/contracts.ts";
 import { invokeBridge } from "./invoke-bridge.ts";
 
+const { recordedActivity } = desktopIpc;
+
 export const desktopRecordedActivity = {
-  getRecordedActivitySummary: (query: RecordedActivitySummaryQuery) =>
-    invokeBridge(
-      async ({ recordedActivity }) =>
-        await recordedActivity.getRecordedActivitySummary({
-          query: {
-            start: DateTime.formatIso(query.start),
-            end: DateTime.formatIso(query.end),
-          },
-        }),
-      desktopIpc.recordedActivity.getRecordedActivitySummary
-    ),
-  getCaptureStatus: invokeBridge(
-    async ({ recordedActivity }) => await recordedActivity.getCaptureStatus(),
-    desktopIpc.recordedActivity.getCaptureStatus
-  ),
-  retryCapture: invokeBridge(
-    async ({ recordedActivity }) => await recordedActivity.retryCapture(),
-    desktopIpc.recordedActivity.retryCapture
-  ),
+  getSummary: (range) => invokeBridge(recordedActivity.getSummary, { range }),
+  getCaptureStatus: invokeBridge(recordedActivity.getCaptureStatus),
+  retryCapture: invokeBridge(recordedActivity.retryCapture),
   setCaptureEnabled: (enabled) =>
-    invokeBridge(
-      async ({ recordedActivity }) =>
-        await recordedActivity.setCaptureEnabled({ enabled }),
-      desktopIpc.recordedActivity.setCaptureEnabled
-    ),
+    invokeBridge(recordedActivity.setCaptureEnabled, { enabled }),
 } satisfies RecordedActivity;

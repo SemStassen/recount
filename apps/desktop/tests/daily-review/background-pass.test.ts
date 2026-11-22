@@ -43,7 +43,7 @@ const backgroundPasses = (
           isClassifierCrashing
             ? Effect.die(new Error("The work classifier stopped."))
             : Effect.succeed({
-                end: Math.min(request.end, now.epochMilliseconds),
+                end: DateTime.min(request.range.end, now),
                 suggestions: [],
               })
         )
@@ -53,21 +53,21 @@ const backgroundPasses = (
   return Effect.gen(function* () {
     const dailyReviewStore = yield* DailyReviewStore;
 
-    yield* dailyReviewStore.update((current) => ({
-      ...current,
-      activeWorkspace: {
-        workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
-        catalog: { projects: [], activities: [] },
-        calendarZone: DateTime.zoneMakeNamedUnsafe("Pacific/Auckland"),
-      },
-    }));
+    yield* dailyReviewStore.setActiveWorkspace({
+      workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
+      catalog: { projects: [], activities: [] },
+      calendarZone: DateTime.zoneMakeNamedUnsafe("Pacific/Auckland"),
+    });
 
     for (const pass of passes) {
       now = DateTime.makeUnsafe(pass);
       yield* generateInBackground(now);
     }
 
-    return requests.map(({ start, end }) => ({ start, end }));
+    return requests.map(({ range }) => ({
+      start: range.start.epochMilliseconds,
+      end: range.end.epochMilliseconds,
+    }));
   }).pipe(
     Effect.provide(
       Layer.mergeAll(

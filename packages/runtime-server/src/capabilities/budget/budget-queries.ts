@@ -13,26 +13,24 @@ import {
   ProjectId,
   requirePermission,
   WorkspaceActor,
+  WorkspaceMemberId,
+  TimeRangeFromDate,
 } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
 import { and, eq, isNotNull } from "drizzle-orm";
-import { Context, Effect, Layer, Schema, Struct } from "effect";
+import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { BillingQueries } from "#capabilities/billing";
 import { SpendRow } from "#capabilities/spend/adapters";
-import { TimeEntryRow } from "#capabilities/time-entry/adapters";
 import { WorkspaceRow } from "#capabilities/workspace/adapters";
 
 import { ProjectBudgetRow } from "./project-budget-row.ts";
 
 const ProjectTimeEntryRow = Schema.Struct({
-  ...Struct.pick(TimeEntryRow.fields, [
-    "workspaceMemberId",
-    "startedAt",
-    "stoppedAt",
-  ]),
+  workspaceMemberId: WorkspaceMemberId,
   projectId: ProjectId,
+  interval: TimeRangeFromDate,
 });
 
 const WorkspaceTimeZoneRow = Schema.Struct({
@@ -105,8 +103,10 @@ export class BudgetQueries extends Context.Service<
             .select({
               workspaceMemberId: timeEntriesTable.workspaceMemberId,
               projectId: timeEntriesTable.projectId,
-              startedAt: timeEntriesTable.startedAt,
-              stoppedAt: timeEntriesTable.stoppedAt,
+              interval: {
+                start: timeEntriesTable.startedAt,
+                end: timeEntriesTable.stoppedAt,
+              },
             })
             .from(timeEntriesTable)
             .where(

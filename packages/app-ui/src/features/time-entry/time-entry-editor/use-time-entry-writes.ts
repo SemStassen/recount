@@ -15,8 +15,6 @@ import { usePushCommands } from "#sync/use-push-commands.ts";
 import type { TimeEntryForm } from "./time-entry-form-schema.ts";
 
 const fieldFailureMessages = {
-  "time-entry/InvalidTimeEntryIntervalError":
-    "The end time can't be before the start.",
   "project/ProjectNotFoundError": "The selected project no longer exists.",
   "activity/ActivityNotFoundError": "The selected activity no longer exists.",
   "time-entry/ActivityNotAssignableError":
