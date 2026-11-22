@@ -42,7 +42,7 @@ export const ImportSourceCredentials = Schema.Union([
     externalScopeId: ExternalScopeId,
   }),
 ]).pipe(
-  Schema.annotate({ identifier: "RpcV1ImportSourceCredentials" }),
+  Schema.annotate({ identifier: "RpcImportSourceCredentials" }),
   Schema.toTaggedUnion("provider")
 );
 
@@ -58,7 +58,7 @@ export const ExternalScopeListCredentials = Schema.Union([
     secrets: ImportSourceCredentials.cases.harvest.fields.secrets,
   }),
 ]).pipe(
-  Schema.annotate({ identifier: "RpcV1ExternalScopeListCredentials" }),
+  Schema.annotate({ identifier: "RpcExternalScopeListCredentials" }),
   Schema.toTaggedUnion("provider")
 );
 
@@ -69,7 +69,7 @@ export type ExternalScopeListCredentials =
 export const ExternalScope = Schema.Struct({
   externalScopeId: ExternalScopeId,
   name: Schema.String,
-}).annotate({ identifier: "RpcV1ExternalScope" });
+}).annotate({ identifier: "RpcExternalScope" });
 
 export type ExternalScope = typeof ExternalScope.Type;
 
@@ -89,7 +89,7 @@ export const ImportPreview = Schema.Struct({
       projectId: Schema.NullOr(ProjectId),
     })
   ),
-}).annotate({ identifier: "RpcV1ImportPreview" });
+}).annotate({ identifier: "RpcImportPreview" });
 
 export type ImportPreview = typeof ImportPreview.Type;
 
@@ -118,7 +118,7 @@ const IntegrationImportResult = Schema.Struct({
 });
 
 export class ImportRpcs extends RpcGroup.make(
-  Rpc.make("v1/import/apply-integration", {
+  Rpc.make("import/apply-integration", {
     payload: Schema.Struct({ id: IntegrationId }),
     success: IntegrationImportResult,
     error: Schema.Union([
@@ -128,7 +128,7 @@ export class ImportRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/import/list-external-scopes", {
+  Rpc.make("import/list-external-scopes", {
     payload: Schema.Struct({
       credentials: ExternalScopeListCredentials,
     }),
@@ -139,7 +139,7 @@ export class ImportRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/import/preview", {
+  Rpc.make("import/preview", {
     payload: Schema.Struct({
       credentials: ImportSourceCredentials,
     }),
@@ -150,7 +150,7 @@ export class ImportRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/import/apply", {
+  Rpc.make("import/apply", {
     payload: Schema.Struct({
       credentials: ImportSourceCredentials,
       ...ImportSelection.fields,

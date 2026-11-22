@@ -10,33 +10,31 @@ import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 const invitationsReactivityKeys = workspaceReactivityKeys("invitations");
 
 export const listPendingWorkspaceInvitationsQuery = workspaceQuery(
-  "v1/workspace-invitation/list-pending",
+  "workspace-invitation/list-pending",
   {
     reactivityKeys: invitationsReactivityKeys,
   }
 );
 
 export const sendWorkspaceInvitationMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace-invitation/send"),
+  AppRpcClient.mutation("workspace-invitation/send"),
   { reactivityKeys: invitationsReactivityKeys }
 );
 
 export const resendWorkspaceInvitationMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace-invitation/resend"),
+  AppRpcClient.mutation("workspace-invitation/resend"),
   { reactivityKeys: invitationsReactivityKeys }
 );
 
 export const revokeWorkspaceInvitationMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace-invitation/revoke"),
+  AppRpcClient.mutation("workspace-invitation/revoke"),
   { reactivityKeys: invitationsReactivityKeys }
 );
 
-export const getWorkspaceInvitationQuery = rpcQuery(
-  "v1/workspace-invitation/get"
-);
+export const getWorkspaceInvitationQuery = rpcQuery("workspace-invitation/get");
 
 export const acceptWorkspaceInvitationMutation = rpcMutation(
-  AppRpcClient.mutation("v1/workspace-invitation/accept"),
+  AppRpcClient.mutation("workspace-invitation/accept"),
   {
     reactivityKeys: workspacesReactivityKeys(),
   }

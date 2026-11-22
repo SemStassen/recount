@@ -7,7 +7,7 @@ import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { getSelfWorkspaceMemberQuery } from "./workspace-member.ts";
 import { workspaceQuery } from "./workspace-rpc.ts";
 
-export const getBillingQuery = workspaceQuery("v1/billing/get", {
+export const getBillingQuery = workspaceQuery("billing/get", {
   reactivityKeys: workspaceReactivityKeys("billing"),
 });
 

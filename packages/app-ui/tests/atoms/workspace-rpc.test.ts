@@ -45,7 +45,7 @@ describe("workspace RPC context", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("never shares a query between workspaces", () => {
-    const query = workspaceQuery("v1/activity/get", {
+    const query = workspaceQuery("activity/get", {
       reactivityKeys: workspaceReactivityKeys("activities"),
     });
 
@@ -61,14 +61,14 @@ describe("workspace RPC context", () => {
 
     const request = vi.spyOn(AppRpcClient, "query").mockReturnValue(source);
 
-    const query = workspaceQuery("v1/activity/get", {
+    const query = workspaceQuery("activity/get", {
       reactivityKeys: workspaceReactivityKeys("activities"),
     });
 
     const result = query(first, { id });
 
     expect(request).toHaveBeenCalledExactlyOnceWith(
-      "v1/activity/get",
+      "activity/get",
       { id },
       {
         headers: { [workspaceIdHeader]: first },
@@ -85,14 +85,14 @@ describe("workspace RPC context", () => {
     expectTypeOf<
       Extract<
         Atom.Failure<typeof result>,
-        { _tag: "rpc/v1/ActivityNotFoundError" }
+        { _tag: "rpc/ActivityNotFoundError" }
       >
     >().not.toBeNever();
   });
 
   it("binds each Workspace's mutation to its headers", async () => {
     const appRpcClient = fakeAppRpcClient({
-      "v1/integration/disconnect": () => Effect.void,
+      "integration/disconnect": () => Effect.void,
     });
 
     const registry = AtomRegistry.make({
@@ -105,7 +105,7 @@ describe("workspace RPC context", () => {
     });
 
     const mutation = workspaceMutation(
-      AppRpcClient.mutation("v1/integration/disconnect"),
+      AppRpcClient.mutation("integration/disconnect"),
       {
         reactivityKeys: workspaceReactivityKeys("integrations"),
       }
@@ -130,7 +130,7 @@ describe("workspace RPC context", () => {
 
       expect(appRpcClient.calls).toStrictEqual(
         workspaceIds.map((workspaceId) => ({
-          tag: "v1/integration/disconnect",
+          tag: "integration/disconnect",
           payload: { id: integrationId },
           options: { headers: { [workspaceIdHeader]: workspaceId } },
         }))

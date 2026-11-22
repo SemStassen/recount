@@ -8,19 +8,19 @@ import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware } from "./middleware.ts";
 
-const RpcV1UserPreferences = UserPreferences.annotate({
-  identifier: "RpcV1UserPreferences",
+const RpcUserPreferences = UserPreferences.annotate({
+  identifier: "RpcUserPreferences",
 });
 
 export class UserPreferencesRpcs extends RpcGroup.make(
-  Rpc.make("v1/user-preferences/get", {
+  Rpc.make("user-preferences/get", {
     payload: Schema.Void,
-    success: RpcV1UserPreferences,
+    success: RpcUserPreferences,
     error: Schema.Union([HttpApiError.InternalServerError]),
   }),
-  Rpc.make("v1/user-preferences/update", {
+  Rpc.make("user-preferences/update", {
     payload: UserPreferencesPatch,
-    success: RpcV1UserPreferences,
+    success: RpcUserPreferences,
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,

@@ -18,7 +18,7 @@ export const serviceKeyRule = defineRule({
     type: "problem",
     docs: {
       description:
-        "Key a service `@recount/<package>/<ClassName>`, with the capability (`@recount/domain/<capability>/<ClassName>`) or protocol version (`@recount/protocol/rpc/v<n>/<ClassName>`) in between, so every key is unique and names where the service lives.",
+        "Key a service `@recount/<package>/<ClassName>`, with the capability (`@recount/domain/<capability>/<ClassName>`) in between, so every key is unique and names where the service lives.",
     },
     schema: [],
     messages: {
@@ -42,14 +42,8 @@ export const serviceKeyRule = defineRule({
 
         const [key] = superClass.arguments;
 
-        // A protocol version is its own namespace: `rpc/v2` may reuse a v1 class name.
-        const version = /^src\/(?<version>rpc\/v\d+)\//u.exec(source.file)
-          ?.groups?.version;
-
         // Two capabilities may use the same class name.
-        const namespace = capability(source) ?? version;
-
-        const expected = `@recount/${[source.name, namespace, id.name].filter(Boolean).join("/")}`;
+        const expected = `@recount/${[source.name, capability(source), id.name].filter(Boolean).join("/")}`;
 
         if (key?.type !== "Literal" || key.value !== expected) {
           context.report({

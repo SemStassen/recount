@@ -1,4 +1,4 @@
-import type { WorkspaceInvitationView } from "@recount/protocol/rpc/v1";
+import type { WorkspaceInvitationView } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
@@ -17,9 +17,8 @@ interface WorkspaceInvitationMenuProps {
 }
 
 const invitationFailureMessages = {
-  "rpc/v1/WorkspaceInvitationNotFoundError":
-    "This invitation no longer exists.",
-  "rpc/v1/WorkspaceInvitationNotPendingError":
+  "rpc/WorkspaceInvitationNotFoundError": "This invitation no longer exists.",
+  "rpc/WorkspaceInvitationNotPendingError":
     "This invitation was already accepted or revoked.",
 } as const;
 

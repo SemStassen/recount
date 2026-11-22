@@ -3,7 +3,7 @@ import {
   canSuspendWorkspaceMember,
 } from "@recount/domain/workspace-member";
 import type { WorkspaceRole } from "@recount/kernel";
-import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc/v1";
+import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
@@ -69,10 +69,9 @@ export function ActiveWorkspaceMemberMenu({
     exitToast(exit, {
       failure: "Couldn't change role",
       errorMessages: {
-        "rpc/v1/LastWorkspaceOwnerError":
+        "rpc/LastWorkspaceOwnerError":
           "A workspace needs an owner. Make someone else an owner first.",
-        "rpc/v1/WorkspaceMemberNotFoundError":
-          "This member no longer has access.",
+        "rpc/WorkspaceMemberNotFoundError": "This member no longer has access.",
       },
     });
   };

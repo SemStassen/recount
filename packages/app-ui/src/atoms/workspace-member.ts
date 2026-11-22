@@ -10,24 +10,24 @@ import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 const membersReactivityKeys = workspaceReactivityKeys("members");
 
 export const listWorkspaceMembersQuery = workspaceQuery(
-  "v1/workspace-member/list",
+  "workspace-member/list",
   {
     reactivityKeys: membersReactivityKeys,
   }
 );
 
 export const suspendWorkspaceMemberMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace-member/suspend"),
+  AppRpcClient.mutation("workspace-member/suspend"),
   { reactivityKeys: membersReactivityKeys }
 );
 
 export const changeWorkspaceMemberRoleMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace-member/change-role"),
+  AppRpcClient.mutation("workspace-member/change-role"),
   { reactivityKeys: membersReactivityKeys }
 );
 
 export const leaveWorkspaceMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace-member/leave"),
+  AppRpcClient.mutation("workspace-member/leave"),
   { reactivityKeys: membersReactivityKeys }
 );
 
@@ -38,7 +38,7 @@ export const developerRoleOverrideAtom = Atom.make<WorkspaceRole | null>(
 /** The signed-in Workspace Member with the role the UI decides by. The server always checks the real role. */
 export const getSelfWorkspaceMemberQuery = Atom.family(
   (workspaceId: WorkspaceId) => {
-    const query = workspaceQuery("v1/workspace-member/get-self", {
+    const query = workspaceQuery("workspace-member/get-self", {
       reactivityKeys: membersReactivityKeys,
     })(workspaceId);
 

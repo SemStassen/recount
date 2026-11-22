@@ -6,9 +6,9 @@
     "#*": "./src/*"
   },
   "exports": {
-    "./rpc/v1": "./src/rpc/v1/index.ts",
-    "./rpc/v1/errors": "./src/rpc/v1/errors.ts",
-    "./rpc/v1/middleware": "./src/rpc/v1/middleware.ts",
+    "./rpc": "./src/rpc/index.ts",
+    "./rpc/errors": "./src/rpc/errors.ts",
+    "./rpc/middleware": "./src/rpc/middleware.ts",
     "./workspace": "./src/workspace.ts"
   },
   "scripts": {

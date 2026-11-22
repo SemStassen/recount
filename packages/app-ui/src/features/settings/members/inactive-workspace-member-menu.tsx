@@ -1,5 +1,5 @@
 import type { EmailAddress } from "@recount/kernel";
-import type { InactiveWorkspaceMemberView } from "@recount/protocol/rpc/v1";
+import type { InactiveWorkspaceMemberView } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
@@ -31,7 +31,7 @@ export function InactiveWorkspaceMemberMenu({
     exitToast(exit, {
       failure: "Couldn't invite member",
       errorMessages: {
-        "rpc/v1/WorkspaceInvitationAlreadyMemberError": `${username} has already joined the workspace.`,
+        "rpc/WorkspaceInvitationAlreadyMemberError": `${username} has already joined the workspace.`,
       },
     });
 
