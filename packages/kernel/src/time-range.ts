@@ -69,7 +69,7 @@ export function subtractTimeRanges(
   return parts;
 }
 
-/** Epoch milliseconds on the encoded side, for a boundary that carries only plain data. */
+/** Epoch milliseconds on the encoded side, for form state. */
 export const TimeRangeFromMillis = Schema.Struct({
   start: Schema.DateTimeUtcFromMillis,
   end: Schema.DateTimeUtcFromMillis,

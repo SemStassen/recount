@@ -37,7 +37,6 @@ export type ActiveWorkspace = typeof ActiveWorkspace.Type;
 export interface DailyReview {
   readonly getSettings: Effect.Effect<DailyReviewSettings>;
   readonly setSettings: (settings: DailyReviewSettings) => Effect.Effect<void>;
-  /** Background generation and the reminder use the Workspace that this sets. */
   readonly setActiveWorkspace: (
     workspace: ActiveWorkspace
   ) => Effect.Effect<void>;

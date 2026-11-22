@@ -4,7 +4,6 @@ type Payload = Schema.Codec<unknown, unknown>;
 
 const JsonArgs = Schema.Array(Schema.Json);
 
-/** The arguments a caller passes: none for a `Schema.Void` payload, else the payload. */
 export type PayloadArgs<P extends Payload> = P extends typeof Schema.Void
   ? []
   : [payload: P["Type"]];
