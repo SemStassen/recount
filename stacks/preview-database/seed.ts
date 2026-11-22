@@ -104,8 +104,10 @@ const seedWorkStretch = Effect.fnUntraced(function* ({
       member,
       projectId: work.project?.id ?? null,
       activityId: work.activity.id,
-      startedAt: DateTime.toUtc(entryStart),
-      stoppedAt: DateTime.toUtc(entryStop),
+      interval: {
+        startedAt: DateTime.toUtc(entryStart),
+        stoppedAt: DateTime.toUtc(entryStop),
+      },
     });
 
     const isBreakNext = yield* Random.nextBoolean;

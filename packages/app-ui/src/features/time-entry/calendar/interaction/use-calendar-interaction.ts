@@ -12,7 +12,7 @@ import {
 } from "../../calendar-state.ts";
 import type { TimeEntryEditor } from "../../time-entry-editor/use-time-entry-editor.ts";
 import { useTimeEntryPreview } from "../../time-entry-editor/use-time-entry-preview.ts";
-import type { TimeEntryPreview } from "../../time-entry-interval.ts";
+import type { TimeEntryPreview } from "../../time-entry-editor/use-time-entry-preview.ts";
 import { getCalendarDays } from "../layout/calendar-time-scale.ts";
 import { startCalendarGesture } from "./calendar-gesture.ts";
 import type {
@@ -87,7 +87,7 @@ export function useCalendarInteraction({
   function commit(next: CalendarGestureCommit) {
     if (next.kind === "create") {
       editor.handleCreateFrom(focusedDay.zone, {
-        ...next.interval,
+        interval: next.interval,
         projectId: null,
         activityId: null,
       });

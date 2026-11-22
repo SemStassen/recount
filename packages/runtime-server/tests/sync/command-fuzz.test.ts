@@ -24,12 +24,20 @@ const entityOf = (name: string) => name.replaceAll("-", "").toLowerCase();
 const isJsonObject = (json: Schema.Json): json is Schema.JsonObject =>
   Predicate.isReadonlyObject(json);
 
-// PostgreSQL stores no NUL character, no unpaired surrogate and no year outside 1 to 9999.
-// A Command that holds one dies today.
-const toStorable = (text: string) =>
-  /^(?:[+-]\d{6}|0000)-/u.test(text)
-    ? "2026-01-01T00:00:00.000Z"
-    : text.replaceAll(/[\0\p{Surrogate}]/gu, "0");
+// PostgreSQL stores no NUL character, no unpaired surrogate and no year above 9999, and a year
+// below 100 reads back as another year. A Command that holds one dies today. An instant moves to
+// the nearest year that survives, so the two ends of an interval keep their order.
+const toStorable = (text: string) => {
+  if (/^(?:-\d{6}|00\d\d)-\d\d-\d\dT/u.test(text)) {
+    return "0100-01-01T00:00:00.000Z";
+  }
+
+  if (/^\+\d{6}-/u.test(text)) {
+    return "9999-12-31T23:59:59.000Z";
+  }
+
+  return text.replaceAll(/[\0\p{Surrogate}]/gu, "0");
+};
 
 const mapStrings = (
   json: Schema.Json,

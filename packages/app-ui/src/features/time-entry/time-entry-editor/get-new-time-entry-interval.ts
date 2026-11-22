@@ -1,9 +1,9 @@
+import type { TimeEntryInterval } from "@recount/domain/time-entry";
 import { DateTime, Duration } from "effect";
 
 import { zonedDayBounds } from "#lib/date-time.ts";
 
-import { timeEntryStep } from "../time-entry-interval.ts";
-import type { TimeEntryInterval } from "../time-entry-interval.ts";
+import { timeEntryStep } from "../time-entry-step.ts";
 
 const stepMillis = Duration.toMillis(timeEntryStep);
 

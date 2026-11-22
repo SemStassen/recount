@@ -1,5 +1,4 @@
-import type { TimeEntry } from "@recount/domain/time-entry";
-import type { ActivityId, ProjectId } from "@recount/kernel";
+import type { TimeEntry, TimeEntryInterval } from "@recount/domain/time-entry";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
 import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Schema } from "effect";
@@ -9,7 +8,6 @@ import { useAppForm } from "#components/app-form.tsx";
 import { appRuntime } from "#runtime/runtime.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
-import type { TimeEntryInterval } from "../time-entry-interval.ts";
 import { getNewTimeEntryInterval } from "./get-new-time-entry-interval.ts";
 import {
   emptyTimeEntryFormValues,
@@ -36,10 +34,10 @@ interface TimeEntryDraftState {
   };
 }
 
-export interface NewTimeEntryDraft extends TimeEntryInterval {
-  readonly projectId: ProjectId | null;
-  readonly activityId: ActivityId | null;
-}
+export type NewTimeEntryDraft = Pick<
+  TimeEntry,
+  "interval" | "projectId" | "activityId"
+>;
 
 export type TimeEntryEditorSelection = {
   readonly id: TimeEntryId;
@@ -132,23 +130,21 @@ export function useTimeEntryEditor() {
       id: TimeEntryId.make(generateUuid()),
       zone,
       suggestion,
-      initialValues: Schema.encodeSync(TimeEntryForm)({
-        startedAt: draft.startedAt,
-        stoppedAt: draft.stoppedAt,
-        projectId: draft.projectId,
-        activityId: draft.activityId,
-        notes: "",
-      }),
+      initialValues: Schema.encodeSync(TimeEntryForm)({ ...draft, notes: "" }),
     });
   }
 
   /** Opens a new entry on `day`, filling the gap after its last recorded entry. */
   function handleCreate(
     day: DateTime.Zoned,
-    timeEntries: ReadonlyArray<TimeEntryInterval>
+    timeEntries: ReadonlyArray<TimeEntry>
   ) {
     handleCreateFrom(day.zone, {
-      ...getNewTimeEntryInterval(day, DateTime.nowUnsafe(), timeEntries),
+      interval: getNewTimeEntryInterval(
+        day,
+        DateTime.nowUnsafe(),
+        timeEntries.map(({ interval }) => interval)
+      ),
       projectId: null,
       activityId: null,
     });
@@ -158,7 +154,7 @@ export function useTimeEntryEditor() {
   function handleEdit(
     entry: TimeEntry,
     zone: DateTime.TimeZone,
-    interval: TimeEntryInterval = entry
+    interval: TimeEntryInterval = entry.interval
   ) {
     if (selection?.id === entry.id) {
       return;
@@ -170,8 +166,7 @@ export function useTimeEntryEditor() {
       entry,
       zone,
       initialValues: Schema.encodeSync(TimeEntryForm)({
-        startedAt: interval.startedAt,
-        stoppedAt: interval.stoppedAt,
+        interval,
         projectId: entry.projectId,
         activityId: entry.activityId,
         notes: entry.notes,
@@ -181,13 +176,8 @@ export function useTimeEntryEditor() {
 
   function handleIntervalChange(interval: TimeEntryInterval) {
     form.setFieldValue(
-      "startedAt",
-      Schema.encodeSync(TimeEntryForm.fields.startedAt)(interval.startedAt),
-      { dontRunListeners: true }
-    );
-    form.setFieldValue(
-      "stoppedAt",
-      Schema.encodeSync(TimeEntryForm.fields.stoppedAt)(interval.stoppedAt),
+      "interval",
+      Schema.encodeSync(TimeEntryForm.fields.interval)(interval),
       { dontRunListeners: true }
     );
   }

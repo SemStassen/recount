@@ -80,8 +80,7 @@ describe("project archive and delete", () => {
             workspaceMemberId: member.activeWorkspaceMember.id,
             projectId,
             activityId: null,
-            startedAt,
-            stoppedAt,
+            interval: { startedAt, stoppedAt },
           },
         });
 
@@ -145,8 +144,7 @@ describe("project archive and delete", () => {
         const entry = yield* seedTimeEntry({
           member,
           projectId: project.id,
-          startedAt,
-          stoppedAt,
+          interval: { startedAt, stoppedAt },
         });
 
         yield* dispatch(
@@ -158,13 +156,16 @@ describe("project archive and delete", () => {
           })
         );
 
-        const updatedStoppedAt = DateTime.makeUnsafe("2026-10-08T11:00:00Z");
+        const updatedInterval = {
+          startedAt,
+          stoppedAt: DateTime.makeUnsafe("2026-10-08T11:00:00Z"),
+        };
 
         yield* dispatch(
           UpdateTimeEntryCommand.make({
             input: {
               id: entry.id,
-              patch: { stoppedAt: updatedStoppedAt },
+              patch: { interval: updatedInterval },
             },
           })
         );
@@ -172,7 +173,7 @@ describe("project archive and delete", () => {
         const timeEntries = yield* timeEntryQueries.list(range);
 
         expect(timeEntries).toStrictEqual([
-          { ...entry, stoppedAt: updatedStoppedAt },
+          { ...entry, interval: updatedInterval },
         ]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
@@ -188,8 +189,7 @@ describe("project archive and delete", () => {
       yield* seedTimeEntry({
         member,
         projectId: project.id,
-        startedAt,
-        stoppedAt,
+        interval: { startedAt, stoppedAt },
       });
 
       const deleteError = yield* dispatch(

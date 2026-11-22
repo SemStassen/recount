@@ -1,9 +1,12 @@
+import type { TimeEntry } from "@recount/domain/time-entry";
 import { useSelector } from "@tanstack/react-form";
 import { Option, Schema, Struct } from "effect";
 
-import type { TimeEntryPreview } from "../time-entry-interval.ts";
 import { TimeEntryForm } from "./time-entry-form-schema.ts";
 import type { TimeEntryEditor } from "./use-time-entry-editor.ts";
+
+/** An unsaved card in the calendar: the editor's open draft or a gesture's temporary preview. */
+export type TimeEntryPreview = Pick<TimeEntry, "id" | "projectId" | "interval">;
 
 /**
  * The open draft as a calendar card. The calendar calls this hook, not the editor, so a
@@ -14,8 +17,16 @@ export function useTimeEntryPreview({
   selection,
 }: Pick<TimeEntryEditor, "draftState" | "selection">): TimeEntryPreview | null {
   // Subscribe to primitives only, so unrelated form state does not re-render the calendar.
-  const startedAt = useSelector(draftState, (state) => state.values.startedAt);
-  const stoppedAt = useSelector(draftState, (state) => state.values.stoppedAt);
+  const startedAt = useSelector(
+    draftState,
+    (state) => state.values.interval.startedAt
+  );
+
+  const stoppedAt = useSelector(
+    draftState,
+    (state) => state.values.interval.stoppedAt
+  );
+
   const projectId = useSelector(draftState, (state) => state.values.projectId);
 
   if (!selection) {
@@ -24,20 +35,12 @@ export function useTimeEntryPreview({
 
   // Only the fields the card shows, so typing notes does not re-render the calendar.
   return Schema.decodeOption(
-    TimeEntryForm.mapFields(
-      Struct.pick(["startedAt", "stoppedAt", "projectId"])
-    )
+    TimeEntryForm.mapFields(Struct.pick(["interval", "projectId"]))
   )({
-    startedAt,
-    stoppedAt,
+    interval: { startedAt, stoppedAt },
     projectId,
   }).pipe(
-    Option.map((draft) => ({
-      id: selection.id,
-      startedAt: draft.startedAt,
-      stoppedAt: draft.stoppedAt,
-      projectId: draft.projectId,
-    })),
+    Option.map((draft) => ({ id: selection.id, ...draft })),
     Option.getOrNull
   );
 }

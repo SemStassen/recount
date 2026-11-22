@@ -1,7 +1,7 @@
+import type { TimeEntryInterval } from "@recount/domain/time-entry";
 import { DateTime, Duration } from "effect";
 
-import { timeEntryStep } from "../../time-entry-interval.ts";
-import type { TimeEntryInterval } from "../../time-entry-interval.ts";
+import { timeEntryStep } from "../../time-entry-step.ts";
 import type { CalendarIntervalLayoutPiece } from "../layout/layout-calendar-intervals.ts";
 
 const stepMillis = Duration.toMillis(timeEntryStep);

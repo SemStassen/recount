@@ -55,8 +55,10 @@ const entry = (
   const startedAt = DateTime.makeUnsafe("2026-10-12T09:00:00Z");
 
   return makeTimeEntryFixture({
-    startedAt,
-    stoppedAt: DateTime.add(startedAt, { minutes }),
+    interval: {
+      startedAt,
+      stoppedAt: DateTime.add(startedAt, { minutes }),
+    },
     ...assignment,
   });
 };

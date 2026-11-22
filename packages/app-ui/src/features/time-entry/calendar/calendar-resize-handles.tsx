@@ -1,8 +1,8 @@
+import type { TimeEntryInterval } from "@recount/domain/time-entry";
 import type { TimeEntryId } from "@recount/kernel";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-import type { TimeEntryInterval } from "../time-entry-interval.ts";
 import { $calendarLayer } from "./calendar-layout.stylex.ts";
 import { calendarEntryProps } from "./interaction/calendar-dom.ts";
 import { getCalendarResizePieces } from "./interaction/calendar-interval-proposal.ts";
