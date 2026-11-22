@@ -4,7 +4,7 @@ import { Schema } from "effect";
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
 
 export const UpdateProjectForm = Schema.Struct({
-  clientId: Project.fields.clientId,
+  clientId: Schema.toType(Project.fields.clientId),
   name: Project.fields.name,
   isBillable: Project.fields.isBillable,
   hourlyRate: HourlyRateInput,

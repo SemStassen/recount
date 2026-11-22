@@ -1,11 +1,11 @@
 import {
+  BillingSettings,
   CurrencyCode,
   HourlyRateTarget,
   ownHourlyRate,
   SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
-import { revalidateLogic } from "@tanstack/react-form";
 import { Array, Schema } from "effect";
 
 import { getBillingQuery } from "#atoms/billing.ts";
@@ -20,12 +20,11 @@ import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const BillingForm = Schema.Struct({
-  currency: CurrencyCode,
+  currency: Schema.toType(BillingSettings.fields.currency),
   defaultHourlyRate: HourlyRateInput,
 });
 
@@ -48,34 +47,19 @@ export function BillingSettingsPage() {
 
   const { pushCommands } = usePushCommands();
 
-  const defaultValues: typeof BillingForm.Encoded = {
+  const initialValue = {
     currency: billing.settings.currency,
-    defaultHourlyRate: Schema.encodeSync(HourlyRateInput)(
-      ownHourlyRate(billing.hourlyRates, workspaceTarget)
-    ),
+    defaultHourlyRate: ownHourlyRate(billing.hourlyRates, workspaceTarget),
   };
 
   const form = useAppForm({
     formId: "update-billing",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(BillingForm),
-    },
+    schema: BillingForm,
+    initialValue,
     onSubmit: async ({ value }) => {
-      const decoded = await appRuntime.runPromise(
-        Schema.decodeEffect(BillingForm)(value)
-      );
-
       const { currency, defaultHourlyRate } = changedValues(
-        {
-          currency: billing.settings.currency,
-          defaultHourlyRate: ownHourlyRate(
-            billing.hourlyRates,
-            workspaceTarget
-          ),
-        },
-        decoded
+        initialValue,
+        value
       );
 
       const commands = [
@@ -115,11 +99,7 @@ export function BillingSettingsPage() {
           <form.AppForm>
             <form.Form>
               <form.Subscribe
-                selector={(state) =>
-                  Schema.decodeSync(BillingForm.fields.currency)(
-                    state.values.currency
-                  )
-                }
+                selector={(state) => state.values.currency}
                 children={(currency) => (
                   <SettingsSection title="Workspace">
                     <SettingsGroup>

@@ -1,12 +1,10 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
 import type { TimeRange } from "@recount/kernel";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
-import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Schema } from "effect";
 import { useState } from "react";
 
 import { useAppForm } from "#components/app-form.tsx";
-import { appRuntime } from "#runtime/runtime.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { getNewTimeEntryInterval } from "./get-new-time-entry-interval.ts";
@@ -43,7 +41,7 @@ export type NewTimeEntryDraft = Pick<
 export type TimeEntryEditorSelection = {
   readonly id: TimeEntryId;
   readonly zone: DateTime.TimeZone;
-  readonly initialValues: TimeEntryFormValues;
+  readonly initialValue: TimeEntryForm;
 } & (
   | {
       readonly kind: "new";
@@ -74,20 +72,15 @@ export function useTimeEntryEditor() {
 
   const form = useAppForm({
     formId: "time-entry",
+    schema: TimeEntryForm,
     // Must match the values `open` resets to: an untouched form adopts any new defaults on render.
-    defaultValues: selection?.initialValues ?? emptyTimeEntryFormValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(TimeEntryForm),
-    },
-    onSubmit: async ({ value }) => {
+    ...(selection === null
+      ? { defaultValues: emptyTimeEntryFormValues }
+      : { initialValue: selection.initialValue }),
+    onSubmit: async ({ value: input }) => {
       if (!selection) {
         return;
       }
-
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(TimeEntryForm)(value)
-      );
 
       if (selection.kind === "new") {
         if (await writes.create(input)) {
@@ -117,7 +110,7 @@ export function useTimeEntryEditor() {
       return;
     }
 
-    form.reset(next.initialValues);
+    form.reset(Schema.encodeSync(TimeEntryForm)(next.initialValue));
     setSelection(next);
   }
 
@@ -131,7 +124,7 @@ export function useTimeEntryEditor() {
       id: TimeEntryId.make(generateUuid()),
       zone,
       suggestion,
-      initialValues: Schema.encodeSync(TimeEntryForm)({ ...draft, notes: "" }),
+      initialValue: { ...draft, notes: "" },
     });
   }
 
@@ -166,12 +159,12 @@ export function useTimeEntryEditor() {
       id: entry.id,
       entry,
       zone,
-      initialValues: Schema.encodeSync(TimeEntryForm)({
+      initialValue: {
         interval,
         projectId: entry.projectId,
         activityId: entry.activityId,
         notes: entry.notes,
-      }),
+      },
     });
   }
 

@@ -10,7 +10,6 @@ import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema } from "effect";
 
@@ -29,7 +28,6 @@ import {
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
@@ -81,27 +79,14 @@ export function ClientDetailPage() {
 
   const clientArchive = useClientArchive();
 
-  const defaultValues: typeof UpdateClientForm.Encoded = {
-    name: client.name,
-    hourlyRate: Schema.encodeSync(HourlyRateInput)(clientHourlyRate),
-  };
+  const initialValue = { ...client, hourlyRate: clientHourlyRate };
 
   const form = useAppForm({
     formId: "update-client",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateClientForm),
-    },
+    schema: UpdateClientForm,
+    initialValue,
     onSubmit: async ({ value }) => {
-      const decoded = await appRuntime.runPromise(
-        Schema.decodeEffect(UpdateClientForm)(value)
-      );
-
-      const { hourlyRate, ...patch } = changedValues(
-        { ...client, hourlyRate: clientHourlyRate },
-        decoded
-      );
+      const { hourlyRate, ...patch } = changedValues(initialValue, value);
 
       const commands = [
         ...(Object.keys(patch).length === 0
