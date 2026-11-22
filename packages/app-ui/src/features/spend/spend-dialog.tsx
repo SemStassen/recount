@@ -17,14 +17,14 @@ import {
 } from "@recount/ui/dialog";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
-import { Array, DateTime, Exit, Option, Schema } from "effect";
+import { Array, DateTime, Equal, Exit, Option, Schema } from "effect";
 import { Suspense } from "react";
 
 import { getBillingQuery } from "#atoms/billing.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
 import { listViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
+import type { AppComboboxGroup } from "#components/app-combobox.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { PendingIndicator } from "#components/pending-indicator.tsx";
 import {
@@ -37,7 +37,6 @@ import { useWorkspace } from "#hooks/use-workspace.ts";
 import { SpendAmountInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 type SpendDialogPayload =
@@ -46,11 +45,8 @@ type SpendDialogPayload =
 
 export const spendDialogHandle = createDialogHandle<SpendDialogPayload>();
 
-// A Combobox value is a string, so a target travels as its JSON text.
-const SpendTargetKey = Schema.NullOr(Schema.fromJsonString(SpendTarget));
-
 const SpendForm = Schema.Struct({
-  target: SpendTargetKey.pipe(
+  target: Schema.NullOr(Schema.toType(SpendTarget)).pipe(
     Schema.refine((target): target is SpendTarget => target !== null, {
       message: "Choose a project or a person",
     })
@@ -104,15 +100,11 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
   const initialTarget =
     payload.kind === "edit" ? payload.spend.target : payload.target;
 
-  const initialTargetKey = Schema.encodeSync(SpendTargetKey)(initialTarget);
-
   const projectItems = projects.flatMap((project) => {
-    const value = Schema.encodeSync(SpendTargetKey)(
-      SpendTarget.cases.Project.make({ projectId: project.id })
-    );
+    const value = SpendTarget.cases.Project.make({ projectId: project.id });
 
     // An archived Project stays available where the dialog starts from it.
-    if (project.archivedAt !== null && value !== initialTargetKey) {
+    if (project.archivedAt !== null && !Equal.equals(value, initialTarget)) {
       return [];
     }
 
@@ -120,48 +112,32 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
   });
 
   const workspaceMemberItems = workspaceMembers.map((workspaceMember) => ({
-    value: Schema.encodeSync(SpendTargetKey)(
-      SpendTarget.cases.WorkspaceMember.make({
-        workspaceMemberId: workspaceMember.id,
-      })
-    ),
+    value: SpendTarget.cases.WorkspaceMember.make({
+      workspaceMemberId: workspaceMember.id,
+    }),
     ...workspaceMemberOption(workspaceMember),
   }));
 
-  const targetGroups = [
+  const targetGroups: ReadonlyArray<AppComboboxGroup<SpendTarget>> = [
     { label: "Projects", items: projectItems },
     { label: "People", items: workspaceMemberItems },
   ].filter(({ items }) => items.length > 0);
 
-  const defaultValues: typeof SpendForm.Encoded =
-    payload.kind === "edit"
-      ? {
-          target: initialTargetKey,
-          period: payload.spend.period,
-          amount: Schema.encodeSync(SpendAmountInput)(payload.spend.amount),
-          vendor: payload.spend.vendor,
-          notes: payload.spend.notes,
-        }
-      : {
-          target: initialTargetKey,
-          period: currentMonth(workspace.timeZone),
-          amount: "",
-          vendor: "",
-          notes: "",
-        };
-
   const form = useAppForm({
     formId: "spend",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(SpendForm),
-    },
-    onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(SpendForm)(value)
-      );
-
+    schema: SpendForm,
+    ...(payload.kind === "edit"
+      ? { initialValue: payload.spend }
+      : {
+          defaultValues: {
+            target: payload.target,
+            period: currentMonth(workspace.timeZone),
+            amount: "",
+            vendor: "",
+            notes: "",
+          },
+        }),
+    onSubmit: async ({ value: input }) => {
       const command =
         payload.kind === "edit"
           ? UpdateSpendCommand.make({

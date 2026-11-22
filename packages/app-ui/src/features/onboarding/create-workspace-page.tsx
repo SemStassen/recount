@@ -5,14 +5,13 @@ import { Icons } from "@recount/ui/icons";
 import { Input } from "@recount/ui/input";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { Link, getRouteApi } from "@tanstack/react-router";
 import { DateTime, Exit, Schema } from "effect";
 
 import { createWorkspaceMutation } from "#atoms/workspace.ts";
 import { useAppForm, FormField } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { appRuntime, track } from "#runtime/runtime.ts";
+import { track } from "#runtime/runtime.ts";
 import { slugify } from "#utils/slugify.ts";
 
 const CreateWorkspaceForm = Schema.Struct({
@@ -71,16 +70,10 @@ export function CreateWorkspacePage() {
   };
 
   const form = useAppForm({
+    formId: "create-workspace",
+    schema: CreateWorkspaceForm,
     defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(CreateWorkspaceForm),
-    },
-    onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(CreateWorkspaceForm)(value)
-      );
-
+    onSubmit: async ({ value: input }) => {
       const exit = await createWorkspace({
         ...input,
         timeZone: DateTime.zoneMakeLocal(),

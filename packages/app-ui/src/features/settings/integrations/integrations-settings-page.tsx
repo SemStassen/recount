@@ -2,8 +2,6 @@ import type { IntegrationSummary } from "@recount/protocol/rpc";
 import { IntegrationCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
-import { revalidateLogic } from "@tanstack/react-form";
-import { Schema } from "effect";
 
 import {
   connectIntegrationMutation,
@@ -25,7 +23,6 @@ import {
   useWorkspaceAtomSet,
   useWorkspaceAtomValue,
 } from "#hooks/use-workspace-atom.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 
 import {
   DisconnectIntegrationDialog,
@@ -55,16 +52,9 @@ function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
 
   const form = useAppForm({
     formId: `create-${provider}-integration`,
+    schema: ConnectIntegrationSecretsForm,
     defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(ConnectIntegrationSecretsForm),
-    },
-    onSubmit: async ({ value }) => {
-      const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(ConnectIntegrationSecretsForm)(value)
-      );
-
+    onSubmit: async ({ value: secrets }) => {
       const exit = await connectIntegration({
         credentials: { provider, secrets },
       });

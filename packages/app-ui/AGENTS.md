@@ -15,7 +15,7 @@ After route changes, run `vp run @recount/app-ui#generate-routes`.
 
 Report operation outcomes with `useExitToast`. Do not write an `Exit.match` that only adds toasts.
 
-Build form schemas from canonical entity fields. Form state is the schema's `Encoded` side (`const defaultValues: typeof schema.Encoded = …`), and decoding is the only way to domain values: decode on submit, and decode a live draft through the same schema when reading it as domain values, never re-brand fields by hand. The installed TanStack Form integration validates without replacing state with decoded output. Start from [create-project-dialog.tsx](src/features/project/create-project-dialog.tsx) and [app-form.tsx](src/components/app-form.tsx).
+Build form schemas from canonical entity fields and pass the schema to `useAppForm`. The hook is the form's boundary: it validates with the schema and gives `onSubmit` the domain value. Start from data you hold with `initialValue` (domain values). Start an empty form with `defaultValues`: what the controls hold before anyone types, the schema's `Encoded` side. Feature code does not call `Schema.encode*` or `Schema.decode*` for a form. When you read a field from form state and its control only offers domain values, declare it with `Schema.toType(...)`, so the state already has the domain type. The time entry editor is the one form its page writes into while it is open, so its two hooks convert through `TimeEntryForm`. Start from [create-project-dialog.tsx](src/features/project/create-project-dialog.tsx) and [app-form.tsx](src/components/app-form.tsx).
 
 Render a form as `<form.AppForm><form.Form>`. `form.Form` stops the native submit, keeps it from reaching a form it renders inside, and calls `form.handleSubmit`, and `form.AppForm` gives `form.Form` and `form.SubmitButton` the form, so put it around both. When a submit button sits outside the form element, put `form.AppForm` around both and point the button at the form with `form={formId}`.
 
@@ -27,7 +27,7 @@ For updates, validate all editable values. Then [changedValues](src/utils/change
 
 It compares own fields with Effect equality. It is not a deep diff or a conflict detector. If you add autosave or live refresh, decide the editing baseline. Move it forward after success, keep edits after failure, and handle edits made during a save.
 
-Controls convert between widget values and form input. Option values are stable primitives, such as ids. An option value can also be an Effect value when the control needs more than an identity, and then the control compares options with its `Equivalence` (`isItemEqualToValue`). For example, the time picker uses `DateTime.Zoned`, because its labels need the zone, and the form field stores epoch milliseconds. Clearing a nullable selection is not the same as selecting a distinct item.
+Controls convert between widget values and form input. An option value is an id or plain data, such as a `SpendTarget`. `AppCombobox` matches it with Effect equality. An option value can also be an Effect value when the control needs more than an identity, and then the control compares options with its `Equivalence` (`isItemEqualToValue`). For example, the time picker uses `DateTime.Zoned`, because its labels need the zone, and the form field stores epoch milliseconds. Clearing a nullable selection is not the same as selecting a distinct item.
 
 ## Query state and routes
 

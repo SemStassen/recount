@@ -10,7 +10,6 @@ import {
   DialogTitle,
 } from "@recount/ui/dialog";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
 import { sendSupportMessageMutation } from "#atoms/support.ts";
@@ -33,11 +32,8 @@ export function SupportDialog() {
 
   const form = useAppForm({
     formId: "support-message",
+    schema: SupportMessageForm,
     defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(SupportMessageForm),
-    },
     onSubmit: async ({ value }) => {
       const exit = await sendSupportMessage(value);
 

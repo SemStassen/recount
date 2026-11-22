@@ -5,7 +5,6 @@ import {
 import type { FileId } from "@recount/kernel";
 import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
-import { revalidateLogic } from "@tanstack/react-form";
 import { Cause, Schema } from "effect";
 import { AsyncResult } from "effect/reactivity";
 
@@ -23,7 +22,6 @@ import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
 import { useWorkspaceAtomValue } from "#hooks/use-workspace-atom.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
@@ -52,22 +50,11 @@ function UpdateSelfWorkspaceMemberForm({
     exitToast(exit, { failure: "Couldn't update avatar" });
   };
 
-  const defaultValues: typeof UpdateWorkspaceMemberForm.Encoded = {
-    username: activeWorkspaceMember.username,
-  };
-
   const form = useAppForm({
     formId: "update-workspace-member",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceMemberForm),
-    },
-    onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(UpdateWorkspaceMemberForm)(value)
-      );
-
+    schema: UpdateWorkspaceMemberForm,
+    initialValue: activeWorkspaceMember,
+    onSubmit: async ({ value: input }) => {
       const patch = changedValues(activeWorkspaceMember, input);
 
       if (Object.keys(patch).length === 0) {

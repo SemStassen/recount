@@ -11,7 +11,6 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { EMAIL_OTP_ERROR_CODES } from "better-auth/client/plugins";
 import { Cause, Effect, Exit, Option, Schema, Struct } from "effect";
@@ -120,18 +119,12 @@ function EnterEmailStep({
   };
 
   const form = useAppForm({
+    formId: "send-verification-otp",
+    schema: SendVerificationOtpForm,
     defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(SendVerificationOtpForm),
-    },
-    onSubmit: async ({ value }) => {
+    onSubmit: async ({ value: input }) => {
       const exit = await appRuntime.runPromiseExit(
         Effect.gen(function* () {
-          const input = yield* Schema.decodeEffect(SendVerificationOtpForm)(
-            value
-          );
-
           const betterAuthClient = yield* BetterAuthClient;
 
           yield* betterAuthClient.use(
@@ -218,18 +211,12 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
   };
 
   const form = useAppForm({
+    formId: "check-verification-otp",
+    schema: CheckVerificationOtpForm,
     defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(CheckVerificationOtpForm),
-    },
-    onSubmit: async ({ value }) => {
+    onSubmit: async ({ value: input }) => {
       const exit = await appRuntime.runPromiseExit(
         Effect.gen(function* () {
-          const input = yield* Schema.decodeEffect(CheckVerificationOtpForm)(
-            value
-          );
-
           const betterAuthClient = yield* BetterAuthClient;
 
           yield* betterAuthClient.use(
