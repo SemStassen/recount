@@ -10,7 +10,7 @@ import { Effect, Exit } from "effect";
 
 import type { ProjectView } from "#atoms/project.ts";
 import { defineAction } from "#lib/action.ts";
-import type { Action } from "#lib/action.ts";
+import type { Action, ActionViewer } from "#lib/action.ts";
 import { confirm, navigate, toastExit } from "#runtime/action-services.ts";
 import { pushCommands } from "#sync/command-outbox.ts";
 
@@ -39,16 +39,22 @@ const archiveProject = defineAction<ProjectView>({
   isAvailable: (project, { self }) =>
     project.archivedAt === null &&
     mayRunCommand(self.role, ArchiveProjectCommand),
-  run: (project, { workspace }) =>
-    pushCommands(workspace.id, [
-      ArchiveProjectCommand.make({ input: { id: project.id } }),
-    ]).pipe(
-      toastExit({
-        success: "Project archived",
-        failure: "Couldn't archive project",
-        errorMessages: notFoundMessages,
-      })
-    ),
+  run: Effect.fnUntraced(function* (
+    project: ProjectView,
+    { workspace }: ActionViewer
+  ) {
+    const exit = yield* Effect.exit(
+      pushCommands(workspace.id, [
+        ArchiveProjectCommand.make({ input: { id: project.id } }),
+      ])
+    );
+
+    yield* toastExit(exit, {
+      success: "Project archived",
+      failure: "Couldn't archive project",
+      errorMessages: notFoundMessages,
+    });
+  }),
 });
 
 const unarchiveProject = defineAction<ProjectView>({
@@ -59,16 +65,22 @@ const unarchiveProject = defineAction<ProjectView>({
   isAvailable: (project, { self }) =>
     project.archivedAt !== null &&
     mayRunCommand(self.role, UnarchiveProjectCommand),
-  run: (project, { workspace }) =>
-    pushCommands(workspace.id, [
-      UnarchiveProjectCommand.make({ input: { id: project.id } }),
-    ]).pipe(
-      toastExit({
-        success: "Project unarchived",
-        failure: "Couldn't unarchive project",
-        errorMessages: notFoundMessages,
-      })
-    ),
+  run: Effect.fnUntraced(function* (
+    project: ProjectView,
+    { workspace }: ActionViewer
+  ) {
+    const exit = yield* Effect.exit(
+      pushCommands(workspace.id, [
+        UnarchiveProjectCommand.make({ input: { id: project.id } }),
+      ])
+    );
+
+    yield* toastExit(exit, {
+      success: "Project unarchived",
+      failure: "Couldn't unarchive project",
+      errorMessages: notFoundMessages,
+    });
+  }),
 });
 
 const deleteProject = defineAction<ProjectView>({
@@ -85,18 +97,20 @@ const deleteProject = defineAction<ProjectView>({
         confirmLabel: "Delete project",
       },
       Effect.gen(function* () {
-        const exit = yield* pushCommands(workspace.id, [
-          DeleteProjectCommand.make({ input: { id: project.id } }),
-        ]).pipe(
-          toastExit({
-            failure: "Couldn't delete project",
-            errorMessages: {
-              ...notFoundMessages,
-              "project/ProjectInUseError":
-                "This project has time entries or spend. Archive it instead.",
-            },
-          })
+        const exit = yield* Effect.exit(
+          pushCommands(workspace.id, [
+            DeleteProjectCommand.make({ input: { id: project.id } }),
+          ])
         );
+
+        yield* toastExit(exit, {
+          failure: "Couldn't delete project",
+          errorMessages: {
+            ...notFoundMessages,
+            "project/ProjectInUseError":
+              "This project has time entries or spend. Archive it instead.",
+          },
+        });
 
         if (Exit.isSuccess(exit)) {
           yield* navigate({

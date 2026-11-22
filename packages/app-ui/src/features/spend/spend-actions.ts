@@ -52,16 +52,22 @@ const deleteSpend = defineAction<Spend>({
           "Budgets no longer count it. Deleted spend is permanently lost.",
         confirmLabel: "Delete spend",
       },
-      pushCommands(workspace.id, [
-        DeleteSpendCommand.make({ input: { id: spend.id } }),
-      ]).pipe(
-        toastExit({
+      Effect.gen(function* () {
+        const exit = yield* Effect.exit(
+          pushCommands(workspace.id, [
+            DeleteSpendCommand.make({ input: { id: spend.id } }),
+          ])
+        );
+
+        yield* toastExit(exit, {
           failure: "Couldn't delete spend",
           errorMessages: {
             "spend/SpendNotFoundError": "This spend no longer exists.",
           },
-        })
-      )
+        });
+
+        return exit;
+      })
     ),
 });
 

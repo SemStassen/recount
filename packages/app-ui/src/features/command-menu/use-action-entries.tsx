@@ -13,7 +13,7 @@ import { useActionViewer } from "#hooks/use-action-viewer.ts";
 import { useRunAction } from "#hooks/use-run-action.ts";
 import { useWorkspacePages } from "#hooks/use-workspace-pages.ts";
 import { bindAction } from "#lib/action.ts";
-import type { ActionViewer, BoundAction } from "#lib/action.ts";
+import type { Action, ActionViewer } from "#lib/action.ts";
 
 export interface CommandMenuEntry {
   readonly id: string;
@@ -30,21 +30,21 @@ export interface CommandMenuEntryGroup {
   readonly items: ReadonlyArray<CommandMenuEntry>;
 }
 
-const createActions = [
-  bindAction(createProject, undefined),
-  bindAction(createClient, undefined),
-  bindAction(createActivity, undefined),
+const createActions: ReadonlyArray<Action<undefined>> = [
+  createProject,
+  createClient,
+  createActivity,
   bindAction(addSpend, null),
 ];
 
 function toEntries(
   group: string,
-  actions: ReadonlyArray<BoundAction>,
+  actions: ReadonlyArray<Action<undefined>>,
   viewer: ActionViewer,
   runAction: ReturnType<typeof useRunAction>
 ): ReadonlyArray<CommandMenuEntry> {
   return actions.flatMap((action) => {
-    if (!action.isAvailable(viewer)) {
+    if (!action.isAvailable(undefined, viewer)) {
       return [];
     }
 
@@ -58,7 +58,7 @@ function toEntries(
         icon: <action.icon />,
         hotkey: action.hotkey,
         run: () => {
-          runAction(action.id, action.run(viewer));
+          runAction(action.id, action.run(undefined, viewer));
         },
       },
     ];

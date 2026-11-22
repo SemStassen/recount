@@ -64,19 +64,16 @@ export const confirm = <A, E, R>(
 ) =>
   Confirm.pipe(Effect.flatMap((service) => service.ask(confirmation, write)));
 
-export const toastExit =
-  <E, const M extends PartialFailureMessages<E>>(
-    options: ExitToastOptions<E, M>
-  ) =>
-  <A, R>(effect: Effect.Effect<A, E, R>) =>
-    Effect.gen(function* () {
-      const toasts = yield* Toasts;
-      const exit = yield* Effect.exit(effect);
-      const toast = exitToast(exit, options);
+export const toastExit = Effect.fnUntraced(function* <
+  A,
+  E,
+  const M extends PartialFailureMessages<E>,
+>(exit: Exit.Exit<A, E>, options: ExitToastOptions<E, M>) {
+  const toast = exitToast(exit, options);
 
-      if (toast !== undefined) {
-        yield* toasts.add(toast);
-      }
+  if (toast !== undefined) {
+    const toasts = yield* Toasts;
 
-      return exit;
-    });
+    yield* toasts.add(toast);
+  }
+});
