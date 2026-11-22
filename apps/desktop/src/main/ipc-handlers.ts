@@ -19,9 +19,9 @@ export const recordedActivityIpcHandlers = Effect.gen(function* () {
   const recorder = yield* Recorder;
 
   return {
-    [recordedActivity.getRecordedActivitySummary.channel]: {
+    [recordedActivity.getSummary.channel]: {
       lifetime: "document",
-      handle: recordedActivity.getRecordedActivitySummary.handle(({ range }) =>
+      handle: recordedActivity.getSummary.handle(({ range }) =>
         recorder.getRecordedActivitySummary(range)
       ),
     },
@@ -45,7 +45,7 @@ export const recordedActivityIpcHandlers = Effect.gen(function* () {
   } satisfies Record<string, DesktopIpcHandler>;
 });
 
-export const workSuggestionIpcHandlers = Effect.gen(function* () {
+export const workSuggestionsIpcHandlers = Effect.gen(function* () {
   const workSuggestionHost = yield* WorkSuggestionHost;
 
   return {
@@ -89,24 +89,20 @@ export const dailyReviewIpcHandlers = Effect.gen(function* () {
   return {
     [dailyReview.getSettings.channel]: {
       lifetime: "document",
-      handle: dailyReview.getSettings.handle(() =>
-        dailyReviewStore.get.pipe(Effect.map(({ settings }) => settings))
+      handle: dailyReview.getSettings.handle(
+        () => dailyReviewStore.getSettings
       ),
     },
     [dailyReview.setSettings.channel]: {
       lifetime: "process",
       handle: dailyReview.setSettings.handle((settings) =>
-        dailyReviewStore
-          .update((current) => ({ ...current, settings }))
-          .pipe(Effect.asVoid)
+        dailyReviewStore.setSettings(settings)
       ),
     },
     [dailyReview.setActiveWorkspace.channel]: {
       lifetime: "process",
       handle: dailyReview.setActiveWorkspace.handle((activeWorkspace) =>
-        dailyReviewStore
-          .update((current) => ({ ...current, activeWorkspace }))
-          .pipe(Effect.asVoid)
+        dailyReviewStore.setActiveWorkspace(activeWorkspace)
       ),
     },
     [dailyReview.takeDayToOpen.channel]: {

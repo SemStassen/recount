@@ -61,7 +61,10 @@ describe("desktop bridge", () => {
     ([, reply]) =>
       Effect.gen(function* () {
         vi.stubGlobal("window", { recount });
-        fakeElectron.ipcMain.handle("recordedActivity:getCaptureStatus", reply);
+        fakeElectron.ipcMain.handle(
+          "recorded-activity/get-capture-status",
+          reply
+        );
 
         const exit = yield* Effect.exit(
           desktopRecordedActivity.getCaptureStatus
@@ -74,7 +77,7 @@ describe("desktop bridge", () => {
   it("refuses a channel that no contract declares", async () => {
     await expect(
       // @ts-expect-error -- A compromised renderer is untyped, so the preload checks the channel itself.
-      recount?.invoke("shell:openExternal")
+      recount?.invoke("shell/open-external")
     ).rejects.toThrow("Unknown desktop channel");
   });
 });

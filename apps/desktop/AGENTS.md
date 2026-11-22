@@ -81,7 +81,7 @@ After a run, the main process sends `dayChanged`. Then an open window reads the 
 
 ### Local files
 
-Each store is one [JSON document](src/main/json-document.ts) stored as `{ version, value }`. The file outlives the build that wrote it, so a schema change that an older file cannot decode adds a migration to the store's `migrations`, and the version becomes `1 + migrations.length`. Reads migrate older files. A file from a newer build is a defect, not a reset.
+Each store is one [JSON document](src/main/json-document.ts) stored as `{ version, value }`. The file outlives the build that wrote it. Every build so far writes version 1; the first schema change after a release that an older file cannot decode adds migrations to `makeJsonDocument`. A file from a newer build is a defect, not a reset.
 
 ### Review
 

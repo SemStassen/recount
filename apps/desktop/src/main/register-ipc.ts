@@ -4,7 +4,7 @@ import type { DesktopIpcChannel } from "../ipc/contracts.ts";
 import {
   dailyReviewIpcHandlers,
   recordedActivityIpcHandlers,
-  workSuggestionIpcHandlers,
+  workSuggestionsIpcHandlers,
 } from "./ipc-handlers.ts";
 import type { DesktopIpcHandler } from "./ipc-handlers.ts";
 import { MainWindow } from "./main-window.ts";
@@ -41,7 +41,7 @@ export const desktopIpcLayer = (registration: IpcRegistration) =>
 
       const handlers = {
         ...(yield* recordedActivityIpcHandlers),
-        ...(yield* workSuggestionIpcHandlers),
+        ...(yield* workSuggestionsIpcHandlers),
         ...(yield* dailyReviewIpcHandlers),
       } satisfies Record<DesktopIpcChannel, DesktopIpcHandler>;
 

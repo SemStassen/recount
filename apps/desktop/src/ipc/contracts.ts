@@ -18,52 +18,55 @@ import type { ChannelsOf } from "./define-ipc-contract.ts";
 
 export const desktopIpc = {
   recordedActivity: {
-    getRecordedActivitySummary: defineIpcContract(
-      "recordedActivity:getRecordedActivitySummary",
+    getSummary: defineIpcContract("recorded-activity/get-summary", {
+      payload: Schema.Struct({ range: TimeRange }),
+      success: RecordedActivitySummary,
+      error: Schema.Never,
+    }),
+    getCaptureStatus: defineIpcContract(
+      "recorded-activity/get-capture-status",
       {
-        payload: Schema.Struct({ range: TimeRange }),
-        success: RecordedActivitySummary,
+        payload: Schema.Void,
+        success: RecordedActivityStatus,
         error: Schema.Never,
       }
     ),
-    getCaptureStatus: defineIpcContract("recordedActivity:getCaptureStatus", {
+    retryCapture: defineIpcContract("recorded-activity/retry-capture", {
       payload: Schema.Void,
       success: RecordedActivityStatus,
       error: Schema.Never,
     }),
-    retryCapture: defineIpcContract("recordedActivity:retryCapture", {
-      payload: Schema.Void,
-      success: RecordedActivityStatus,
-      error: Schema.Never,
-    }),
-    setCaptureEnabled: defineIpcContract("recordedActivity:setCaptureEnabled", {
-      payload: Schema.Struct({ enabled: Schema.Boolean }),
-      success: RecordedActivityStatus,
-      error: Schema.Never,
-    }),
+    setCaptureEnabled: defineIpcContract(
+      "recorded-activity/set-capture-enabled",
+      {
+        payload: Schema.Struct({ enabled: Schema.Boolean }),
+        success: RecordedActivityStatus,
+        error: Schema.Never,
+      }
+    ),
   },
   workSuggestions: {
-    generate: defineIpcContract("workSuggestions:generate", {
+    generate: defineIpcContract("work-suggestions/generate", {
       payload: WorkSuggestionRequest,
       success: WorkSuggestionDay,
       error: WorkSuggestionError,
     }),
-    progress: defineIpcContract("workSuggestions:progress", {
+    progress: defineIpcContract("work-suggestions/progress", {
       payload: Schema.Struct({ runId: Schema.String }),
       success: WorkSuggestionProgress,
       error: WorkSuggestionError,
     }),
-    cancel: defineIpcContract("workSuggestions:cancel", {
+    cancel: defineIpcContract("work-suggestions/cancel", {
       payload: Schema.Struct({ runId: Schema.String }),
       success: Schema.Void,
       error: Schema.Never,
     }),
-    listForDay: defineIpcContract("workSuggestions:listForDay", {
+    listForDay: defineIpcContract("work-suggestions/list-for-day", {
       payload: WorkSuggestionDayRange,
       success: WorkSuggestionDay,
       error: Schema.Never,
     }),
-    recordDecision: defineIpcContract("workSuggestions:recordDecision", {
+    recordDecision: defineIpcContract("work-suggestions/record-decision", {
       payload: Schema.Struct({
         dayRange: WorkSuggestionDayRange,
         decision: WorkSuggestionDecision,
@@ -73,22 +76,22 @@ export const desktopIpc = {
     }),
   },
   dailyReview: {
-    getSettings: defineIpcContract("dailyReview:getSettings", {
+    getSettings: defineIpcContract("daily-review/get-settings", {
       payload: Schema.Void,
       success: DailyReviewSettings,
       error: Schema.Never,
     }),
-    setSettings: defineIpcContract("dailyReview:setSettings", {
+    setSettings: defineIpcContract("daily-review/set-settings", {
       payload: DailyReviewSettings,
       success: Schema.Void,
       error: Schema.Never,
     }),
-    setActiveWorkspace: defineIpcContract("dailyReview:setActiveWorkspace", {
+    setActiveWorkspace: defineIpcContract("daily-review/set-active-workspace", {
       payload: ActiveWorkspace,
       success: Schema.Void,
       error: Schema.Never,
     }),
-    takeDayToOpen: defineIpcContract("dailyReview:takeDayToOpen", {
+    takeDayToOpen: defineIpcContract("daily-review/take-day-to-open", {
       payload: Schema.Void,
       success: Schema.NullOr(WorkSuggestionDayRange),
       error: Schema.Never,
@@ -101,8 +104,8 @@ export const desktopIpc = {
  * details through requests.
  */
 export const desktopSignals = {
-  dayToOpen: "dailyReview:dayToOpen",
-  dayChanged: "workSuggestions:dayChanged",
+  dayToOpen: "daily-review/day-to-open",
+  dayChanged: "work-suggestions/day-changed",
 } as const;
 
 export type DesktopSignal =
