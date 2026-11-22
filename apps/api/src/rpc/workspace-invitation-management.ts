@@ -1,9 +1,9 @@
-import { WorkspaceInvitationManagementRpcs } from "@recount/protocol/rpc/v1";
+import { WorkspaceInvitationManagementRpcs } from "@recount/protocol/rpc";
 import {
   WorkspaceInvitationAlreadyMemberError,
   WorkspaceInvitationNotFoundError,
   WorkspaceInvitationNotPendingError,
-} from "@recount/protocol/rpc/v1/errors";
+} from "@recount/protocol/rpc/errors";
 import {
   SendWorkspaceInvitationCommand,
   ResendWorkspaceInvitationCommand,
@@ -18,7 +18,7 @@ import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const workspaceInvitationManagementRpcHandlersLayer =
   WorkspaceInvitationManagementRpcs.toLayer({
-    "v1/workspace-invitation/list-pending": Effect.fn(
+    "workspace-invitation/list-pending": Effect.fn(
       "Rpc.WorkspaceInvitation.listPending"
     )(
       function* () {
@@ -33,7 +33,7 @@ export const workspaceInvitationManagementRpcHandlersLayer =
           Effect.fail(new HttpApiError.Forbidden()),
       })
     ),
-    "v1/workspace-invitation/send": Effect.fn("Rpc.WorkspaceInvitation.send")(
+    "workspace-invitation/send": Effect.fn("Rpc.WorkspaceInvitation.send")(
       function* (payload) {
         const workspaceInvitationManagementOperations =
           yield* WorkspaceInvitationManagementOperations;
@@ -55,9 +55,7 @@ export const workspaceInvitationManagementRpcHandlersLayer =
           Effect.fail(new WorkspaceInvitationAlreadyMemberError()),
       })
     ),
-    "v1/workspace-invitation/resend": Effect.fn(
-      "Rpc.WorkspaceInvitation.resend"
-    )(
+    "workspace-invitation/resend": Effect.fn("Rpc.WorkspaceInvitation.resend")(
       function* (payload) {
         const workspaceInvitationManagementOperations =
           yield* WorkspaceInvitationManagementOperations;
@@ -83,9 +81,7 @@ export const workspaceInvitationManagementRpcHandlersLayer =
           ),
       })
     ),
-    "v1/workspace-invitation/revoke": Effect.fn(
-      "Rpc.WorkspaceInvitation.revoke"
-    )(
+    "workspace-invitation/revoke": Effect.fn("Rpc.WorkspaceInvitation.revoke")(
       function* (payload) {
         const workspaceInvitationManagementOperations =
           yield* WorkspaceInvitationManagementOperations;

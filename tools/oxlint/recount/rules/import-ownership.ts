@@ -307,6 +307,10 @@ export function importOwnershipViolation(
     if (!allowed) {
       return "Domain modules depend only on domain, kernel, and Effect.";
     }
+
+    if (/^effect\/(?:rpc|http)/u.test(specifier)) {
+      return "Domain stays transport-free: RPC and HTTP belong to protocol and apps.";
+    }
   }
 
   // The Sync Command union sits above the capabilities that it combines.
@@ -322,9 +326,9 @@ export function importOwnershipViolation(
   if (
     source.name === "protocol" &&
     target?.name === "domain" &&
-    source.file !== "src/rpc/v1/sync.ts"
+    !/^@recount\/domain\/[^/]+$/u.test(specifier)
   ) {
-    return "Protocol imports domain only for the sync contract. Other contracts declare their own schemas.";
+    return "Protocol builds its contracts from domain schemas through a capability's entry point, never its ports or fixtures.";
   }
 
   if (

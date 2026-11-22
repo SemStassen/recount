@@ -1,4 +1,4 @@
-import { Activity } from "@recount/domain/activity";
+import { Activity, ActivityName } from "@recount/domain/activity";
 import {
   ActivityId,
   IntegrationId,
@@ -6,7 +6,7 @@ import {
   generateUuid,
 } from "@recount/kernel";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
-import { Duration, Effect, Layer, Schema } from "effect";
+import { Duration, Effect, Layer } from "effect";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 import {
   afterEach,
@@ -45,8 +45,7 @@ describe("workspace RPC context", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("never shares a query between workspaces", () => {
-    const query = workspaceQuery("v1/activity/get", {
-      schema: Activity,
+    const query = workspaceQuery("activity/get", {
       reactivityKeys: workspaceReactivityKeys("activities"),
     });
 
@@ -55,20 +54,21 @@ describe("workspace RPC context", () => {
 
   it("forwards query headers and resolved keys while retaining endpoint types", () => {
     const source = Atom.make(
-      AsyncResult.success({ id, name: "Design", archivedAt: null })
+      AsyncResult.success(
+        Activity.make({ id, name: ActivityName.make("Design") })
+      )
     );
 
     const request = vi.spyOn(AppRpcClient, "query").mockReturnValue(source);
 
-    const query = workspaceQuery("v1/activity/get", {
-      schema: Activity,
+    const query = workspaceQuery("activity/get", {
       reactivityKeys: workspaceReactivityKeys("activities"),
     });
 
     const result = query(first, { id });
 
     expect(request).toHaveBeenCalledExactlyOnceWith(
-      "v1/activity/get",
+      "activity/get",
       { id },
       {
         headers: { [workspaceIdHeader]: first },
@@ -85,14 +85,14 @@ describe("workspace RPC context", () => {
     expectTypeOf<
       Extract<
         Atom.Failure<typeof result>,
-        { _tag: "rpc/v1/ActivityNotFoundError" }
+        { _tag: "rpc/ActivityNotFoundError" }
       >
     >().not.toBeNever();
   });
 
   it("binds each Workspace's mutation to its headers", async () => {
     const appRpcClient = fakeAppRpcClient({
-      "v1/integration/disconnect": () => Effect.void,
+      "integration/disconnect": () => Effect.void,
     });
 
     const registry = AtomRegistry.make({
@@ -105,9 +105,8 @@ describe("workspace RPC context", () => {
     });
 
     const mutation = workspaceMutation(
-      AppRpcClient.mutation("v1/integration/disconnect"),
+      AppRpcClient.mutation("integration/disconnect"),
       {
-        schema: Schema.Void,
         reactivityKeys: workspaceReactivityKeys("integrations"),
       }
     );
@@ -131,7 +130,7 @@ describe("workspace RPC context", () => {
 
       expect(appRpcClient.calls).toStrictEqual(
         workspaceIds.map((workspaceId) => ({
-          tag: "v1/integration/disconnect",
+          tag: "integration/disconnect",
           payload: { id: integrationId },
           options: { headers: { [workspaceIdHeader]: workspaceId } },
         }))

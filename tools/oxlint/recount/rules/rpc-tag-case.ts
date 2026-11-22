@@ -6,12 +6,12 @@ export const rpcTagCaseRule = defineRule({
     type: "problem",
     docs: {
       description:
-        "Write RPC tags as `v<n>/<capability>/<operation>` in kebab-case, such as `v1/time-entry/list`.",
+        "Write RPC tags as `<capability>/<operation>` in kebab-case, such as `time-entry/list`.",
     },
     schema: [],
     messages: {
       rpcTag:
-        "Write this RPC tag as `v<n>/<capability>/<operation>` in kebab-case, such as `v1/import/apply-integration`.",
+        "Write this RPC tag as `<capability>/<operation>` in kebab-case, such as `import/apply-integration`.",
     },
   },
   createOnce(context) {
@@ -34,7 +34,9 @@ export const rpcTagCaseRule = defineRule({
         if (
           tag?.type === "Literal" &&
           Predicate.isString(tag.value) &&
-          !/^v\d+(?:\/[a-z0-9]+(?:-[a-z0-9]+)*){2,}$/u.test(tag.value)
+          !/^[a-z0-9]+(?:-[a-z0-9]+)*\/[a-z0-9]+(?:-[a-z0-9]+)*$/u.test(
+            tag.value
+          )
         ) {
           context.report({ node: tag, messageId: "rpcTag" });
         }

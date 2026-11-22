@@ -89,7 +89,7 @@ export function CreateWorkspacePage() {
       exitToast(exit, {
         failure: "Couldn't create workspace",
         errorMessages: {
-          "rpc/v1/WorkspaceSlugTakenError":
+          "rpc/WorkspaceSlugTakenError":
             "That slug is already in use. Choose a different one.",
         },
       });

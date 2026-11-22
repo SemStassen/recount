@@ -6,11 +6,9 @@ import {
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
 import type { TimeEntry } from "@recount/domain/time-entry";
+import type { BillingView, ProjectView } from "@recount/protocol/rpc";
 import { BigDecimal, DateTime, Option } from "effect";
 import type { Duration } from "effect";
-
-import type { BillingView } from "#atoms/billing.ts";
-import type { ProjectView } from "#atoms/project.ts";
 
 export interface Classification {
   readonly project: ProjectView | undefined;

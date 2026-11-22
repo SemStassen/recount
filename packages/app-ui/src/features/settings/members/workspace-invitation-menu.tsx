@@ -1,3 +1,4 @@
+import type { WorkspaceInvitationView } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
@@ -8,7 +9,6 @@ import {
   resendWorkspaceInvitationMutation,
   revokeWorkspaceInvitationMutation,
 } from "#atoms/workspace-invitation.ts";
-import type { WorkspaceInvitationView } from "#atoms/workspace-invitation.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 
@@ -17,9 +17,8 @@ interface WorkspaceInvitationMenuProps {
 }
 
 const invitationFailureMessages = {
-  "rpc/v1/WorkspaceInvitationNotFoundError":
-    "This invitation no longer exists.",
-  "rpc/v1/WorkspaceInvitationNotPendingError":
+  "rpc/WorkspaceInvitationNotFoundError": "This invitation no longer exists.",
+  "rpc/WorkspaceInvitationNotPendingError":
     "This invitation was already accepted or revoked.",
 } as const;
 

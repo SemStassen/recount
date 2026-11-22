@@ -1,5 +1,5 @@
 import { EmailAddress, UserActor, SessionId, UserId } from "@recount/kernel";
-import { SessionRpcMiddleware } from "@recount/protocol/rpc/v1/middleware";
+import { SessionRpcMiddleware } from "@recount/protocol/rpc/middleware";
 import { BetterAuth } from "@recount/runtime-server/auth";
 import { Effect, Layer } from "effect";
 import { HttpApiError } from "effect/http-api";
