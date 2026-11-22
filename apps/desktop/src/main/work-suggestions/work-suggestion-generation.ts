@@ -79,14 +79,9 @@ function validSnapshot(
   );
 }
 
-interface ClassifiedCandidate extends Candidate {
-  readonly projectId: GeneratedSuggestion["projectId"];
-  readonly activityId: GeneratedSuggestion["activityId"];
-}
-
 function canMerge(
-  previous: ClassifiedCandidate,
-  suggestion: ClassifiedCandidate,
+  previous: GeneratedSuggestion,
+  suggestion: GeneratedSuggestion,
   snapshot: RecordedActivityEvidence
 ) {
   const previousContext = previous.evidence.at(-1);
@@ -105,13 +100,15 @@ function canMerge(
   const mayCombine = hasClassification || hasSameContext;
 
   const continuous =
-    suggestion.start - previous.end <= preparationLimits.gap &&
+    suggestion.interval.start.epochMilliseconds -
+      previous.interval.end.epochMilliseconds <=
+      preparationLimits.gap &&
     (hasClassification ||
       !snapshot.observations.some(
         (e) =>
           e.focused === true &&
-          e.timestamp > previous.end &&
-          e.timestamp < suggestion.start
+          e.timestamp > previous.interval.end.epochMilliseconds &&
+          e.timestamp < suggestion.interval.start.epochMilliseconds
       ));
 
   return (
@@ -142,7 +139,7 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
     const { candidates } = prepareCandidates(snapshot);
 
     const classifier = yield* Effect.cached(dependencies.acquireClassifier);
-    const proposals: Array<ClassifiedCandidate> = [];
+    const proposals: Array<GeneratedSuggestion> = [];
     let unclassifiedBlocks = 0;
     let lastBlockFailure: WorkSuggestionError | null = null;
 
@@ -183,10 +180,9 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
         ? classified.success
         : { projectId: null, activityId: null };
 
-      const suggestion: ClassifiedCandidate = {
+      const suggestion: GeneratedSuggestion = {
         id: `${request.runId}:${candidate.id}`,
-        start: candidate.start,
-        end: candidate.end,
+        interval: candidate.interval,
         evidence: candidate.evidence,
         projectId: classification.projectId,
         activityId: classification.activityId,
@@ -197,7 +193,10 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
       if (previous && canMerge(previous, suggestion, snapshot)) {
         proposals[proposals.length - 1] = {
           ...previous,
-          end: suggestion.end,
+          interval: {
+            start: previous.interval.start,
+            end: suggestion.interval.end,
+          },
           evidence: [...previous.evidence, ...suggestion.evidence],
         };
       } else {
@@ -222,15 +221,7 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
 
     return {
       end: DateTime.makeUnsafe(snapshot.end),
-      suggestions: proposals.map(
-        ({ start, end, ...proposal }): GeneratedSuggestion => ({
-          ...proposal,
-          interval: {
-            start: DateTime.makeUnsafe(start),
-            end: DateTime.makeUnsafe(end),
-          },
-        })
-      ),
+      suggestions: proposals,
     };
   }
 );

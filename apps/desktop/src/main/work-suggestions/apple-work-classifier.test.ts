@@ -27,7 +27,11 @@ const request = {
   activities: [],
 };
 
-const candidate = { id: "candidate", start: 0, end: 60_000, evidence: [] };
+const candidate = {
+  id: "candidate",
+  interval: { start: DateTime.makeUnsafe(0), end: DateTime.makeUnsafe(60_000) },
+  evidence: [],
+};
 
 const NativeRequest = Schema.Struct({
   requestId: Schema.String,
