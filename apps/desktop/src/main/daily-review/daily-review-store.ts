@@ -43,11 +43,11 @@ export class DailyReviewStore extends Context.Service<
         const path = yield* Path.Path;
         let dayToOpen: WorkSuggestionDayRange | null = null;
 
-        const document = yield* makeJsonDocument(
-          DailyReviewState,
-          path.join(directory, "daily-review.json"),
-          initialState
-        );
+        const document = yield* makeJsonDocument({
+          schema: DailyReviewState,
+          filePath: path.join(directory, "daily-review.json"),
+          initial: initialState,
+        });
 
         return DailyReviewStore.of({
           get: document.get,

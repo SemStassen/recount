@@ -13,7 +13,7 @@ export interface DesktopIpcHandler {
   ) => Effect.Effect<Schema.Json, unknown>;
 }
 
-const { recordedActivity, workSuggestions } = desktopIpc;
+const { recordedActivity, workSuggestions, dailyReview } = desktopIpc;
 
 export const recordedActivityIpcHandlers = Effect.gen(function* () {
   const recorder = yield* Recorder;
@@ -47,7 +47,6 @@ export const recordedActivityIpcHandlers = Effect.gen(function* () {
 
 export const workSuggestionIpcHandlers = Effect.gen(function* () {
   const workSuggestionHost = yield* WorkSuggestionHost;
-  const dailyReviewStore = yield* DailyReviewStore;
 
   return {
     [workSuggestions.generate.channel]: {
@@ -81,31 +80,38 @@ export const workSuggestionIpcHandlers = Effect.gen(function* () {
         workSuggestionHost.recordDecision(dayRange, decision)
       ),
     },
-    [workSuggestions.getSettings.channel]: {
+  } satisfies Record<string, DesktopIpcHandler>;
+});
+
+export const dailyReviewIpcHandlers = Effect.gen(function* () {
+  const dailyReviewStore = yield* DailyReviewStore;
+
+  return {
+    [dailyReview.getSettings.channel]: {
       lifetime: "document",
-      handle: workSuggestions.getSettings.handle(() =>
+      handle: dailyReview.getSettings.handle(() =>
         dailyReviewStore.get.pipe(Effect.map(({ settings }) => settings))
       ),
     },
-    [workSuggestions.setSettings.channel]: {
+    [dailyReview.setSettings.channel]: {
       lifetime: "process",
-      handle: workSuggestions.setSettings.handle((settings) =>
+      handle: dailyReview.setSettings.handle((settings) =>
         dailyReviewStore
           .update((current) => ({ ...current, settings }))
           .pipe(Effect.asVoid)
       ),
     },
-    [workSuggestions.setActiveWorkspace.channel]: {
+    [dailyReview.setActiveWorkspace.channel]: {
       lifetime: "process",
-      handle: workSuggestions.setActiveWorkspace.handle((activeWorkspace) =>
+      handle: dailyReview.setActiveWorkspace.handle((activeWorkspace) =>
         dailyReviewStore
           .update((current) => ({ ...current, activeWorkspace }))
           .pipe(Effect.asVoid)
       ),
     },
-    [workSuggestions.takeDayToOpen.channel]: {
+    [dailyReview.takeDayToOpen.channel]: {
       lifetime: "document",
-      handle: workSuggestions.takeDayToOpen.handle(
+      handle: dailyReview.takeDayToOpen.handle(
         () => dailyReviewStore.takeDayToOpen
       ),
     },

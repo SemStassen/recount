@@ -1,6 +1,6 @@
 import { describe, expect, it, afterEach, vi } from "@effect/vitest";
 import { WorkSuggestionError } from "@recount/app-ui/host";
-import { Effect, Exit, Result, Schema } from "effect";
+import { Effect, Exit } from "effect";
 
 import { desktopIpc } from "../../src/ipc/contracts.ts";
 import { desktopRecordedActivity } from "../../src/renderer/recorded-activity.ts";
@@ -38,11 +38,13 @@ describe("desktop bridge", () => {
   it.effect("an expected failure reaches the dashboard as that error", () =>
     Effect.gen(function* () {
       vi.stubGlobal("window", { recount });
-      fakeElectron.ipcMain.handle("workSuggestions:progress", () =>
-        Schema.encodeSync(desktopIpc.workSuggestions.progress.reply)(
-          Result.fail(new WorkSuggestionError({ reason: "cancelled" }))
-        )
-      );
+      const { progress } = desktopIpc.workSuggestions;
+
+      const reply = yield* progress.handle(() =>
+        Effect.fail(new WorkSuggestionError({ reason: "cancelled" }))
+      )(...(yield* progress.encodeArgs({ runId: "run" })));
+
+      fakeElectron.ipcMain.handle(progress.channel, () => reply);
 
       const error = yield* desktopWorkSuggestions
         .progress("run")
@@ -68,4 +70,11 @@ describe("desktop bridge", () => {
         expect(Exit.hasDies(exit)).toBe(true);
       })
   );
+
+  it("refuses a channel that no contract declares", async () => {
+    await expect(
+      // @ts-expect-error -- A compromised renderer is untyped, so the preload checks the channel itself.
+      recount?.invoke("shell:openExternal")
+    ).rejects.toThrow("Unknown desktop channel");
+  });
 });

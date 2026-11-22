@@ -44,11 +44,11 @@ export class WorkSuggestionStore extends Context.Service<
       Effect.gen(function* () {
         const path = yield* Path.Path;
 
-        const document = yield* makeJsonDocument(
-          Schema.Record(WorkspaceId, WorkSuggestionTimeline),
-          path.join(directory, "work-suggestions.json"),
-          {}
-        );
+        const document = yield* makeJsonDocument({
+          schema: Schema.Record(WorkspaceId, WorkSuggestionTimeline),
+          filePath: path.join(directory, "suggestions.json"),
+          initial: {},
+        });
 
         return WorkSuggestionStore.of({
           get: (workspaceId) =>
