@@ -123,16 +123,16 @@ export interface WorkSuggestions {
   readonly generate: (
     request: WorkSuggestionRequest
   ) => Effect.Effect<WorkSuggestionDay, WorkSuggestionError>;
-  readonly progress: (
+  readonly getProgress: (
     runId: string
   ) => Effect.Effect<WorkSuggestionProgress, WorkSuggestionError>;
   readonly cancel: (runId: string) => Effect.Effect<void>;
-  readonly listForDay: (
+  readonly getDay: (
     dayRange: WorkSuggestionDayRange
   ) => Effect.Effect<WorkSuggestionDay>;
   readonly recordDecision: (
     dayRange: WorkSuggestionDayRange,
     decision: WorkSuggestionDecision
   ) => Effect.Effect<WorkSuggestionDay>;
-  readonly onDayChanged: (listener: () => void) => () => void;
+  readonly onChanged: (listener: () => void) => () => void;
 }

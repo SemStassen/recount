@@ -7,11 +7,11 @@ const { workSuggestions } = desktopIpc;
 
 export const desktopWorkSuggestions = {
   generate: (request) => invokeBridge(workSuggestions.generate, request),
-  progress: (runId) => invokeBridge(workSuggestions.progress, { runId }),
+  getProgress: (runId) => invokeBridge(workSuggestions.getProgress, { runId }),
   cancel: (runId) => invokeBridge(workSuggestions.cancel, { runId }),
-  listForDay: (dayRange) => invokeBridge(workSuggestions.listForDay, dayRange),
+  getDay: (dayRange) => invokeBridge(workSuggestions.getDay, dayRange),
   recordDecision: (dayRange, decision) =>
     invokeBridge(workSuggestions.recordDecision, { dayRange, decision }),
-  onDayChanged: (listener) =>
-    subscribeToSignal(desktopSignals.dayChanged, listener),
+  onChanged: (listener) =>
+    subscribeToSignal(desktopSignals.suggestionsChanged, listener),
 } satisfies WorkSuggestions;

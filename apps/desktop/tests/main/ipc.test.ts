@@ -106,7 +106,10 @@ describe("IPC security", () => {
 
       for (const [channel, payload] of [
         ["recorded-activity/set-capture-enabled", { enabled: "sometimes" }],
-        ["recorded-activity/get-summary", { query: { start: 3 } }],
+        [
+          "recorded-activity/get-summary",
+          { range: { ...encodedRecordedActivityRange, start: 3 } },
+        ],
         [
           "recorded-activity/get-summary",
           { range: { ...encodedRecordedActivityRange, end: "not-a-date" } },

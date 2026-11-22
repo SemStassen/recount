@@ -30,10 +30,10 @@ interface DailyReviewStoreShape {
     activeWorkspace: ActiveWorkspace
   ) => Effect.Effect<void>;
   readonly markReminded: (dayStart: DateTime.Utc) => Effect.Effect<void>;
-  readonly requestDayToOpen: (
+  readonly requestReviewDay: (
     dayRange: WorkSuggestionDayRange
   ) => Effect.Effect<void>;
-  readonly takeDayToOpen: Effect.Effect<WorkSuggestionDayRange | null>;
+  readonly takeRequestedReviewDay: Effect.Effect<WorkSuggestionDayRange | null>;
 }
 
 export class DailyReviewStore extends Context.Service<
@@ -45,7 +45,7 @@ export class DailyReviewStore extends Context.Service<
       DailyReviewStore,
       Effect.gen(function* () {
         const path = yield* Path.Path;
-        let dayToOpen: WorkSuggestionDayRange | null = null;
+        let requestedReviewDay: WorkSuggestionDayRange | null = null;
 
         const document = yield* makeJsonDocument({
           schema: DailyReviewState,
@@ -67,13 +67,13 @@ export class DailyReviewStore extends Context.Service<
               ...current,
               lastRemindedDayStart: dayStart,
             })),
-          requestDayToOpen: (dayRange) =>
+          requestReviewDay: (dayRange) =>
             Effect.sync(() => {
-              dayToOpen = dayRange;
+              requestedReviewDay = dayRange;
             }),
-          takeDayToOpen: Effect.sync(() => {
-            const day = dayToOpen;
-            dayToOpen = null;
+          takeRequestedReviewDay: Effect.sync(() => {
+            const day = requestedReviewDay;
+            requestedReviewDay = null;
 
             return day;
           }),

@@ -65,11 +65,11 @@ function makeFakeHost() {
       Effect.sync(() => {
         cancelled.push(runId);
       }),
-    progress: () =>
+    getProgress: () =>
       Effect.fail(new WorkSuggestionError({ reason: "unavailable" })),
-    listForDay: () => Effect.sync(() => stored),
+    getDay: () => Effect.sync(() => stored),
     recordDecision: () => Effect.sync(() => stored),
-    onDayChanged: () => () => {},
+    onChanged: () => () => {},
   };
 
   const complete = (runId: string) => {
@@ -113,6 +113,22 @@ const storedIds = (
     registry.get(workSuggestionDayAtom(host, dayRange)),
     () => null
   )?.suggestions.map(({ id }) => id);
+
+describe("Work Suggestion day", () => {
+  it("shares one atom between equal day ranges built apart", () => {
+    const { host } = makeFakeHost();
+
+    expect(
+      workSuggestionDayAtom(host, {
+        workspaceId: dayRange.workspaceId,
+        range: {
+          start: DateTime.makeUnsafe(1000),
+          end: DateTime.makeUnsafe(2000),
+        },
+      })
+    ).toBe(workSuggestionDayAtom(host, dayRange));
+  });
+});
 
 describe("Work Suggestion generation", () => {
   it("keeps the stored day and exposes a failure for its day", async () => {

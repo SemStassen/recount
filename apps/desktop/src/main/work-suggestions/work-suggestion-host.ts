@@ -26,7 +26,7 @@ import {
 
 type WorkSuggestionHostShape = Pick<
   WorkSuggestions,
-  "generate" | "progress" | "cancel" | "listForDay" | "recordDecision"
+  "generate" | "getProgress" | "cancel" | "getDay" | "recordDecision"
 >;
 
 export class WorkSuggestionHost extends Context.Service<
@@ -139,13 +139,13 @@ export class WorkSuggestionHost extends Context.Service<
               );
             })
           ),
-        progress: (runId) =>
+        getProgress: (runId) =>
           Effect.suspend(() =>
             progress?.runId === runId
               ? Effect.succeed(progress)
               : Effect.fail(new WorkSuggestionError({ reason: "cancelled" }))
           ),
-        listForDay: (dayRange) =>
+        getDay: (dayRange) =>
           workSuggestionStore
             .get(dayRange.workspaceId)
             .pipe(Effect.map((timeline) => dayView(timeline, dayRange))),

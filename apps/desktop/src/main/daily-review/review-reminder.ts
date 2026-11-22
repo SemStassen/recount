@@ -53,7 +53,7 @@ const remindIfDue = Effect.fn("remindIfDue")(function* (
 
   yield* dailyReviewStore.markReminded(dayRange.range.start);
 
-  const pending = (yield* workSuggestionHost.listForDay(
+  const pending = (yield* workSuggestionHost.getDay(
     dayRange
   )).suggestions.filter((suggestion) => suggestion.status.kind === "pending");
 
@@ -70,9 +70,9 @@ const remindIfDue = Effect.fn("remindIfDue")(function* (
   );
 
   const openReview = Effect.gen(function* () {
-    yield* dailyReviewStore.requestDayToOpen(dayRange);
+    yield* dailyReviewStore.requestReviewDay(dayRange);
     yield* mainWindow.openOrFocus;
-    mainWindow.signal(desktopSignals.dayToOpen);
+    mainWindow.signal(desktopSignals.reviewDayRequested);
   }).pipe(
     Effect.catchCause((cause) =>
       Effect.logError("[desktop] could not open the review.", cause)

@@ -38,16 +38,16 @@ describe("desktop bridge", () => {
   it.effect("an expected failure reaches the dashboard as that error", () =>
     Effect.gen(function* () {
       vi.stubGlobal("window", { recount });
-      const { progress } = desktopIpc.workSuggestions;
+      const { getProgress } = desktopIpc.workSuggestions;
 
-      const reply = yield* progress.handle(() =>
+      const reply = yield* getProgress.handle(() =>
         Effect.fail(new WorkSuggestionError({ reason: "cancelled" }))
-      )(...(yield* progress.encodeArgs({ runId: "run" })));
+      )(...(yield* getProgress.encodeArgs({ runId: "run" })));
 
-      fakeElectron.ipcMain.handle(progress.channel, () => reply);
+      fakeElectron.ipcMain.handle(getProgress.channel, () => reply);
 
       const error = yield* desktopWorkSuggestions
-        .progress("run")
+        .getProgress("run")
         .pipe(Effect.flip);
 
       expect(error).toStrictEqual(

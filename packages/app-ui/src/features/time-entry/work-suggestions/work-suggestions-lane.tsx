@@ -50,7 +50,7 @@ export function WorkSuggestionsLane({ editor }: WorkSuggestionsLaneProps) {
 
   useEffect(
     () =>
-      host.onDayChanged(() => {
+      host.onChanged(() => {
         registry.refresh(dayAtom);
       }),
     [host, registry, dayAtom]

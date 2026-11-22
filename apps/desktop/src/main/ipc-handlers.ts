@@ -55,10 +55,10 @@ export const workSuggestionsIpcHandlers = Effect.gen(function* () {
         workSuggestionHost.generate(request)
       ),
     },
-    [workSuggestions.progress.channel]: {
+    [workSuggestions.getProgress.channel]: {
       lifetime: "document",
-      handle: workSuggestions.progress.handle(({ runId }) =>
-        workSuggestionHost.progress(runId)
+      handle: workSuggestions.getProgress.handle(({ runId }) =>
+        workSuggestionHost.getProgress(runId)
       ),
     },
     [workSuggestions.cancel.channel]: {
@@ -67,10 +67,10 @@ export const workSuggestionsIpcHandlers = Effect.gen(function* () {
         workSuggestionHost.cancel(runId)
       ),
     },
-    [workSuggestions.listForDay.channel]: {
+    [workSuggestions.getDay.channel]: {
       lifetime: "document",
-      handle: workSuggestions.listForDay.handle((dayRange) =>
-        workSuggestionHost.listForDay(dayRange)
+      handle: workSuggestions.getDay.handle((dayRange) =>
+        workSuggestionHost.getDay(dayRange)
       ),
     },
     // The interface acted on this decision, so the host must store it, also if the window closes.
@@ -105,10 +105,10 @@ export const dailyReviewIpcHandlers = Effect.gen(function* () {
         dailyReviewStore.setActiveWorkspace(activeWorkspace)
       ),
     },
-    [dailyReview.takeDayToOpen.channel]: {
+    [dailyReview.takeRequestedReviewDay.channel]: {
       lifetime: "document",
-      handle: dailyReview.takeDayToOpen.handle(
-        () => dailyReviewStore.takeDayToOpen
+      handle: dailyReview.takeRequestedReviewDay.handle(
+        () => dailyReviewStore.takeRequestedReviewDay
       ),
     },
   } satisfies Record<string, DesktopIpcHandler>;

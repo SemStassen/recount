@@ -24,7 +24,7 @@ export function useRequestedReviewDay(
     }
 
     const exit = await Effect.runPromiseExit(
-      dailyReview.operations.takeDayToOpen
+      dailyReview.operations.takeRequestedReviewDay
     );
 
     const day = Exit.isSuccess(exit) ? exit.value : null;
@@ -50,7 +50,7 @@ export function useRequestedReviewDay(
     void openRequestedDay();
 
     return dailyReview.kind === "supported"
-      ? dailyReview.operations.onDayToOpen(() => {
+      ? dailyReview.operations.onReviewDayRequested(() => {
           void openRequestedDay();
         })
       : undefined;
