@@ -40,7 +40,7 @@ export function SuspendWorkspaceMemberDialog() {
     exitToast(exit, {
       failure: "Couldn't suspend member",
       errorMessages: {
-        "rpc/v1/WorkspaceMemberNotFoundError": "This member no longer exists.",
+        "rpc/WorkspaceMemberNotFoundError": "This member no longer exists.",
       },
     });
 

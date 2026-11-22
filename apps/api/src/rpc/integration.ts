@@ -1,5 +1,5 @@
-import { IntegrationRpcs } from "@recount/protocol/rpc/v1";
-import { IntegrationNotFoundError } from "@recount/protocol/rpc/v1/errors";
+import { IntegrationRpcs } from "@recount/protocol/rpc";
+import { IntegrationNotFoundError } from "@recount/protocol/rpc/errors";
 import {
   ConnectIntegrationCommand,
   DisconnectIntegrationCommand,
@@ -12,7 +12,7 @@ import { HttpApiError } from "effect/http-api";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
-  "v1/integration/connect": Effect.fn("Rpc.Integration.connect")(
+  "integration/connect": Effect.fn("Rpc.Integration.connect")(
     function* (payload) {
       const integrationOperations = yield* IntegrationOperations;
 
@@ -33,7 +33,7 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         Effect.fail(new HttpApiError.BadRequest()),
     })
   ),
-  "v1/integration/disconnect": Effect.fn("Rpc.Integration.disconnect")(
+  "integration/disconnect": Effect.fn("Rpc.Integration.disconnect")(
     function* (payload) {
       const integrationOperations = yield* IntegrationOperations;
 
@@ -58,7 +58,7 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
         ),
     })
   ),
-  "v1/integration/list": Effect.fn("Rpc.Integration.list")(
+  "integration/list": Effect.fn("Rpc.Integration.list")(
     function* () {
       const integrationQueries = yield* IntegrationQueries;
 

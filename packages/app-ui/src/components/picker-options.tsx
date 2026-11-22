@@ -1,5 +1,4 @@
-import type { ProjectView } from "#atoms/project.ts";
-import type { WorkspaceMemberView } from "#atoms/workspace-member.ts";
+import type { ProjectView, WorkspaceMemberView } from "@recount/protocol/rpc";
 
 import { AppAvatar } from "./app-avatar.tsx";
 import { ColorDot } from "./color-dot.tsx";

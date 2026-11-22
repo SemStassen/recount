@@ -3,6 +3,7 @@ import {
   workspaceInvitationsTable,
   workspacesTable,
 } from "@recount/db";
+import { Workspace } from "@recount/domain/workspace";
 import { WorkspaceInvitationNotFoundError } from "@recount/domain/workspace-invitation";
 import { WorkspaceInvitationId } from "@recount/kernel";
 import { eq, getTableColumns } from "drizzle-orm";
@@ -13,7 +14,7 @@ import { WorkspaceInvitationRow } from "./workspace-invitation-row.ts";
 
 const WorkspaceInvitationRecipientView = Schema.Struct({
   ...WorkspaceInvitationRow.fields,
-  workspaceName: Schema.String,
+  workspaceName: Workspace.fields.name,
 });
 
 type WorkspaceInvitationRecipientView =

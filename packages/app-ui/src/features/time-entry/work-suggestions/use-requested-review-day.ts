@@ -1,10 +1,10 @@
 import { useAtomSet } from "@effect/atom-react";
+import type { WorkspaceView } from "@recount/protocol/rpc";
 import { useNavigate } from "@tanstack/react-router";
 import { DateTime, Effect, Exit } from "effect";
 import { useEffect, useEffectEvent } from "react";
 
 import { calendarDayCountAtom } from "#atoms/device-settings.ts";
-import type { WorkspaceView } from "#atoms/workspace.ts";
 import { useAppHost } from "#host/app-host.tsx";
 import { startOfDayInZone } from "#lib/date-time.ts";
 
