@@ -146,13 +146,6 @@ const interval = (start: string, stop: string) => ({
   end: utc(stop),
 });
 
-const encoded = (start: string, stop: string) => ({
-  interval: {
-    start: utc(start).epochMilliseconds,
-    end: utc(stop).epochMilliseconds,
-  },
-});
-
 const disposals: Array<() => void> = [];
 
 const zone = DateTime.zoneMakeNamedUnsafe("UTC");
@@ -341,9 +334,9 @@ describe("form-owned calendar editing", () => {
     c.pointer("pointermove", 630);
     expect(c.editor.selection).toBeNull();
     c.pointer("pointerup", 630);
-    expect(c.editor.form.state.values).toMatchObject(
-      encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z")
-    );
+    expect(c.editor.form.state.values).toMatchObject({
+      interval: interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
+    });
     expect(c.editor.selection).toMatchObject({ kind: "edit", entry });
     expect(mutations.update).not.toHaveBeenCalled();
     await act(async () => {
@@ -373,9 +366,9 @@ describe("form-owned calendar editing", () => {
       });
       c.pointer("pointerdown", 630);
       c.pointer("pointermove", 750);
-      expect(c.editor.form.state.values).toMatchObject(
-        encoded("2026-10-16T12:00:00Z", "2026-10-16T13:00:00Z")
-      );
+      expect(c.editor.form.state.values).toMatchObject({
+        interval: interval("2026-10-16T12:00:00Z", "2026-10-16T13:00:00Z"),
+      });
       expect(c.draft?.interval.start).toStrictEqual(
         utc("2026-10-16T12:00:00Z")
       );
@@ -395,7 +388,7 @@ describe("form-owned calendar editing", () => {
       }
 
       expect(c.editor.form.state.values).toStrictEqual({
-        ...encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
+        interval: interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
         projectId: chosenProjectId,
         activityId: null,
         notes: "",
@@ -417,16 +410,16 @@ describe("form-owned calendar editing", () => {
     const id = c.editor.selection?.id;
     c.pointer("pointerdown", 210);
     c.pointer("pointermove", 330);
-    expect(c.editor.form.state.values).toMatchObject(
-      encoded("2026-10-16T05:00:00Z", "2026-10-16T06:00:00Z")
-    );
+    expect(c.editor.form.state.values).toMatchObject({
+      interval: interval("2026-10-16T05:00:00Z", "2026-10-16T06:00:00Z"),
+    });
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
     expect(c.editor.selection?.id).toBe(id);
-    expect(c.editor.form.state.values).toMatchObject(
-      encoded("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z")
-    );
+    expect(c.editor.form.state.values).toMatchObject({
+      interval: interval("2026-10-16T03:00:00Z", "2026-10-16T04:00:00Z"),
+    });
     expect(mutations.create).not.toHaveBeenCalled();
   });
 
@@ -443,15 +436,15 @@ describe("form-owned calendar editing", () => {
     });
     c.pointer("pointerdown", 61, 50, true);
     c.pointer("pointermove", 120);
-    expect(c.editor.form.state.values).toMatchObject(
-      encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z")
-    );
+    expect(c.editor.form.state.values).toMatchObject({
+      interval: interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
+    });
     act(() => {
       window.dispatchEvent(new KeyboardEvent("keydown", { key: "Escape" }));
     });
     expect(c.editor.selection?.id).toBe(entry.id);
     expect(c.editor.form.state.values).toStrictEqual({
-      ...encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
+      interval: interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
       projectId: chosenProjectId,
       activityId: null,
       notes: "",
@@ -475,9 +468,9 @@ describe("form-owned calendar editing", () => {
       }),
     ]);
     expect(c.editor.selection).toMatchObject({ kind: "edit", entry });
-    expect(c.editor.form.state.values).toMatchObject(
-      encoded("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z")
-    );
+    expect(c.editor.form.state.values).toMatchObject({
+      interval: interval("2026-10-16T10:00:00Z", "2026-10-16T11:00:00Z"),
+    });
     mutations.update.mockResolvedValue(Exit.fail("offline"));
     await act(async () => {
       await c.editor.form.handleSubmit();
@@ -497,9 +490,9 @@ describe("form-owned calendar editing", () => {
     c.pointer("pointermove", 120);
     c.pointer("pointerup", 120);
     expect(c.editor.selection?.kind).toBe("new");
-    expect(c.editor.form.state.values).toMatchObject(
-      encoded("2026-10-16T01:00:00Z", "2026-10-16T02:00:00Z")
-    );
+    expect(c.editor.form.state.values).toMatchObject({
+      interval: interval("2026-10-16T01:00:00Z", "2026-10-16T02:00:00Z"),
+    });
     expect(c.draft?.interval.start).toStrictEqual(utc("2026-10-16T01:00:00Z"));
     expect(mutations.create).not.toHaveBeenCalled();
     await act(async () => {
@@ -530,7 +523,7 @@ describe("form-owned calendar editing", () => {
       c.editor.handleEdit(entry, zone);
     });
     expect(c.editor.form.state.values).toStrictEqual({
-      ...encoded("2026-10-16T08:00:00Z", "2026-10-16T09:00:00Z"),
+      interval: interval("2026-10-16T08:00:00Z", "2026-10-16T09:00:00Z"),
       projectId: null,
       activityId: null,
       notes: "",

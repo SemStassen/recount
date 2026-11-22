@@ -16,7 +16,7 @@ An invariant lives on the smallest value that can break it.
 
 - An entity struct has no `.check` of its own. Spreading `.fields` drops a struct check, and Commands, forms, row codecs and protocol views all spread fields. A struct check then runs only where the whole schema happens to run, such as RPC encode, where one failure turns a whole list into a defect.
 - Use a value object whole. A Patch replaces it whole, so a Command carries every value its rule reads and decodes or fails on its own. A Command that is valid when the client queues it stays valid when it replays.
-- When the encoded side differs, compose with `Schema.decodeTo(ValueObject)`, so its check runs there too. A codec with several users sits beside the value object (row codecs use `TimeRangeFromDate`); a codec with one user, such as the form's epoch milliseconds, lives with that user. A boundary that owns its JSON encoding (RPC, desktop IPC, desktop files) carries the plain value object through `Schema.toCodecJson`, and callers never encode by hand.
+- When the encoded side differs, compose with `Schema.decodeTo(ValueObject)`, so its check runs there too. A codec with several users sits beside the value object (row codecs use `TimeRangeFromDate`); a codec with one user lives with that user. A boundary that owns its JSON encoding (RPC, desktop IPC, desktop files) carries the plain value object through `Schema.toCodecJson`, and callers never encode by hand.
 - A value object is not branded, so a literal `{ start, end }` typechecks without the check. The check guards the boundaries where data enters; it is not a proof inside the code.
 - The database repeats what it can express as a check, unique index or foreign key. A row codec maps columns and adds no rule of its own.
 

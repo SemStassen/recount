@@ -16,7 +16,7 @@ import { noProjectOption, projectOption } from "#components/picker-options.tsx";
 import { useTimeFormat } from "#hooks/use-time-format.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { formatDuration } from "#lib/date-time-format.ts";
-import { instantsEvery, zonedFromMillis } from "#lib/date-time.ts";
+import { instantsEvery } from "#lib/date-time.ts";
 import {
   clockTimesAfter,
   clockTimesOnDay,
@@ -72,19 +72,10 @@ export const TimeEntryFormFields = withForm({
 
     const timeFormat = useTimeFormat();
 
-    const startMillis = useSelector(
-      form.store,
-      (state) => state.values.interval.start
-    );
+    const interval = useSelector(form.store, (state) => state.values.interval);
 
-    // Both fields hold epoch milliseconds. Only the start needs a zone, because both pickers build
-    // their options from its day and time. The duration is elapsed time, so it needs none.
-    const start = zonedFromMillis(startMillis, zone);
-
-    const durationMillis = useSelector(
-      form.store,
-      (state) => state.values.interval.end - state.values.interval.start
-    );
+    // Only the start needs a zone, because both pickers build their options from its day and time.
+    const start = DateTime.setZone(interval.start, zone);
 
     return (
       <div {...stylex.props(styles.root)}>
@@ -93,7 +84,13 @@ export const TimeEntryFormFields = withForm({
             name="interval.start"
             listeners={{
               onChange: ({ value }) => {
-                form.setFieldValue("interval.end", value + durationMillis);
+                form.setFieldValue(
+                  "interval.end",
+                  DateTime.addDuration(
+                    value,
+                    DateTime.distance(interval.start, interval.end)
+                  )
+                );
               },
             }}
             children={(field) => (
