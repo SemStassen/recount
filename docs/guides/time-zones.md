@@ -42,7 +42,6 @@ const label = formatTimeWithMinutes(startedAtZoned);
 Use calendar-aware day bounds in the selected zone. A daylight-saving change can make a local day 23 or 25 elapsed hours.
 
 ```ts
-const day = zonedDayRange(focusedDay); // TimeRange: ends where the next day starts
 const slots = instantsEvery(
   DateTime.startOf(focusedDay, "day"),
   DateTime.endOf(focusedDay, "day"),
