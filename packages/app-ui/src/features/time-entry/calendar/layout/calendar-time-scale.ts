@@ -8,6 +8,7 @@ import {
   weekdayIndex,
   getOffsetTransitions,
   zonedDayBounds,
+  zonedDayRange,
 } from "#lib/date-time.ts";
 
 import { layoutCalendarIntervals } from "./layout-calendar-intervals.ts";
@@ -210,14 +211,13 @@ export function makeCalendarScale(
   dayCount: CalendarDayCount
 ) {
   const isMultiDay = dayCount > 1;
-  const { start, end } = zonedDayBounds(day);
-  const endUtc = DateTime.makeUnsafe(end.epochMilliseconds + 1);
-  const range: TimeRange = { start: DateTime.toUtc(start), end: endUtc };
+  const start = DateTime.startOf(day, "day");
+  const range = zonedDayRange(day);
   const bands = getCalendarWallTimeBands(day);
 
   const totalScaleMinutes = isMultiDay
     ? calendarHours * 60
-    : (endUtc.epochMilliseconds - start.epochMilliseconds) / 60_000;
+    : Duration.toMinutes(timeRangeDuration(range));
 
   const minutesToPercent = (minutes: number) =>
     (minutes / totalScaleMinutes) * 100;
@@ -323,7 +323,7 @@ export function makeCalendarScale(
       }
 
       if (topPercent === 100) {
-        return endUtc;
+        return range.end;
       }
 
       const band = bands.find(
@@ -387,7 +387,7 @@ export function makeCalendarScale(
         const { interval } = entry;
 
         const isVisible =
-          DateTime.isLessThan(interval.start, endUtc) &&
+          DateTime.isLessThan(interval.start, range.end) &&
           (DateTime.isGreaterThan(interval.end, start) ||
             DateTime.Equivalence(interval.start, start));
 

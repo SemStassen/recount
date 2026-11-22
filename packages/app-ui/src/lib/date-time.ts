@@ -1,4 +1,4 @@
-import type { Weekday } from "@recount/kernel";
+import type { TimeRange, Weekday } from "@recount/kernel";
 import { DateTime, Duration } from "effect";
 
 /** The index of each weekday, as `Date.getDay` counts them (Sunday is 0). Effect DateTime uses the same order. */
@@ -42,6 +42,16 @@ export function zonedDayBounds(day: DateTime.Zoned) {
   return {
     start,
     end: DateTime.subtractDuration(nextStart, Duration.millis(1)),
+  };
+}
+
+/** The calendar day as a range, ending where the next day starts. */
+export function zonedDayRange(day: DateTime.Zoned): TimeRange {
+  const start = DateTime.startOf(day, "day");
+
+  return {
+    start: DateTime.toUtc(start),
+    end: DateTime.toUtc(addCalendarDays(start, 1)),
   };
 }
 

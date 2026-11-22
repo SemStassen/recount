@@ -27,6 +27,10 @@ export function timeRangesOverlap(a: TimeRange, b: TimeRange): boolean {
   );
 }
 
+function isTimeRangeEmpty(range: TimeRange): boolean {
+  return DateTime.Equivalence(range.start, range.end);
+}
+
 export function timeRangeContains(
   range: TimeRange,
   instant: DateTime.DateTime
@@ -42,7 +46,7 @@ export function subtractTimeRanges(
   range: TimeRange,
   removed: ReadonlyArray<TimeRange>
 ): Array<TimeRange> {
-  let parts: Array<TimeRange> = [range];
+  let parts = isTimeRangeEmpty(range) ? [] : [range];
 
   for (const covered of removed) {
     parts = parts.flatMap((part) => {
@@ -64,4 +68,10 @@ export function subtractTimeRanges(
 export const TimeRangeFromMillis = Schema.Struct({
   start: Schema.DateTimeUtcFromMillis,
   end: Schema.DateTimeUtcFromMillis,
+}).pipe(Schema.decodeTo(TimeRange));
+
+/** JavaScript dates on the encoded side, for database columns. */
+export const TimeRangeFromDate = Schema.Struct({
+  start: Schema.DateTimeUtcFromDate,
+  end: Schema.DateTimeUtcFromDate,
 }).pipe(Schema.decodeTo(TimeRange));

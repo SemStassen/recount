@@ -4,10 +4,10 @@ import {
   TimeRangeFromMillis,
   WorkspaceId,
 } from "@recount/kernel";
-import type { Effect } from "effect";
-import { DateTime, Duration, Schema } from "effect";
+import type { Effect, DateTime } from "effect";
+import { Schema } from "effect";
 
-import { zonedDayBounds } from "#lib/date-time.ts";
+import { zonedDayRange } from "#lib/date-time.ts";
 
 /** One calendar day of a Workspace, in the calendar time zone. The range ends where the next day starts. */
 export const WorkSuggestionDayRange = Schema.Struct({
@@ -21,15 +21,7 @@ export function workSuggestionDayRange(
   workspaceId: WorkspaceId,
   day: DateTime.Zoned
 ): WorkSuggestionDayRange {
-  const { start, end } = zonedDayBounds(day);
-
-  return {
-    workspaceId,
-    range: {
-      start: DateTime.toUtc(start),
-      end: DateTime.toUtc(DateTime.addDuration(end, Duration.millis(1))),
-    },
-  };
+  return { workspaceId, range: zonedDayRange(day) };
 }
 
 export const WorkSuggestionCatalog = Schema.Struct({
