@@ -17,7 +17,7 @@ export type WorkspaceView = typeof WorkspaceView.Type;
 export class WorkspaceRpcs extends RpcGroup.make(
   Rpc.make("workspace/create", {
     payload: Schema.Struct({
-      name: Schema.String,
+      name: Workspace.fields.name,
       slug: Slug,
       timeZone: Schema.TimeZoneNamed,
     }),
