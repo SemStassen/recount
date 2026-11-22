@@ -32,7 +32,7 @@ A Spend's period is two calendar dates, its first and last day (`CalendarDate`).
 The [calendar selection](../../packages/app-ui/src/features/time-entry/calendar-state.ts) holds a `focusedDay: DateTime.Zoned`. Visible days and ranges are derived from it and the calendar day count setting. The focused day's zone is the calendar's current display zone. The browser zone supplies the initial value today. Calendar views, “Today,” and the time-entry picker must use `focusedDay.zone`, rather than independently asking for the device zone. The background suggestions and the review reminder of the desktop app use the same zone to find days. The calendar sends this zone to the main process with the active Workspace.
 
 ```ts
-const startedAtUtc = entry.startedAt;
+const startedAtUtc = entry.interval.startedAt;
 const startedAtZoned = DateTime.setZone(startedAtUtc, focusedDay.zone);
 const label = formatTimeWithMinutes(startedAtZoned);
 ```
