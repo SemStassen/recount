@@ -33,12 +33,10 @@ export { ClientRpcs } from "./client.ts";
 export { FileRpcs } from "./file.ts";
 
 export {
-  ImportResult,
   ClientImport,
   ImportPreview,
   ExternalScope,
   ImportSourceCredentials,
-  IntegrationImportResult,
   ImportRpcs,
   ExternalScopeListCredentials,
 } from "./import.ts";

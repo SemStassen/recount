@@ -108,18 +108,14 @@ export const ImportSelection = Schema.Struct({
 
 export type ImportSelection = typeof ImportSelection.Type;
 
-export const ImportResult = Schema.Struct({
+const ImportResult = Schema.Struct({
   imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
 
-export type ImportResult = typeof ImportResult.Type;
-
-export const IntegrationImportResult = Schema.Struct({
+const IntegrationImportResult = Schema.Struct({
   imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
   skipped: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),
 });
-
-export type IntegrationImportResult = typeof IntegrationImportResult.Type;
 
 export class ImportRpcs extends RpcGroup.make(
   Rpc.make("v1/import/apply-integration", {

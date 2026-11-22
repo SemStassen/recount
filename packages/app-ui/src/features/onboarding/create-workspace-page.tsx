@@ -10,9 +10,9 @@ import { Link, getRouteApi } from "@tanstack/react-router";
 import { DateTime, Exit, Schema } from "effect";
 
 import { createWorkspaceMutation } from "#atoms/workspace.ts";
-import { useAppForm, FormField } from "#components/app-form.tsx";
+import { decodeForm, FormField, useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { appRuntime, track } from "#runtime/runtime.ts";
+import { track } from "#runtime/runtime.ts";
 import { slugify } from "#utils/slugify.ts";
 
 const CreateWorkspaceForm = Schema.Struct({
@@ -77,9 +77,7 @@ export function CreateWorkspacePage() {
       onDynamic: Schema.toStandardSchemaV1(CreateWorkspaceForm),
     },
     onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(CreateWorkspaceForm)(value)
-      );
+      const input = decodeForm(CreateWorkspaceForm, value);
 
       const exit = await createWorkspace({
         ...input,

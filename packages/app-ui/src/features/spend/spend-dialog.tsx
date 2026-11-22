@@ -25,7 +25,7 @@ import { getBillingQuery } from "#atoms/billing.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
 import { listViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
-import { useAppForm } from "#components/app-form.tsx";
+import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { PendingIndicator } from "#components/pending-indicator.tsx";
 import {
   workspaceMemberOption,
@@ -37,7 +37,6 @@ import { useWorkspace } from "#hooks/use-workspace.ts";
 import { SpendAmountInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 type SpendDialogPayload =
@@ -89,7 +88,7 @@ interface SpendDialogFormProps {
 
 function SpendDialogForm({ payload }: SpendDialogFormProps) {
   const exitToast = useExitToast();
-  const { pushCommands } = usePushCommands();
+  const pushCommands = usePushCommands();
   const workspace = useWorkspace();
 
   const { settings } = useWorkspaceAtomSuspense(getBillingQuery);
@@ -158,9 +157,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
       onDynamic: Schema.toStandardSchemaV1(SpendForm),
     },
     onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(SpendForm)(value)
-      );
+      const input = decodeForm(SpendForm, value);
 
       const command =
         payload.kind === "edit"

@@ -4,6 +4,7 @@ import { useNavigate } from "@tanstack/react-router";
 import { useEffect } from "react";
 import type { ReactNode } from "react";
 
+import { actionScopesAtom } from "#atoms/action-scope.ts";
 import { createActivity } from "#features/activity/activity-actions.ts";
 import { createClient } from "#features/client/client-actions.ts";
 import { createProject } from "#features/project/project-actions.ts";
@@ -11,7 +12,6 @@ import { addSpend } from "#features/spend/spend-actions.ts";
 import { useActionViewer } from "#hooks/use-action-viewer.ts";
 import { useRunAction } from "#hooks/use-run-action.ts";
 import { useWorkspacePages } from "#hooks/use-workspace-pages.ts";
-import { actionScopesAtom } from "#lib/action-scopes-atom.ts";
 import { bindAction } from "#lib/action.ts";
 import type { Action, ActionViewer } from "#lib/action.ts";
 

@@ -3,7 +3,7 @@ import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { Toaster, ToastProvider } from "@recount/ui/toast";
 import { TooltipProvider } from "@recount/ui/tooltip";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
-import { Cause, Effect } from "effect";
+import { Cause, Effect, Predicate } from "effect";
 import { MotionConfig } from "motion/react";
 import { useLayoutEffect } from "react";
 import type { RootOptions } from "react-dom/client";
@@ -27,6 +27,13 @@ const router = createRouter({
   defaultErrorComponent: RouteError,
   defaultNotFoundComponent: RouteNotFound,
   defaultPendingComponent: RoutePending,
+  defaultOnCatch: (error) => {
+    reportUnexpectedFailure(
+      Predicate.hasProperty(error, "_tag")
+        ? Cause.fail(error)
+        : Cause.die(error)
+    );
+  },
 });
 
 router.subscribe("onResolved", () => {

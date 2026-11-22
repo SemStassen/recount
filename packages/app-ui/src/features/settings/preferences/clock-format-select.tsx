@@ -1,4 +1,3 @@
-import { useAtomSet } from "@effect/atom-react";
 import type { ClockFormat } from "@recount/kernel";
 import {
   Select,
@@ -16,6 +15,7 @@ import {
 } from "#atoms/user-preferences.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
+import { useRunEffect } from "#hooks/use-run-effect.ts";
 
 const clockFormatItems: ReadonlyArray<{ label: string; value: ClockFormat }> = [
   { label: "12-hour", value: "12h" },
@@ -23,15 +23,14 @@ const clockFormatItems: ReadonlyArray<{ label: string; value: ClockFormat }> = [
 ];
 
 export function ClockFormatSelect() {
+  const runEffect = useRunEffect();
   const exitToast = useExitToast();
   const { clockFormat } = useQuerySuspense(getUserPreferencesQuery);
 
-  const updatePreferences = useAtomSet(updateUserPreferencesMutation, {
-    mode: "promiseExit",
-  });
-
   const handleChange = async (value: ClockFormat) => {
-    const exit = await updatePreferences({ clockFormat: value });
+    const exit = await runEffect(
+      updateUserPreferencesMutation({ clockFormat: value })
+    );
 
     exitToast(exit, { failure: "Couldn't change your time format" });
   };

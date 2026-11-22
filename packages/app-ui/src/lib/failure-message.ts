@@ -1,8 +1,6 @@
 import { Cause, Option, Predicate, Schema } from "effect";
 import { RpcClientError } from "effect/rpc";
 
-import { reportUnexpectedFailure } from "#runtime/runtime.ts";
-
 const sharedMessages = {
   offline: "Can't reach Recount. Check your connection and try again.",
   signedOut: "Your session has ended. Sign in again to continue.",
@@ -40,7 +38,20 @@ const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
 ]);
 
-// A failure that only gets the generic text was not expected, so it is also reported.
+export function isUnexpectedFailure(cause: Cause.Cause<unknown>): boolean {
+  const error = Cause.findErrorOption(cause);
+
+  if (Option.isNone(error)) {
+    return !Cause.hasInterruptsOnly(cause);
+  }
+
+  if (Schema.is(RpcClientError.RpcClientError)(error.value)) {
+    return !isTransportFailure(error.value);
+  }
+
+  return error.value instanceof Schema.SchemaError;
+}
+
 export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
   const error = Cause.findErrorOption(cause);
 
@@ -48,28 +59,17 @@ export function sharedFailureMessage(cause: Cause.Cause<unknown>): string {
     Option.isSome(error) &&
     Schema.is(RpcClientError.RpcClientError)(error.value)
   ) {
-    if (isTransportFailure(error.value)) {
-      return sharedMessages.offline;
-    }
-
-    // Any other client failure means the request or response was not what the contract says.
-    reportUnexpectedFailure(cause);
-
-    return sharedMessages.unavailable;
+    return isTransportFailure(error.value)
+      ? sharedMessages.offline
+      : sharedMessages.unavailable;
   }
 
   const tag = failureTag(cause);
 
-  const sharedMessage =
-    tag === undefined ? undefined : sharedMessagesByTag.get(tag);
-
-  if (sharedMessage !== undefined) {
-    return sharedMessage;
-  }
-
-  reportUnexpectedFailure(cause);
-
-  return sharedMessages.unexpected;
+  return (
+    (tag === undefined ? undefined : sharedMessagesByTag.get(tag)) ??
+    sharedMessages.unexpected
+  );
 }
 
 type FailureTag<E> = E extends { readonly _tag: infer Tag extends string }

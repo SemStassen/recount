@@ -1,7 +1,11 @@
 import { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
-import { WorkspaceId } from "@recount/kernel";
-import type { WorkspaceInvitationId } from "@recount/kernel";
+import type {
+  EmailAddress,
+  WorkspaceId,
+  WorkspaceInvitationId,
+} from "@recount/kernel";
 import { Effect, Schema } from "effect";
+import { Reactivity } from "effect/reactivity";
 
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
@@ -9,12 +13,8 @@ import {
   workspaceReactivityKeys,
   workspacesReactivityKeys,
 } from "./reactivity-keys.ts";
-import { rpcMutation, rpcQuery } from "./rpc.ts";
-import {
-  inWorkspace,
-  workspaceMutation,
-  workspaceQuery,
-} from "./workspace-rpc.ts";
+import { rpcQuery } from "./rpc.ts";
+import { inWorkspace, workspaceQuery } from "./workspace-rpc.ts";
 
 const invitationsReactivityKeys = workspaceReactivityKeys("invitations");
 
@@ -33,10 +33,17 @@ export const listPendingWorkspaceInvitationsQuery = workspaceQuery(
   }
 );
 
-export const sendWorkspaceInvitationMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/workspace-invitation/send"),
-  { schema: WorkspaceInvitation, reactivityKeys: invitationsReactivityKeys }
-);
+export const sendWorkspaceInvitationMutation = Effect.fn(
+  "sendWorkspaceInvitationMutation"
+)(function* (workspaceId: WorkspaceId, email: EmailAddress) {
+  const appRpcClient = yield* AppRpcClient;
+
+  yield* inWorkspace(
+    workspaceId,
+    invitationsReactivityKeys,
+    appRpcClient("v1/workspace-invitation/send", { email })
+  );
+});
 
 export const resendWorkspaceInvitationMutation = Effect.fn(
   "resendWorkspaceInvitationMutation"
@@ -72,13 +79,12 @@ export const getWorkspaceInvitationQuery = rpcQuery(
   }
 );
 
-export const acceptWorkspaceInvitationMutation = rpcMutation(
-  AppRpcClient.mutation("v1/workspace-invitation/accept"),
-  {
-    schema: Schema.Struct({
-      workspaceId: WorkspaceId,
-      workspaceSlug: Schema.String,
-    }),
-    reactivityKeys: workspacesReactivityKeys(),
-  }
-);
+export const acceptWorkspaceInvitationMutation = Effect.fn(
+  "acceptWorkspaceInvitationMutation"
+)(function* (id: WorkspaceInvitationId) {
+  const appRpcClient = yield* AppRpcClient;
+
+  return yield* appRpcClient("v1/workspace-invitation/accept", { id }).pipe(
+    Reactivity.mutation(workspacesReactivityKeys())
+  );
+});

@@ -108,6 +108,7 @@ const recordSources = [
   }),
 ];
 
+// oxlint-disable-next-line recount/no-atom-in-component -- The record sources render icons, so the query that combines them lives beside them.
 const recordGroupsQuery = Atom.family((workspaceId: WorkspaceId) =>
   Atom.make(
     Effect.fnUntraced(function* (get) {

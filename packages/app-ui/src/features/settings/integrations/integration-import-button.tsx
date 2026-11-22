@@ -3,10 +3,12 @@ import type { IntegrationId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
+import { useTransition } from "react";
 
 import { applyIntegrationImportMutation } from "#atoms/import.ts";
-import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
-import { failureMessage } from "#lib/failure-message.ts";
+import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { useRunEffect } from "#hooks/use-run-effect.ts";
+import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import { track } from "#runtime/runtime.ts";
 
 interface IntegrationImportButtonProps {
@@ -16,54 +18,54 @@ interface IntegrationImportButtonProps {
 export function IntegrationImportButton({
   integrationId,
 }: IntegrationImportButtonProps) {
+  const workspaceId = useWorkspaceId();
+  const runEffect = useRunEffect();
   const toastManager = useToastManager();
-
-  const [importProjectsResult, importProjects] = useWorkspaceAtom(
-    applyIntegrationImportMutation,
-    { mode: "promiseExit" }
-  );
+  const exitToast = useExitToast();
+  const [isPending, startTransition] = useTransition();
 
   const handleImport = async () => {
-    const exit = await importProjects({ id: integrationId });
+    const exit = await runEffect(
+      applyIntegrationImportMutation(workspaceId, integrationId)
+    );
 
-    Exit.match(exit, {
-      onSuccess: (result) => {
-        track({ name: "projects_imported", count: result.imported });
-        toastManager.add({
-          type: "success",
-          title: plural(result.imported, {
-            one: "Imported 1 project",
-            other: `Imported ${result.imported} projects`,
-          }),
-          description:
-            result.skipped > 0
-              ? plural(result.skipped, {
-                  one: "1 was already imported.",
-                  other: `${result.skipped} were already imported.`,
-                })
-              : undefined,
-        });
-      },
-      onFailure: (cause) => {
-        toastManager.add({
-          type: "error",
-          title: "Couldn't import projects",
-          description: failureMessage(cause, {
-            "rpc/v1/IntegrationNotFoundError":
-              "This integration no longer exists.",
-          }),
-        });
+    exitToast(exit, {
+      failure: "Couldn't import projects",
+      errorMessages: {
+        "rpc/v1/IntegrationNotFoundError": "This integration no longer exists.",
       },
     });
+
+    if (Exit.isSuccess(exit)) {
+      const { imported, skipped } = exit.value;
+
+      track({ name: "projects_imported", count: imported });
+      toastManager.add({
+        type: "success",
+        title: plural(imported, {
+          one: "Imported 1 project",
+          other: `Imported ${imported} projects`,
+        }),
+        description:
+          skipped > 0
+            ? plural(skipped, {
+                one: "1 was already imported.",
+                other: `${skipped} were already imported.`,
+              })
+            : undefined,
+      });
+    }
   };
 
   return (
     <Button
       type="button"
-      disabled={importProjectsResult.waiting}
-      onClick={handleImport}
+      disabled={isPending}
+      onClick={() => {
+        startTransition(handleImport);
+      }}
     >
-      {importProjectsResult.waiting ? "Importing..." : "Import projects"}
+      {isPending ? "Importing..." : "Import projects"}
     </Button>
   );
 }

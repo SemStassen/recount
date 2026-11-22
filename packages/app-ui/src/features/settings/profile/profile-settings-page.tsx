@@ -10,7 +10,7 @@ import { Schema } from "effect";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import type { ActiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import { ActionButton } from "#components/action-button.tsx";
-import { useAppForm } from "#components/app-form.tsx";
+import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
 import { leaveWorkspace } from "#features/settings/members/member-actions.ts";
@@ -23,7 +23,6 @@ import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useSignOut } from "#hooks/use-sign-out.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
@@ -40,7 +39,7 @@ function UpdateSelfWorkspaceMemberForm({
 }: UpdateSelfWorkspaceMemberFormProps) {
   const exitToast = useExitToast();
 
-  const { pushCommands } = usePushCommands();
+  const pushCommands = usePushCommands();
 
   const handleAvatarChange = async (avatarFileId: FileId | null) => {
     const exit = await pushCommands([
@@ -64,9 +63,7 @@ function UpdateSelfWorkspaceMemberForm({
       onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceMemberForm),
     },
     onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(UpdateWorkspaceMemberForm)(value)
-      );
+      const input = decodeForm(UpdateWorkspaceMemberForm, value);
 
       const patch = changedValues(activeWorkspaceMember, input);
 
