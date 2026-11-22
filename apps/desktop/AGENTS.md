@@ -50,7 +50,7 @@ The [dashboard window](src/main/main-window.ts) is sandboxed with context isolat
 The Mac changes recorded work into suggested Time Entries. The user reviews them in the calendar. The server gets nothing until the user accepts a suggestion as a Time Entry.
 
 ```text
-Recorder evidence → preparation → Work Classifier → generation → suggestion timeline (suggestions.json)
+Recorder evidence → preparation → Work Classifier → generation → suggestion timeline (work-suggestions.json)
        ↑ background pass every 15 min · reminder at the end of the day · Generate in the calendar
                                          → review in the calendar → Time Entries
 ```

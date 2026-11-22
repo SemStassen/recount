@@ -15,7 +15,7 @@ If the classifier fails on one block, that block names no Project or Activity. I
 
 ## The suggestion timeline
 
-[The timeline](work-suggestion-timeline.ts) holds the suggestions of each Workspace, their decisions and the time that runs covered. It stores them by instant in `daily-review/suggestions.json` in the data directory. All writes go through [one serialized store](work-suggestion-store.ts).
+[The timeline](work-suggestion-timeline.ts) holds the suggestions of each Workspace, their decisions and the time that runs covered. It stores them by instant in `daily-review/work-suggestions.json` in the data directory. All writes go through [one serialized store](work-suggestion-store.ts).
 
 A day in a time zone is a `TimeRange` over the timeline. Time ranges are stored, and cross IPC, as epoch milliseconds (`TimeRangeFromMillis`). Thus a change of time zone keeps all decisions. The store removes a suggestion 14 days after it ends. Local history has the same retention.
 

@@ -1,7 +1,7 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
 import type { TimeRange } from "@recount/kernel";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
-import { DateTime } from "effect";
+import { Equal } from "effect";
 
 import type { TimeEntryPreview } from "../../time-entry-editor/use-time-entry-preview.ts";
 import { findCalendarScroller } from "./calendar-dom.ts";
@@ -59,12 +59,6 @@ export interface CalendarGestureOptions {
   readonly onEnd: () => void;
 }
 
-function isSameInterval(a: TimeRange, b: TimeRange) {
-  return (
-    DateTime.Equivalence(a.start, b.start) && DateTime.Equivalence(a.end, b.end)
-  );
-}
-
 /**
  * Runs one calendar gesture: its proposals, its preview, and what happens on release or cancel.
  *
@@ -104,7 +98,7 @@ export function startCalendarGesture(options: CalendarGestureOptions) {
   function propose(hit: CalendarHit) {
     const interval = proposeCalendarInterval(intent, hit);
 
-    if (lastProposal && isSameInterval(lastProposal, interval)) {
+    if (lastProposal && Equal.equals(lastProposal, interval)) {
       return interval;
     }
 

@@ -11,6 +11,7 @@ import {
   requirePermission,
   WorkspaceActor,
   WorkspaceMemberId,
+  TimeRangeFromDate,
 } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
 import { and, eq, isNotNull } from "drizzle-orm";
@@ -18,7 +19,6 @@ import { Context, Effect, Layer, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { BillingQueries } from "#capabilities/billing";
-import { TimeEntryIntervalRow } from "#capabilities/time-entry/adapters";
 import { WorkspaceRow } from "#capabilities/workspace/adapters";
 
 import { SpendRow } from "./spend-row.ts";
@@ -26,7 +26,7 @@ import { SpendRow } from "./spend-row.ts";
 const ProjectTimeEntryRow = Schema.Struct({
   workspaceMemberId: WorkspaceMemberId,
   projectId: ProjectId,
-  interval: TimeEntryIntervalRow,
+  interval: TimeRangeFromDate,
 });
 
 const WorkspaceTimeZoneRow = Schema.Struct({

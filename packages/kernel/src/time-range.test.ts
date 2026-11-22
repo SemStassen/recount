@@ -56,6 +56,10 @@ describe("subtracting time ranges", () => {
     ]);
   });
 
+  it("leaves nothing of an empty range", () => {
+    expect(subtractTimeRanges(range(9, 9), [])).toStrictEqual([]);
+  });
+
   it("leaves nothing of a covered range", () => {
     expect(subtractTimeRanges(range(10, 11), [range(9, 12)])).toStrictEqual([]);
   });

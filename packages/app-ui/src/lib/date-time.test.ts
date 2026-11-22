@@ -8,6 +8,7 @@ import {
   isSameDayInZone,
   startOfDayInZone,
   zonedDayBounds,
+  zonedDayRange,
 } from "./date-time.ts";
 
 const amsterdamZone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");
@@ -212,6 +213,10 @@ describe("calendar date properties", () => {
         expect(zonedDayBounds(day).end.epochMilliseconds + 1).toBe(
           nextDay.epochMilliseconds
         );
+        expect(zonedDayRange(day)).toStrictEqual({
+          start: DateTime.toUtc(day),
+          end: DateTime.toUtc(nextDay),
+        });
         expect(addCalendarDays(nextDay, -1).epochMilliseconds).toBe(
           day.epochMilliseconds
         );

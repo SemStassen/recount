@@ -46,7 +46,7 @@ export class WorkSuggestionStore extends Context.Service<
 
         const document = yield* makeJsonDocument(
           Schema.Record(WorkspaceId, WorkSuggestionTimeline),
-          path.join(directory, "suggestions.json"),
+          path.join(directory, "work-suggestions.json"),
           {}
         );
 
