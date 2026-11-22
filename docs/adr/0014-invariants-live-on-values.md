@@ -1,0 +1,36 @@
+---
+status: accepted
+---
+
+# Invariants live on values
+
+An invariant lives on the smallest value that can break it.
+
+| Invariant | Lives in | The person sees |
+| --- | --- | --- |
+| Shape of one field | A check on the field schema, with a brand (`EmailAddress`, `MoneyAmount`) | An inline form error |
+| A rule between fields | One value-object field that carries the check (`Spend.period`, `TimeEntry.interval`) | An inline form error |
+| States that cannot coexist | Union variants (`WorkspaceMember`, `HourlyRateTarget`) | Nothing: the state cannot be built |
+| Needs stored state or another entity | A transition or Operation that returns the entity or a `Schema.TaggedError` listed in `rejects` | A typed refusal |
+| Uniqueness, foreign keys, in use | The database. The repository maps a violation to the owner's error | A typed refusal |
+
+- An entity struct has no `.check` of its own. Spreading `.fields` drops a struct check, and Commands, forms, row codecs and protocol views all spread fields. A struct check then runs only where the whole schema happens to run, such as RPC encode, where one failure turns a whole list into a defect.
+- Use a value object whole. A Patch replaces it whole, so a Command carries every value its rule reads and decodes or fails on its own. A Command that is valid when the client queues it stays valid when it replays.
+- When the encoded side differs, compose with `Schema.decodeTo(ValueObject)`: the form's millisecond fields and the row's `Date` columns both decode to `TimeEntryInterval`, so its check runs there too.
+- The database repeats what it can express as a check, unique index or foreign key. A row codec maps columns and adds no rule of its own.
+
+## Why
+
+A Time Entry used to carry a struct check on `startedAt` and `stoppedAt`, and `makeTimeEntry` stated the same rule again as `InvalidTimeEntryIntervalError`, with `make(..., { disableChecks: true })` to skip the first copy. The struct check ran at no trust boundary, because everything spread `.fields`. A Patch could send one end, so whether it was valid depended on the stored entry. The interval as one value object removes both copies, the typed error, the toast for it and `disableChecks`, and makes the rule the same shape as `Spend.period`.
+
+We rejected keeping separate fields with only `makeTimeEntry` (option A of the review). It keeps a typed error for a mistake the pickers already prevent, and a queued Command can still become invalid on replay. We accept that two devices that edit different ends of one entry no longer merge: the later write sets the whole interval.
+
+We rejected one shared `Interval` in kernel. A Spend's period is inclusive calendar days in the Workspace Time Zone, a Time Entry's interval is two instants. They change for different reasons.
+
+We keep `Schema.Struct` with functions over `Schema.Class` with methods. A Patch merge (`{ ...entity, ...patch }`) drops a prototype, variant transitions and rules over other entities are not methods of one instance, and projections are `Pick<Entity, ...>` objects that need functions anyway. Classes stay for `Schema.TaggedError`.
+
+## Consequences
+
+- A malformed interval in a pushed batch fails the decode of the whole push. Only a broken client sends one, because `Command.make` fails on the client first.
+- Custom checks do not show in the JSON Schema of the wire snapshot. The wire fixtures cover them.
+- A projection that reads a value object selects its columns as one nested object and decodes it with the codec in the owner's `x-row.ts` (`TimeEntryIntervalRow`).
