@@ -36,4 +36,4 @@ We keep `Schema.Struct` with functions over `Schema.Class` with methods. A Patch
 
 - A malformed interval in a pushed batch fails the decode of the whole push. Only a broken client sends one, because `Command.make` fails on the client first.
 - Custom checks do not show in the JSON Schema of the wire snapshot. The wire fixtures cover them.
-- A projection that reads a value object selects its columns as one nested object and decodes it with the codec in the owner's `x-row.ts` (`TimeEntryIntervalRow`).
+- A projection that reads a value object selects its columns as one nested object and decodes it with the value object's own codec (`TimeRangeFromDate`).
