@@ -17,7 +17,7 @@ const friday = (time: string) => at("2026-10-02", time);
 
 describe("reminder schedule", () => {
   it("fires on a workday at or shortly after its time, once", () => {
-    const today = DateTime.startOf(friday("12:00"), "day").epochMilliseconds;
+    const today = DateTime.toUtc(DateTime.startOf(friday("12:00"), "day"));
 
     expect(isReminderDue(reminder, null, friday("17:29"))).toBe(false);
     expect(isReminderDue(reminder, null, friday("17:30"))).toBe(true);

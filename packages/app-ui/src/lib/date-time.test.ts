@@ -7,7 +7,7 @@ import {
   instantsEvery,
   isSameDayInZone,
   startOfDayInZone,
-  zonedDayBounds,
+  zonedDayRange,
 } from "./date-time.ts";
 
 const amsterdamZone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");
@@ -78,9 +78,8 @@ describe("calendar dates", () => {
   ])(
     "generates every instant within the local day on %s",
     (iso, expectedSlots, repeatedHourSlots) => {
-      const { start: startZoned, end: endZoned } = zonedDayBounds(
-        amsterdamDay(iso)
-      );
+      const startZoned = DateTime.startOf(amsterdamDay(iso), "day");
+      const endZoned = DateTime.endOf(amsterdamDay(iso), "day");
 
       const slots = instantsEvery(startZoned, endZoned, Duration.minutes(15));
 
@@ -104,6 +103,33 @@ describe("calendar dates", () => {
       );
     }
   );
+
+  it("finds the one offset change inside a fall-back day", () => {
+    const transitions = getOffsetTransitions(
+      zonedDayRange(amsterdamDay("2026-10-25T12:00:00Z")),
+      amsterdamZone
+    );
+
+    expect(transitions.map(({ atUtc }) => atUtc)).toStrictEqual([
+      DateTime.makeUnsafe("2026-10-25T01:00:00Z"),
+    ]);
+  });
+
+  it("gives a change at local midnight to the day it starts", () => {
+    const zone = DateTime.zoneMakeNamedUnsafe("America/Santiago");
+
+    const day = startOfDayInZone(
+      DateTime.makeUnsafe("2026-09-06T12:00:00Z"),
+      zone
+    );
+
+    expect(
+      getOffsetTransitions(zonedDayRange(addCalendarDays(day, -1)), zone)
+    ).toStrictEqual([]);
+    expect(
+      getOffsetTransitions(zonedDayRange(day), zone).map(({ atUtc }) => atUtc)
+    ).toStrictEqual([DateTime.makeUnsafe("2026-09-06T04:00:00Z")]);
+  });
 
   it("includes the 24-hour stop choice without exceeding it", () => {
     const start = DateTime.makeUnsafe("2026-09-26T12:00:00Z");
@@ -142,24 +168,17 @@ describe("calendar dates", () => {
         DateTime.zoneMakeNamedUnsafe(timeZone)
       );
 
-      const { start, end } = zonedDayBounds(calendarDay);
-
-      expect(start.epochMilliseconds).toBe(
-        DateTime.makeUnsafe(expectedStart).epochMilliseconds
-      );
-      expect(end.epochMilliseconds + 1).toBe(
-        DateTime.makeUnsafe(expectedNextStart).epochMilliseconds
-      );
-      expect(instantsEvery(start, end, Duration.minutes(15))).toHaveLength(
-        expectedSlots
-      );
-      expect(DateTime.toParts(end)).toMatchObject({
-        hour: 23,
-        minute: 59,
-        second: 59,
-        millisecond: 999,
+      expect(zonedDayRange(calendarDay)).toStrictEqual({
+        start: DateTime.makeUnsafe(expectedStart),
+        end: DateTime.makeUnsafe(expectedNextStart),
       });
-      expect(end.zone).toBe(calendarDay.zone);
+      expect(
+        instantsEvery(
+          DateTime.startOf(calendarDay, "day"),
+          DateTime.endOf(calendarDay, "day"),
+          Duration.minutes(15)
+        )
+      ).toHaveLength(expectedSlots);
     }
   );
 });
@@ -191,9 +210,7 @@ describe("calendar date properties", () => {
       let day = startOfDayInZone(DateTime.makeUnsafe(millis), zone);
 
       expect(day.epochMilliseconds).toBeLessThanOrEqual(millis);
-      expect(zonedDayBounds(day).end.epochMilliseconds).toBeGreaterThanOrEqual(
-        millis
-      );
+      expect(zonedDayRange(day).end.epochMilliseconds).toBeGreaterThan(millis);
 
       // A year from any start day crosses every offset change of that year.
       for (let index = 0; index < 366; index += 1) {
@@ -209,9 +226,10 @@ describe("calendar date properties", () => {
           month: expectedDate.getUTCMonth() + 1,
           day: expectedDate.getUTCDate(),
         });
-        expect(zonedDayBounds(day).end.epochMilliseconds + 1).toBe(
-          nextDay.epochMilliseconds
-        );
+        expect(zonedDayRange(day)).toStrictEqual({
+          start: DateTime.toUtc(day),
+          end: DateTime.toUtc(nextDay),
+        });
         expect(addCalendarDays(nextDay, -1).epochMilliseconds).toBe(
           day.epochMilliseconds
         );
@@ -231,7 +249,7 @@ describe("calendar date properties", () => {
     },
     ({ millis, timeZone, days }) => {
       const zone = DateTime.zoneMakeNamedUnsafe(timeZone);
-      const start = DateTime.setZone(DateTime.makeUnsafe(millis), zone);
+      const start = DateTime.makeUnsafe(millis);
       const end = DateTime.addDuration(start, Duration.days(days));
 
       const offsetAt = (instantMillis: number) =>
@@ -239,17 +257,17 @@ describe("calendar date properties", () => {
           DateTime.setZone(DateTime.makeUnsafe(instantMillis), zone)
         );
 
-      const transitions = getOffsetTransitions(start, end);
+      const transitions = getOffsetTransitions({ start, end }, zone);
 
       expect(
-        transitions.at(-1)?.offsetAfterMillis ?? DateTime.zonedOffset(start)
-      ).toBe(offsetAt(end.epochMilliseconds));
+        transitions.at(-1)?.offsetAfterMillis ?? offsetAt(millis - 1)
+      ).toBe(offsetAt(end.epochMilliseconds - 1));
 
       for (const transition of transitions) {
         const atMillis = transition.atUtc.epochMilliseconds;
 
-        expect(atMillis).toBeGreaterThan(millis);
-        expect(atMillis).toBeLessThanOrEqual(end.epochMilliseconds);
+        expect(atMillis).toBeGreaterThanOrEqual(millis);
+        expect(atMillis).toBeLessThan(end.epochMilliseconds);
         expect(offsetAt(atMillis - 1)).toBe(transition.offsetBeforeMillis);
         expect(offsetAt(atMillis)).toBe(transition.offsetAfterMillis);
       }

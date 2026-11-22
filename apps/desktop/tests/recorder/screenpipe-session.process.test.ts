@@ -7,7 +7,7 @@ import { TestClock } from "effect/testing";
 import { RecordingEngineDiagnostics } from "../../src/main/recorder/recording-engine-diagnostics.ts";
 import { RecordingEngine } from "../../src/main/recorder/recording-engine.ts";
 import { recordingEngineScreenpipeLayer } from "../../src/main/recorder/screenpipe/session.ts";
-import { recordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
+import { recordedActivityRange } from "../fixtures/recorded-activity-range.ts";
 import { makeFakeScreenpipe } from "../harness/screenpipe/fake-screenpipe.ts";
 import type { FakeScreenpipeMode } from "../harness/screenpipe/fake-screenpipe.ts";
 
@@ -63,7 +63,7 @@ describe("Screenpipe session", () => {
           { enabled: true, request_permissions: true },
         ]);
         // Stopping capture leaves history to the same engine.
-        yield* engine.getRecordedActivitySummary(recordedActivityQuery);
+        yield* engine.getRecordedActivitySummary(recordedActivityRange);
         const pids = yield* session.fake.pids;
         expect(pids).toHaveLength(1);
       }).pipe(Effect.scoped, Effect.provide(dependenciesLayer))

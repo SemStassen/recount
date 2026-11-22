@@ -1,7 +1,6 @@
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { HexColor } from "@recount/kernel";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { use, useEffect } from "react";
 
@@ -46,18 +45,15 @@ export function WorkSuggestionsLane({ editor }: WorkSuggestionsLaneProps) {
     day?.suggestions.filter(({ status }) => status.kind === "pending") ?? [];
 
   // Background runs store days on their own. The shown day reads again after each of them.
+  // The family keys by value, so an equal day range gives the same atom on each render.
+  const dayAtom = workSuggestionDayAtom(host, dayRange);
+
   useEffect(
     () =>
-      host.onDayChanged(() => {
-        registry.refresh(
-          workSuggestionDayAtom(host, {
-            workspaceId: dayRange.workspaceId,
-            start: dayRange.start,
-            end: dayRange.end,
-          })
-        );
+      host.onChanged(() => {
+        registry.refresh(dayAtom);
       }),
-    [host, registry, dayRange.workspaceId, dayRange.start, dayRange.end]
+    [host, registry, dayAtom]
   );
 
   const projectsById = new Map(
@@ -67,8 +63,7 @@ export function WorkSuggestionsLane({ editor }: WorkSuggestionsLaneProps) {
   const entries = pending.map((suggestion) => ({
     id: suggestion.id,
     suggestion,
-    startedAt: DateTime.makeUnsafe(suggestion.start),
-    stoppedAt: DateTime.makeUnsafe(suggestion.end),
+    interval: suggestion.interval,
     project:
       suggestion.projectId === null
         ? null

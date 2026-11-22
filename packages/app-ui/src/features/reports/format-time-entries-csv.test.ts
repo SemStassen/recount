@@ -70,8 +70,10 @@ const entry = (
   assignment: Pick<TimeEntry, "projectId" | "activityId">
 ) =>
   makeTimeEntryFixture({
-    startedAt: DateTime.makeUnsafe(startedAt),
-    stoppedAt: DateTime.makeUnsafe(stoppedAt),
+    interval: {
+      start: DateTime.makeUnsafe(startedAt),
+      end: DateTime.makeUnsafe(stoppedAt),
+    },
     ...assignment,
   });
 

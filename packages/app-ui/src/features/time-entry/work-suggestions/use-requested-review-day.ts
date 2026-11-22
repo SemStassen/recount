@@ -1,7 +1,7 @@
 import { useAtomSet } from "@effect/atom-react";
 import type { WorkspaceView } from "@recount/protocol/rpc";
 import { useNavigate } from "@tanstack/react-router";
-import { DateTime, Effect, Exit } from "effect";
+import { Effect, Exit } from "effect";
 import { useEffect, useEffectEvent } from "react";
 
 import { calendarDayCountAtom } from "#atoms/device-settings.ts";
@@ -13,18 +13,18 @@ import { calendarSelectionAtom } from "../calendar-state.ts";
 export function useRequestedReviewDay(
   workspaces: ReadonlyArray<WorkspaceView>
 ) {
-  const { workSuggestions } = useAppHost();
+  const { dailyReview } = useAppHost();
   const setSelection = useAtomSet(calendarSelectionAtom);
   const setDayCount = useAtomSet(calendarDayCountAtom);
   const navigate = useNavigate();
 
   const openRequestedDay = useEffectEvent(async () => {
-    if (workSuggestions.kind === "unsupported") {
+    if (dailyReview.kind === "unsupported") {
       return;
     }
 
     const exit = await Effect.runPromiseExit(
-      workSuggestions.operations.takeDayToOpen
+      dailyReview.operations.takeRequestedReviewDay
     );
 
     const day = Exit.isSuccess(exit) ? exit.value : null;
@@ -35,10 +35,7 @@ export function useRequestedReviewDay(
     }
 
     setSelection((current) => ({
-      focusedDay: startOfDayInZone(
-        DateTime.makeUnsafe(day.start),
-        current.focusedDay.zone
-      ),
+      focusedDay: startOfDayInZone(day.range.start, current.focusedDay.zone),
     }));
     // Only the single-day calendar has the suggestions lane.
     setDayCount(1);
@@ -52,10 +49,10 @@ export function useRequestedReviewDay(
   useEffect(() => {
     void openRequestedDay();
 
-    return workSuggestions.kind === "supported"
-      ? workSuggestions.operations.onDayToOpen(() => {
+    return dailyReview.kind === "supported"
+      ? dailyReview.operations.onReviewDayRequested(() => {
           void openRequestedDay();
         })
       : undefined;
-  }, [workSuggestions]);
+  }, [dailyReview]);
 }

@@ -5,7 +5,7 @@ import { Cause, Deferred, Effect, Exit, Fiber } from "effect";
 import { TestClock } from "effect/testing";
 
 import { RecordingEngineFailure } from "../../src/main/recorder/recording-engine.ts";
-import { recordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
+import { recordedActivityRange } from "../fixtures/recorded-activity-range.ts";
 import { makeRecorderHarness } from "../harness/recorder.ts";
 import type { RecorderHarness } from "../harness/recorder.ts";
 
@@ -393,7 +393,7 @@ describe("history", () => {
       yield* harness.awaitStatus({ historyAvailability: "available" });
 
       const query = yield* harness.recorder
-        .getRecordedActivitySummary(recordedActivityQuery)
+        .getRecordedActivitySummary(recordedActivityRange)
         .pipe(Effect.forkChild);
 
       yield* Deferred.await(querying);
@@ -412,7 +412,7 @@ describe("history", () => {
         const harness = yield* makeRecorderHarness({ isCaptureEnabled: false });
         yield* harness.awaitStatus({ historyAvailability: "available" });
         yield* harness.recorder.getRecordedActivitySummary(
-          recordedActivityQuery
+          recordedActivityRange
         );
 
         yield* harness.crashEngine();
@@ -422,7 +422,7 @@ describe("history", () => {
         yield* TestClock.adjust("1 minute");
         yield* harness.awaitStatus({ historyAvailability: "available" });
         yield* harness.recorder.getRecordedActivitySummary(
-          recordedActivityQuery
+          recordedActivityRange
         );
 
         const log = yield* harness.log;

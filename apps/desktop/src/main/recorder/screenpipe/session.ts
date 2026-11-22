@@ -86,9 +86,9 @@ const acquireScreenpipeSession = Effect.fn("acquireScreenpipeSession")(
             { engine, health, record: recordEngine, requireAccess },
             access
           ).pipe(Effect.provide(clientContext)),
-        getRecordedActivitySummary: (query) =>
+        getRecordedActivitySummary: (range) =>
           client
-            .getRecordedActivitySummary(query)
+            .getRecordedActivitySummary(range)
             .pipe(
               Effect.mapError(
                 (cause) => new RecordingEngineSessionError({ cause })

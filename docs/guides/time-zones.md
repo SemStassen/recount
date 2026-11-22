@@ -18,21 +18,21 @@ A date-only value has no zone. Choose a zone when you must turn that date into a
 
 ## Names in code
 
-- Use `Utc` and `Zoned` where values with different time semantics meet or cross a boundary: `nowUtc`, `focusedDay` in `calendarSelectionAtom`, and layout fields such as `startUtc`. In short callbacks and typed props, names such as `day` and `time` are sufficient. The `DateTime.Zoned` type gives the detail.
+- Use `Utc` and `Zoned` where values with different time semantics meet or cross a boundary: `nowUtc`, and `focusedDay` in `calendarSelectionAtom`. In short callbacks and typed props, names such as `day` and `time` are sufficient. The `DateTime.Zoned` type gives the detail.
 - Name numeric timestamp units explicitly, such as `selectedStartedAtMillis` or `developerClockOffsetMillisAtom`. A number does not carry a time zone.
 - Use `Zone` for a `DateTime.TimeZone` value, such as `calendarZone`. `Zoned` describes a `DateTime` value with a zone attached, not the zone object itself.
-- Keep domain and schema field names such as `startedAt` and `stoppedAt`. Their schema defines the type. The suffix helps at local conversion and display seams.
+- A span of instants is a kernel `TimeRange` (`interval.start`, `interval.end`), not two loose fields. Database columns keep `started_at` and `stopped_at`; the row codec maps them.
 
 ## Recount's current rule
 
-Time Entries store exact instants as `DateTime.Utc` in the [domain schema](../../packages/domain/src/time-entry/time-entry.ts). The database edge uses `DateTimeUtcFromDate` in the [row schema](../../packages/runtime-server/src/capabilities/time-entry/time-entry-row.ts). The [time-entry form](../../packages/app-ui/src/features/time-entry/time-entry-editor/time-entry-form-fields.tsx) stores epoch milliseconds, with `DateTimeUtcFromMillis` as its form schema. Its time pickers show and choose `DateTime.Zoned` values in the form's zone. Convert at these edges.
+Time Entries store their interval as a kernel `TimeRange` of two `DateTime.Utc` instants in the [domain schema](../../packages/domain/src/time-entry/time-entry.ts). Every other span of instants (query windows, calendar days, Work Suggestions) is a `TimeRange` too. The database edge uses `DateTimeUtcFromDate` in the [row schema](../../packages/runtime-server/src/capabilities/time-entry/time-entry-row.ts). The [time-entry form](../../packages/app-ui/src/features/time-entry/time-entry-editor/time-entry-form-fields.tsx) stores epoch milliseconds, with `DateTimeUtcFromMillis` as its form schema. Its time pickers show and choose `DateTime.Zoned` values in the form's zone. Convert at these edges.
 
 A Spend's period is two calendar dates, its first and last day (`CalendarDate`). Allocation turns them into instants in the Workspace Time Zone, from midnight of the first day to midnight after the last, so every Admin sees the same month. Billing and reports draw their day bounds in that zone too; tracking and the calendar keep each person's zone.
 
 The [calendar selection](../../packages/app-ui/src/features/time-entry/calendar-state.ts) holds a `focusedDay: DateTime.Zoned`. Visible days and ranges are derived from it and the calendar day count setting. The focused day's zone is the calendar's current display zone. The browser zone supplies the initial value today. Calendar views, “Today,” and the time-entry picker must use `focusedDay.zone`, rather than independently asking for the device zone. The background suggestions and the review reminder of the desktop app use the same zone to find days. The calendar sends this zone to the main process with the active Workspace.
 
 ```ts
-const startedAtUtc = entry.startedAt;
+const startedAtUtc = entry.interval.start;
 const startedAtZoned = DateTime.setZone(startedAtUtc, focusedDay.zone);
 const label = formatTimeWithMinutes(startedAtZoned);
 ```
@@ -42,13 +42,16 @@ const label = formatTimeWithMinutes(startedAtZoned);
 Use calendar-aware day bounds in the selected zone. A daylight-saving change can make a local day 23 or 25 elapsed hours.
 
 ```ts
-const { start: dayStartZoned, end: dayEndZoned } = zonedDayBounds(focusedDay);
-const slots = instantsEvery(dayStartZoned, dayEndZoned, Duration.minutes(15));
+const slots = instantsEvery(
+  DateTime.startOf(focusedDay, "day"),
+  DateTime.endOf(focusedDay, "day"),
+  Duration.minutes(15)
+);
 ```
 
-`dayEndZoned` is **23:59:59.999 in the selected zone**. `instantsEvery` includes its end when a step lands on it, so the last 15-minute start choice is 23:45. Keep the end as a zoned instant. A fixed 24-hour duration makes choices outside the selected day on DST transitions. Stop choices are the 15-minute steps of the day, counted from its start, in the 24 elapsed hours after the selected start. Use `DateTime.addDuration` to make them across calendar-day and DST boundaries.
+A day as a span of instants is `zonedDayRange`, half-open like every `TimeRange`; offset changes inside it come from `getOffsetTransitions(range, zone)`, so a change at the next midnight belongs to the next day. `DateTime.endOf(day, "day")` is **23:59:59.999 in the selected zone**. `instantsEvery` includes its end when a step lands on it, so the last 15-minute start choice is 23:45. Keep the end as a zoned instant. A fixed 24-hour duration makes choices outside the selected day on DST transitions. Stop choices are the 15-minute steps of the day, counted from its start, in the 24 elapsed hours after the selected start. Use `DateTime.addDuration` to make them across calendar-day and DST boundaries.
 
-When you need the next date's start, use [addCalendarDays(dayStartZoned, 1)](../../packages/app-ui/src/lib/date-time.ts), not `DateTime.addDuration(dayStartZoned, Duration.hours(24))`. This date-based helper returns the target day's start rather than preserving the original clock time. It normalizes after calendar addition: a skipped midnight can resolve today's start to 01:00, which must not carry into the following date. Use Effect's `DateTime.add` directly when preserving a local clock time is intended. `zonedDayBounds` derives its inclusive end by subtracting one millisecond from that next start, preserving a repeated final hour. For an exclusive range such as suggestion generation, use its `end.epochMilliseconds + 1`. Conversely, do not use calendar-day addition to measure an elapsed 24-hour limit.
+When you need the next date's start, use [addCalendarDays(dayStartZoned, 1)](../../packages/app-ui/src/lib/date-time.ts), not `DateTime.addDuration(dayStartZoned, Duration.hours(24))`. This date-based helper returns the target day's start rather than preserving the original clock time. It normalizes after calendar addition: a skipped midnight can resolve today's start to 01:00, which must not carry into the following date. Use Effect's `DateTime.add` directly when preserving a local clock time is intended. `zonedDayRange` ends at that next start, so a repeated final hour stays inside the day. Conversely, do not use calendar-day addition to measure an elapsed 24-hour limit.
 
 ## Formatting
 
