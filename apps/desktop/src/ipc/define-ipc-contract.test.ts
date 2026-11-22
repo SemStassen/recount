@@ -1,4 +1,5 @@
 import { assert, describe, expect, it } from "@effect/vitest";
+import { TimeRange } from "@recount/kernel";
 import { Cause, DateTime, Effect, Exit, Schema } from "effect";
 
 import { defineIpcContract } from "./define-ipc-contract.ts";
@@ -61,6 +62,27 @@ describe("IPC contract", () => {
       ).pipe(Effect.flip);
 
       expect(error).toStrictEqual(new Rejected({ reason: "closed" }));
+    })
+  );
+
+  it.effect("refuses a payload whose value object breaks its check", () =>
+    Effect.gen(function* () {
+      const listForRange = defineIpcContract("test:listForRange", {
+        payload: Schema.Struct({ range: TimeRange }),
+        success: Schema.Void,
+        error: Rejected,
+      });
+
+      const handle = listForRange.handle(() => Effect.void);
+
+      const exit = yield* handle({
+        range: {
+          start: "2026-06-09T10:00:00.000Z",
+          end: "2026-06-09T09:00:00.000Z",
+        },
+      }).pipe(Effect.exit);
+
+      assert.ok(Exit.isFailure(exit));
     })
   );
 

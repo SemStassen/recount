@@ -1,3 +1,4 @@
+import type { TimeRange } from "@recount/kernel";
 import type { Effect } from "effect";
 import { Schema } from "effect";
 
@@ -36,14 +37,6 @@ export function canRetryCapture(status: RecordedActivityStatus): boolean {
   );
 }
 
-export const RecordedActivitySummaryQuery = Schema.Struct({
-  start: Schema.DateTimeUtc,
-  end: Schema.DateTimeUtc,
-});
-
-export type RecordedActivitySummaryQuery =
-  typeof RecordedActivitySummaryQuery.Type;
-
 export const RecordedActivitySummary = Schema.Struct({
   apps: Schema.Array(
     Schema.Struct({
@@ -78,6 +71,6 @@ export interface RecordedActivity {
   /** Retries eligible capture without changing the saved capture-enabled setting. */
   readonly retryCapture: Effect.Effect<RecordedActivityStatus>;
   readonly getRecordedActivitySummary: (
-    query: RecordedActivitySummaryQuery
+    range: TimeRange
   ) => Effect.Effect<RecordedActivitySummary>;
 }

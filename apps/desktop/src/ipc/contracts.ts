@@ -3,7 +3,6 @@ import {
   DailyReviewSettings,
   RecordedActivityStatus,
   RecordedActivitySummary,
-  RecordedActivitySummaryQuery,
   WorkSuggestionDay,
   WorkSuggestionDayRange,
   WorkSuggestionRequest,
@@ -11,6 +10,7 @@ import {
   WorkSuggestionDecision,
   WorkSuggestionError,
 } from "@recount/app-ui/host";
+import { TimeRange } from "@recount/kernel";
 import { Schema } from "effect";
 
 import { defineIpcContract } from "./define-ipc-contract.ts";
@@ -21,7 +21,7 @@ export const desktopIpc = {
     getRecordedActivitySummary: defineIpcContract(
       "recordedActivity:getRecordedActivitySummary",
       {
-        payload: Schema.Struct({ query: RecordedActivitySummaryQuery }),
+        payload: Schema.Struct({ range: TimeRange }),
         success: RecordedActivitySummary,
         error: Schema.Never,
       }

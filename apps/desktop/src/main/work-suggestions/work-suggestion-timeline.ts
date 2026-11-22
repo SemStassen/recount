@@ -4,11 +4,10 @@ import type {
   WorkSuggestionDayRange,
   WorkSuggestionDecision,
 } from "@recount/app-ui/host";
-import type { TimeRange } from "@recount/kernel";
 import {
   subtractTimeRanges,
   timeRangeDuration,
-  TimeRangeFromMillis,
+  TimeRange,
   timeRangesOverlap,
 } from "@recount/kernel";
 import { DateTime, Duration, Equal, Order, Schema, Struct } from "effect";
@@ -81,7 +80,7 @@ function partsOutside<
  * that the calendar shows is a range over it. `covered` is the time that runs finished.
  */
 export const WorkSuggestionTimeline = Schema.Struct({
-  covered: Schema.Array(TimeRangeFromMillis),
+  covered: Schema.Array(TimeRange),
   suggestions: Schema.Array(ReviewedWorkSuggestion),
 });
 
