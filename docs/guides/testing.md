@@ -83,7 +83,7 @@ PGlite runs the real PostgreSQL engine, but it has one connection. Thus it canno
 A race test must not depend on timing. Two forked operations can still run one after the other. Hold the lock in the test, start the operations, and check in `pg_locks` that all of them wait before you release it.
 
 - [`postgres-setup.ts`](../../packages/db/tests/harness/postgres-setup.ts) starts a temporary PostgreSQL 18 container in Docker for each run, and migrates a template database once. Each test copies the template into a new database.
-- The `runtime-server` tests need a running Docker daemon. Use native PostgreSQL only for behavior that PGlite cannot show. Refer to [the concurrent import test](../../packages/runtime-server/tests/import/concurrent-import.test.ts).
+- Only tests that provide `postgresRuntimeTestLayer` need a running Docker daemon. Without one, those tests fail with that reason and the rest of the run passes. Use native PostgreSQL only for behavior that PGlite cannot show. Refer to [the concurrent import test](../../packages/runtime-server/tests/import/concurrent-import.test.ts).
 
 ## Desktop: a harness for failure conditions
 
