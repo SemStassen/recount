@@ -1,0 +1,24 @@
+{
+  "name": "@recount/stacks",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "@alchemy.run/cloudflare": "catalog:alchemy",
+    "@alchemy.run/github": "catalog:alchemy",
+    "@alchemy.run/sql": "catalog:alchemy",
+    "@effect/sql-pg": "catalog:effect",
+    "@recount/db": "workspace:*",
+    "@recount/deployment": "workspace:*",
+    "@recount/domain": "workspace:*",
+    "@recount/kernel": "workspace:*",
+    "@recount/runtime-server": "workspace:*",
+    "alchemy": "catalog:alchemy",
+    "effect": "catalog:effect",
+    "pg": "catalog:"
+  },
+  "devDependencies": {
+    "@recount/config": "workspace:*",
+    "@types/node": "catalog:",
+    "@types/pg": "catalog:"
+  }
+}

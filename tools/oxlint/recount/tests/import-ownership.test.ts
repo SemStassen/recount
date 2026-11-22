@@ -1,13 +1,23 @@
-import { existsSync } from "node:fs";
+import { existsSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "@effect/vitest";
+import { Schema } from "effect";
 
 import {
   appUiRpcSeam,
   importOwnershipViolation,
   importOwnershipRule,
+  packageImports,
 } from "../rules/import-ownership.ts";
 import { ruleTester } from "./rule-tester.ts";
+
+const Dependencies = Schema.optional(
+  Schema.Record(Schema.String, Schema.String)
+);
+
+const Manifest = Schema.fromJsonString(
+  Schema.Struct({ dependencies: Dependencies, devDependencies: Dependencies })
+);
 
 describe("import ownership", () => {
   ruleTester.run(
@@ -62,7 +72,7 @@ describe("import ownership", () => {
     ],
     [
       "packages/runtime-server/tests/project.test.ts",
-      "../../src/capabilities/project/project-queries.ts",
+      "../src/capabilities/project/project-queries.ts",
     ],
     ["packages/app-ui/src/runtime/auth-client.ts", "better-auth/react"],
     ["packages/app-ui/src/host/app-host.tsx", "./recorded-activity.ts"],
@@ -117,6 +127,10 @@ describe("import ownership", () => {
   it.each([
     ["packages/domain/src/project/project.ts", "@recount/db"],
     ["packages/domain/src/project/project.test.ts", "@recount/db"],
+    ["packages/domain/src/project/project.ts", "@recount/deployment/stage"],
+    ["packages/protocol/src/rpc/project.ts", "@recount/db"],
+    ["packages/protocol/src/rpc/project.ts", "@recount/runtime-server/auth"],
+    ["packages/ui/src/button.tsx", "@recount/domain/project"],
     ["packages/domain/src/project/project.ts", "@recount/api"],
     ["packages/domain/src/project/project.ts", "../../../db/src/database.ts"],
     ["packages/domain/src/project/project.ts", "react"],
@@ -224,4 +238,27 @@ describe("import ownership", () => {
       )
     ).toBe(true);
   });
+
+  // config is shared tooling configuration, not code a package imports.
+  it.each([...packageImports])(
+    "lists the same edges for %s as its package.json",
+    (name, imports) => {
+      const manifest = Schema.decodeSync(Manifest)(
+        readFileSync(
+          new URL(`../../../../packages/${name}/package.json`, import.meta.url),
+          "utf-8"
+        )
+      );
+
+      const declared = Object.keys({
+        ...manifest.dependencies,
+        ...manifest.devDependencies,
+      })
+        .filter((dependency) => dependency.startsWith("@recount/"))
+        .map((dependency) => dependency.slice("@recount/".length))
+        .filter((dependency) => dependency !== "config");
+
+      expect(declared.toSorted()).toStrictEqual(imports.toSorted());
+    }
+  );
 });

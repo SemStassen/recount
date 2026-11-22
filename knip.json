@@ -19,8 +19,12 @@
   },
   "workspaces": {
     ".": {
-      "entry": ["alchemy.run.ts!", "stacks/github.ts!"],
-      "project": ["*.ts!", "stacks/**/*.ts!"]
+      "entry": ["alchemy.run.ts!"],
+      "project": ["*.ts!"]
+    },
+    "stacks": {
+      "entry": ["github.ts!"],
+      "project": ["**/*.ts!"]
     },
     "apps/api": {
       "entry": ["src/worker.ts!"],
