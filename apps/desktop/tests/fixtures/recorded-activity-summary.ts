@@ -1,6 +1,6 @@
 import type { RecordedActivitySummary } from "@recount/app-ui/host";
 
-import { encodedRecordedActivityRange } from "./recorded-activity-query.ts";
+import { encodedRecordedActivityRange } from "./recorded-activity-range.ts";
 
 export const emptyRecordedActivitySummary = {
   apps: [],

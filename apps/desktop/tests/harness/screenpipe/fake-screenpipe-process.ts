@@ -13,7 +13,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Config, Effect, FileSystem, Schedule, Schema } from "effect";
 import { HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 
-import { encodedRecordedActivityRange } from "../../fixtures/recorded-activity-query.ts";
+import { encodedRecordedActivityRange } from "../../fixtures/recorded-activity-range.ts";
 import type { FakeScreenpipeLogEntry } from "./fake-screenpipe.ts";
 import { FakeScreenpipeMode } from "./fake-screenpipe.ts";
 

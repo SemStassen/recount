@@ -8,7 +8,7 @@ import { MainWindow } from "../../src/main/main-window.ts";
 import { desktopIpcLayer } from "../../src/main/register-ipc.ts";
 import { WorkSuggestionGeneration } from "../../src/main/work-suggestions/ports.ts";
 import { WorkSuggestionHost } from "../../src/main/work-suggestions/work-suggestion-host.ts";
-import { encodedRecordedActivityRange } from "../fixtures/recorded-activity-query.ts";
+import { encodedRecordedActivityRange } from "../fixtures/recorded-activity-range.ts";
 import { dailyReviewStorageTempLayer } from "../harness/daily-review-storage.ts";
 import { fakeElectron } from "../harness/electron.ts";
 import type { FakeBrowserWindow } from "../harness/electron.ts";

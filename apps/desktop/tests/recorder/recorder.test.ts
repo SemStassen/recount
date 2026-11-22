@@ -5,7 +5,7 @@ import { Cause, Deferred, Effect, Exit, Fiber } from "effect";
 import { TestClock } from "effect/testing";
 
 import { RecordingEngineFailure } from "../../src/main/recorder/recording-engine.ts";
-import { recordedActivityRange } from "../fixtures/recorded-activity-query.ts";
+import { recordedActivityRange } from "../fixtures/recorded-activity-range.ts";
 import { makeRecorderHarness } from "../harness/recorder.ts";
 import type { RecorderHarness } from "../harness/recorder.ts";
 
