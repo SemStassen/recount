@@ -1,5 +1,5 @@
-import { ImportRpcs } from "@recount/protocol/rpc/v1";
-import { IntegrationNotFoundError } from "@recount/protocol/rpc/v1/errors";
+import { ImportRpcs } from "@recount/protocol/rpc";
+import { IntegrationNotFoundError } from "@recount/protocol/rpc/errors";
 import {
   ApplyImportCommand,
   ApplyIntegrationImportCommand,
@@ -12,7 +12,7 @@ import { HttpApiError } from "effect/http-api";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const importRpcHandlersLayer = ImportRpcs.toLayer({
-  "v1/import/apply-integration": Effect.fn("Rpc.Import.applyIntegration")(
+  "import/apply-integration": Effect.fn("Rpc.Import.applyIntegration")(
     function* (payload) {
       const importOperations = yield* ImportOperations;
 
@@ -35,7 +35,7 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
         ),
     })
   ),
-  "v1/import/list-external-scopes": Effect.fn("Rpc.Import.listExternalScopes")(
+  "import/list-external-scopes": Effect.fn("Rpc.Import.listExternalScopes")(
     function* (payload) {
       const importQueries = yield* ImportQueries;
 
@@ -49,7 +49,7 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
         Effect.fail(new HttpApiError.BadRequest()),
     })
   ),
-  "v1/import/preview": Effect.fn("Rpc.Import.preview")(
+  "import/preview": Effect.fn("Rpc.Import.preview")(
     function* (payload) {
       const importQueries = yield* ImportQueries;
 
@@ -63,7 +63,7 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
         Effect.fail(new HttpApiError.BadRequest()),
     })
   ),
-  "v1/import/apply": Effect.fn("Rpc.Import.apply")(
+  "import/apply": Effect.fn("Rpc.Import.apply")(
     function* (payload) {
       const importOperations = yield* ImportOperations;
 

@@ -1,22 +1,18 @@
-import { ProjectBurn } from "@recount/domain/budget";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
+import { TooManyRequestsError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const RpcV1ProjectBurn = ProjectBurn.annotate({
-  identifier: "RpcV1ProjectBurn",
-});
-
-export class BudgetRpcs extends RpcGroup.make(
-  Rpc.make("v1/budget/list-project-burns", {
-    payload: Schema.Void,
-    success: Schema.Array(RpcV1ProjectBurn),
+export class SupportRpcs extends RpcGroup.make(
+  Rpc.make("support/send-message", {
+    payload: Schema.Struct({ message: Schema.NonEmptyString }),
+    success: Schema.Void,
     error: Schema.Union([
       HttpApiError.BadRequest,
-      HttpApiError.Forbidden,
       HttpApiError.InternalServerError,
+      TooManyRequestsError,
     ]),
   })
 )

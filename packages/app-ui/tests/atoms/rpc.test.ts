@@ -47,22 +47,18 @@ describe("unscoped RPC wrappers", () => {
 
     const request = vi.spyOn(AppRpcClient, "query").mockReturnValue(source);
 
-    const mapped = rpcQuery("v1/activity/list", {
+    const mapped = rpcQuery("activity/list", {
       reactivityKeys: ["activities"],
     });
 
     const payload = undefined;
     const options = { headers: { "x-test": "value" } };
     const query = mapped(payload, options);
-    expect(request).toHaveBeenCalledExactlyOnceWith(
-      "v1/activity/list",
-      payload,
-      {
-        ...options,
-        reactivityKeys: ["activities"],
-        timeToLive: Duration.seconds(30),
-      }
-    );
+    expect(request).toHaveBeenCalledExactlyOnceWith("activity/list", payload, {
+      ...options,
+      reactivityKeys: ["activities"],
+      timeToLive: Duration.seconds(30),
+    });
     expect(mapped(payload, options)).toBe(query);
     expectTypeOf<
       AsyncResult.AsyncResult.Success<Atom.Type<typeof query>>
@@ -79,7 +75,7 @@ describe("unscoped RPC wrappers", () => {
 
   it("returns mutation results and forwards headers", async () => {
     const appRpcClient = fakeAppRpcClient({
-      "v1/workspace/create": () => Effect.succeed(workspace),
+      "workspace/create": () => Effect.succeed(workspace),
     });
 
     const registry = AtomRegistry.make({
@@ -91,7 +87,7 @@ describe("unscoped RPC wrappers", () => {
       ],
     });
 
-    const mutation = rpcMutation(AppRpcClient.mutation("v1/workspace/create"), {
+    const mutation = rpcMutation(AppRpcClient.mutation("workspace/create"), {
       reactivityKeys: ["workspaces"],
       headers: { "x-test": "value" },
     });
@@ -109,7 +105,7 @@ describe("unscoped RPC wrappers", () => {
       ).resolves.toStrictEqual(workspace);
       expect(appRpcClient.calls).toStrictEqual([
         {
-          tag: "v1/workspace/create",
+          tag: "workspace/create",
           payload: {
             name: "Design",
             slug: workspace.slug,

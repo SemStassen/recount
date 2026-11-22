@@ -1,22 +1,21 @@
-import { Spend } from "@recount/domain/spend";
-import { ProjectId } from "@recount/kernel";
+import { BillingSettings, HourlyRate } from "@recount/domain/billing";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const RpcV1SpendAllocation = Schema.Struct({
-  spend: Spend,
-  shares: Schema.Array(
-    Schema.Struct({ projectId: ProjectId, amount: Schema.BigDecimal })
-  ),
-}).annotate({ identifier: "RpcV1SpendAllocation" });
+export const BillingView = Schema.Struct({
+  settings: BillingSettings,
+  hourlyRates: Schema.Array(HourlyRate),
+}).annotate({ identifier: "RpcBillingView" });
 
-export class SpendRpcs extends RpcGroup.make(
-  Rpc.make("v1/spend/list", {
+export type BillingView = typeof BillingView.Type;
+
+export class BillingRpcs extends RpcGroup.make(
+  Rpc.make("billing/get", {
     payload: Schema.Void,
-    success: Schema.Array(RpcV1SpendAllocation),
+    success: BillingView,
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.Forbidden,

@@ -6,7 +6,7 @@ import {
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
 import type { TimeEntry } from "@recount/domain/time-entry";
-import type { BillingView, ProjectView } from "@recount/protocol/rpc/v1";
+import type { BillingView, ProjectView } from "@recount/protocol/rpc";
 import { BigDecimal, DateTime, Option } from "effect";
 import type { Duration } from "effect";
 

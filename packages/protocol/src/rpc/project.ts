@@ -15,12 +15,12 @@ export const ProjectView = Schema.Struct({
       provider: ProjectLink.fields.provider,
     })
   ),
-}).annotate({ identifier: "RpcV1ProjectView" });
+}).annotate({ identifier: "RpcProjectView" });
 
 export type ProjectView = typeof ProjectView.Type;
 
 export class ProjectRpcs extends RpcGroup.make(
-  Rpc.make("v1/project/get", {
+  Rpc.make("project/get", {
     payload: Schema.Struct({ id: ProjectId }),
     success: ProjectView,
     error: Schema.Union([
@@ -29,7 +29,7 @@ export class ProjectRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/project/list", {
+  Rpc.make("project/list", {
     payload: Schema.Void,
     success: Schema.Array(ProjectView),
     error: Schema.Union([

@@ -4,14 +4,14 @@ import { HttpApiError } from "effect/http-api";
 import { RpcMiddleware } from "effect/rpc";
 
 export class RpcErrorBoundaryMiddleware extends RpcMiddleware.Service<RpcErrorBoundaryMiddleware>()(
-  "@recount/protocol/rpc/v1/RpcErrorBoundaryMiddleware",
+  "@recount/protocol/RpcErrorBoundaryMiddleware",
   { error: HttpApiError.InternalServerError }
 ) {}
 
 export class SessionRpcMiddleware extends RpcMiddleware.Service<
   SessionRpcMiddleware,
   { provides: UserActor }
->()("@recount/protocol/rpc/v1/SessionRpcMiddleware", {
+>()("@recount/protocol/SessionRpcMiddleware", {
   error: Schema.Union([
     HttpApiError.Unauthorized,
     HttpApiError.InternalServerError,
@@ -24,7 +24,7 @@ export class WorkspaceRpcMiddleware extends RpcMiddleware.Service<
     provides: WorkspaceActor;
     requires: UserActor;
   }
->()("@recount/protocol/rpc/v1/WorkspaceRpcMiddleware", {
+>()("@recount/protocol/WorkspaceRpcMiddleware", {
   error: Schema.Union([
     HttpApiError.BadRequest,
     HttpApiError.Forbidden,

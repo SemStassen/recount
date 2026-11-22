@@ -7,21 +7,21 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { ActivityNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const RpcV1Activity = Activity.annotate({ identifier: "RpcV1Activity" });
+const RpcActivity = Activity.annotate({ identifier: "RpcActivity" });
 
 export class ActivityRpcs extends RpcGroup.make(
-  Rpc.make("v1/activity/get", {
+  Rpc.make("activity/get", {
     payload: Schema.Struct({ id: ActivityId }),
-    success: RpcV1Activity,
+    success: RpcActivity,
     error: Schema.Union([
       ActivityNotFoundError,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/activity/list", {
+  Rpc.make("activity/list", {
     payload: Schema.Void,
-    success: Schema.Array(RpcV1Activity),
+    success: Schema.Array(RpcActivity),
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,

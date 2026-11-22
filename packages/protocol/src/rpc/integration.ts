@@ -10,7 +10,7 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 export const IntegrationSummary = Schema.Struct({
   id: IntegrationId,
   provider: IntegrationProvider.pick(["linear"]),
-}).annotate({ identifier: "RpcV1IntegrationSummary" });
+}).annotate({ identifier: "RpcIntegrationSummary" });
 
 export type IntegrationSummary = typeof IntegrationSummary.Type;
 
@@ -22,7 +22,7 @@ export const IntegrationCredentials = Schema.Struct({
 });
 
 export class IntegrationRpcs extends RpcGroup.make(
-  Rpc.make("v1/integration/connect", {
+  Rpc.make("integration/connect", {
     payload: Schema.Struct({
       credentials: IntegrationCredentials,
     }),
@@ -33,7 +33,7 @@ export class IntegrationRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/integration/disconnect", {
+  Rpc.make("integration/disconnect", {
     payload: Schema.Struct({ id: IntegrationId }),
     success: Schema.Void,
     error: Schema.Union([
@@ -43,7 +43,7 @@ export class IntegrationRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/integration/list", {
+  Rpc.make("integration/list", {
     payload: Schema.Void,
     success: Schema.Array(IntegrationSummary),
     error: Schema.Union([

@@ -1,4 +1,4 @@
-import { FileRpcs } from "@recount/protocol/rpc/v1";
+import { FileRpcs } from "@recount/protocol/rpc";
 import {
   CreateFileCommand,
   FileOperations,
@@ -9,7 +9,7 @@ import { HttpApiError } from "effect/http-api";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const fileRpcHandlersLayer = FileRpcs.toLayer({
-  "v1/file/create": Effect.fn("Rpc.File.create")(
+  "file/create": Effect.fn("Rpc.File.create")(
     function* (payload) {
       const fileOperations = yield* FileOperations;
 

@@ -4,7 +4,7 @@ status: accepted
 
 # One write path through the Command Log
 
-Clients change Workspace data only through `v1/sync/push`. Apply each Command and append its log row in one transaction. Server-only coordinators dispatch owner Commands too, so no synced write escapes the log. This replaces per-action write RPCs and duplicate protocol Command schemas.
+Clients change Workspace data only through `sync/push`. Apply each Command and append its log row in one transaction. Server-only coordinators dispatch owner Commands too, so no synced write escapes the log. This replaces per-action write RPCs and duplicate protocol Command schemas.
 
 The log records intent, not previous state. It is neither the current-data source of truth nor sufficient for undo or field history. The log holds every Command's input, including data some roles must not see, such as rates. A reader of the log shows each entry only to roles that may see its data ([ADR-0013](0013-workspace-permissions.md)).
 
@@ -21,7 +21,7 @@ Deduplicate by Workspace and Command ID, not by tag or input. A reused ID silent
 
 A rejection rolls back its Command, not later Commands in a push batch. Session and Workspace access failures reject the whole request. Sparse updates use last-arrival-wins per changed field, without an expected version.
 
-The [dispatcher](../../packages/runtime-server/src/sync/command-dispatcher.ts) owns log insertion. The [Transaction adapter](../../packages/db/src/transaction.pg.ts) takes the write order. The [sync contract](../../packages/protocol/src/rpc/v1/sync.ts) owns exact `Applied`, `Duplicate` and `Rejected` shapes. [Architecture](../architecture.md#write-path) describes the current execution path.
+The [dispatcher](../../packages/runtime-server/src/sync/command-dispatcher.ts) owns log insertion. The [Transaction adapter](../../packages/db/src/transaction.pg.ts) takes the write order. The [sync contract](../../packages/protocol/src/rpc/sync.ts) owns exact `Applied`, `Duplicate` and `Rejected` shapes. [Architecture](../architecture.md#write-path) describes the current execution path.
 
 ## Saves across owners
 
@@ -47,4 +47,4 @@ A Command may run other Commands when its intent has a rule that spans owners. A
 
 ## Deferred work
 
-Future clients hold local rows rather than replaying the log. Row changes carrying a Command ID can confirm optimistic results. The server's `seq` orders the log, not client reads. The row feed, `v1/sync/pull`, persistent outbox, optimistic apply and log retention remain outside this decision.
+Future clients hold local rows rather than replaying the log. Row changes carrying a Command ID can confirm optimistic results. The server's `seq` orders the log, not client reads. The row feed, `sync/pull`, persistent outbox, optimistic apply and log retention remain outside this decision.

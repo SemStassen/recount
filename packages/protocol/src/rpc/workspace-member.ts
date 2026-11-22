@@ -26,7 +26,7 @@ const WorkspaceMemberViewFields = Schema.Struct({
 export const ActiveWorkspaceMemberView = Schema.Struct({
   ...Struct.omit(ActiveWorkspaceMember.fields, ["avatarFileId"]),
   ...WorkspaceMemberViewFields.fields,
-}).annotate({ identifier: "RpcV1ActiveWorkspaceMemberView" });
+}).annotate({ identifier: "RpcActiveWorkspaceMemberView" });
 
 export type ActiveWorkspaceMemberView = typeof ActiveWorkspaceMemberView.Type;
 
@@ -34,7 +34,7 @@ export const InactiveWorkspaceMemberView = Schema.Struct({
   ...Struct.omit(InactiveWorkspaceMember.fields, ["avatarFileId"]),
   ...WorkspaceMemberViewFields.fields,
   emails: Schema.Array(EmailAddress),
-}).annotate({ identifier: "RpcV1InactiveWorkspaceMemberView" });
+}).annotate({ identifier: "RpcInactiveWorkspaceMemberView" });
 
 export type InactiveWorkspaceMemberView =
   typeof InactiveWorkspaceMemberView.Type;
@@ -42,12 +42,12 @@ export type InactiveWorkspaceMemberView =
 export const WorkspaceMemberView = Schema.Union([
   ActiveWorkspaceMemberView,
   InactiveWorkspaceMemberView,
-]).annotate({ identifier: "RpcV1WorkspaceMemberView" });
+]).annotate({ identifier: "RpcWorkspaceMemberView" });
 
 export type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 
 export class WorkspaceMemberRpcs extends RpcGroup.make(
-  Rpc.make("v1/workspace-member/get-self", {
+  Rpc.make("workspace-member/get-self", {
     payload: Schema.Void,
     success: ActiveWorkspaceMemberView,
     error: Schema.Union([
@@ -55,12 +55,12 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/workspace-member/list", {
+  Rpc.make("workspace-member/list", {
     payload: Schema.Void,
     success: Schema.Array(WorkspaceMemberView),
     error: HttpApiError.InternalServerError,
   }),
-  Rpc.make("v1/workspace-member/change-role", {
+  Rpc.make("workspace-member/change-role", {
     payload: Schema.Struct({
       workspaceMemberId: WorkspaceMemberId,
       role: WorkspaceRole,
@@ -74,7 +74,7 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/workspace-member/leave", {
+  Rpc.make("workspace-member/leave", {
     payload: Schema.Void,
     success: Schema.Void,
     error: Schema.Union([
@@ -82,7 +82,7 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/workspace-member/suspend", {
+  Rpc.make("workspace-member/suspend", {
     payload: Schema.Struct({ workspaceMemberId: WorkspaceMemberId }),
     success: Schema.Void,
     error: Schema.Union([

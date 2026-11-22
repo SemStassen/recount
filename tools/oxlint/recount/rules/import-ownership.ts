@@ -307,6 +307,10 @@ export function importOwnershipViolation(
     if (!allowed) {
       return "Domain modules depend only on domain, kernel, and Effect.";
     }
+
+    if (/^effect\/(?:rpc|http)/u.test(specifier)) {
+      return "Domain stays transport-free: RPC and HTTP belong to protocol and apps.";
+    }
   }
 
   // The Sync Command union sits above the capabilities that it combines.

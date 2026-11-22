@@ -1,4 +1,4 @@
-import { RpcErrorBoundaryMiddleware } from "@recount/protocol/rpc/v1/middleware";
+import { RpcErrorBoundaryMiddleware } from "@recount/protocol/rpc/middleware";
 import { Effect, Layer } from "effect";
 import { HttpApiError } from "effect/http-api";
 
