@@ -10,7 +10,7 @@ import {
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
-const at = (time: string) => DateTime.makeUnsafe(`2026-10-09T${time}Z`);
+const testDayAt = (time: string) => DateTime.makeUnsafe(`2026-10-09T${time}Z`);
 
 describe("listing time entries by range", () => {
   it.effect(
@@ -28,8 +28,8 @@ describe("listing time entries by range", () => {
           seedTimeEntry({
             member,
             interval: {
-              start: at(startedAt),
-              end: at(stoppedAt),
+              start: testDayAt(startedAt),
+              end: testDayAt(stoppedAt),
             },
           });
 
@@ -42,8 +42,8 @@ describe("listing time entries by range", () => {
         const timeEntries = yield* TimeEntryQueries.pipe(
           Effect.flatMap((timeEntryQueries) =>
             timeEntryQueries.list({
-              start: at("08:00:00"),
-              end: at("12:00:00"),
+              start: testDayAt("08:00:00"),
+              end: testDayAt("12:00:00"),
             })
           ),
           asWorkspaceMember(member)

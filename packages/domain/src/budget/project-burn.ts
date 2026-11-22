@@ -1,5 +1,6 @@
-import { ProjectId } from "@recount/kernel";
-import { Array, BigDecimal, DateTime, Duration, Schema } from "effect";
+import { ProjectId, timeRangeDuration } from "@recount/kernel";
+import type { DateTime } from "effect";
+import { Array, BigDecimal, Duration, Schema } from "effect";
 
 import { amountAtHourlyRate, effectiveHourlyRate } from "#billing";
 import type { CurrencyCode, HourlyRate } from "#billing";
@@ -100,7 +101,7 @@ export function makeProjectBurns({
         : [
             {
               projectId,
-              duration: DateTime.distance(interval.start, interval.end),
+              duration: timeRangeDuration(interval),
             },
           ]
     ),
