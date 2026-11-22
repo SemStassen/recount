@@ -44,7 +44,7 @@ export const TimeEntry = Schema.Struct({
 export type TimeEntry = typeof TimeEntry.Type;
 
 export const makeTimeEntry = Effect.fnUntraced(function* (
-  timeEntry: Parameters<typeof TimeEntry.make>[0]
+  timeEntry: TimeEntry
 ): Effect.fn.Return<TimeEntry, InvalidTimeEntryIntervalError> {
   if (!hasValidInterval(timeEntry)) {
     return yield* new InvalidTimeEntryIntervalError();
