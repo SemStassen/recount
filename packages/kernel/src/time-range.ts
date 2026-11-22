@@ -8,7 +8,7 @@ export const TimeRange = Schema.Struct({
 })
   .annotate({
     description:
-      "UTC instants. The range includes start and excludes end; end must be at or after start.",
+      "ISO 8601 UTC instants. The range includes start and excludes end; end must be at or after start.",
   })
   .check(
     Schema.makeFilter(({ start, end }) =>
