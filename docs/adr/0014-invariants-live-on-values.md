@@ -26,7 +26,7 @@ A struct check across two fields runs at no trust boundary once anything spreads
 
 The value object is the kernel `TimeRange { start, end }`: from `start` up to but not including `end`, possibly empty. Time Entries, Work Suggestions, calendar days, query windows and calendar layout all use it, with its operations (`timeRangesOverlap`, `subtractTimeRanges`, `timeRangeContains`, `timeRangeDuration`) beside it, so no layer maps between spellings of the same span. A field holding the thing's own span of work is called `interval` (Time Entry, Work Suggestion, calendar entry); a field holding a window or bounds is called `range` (a day, a query window, a layout piece). It is not called `Period`, because that collides with `Spend.period`, which is calendar days.
 
-We rejected keeping separate fields with only `makeTimeEntry` (option A of the review). It keeps a typed error for a mistake the pickers already prevent, and a queued Command can still become invalid on replay. We accept that two devices that edit different ends of one entry no longer merge: the later write sets the whole interval.
+We rejected keeping the start and the end as separate fields with a typed error for a backwards interval. It keeps a typed error for a mistake the pickers already prevent, and a queued Command can still become invalid on replay. We accept that two devices that edit different ends of one entry no longer merge: the later write sets the whole interval.
 
 `Spend.period` stays its own value object. It is inclusive calendar days in the Workspace Time Zone, not two instants, so it changes for different reasons.
 

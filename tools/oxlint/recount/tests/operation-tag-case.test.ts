@@ -11,7 +11,7 @@ describe("operation-tag-case", () => {
       valid: [
         `Rpc.make("time-entry/list", {});`,
         `Rpc.make("sync/push", {});`,
-        `defineIpcContract("work-suggestions/list-for-day", {});`,
+        `defineIpcContract("work-suggestions/get-day", {});`,
         `Schema.make("NotAnRpc");`,
       ],
       invalid: [
