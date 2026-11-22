@@ -11,6 +11,7 @@ import { MainWindow } from "../main-window.ts";
 import { Recorder } from "../recorder/recorder.ts";
 import { WorkSuggestionHost } from "../work-suggestions/work-suggestion-host.ts";
 import { WorkSuggestionStore } from "../work-suggestions/work-suggestion-store.ts";
+import { coveredBefore } from "../work-suggestions/work-suggestion-timeline.ts";
 import { BackgroundWorkConditions } from "./background-work-conditions.ts";
 import { DailyReviewStore } from "./daily-review-store.ts";
 
@@ -52,7 +53,6 @@ export const generateInBackground = Effect.fn("generateInBackground")(
   function* (now: DateTime.DateTime) {
     const workSuggestionStore = yield* WorkSuggestionStore;
     const dailyReviewStore = yield* DailyReviewStore;
-    const workSuggestionHost = yield* WorkSuggestionHost;
     const recorder = yield* Recorder;
     const backgroundWorkConditions = yield* BackgroundWorkConditions;
 
@@ -73,10 +73,10 @@ export const generateInBackground = Effect.fn("generateInBackground")(
     const nowZoned = DateTime.setZone(now, activeWorkspace.calendarZone);
     const today = workSuggestionDayRange(activeWorkspace.workspaceId, nowZoned);
 
-    const { through } = yield* workSuggestionHost.listForDay({
-      workspaceId: activeWorkspace.workspaceId,
-      range: { start: DateTime.makeUnsafe(0), end: today.range.start },
-    });
+    const through = coveredBefore(
+      yield* workSuggestionStore.get(activeWorkspace.workspaceId),
+      today.range.start
+    );
 
     if (through !== null && DateTime.isLessThan(through, today.range.start)) {
       yield* continueDay(

@@ -100,6 +100,18 @@ function coveredThrough(timeline: WorkSuggestionTimeline, range: TimeRange) {
   return last === undefined ? null : DateTime.min(last.end, range.end);
 }
 
+/** Where covered time ends before `instant`. A covered range that spans it ends at `instant`. */
+export function coveredBefore(
+  timeline: WorkSuggestionTimeline,
+  instant: DateTime.Utc
+) {
+  const last = timeline.covered.findLast((covered) =>
+    DateTime.isLessThan(covered.start, instant)
+  );
+
+  return last === undefined ? null : DateTime.min(last.end, instant);
+}
+
 export function dayView(
   timeline: WorkSuggestionTimeline,
   dayRange: WorkSuggestionDayRange

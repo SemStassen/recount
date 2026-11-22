@@ -16,11 +16,7 @@ import { noProjectOption, projectOption } from "#components/picker-options.tsx";
 import { useTimeFormat } from "#hooks/use-time-format.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { formatDuration } from "#lib/date-time-format.ts";
-import {
-  instantsEvery,
-  zonedDayBounds,
-  zonedFromMillis,
-} from "#lib/date-time.ts";
+import { instantsEvery, zonedFromMillis } from "#lib/date-time.ts";
 import {
   clockTimesAfter,
   clockTimesOnDay,
@@ -110,8 +106,8 @@ export const TimeEntryFormFields = withForm({
                 zone={zone}
                 timeCombobox={{
                   items: instantsEvery(
-                    zonedDayBounds(start).start,
-                    zonedDayBounds(start).end,
+                    DateTime.startOf(start, "day"),
+                    DateTime.endOf(start, "day"),
                     timeEntryStep
                   ),
                   itemsForQuery: (query) => clockTimesOnDay(query, start),

@@ -20,9 +20,9 @@ import {
 } from "#atoms/clock.ts";
 import { calendarSelectionAtom } from "#features/time-entry/calendar-state.ts";
 import {
+  addCalendarDays,
   getOffsetTransitions,
   startOfDayInZone,
-  zonedDayBounds,
 } from "#lib/date-time.ts";
 
 /** A development preset 15 minutes after the next matching offset transition. */
@@ -37,14 +37,13 @@ function getNextOffsetTransitionPreset(
   let day = DateTime.startOf(now, "day");
 
   for (let index = 0; index < 400; index += 1) {
-    const { start, end } = zonedDayBounds(day);
-    const beforeDay = DateTime.subtractDuration(start, Duration.millis(1));
-    const nextDayStart = DateTime.addDuration(end, Duration.millis(1));
+    const end = addCalendarDays(day, 2);
 
-    if (
-      DateTime.zonedOffset(beforeDay) !== DateTime.zonedOffset(nextDayStart)
-    ) {
-      const transition = getOffsetTransitions(beforeDay, nextDayStart).find(
+    if (DateTime.zonedOffset(day) !== DateTime.zonedOffset(end)) {
+      const transition = getOffsetTransitions(
+        { start: DateTime.toUtc(day), end: DateTime.toUtc(end) },
+        now.zone
+      ).find(
         ({ atUtc, offsetBeforeMillis, offsetAfterMillis }) =>
           DateTime.isGreaterThanOrEqualTo(atUtc, now) &&
           (direction === "forward"
@@ -60,7 +59,7 @@ function getNextOffsetTransitionPreset(
       }
     }
 
-    day = nextDayStart;
+    day = addCalendarDays(day, 1);
   }
 
   return null;

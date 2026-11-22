@@ -35,16 +35,6 @@ export function addCalendarDays(
   return DateTime.startOf(DateTime.add(day, { days }), "day");
 }
 
-export function zonedDayBounds(day: DateTime.Zoned) {
-  const start = DateTime.startOf(day, "day");
-  const nextStart = addCalendarDays(start, 1);
-
-  return {
-    start,
-    end: DateTime.subtractDuration(nextStart, Duration.millis(1)),
-  };
-}
-
 /** The calendar day as a range, ending where the next day starts. */
 export function zonedDayRange(day: DateTime.Zoned): TimeRange {
   const start = DateTime.startOf(day, "day");
@@ -96,28 +86,31 @@ interface OffsetTransition {
   readonly offsetAfterMillis: number;
 }
 
-/** Exact offset changes after start and up to end, in start's time zone. */
+/**
+ * Exact offset changes in `zone` whose first instant with the new offset lies in `range`. Ranges that
+ * tile time split the changes between them: a change at the next midnight belongs to the next day.
+ */
 export function getOffsetTransitions(
-  start: DateTime.Zoned,
-  end: DateTime.DateTime
+  range: TimeRange,
+  zone: DateTime.TimeZone
 ): Array<OffsetTransition> {
-  if (DateTime.isTimeZoneOffset(start.zone)) {
+  if (DateTime.isTimeZoneOffset(zone)) {
     return [];
   }
 
   const offsetAt = (millis: number) =>
-    DateTime.zonedOffset(
-      DateTime.setZone(DateTime.makeUnsafe(millis), start.zone)
-    );
+    DateTime.zonedOffset(DateTime.setZone(DateTime.makeUnsafe(millis), zone));
 
   const transitions: Array<OffsetTransition> = [];
   const stepMillis = Duration.toMillis(Duration.hours(1));
-  let offset = DateTime.zonedOffset(start);
+  const lastMillis = range.end.epochMilliseconds - 1;
+  let probe = range.start.epochMilliseconds - 1;
+  let offset = offsetAt(probe);
 
   // IANA offset changes are separated by much more than an hour. Find the
   // changed interval, then resolve its exact instant, including half-hour shifts.
-  for (let probe = start.epochMilliseconds; probe < end.epochMilliseconds;) {
-    const nextProbe = Math.min(probe + stepMillis, end.epochMilliseconds);
+  while (probe < lastMillis) {
+    const nextProbe = Math.min(probe + stepMillis, lastMillis);
     const nextOffset = offsetAt(nextProbe);
 
     if (nextOffset !== offset) {
