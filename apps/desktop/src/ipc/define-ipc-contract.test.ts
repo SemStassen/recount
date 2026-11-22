@@ -15,12 +15,12 @@ const nextDay = defineIpcContract("test/next-day", {
 });
 
 /** Both ends of one request, with the arguments and reply crossing as Electron sends them. */
-const send = <A, E>(
-  wire: (...args: ReadonlyArray<Schema.Json>) => Effect.Effect<Schema.Json>,
+const roundTrip = <A, E>(
+  handle: (...args: ReadonlyArray<Schema.Json>) => Effect.Effect<Schema.Json>,
   args: ReadonlyArray<Schema.Json>,
   decode: (raw: Schema.Json) => Effect.Effect<A, E>
 ) =>
-  wire(...structuredClone(args)).pipe(
+  handle(...structuredClone(args)).pipe(
     Effect.map((raw) => structuredClone(raw)),
     Effect.flatMap(decode)
   );
@@ -37,8 +37,8 @@ describe("IPC contract", () => {
         Effect.succeed(DateTime.add(received, { days: 1 }))
       );
 
-      const next = yield* send(
-        (...wire) => handle(...wire).pipe(Effect.orDie),
+      const next = yield* roundTrip(
+        (...rawArgs) => handle(...rawArgs).pipe(Effect.orDie),
         args,
         nextDay.decode
       );
@@ -55,8 +55,8 @@ describe("IPC contract", () => {
 
       const args = yield* nextDay.encodeArgs({ day: DateTime.nowUnsafe() });
 
-      const error = yield* send(
-        (...wire) => handle(...wire).pipe(Effect.orDie),
+      const error = yield* roundTrip(
+        (...rawArgs) => handle(...rawArgs).pipe(Effect.orDie),
         args,
         nextDay.decode
       ).pipe(Effect.flip);
