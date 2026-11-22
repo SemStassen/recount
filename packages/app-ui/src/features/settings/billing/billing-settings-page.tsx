@@ -1,4 +1,5 @@
 import {
+  BillingSettings,
   CurrencyCode,
   HourlyRateTarget,
   ownHourlyRate,
@@ -25,7 +26,7 @@ import { usePushCommands } from "#sync/use-push-commands.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const BillingForm = Schema.Struct({
-  currency: CurrencyCode,
+  currency: Schema.toType(BillingSettings.fields.currency),
   defaultHourlyRate: HourlyRateInput,
 });
 
@@ -115,11 +116,7 @@ export function BillingSettingsPage() {
           <form.AppForm>
             <form.Form>
               <form.Subscribe
-                selector={(state) =>
-                  Schema.decodeSync(BillingForm.fields.currency)(
-                    state.values.currency
-                  )
-                }
+                selector={(state) => state.values.currency}
                 children={(currency) => (
                   <SettingsSection title="Workspace">
                     <SettingsGroup>
