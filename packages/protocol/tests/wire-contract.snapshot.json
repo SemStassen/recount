@@ -1,47 +1,47 @@
 {
   "fields": {
-    "v1/activity/get": "id name archivedAt",
-    "v1/activity/list": "id name archivedAt",
-    "v1/billing/get": "settings hourlyRates",
-    "v1/budget/list-project-burns": "projectId budget time spend",
-    "v1/client/get": "id name archivedAt",
-    "v1/client/list": "id name archivedAt",
-    "v1/file/create": "id signedUploadUrl",
-    "v1/import/apply": "imported",
-    "v1/import/apply-integration": "imported skipped",
-    "v1/import/list-external-scopes": "externalScopeId name",
-    "v1/import/preview": "clients projects",
-    "v1/integration/connect": "id provider",
-    "v1/integration/disconnect": "",
-    "v1/integration/list": "id provider",
-    "v1/project/get": "id clientId name isBillable color summary archivedAt externalProject",
-    "v1/project/list": "id clientId name isBillable color summary archivedAt externalProject",
-    "v1/spend/list": "spend shares",
-    "v1/support/send-message": "",
-    "v1/sync/push": "_tag commandId error",
-    "v1/time-entry/list": "id workspaceMemberId projectId activityId startedAt stoppedAt notes",
-    "v1/user-preferences/get": "weekStartsOn clockFormat",
-    "v1/user-preferences/update": "weekStartsOn clockFormat",
-    "v1/workspace-invitation/accept": "workspaceId workspaceSlug",
-    "v1/workspace-invitation/get": "id workspaceId email inactiveWorkspaceMemberId status expiresAt workspaceName",
-    "v1/workspace-invitation/list-pending": "id workspaceId email inactiveWorkspaceMemberId status expiresAt createdAt",
-    "v1/workspace-invitation/resend": "id workspaceId email inactiveWorkspaceMemberId status expiresAt",
-    "v1/workspace-invitation/revoke": "id workspaceId email inactiveWorkspaceMemberId status expiresAt",
-    "v1/workspace-invitation/send": "id workspaceId email inactiveWorkspaceMemberId status expiresAt",
-    "v1/workspace-member/change-role": "",
-    "v1/workspace-member/get-self": "status id username userId role avatarUrl createdAt",
-    "v1/workspace-member/leave": "",
-    "v1/workspace-member/list": "status id username userId role avatarUrl createdAt emails",
-    "v1/workspace-member/suspend": "",
-    "v1/workspace/create": "id name slug timeZone logoUrl",
-    "v1/workspace/list": "id name slug timeZone logoUrl"
+    "activity/get": "id name archivedAt",
+    "activity/list": "id name archivedAt",
+    "billing/get": "settings hourlyRates",
+    "budget/list-project-burns": "projectId budget time spend",
+    "client/get": "id name archivedAt",
+    "client/list": "id name archivedAt",
+    "file/create": "id signedUploadUrl",
+    "import/apply": "imported",
+    "import/apply-integration": "imported skipped",
+    "import/list-external-scopes": "externalScopeId name",
+    "import/preview": "clients projects",
+    "integration/connect": "id provider",
+    "integration/disconnect": "",
+    "integration/list": "id provider",
+    "project/get": "id clientId name isBillable color summary archivedAt externalProject",
+    "project/list": "id clientId name isBillable color summary archivedAt externalProject",
+    "spend/list": "spend shares",
+    "support/send-message": "",
+    "sync/push": "_tag commandId error",
+    "time-entry/list": "id workspaceMemberId projectId activityId startedAt stoppedAt notes",
+    "user-preferences/get": "weekStartsOn clockFormat",
+    "user-preferences/update": "weekStartsOn clockFormat",
+    "workspace-invitation/accept": "workspaceId workspaceSlug",
+    "workspace-invitation/get": "id workspaceId email inactiveWorkspaceMemberId status expiresAt workspaceName",
+    "workspace-invitation/list-pending": "id workspaceId email inactiveWorkspaceMemberId status expiresAt createdAt",
+    "workspace-invitation/resend": "id workspaceId email inactiveWorkspaceMemberId status expiresAt",
+    "workspace-invitation/revoke": "id workspaceId email inactiveWorkspaceMemberId status expiresAt",
+    "workspace-invitation/send": "id workspaceId email inactiveWorkspaceMemberId status expiresAt",
+    "workspace-member/change-role": "",
+    "workspace-member/get-self": "status id username userId role avatarUrl createdAt",
+    "workspace-member/leave": "",
+    "workspace-member/list": "status id username userId role avatarUrl createdAt emails",
+    "workspace-member/suspend": "",
+    "workspace/create": "id name slug timeZone logoUrl",
+    "workspace/list": "id name slug timeZone logoUrl"
   },
   "wire": {
     "dialect": "draft-2020-12",
     "schema": {
       "type": "object",
       "properties": {
-        "v1/activity/get": {
+        "activity/get": {
           "type": "object",
           "properties": {
             "payload": {
@@ -59,12 +59,12 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1Activity"
+              "$ref": "#/$defs/RpcActivity"
             },
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1v1~1ActivityNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1ActivityNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -100,7 +100,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/activity/list": {
+        "activity/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -109,7 +109,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1Activity"
+                "$ref": "#/$defs/RpcActivity"
               }
             },
             "error": {
@@ -148,14 +148,14 @@
           ],
           "additionalProperties": true
         },
-        "v1/billing/get": {
+        "billing/get": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "null"
             },
             "success": {
-              "$ref": "#/$defs/RpcV1BillingView"
+              "$ref": "#/$defs/RpcBillingView"
             },
             "error": {
               "anyOf": [
@@ -196,7 +196,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/budget/list-project-burns": {
+        "budget/list-project-burns": {
           "type": "object",
           "properties": {
             "payload": {
@@ -205,7 +205,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1ProjectBurn"
+                "$ref": "#/$defs/RpcProjectBurn"
               }
             },
             "error": {
@@ -247,7 +247,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/client/get": {
+        "client/get": {
           "type": "object",
           "properties": {
             "payload": {
@@ -265,12 +265,12 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1Client"
+              "$ref": "#/$defs/RpcClient"
             },
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1v1~1ClientNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1ClientNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -306,7 +306,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/client/list": {
+        "client/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -315,7 +315,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1Client"
+                "$ref": "#/$defs/RpcClient"
               }
             },
             "error": {
@@ -354,7 +354,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/file/create": {
+        "file/create": {
           "type": "object",
           "properties": {
             "payload": {
@@ -427,14 +427,14 @@
           ],
           "additionalProperties": true
         },
-        "v1/import/apply": {
+        "import/apply": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
                 "credentials": {
-                  "$ref": "#/$defs/RpcV1ImportSourceCredentials"
+                  "$ref": "#/$defs/RpcImportSourceCredentials"
                 },
                 "externalProjectIds": {
                   "type": "array",
@@ -508,7 +508,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/import/apply-integration": {
+        "import/apply-integration": {
           "type": "object",
           "properties": {
             "payload": {
@@ -548,7 +548,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1v1~1IntegrationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1IntegrationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -587,14 +587,14 @@
           ],
           "additionalProperties": true
         },
-        "v1/import/list-external-scopes": {
+        "import/list-external-scopes": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
                 "credentials": {
-                  "$ref": "#/$defs/RpcV1ExternalScopeListCredentials"
+                  "$ref": "#/$defs/RpcExternalScopeListCredentials"
                 }
               },
               "required": [
@@ -605,7 +605,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1ExternalScope"
+                "$ref": "#/$defs/RpcExternalScope"
               }
             },
             "error": {
@@ -647,14 +647,14 @@
           ],
           "additionalProperties": true
         },
-        "v1/import/preview": {
+        "import/preview": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
                 "credentials": {
-                  "$ref": "#/$defs/RpcV1ImportSourceCredentials"
+                  "$ref": "#/$defs/RpcImportSourceCredentials"
                 }
               },
               "required": [
@@ -663,7 +663,7 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1ImportPreview"
+              "$ref": "#/$defs/RpcImportPreview"
             },
             "error": {
               "anyOf": [
@@ -704,7 +704,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/integration/connect": {
+        "integration/connect": {
           "type": "object",
           "properties": {
             "payload": {
@@ -750,7 +750,7 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1IntegrationSummary"
+              "$ref": "#/$defs/RpcIntegrationSummary"
             },
             "error": {
               "anyOf": [
@@ -791,7 +791,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/integration/disconnect": {
+        "integration/disconnect": {
           "type": "object",
           "properties": {
             "payload": {
@@ -814,7 +814,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1v1~1IntegrationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1IntegrationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -853,7 +853,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/integration/list": {
+        "integration/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -862,7 +862,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1IntegrationSummary"
+                "$ref": "#/$defs/RpcIntegrationSummary"
               }
             },
             "error": {
@@ -904,7 +904,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/project/get": {
+        "project/get": {
           "type": "object",
           "properties": {
             "payload": {
@@ -922,12 +922,12 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1ProjectView"
+              "$ref": "#/$defs/RpcProjectView"
             },
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1v1~1ProjectNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1ProjectNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -963,7 +963,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/project/list": {
+        "project/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -972,7 +972,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1ProjectView"
+                "$ref": "#/$defs/RpcProjectView"
               }
             },
             "error": {
@@ -1011,7 +1011,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/spend/list": {
+        "spend/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -1020,7 +1020,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1SpendAllocation"
+                "$ref": "#/$defs/RpcSpendAllocation"
               }
             },
             "error": {
@@ -1062,7 +1062,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/support/send-message": {
+        "support/send-message": {
           "type": "object",
           "properties": {
             "payload": {
@@ -1090,7 +1090,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1TooManyRequestsErrorEncoded"
+                  "$ref": "#/$defs/rpc~1TooManyRequestsErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -1120,7 +1120,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/sync/push": {
+        "sync/push": {
           "type": "object",
           "properties": {
             "payload": {
@@ -2692,7 +2692,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/time-entry/list": {
+        "time-entry/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -2714,7 +2714,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1TimeEntry"
+                "$ref": "#/$defs/RpcTimeEntry"
               }
             },
             "error": {
@@ -2753,14 +2753,14 @@
           ],
           "additionalProperties": true
         },
-        "v1/user-preferences/get": {
+        "user-preferences/get": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "null"
             },
             "success": {
-              "$ref": "#/$defs/RpcV1UserPreferences"
+              "$ref": "#/$defs/RpcUserPreferences"
             },
             "error": {
               "anyOf": [
@@ -2786,7 +2786,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/user-preferences/update": {
+        "user-preferences/update": {
           "type": "object",
           "properties": {
             "payload": {
@@ -2815,7 +2815,7 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1UserPreferences"
+              "$ref": "#/$defs/RpcUserPreferences"
             },
             "error": {
               "anyOf": [
@@ -2844,7 +2844,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-invitation/accept": {
+        "workspace-invitation/accept": {
           "type": "object",
           "properties": {
             "payload": {
@@ -2893,16 +2893,16 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotPendingErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotPendingErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationExpiredErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationExpiredErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -2923,7 +2923,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-invitation/get": {
+        "workspace-invitation/get": {
           "type": "object",
           "properties": {
             "payload": {
@@ -3000,7 +3000,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -3015,7 +3015,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-invitation/list-pending": {
+        "workspace-invitation/list-pending": {
           "type": "object",
           "properties": {
             "payload": {
@@ -3024,7 +3024,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1WorkspaceInvitationView"
+                "$ref": "#/$defs/RpcWorkspaceInvitationView"
               }
             },
             "error": {
@@ -3063,7 +3063,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-invitation/resend": {
+        "workspace-invitation/resend": {
           "type": "object",
           "properties": {
             "payload": {
@@ -3081,7 +3081,7 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1WorkspaceInvitation"
+              "$ref": "#/$defs/RpcWorkspaceInvitation"
             },
             "error": {
               "anyOf": [
@@ -3089,10 +3089,10 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotPendingErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotPendingErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -3128,7 +3128,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-invitation/revoke": {
+        "workspace-invitation/revoke": {
           "type": "object",
           "properties": {
             "payload": {
@@ -3146,7 +3146,7 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1WorkspaceInvitation"
+              "$ref": "#/$defs/RpcWorkspaceInvitation"
             },
             "error": {
               "anyOf": [
@@ -3154,10 +3154,10 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotPendingErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotPendingErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -3193,7 +3193,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-invitation/send": {
+        "workspace-invitation/send": {
           "type": "object",
           "properties": {
             "payload": {
@@ -3209,7 +3209,7 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1WorkspaceInvitation"
+              "$ref": "#/$defs/RpcWorkspaceInvitation"
             },
             "error": {
               "anyOf": [
@@ -3217,7 +3217,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationAlreadyMemberErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationAlreadyMemberErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -3253,7 +3253,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-member/change-role": {
+        "workspace-member/change-role": {
           "type": "object",
           "properties": {
             "payload": {
@@ -3288,10 +3288,10 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceMemberNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceMemberNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1LastWorkspaceOwnerErrorEncoded"
+                  "$ref": "#/$defs/rpc~1LastWorkspaceOwnerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -3327,14 +3327,14 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-member/get-self": {
+        "workspace-member/get-self": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "null"
             },
             "success": {
-              "$ref": "#/$defs/RpcV1ActiveWorkspaceMemberView"
+              "$ref": "#/$defs/RpcActiveWorkspaceMemberView"
             },
             "error": {
               "anyOf": [
@@ -3372,7 +3372,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-member/leave": {
+        "workspace-member/leave": {
           "type": "object",
           "properties": {
             "payload": {
@@ -3384,7 +3384,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1v1~1LastWorkspaceOwnerErrorEncoded"
+                  "$ref": "#/$defs/rpc~1LastWorkspaceOwnerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -3417,7 +3417,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-member/list": {
+        "workspace-member/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -3426,7 +3426,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1WorkspaceMemberView"
+                "$ref": "#/$defs/RpcWorkspaceMemberView"
               }
             },
             "error": {
@@ -3462,7 +3462,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-member/suspend": {
+        "workspace-member/suspend": {
           "type": "object",
           "properties": {
             "payload": {
@@ -3488,7 +3488,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceMemberNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceMemberNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -3524,7 +3524,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace/create": {
+        "workspace/create": {
           "type": "object",
           "properties": {
             "payload": {
@@ -3550,12 +3550,12 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1WorkspaceView"
+              "$ref": "#/$defs/RpcWorkspaceView"
             },
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceSlugTakenErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceSlugTakenErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -3582,7 +3582,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace/list": {
+        "workspace/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -3591,7 +3591,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1WorkspaceView"
+                "$ref": "#/$defs/RpcWorkspaceView"
               }
             },
             "error": {
@@ -3620,46 +3620,46 @@
         }
       },
       "required": [
-        "v1/activity/get",
-        "v1/activity/list",
-        "v1/billing/get",
-        "v1/budget/list-project-burns",
-        "v1/client/get",
-        "v1/client/list",
-        "v1/file/create",
-        "v1/import/apply",
-        "v1/import/apply-integration",
-        "v1/import/list-external-scopes",
-        "v1/import/preview",
-        "v1/integration/connect",
-        "v1/integration/disconnect",
-        "v1/integration/list",
-        "v1/project/get",
-        "v1/project/list",
-        "v1/spend/list",
-        "v1/support/send-message",
-        "v1/sync/push",
-        "v1/time-entry/list",
-        "v1/user-preferences/get",
-        "v1/user-preferences/update",
-        "v1/workspace-invitation/accept",
-        "v1/workspace-invitation/get",
-        "v1/workspace-invitation/list-pending",
-        "v1/workspace-invitation/resend",
-        "v1/workspace-invitation/revoke",
-        "v1/workspace-invitation/send",
-        "v1/workspace-member/change-role",
-        "v1/workspace-member/get-self",
-        "v1/workspace-member/leave",
-        "v1/workspace-member/list",
-        "v1/workspace-member/suspend",
-        "v1/workspace/create",
-        "v1/workspace/list"
+        "activity/get",
+        "activity/list",
+        "billing/get",
+        "budget/list-project-burns",
+        "client/get",
+        "client/list",
+        "file/create",
+        "import/apply",
+        "import/apply-integration",
+        "import/list-external-scopes",
+        "import/preview",
+        "integration/connect",
+        "integration/disconnect",
+        "integration/list",
+        "project/get",
+        "project/list",
+        "spend/list",
+        "support/send-message",
+        "sync/push",
+        "time-entry/list",
+        "user-preferences/get",
+        "user-preferences/update",
+        "workspace-invitation/accept",
+        "workspace-invitation/get",
+        "workspace-invitation/list-pending",
+        "workspace-invitation/resend",
+        "workspace-invitation/revoke",
+        "workspace-invitation/send",
+        "workspace-member/change-role",
+        "workspace-member/get-self",
+        "workspace-member/leave",
+        "workspace-member/list",
+        "workspace-member/suspend",
+        "workspace/create",
+        "workspace/list"
       ],
       "additionalProperties": true
     },
     "definitions": {
-      "RpcV1Activity": {
+      "RpcActivity": {
         "type": "object",
         "properties": {
           "id": {
@@ -3688,13 +3688,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/ActivityNotFoundErrorEncoded": {
+      "rpc/ActivityNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/ActivityNotFoundError"
+              "rpc/ActivityNotFoundError"
             ]
           }
         },
@@ -3763,7 +3763,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1BillingView": {
+      "RpcBillingView": {
         "type": "object",
         "properties": {
           "settings": {
@@ -3863,7 +3863,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1ProjectBurn": {
+      "RpcProjectBurn": {
         "type": "object",
         "properties": {
           "projectId": {
@@ -3994,7 +3994,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1Client": {
+      "RpcClient": {
         "type": "object",
         "properties": {
           "id": {
@@ -4023,13 +4023,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/ClientNotFoundErrorEncoded": {
+      "rpc/ClientNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/ClientNotFoundError"
+              "rpc/ClientNotFoundError"
             ]
           }
         },
@@ -4038,7 +4038,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1ImportSourceCredentials": {
+      "RpcImportSourceCredentials": {
         "anyOf": [
           {
             "type": "object",
@@ -4173,13 +4173,13 @@
           }
         ]
       },
-      "rpc/v1/IntegrationNotFoundErrorEncoded": {
+      "rpc/IntegrationNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/IntegrationNotFoundError"
+              "rpc/IntegrationNotFoundError"
             ]
           },
           "integrationId": {
@@ -4194,7 +4194,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1ExternalScopeListCredentials": {
+      "RpcExternalScopeListCredentials": {
         "anyOf": [
           {
             "type": "object",
@@ -4256,7 +4256,7 @@
           }
         ]
       },
-      "RpcV1ExternalScope": {
+      "RpcExternalScope": {
         "type": "object",
         "properties": {
           "externalScopeId": {
@@ -4273,7 +4273,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1ImportPreview": {
+      "RpcImportPreview": {
         "type": "object",
         "properties": {
           "clients": {
@@ -4361,7 +4361,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1IntegrationSummary": {
+      "RpcIntegrationSummary": {
         "type": "object",
         "properties": {
           "id": {
@@ -4386,7 +4386,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1ProjectView": {
+      "RpcProjectView": {
         "type": "object",
         "properties": {
           "id": {
@@ -4469,13 +4469,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/ProjectNotFoundErrorEncoded": {
+      "rpc/ProjectNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/ProjectNotFoundError"
+              "rpc/ProjectNotFoundError"
             ]
           }
         },
@@ -4484,7 +4484,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1SpendAllocation": {
+      "RpcSpendAllocation": {
         "type": "object",
         "properties": {
           "spend": {
@@ -4607,13 +4607,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/TooManyRequestsErrorEncoded": {
+      "rpc/TooManyRequestsErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/TooManyRequestsError"
+              "rpc/TooManyRequestsError"
             ]
           }
         },
@@ -4919,7 +4919,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1TimeEntry": {
+      "RpcTimeEntry": {
         "type": "object",
         "properties": {
           "id": {
@@ -4977,7 +4977,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1UserPreferences": {
+      "RpcUserPreferences": {
         "type": "object",
         "properties": {
           "weekStartsOn": {
@@ -5006,13 +5006,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/WorkspaceNotFoundErrorEncoded": {
+      "rpc/WorkspaceNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/WorkspaceNotFoundError"
+              "rpc/WorkspaceNotFoundError"
             ]
           }
         },
@@ -5021,13 +5021,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/WorkspaceInvitationNotFoundErrorEncoded": {
+      "rpc/WorkspaceInvitationNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/WorkspaceInvitationNotFoundError"
+              "rpc/WorkspaceInvitationNotFoundError"
             ]
           }
         },
@@ -5036,13 +5036,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/WorkspaceInvitationNotPendingErrorEncoded": {
+      "rpc/WorkspaceInvitationNotPendingErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/WorkspaceInvitationNotPendingError"
+              "rpc/WorkspaceInvitationNotPendingError"
             ]
           },
           "status": {
@@ -5059,13 +5059,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/WorkspaceInvitationExpiredErrorEncoded": {
+      "rpc/WorkspaceInvitationExpiredErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/WorkspaceInvitationExpiredError"
+              "rpc/WorkspaceInvitationExpiredError"
             ]
           }
         },
@@ -5074,7 +5074,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1WorkspaceInvitationView": {
+      "RpcWorkspaceInvitationView": {
         "type": "object",
         "properties": {
           "id": {
@@ -5128,7 +5128,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1WorkspaceInvitation": {
+      "RpcWorkspaceInvitation": {
         "type": "object",
         "properties": {
           "id": {
@@ -5178,13 +5178,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/WorkspaceInvitationAlreadyMemberErrorEncoded": {
+      "rpc/WorkspaceInvitationAlreadyMemberErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/WorkspaceInvitationAlreadyMemberError"
+              "rpc/WorkspaceInvitationAlreadyMemberError"
             ]
           }
         },
@@ -5193,13 +5193,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/WorkspaceMemberNotFoundErrorEncoded": {
+      "rpc/WorkspaceMemberNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/WorkspaceMemberNotFoundError"
+              "rpc/WorkspaceMemberNotFoundError"
             ]
           }
         },
@@ -5208,13 +5208,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/LastWorkspaceOwnerErrorEncoded": {
+      "rpc/LastWorkspaceOwnerErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/LastWorkspaceOwnerError"
+              "rpc/LastWorkspaceOwnerError"
             ]
           }
         },
@@ -5223,7 +5223,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1ActiveWorkspaceMemberView": {
+      "RpcActiveWorkspaceMemberView": {
         "type": "object",
         "properties": {
           "status": {
@@ -5278,7 +5278,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1InactiveWorkspaceMemberView": {
+      "RpcInactiveWorkspaceMemberView": {
         "type": "object",
         "properties": {
           "status": {
@@ -5342,17 +5342,17 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1WorkspaceMemberView": {
+      "RpcWorkspaceMemberView": {
         "anyOf": [
           {
-            "$ref": "#/$defs/RpcV1ActiveWorkspaceMemberView"
+            "$ref": "#/$defs/RpcActiveWorkspaceMemberView"
           },
           {
-            "$ref": "#/$defs/RpcV1InactiveWorkspaceMemberView"
+            "$ref": "#/$defs/RpcInactiveWorkspaceMemberView"
           }
         ]
       },
-      "RpcV1WorkspaceView": {
+      "RpcWorkspaceView": {
         "type": "object",
         "properties": {
           "id": {
@@ -5391,13 +5391,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/WorkspaceSlugTakenErrorEncoded": {
+      "rpc/WorkspaceSlugTakenErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/WorkspaceSlugTakenError"
+              "rpc/WorkspaceSlugTakenError"
             ]
           }
         },
@@ -5413,7 +5413,7 @@
     "schema": {
       "type": "object",
       "properties": {
-        "v1/activity/get": {
+        "activity/get": {
           "type": "object",
           "properties": {
             "payload": {
@@ -5431,12 +5431,12 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1Activity"
+              "$ref": "#/$defs/RpcActivity"
             },
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1v1~1ActivityNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1ActivityNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -5472,7 +5472,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/activity/list": {
+        "activity/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -5481,7 +5481,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1Activity"
+                "$ref": "#/$defs/RpcActivity"
               }
             },
             "error": {
@@ -5520,14 +5520,14 @@
           ],
           "additionalProperties": true
         },
-        "v1/billing/get": {
+        "billing/get": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "null"
             },
             "success": {
-              "$ref": "#/$defs/RpcV1BillingView"
+              "$ref": "#/$defs/RpcBillingView"
             },
             "error": {
               "anyOf": [
@@ -5568,7 +5568,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/budget/list-project-burns": {
+        "budget/list-project-burns": {
           "type": "object",
           "properties": {
             "payload": {
@@ -5577,7 +5577,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1ProjectBurn"
+                "$ref": "#/$defs/RpcProjectBurn"
               }
             },
             "error": {
@@ -5619,7 +5619,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/client/get": {
+        "client/get": {
           "type": "object",
           "properties": {
             "payload": {
@@ -5637,12 +5637,12 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1Client"
+              "$ref": "#/$defs/RpcClient"
             },
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1v1~1ClientNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1ClientNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -5678,7 +5678,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/client/list": {
+        "client/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -5687,7 +5687,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1Client"
+                "$ref": "#/$defs/RpcClient"
               }
             },
             "error": {
@@ -5726,7 +5726,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/file/create": {
+        "file/create": {
           "type": "object",
           "properties": {
             "payload": {
@@ -5799,14 +5799,14 @@
           ],
           "additionalProperties": true
         },
-        "v1/import/apply": {
+        "import/apply": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
                 "credentials": {
-                  "$ref": "#/$defs/RpcV1ImportSourceCredentials"
+                  "$ref": "#/$defs/RpcImportSourceCredentials"
                 },
                 "externalProjectIds": {
                   "type": "array",
@@ -5880,7 +5880,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/import/apply-integration": {
+        "import/apply-integration": {
           "type": "object",
           "properties": {
             "payload": {
@@ -5920,7 +5920,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1v1~1IntegrationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1IntegrationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -5959,14 +5959,14 @@
           ],
           "additionalProperties": true
         },
-        "v1/import/list-external-scopes": {
+        "import/list-external-scopes": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
                 "credentials": {
-                  "$ref": "#/$defs/RpcV1ExternalScopeListCredentials"
+                  "$ref": "#/$defs/RpcExternalScopeListCredentials"
                 }
               },
               "required": [
@@ -5977,7 +5977,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1ExternalScope"
+                "$ref": "#/$defs/RpcExternalScope"
               }
             },
             "error": {
@@ -6019,14 +6019,14 @@
           ],
           "additionalProperties": true
         },
-        "v1/import/preview": {
+        "import/preview": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
                 "credentials": {
-                  "$ref": "#/$defs/RpcV1ImportSourceCredentials"
+                  "$ref": "#/$defs/RpcImportSourceCredentials"
                 }
               },
               "required": [
@@ -6035,7 +6035,7 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1ImportPreview"
+              "$ref": "#/$defs/RpcImportPreview"
             },
             "error": {
               "anyOf": [
@@ -6076,7 +6076,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/integration/connect": {
+        "integration/connect": {
           "type": "object",
           "properties": {
             "payload": {
@@ -6122,7 +6122,7 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1IntegrationSummary"
+              "$ref": "#/$defs/RpcIntegrationSummary"
             },
             "error": {
               "anyOf": [
@@ -6163,7 +6163,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/integration/disconnect": {
+        "integration/disconnect": {
           "type": "object",
           "properties": {
             "payload": {
@@ -6186,7 +6186,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1v1~1IntegrationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1IntegrationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -6225,7 +6225,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/integration/list": {
+        "integration/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -6234,7 +6234,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1IntegrationSummary"
+                "$ref": "#/$defs/RpcIntegrationSummary"
               }
             },
             "error": {
@@ -6276,7 +6276,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/project/get": {
+        "project/get": {
           "type": "object",
           "properties": {
             "payload": {
@@ -6294,12 +6294,12 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1ProjectView"
+              "$ref": "#/$defs/RpcProjectView"
             },
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1v1~1ProjectNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1ProjectNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -6335,7 +6335,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/project/list": {
+        "project/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -6344,7 +6344,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1ProjectView"
+                "$ref": "#/$defs/RpcProjectView"
               }
             },
             "error": {
@@ -6383,7 +6383,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/spend/list": {
+        "spend/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -6392,7 +6392,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1SpendAllocation"
+                "$ref": "#/$defs/RpcSpendAllocation"
               }
             },
             "error": {
@@ -6434,7 +6434,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/support/send-message": {
+        "support/send-message": {
           "type": "object",
           "properties": {
             "payload": {
@@ -6462,7 +6462,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1TooManyRequestsErrorEncoded"
+                  "$ref": "#/$defs/rpc~1TooManyRequestsErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -6492,7 +6492,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/sync/push": {
+        "sync/push": {
           "type": "object",
           "properties": {
             "payload": {
@@ -8090,7 +8090,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/time-entry/list": {
+        "time-entry/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -8112,7 +8112,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1TimeEntry"
+                "$ref": "#/$defs/RpcTimeEntry"
               }
             },
             "error": {
@@ -8151,14 +8151,14 @@
           ],
           "additionalProperties": true
         },
-        "v1/user-preferences/get": {
+        "user-preferences/get": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "null"
             },
             "success": {
-              "$ref": "#/$defs/RpcV1UserPreferences"
+              "$ref": "#/$defs/RpcUserPreferences"
             },
             "error": {
               "anyOf": [
@@ -8184,7 +8184,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/user-preferences/update": {
+        "user-preferences/update": {
           "type": "object",
           "properties": {
             "payload": {
@@ -8213,7 +8213,7 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1UserPreferences"
+              "$ref": "#/$defs/RpcUserPreferences"
             },
             "error": {
               "anyOf": [
@@ -8242,7 +8242,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-invitation/accept": {
+        "workspace-invitation/accept": {
           "type": "object",
           "properties": {
             "payload": {
@@ -8291,16 +8291,16 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotPendingErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotPendingErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationExpiredErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationExpiredErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -8321,7 +8321,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-invitation/get": {
+        "workspace-invitation/get": {
           "type": "object",
           "properties": {
             "payload": {
@@ -8409,7 +8409,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -8424,7 +8424,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-invitation/list-pending": {
+        "workspace-invitation/list-pending": {
           "type": "object",
           "properties": {
             "payload": {
@@ -8433,7 +8433,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1WorkspaceInvitationView"
+                "$ref": "#/$defs/RpcWorkspaceInvitationView"
               }
             },
             "error": {
@@ -8472,7 +8472,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-invitation/resend": {
+        "workspace-invitation/resend": {
           "type": "object",
           "properties": {
             "payload": {
@@ -8490,7 +8490,7 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1WorkspaceInvitation"
+              "$ref": "#/$defs/RpcWorkspaceInvitation"
             },
             "error": {
               "anyOf": [
@@ -8498,10 +8498,10 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotPendingErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotPendingErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -8537,7 +8537,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-invitation/revoke": {
+        "workspace-invitation/revoke": {
           "type": "object",
           "properties": {
             "payload": {
@@ -8555,7 +8555,7 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1WorkspaceInvitation"
+              "$ref": "#/$defs/RpcWorkspaceInvitation"
             },
             "error": {
               "anyOf": [
@@ -8563,10 +8563,10 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationNotPendingErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotPendingErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -8602,7 +8602,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-invitation/send": {
+        "workspace-invitation/send": {
           "type": "object",
           "properties": {
             "payload": {
@@ -8627,7 +8627,7 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1WorkspaceInvitation"
+              "$ref": "#/$defs/RpcWorkspaceInvitation"
             },
             "error": {
               "anyOf": [
@@ -8635,7 +8635,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceInvitationAlreadyMemberErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceInvitationAlreadyMemberErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -8671,7 +8671,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-member/change-role": {
+        "workspace-member/change-role": {
           "type": "object",
           "properties": {
             "payload": {
@@ -8706,10 +8706,10 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceMemberNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceMemberNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1LastWorkspaceOwnerErrorEncoded"
+                  "$ref": "#/$defs/rpc~1LastWorkspaceOwnerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -8745,14 +8745,14 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-member/get-self": {
+        "workspace-member/get-self": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "null"
             },
             "success": {
-              "$ref": "#/$defs/RpcV1ActiveWorkspaceMemberView"
+              "$ref": "#/$defs/RpcActiveWorkspaceMemberView"
             },
             "error": {
               "anyOf": [
@@ -8790,7 +8790,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-member/leave": {
+        "workspace-member/leave": {
           "type": "object",
           "properties": {
             "payload": {
@@ -8802,7 +8802,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1v1~1LastWorkspaceOwnerErrorEncoded"
+                  "$ref": "#/$defs/rpc~1LastWorkspaceOwnerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -8835,7 +8835,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-member/list": {
+        "workspace-member/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -8844,7 +8844,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1WorkspaceMemberView"
+                "$ref": "#/$defs/RpcWorkspaceMemberView"
               }
             },
             "error": {
@@ -8880,7 +8880,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace-member/suspend": {
+        "workspace-member/suspend": {
           "type": "object",
           "properties": {
             "payload": {
@@ -8906,7 +8906,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceMemberNotFoundErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceMemberNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -8942,7 +8942,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace/create": {
+        "workspace/create": {
           "type": "object",
           "properties": {
             "payload": {
@@ -8968,12 +8968,12 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcV1WorkspaceView"
+              "$ref": "#/$defs/RpcWorkspaceView"
             },
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1v1~1WorkspaceSlugTakenErrorEncoded"
+                  "$ref": "#/$defs/rpc~1WorkspaceSlugTakenErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -9000,7 +9000,7 @@
           ],
           "additionalProperties": true
         },
-        "v1/workspace/list": {
+        "workspace/list": {
           "type": "object",
           "properties": {
             "payload": {
@@ -9009,7 +9009,7 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcV1WorkspaceView"
+                "$ref": "#/$defs/RpcWorkspaceView"
               }
             },
             "error": {
@@ -9038,46 +9038,46 @@
         }
       },
       "required": [
-        "v1/activity/get",
-        "v1/activity/list",
-        "v1/billing/get",
-        "v1/budget/list-project-burns",
-        "v1/client/get",
-        "v1/client/list",
-        "v1/file/create",
-        "v1/import/apply",
-        "v1/import/apply-integration",
-        "v1/import/list-external-scopes",
-        "v1/import/preview",
-        "v1/integration/connect",
-        "v1/integration/disconnect",
-        "v1/integration/list",
-        "v1/project/get",
-        "v1/project/list",
-        "v1/spend/list",
-        "v1/support/send-message",
-        "v1/sync/push",
-        "v1/time-entry/list",
-        "v1/user-preferences/get",
-        "v1/user-preferences/update",
-        "v1/workspace-invitation/accept",
-        "v1/workspace-invitation/get",
-        "v1/workspace-invitation/list-pending",
-        "v1/workspace-invitation/resend",
-        "v1/workspace-invitation/revoke",
-        "v1/workspace-invitation/send",
-        "v1/workspace-member/change-role",
-        "v1/workspace-member/get-self",
-        "v1/workspace-member/leave",
-        "v1/workspace-member/list",
-        "v1/workspace-member/suspend",
-        "v1/workspace/create",
-        "v1/workspace/list"
+        "activity/get",
+        "activity/list",
+        "billing/get",
+        "budget/list-project-burns",
+        "client/get",
+        "client/list",
+        "file/create",
+        "import/apply",
+        "import/apply-integration",
+        "import/list-external-scopes",
+        "import/preview",
+        "integration/connect",
+        "integration/disconnect",
+        "integration/list",
+        "project/get",
+        "project/list",
+        "spend/list",
+        "support/send-message",
+        "sync/push",
+        "time-entry/list",
+        "user-preferences/get",
+        "user-preferences/update",
+        "workspace-invitation/accept",
+        "workspace-invitation/get",
+        "workspace-invitation/list-pending",
+        "workspace-invitation/resend",
+        "workspace-invitation/revoke",
+        "workspace-invitation/send",
+        "workspace-member/change-role",
+        "workspace-member/get-self",
+        "workspace-member/leave",
+        "workspace-member/list",
+        "workspace-member/suspend",
+        "workspace/create",
+        "workspace/list"
       ],
       "additionalProperties": true
     },
     "definitions": {
-      "RpcV1Activity": {
+      "RpcActivity": {
         "type": "object",
         "properties": {
           "id": {
@@ -9108,13 +9108,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/ActivityNotFoundErrorEncoded": {
+      "rpc/ActivityNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/ActivityNotFoundError"
+              "rpc/ActivityNotFoundError"
             ]
           }
         },
@@ -9183,7 +9183,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1BillingView": {
+      "RpcBillingView": {
         "type": "object",
         "properties": {
           "settings": {
@@ -9283,7 +9283,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1ProjectBurn": {
+      "RpcProjectBurn": {
         "type": "object",
         "properties": {
           "projectId": {
@@ -9414,7 +9414,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1Client": {
+      "RpcClient": {
         "type": "object",
         "properties": {
           "id": {
@@ -9445,13 +9445,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/ClientNotFoundErrorEncoded": {
+      "rpc/ClientNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/ClientNotFoundError"
+              "rpc/ClientNotFoundError"
             ]
           }
         },
@@ -9460,7 +9460,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1ImportSourceCredentials": {
+      "RpcImportSourceCredentials": {
         "anyOf": [
           {
             "type": "object",
@@ -9595,13 +9595,13 @@
           }
         ]
       },
-      "rpc/v1/IntegrationNotFoundErrorEncoded": {
+      "rpc/IntegrationNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/IntegrationNotFoundError"
+              "rpc/IntegrationNotFoundError"
             ]
           },
           "integrationId": {
@@ -9616,7 +9616,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1ExternalScopeListCredentials": {
+      "RpcExternalScopeListCredentials": {
         "anyOf": [
           {
             "type": "object",
@@ -9678,7 +9678,7 @@
           }
         ]
       },
-      "RpcV1ExternalScope": {
+      "RpcExternalScope": {
         "type": "object",
         "properties": {
           "externalScopeId": {
@@ -9695,7 +9695,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1ImportPreview": {
+      "RpcImportPreview": {
         "type": "object",
         "properties": {
           "clients": {
@@ -9783,7 +9783,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1IntegrationSummary": {
+      "RpcIntegrationSummary": {
         "type": "object",
         "properties": {
           "id": {
@@ -9808,7 +9808,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1ProjectView": {
+      "RpcProjectView": {
         "type": "object",
         "properties": {
           "id": {
@@ -9894,13 +9894,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/ProjectNotFoundErrorEncoded": {
+      "rpc/ProjectNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/ProjectNotFoundError"
+              "rpc/ProjectNotFoundError"
             ]
           }
         },
@@ -9909,7 +9909,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1SpendAllocation": {
+      "RpcSpendAllocation": {
         "type": "object",
         "properties": {
           "spend": {
@@ -10035,13 +10035,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/TooManyRequestsErrorEncoded": {
+      "rpc/TooManyRequestsErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/TooManyRequestsError"
+              "rpc/TooManyRequestsError"
             ]
           }
         },
@@ -10347,7 +10347,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1TimeEntry": {
+      "RpcTimeEntry": {
         "type": "object",
         "properties": {
           "id": {
@@ -10406,7 +10406,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1UserPreferences": {
+      "RpcUserPreferences": {
         "type": "object",
         "properties": {
           "weekStartsOn": {
@@ -10435,13 +10435,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/WorkspaceNotFoundErrorEncoded": {
+      "rpc/WorkspaceNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/WorkspaceNotFoundError"
+              "rpc/WorkspaceNotFoundError"
             ]
           }
         },
@@ -10450,13 +10450,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/WorkspaceInvitationNotFoundErrorEncoded": {
+      "rpc/WorkspaceInvitationNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/WorkspaceInvitationNotFoundError"
+              "rpc/WorkspaceInvitationNotFoundError"
             ]
           }
         },
@@ -10465,13 +10465,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/WorkspaceInvitationNotPendingErrorEncoded": {
+      "rpc/WorkspaceInvitationNotPendingErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/WorkspaceInvitationNotPendingError"
+              "rpc/WorkspaceInvitationNotPendingError"
             ]
           },
           "status": {
@@ -10488,13 +10488,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/WorkspaceInvitationExpiredErrorEncoded": {
+      "rpc/WorkspaceInvitationExpiredErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/WorkspaceInvitationExpiredError"
+              "rpc/WorkspaceInvitationExpiredError"
             ]
           }
         },
@@ -10503,7 +10503,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1WorkspaceInvitationView": {
+      "RpcWorkspaceInvitationView": {
         "type": "object",
         "properties": {
           "id": {
@@ -10566,7 +10566,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1WorkspaceInvitation": {
+      "RpcWorkspaceInvitation": {
         "type": "object",
         "properties": {
           "id": {
@@ -10625,13 +10625,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/WorkspaceInvitationAlreadyMemberErrorEncoded": {
+      "rpc/WorkspaceInvitationAlreadyMemberErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/WorkspaceInvitationAlreadyMemberError"
+              "rpc/WorkspaceInvitationAlreadyMemberError"
             ]
           }
         },
@@ -10640,13 +10640,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/WorkspaceMemberNotFoundErrorEncoded": {
+      "rpc/WorkspaceMemberNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/WorkspaceMemberNotFoundError"
+              "rpc/WorkspaceMemberNotFoundError"
             ]
           }
         },
@@ -10655,13 +10655,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/LastWorkspaceOwnerErrorEncoded": {
+      "rpc/LastWorkspaceOwnerErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/LastWorkspaceOwnerError"
+              "rpc/LastWorkspaceOwnerError"
             ]
           }
         },
@@ -10670,7 +10670,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1ActiveWorkspaceMemberView": {
+      "RpcActiveWorkspaceMemberView": {
         "type": "object",
         "properties": {
           "status": {
@@ -10727,7 +10727,7 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1InactiveWorkspaceMemberView": {
+      "RpcInactiveWorkspaceMemberView": {
         "type": "object",
         "properties": {
           "status": {
@@ -10802,17 +10802,17 @@
         ],
         "additionalProperties": true
       },
-      "RpcV1WorkspaceMemberView": {
+      "RpcWorkspaceMemberView": {
         "anyOf": [
           {
-            "$ref": "#/$defs/RpcV1ActiveWorkspaceMemberView"
+            "$ref": "#/$defs/RpcActiveWorkspaceMemberView"
           },
           {
-            "$ref": "#/$defs/RpcV1InactiveWorkspaceMemberView"
+            "$ref": "#/$defs/RpcInactiveWorkspaceMemberView"
           }
         ]
       },
-      "RpcV1WorkspaceView": {
+      "RpcWorkspaceView": {
         "type": "object",
         "properties": {
           "id": {
@@ -10853,13 +10853,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/v1/WorkspaceSlugTakenErrorEncoded": {
+      "rpc/WorkspaceSlugTakenErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/v1/WorkspaceSlugTakenError"
+              "rpc/WorkspaceSlugTakenError"
             ]
           }
         },
