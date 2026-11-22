@@ -39,7 +39,7 @@ The sync contract uses domain Command and rejection schemas directly. Read RPCs 
 
 Each desktop build sends its version. Raising the server's minimum retires unsupported cases or faulty builds. Reject outdated builds with HTTP 426 before decoding, so removed payloads still receive one clear upgrade response. The app shows an update screen and stops retries. Browsers run the current deployment and send no version. The response deliberately omits `Upgrade`: an app version is not a transport protocol.
 
-Before the first desktop release, add compatibility tests against JSON Schemas for the oldest supported build. Reject removed RPCs, narrower inputs and success or error responses that the build cannot decode. Until a build is installed, this snapshot adds no protection.
+The [wire contract snapshot](../../packages/protocol/tests/wire-contract.test.ts) records the JSON Schema of every RPC payload, success and error, Sync Commands included, both as sent and with the rules a decoder applies. A contract change shows as a snapshot diff in review. [CI](../../.github/workflows/wire.yml) runs it on every pull request. JSON Schema omits BigDecimal and whole-struct checks, such as amount limits and the Time Entry interval. Before the first desktop release, keep the snapshot of the oldest supported build, add payload fixtures captured from that build, and reject removed RPCs, narrower inputs and success or error responses that the build cannot decode.
 
 ## Commands that run Commands
 
