@@ -9,7 +9,7 @@ const lateLimitMinutes = 60;
 
 export function isReminderDue(
   reminder: DailyReviewSettings["reminder"],
-  lastRemindedDayStart: number | null,
+  lastRemindedDayStart: DateTime.Utc | null,
   now: DateTime.Zoned
 ) {
   const { weekDay, hour, minute } = DateTime.toParts(now);
@@ -21,6 +21,7 @@ export function isReminderDue(
     weekDay !== 6 &&
     minutesLate >= 0 &&
     minutesLate <= lateLimitMinutes &&
-    DateTime.startOf(now, "day").epochMilliseconds !== lastRemindedDayStart
+    (lastRemindedDayStart === null ||
+      !DateTime.Equivalence(DateTime.startOf(now, "day"), lastRemindedDayStart))
   );
 }
