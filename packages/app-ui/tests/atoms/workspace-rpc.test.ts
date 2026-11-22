@@ -1,4 +1,4 @@
-import { Activity } from "@recount/domain/activity";
+import { Activity, ActivityName } from "@recount/domain/activity";
 import {
   ActivityId,
   IntegrationId,
@@ -6,7 +6,7 @@ import {
   generateUuid,
 } from "@recount/kernel";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
-import { Duration, Effect, Layer, Schema } from "effect";
+import { Duration, Effect, Layer } from "effect";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 import {
   afterEach,
@@ -55,7 +55,7 @@ describe("workspace RPC context", () => {
   it("forwards query headers and resolved keys while retaining endpoint types", () => {
     const source = Atom.make(
       AsyncResult.success(
-        Schema.decodeSync(Activity)({ id, name: "Design", archivedAt: null })
+        Activity.make({ id, name: ActivityName.make("Design") })
       )
     );
 
