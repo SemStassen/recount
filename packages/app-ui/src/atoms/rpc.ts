@@ -1,4 +1,4 @@
-import type { AppRpcs } from "@recount/protocol/rpc/v1";
+import type { AppRpcs } from "@recount/protocol/rpc";
 import { Duration } from "effect";
 import type { Headers } from "effect/http";
 import { Atom } from "effect/reactivity";

@@ -2,7 +2,7 @@ import {
   AppRpcs,
   desktopVersionHeader,
   outdatedDesktopStatus,
-} from "@recount/protocol/rpc/v1";
+} from "@recount/protocol/rpc";
 import { Effect, identity, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 import { AtomRegistry, AtomRpc } from "effect/reactivity";

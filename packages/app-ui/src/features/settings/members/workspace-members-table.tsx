@@ -5,7 +5,7 @@ import type {
   InactiveWorkspaceMemberView,
   WorkspaceInvitationView,
   WorkspaceMemberView,
-} from "@recount/protocol/rpc/v1";
+} from "@recount/protocol/rpc";
 import { Badge } from "@recount/ui/badge";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";

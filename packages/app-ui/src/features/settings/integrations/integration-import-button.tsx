@@ -49,7 +49,7 @@ export function IntegrationImportButton({
           type: "error",
           title: "Couldn't import projects",
           description: failureMessage(cause, {
-            "rpc/v1/IntegrationNotFoundError":
+            "rpc/IntegrationNotFoundError":
               "This integration no longer exists.",
           }),
         });

@@ -27,7 +27,7 @@ export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
       });
 
       const { id, signedUploadUrl } = yield* appRpcClient(
-        "v1/file/create",
+        "file/create",
         { contentType: avatar.contentType },
         { headers: workspaceHeaders(workspaceId) }
       );

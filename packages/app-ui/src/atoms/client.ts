@@ -3,10 +3,10 @@ import { workspaceQuery } from "./workspace-rpc.ts";
 
 const clientsReactivityKeys = workspaceReactivityKeys("clients");
 
-export const listClientsQuery = workspaceQuery("v1/client/list", {
+export const listClientsQuery = workspaceQuery("client/list", {
   reactivityKeys: clientsReactivityKeys,
 });
 
-export const getClientQuery = workspaceQuery("v1/client/get", {
+export const getClientQuery = workspaceQuery("client/get", {
   reactivityKeys: clientsReactivityKeys,
 });

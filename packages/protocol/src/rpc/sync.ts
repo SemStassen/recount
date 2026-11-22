@@ -24,7 +24,7 @@ export type CommandOutcome = typeof CommandOutcome.Type;
  * rejected Command does not stop the Commands after it.
  */
 export class SyncRpcs extends RpcGroup.make(
-  Rpc.make("v1/sync/push", {
+  Rpc.make("sync/push", {
     payload: Schema.Struct({ commands: Schema.Array(SyncCommand) }),
     success: Schema.Array(CommandOutcome),
     error: Schema.Union([

@@ -5,16 +5,16 @@ import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const RpcV1TimeEntry = TimeEntry.annotate({ identifier: "RpcV1TimeEntry" });
+const RpcTimeEntry = TimeEntry.annotate({ identifier: "RpcTimeEntry" });
 
 export class TimeEntryRpcs extends RpcGroup.make(
   /** Lists the Time Entries that overlap [start, end). */
-  Rpc.make("v1/time-entry/list", {
+  Rpc.make("time-entry/list", {
     payload: Schema.Struct({
       start: Schema.DateTimeUtc,
       end: Schema.DateTimeUtc,
     }),
-    success: Schema.Array(RpcV1TimeEntry),
+    success: Schema.Array(RpcTimeEntry),
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,

@@ -1,13 +1,13 @@
 import { describe, expect, it } from "@effect/vitest";
-import { AppRpcs } from "@recount/protocol/rpc/v1";
+import { AppRpcs } from "@recount/protocol/rpc";
 import {
   SessionRpcMiddleware,
   WorkspaceRpcMiddleware,
-} from "@recount/protocol/rpc/v1/middleware";
+} from "@recount/protocol/rpc/middleware";
 
 describe("invitation RPC access", () => {
   it("allows anonymous invitation previews", () => {
-    const preview = AppRpcs.requests.get("v1/workspace-invitation/get");
+    const preview = AppRpcs.requests.get("workspace-invitation/get");
 
     expect(preview).toBeDefined();
 
@@ -20,8 +20,8 @@ describe("invitation RPC access", () => {
   });
 
   it("keeps acceptance session-protected and management workspace-protected", () => {
-    const acceptance = AppRpcs.requests.get("v1/workspace-invitation/accept");
-    const revocation = AppRpcs.requests.get("v1/workspace-invitation/revoke");
+    const acceptance = AppRpcs.requests.get("workspace-invitation/accept");
+    const revocation = AppRpcs.requests.get("workspace-invitation/revoke");
 
     const acceptanceMiddlewareKeys = [...(acceptance?.middlewares ?? [])].map(
       (middleware) => middleware.key

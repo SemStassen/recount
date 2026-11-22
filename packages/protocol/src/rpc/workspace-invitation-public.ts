@@ -5,13 +5,13 @@ import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { WorkspaceInvitationNotFoundError } from "./errors.ts";
-import { RpcV1WorkspaceInvitation } from "./workspace-invitation.ts";
+import { RpcWorkspaceInvitation } from "./workspace-invitation.ts";
 
 export class WorkspaceInvitationPublicRpcs extends RpcGroup.make(
-  Rpc.make("v1/workspace-invitation/get", {
+  Rpc.make("workspace-invitation/get", {
     payload: Schema.Struct({ id: WorkspaceInvitationId }),
     success: Schema.Struct({
-      ...RpcV1WorkspaceInvitation.fields,
+      ...RpcWorkspaceInvitation.fields,
       workspaceName: Workspace.fields.name,
     }),
     error: Schema.Union([

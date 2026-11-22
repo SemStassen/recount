@@ -1,6 +1,6 @@
 import type { DatabaseOptions } from "@recount/db";
 import { Database, transactionPgLayer, PgPool } from "@recount/db";
-import { AppRpcs, DesktopVersion } from "@recount/protocol/rpc/v1";
+import { AppRpcs, DesktopVersion } from "@recount/protocol/rpc";
 import {
   BetterAuth,
   WorkspaceActorResolver,

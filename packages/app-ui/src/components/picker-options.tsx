@@ -1,7 +1,4 @@
-import type {
-  ProjectView,
-  WorkspaceMemberView,
-} from "@recount/protocol/rpc/v1";
+import type { ProjectView, WorkspaceMemberView } from "@recount/protocol/rpc";
 
 import { AppAvatar } from "./app-avatar.tsx";
 import { ColorDot } from "./color-dot.tsx";

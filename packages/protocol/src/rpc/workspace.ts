@@ -10,12 +10,12 @@ import { SessionRpcMiddleware } from "./middleware.ts";
 export const WorkspaceView = Schema.Struct({
   ...Struct.omit(Workspace.fields, ["logoFileId"]),
   logoUrl: Schema.NullOr(HttpUrlString),
-}).annotate({ identifier: "RpcV1WorkspaceView" });
+}).annotate({ identifier: "RpcWorkspaceView" });
 
 export type WorkspaceView = typeof WorkspaceView.Type;
 
 export class WorkspaceRpcs extends RpcGroup.make(
-  Rpc.make("v1/workspace/create", {
+  Rpc.make("workspace/create", {
     payload: Schema.Struct({
       name: Schema.String,
       slug: Slug,
@@ -28,7 +28,7 @@ export class WorkspaceRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/workspace/list", {
+  Rpc.make("workspace/list", {
     payload: Schema.Void,
     success: Schema.Array(WorkspaceView),
     error: Schema.Union([HttpApiError.InternalServerError]),
