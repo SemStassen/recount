@@ -36,7 +36,7 @@ export function LeaveWorkspaceDialog() {
     exitToast(exit, {
       failure: "Couldn't leave workspace",
       errorMessages: {
-        "rpc/v1/LastWorkspaceOwnerError":
+        "rpc/LastWorkspaceOwnerError":
           "You are the only owner of this workspace. Make someone else an owner first.",
       },
     });

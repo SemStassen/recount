@@ -7,21 +7,21 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { ClientNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const RpcV1Client = Client.annotate({ identifier: "RpcV1Client" });
+const RpcClient = Client.annotate({ identifier: "RpcClient" });
 
 export class ClientRpcs extends RpcGroup.make(
-  Rpc.make("v1/client/get", {
+  Rpc.make("client/get", {
     payload: Schema.Struct({ id: ClientId }),
-    success: RpcV1Client,
+    success: RpcClient,
     error: Schema.Union([
       ClientNotFoundError,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/client/list", {
+  Rpc.make("client/list", {
     payload: Schema.Void,
-    success: Schema.Array(RpcV1Client),
+    success: Schema.Array(RpcClient),
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,

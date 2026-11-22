@@ -3,12 +3,12 @@ import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 import { workspacesReactivityKeys } from "./reactivity-keys.ts";
 import { rpcMutation, rpcQuery } from "./rpc.ts";
 
-export const listWorkspacesQuery = rpcQuery("v1/workspace/list", {
+export const listWorkspacesQuery = rpcQuery("workspace/list", {
   reactivityKeys: workspacesReactivityKeys(),
 })();
 
 export const createWorkspaceMutation = rpcMutation(
-  AppRpcClient.mutation("v1/workspace/create"),
+  AppRpcClient.mutation("workspace/create"),
   {
     reactivityKeys: workspacesReactivityKeys(),
   }

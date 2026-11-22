@@ -13,7 +13,7 @@ import {
 import { SessionRpcMiddleware } from "./middleware.ts";
 
 export class WorkspaceInvitationRecipientRpcs extends RpcGroup.make(
-  Rpc.make("v1/workspace-invitation/accept", {
+  Rpc.make("workspace-invitation/accept", {
     payload: Schema.Struct({ id: WorkspaceInvitationId }),
     success: Schema.Struct({
       workspaceId: Workspace.fields.id,

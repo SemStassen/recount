@@ -6,7 +6,7 @@ import { getViewableBillingQuery } from "./billing.ts";
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceQuery } from "./workspace-rpc.ts";
 
-const listSpendsQuery = workspaceQuery("v1/spend/list", {
+const listSpendsQuery = workspaceQuery("spend/list", {
   reactivityKeys: workspaceReactivityKeys("spends", "timeEntries"),
 });
 

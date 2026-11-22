@@ -1,4 +1,4 @@
-import { SpendRpcs } from "@recount/protocol/rpc/v1";
+import { SpendRpcs } from "@recount/protocol/rpc";
 import { SpendQueries } from "@recount/runtime-server/spend";
 import { Effect } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -6,7 +6,7 @@ import { HttpApiError } from "effect/http-api";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const spendRpcHandlersLayer = SpendRpcs.toLayer({
-  "v1/spend/list": Effect.fn("Rpc.Spend.list")(
+  "spend/list": Effect.fn("Rpc.Spend.list")(
     function* () {
       const spendQueries = yield* SpendQueries;
 

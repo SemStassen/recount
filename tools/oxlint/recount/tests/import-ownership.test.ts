@@ -76,8 +76,8 @@ describe("import ownership", () => {
     ["packages/deployment/src/planetscale-database.ts", "@recount/db"],
     ["packages/deployment/src/database.ts", "./local-database.ts"],
     ["packages/domain/src/sync/sync-command.ts", "#project"],
-    ["packages/protocol/src/rpc/v1/sync.ts", "@recount/domain/sync"],
-    ["packages/protocol/src/rpc/v1/project.ts", "@recount/domain/project"],
+    ["packages/protocol/src/rpc/sync.ts", "@recount/domain/sync"],
+    ["packages/protocol/src/rpc/project.ts", "@recount/domain/project"],
     [
       "packages/app-ui/src/features/project/project-detail-page.tsx",
       "#features/spend/spends-table.tsx",
@@ -120,6 +120,8 @@ describe("import ownership", () => {
     ["packages/domain/src/project/project.ts", "@recount/api"],
     ["packages/domain/src/project/project.ts", "../../../db/src/database.ts"],
     ["packages/domain/src/project/project.ts", "react"],
+    ["packages/domain/src/project/project.ts", "effect/rpc"],
+    ["packages/domain/src/project/project.ts", "effect/http-api"],
     ["packages/domain/src/project/project.ts", "@alchemy.run/cloudflare"],
     ["packages/domain/src/project/project.ts", "../client/client.ts"],
     ["packages/domain/src/project/project.ts", "#client/client.ts"],
@@ -165,12 +167,9 @@ describe("import ownership", () => {
       "../capabilities/project/adapters.ts",
     ],
     ["packages/domain/src/billing/billing-operations.ts", "../sync/index.ts"],
+    ["packages/protocol/src/rpc/project.ts", "@recount/domain/project/ports"],
     [
-      "packages/protocol/src/rpc/v1/project.ts",
-      "@recount/domain/project/ports",
-    ],
-    [
-      "packages/protocol/src/rpc/v1/project.ts",
+      "packages/protocol/src/rpc/project.ts",
       "@recount/domain/fixtures/project",
     ],
     [

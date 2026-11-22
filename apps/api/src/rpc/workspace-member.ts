@@ -1,10 +1,10 @@
 import type { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
-import { WorkspaceMemberRpcs } from "@recount/protocol/rpc/v1";
+import { WorkspaceMemberRpcs } from "@recount/protocol/rpc";
 import {
   LastWorkspaceOwnerError,
   WorkspaceMemberNotFoundError,
-} from "@recount/protocol/rpc/v1/errors";
+} from "@recount/protocol/rpc/errors";
 import { FileUrls } from "@recount/runtime-server/file";
 import {
   ChangeWorkspaceMemberRoleCommand,
@@ -37,7 +37,7 @@ const toWorkspaceMemberResponse = Effect.fnUntraced(function* <
 });
 
 export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
-  "v1/workspace-member/get-self": Effect.fn("Rpc.WorkspaceMember.getSelf")(
+  "workspace-member/get-self": Effect.fn("Rpc.WorkspaceMember.getSelf")(
     function* () {
       const workspaceMemberQueries = yield* WorkspaceMemberQueries;
 
@@ -47,21 +47,16 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
     },
     withWorkspaceExecution
   ),
-  "v1/workspace-member/list": Effect.fn("Rpc.WorkspaceMember.list")(
-    function* () {
-      const workspaceMemberQueries = yield* WorkspaceMemberQueries;
+  "workspace-member/list": Effect.fn("Rpc.WorkspaceMember.list")(function* () {
+    const workspaceMemberQueries = yield* WorkspaceMemberQueries;
 
-      const members = yield* workspaceMemberQueries.list;
+    const members = yield* workspaceMemberQueries.list;
 
-      return yield* Effect.forEach(members, toWorkspaceMemberResponse, {
-        concurrency: 1,
-      });
-    },
-    withWorkspaceExecution
-  ),
-  "v1/workspace-member/change-role": Effect.fn(
-    "Rpc.WorkspaceMember.changeRole"
-  )(
+    return yield* Effect.forEach(members, toWorkspaceMemberResponse, {
+      concurrency: 1,
+    });
+  }, withWorkspaceExecution),
+  "workspace-member/change-role": Effect.fn("Rpc.WorkspaceMember.changeRole")(
     function* (payload) {
       const workspaceMemberManagementOperations =
         yield* WorkspaceMemberManagementOperations;
@@ -85,7 +80,7 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
         Effect.fail(new LastWorkspaceOwnerError()),
     })
   ),
-  "v1/workspace-member/leave": Effect.fn("Rpc.WorkspaceMember.leave")(
+  "workspace-member/leave": Effect.fn("Rpc.WorkspaceMember.leave")(
     function* () {
       const workspaceMemberManagementOperations =
         yield* WorkspaceMemberManagementOperations;
@@ -100,7 +95,7 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
         Effect.fail(new LastWorkspaceOwnerError()),
     })
   ),
-  "v1/workspace-member/suspend": Effect.fn("Rpc.WorkspaceMember.suspend")(
+  "workspace-member/suspend": Effect.fn("Rpc.WorkspaceMember.suspend")(
     function* (payload) {
       const workspaceMemberManagementOperations =
         yield* WorkspaceMemberManagementOperations;
