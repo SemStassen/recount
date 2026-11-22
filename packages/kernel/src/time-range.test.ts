@@ -10,7 +10,8 @@ import {
   timeRangesOverlap,
 } from "./time-range.ts";
 
-const at = (hour: number) => DateTime.makeUnsafe(Date.UTC(2026, 10, 22, hour));
+const atHour = (hour: number) =>
+  DateTime.makeUnsafe(Date.UTC(2026, 10, 22, hour));
 
 describe(TimeRange, () => {
   it("states its rule in the JSON Schema that tool schemas are built from", () => {
@@ -22,15 +23,15 @@ describe(TimeRange, () => {
   });
 
   it.each([
-    ["a forward range", { start: at(9), end: at(10) }],
-    ["an empty range", { start: at(9), end: at(9) }],
+    ["a forward range", { start: atHour(9), end: atHour(10) }],
+    ["an empty range", { start: atHour(9), end: atHour(9) }],
   ])("accepts %s", (_name, value) => {
     expect(Option.isSome(TimeRange.makeOption(value))).toBe(true);
   });
 
   it("refuses an end before the start", () => {
     expect(
-      Option.isNone(TimeRange.makeOption({ start: at(10), end: at(9) }))
+      Option.isNone(TimeRange.makeOption({ start: atHour(10), end: atHour(9) }))
     ).toBe(true);
   });
 
@@ -52,68 +53,68 @@ describe(TimeRange, () => {
         }),
     ],
   ])("keeps the check when decoded from %s", (_name, decode) => {
-    expect(Option.isSome(decode(at(9), at(10)))).toBe(true);
-    expect(Option.isNone(decode(at(10), at(9)))).toBe(true);
+    expect(Option.isSome(decode(atHour(9), atHour(10)))).toBe(true);
+    expect(Option.isNone(decode(atHour(10), atHour(9)))).toBe(true);
   });
 });
 
 describe("comparing time ranges", () => {
   it.each([
-    ["ranges that share an hour", { start: at(10), end: at(12) }, true],
-    ["ranges that only touch", { start: at(11), end: at(12) }, false],
-    ["an empty range inside", { start: at(10), end: at(10) }, false],
+    ["ranges that share an hour", { start: atHour(10), end: atHour(12) }, true],
+    ["ranges that only touch", { start: atHour(11), end: atHour(12) }, false],
+    ["an empty range inside", { start: atHour(10), end: atHour(10) }, false],
   ])("overlap for %s is %s", (_name, other, expected) => {
-    expect(timeRangesOverlap({ start: at(9), end: at(11) }, other)).toBe(
-      expected
-    );
+    expect(
+      timeRangesOverlap({ start: atHour(9), end: atHour(11) }, other)
+    ).toBe(expected);
   });
 
   it("contains its start and not its end", () => {
-    const range = { start: at(9), end: at(10) };
+    const range = { start: atHour(9), end: atHour(10) };
 
-    expect(timeRangeContains(range, at(9))).toBe(true);
-    expect(timeRangeContains(range, at(10))).toBe(false);
+    expect(timeRangeContains(range, atHour(9))).toBe(true);
+    expect(timeRangeContains(range, atHour(10))).toBe(false);
   });
 });
 
 describe("subtracting time ranges", () => {
   it("keeps the parts on both sides of a range inside", () => {
     expect(
-      subtractTimeRanges({ start: at(9), end: at(17) }, [
-        { start: at(12), end: at(13) },
+      subtractTimeRanges({ start: atHour(9), end: atHour(17) }, [
+        { start: atHour(12), end: atHour(13) },
       ])
     ).toStrictEqual([
-      { start: at(9), end: at(12) },
-      { start: at(13), end: at(17) },
+      { start: atHour(9), end: atHour(12) },
+      { start: atHour(13), end: atHour(17) },
     ]);
   });
 
   it("keeps a range that another only touches", () => {
     expect(
-      subtractTimeRanges({ start: at(9), end: at(12) }, [
-        { start: at(12), end: at(13) },
+      subtractTimeRanges({ start: atHour(9), end: atHour(12) }, [
+        { start: atHour(12), end: atHour(13) },
       ])
-    ).toStrictEqual([{ start: at(9), end: at(12) }]);
+    ).toStrictEqual([{ start: atHour(9), end: atHour(12) }]);
   });
 
   it("does not split at an empty range inside", () => {
     expect(
-      subtractTimeRanges({ start: at(9), end: at(17) }, [
-        { start: at(12), end: at(12) },
+      subtractTimeRanges({ start: atHour(9), end: atHour(17) }, [
+        { start: atHour(12), end: atHour(12) },
       ])
-    ).toStrictEqual([{ start: at(9), end: at(17) }]);
+    ).toStrictEqual([{ start: atHour(9), end: atHour(17) }]);
   });
 
   it("leaves nothing of an empty range", () => {
-    expect(subtractTimeRanges({ start: at(9), end: at(9) }, [])).toStrictEqual(
-      []
-    );
+    expect(
+      subtractTimeRanges({ start: atHour(9), end: atHour(9) }, [])
+    ).toStrictEqual([]);
   });
 
   it("leaves nothing of a covered range", () => {
     expect(
-      subtractTimeRanges({ start: at(10), end: at(11) }, [
-        { start: at(9), end: at(12) },
+      subtractTimeRanges({ start: atHour(10), end: atHour(11) }, [
+        { start: atHour(9), end: atHour(12) },
       ])
     ).toStrictEqual([]);
   });
