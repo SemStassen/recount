@@ -9,25 +9,27 @@ import {
   WorkspaceInvitationNotPendingError,
 } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
-import { WorkspaceInvitation } from "./workspace-invitation.ts";
+import { RpcWorkspaceInvitation } from "./workspace-invitation.ts";
+
+export const WorkspaceInvitationView = Schema.Struct({
+  ...RpcWorkspaceInvitation.fields,
+  createdAt: Schema.DateTimeUtc,
+}).annotate({ identifier: "RpcWorkspaceInvitationView" });
+
+export type WorkspaceInvitationView = typeof WorkspaceInvitationView.Type;
 
 export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
-  Rpc.make("v1/workspace-invitation/list-pending", {
+  Rpc.make("workspace-invitation/list-pending", {
     payload: Schema.Void,
-    success: Schema.Array(
-      Schema.Struct({
-        ...WorkspaceInvitation.fields,
-        createdAt: Schema.DateTimeUtc,
-      })
-    ),
+    success: Schema.Array(WorkspaceInvitationView),
     error: Schema.Union([
       HttpApiError.Forbidden,
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/workspace-invitation/send", {
+  Rpc.make("workspace-invitation/send", {
     payload: Schema.Struct({ email: EmailAddress }),
-    success: WorkspaceInvitation,
+    success: RpcWorkspaceInvitation,
     error: Schema.Union([
       HttpApiError.BadRequest,
       WorkspaceInvitationAlreadyMemberError,
@@ -35,9 +37,9 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/workspace-invitation/resend", {
+  Rpc.make("workspace-invitation/resend", {
     payload: Schema.Struct({ id: WorkspaceInvitationId }),
-    success: WorkspaceInvitation,
+    success: RpcWorkspaceInvitation,
     error: Schema.Union([
       HttpApiError.BadRequest,
       WorkspaceInvitationNotFoundError,
@@ -46,9 +48,9 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/workspace-invitation/revoke", {
+  Rpc.make("workspace-invitation/revoke", {
     payload: Schema.Struct({ id: WorkspaceInvitationId }),
-    success: WorkspaceInvitation,
+    success: RpcWorkspaceInvitation,
     error: Schema.Union([
       HttpApiError.BadRequest,
       WorkspaceInvitationNotFoundError,

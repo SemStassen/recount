@@ -13,7 +13,7 @@ import {
   SelfWorkspaceMemberLookupRepository,
   WorkspaceMember,
 } from "@recount/domain/workspace-member";
-import type { WorkspaceId } from "@recount/kernel";
+import type { Slug, WorkspaceId } from "@recount/kernel";
 import { AuthorizationError, UserActor, Transaction } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
@@ -26,7 +26,7 @@ interface WorkspaceInvitationRecipientOperationsShape {
   readonly accept: (
     command: AcceptWorkspaceInvitationCommand
   ) => Effect.Effect<
-    { readonly workspaceId: WorkspaceId; readonly workspaceSlug: string },
+    { readonly workspaceId: WorkspaceId; readonly workspaceSlug: Slug },
     | AuthorizationError
     | WorkspaceNotFoundError
     | WorkspaceInvitationNotFoundError

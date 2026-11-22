@@ -3,7 +3,7 @@ import {
   UserPreferencesOperations,
   UserPreferencesPatch,
 } from "@recount/domain/identity";
-import { UserPreferencesRpcs } from "@recount/protocol/rpc/v1";
+import { UserPreferencesRpcs } from "@recount/protocol/rpc";
 import { UserPreferencesQueries } from "@recount/runtime-server/identity";
 import { Effect, Schema, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -11,12 +11,12 @@ import { HttpApiError } from "effect/http-api";
 import { withUserExecution } from "./with-user-execution.ts";
 
 export const userPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
-  "v1/user-preferences/get": Effect.fn("Rpc.UserPreferences.get")(function* () {
+  "user-preferences/get": Effect.fn("Rpc.UserPreferences.get")(function* () {
     const userPreferencesQueries = yield* UserPreferencesQueries;
 
     return yield* userPreferencesQueries.get;
   }, withUserExecution),
-  "v1/user-preferences/update": Effect.fn("Rpc.UserPreferences.update")(
+  "user-preferences/update": Effect.fn("Rpc.UserPreferences.update")(
     function* (payload) {
       const userPreferencesOperations = yield* UserPreferencesOperations;
 

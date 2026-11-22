@@ -1,10 +1,10 @@
-import { WorkspaceInvitationRecipientRpcs } from "@recount/protocol/rpc/v1";
+import { WorkspaceInvitationRecipientRpcs } from "@recount/protocol/rpc";
 import {
   WorkspaceNotFoundError,
   WorkspaceInvitationNotFoundError,
   WorkspaceInvitationNotPendingError,
   WorkspaceInvitationExpiredError,
-} from "@recount/protocol/rpc/v1/errors";
+} from "@recount/protocol/rpc/errors";
 import {
   AcceptWorkspaceInvitationCommand,
   WorkspaceInvitationRecipientOperations,
@@ -16,9 +16,7 @@ import { withUserExecution } from "./with-user-execution.ts";
 
 export const workspaceInvitationRecipientRpcHandlersLayer =
   WorkspaceInvitationRecipientRpcs.toLayer({
-    "v1/workspace-invitation/accept": Effect.fn(
-      "Rpc.WorkspaceInvitation.accept"
-    )(
+    "workspace-invitation/accept": Effect.fn("Rpc.WorkspaceInvitation.accept")(
       function* (payload) {
         const workspaceInvitationRecipientOperations =
           yield* WorkspaceInvitationRecipientOperations;

@@ -28,7 +28,7 @@ export const Route = createFileRoute(
           appAtomRegistry,
           getProjectQuery(workspaceId, { id: params.projectId })
         ).pipe(
-          Effect.catchTag("rpc/v1/ProjectNotFoundError", () =>
+          Effect.catchTag("rpc/ProjectNotFoundError", () =>
             Effect.succeed(null)
           )
         )
