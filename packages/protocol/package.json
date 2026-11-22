@@ -11,12 +11,16 @@
     "./rpc/middleware": "./src/rpc/middleware.ts",
     "./workspace": "./src/workspace.ts"
   },
+  "scripts": {
+    "test": "vp test run"
+  },
   "dependencies": {
     "@recount/domain": "workspace:*",
     "@recount/kernel": "workspace:*",
     "effect": "catalog:effect"
   },
   "devDependencies": {
+    "@effect/vitest": "catalog:effect",
     "@recount/config": "workspace:*"
   }
 }

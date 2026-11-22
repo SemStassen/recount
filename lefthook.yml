@@ -20,3 +20,9 @@ pre-commit:
     - run: bun x vp run docs:check
       glob:
         - "**/*.md"
+    # Domain and kernel schemas shape the wire, so a change there must update the wire snapshot.
+    - run: bun x vp run @recount/protocol#test
+      glob:
+        - "packages/protocol/**"
+        - "packages/domain/src/**/*.ts"
+        - "packages/kernel/src/**/*.ts"
