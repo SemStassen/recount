@@ -21,8 +21,8 @@ export const recordedActivityIpcHandlers = Effect.gen(function* () {
   return {
     [recordedActivity.getRecordedActivitySummary.channel]: {
       lifetime: "document",
-      handle: recordedActivity.getRecordedActivitySummary.handle(({ query }) =>
-        recorder.getRecordedActivitySummary(query)
+      handle: recordedActivity.getRecordedActivitySummary.handle(({ range }) =>
+        recorder.getRecordedActivitySummary(range)
       ),
     },
     [recordedActivity.getCaptureStatus.channel]: {

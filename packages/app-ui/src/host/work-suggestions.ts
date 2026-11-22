@@ -1,9 +1,4 @@
-import {
-  ActivityId,
-  ProjectId,
-  TimeRangeFromMillis,
-  WorkspaceId,
-} from "@recount/kernel";
+import { ActivityId, ProjectId, TimeRange, WorkspaceId } from "@recount/kernel";
 import type { Effect, DateTime } from "effect";
 import { Schema } from "effect";
 
@@ -12,7 +7,7 @@ import { zonedDayRange } from "#lib/date-time.ts";
 /** One calendar day of a Workspace, in the calendar time zone. The range ends where the next day starts. */
 export const WorkSuggestionDayRange = Schema.Struct({
   workspaceId: WorkspaceId,
-  range: TimeRangeFromMillis,
+  range: TimeRange,
 });
 
 export type WorkSuggestionDayRange = typeof WorkSuggestionDayRange.Type;
@@ -49,7 +44,7 @@ export type WorkSuggestionRequest = typeof WorkSuggestionRequest.Type;
 
 export const WorkSuggestion = Schema.Struct({
   id: Schema.String,
-  interval: TimeRangeFromMillis,
+  interval: TimeRange,
   projectId: Schema.NullOr(ProjectId),
   activityId: Schema.NullOr(ActivityId),
 });
@@ -90,7 +85,7 @@ export const WorkSuggestionDay = Schema.Struct({
    * Suggestions are final up to this point. Work after it that is still in progress is not shown
    * yet. Null when no run covered a part of the day.
    */
-  through: Schema.NullOr(Schema.DateTimeUtcFromMillis),
+  through: Schema.NullOr(Schema.DateTimeUtc),
   suggestions: Schema.Array(ReviewedWorkSuggestion),
 });
 

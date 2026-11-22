@@ -13,7 +13,7 @@ import * as NodeServices from "@effect/platform-node/NodeServices";
 import { Config, Effect, FileSystem, Schedule, Schema } from "effect";
 import { HttpServer, HttpServerRequest, HttpServerResponse } from "effect/http";
 
-import { encodedRecordedActivityQuery } from "../../fixtures/recorded-activity-query.ts";
+import { encodedRecordedActivityRange } from "../../fixtures/recorded-activity-query.ts";
 import type { FakeScreenpipeLogEntry } from "./fake-screenpipe.ts";
 import { FakeScreenpipeMode } from "./fake-screenpipe.ts";
 
@@ -141,7 +141,7 @@ const program = Effect.gen(function* () {
         edited_files: [],
         key_texts: [],
         query_status: "complete",
-        time_range: encodedRecordedActivityQuery,
+        time_range: encodedRecordedActivityRange,
         total_active_minutes: 0,
         total_frames: 0,
         windows: [],

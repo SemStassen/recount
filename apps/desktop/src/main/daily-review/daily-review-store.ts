@@ -7,7 +7,7 @@ import { makeJsonDocument } from "../json-document.ts";
 const DailyReviewState = Schema.Struct({
   settings: DailyReviewSettings,
   activeWorkspace: Schema.NullOr(ActiveWorkspace),
-  lastRemindedDayStart: Schema.NullOr(Schema.DateTimeUtcFromMillis),
+  lastRemindedDayStart: Schema.NullOr(Schema.DateTimeUtc),
 });
 
 type DailyReviewState = typeof DailyReviewState.Type;

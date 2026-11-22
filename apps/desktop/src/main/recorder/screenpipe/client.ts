@@ -1,7 +1,5 @@
-import type {
-  RecordedActivitySummaryQuery,
-  RecordedActivitySummary,
-} from "@recount/app-ui/host";
+import type { RecordedActivitySummary } from "@recount/app-ui/host";
+import type { TimeRange } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Schema } from "effect";
 import {
   HttpBody,
@@ -50,7 +48,7 @@ interface ScreenpipeClientShape {
     ScreenpipeError | RecordedActivityEvidenceError
   >;
   readonly getRecordedActivitySummary: (
-    query: RecordedActivitySummaryQuery
+    range: TimeRange
   ) => Effect.Effect<RecordedActivitySummary, ScreenpipeError>;
 }
 
@@ -191,12 +189,12 @@ export class ScreenpipeClient extends Context.Service<
           getRecordedActivitySummary: Effect.fn(
             "ScreenpipeClient.getRecordedActivitySummary"
           )(
-            function* (query) {
+            function* (range) {
               const response = yield* httpClient
                 .get("/activity-summary", {
                   urlParams: {
-                    start_time: DateTime.formatIso(query.start),
-                    end_time: DateTime.formatIso(query.end),
+                    start_time: DateTime.formatIso(range.start),
+                    end_time: DateTime.formatIso(range.end),
                     include_guidance: false,
                     include_memories: false,
                     include_recording: false,

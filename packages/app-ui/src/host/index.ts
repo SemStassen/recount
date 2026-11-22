@@ -4,7 +4,6 @@ export {
   CaptureStatus,
   canRetryCapture,
   RecordedActivityStatus,
-  RecordedActivitySummaryQuery,
   RecordedActivitySummary,
 } from "./recorded-activity.ts";
 
