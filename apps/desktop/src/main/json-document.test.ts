@@ -56,26 +56,6 @@ describe("JSON document", () => {
     )
   );
 
-  it.live("reads a file from before versions as version 1", () =>
-    withDocumentFile((filePath) =>
-      Effect.gen(function* () {
-        const fileSystem = yield* FileSystem.FileSystem;
-        yield* fileSystem.writeFileString(
-          filePath,
-          JSON.stringify({ reminderMinutes: 30 })
-        );
-
-        const document = yield* makeJsonDocument({
-          schema: Settings,
-          filePath,
-          initial: { reminderMinutes: 0 },
-        });
-
-        expect(yield* document.get).toStrictEqual({ reminderMinutes: 30 });
-      })
-    )
-  );
-
   it.live("refuses a file that a newer build wrote", () =>
     withDocumentFile((filePath) =>
       Effect.gen(function* () {
@@ -101,6 +81,7 @@ describe("JSON document", () => {
   it.live.each([
     ["a version below 1", { version: 0, value: { reminderMinutes: 30 } }],
     ["a malformed envelope", { version: "2", value: { reminderMinutes: 30 } }],
+    ["a bare value without an envelope", { reminderMinutes: 30 }],
   ])("refuses a file with %s", ([, contents]) =>
     withDocumentFile((filePath) =>
       Effect.gen(function* () {

@@ -9,9 +9,7 @@ const VersionedDocument = Schema.Struct({
   value: Schema.Json,
 });
 
-const HasVersion = Schema.Struct({ version: Schema.Unknown });
-
-const StoredJson = Schema.fromJsonString(Schema.Json);
+const StoredDocument = Schema.fromJsonString(VersionedDocument);
 
 /**
  * One JSON file that only the owner can read, holding `initial` until the first write. Writes are
@@ -45,15 +43,9 @@ export const makeJsonDocument = Effect.fnUntraced(function* <A, I>({
       return initial;
     }
 
-    const stored = yield* Schema.decodeEffect(StoredJson)(
-      yield* fileSystem.readFileString(filePath)
-    );
-
-    // Files from before versions held the bare value, which never has a `version` key. They are
-    // version 1. A file with that key must be a whole envelope.
-    const { version: storedVersion, value } = Schema.is(HasVersion)(stored)
-      ? yield* Schema.decodeUnknownEffect(VersionedDocument)(stored)
-      : { version: 1, value: stored };
+    const { version: storedVersion, value } = yield* Schema.decodeEffect(
+      StoredDocument
+    )(yield* fileSystem.readFileString(filePath));
 
     if (storedVersion > version) {
       return yield* Effect.die(
