@@ -237,7 +237,7 @@ function appUiFolderViolation(
 }
 
 /** The packages each package imports. An edge that is not listed here does not exist. */
-const packageImports = new Map<string, ReadonlyArray<string>>(
+export const packageImports = new Map<string, ReadonlyArray<string>>(
   Object.entries({
     config: [],
     kernel: [],
