@@ -16,7 +16,10 @@ describe("recorder preference persistence", () => {
         const statePath = path.join(directory, "recorder-preferences.json");
         yield* fileSystem.writeFileString(
           statePath,
-          JSON.stringify({ version: 1, value: { isCaptureEnabled: true } })
+          JSON.stringify({
+            version: 1,
+            value: { isCaptureEnabled: true },
+          })
         );
 
         yield* Effect.gen(function* () {
