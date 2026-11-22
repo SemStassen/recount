@@ -1,7 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Schema, SchemaAST } from "effect";
 
-import { AppRpcs } from "#rpc/v1/index.ts";
+import { AppRpcs } from "#rpc/index.ts";
 
 const rpcs = [...AppRpcs.requests.values()].toSorted((a, b) =>
   a._tag.localeCompare(b._tag)
@@ -41,7 +41,7 @@ const responseFields = (ast: SchemaAST.AST): ReadonlyArray<string> => {
   return [];
 };
 
-describe("v1 wire contract", () => {
+describe("wire contract", () => {
   it("matches the committed snapshot", async () => {
     const snapshot = {
       fields: Object.fromEntries(
