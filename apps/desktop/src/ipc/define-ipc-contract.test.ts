@@ -8,7 +8,7 @@ class Rejected extends Schema.TaggedError<Rejected>()("Rejected", {
   reason: Schema.String,
 }) {}
 
-const nextDay = defineIpcContract("test:nextDay", {
+const nextDay = defineIpcContract("test/next-day", {
   payload: Schema.Struct({ day: Schema.DateTimeUtc }),
   success: Schema.DateTimeUtc,
   error: Rejected,
@@ -67,7 +67,7 @@ describe("IPC contract", () => {
 
   it.effect("refuses a payload whose value object breaks its check", () =>
     Effect.gen(function* () {
-      const listForRange = defineIpcContract("test:listForRange", {
+      const listForRange = defineIpcContract("test/list-for-range", {
         payload: Schema.Struct({ range: TimeRange }),
         success: Schema.Void,
         error: Rejected,
@@ -90,7 +90,7 @@ describe("IPC contract", () => {
     Effect.gen(function* () {
       const defect = new Error("broken handler");
 
-      const operation = defineIpcContract("test:status", {
+      const operation = defineIpcContract("test/status", {
         payload: Schema.Void,
         success: Schema.String,
         error: Rejected,
@@ -98,7 +98,7 @@ describe("IPC contract", () => {
 
       expect(yield* operation.encodeArgs()).toStrictEqual([]);
 
-      const annotated = defineIpcContract("test:annotated", {
+      const annotated = defineIpcContract("test/annotated", {
         payload: Schema.Void.annotate({ description: "No input" }),
         success: Schema.String,
         error: Rejected,

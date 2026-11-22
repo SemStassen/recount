@@ -53,14 +53,11 @@ const backgroundPasses = (
   return Effect.gen(function* () {
     const dailyReviewStore = yield* DailyReviewStore;
 
-    yield* dailyReviewStore.update((current) => ({
-      ...current,
-      activeWorkspace: {
-        workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
-        catalog: { projects: [], activities: [] },
-        calendarZone: DateTime.zoneMakeNamedUnsafe("Pacific/Auckland"),
-      },
-    }));
+    yield* dailyReviewStore.setActiveWorkspace({
+      workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
+      catalog: { projects: [], activities: [] },
+      calendarZone: DateTime.zoneMakeNamedUnsafe("Pacific/Auckland"),
+    });
 
     for (const pass of passes) {
       now = DateTime.makeUnsafe(pass);

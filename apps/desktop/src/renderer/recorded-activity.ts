@@ -6,8 +6,7 @@ import { invokeBridge } from "./invoke-bridge.ts";
 const { recordedActivity } = desktopIpc;
 
 export const desktopRecordedActivity = {
-  getRecordedActivitySummary: (range) =>
-    invokeBridge(recordedActivity.getRecordedActivitySummary, { range }),
+  getSummary: (range) => invokeBridge(recordedActivity.getSummary, { range }),
   getCaptureStatus: invokeBridge(recordedActivity.getCaptureStatus),
   retryCapture: invokeBridge(recordedActivity.retryCapture),
   setCaptureEnabled: (enabled) =>

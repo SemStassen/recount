@@ -26,12 +26,12 @@ import { noModuleLevelMutableStateRule } from "./rules/no-module-level-mutable-s
 import { noRawCommandDispatchRule } from "./rules/no-raw-command-dispatch.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
 import { oneAwaitPerCallRule } from "./rules/one-await-per-call.ts";
+import { operationTagCaseRule } from "./rules/operation-tag-case.ts";
 import { operationTakesCommandRule } from "./rules/operation-takes-command.ts";
 import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
 import { preferRunMainRule } from "./rules/prefer-run-main.ts";
 import { repositoryVerbsRule } from "./rules/repository-verbs.ts";
-import { rpcTagCaseRule } from "./rules/rpc-tag-case.ts";
 import { serviceBindingNameRule } from "./rules/service-binding-name.ts";
 import { serviceKeyRule } from "./rules/service-key.ts";
 import { serviceLayerOfRule } from "./rules/service-layer-of.ts";
@@ -68,11 +68,11 @@ export default eslintCompatPlugin({
     "no-inline-service-yield": noInlineServiceYieldRule,
     "no-map-error-passthrough": noMapErrorPassthroughRule,
     "no-service-params": noServiceParamsRule,
+    "operation-tag-case": operationTagCaseRule,
     "operation-takes-command": operationTakesCommandRule,
     "prefer-effect-fn": preferEffectFnRule,
     "prefer-effect-gen": preferEffectGenRule,
     "repository-verbs": repositoryVerbsRule,
-    "rpc-tag-case": rpcTagCaseRule,
     "service-binding-name": serviceBindingNameRule,
     "service-key": serviceKeyRule,
     "service-layer-of": serviceLayerOfRule,

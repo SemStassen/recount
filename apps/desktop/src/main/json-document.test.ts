@@ -6,8 +6,6 @@ import { makeJsonDocument } from "./json-document.ts";
 
 const Settings = Schema.Struct({ reminderMinutes: Schema.Int });
 
-const SettingsVersion1 = Schema.Struct({ reminderHours: Schema.Int });
-
 const withDocumentFile = Effect.fnUntraced(
   function* <A, E, R>(use: (filePath: string) => Effect.Effect<A, E, R>) {
     const fileSystem = yield* FileSystem.FileSystem;
@@ -21,37 +19,23 @@ const withDocumentFile = Effect.fnUntraced(
 );
 
 describe("JSON document", () => {
-  it.live("migrates a file that an older build wrote", () =>
+  it.live("stores the value in a versioned envelope and reads it back", () =>
     withDocumentFile((filePath) =>
       Effect.gen(function* () {
         const fileSystem = yield* FileSystem.FileSystem;
-        // Version 1 stored hours; version 2 stores minutes.
-        yield* fileSystem.writeFileString(
-          filePath,
-          JSON.stringify({ version: 1, value: { reminderHours: 9 } })
-        );
 
         const document = yield* makeJsonDocument({
           schema: Settings,
           filePath,
           initial: { reminderMinutes: 0 },
-          migrations: [
-            (previous) => {
-              const { reminderHours } =
-                Schema.decodeUnknownSync(SettingsVersion1)(previous);
-
-              return { reminderMinutes: reminderHours * 60 };
-            },
-          ],
         });
 
-        expect(yield* document.get).toStrictEqual({ reminderMinutes: 540 });
-
-        yield* document.update((settings) => settings);
+        yield* document.update(() => ({ reminderMinutes: 540 }));
 
         expect(
           JSON.parse(yield* fileSystem.readFileString(filePath))
-        ).toStrictEqual({ version: 2, value: { reminderMinutes: 540 } });
+        ).toStrictEqual({ version: 1, value: { reminderMinutes: 540 } });
+        expect(yield* document.get).toStrictEqual({ reminderMinutes: 540 });
       })
     )
   );

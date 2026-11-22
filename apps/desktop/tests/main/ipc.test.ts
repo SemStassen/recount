@@ -86,14 +86,14 @@ describe("IPC security", () => {
       const ipc = yield* startIpc();
 
       const captureStatus = yield* ipc.invoke(
-        "recordedActivity:getCaptureStatus"
+        "recorded-activity/get-capture-status"
       );
 
       assert.isTrue(Result.isSuccess(captureStatus));
 
       const outsider = yield* Effect.tryPromise(
         async () =>
-          await fakeElectron.invoke("recordedActivity:getCaptureStatus", 999)
+          await fakeElectron.invoke("recorded-activity/get-capture-status", 999)
       ).pipe(Effect.flip);
 
       expect(String(outsider.cause)).toContain("main window");
@@ -105,13 +105,10 @@ describe("IPC security", () => {
       const ipc = yield* startIpc();
 
       for (const [channel, payload] of [
-        ["recordedActivity:setCaptureEnabled", { enabled: "sometimes" }],
+        ["recorded-activity/set-capture-enabled", { enabled: "sometimes" }],
+        ["recorded-activity/get-summary", { query: { start: 3 } }],
         [
-          "recordedActivity:getRecordedActivitySummary",
-          { query: { start: 3 } },
-        ],
-        [
-          "recordedActivity:getRecordedActivitySummary",
+          "recorded-activity/get-summary",
           { range: { ...encodedRecordedActivityRange, end: "not-a-date" } },
         ],
       ] as const) {
@@ -162,11 +159,11 @@ describe("IPC security", () => {
         });
 
         const generating = yield* ipc
-          .invoke("workSuggestions:generate", generationRequest)
+          .invoke("work-suggestions/generate", generationRequest)
           .pipe(Effect.forkChild({ startImmediately: true }));
 
         const enabling = yield* ipc
-          .invoke("recordedActivity:setCaptureEnabled", { enabled: true })
+          .invoke("recorded-activity/set-capture-enabled", { enabled: true })
           .pipe(Effect.forkChild({ startImmediately: true }));
 
         yield* ipc.generating;

@@ -1,6 +1,7 @@
 import { ActiveWorkspace, DailyReviewSettings } from "@recount/app-ui/host";
 import type { WorkSuggestionDayRange } from "@recount/app-ui/host";
 import { Context, Effect, Layer, Path, Schema } from "effect";
+import type { DateTime } from "effect";
 
 import { makeJsonDocument } from "../json-document.ts";
 
@@ -23,9 +24,12 @@ const initialState: DailyReviewState = {
 
 interface DailyReviewStoreShape {
   readonly get: Effect.Effect<DailyReviewState>;
-  readonly update: (
-    update: (current: DailyReviewState) => DailyReviewState
-  ) => Effect.Effect<DailyReviewState>;
+  readonly getSettings: Effect.Effect<DailyReviewSettings>;
+  readonly setSettings: (settings: DailyReviewSettings) => Effect.Effect<void>;
+  readonly setActiveWorkspace: (
+    activeWorkspace: ActiveWorkspace
+  ) => Effect.Effect<void>;
+  readonly markReminded: (dayStart: DateTime.Utc) => Effect.Effect<void>;
   readonly requestDayToOpen: (
     dayRange: WorkSuggestionDayRange
   ) => Effect.Effect<void>;
@@ -51,7 +55,18 @@ export class DailyReviewStore extends Context.Service<
 
         return DailyReviewStore.of({
           get: document.get,
-          update: document.update,
+          getSettings: document.get.pipe(
+            Effect.map(({ settings }) => settings)
+          ),
+          setSettings: (settings) =>
+            document.update((current) => ({ ...current, settings })),
+          setActiveWorkspace: (activeWorkspace) =>
+            document.update((current) => ({ ...current, activeWorkspace })),
+          markReminded: (dayStart) =>
+            document.update((current) => ({
+              ...current,
+              lastRemindedDayStart: dayStart,
+            })),
           requestDayToOpen: (dayRange) =>
             Effect.sync(() => {
               dayToOpen = dayRange;

@@ -1,9 +1,6 @@
 import { generateUuid } from "@recount/kernel";
 import { Effect, FileSystem, Path, Schema, Semaphore } from "effect";
 
-/** Turns the stored JSON of one version into the JSON of the next. */
-export type JsonMigration = (previous: Schema.Json) => Schema.Json;
-
 const VersionedDocument = Schema.Struct({
   version: Schema.Int.check(Schema.isGreaterThanOrEqualTo(1)),
   value: Schema.Json,
@@ -16,25 +13,23 @@ const StoredDocument = Schema.fromJsonString(VersionedDocument);
  * serialized and atomic, so no writer loses a change. The file is the app's own state, so a failed
  * read or write is a defect.
  *
- * The file outlives the build that wrote it. A change to `schema` that an older file cannot decode
- * adds a migration, and the version is `1 + migrations.length`. Reads migrate older files; a file
- * from a newer build is a defect, because this build cannot know what it holds.
+ * The file outlives the build that wrote it, so it carries a version. Every build so far writes
+ * version 1; the first change to `schema` after a release that an older file cannot decode adds
+ * migrations here. A file from a newer build is a defect, because this build cannot know what it holds.
  */
 export const makeJsonDocument = Effect.fnUntraced(function* <A, I>({
   schema,
   filePath,
   initial,
-  migrations = [],
 }: {
   readonly schema: Schema.Codec<A, I>;
   readonly filePath: string;
   readonly initial: A;
-  readonly migrations?: ReadonlyArray<JsonMigration>;
 }) {
   const fileSystem = yield* FileSystem.FileSystem;
   const path = yield* Path.Path;
   const codec = Schema.toCodecJson(schema);
-  const version = 1 + migrations.length;
+  const version = 1;
   const writes = yield* Semaphore.make(1);
   const directory = path.dirname(filePath);
 
@@ -55,13 +50,7 @@ export const makeJsonDocument = Effect.fnUntraced(function* <A, I>({
       );
     }
 
-    let migrated = value;
-
-    for (const migrate of migrations.slice(storedVersion - 1)) {
-      migrated = migrate(migrated);
-    }
-
-    return yield* Schema.decodeEffect(codec)(migrated);
+    return yield* Schema.decodeEffect(codec)(value);
   }).pipe(Effect.orDie);
 
   return {

@@ -51,10 +51,7 @@ const remindIfDue = Effect.fn("remindIfDue")(function* (
     return;
   }
 
-  yield* dailyReviewStore.update((current) => ({
-    ...current,
-    lastRemindedDayStart: dayRange.range.start,
-  }));
+  yield* dailyReviewStore.markReminded(dayRange.range.start);
 
   const pending = (yield* workSuggestionHost.listForDay(
     dayRange

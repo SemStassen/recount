@@ -70,7 +70,7 @@ export interface RecordedActivity {
   ) => Effect.Effect<RecordedActivityStatus>;
   /** Retries eligible capture without changing the saved capture-enabled setting. */
   readonly retryCapture: Effect.Effect<RecordedActivityStatus>;
-  readonly getRecordedActivitySummary: (
+  readonly getSummary: (
     range: TimeRange
   ) => Effect.Effect<RecordedActivitySummary>;
 }
