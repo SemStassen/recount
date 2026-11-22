@@ -27,7 +27,7 @@ For updates, validate all editable values. Then [changedValues](src/utils/change
 
 It compares own fields with Effect equality. It is not a deep diff or a conflict detector. If you add autosave or live refresh, decide the editing baseline. Move it forward after success, keep edits after failure, and handle edits made during a save.
 
-Controls convert between widget values and form input. An option value is an id or plain data, such as a `SpendTarget`. `AppCombobox` matches it with Effect equality. An option value can also be an Effect value when the control needs more than an identity, and then the control compares options with its `Equivalence` (`isItemEqualToValue`). For example, the time picker uses `DateTime.Zoned`, because its labels need the zone, and the form field stores epoch milliseconds. Clearing a nullable selection is not the same as selecting a distinct item.
+Controls convert between widget values and form input. An option value is an id or plain data, such as a `SpendTarget`. `AppCombobox` matches it with Effect equality. An option value can also be an Effect value when the control needs more than an identity, and then the control compares options with its `Equivalence` (`isItemEqualToValue`). For example, the time picker uses `DateTime.Zoned`, because its labels need the zone, and the form field stores the `DateTime.Utc` instant. Clearing a nullable selection is not the same as selecting a distinct item.
 
 ## Query state and routes
 

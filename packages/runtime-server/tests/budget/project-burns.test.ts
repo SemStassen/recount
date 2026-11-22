@@ -23,7 +23,7 @@ import {
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
-const at = (time: string) => DateTime.makeUnsafe(`2026-11-02T${time}Z`);
+const testDayAt = (time: string) => DateTime.makeUnsafe(`2026-11-02T${time}Z`);
 
 const november = {
   firstDay: CalendarDate.make("2026-11-01"),
@@ -112,40 +112,40 @@ describe("project burns", () => {
           member: teamMember,
           projectId: project.id,
           interval: {
-            start: at("09:00:00"),
-            end: at("11:00:00"),
+            start: testDayAt("09:00:00"),
+            end: testDayAt("11:00:00"),
           },
         });
         yield* seedTimeEntry({
           member: teamMember,
           projectId: otherProject.id,
           interval: {
-            start: at("12:00:00"),
-            end: at("14:00:00"),
+            start: testDayAt("12:00:00"),
+            end: testDayAt("14:00:00"),
           },
         });
         yield* seedTimeEntry({
           member: teamMember,
           projectId: clientProject.id,
           interval: {
-            start: at("15:00:00"),
-            end: at("16:00:00"),
+            start: testDayAt("15:00:00"),
+            end: testDayAt("16:00:00"),
           },
         });
         yield* seedTimeEntry({
           member: owner,
           projectId: project.id,
           interval: {
-            start: at("09:00:00"),
-            end: at("10:00:00"),
+            start: testDayAt("09:00:00"),
+            end: testDayAt("10:00:00"),
           },
         });
         yield* seedTimeEntry({
           member: otherWorkspaceMember,
           projectId: otherWorkspaceProject.id,
           interval: {
-            start: at("09:00:00"),
-            end: at("17:00:00"),
+            start: testDayAt("09:00:00"),
+            end: testDayAt("17:00:00"),
           },
         });
 

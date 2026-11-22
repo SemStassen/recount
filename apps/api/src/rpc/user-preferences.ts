@@ -1,11 +1,10 @@
 import {
   UpdateUserPreferencesCommand,
   UserPreferencesOperations,
-  UserPreferencesPatch,
 } from "@recount/domain/identity";
 import { UserPreferencesRpcs } from "@recount/protocol/rpc";
 import { UserPreferencesQueries } from "@recount/runtime-server/identity";
-import { Effect, Schema, SchemaIssue } from "effect";
+import { Effect, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 import { withUserExecution } from "./with-user-execution.ts";
@@ -21,7 +20,7 @@ export const userPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
       const userPreferencesOperations = yield* UserPreferencesOperations;
 
       const command = yield* UpdateUserPreferencesCommand.makeEffect({
-        patch: yield* Schema.decodeEffect(UserPreferencesPatch)(payload),
+        patch: payload,
       });
 
       return yield* userPreferencesOperations.update(command);
@@ -29,9 +28,6 @@ export const userPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
     withUserExecution,
     Effect.catchIf(SchemaIssue.isIssue, () =>
       Effect.fail(new HttpApiError.BadRequest())
-    ),
-    Effect.catchTags({
-      SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
-    })
+    )
   ),
 });

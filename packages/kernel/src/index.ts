@@ -43,10 +43,8 @@ export {
 export {
   subtractTimeRanges,
   timeRangeContains,
-  timeRangeDuration,
   TimeRange,
   TimeRangeFromDate,
-  TimeRangeFromMillis,
   timeRangesOverlap,
 } from "./time-range.ts";
 

@@ -5,7 +5,7 @@ import { AsyncResult, Atom } from "effect/reactivity";
 import { calendarDayCountAtom } from "#atoms/device-settings.ts";
 import { listTimeEntriesQuery } from "#atoms/time-entry.ts";
 import { getUserPreferencesQuery } from "#atoms/user-preferences.ts";
-import { weekdayIndex } from "#lib/date-time.ts";
+import { addCalendarDays, weekdayIndex } from "#lib/date-time.ts";
 
 import { calendarSelectionAtom } from "./calendar-state.ts";
 import { getCalendarDays } from "./calendar/layout/calendar-time-scale.ts";
@@ -16,10 +16,7 @@ const weekTimeEntriesQuery = (
 ) =>
   listTimeEntriesQuery(workspaceId, {
     start: DateTime.toUtc(weekStart),
-    // Normalize after calendar addition: a skipped midnight must not carry into the next start.
-    end: DateTime.toUtc(
-      DateTime.startOf(DateTime.add(weekStart, { weeks: 1 }), "day")
-    ),
+    end: DateTime.toUtc(addCalendarDays(weekStart, 7)),
   });
 
 /**
