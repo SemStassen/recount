@@ -1,4 +1,4 @@
-import { timeRangeContains, timeRangeDuration } from "@recount/kernel";
+import { timeRangeContains } from "@recount/kernel";
 import type { TimeRange, Weekday } from "@recount/kernel";
 import { Array, DateTime, Duration } from "effect";
 
@@ -217,7 +217,7 @@ export function makeCalendarScale(
 
   const totalScaleMinutes = isMultiDay
     ? calendarHours * 60
-    : Duration.toMinutes(timeRangeDuration(range));
+    : Duration.toMinutes(DateTime.distance(range.start, range.end));
 
   const minutesToPercent = (minutes: number) =>
     (minutes / totalScaleMinutes) * 100;
@@ -244,7 +244,9 @@ export function makeCalendarScale(
         key: occurrence.range.start.epochMilliseconds,
         topPercent: minutesToPercent(getScaleMinute(occurrence.range.start)),
         heightPercent: minutesToPercent(
-          Duration.toMinutes(timeRangeDuration(occurrence.range))
+          Duration.toMinutes(
+            DateTime.distance(occurrence.range.start, occurrence.range.end)
+          )
         ),
         isSkipped: false,
         offsets: [occurrence.offset],

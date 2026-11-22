@@ -6,9 +6,8 @@ import {
 import type { CurrencyCode, HourlyRateAmount } from "@recount/domain/billing";
 import type { Client } from "@recount/domain/client";
 import type { TimeEntry } from "@recount/domain/time-entry";
-import { timeRangeDuration } from "@recount/kernel";
 import type { BillingView, ProjectView } from "@recount/protocol/rpc";
-import { BigDecimal, Option } from "effect";
+import { BigDecimal, DateTime, Option } from "effect";
 import type { Duration } from "effect";
 
 export interface Classification {
@@ -61,7 +60,7 @@ export function makeReportCatalog({
           ? undefined
           : clientsById.get(project.clientId);
 
-      const duration = timeRangeDuration(interval);
+      const duration = DateTime.distance(interval.start, interval.end);
 
       const rate = Option.match(billing, {
         onNone: () => null,
