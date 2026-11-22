@@ -13,7 +13,6 @@ import { WorkspaceMemberNotFoundError } from "#workspace-member";
 
 import {
   ActivityNotAssignableError,
-  InvalidTimeEntryIntervalError,
   ProjectNotAssignableError,
   TimeEntryNotFoundError,
 } from "./time-entry-errors.ts";
@@ -36,8 +35,7 @@ export const CreateTimeEntryCommand = TaggedCommand(
     activityId: TimeEntry.fields.activityId.pipe(
       Schema.withConstructorDefault(Effect.succeed(null))
     ),
-    startedAt: TimeEntry.fields.startedAt,
-    stoppedAt: TimeEntry.fields.stoppedAt,
+    interval: TimeEntry.fields.interval,
     notes: TimeEntry.fields.notes.pipe(
       Schema.withConstructorDefault(Effect.succeed(""))
     ),
@@ -46,7 +44,6 @@ export const CreateTimeEntryCommand = TaggedCommand(
     access: anyWorkspaceMember,
     rejects: [
       AuthorizationError,
-      InvalidTimeEntryIntervalError,
       WorkspaceMemberNotFoundError,
       ActivityNotFoundError,
       ActivityNotAssignableError,
@@ -68,7 +65,6 @@ export const UpdateTimeEntryCommand = TaggedCommand(
     access: anyWorkspaceMember,
     rejects: [
       TimeEntryNotFoundError,
-      InvalidTimeEntryIntervalError,
       ActivityNotFoundError,
       ActivityNotAssignableError,
       ProjectNotFoundError,

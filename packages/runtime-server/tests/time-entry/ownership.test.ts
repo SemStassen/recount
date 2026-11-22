@@ -33,6 +33,8 @@ const startedAt = DateTime.makeUnsafe("2026-10-09T09:00:00Z");
 
 const stoppedAt = DateTime.makeUnsafe("2026-10-09T10:00:00Z");
 
+const zeroLength = { start: startedAt, end: startedAt };
+
 const day = {
   start: DateTime.makeUnsafe("2026-10-09T00:00:00Z"),
   end: DateTime.makeUnsafe("2026-10-10T00:00:00Z"),
@@ -57,8 +59,7 @@ describe("Time Entry ownership in one Workspace", () => {
 
         const entry = yield* seedTimeEntry({
           member: entryOwner,
-          startedAt,
-          stoppedAt,
+          interval: { start: startedAt, end: stoppedAt },
         });
 
         yield* Effect.gen(function* () {
@@ -69,7 +70,7 @@ describe("Time Entry ownership in one Workspace", () => {
 
           const updateError = yield* dispatch(
             UpdateTimeEntryCommand.make({
-              input: { id: entry.id, patch: { stoppedAt: startedAt } },
+              input: { id: entry.id, patch: { interval: zeroLength } },
             })
           ).pipe(Effect.flip);
 
@@ -85,8 +86,7 @@ describe("Time Entry ownership in one Workspace", () => {
             CreateTimeEntryCommand.make({
               input: {
                 workspaceMemberId: entryOwner.activeWorkspaceMember.id,
-                startedAt,
-                stoppedAt,
+                interval: { start: startedAt, end: stoppedAt },
               },
             })
           ).pipe(Effect.flip);
@@ -104,14 +104,14 @@ describe("Time Entry ownership in one Workspace", () => {
 
           yield* dispatch(
             UpdateTimeEntryCommand.make({
-              input: { id: entry.id, patch: { stoppedAt: startedAt } },
+              input: { id: entry.id, patch: { interval: zeroLength } },
             })
           );
 
           const entriesAfterUpdate = yield* timeEntryQueries.list(day);
 
           expect(entriesAfterUpdate).toStrictEqual([
-            { ...entry, stoppedAt: startedAt },
+            { ...entry, interval: zeroLength },
           ]);
           yield* dispatch(
             DeleteTimeEntryCommand.make({ input: { id: entry.id } })
@@ -142,8 +142,7 @@ describe("Time Entry ownership in one Workspace", () => {
 
         const memberEntry = yield* seedTimeEntry({
           member,
-          startedAt,
-          stoppedAt,
+          interval: { start: startedAt, end: stoppedAt },
         });
 
         const createdId = TimeEntryId.make(generateUuid());
@@ -159,14 +158,14 @@ describe("Time Entry ownership in one Workspace", () => {
 
           yield* dispatch(
             UpdateTimeEntryCommand.make({
-              input: { id: memberEntry.id, patch: { stoppedAt: startedAt } },
+              input: { id: memberEntry.id, patch: { interval: zeroLength } },
             })
           );
 
           const entriesAfterUpdate = yield* listAsWorkspaceMember;
 
           expect(entriesAfterUpdate).toStrictEqual([
-            { ...memberEntry, stoppedAt: startedAt },
+            { ...memberEntry, interval: zeroLength },
           ]);
 
           yield* dispatch(
@@ -178,8 +177,7 @@ describe("Time Entry ownership in one Workspace", () => {
               input: {
                 id: createdId,
                 workspaceMemberId: member.activeWorkspaceMember.id,
-                startedAt,
-                stoppedAt,
+                interval: { start: startedAt, end: stoppedAt },
               },
             })
           );
@@ -210,8 +208,7 @@ describe("Time Entry ownership in one Workspace", () => {
         CreateTimeEntryCommand.make({
           input: {
             workspaceMemberId: missingWorkspaceMemberId,
-            startedAt,
-            stoppedAt,
+            interval: { start: startedAt, end: stoppedAt },
           },
         })
       ).pipe(Effect.flip);
@@ -242,8 +239,7 @@ describe("Time Entry ownership in one Workspace", () => {
 
         const entry = yield* seedTimeEntry({
           member: entryOwner,
-          startedAt,
-          stoppedAt,
+          interval: { start: startedAt, end: stoppedAt },
         });
 
         const transaction = yield* Transaction;
@@ -286,7 +282,10 @@ describe("Time Entry ownership in one Workspace", () => {
         role: "member",
       });
 
-      yield* seedTimeEntry({ member, startedAt, stoppedAt });
+      yield* seedTimeEntry({
+        member,
+        interval: { start: startedAt, end: stoppedAt },
+      });
 
       const exit = yield* transaction
         .withTransaction(member.actor.workspaceId)(

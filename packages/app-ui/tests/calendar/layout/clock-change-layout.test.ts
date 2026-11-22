@@ -18,15 +18,18 @@ const day = (iso: string, timeZone = zone) =>
 
 const entry = (id: string, start: string, stop: string) => ({
   id,
-  startedAt: DateTime.makeUnsafe(start),
-  stoppedAt: DateTime.makeUnsafe(stop),
+  interval: {
+    start: DateTime.makeUnsafe(start),
+    end: DateTime.makeUnsafe(stop),
+  },
 });
 
 const elapsedMinutes = (pieces: ReadonlyArray<CalendarIntervalLayoutPiece>) =>
   pieces.reduce(
     (total, piece) =>
       total +
-      (piece.endUtc.epochMilliseconds - piece.startUtc.epochMilliseconds) /
+      (piece.range.end.epochMilliseconds -
+        piece.range.start.epochMilliseconds) /
         60_000,
     0
   );
@@ -72,10 +75,41 @@ describe("clock-change calendar layout", () => {
           .get("a") ?? [];
 
       expect(elapsedMinutes(pieces)).toBe(20);
-      expect(pieces[0]?.startUtc).toStrictEqual(short.startedAt);
-      expect(short.stoppedAt).toStrictEqual(
+      expect(pieces[0]?.range.start).toStrictEqual(short.interval.start);
+      expect(short.interval.end).toStrictEqual(
         DateTime.makeUnsafe("2026-10-26T09:05:00Z")
       );
+    }
+  );
+
+  it.each([1, 7] as const)(
+    "starts a day whose midnight is skipped at its first hour in a %i-day view",
+    (dayCount) => {
+      const scale = makeCalendarScale(
+        day(
+          "2026-09-06T12:00:00Z",
+          DateTime.zoneMakeNamedUnsafe("America/Santiago")
+        ),
+        dayCount
+      );
+
+      const pieces =
+        scale
+          .layout([
+            entry("first", "2026-09-06T04:00:00Z", "2026-09-06T05:00:00Z"),
+          ])
+          .get("first") ?? [];
+
+      expect(
+        scale.clockChangeBands.map(({ isSkipped, topPercent }) => ({
+          isSkipped,
+          topPercent,
+        }))
+      ).toStrictEqual(
+        dayCount === 7 ? [{ isSkipped: true, topPercent: 0 }] : []
+      );
+      expect(pieces).toHaveLength(1);
+      expect(elapsedMinutes(pieces)).toBe(60);
     }
   );
 
@@ -116,7 +150,7 @@ describe("clock-change calendar layout", () => {
         .get("a") ?? [];
 
     expect(elapsedMinutes(pieces)).toBe(1);
-    expect(pieces[0]?.endUtc).toStrictEqual(
+    expect(pieces[0]?.range.end).toStrictEqual(
       DateTime.makeUnsafe("2026-10-26T23:00:00Z")
     );
   });
@@ -171,7 +205,7 @@ describe("clock-change calendar layout", () => {
       widthPercent: 50,
     });
     expect(scale.layout([first]).get("a")?.[0]?.widthPercent).toBe(50);
-    expect(scale.getInstantPosition(second.startedAt)).toStrictEqual({
+    expect(scale.getInstantPosition(second.interval.start)).toStrictEqual({
       topPercent: (120 / 1440) * 100,
       leftPercent: 50,
       widthPercent: 50,
@@ -435,8 +469,8 @@ describe("calendar inverse projection", () => {
         const scale = makeCalendarScale(day(iso), dayCount);
 
         for (
-          let millis = scale.startUtc.epochMilliseconds;
-          millis < scale.endUtc.epochMilliseconds;
+          let millis = scale.range.start.epochMilliseconds;
+          millis < scale.range.end.epochMilliseconds;
           millis += 13 * 60_000
         ) {
           const position = scale.getInstantPosition(
@@ -497,7 +531,7 @@ describe("calendar inverse projection", () => {
     expect(
       (second?.epochMilliseconds ?? 0) - (first?.epochMilliseconds ?? 0)
     ).toBe(30 * 60_000);
-    expect(scale.getInstantAtPosition(100, 50)).toStrictEqual(scale.endUtc);
+    expect(scale.getInstantAtPosition(100, 50)).toStrictEqual(scale.range.end);
     expect(scale.getInstantAtPosition(-1, 50)).toBeNull();
     expect(scale.getInstantAtPosition(50, Number.NaN)).toBeNull();
   });

@@ -9,7 +9,7 @@ import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
 import { calendarScaleAtom } from "../calendar-state.ts";
 import type { TimeEntryEditor } from "../time-entry-editor/use-time-entry-editor.ts";
-import type { TimeEntryPreview } from "../time-entry-interval.ts";
+import type { TimeEntryPreview } from "../time-entry-editor/use-time-entry-preview.ts";
 import { CalendarEntry } from "./calendar-entry.tsx";
 import { CalendarResizeHandles } from "./calendar-resize-handles.tsx";
 import { calendarDayProps } from "./interaction/calendar-dom.ts";
@@ -69,8 +69,8 @@ export function CalendarTimeEntriesLane({
       {laneEntries
         .toSorted(
           (a, b) =>
-            a.entry.startedAt.epochMilliseconds -
-            b.entry.startedAt.epochMilliseconds
+            a.entry.interval.start.epochMilliseconds -
+            b.entry.interval.start.epochMilliseconds
         )
         .map((laneEntry) => {
           const { entry } = laneEntry;
@@ -98,17 +98,13 @@ export function CalendarTimeEntriesLane({
                 entryId={entry.id}
                 variant={laneEntry.kind}
                 zone={day.zone}
-                entry={{
-                  startedAt: entry.startedAt,
-                  stoppedAt: entry.stoppedAt,
-                  project,
-                }}
+                entry={{ interval: entry.interval, project }}
                 onClick={openEditor}
                 layoutPieces={layoutPieces}
               />
               <CalendarResizeHandles
                 id={entry.id}
-                interval={entry}
+                interval={entry.interval}
                 layoutPieces={layoutPieces}
                 onClick={openEditor}
               />

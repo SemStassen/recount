@@ -1,5 +1,5 @@
 import { WorkspaceId } from "@recount/kernel";
-import { Effect, Latch } from "effect";
+import { DateTime, Effect, Latch } from "effect";
 import { AsyncResult, AtomRegistry } from "effect/reactivity";
 import { describe, expect, it, onTestFinished } from "vite-plus/test";
 
@@ -19,8 +19,7 @@ import {
 
 const dayRange = {
   workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
-  start: 1000,
-  end: 2000,
+  range: { start: DateTime.makeUnsafe(1000), end: DateTime.makeUnsafe(2000) },
 };
 
 const request = {
@@ -48,12 +47,11 @@ function makeFakeHost() {
         completions.set(input.runId, () => {
           stored = {
             ...stored,
-            through: dayRange.end,
+            through: dayRange.range.end,
             suggestions: [
               {
                 id: input.runId,
-                start: dayRange.start,
-                end: dayRange.end,
+                interval: dayRange.range,
                 projectId: null,
                 activityId: null,
                 status: { kind: "pending" },
@@ -67,16 +65,11 @@ function makeFakeHost() {
       Effect.sync(() => {
         cancelled.push(runId);
       }),
-    progress: () =>
+    getProgress: () =>
       Effect.fail(new WorkSuggestionError({ reason: "unavailable" })),
-    listForDay: () => Effect.sync(() => stored),
+    getDay: () => Effect.sync(() => stored),
     recordDecision: () => Effect.sync(() => stored),
-    onDayChanged: () => () => {},
-    getSettings: Effect.die(new Error("Not used by these tests")),
-    setSettings: () => Effect.die(new Error("Not used by these tests")),
-    setActiveWorkspace: () => Effect.die(new Error("Not used by these tests")),
-    takeDayToOpen: Effect.succeed(null),
-    onDayToOpen: () => () => {},
+    onChanged: () => () => {},
   };
 
   const complete = (runId: string) => {
@@ -120,6 +113,22 @@ const storedIds = (
     registry.get(workSuggestionDayAtom(host, dayRange)),
     () => null
   )?.suggestions.map(({ id }) => id);
+
+describe("Work Suggestion day", () => {
+  it("shares one atom between equal day ranges built apart", () => {
+    const { host } = makeFakeHost();
+
+    expect(
+      workSuggestionDayAtom(host, {
+        workspaceId: dayRange.workspaceId,
+        range: {
+          start: DateTime.makeUnsafe(1000),
+          end: DateTime.makeUnsafe(2000),
+        },
+      })
+    ).toBe(workSuggestionDayAtom(host, dayRange));
+  });
+});
 
 describe("Work Suggestion generation", () => {
   it("keeps the stored day and exposes a failure for its day", async () => {

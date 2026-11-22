@@ -17,3 +17,4 @@ Do not reuse numbers. When a decision is replaced, delete its record. Git histor
 | [0010: Package-owned test support](0010-package-owned-test-support-and-explicit-fidelity.md) | Test helper ownership, actor isolation, fidelity |
 | [0012: One write path through the Command Log](0012-one-write-path-through-the-command-log.md) | Client writes, Command tags and IDs, saves across owners, Commands that run Commands, sync, module agnosticism |
 | [0013: Workspace Permissions](0013-workspace-permissions.md) | Roles, what each role may do, hiding UI by role |
+| [0014: Invariants live on values](0014-invariants-live-on-values.md) | Field checks, value objects, typed refusals, row codecs, Struct over Class |

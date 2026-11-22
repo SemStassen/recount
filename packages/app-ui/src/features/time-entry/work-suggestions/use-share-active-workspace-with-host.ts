@@ -17,20 +17,20 @@ import { catalogOf } from "./use-work-suggestions.ts";
  * sees.
  */
 export function useShareActiveWorkspaceWithHost(workspace: WorkspaceView) {
-  const { workSuggestions } = useAppHost();
+  const { dailyReview } = useAppHost();
   const projects = useWorkspaceAtomSuspense(listProjectsQuery);
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
   const calendarZone = useAtomValue(calendarSelectionAtom).focusedDay.zone;
 
   useEffect(() => {
-    if (workSuggestions.kind === "supported") {
+    if (dailyReview.kind === "supported") {
       Effect.runFork(
-        workSuggestions.operations.setActiveWorkspace({
+        dailyReview.operations.setActiveWorkspace({
           workspaceId: workspace.id,
           catalog: catalogOf(projects, activities),
           calendarZone,
         })
       );
     }
-  }, [workSuggestions, workspace.id, projects, activities, calendarZone]);
+  }, [dailyReview, workspace.id, projects, activities, calendarZone]);
 }

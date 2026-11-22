@@ -1,9 +1,9 @@
 import { CaptureStatus } from "@recount/app-ui/host";
 import type {
   RecordedActivitySummary,
-  RecordedActivitySummaryQuery,
   RecordedActivityStatus,
 } from "@recount/app-ui/host";
+import type { TimeRange } from "@recount/kernel";
 import type { Scope, Stream } from "effect";
 import {
   Cause,
@@ -98,7 +98,7 @@ interface RecorderShape {
   ) => Effect.Effect<RecordedActivityStatus>;
   readonly retryCapture: Effect.Effect<RecordedActivityStatus>;
   readonly getRecordedActivitySummary: (
-    query: RecordedActivitySummaryQuery
+    range: TimeRange
   ) => Effect.Effect<RecordedActivitySummary>;
   readonly handlePowerEvent: (
     event: "suspend" | "resume" | "lock-screen" | "unlock-screen"
@@ -816,9 +816,9 @@ export class Recorder extends Context.Service<Recorder, RecorderShape>()(
               return getStatusSnapshot();
             })
           ).pipe(Effect.uninterruptible, Effect.catchCause(failWithFatalCause)),
-          getRecordedActivitySummary: (query) =>
+          getRecordedActivitySummary: (range) =>
             queryRecordingEngineHistory((session) =>
-              session.getRecordedActivitySummary(query)
+              session.getRecordedActivitySummary(range)
             ).pipe(Effect.catchCause(failWithFatalCause)),
           getRecordedActivityEvidence: (query) =>
             queryRecordingEngineHistory((session) =>

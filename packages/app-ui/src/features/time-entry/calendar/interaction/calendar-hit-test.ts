@@ -1,7 +1,7 @@
 import { Duration } from "effect";
 import type { DateTime } from "effect";
 
-import { timeEntryStep } from "../../time-entry-interval.ts";
+import { timeEntryStep } from "../../time-entry-step.ts";
 import type { CalendarScale } from "../layout/calendar-time-scale.ts";
 import type { CalendarEntryAction } from "./calendar-dom.ts";
 import {

@@ -1,8 +1,6 @@
-import type {
-  RecordedActivitySummary,
-  RecordedActivitySummaryQuery,
-} from "@recount/app-ui/host";
+import type { RecordedActivitySummary } from "@recount/app-ui/host";
 import { WorkSuggestionError } from "@recount/app-ui/host";
+import type { TimeRange } from "@recount/kernel";
 import type { Scope, Effect } from "effect";
 import { Context, Schema } from "effect";
 
@@ -87,7 +85,7 @@ export interface RecordingEngineSession {
     access: CaptureAccessMode
   ) => Effect.Effect<CaptureSession, RecordingEngineFailure, Scope.Scope>;
   readonly getRecordedActivitySummary: (
-    query: RecordedActivitySummaryQuery
+    range: TimeRange
   ) => Effect.Effect<RecordedActivitySummary, RecordingEngineSessionError>;
   readonly getRecordedActivityEvidence: (
     query: RecordedActivityEvidenceQuery

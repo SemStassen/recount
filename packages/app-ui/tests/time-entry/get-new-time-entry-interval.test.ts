@@ -12,8 +12,8 @@ const zone = DateTime.zoneMakeNamedUnsafe("Europe/Amsterdam");
 const day = startOfDayInZone(utc("2026-10-19T12:00:00Z"), zone);
 
 const interval = (start: string, stop: string) => ({
-  startedAt: utc(start),
-  stoppedAt: utc(stop),
+  start: utc(start),
+  end: utc(stop),
 });
 
 describe("new time entry default", () => {

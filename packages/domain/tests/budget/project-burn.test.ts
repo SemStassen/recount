@@ -26,8 +26,10 @@ const timeEntry = (projectId: ProjectId, duration: Duration.Duration) =>
   makeTimeEntryFixture({
     workspaceMemberId,
     projectId,
-    startedAt,
-    stoppedAt: DateTime.addDuration(startedAt, duration),
+    interval: {
+      start: startedAt,
+      end: DateTime.addDuration(startedAt, duration),
+    },
   });
 
 const euro = CurrencyCode.make("EUR");

@@ -3,7 +3,7 @@ import type {
   WorkSuggestionRequest,
   WorkSuggestionProgress,
 } from "@recount/app-ui/host";
-import { Effect, Result, Schema } from "effect";
+import { DateTime, Effect, Result, Schema } from "effect";
 import type { Scope } from "effect";
 
 import type { RecordedActivityEvidence } from "../recorder/recording-engine.ts";
@@ -65,8 +65,8 @@ function validSnapshot(
   snapshot: RecordedActivityEvidence
 ) {
   return (
-    snapshot.start === request.start &&
-    snapshot.end <= request.end &&
+    snapshot.start === request.range.start.epochMilliseconds &&
+    snapshot.end <= request.range.end.epochMilliseconds &&
     snapshot.end >= snapshot.start &&
     !snapshot.observations.some(
       (e) =>
@@ -100,13 +100,15 @@ function canMerge(
   const mayCombine = hasClassification || hasSameContext;
 
   const continuous =
-    suggestion.start - previous.end <= preparationLimits.gap &&
+    suggestion.interval.start.epochMilliseconds -
+      previous.interval.end.epochMilliseconds <=
+      preparationLimits.gap &&
     (hasClassification ||
       !snapshot.observations.some(
         (e) =>
           e.focused === true &&
-          e.timestamp > previous.end &&
-          e.timestamp < suggestion.start
+          e.timestamp > previous.interval.end.epochMilliseconds &&
+          e.timestamp < suggestion.interval.start.epochMilliseconds
       ));
 
   return (
@@ -180,8 +182,7 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
 
       const suggestion: GeneratedSuggestion = {
         id: `${request.runId}:${candidate.id}`,
-        start: candidate.start,
-        end: candidate.end,
+        interval: candidate.interval,
         evidence: candidate.evidence,
         projectId: classification.projectId,
         activityId: classification.activityId,
@@ -192,7 +193,10 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
       if (previous && canMerge(previous, suggestion, snapshot)) {
         proposals[proposals.length - 1] = {
           ...previous,
-          end: suggestion.end,
+          interval: {
+            start: previous.interval.start,
+            end: suggestion.interval.end,
+          },
           evidence: [...previous.evidence, ...suggestion.evidence],
         };
       } else {
@@ -216,7 +220,7 @@ export const generateWorkSuggestions = Effect.fn("generateWorkSuggestions")(
     });
 
     return {
-      end: snapshot.end,
+      end: DateTime.makeUnsafe(snapshot.end),
       suggestions: proposals,
     };
   }

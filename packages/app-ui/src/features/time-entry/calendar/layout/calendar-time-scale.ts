@@ -1,4 +1,5 @@
-import type { Weekday } from "@recount/kernel";
+import { timeRangeContains, timeRangeDuration } from "@recount/kernel";
+import type { TimeRange, Weekday } from "@recount/kernel";
 import { Array, DateTime, Duration } from "effect";
 
 import type { CalendarDayCount } from "#atoms/device-settings.ts";
@@ -6,7 +7,7 @@ import {
   addCalendarDays,
   weekdayIndex,
   getOffsetTransitions,
-  zonedDayBounds,
+  zonedDayRange,
 } from "#lib/date-time.ts";
 
 import { layoutCalendarIntervals } from "./layout-calendar-intervals.ts";
@@ -41,8 +42,7 @@ interface CalendarTick {
 }
 
 export interface CalendarWallTimeOccurrence {
-  readonly startUtc: DateTime.Utc;
-  readonly endUtc: DateTime.Utc;
+  readonly range: TimeRange;
   readonly startMinute: number;
   readonly endMinute: number;
   readonly offset: string;
@@ -84,7 +84,7 @@ function getCalendarTicks(
       return [...boundaries].map((clockMinute) => ({
         minute: getScaleMinute(
           DateTime.makeUnsafe(
-            occurrence.startUtc.epochMilliseconds +
+            occurrence.range.start.epochMilliseconds +
               (clockMinute - occurrence.startMinute) * 60_000
           )
         ),
@@ -116,9 +116,10 @@ const calendarHours = 24;
 function getCalendarWallTimeBands(
   day: DateTime.Zoned
 ): Array<CalendarWallTimeBand> {
-  const { start: startZoned, end: endZoned } = zonedDayBounds(day);
-  const dayStart = startZoned.epochMilliseconds;
-  const dayEnd = endZoned.epochMilliseconds + 1;
+  const startZoned = DateTime.startOf(day, "day");
+  const range = zonedDayRange(day);
+  const dayStart = range.start.epochMilliseconds;
+  const dayEnd = range.end.epochMilliseconds;
   const parts = DateTime.toParts(startZoned);
   const localMidnight = Date.UTC(parts.year, parts.month - 1, parts.day);
 
@@ -128,8 +129,10 @@ function getCalendarWallTimeBands(
 
   const addPeriod = (end: number) => {
     periods.push({
-      startUtc: DateTime.makeUnsafe(periodStart),
-      endUtc: DateTime.makeUnsafe(end),
+      range: {
+        start: DateTime.makeUnsafe(periodStart),
+        end: DateTime.makeUnsafe(end),
+      },
       startMinute: (periodStart + offset - localMidnight) / 60_000,
       endMinute: (end + offset - localMidnight) / 60_000,
       offset: DateTime.zonedOffsetIso(
@@ -138,7 +141,7 @@ function getCalendarWallTimeBands(
     });
   };
 
-  for (const transition of getOffsetTransitions(startZoned, endZoned)) {
+  for (const transition of getOffsetTransitions(range, day.zone)) {
     addPeriod(transition.atUtc.epochMilliseconds);
     periodStart = transition.atUtc.epochMilliseconds;
     offset = transition.offsetAfterMillis;
@@ -170,14 +173,16 @@ function getCalendarWallTimeBands(
         return [
           {
             ...period,
-            startUtc: DateTime.makeUnsafe(
-              period.startUtc.epochMilliseconds +
-                (startMinute - period.startMinute) * 60_000
-            ),
-            endUtc: DateTime.makeUnsafe(
-              period.startUtc.epochMilliseconds +
-                (endMinute - period.startMinute) * 60_000
-            ),
+            range: {
+              start: DateTime.makeUnsafe(
+                period.range.start.epochMilliseconds +
+                  (startMinute - period.startMinute) * 60_000
+              ),
+              end: DateTime.makeUnsafe(
+                period.range.start.epochMilliseconds +
+                  (endMinute - period.startMinute) * 60_000
+              ),
+            },
             startMinute,
             endMinute,
           },
@@ -206,13 +211,13 @@ export function makeCalendarScale(
   dayCount: CalendarDayCount
 ) {
   const isMultiDay = dayCount > 1;
-  const { start, end } = zonedDayBounds(day);
-  const endUtc = DateTime.makeUnsafe(end.epochMilliseconds + 1);
+  const start = DateTime.startOf(day, "day");
+  const range = zonedDayRange(day);
   const bands = getCalendarWallTimeBands(day);
 
   const totalScaleMinutes = isMultiDay
     ? calendarHours * 60
-    : (endUtc.epochMilliseconds - start.epochMilliseconds) / 60_000;
+    : Duration.toMinutes(timeRangeDuration(range));
 
   const minutesToPercent = (minutes: number) =>
     (minutes / totalScaleMinutes) * 100;
@@ -236,12 +241,10 @@ export function makeCalendarScale(
       }
 
       return band.occurrences.map((occurrence) => ({
-        key: occurrence.startUtc.epochMilliseconds,
-        topPercent: minutesToPercent(getScaleMinute(occurrence.startUtc)),
+        key: occurrence.range.start.epochMilliseconds,
+        topPercent: minutesToPercent(getScaleMinute(occurrence.range.start)),
         heightPercent: minutesToPercent(
-          (occurrence.endUtc.epochMilliseconds -
-            occurrence.startUtc.epochMilliseconds) /
-            60_000
+          Duration.toMinutes(timeRangeDuration(occurrence.range))
         ),
         isSkipped: false,
         offsets: [occurrence.offset],
@@ -271,8 +274,7 @@ export function makeCalendarScale(
           endMinute: totalScaleMinutes,
           occurrences: [
             {
-              startUtc: DateTime.toUtc(start),
-              endUtc,
+              range,
               startMinute: 0,
               endMinute: totalScaleMinutes,
               offset: DateTime.zonedOffsetIso(start),
@@ -282,8 +284,7 @@ export function makeCalendarScale(
       ];
 
   return {
-    startUtc: DateTime.toUtc(start),
-    endUtc,
+    range,
     totalScaleMinutes,
     ticks,
     clockChangeBands,
@@ -322,7 +323,7 @@ export function makeCalendarScale(
       }
 
       if (topPercent === 100) {
-        return endUtc;
+        return range.end;
       }
 
       const band = bands.find(
@@ -354,14 +355,13 @@ export function makeCalendarScale(
       );
 
       return DateTime.makeUnsafe(
-        occurrence.startUtc.epochMilliseconds +
+        occurrence.range.start.epochMilliseconds +
           (snappedMinute - band.startMinute) * 60_000
       );
     },
     getInstantPosition(instant: DateTime.Utc): CalendarInstantPosition {
       const containsInstant = (occurrence: CalendarWallTimeOccurrence) =>
-        DateTime.isGreaterThanOrEqualTo(instant, occurrence.startUtc) &&
-        DateTime.isLessThan(instant, occurrence.endUtc);
+        timeRangeContains(occurrence.range, instant);
 
       const occurrences = isMultiDay
         ? (bands.find((band) => band.occurrences.some(containsInstant))
@@ -383,11 +383,13 @@ export function makeCalendarScale(
     },
     layout<Id extends string>(intervals: ReadonlyArray<CalendarInterval<Id>>) {
       // Visual padding must not bring an interval from outside this day into view.
-      const visualIntervals = intervals.flatMap((interval) => {
+      const visualIntervals = intervals.flatMap((entry) => {
+        const { interval } = entry;
+
         const isVisible =
-          DateTime.isLessThan(interval.startedAt, endUtc) &&
-          (DateTime.isGreaterThan(interval.stoppedAt, start) ||
-            DateTime.Equivalence(interval.startedAt, start));
+          DateTime.isLessThan(interval.start, range.end) &&
+          (DateTime.isGreaterThan(interval.end, start) ||
+            DateTime.Equivalence(interval.start, start));
 
         if (!isVisible) {
           return [];
@@ -395,14 +397,14 @@ export function makeCalendarScale(
 
         return [
           {
-            ...interval,
-            stoppedAt: DateTime.max(
-              interval.stoppedAt,
-              DateTime.addDuration(
-                interval.startedAt,
-                calendarMinVisualDuration
-              )
-            ),
+            ...entry,
+            interval: {
+              ...interval,
+              end: DateTime.max(
+                interval.end,
+                DateTime.addDuration(interval.start, calendarMinVisualDuration)
+              ),
+            },
           },
         ];
       });

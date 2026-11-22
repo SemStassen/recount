@@ -117,10 +117,7 @@ export function allocateSpends({
 }: {
   readonly spends: ReadonlyArray<Spend>;
   readonly timeEntries: ReadonlyArray<
-    Pick<
-      TimeEntry,
-      "workspaceMemberId" | "projectId" | "startedAt" | "stoppedAt"
-    >
+    Pick<TimeEntry, "workspaceMemberId" | "projectId" | "interval">
   >;
   readonly currency: CurrencyCode;
   /** The Workspace time zone, in which a Spend's days start and end. */
@@ -141,10 +138,10 @@ export function allocateSpends({
 
         const periodTime = (
           timeEntriesByMember[workspaceMemberId] ?? []
-        ).flatMap(({ projectId, startedAt, stoppedAt }) => {
+        ).flatMap(({ projectId, interval }) => {
           const startsInPeriod =
-            !DateTime.isLessThan(startedAt, periodStart) &&
-            DateTime.isLessThan(startedAt, periodEnd);
+            !DateTime.isLessThan(interval.start, periodStart) &&
+            DateTime.isLessThan(interval.start, periodEnd);
 
           if (projectId === null || !startsInPeriod) {
             return [];
@@ -154,7 +151,7 @@ export function allocateSpends({
             {
               projectId,
               millis: Duration.toMillis(
-                DateTime.distance(startedAt, stoppedAt)
+                DateTime.distance(interval.start, interval.end)
               ),
             },
           ];
