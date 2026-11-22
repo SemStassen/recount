@@ -38,24 +38,20 @@ export type SpendVendor = typeof SpendVendor.Type;
 export const Spend = Schema.Struct({
   id: SpendId,
   target: SpendTarget,
+  /** Both days count, in the Workspace time zone. */
   period: Schema.Struct({
     firstDay: CalendarDate,
     lastDay: CalendarDate,
-  })
-    .annotate({
-      description:
-        "Calendar days in the Workspace time zone. Both days count; lastDay must be on or after firstDay.",
-    })
-    .check(
-      Schema.makeFilter(({ firstDay, lastDay }) =>
-        firstDay <= lastDay
-          ? true
-          : {
-              path: ["lastDay"],
-              issue: "End the period on or after its first day",
-            }
-      )
-    ),
+  }).check(
+    Schema.makeFilter(({ firstDay, lastDay }) =>
+      firstDay <= lastDay
+        ? true
+        : {
+            path: ["lastDay"],
+            issue: "End the period on or after its first day",
+          }
+    )
+  ),
   amount: SpendAmount,
   vendor: SpendVendor,
   notes: Schema.Trim,
