@@ -1,10 +1,10 @@
 import { Atom } from "effect/reactivity";
 
-import type { BoundAction } from "#lib/action.ts";
+import type { Action } from "#lib/action.ts";
 
 export interface ActionScope {
   readonly title: string;
-  readonly actions: ReadonlyArray<BoundAction>;
+  readonly actions: ReadonlyArray<Action<undefined>>;
 }
 
 export const actionScopesAtom = Atom.make<ReadonlyArray<ActionScope>>([]).pipe(

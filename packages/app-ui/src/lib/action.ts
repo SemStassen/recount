@@ -28,27 +28,13 @@ export interface Action<Subject> {
 export const defineAction = <Subject = undefined>(action: Action<Subject>) =>
   action;
 
-export interface BoundAction {
-  readonly id: ActionId;
-  readonly label: string;
-  readonly commandLabel: string | undefined;
-  readonly icon: Action<never>["icon"];
-  readonly hotkey: Hotkey | undefined;
-  readonly isAvailable: (viewer: ActionViewer) => boolean;
-  readonly run: (viewer: ActionViewer) => ActionRun;
-}
-
 export function bindAction<Subject>(
   action: Action<Subject>,
   subject: Subject
-): BoundAction {
+): Action<undefined> {
   return {
-    id: action.id,
-    label: action.label,
-    commandLabel: action.commandLabel,
-    icon: action.icon,
-    hotkey: action.hotkey,
-    isAvailable: (viewer) => action.isAvailable(subject, viewer),
-    run: (viewer) => action.run(subject, viewer),
+    ...action,
+    isAvailable: (_, viewer) => action.isAvailable(subject, viewer),
+    run: (_, viewer) => action.run(subject, viewer),
   };
 }

@@ -1,5 +1,6 @@
 import { hasPermission } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
+import { Effect } from "effect";
 
 import {
   resendWorkspaceInvitationMutation,
@@ -7,7 +8,7 @@ import {
 } from "#atoms/workspace-invitation.ts";
 import type { WorkspaceInvitationView } from "#atoms/workspace-invitation.ts";
 import { defineAction } from "#lib/action.ts";
-import type { Action } from "#lib/action.ts";
+import type { Action, ActionViewer } from "#lib/action.ts";
 import { toastExit } from "#runtime/action-services.ts";
 
 const invitationFailureMessages = {
@@ -23,14 +24,20 @@ const resendInvitation = defineAction<WorkspaceInvitationView>({
   icon: Icons.Rotate,
   isAvailable: (_, { self }) =>
     hasPermission(self.role, "manageWorkspaceMembers"),
-  run: (invitation, { workspace }) =>
-    resendWorkspaceInvitationMutation(workspace.id, invitation.id).pipe(
-      toastExit({
-        success: `Invitation sent to ${invitation.email} again`,
-        failure: "Couldn't resend invitation",
-        errorMessages: invitationFailureMessages,
-      })
-    ),
+  run: Effect.fnUntraced(function* (
+    invitation: WorkspaceInvitationView,
+    { workspace }: ActionViewer
+  ) {
+    const exit = yield* Effect.exit(
+      resendWorkspaceInvitationMutation(workspace.id, invitation.id)
+    );
+
+    yield* toastExit(exit, {
+      success: `Invitation sent to ${invitation.email} again`,
+      failure: "Couldn't resend invitation",
+      errorMessages: invitationFailureMessages,
+    });
+  }),
 });
 
 const revokeInvitation = defineAction<WorkspaceInvitationView>({
@@ -39,14 +46,20 @@ const revokeInvitation = defineAction<WorkspaceInvitationView>({
   icon: Icons.Close,
   isAvailable: (_, { self }) =>
     hasPermission(self.role, "manageWorkspaceMembers"),
-  run: (invitation, { workspace }) =>
-    revokeWorkspaceInvitationMutation(workspace.id, invitation.id).pipe(
-      toastExit({
-        success: `Invitation for ${invitation.email} revoked`,
-        failure: "Couldn't revoke invitation",
-        errorMessages: invitationFailureMessages,
-      })
-    ),
+  run: Effect.fnUntraced(function* (
+    invitation: WorkspaceInvitationView,
+    { workspace }: ActionViewer
+  ) {
+    const exit = yield* Effect.exit(
+      revokeWorkspaceInvitationMutation(workspace.id, invitation.id)
+    );
+
+    yield* toastExit(exit, {
+      success: `Invitation for ${invitation.email} revoked`,
+      failure: "Couldn't revoke invitation",
+      errorMessages: invitationFailureMessages,
+    });
+  }),
 });
 
 export const invitationActions: ReadonlyArray<Action<WorkspaceInvitationView>> =

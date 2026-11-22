@@ -14,7 +14,7 @@ import {
   workspacesReactivityKeys,
 } from "./reactivity-keys.ts";
 import { rpcQuery } from "./rpc.ts";
-import { workspaceHeaders, workspaceQuery } from "./workspace-rpc.ts";
+import { inWorkspace, workspaceQuery } from "./workspace-rpc.ts";
 
 const invitationsReactivityKeys = workspaceReactivityKeys("invitations");
 
@@ -38,11 +38,11 @@ export const sendWorkspaceInvitationMutation = Effect.fn(
 )(function* (workspaceId: WorkspaceId, email: EmailAddress) {
   const appRpcClient = yield* AppRpcClient;
 
-  yield* appRpcClient(
-    "v1/workspace-invitation/send",
-    { email },
-    { headers: workspaceHeaders(workspaceId) }
-  ).pipe(Reactivity.mutation(invitationsReactivityKeys(workspaceId)));
+  yield* inWorkspace(
+    workspaceId,
+    invitationsReactivityKeys,
+    appRpcClient("v1/workspace-invitation/send", { email })
+  );
 });
 
 export const resendWorkspaceInvitationMutation = Effect.fn(
@@ -50,11 +50,11 @@ export const resendWorkspaceInvitationMutation = Effect.fn(
 )(function* (workspaceId: WorkspaceId, id: WorkspaceInvitationId) {
   const appRpcClient = yield* AppRpcClient;
 
-  yield* appRpcClient(
-    "v1/workspace-invitation/resend",
-    { id },
-    { headers: workspaceHeaders(workspaceId) }
-  ).pipe(Reactivity.mutation(invitationsReactivityKeys(workspaceId)));
+  yield* inWorkspace(
+    workspaceId,
+    invitationsReactivityKeys,
+    appRpcClient("v1/workspace-invitation/resend", { id })
+  );
 });
 
 export const revokeWorkspaceInvitationMutation = Effect.fn(
@@ -62,11 +62,11 @@ export const revokeWorkspaceInvitationMutation = Effect.fn(
 )(function* (workspaceId: WorkspaceId, id: WorkspaceInvitationId) {
   const appRpcClient = yield* AppRpcClient;
 
-  yield* appRpcClient(
-    "v1/workspace-invitation/revoke",
-    { id },
-    { headers: workspaceHeaders(workspaceId) }
-  ).pipe(Reactivity.mutation(invitationsReactivityKeys(workspaceId)));
+  yield* inWorkspace(
+    workspaceId,
+    invitationsReactivityKeys,
+    appRpcClient("v1/workspace-invitation/revoke", { id })
+  );
 });
 
 export const getWorkspaceInvitationQuery = rpcQuery(
