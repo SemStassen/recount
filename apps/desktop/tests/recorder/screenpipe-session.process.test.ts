@@ -7,7 +7,7 @@ import { TestClock } from "effect/testing";
 import { RecordingEngineDiagnostics } from "../../src/main/recorder/recording-engine-diagnostics.ts";
 import { RecordingEngine } from "../../src/main/recorder/recording-engine.ts";
 import { recordingEngineScreenpipeLayer } from "../../src/main/recorder/screenpipe/session.ts";
-import { recordedActivityRange } from "../fixtures/recorded-activity-query.ts";
+import { recordedActivityRange } from "../fixtures/recorded-activity-range.ts";
 import { makeFakeScreenpipe } from "../harness/screenpipe/fake-screenpipe.ts";
 import type { FakeScreenpipeMode } from "../harness/screenpipe/fake-screenpipe.ts";
 
