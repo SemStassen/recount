@@ -13,13 +13,14 @@ import {
 } from "@recount/ui/dialog";
 import { Icons } from "@recount/ui/icons";
 import { useToastManager } from "@recount/ui/toast";
+import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
 import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
-import { track } from "#runtime/runtime.ts";
+import { appRuntime, track } from "#runtime/runtime.ts";
 
 const InviteWorkspaceMemberForm = Schema.Struct({
   email: WorkspaceInvitation.fields.email,
@@ -39,9 +40,16 @@ export function InviteWorkspaceMemberDialog() {
 
   const form = useAppForm({
     formId: "invite-workspace-member",
-    schema: InviteWorkspaceMemberForm,
     defaultValues,
-    onSubmit: async ({ value: input }) => {
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(InviteWorkspaceMemberForm),
+    },
+    onSubmit: async ({ value }) => {
+      const input = await appRuntime.runPromise(
+        Schema.decodeEffect(InviteWorkspaceMemberForm)(value)
+      );
+
       const exit = await sendInvitation(input);
 
       exitToast(exit, {

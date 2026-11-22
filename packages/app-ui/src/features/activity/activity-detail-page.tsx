@@ -4,6 +4,7 @@ import { Icons } from "@recount/ui/icons";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
+import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Schema } from "effect";
 
@@ -20,6 +21,7 @@ import {
 } from "#components/app-page.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
@@ -54,11 +56,22 @@ export function ActivityDetailPage() {
 
   const activityArchive = useActivityArchive();
 
+  const defaultValues: typeof UpdateActivityForm.Encoded = {
+    name: activity.name,
+  };
+
   const form = useAppForm({
     formId: "update-activity",
-    schema: UpdateActivityForm,
-    initialValue: activity,
-    onSubmit: async ({ value: input }) => {
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(UpdateActivityForm),
+    },
+    onSubmit: async ({ value }) => {
+      const input = await appRuntime.runPromise(
+        Schema.decodeEffect(UpdateActivityForm)(value)
+      );
+
       const patch = changedValues(activity, input);
 
       if (Object.keys(patch).length === 0) {

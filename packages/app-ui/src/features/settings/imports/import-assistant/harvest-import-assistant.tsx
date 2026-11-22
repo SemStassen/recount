@@ -7,7 +7,8 @@ import type {
 } from "@recount/protocol/rpc";
 import { ExternalScopeListCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
-import { Exit, Redacted } from "effect";
+import { revalidateLogic } from "@tanstack/react-form";
+import { Exit, Redacted, Schema } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
@@ -18,6 +19,7 @@ import {
   useWorkspaceAtomSet,
   useWorkspaceAtomSuspense,
 } from "#hooks/use-workspace-atom.ts";
+import { appRuntime } from "#runtime/runtime.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -71,9 +73,16 @@ function HarvestCredentialsStep({
 
   const form = useAppForm({
     formId,
-    schema: HarvestCredentialsForm,
     defaultValues,
-    onSubmit: async ({ value: secrets }) => {
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: Schema.toStandardSchemaV1(HarvestCredentialsForm),
+    },
+    onSubmit: async ({ value }) => {
+      const secrets = await appRuntime.runPromise(
+        Schema.decodeEffect(HarvestCredentialsForm)(value)
+      );
+
       const credentials = { provider: "harvest", secrets } as const;
 
       const exit = await listExternalScopes({ credentials });
