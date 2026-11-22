@@ -5,13 +5,18 @@ import { DateTime, Schema } from "effect";
 export const TimeRange = Schema.Struct({
   start: Schema.DateTimeUtc,
   end: Schema.DateTimeUtc,
-}).check(
-  Schema.makeFilter(({ start, end }) =>
-    DateTime.isLessThan(end, start)
-      ? { path: ["end"], issue: "End at or after the start" }
-      : true
-  )
-);
+})
+  .annotate({
+    description:
+      "UTC instants. The range includes start and excludes end; end must be at or after start.",
+  })
+  .check(
+    Schema.makeFilter(({ start, end }) =>
+      DateTime.isLessThan(end, start)
+        ? { path: ["end"], issue: "End must be at or after the start" }
+        : true
+    )
+  );
 
 export type TimeRange = typeof TimeRange.Type;
 

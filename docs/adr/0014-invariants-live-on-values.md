@@ -34,6 +34,7 @@ We keep `Schema.Struct` with functions over `Schema.Class` with methods. A Patch
 
 ## Consequences
 
-- A malformed interval in a pushed batch fails the decode of the whole push. Only a broken client sends one, because `Command.make` fails on the client first.
-- Custom checks do not show in the JSON Schema of the wire snapshot. The wire fixtures cover them.
+- Every producer builds Commands through the schema before it queues them: the app, the CLI and agents. A tool reports the schema's issues (path and message) as the error of that one call, never as a defect. Agents produce malformed input routinely, so they must get an answer they can correct.
+- A malformed interval that still reaches `sync/push` fails the decode of the whole push. Only a client that skipped `Command.make` sends one.
+- Custom checks do not show in JSON Schema, which tool schemas are built from. A value object states its check in a `description` annotation (put it before `.check`, or it is dropped), so the rule reaches every tool schema. The wire fixtures cover the check itself.
 - A projection that reads a value object selects its columns as one nested object and decodes it with the value object's own codec (`TimeRangeFromDate`).
