@@ -18,10 +18,10 @@ A date-only value has no zone. Choose a zone when you must turn that date into a
 
 ## Names in code
 
-- Use `Utc` and `Zoned` where values with different time semantics meet or cross a boundary: `nowUtc`, `focusedDay` in `calendarSelectionAtom`, and layout fields such as `startUtc`. In short callbacks and typed props, names such as `day` and `time` are sufficient. The `DateTime.Zoned` type gives the detail.
+- Use `Utc` and `Zoned` where values with different time semantics meet or cross a boundary: `nowUtc`, and `focusedDay` in `calendarSelectionAtom`. In short callbacks and typed props, names such as `day` and `time` are sufficient. The `DateTime.Zoned` type gives the detail.
 - Name numeric timestamp units explicitly, such as `selectedStartedAtMillis` or `developerClockOffsetMillisAtom`. A number does not carry a time zone.
 - Use `Zone` for a `DateTime.TimeZone` value, such as `calendarZone`. `Zoned` describes a `DateTime` value with a zone attached, not the zone object itself.
-- Keep domain and schema field names such as `startedAt` and `stoppedAt`. Their schema defines the type. The suffix helps at local conversion and display seams.
+- A span of instants is a kernel `TimeRange` (`interval.start`, `interval.end`), not two loose fields. Database columns keep `started_at` and `stopped_at`; the row codec maps them.
 
 ## Recount's current rule
 
