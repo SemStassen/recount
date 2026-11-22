@@ -1,30 +1,27 @@
-import { ClientId } from "@recount/kernel";
+import { Activity } from "@recount/domain/activity";
+import { ActivityId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { ClientNotFoundError } from "./errors.ts";
+import { ActivityNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const Client = Schema.Struct({
-  id: ClientId,
-  name: Schema.String,
-  archivedAt: Schema.NullOr(Schema.DateTimeUtc),
-}).annotate({ identifier: "RpcV1Client" });
+const RpcActivity = Activity.annotate({ identifier: "RpcActivity" });
 
-export class ClientRpcs extends RpcGroup.make(
-  Rpc.make("v1/client/get", {
-    payload: Schema.Struct({ id: ClientId }),
-    success: Client,
+export class ActivityRpcs extends RpcGroup.make(
+  Rpc.make("activity/get", {
+    payload: Schema.Struct({ id: ActivityId }),
+    success: RpcActivity,
     error: Schema.Union([
-      ClientNotFoundError,
+      ActivityNotFoundError,
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
   }),
-  Rpc.make("v1/client/list", {
+  Rpc.make("activity/list", {
     payload: Schema.Void,
-    success: Schema.Array(Client),
+    success: Schema.Array(RpcActivity),
     error: Schema.Union([
       HttpApiError.BadRequest,
       HttpApiError.InternalServerError,

@@ -1,5 +1,5 @@
 import { UserActor, WorkspaceActor, WorkspaceId } from "@recount/kernel";
-import { WorkspaceRpcMiddleware } from "@recount/protocol/rpc/v1/middleware";
+import { WorkspaceRpcMiddleware } from "@recount/protocol/rpc/middleware";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { WorkspaceActorResolver } from "@recount/runtime-server/auth";
 import { Effect, Layer } from "effect";

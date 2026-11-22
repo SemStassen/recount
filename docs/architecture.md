@@ -11,7 +11,7 @@ The packages form two zones. The rule that matters is that nothing in the browse
 
  kernel          IDs, primitives, actors, Transaction, permissions        db              tables, migrations
  domain          entities, Commands, Operations, repository ports         runtime-server  SQL adapters, Queries, server-only
- protocol        versioned RPC contracts, the public API                                  Operations, auth, composition
+ protocol        RPC contracts from domain schemas, public API                             Operations, auth, composition
  ui, app-ui      design system, shared UI and host interfaces             api             HTTP/RPC transport, Worker bindings
  web, desktop    host composition; desktop also owns the Recorder         stacks          infrastructure, preview seed
 ```
@@ -25,9 +25,9 @@ Each package exists for one of four reasons:
 
 `recount/import-ownership` lists every allowed package edge in one table, and each package declares only the packages it uses, so TypeScript also refuses an import across the zones.
 
-A capability's `index.ts` serves consumers. It exports only what another module imports: entities, value objects, Commands, errors, Operations, pure rules and the lookup port. Its `ports.ts` exports the repository ports that adapters implement and the row codecs that adapters use. Each name has one entry point. Runtime `adapters.ts` exports concrete implementations. Execution-root and test `composition.ts` files wire dependencies. Import other capabilities through public entry points, `/ports` or `/adapters`. Production modules do not import test support: fixtures (values), seeds (stored rows) or harnesses (resources with a lifetime). The [preview database seed](../stacks/preview-database/seed.ts) is the one production importer of seeds.
+A capability's `index.ts` serves consumers. It exports only what another module imports: entities, value objects, Commands, errors, Operations, pure rules and the lookup port. Its `ports.ts` exports the repository ports that adapters implement. Each name has one entry point. Runtime `adapters.ts` exports concrete implementations. Execution-root and test `composition.ts` files wire dependencies. Import other capabilities through public entry points, `/ports` or `/adapters`. Production modules do not import test support: fixtures (values), seeds (stored rows) or harnesses (resources with a lifetime). The [preview database seed](../stacks/preview-database/seed.ts) is the one production importer of seeds.
 
-Each capability uses the same paths. For Time Entry, these are the [domain operations](../packages/domain/src/time-entry), [runtime adapters and queries](../packages/runtime-server/src/capabilities/time-entry), [read contract](../packages/protocol/src/rpc/v1/time-entry.ts), [read handlers](../apps/api/src/rpc/time-entry.ts), [Command dispatch](../packages/runtime-server/src/sync/command-dispatcher.ts), [UI state](../packages/app-ui/src/atoms/time-entry.ts), and [tables](../packages/db/src/schema/time-entry.ts).
+Each capability uses the same paths. For Time Entry, these are the [domain operations](../packages/domain/src/time-entry), [runtime adapters and queries](../packages/runtime-server/src/capabilities/time-entry), [read contract](../packages/protocol/src/rpc/time-entry.ts), [read handlers](../apps/api/src/rpc/time-entry.ts), [Command dispatch](../packages/runtime-server/src/sync/command-dispatcher.ts), [UI state](../packages/app-ui/src/atoms/time-entry.ts), and [tables](../packages/db/src/schema/time-entry.ts).
 
 ## Subdomains
 
@@ -56,7 +56,7 @@ Put a type in the package that owns its meaning, not in the package that is shar
 
 - Kernel holds vocabulary that no capability owns: IDs (also external IDs), formats such as `EmailAddress` and `Weekday`, and the execution ports. `WorkspaceRole` is in kernel because `WorkspaceActor` carries it.
 - A closed set that grows with the product goes in its capability, for example `IntegrationProvider` in `domain/connector`.
-- Protocol read contracts import only kernel and declare their own literal sets. Thus domain changes do not change released read contracts. The sync contract uses domain Commands and errors directly, because a client builds and will apply the same Commands locally; a copy would be a second definition of the Command, not a separate contract. Its stability comes from stable tags and additive rejection sets instead. [ADR-0012](adr/0012-one-write-path-through-the-command-log.md#wire-compatibility) owns compatibility and the required pre-release tests. Keep `v1` readable by supported clients. Put breaking read-contract changes in a new version.
+- Protocol contracts build responses from domain entity and leaf schemas, imported through each capability's entry point. The client decodes once, in the RPC client, and the UI types from the contract. A protocol copy would not isolate released builds: they decode with the domain rules compiled into them. Stability comes from reviewing the wire, not from a second spelling. The sync contract uses domain Commands and errors directly, with stable tags and additive rejection sets. [ADR-0012](adr/0012-one-write-path-through-the-command-log.md#wire-compatibility) owns compatibility and the required pre-release tests. Keep the contract readable by supported clients. For a breaking read-contract change, raise the minimum client version; a frozen copy of one shape is the exception.
 
 ## Operations
 
@@ -102,7 +102,7 @@ Three kinds of port use the database. Each kind knows a different amount.
 
 ## Write path
 
-Clients write Workspace data only through `v1/sync/push` ([ADR-0012](adr/0012-one-write-path-through-the-command-log.md)). `SyncCommandOperations` in domain maps each Sync Command to its Operation. `CommandDispatcher` in runtime-server runs that Operation and the Command Log row in one transaction. A Command that is already in the log returns `Duplicate` and does not run again. Server-only coordinators that write Workspace data, such as Imports, dispatch the owner Commands too, so the log is complete.
+Clients write Workspace data only through `sync/push` ([ADR-0012](adr/0012-one-write-path-through-the-command-log.md)). `SyncCommandOperations` in domain maps each Sync Command to its Operation. `CommandDispatcher` in runtime-server runs that Operation and the Command Log row in one transaction. A Command that is already in the log returns `Duplicate` and does not run again. Server-only coordinators that write Workspace data, such as Imports, dispatch the owner Commands too, so the log is complete.
 
 - The transaction boundary is the code that something outside calls: it owns the transaction, and the code it calls opens none. An RPC handler or a workflow step calls the dispatcher or a server-only Operation, and that one wraps its database work in `Transaction.withTransaction`. It makes network calls, such as mail, after that call returns, so that they do not hold the write order. Domain Operations open no transaction, because only the dispatcher runs them. Neither does a server-only Operation that only another Operation calls (`LinkOperations`, which only an Import calls). Thus the caller decides the unit of work: one pushed Command or a whole Import.
 - A `withTransaction` inside another is a defect. In tests, a write to Workspace data whose transaction does not hold that Workspace's write order fails, so a caller that forgets it fails its tests (`packages/db/tests/harness/write-order-guard.ts`).

@@ -1,4 +1,4 @@
-import { desktopVersionHeader } from "@recount/protocol/rpc/v1";
+import { desktopVersionHeader } from "@recount/protocol/rpc";
 import { Effect, Layer } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -25,7 +25,7 @@ describe(AppRpcClient, () => {
         const appRpcClient = yield* AppRpcClient;
         const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
-        yield* Effect.exit(appRpcClient("v1/user-preferences/update", {}));
+        yield* Effect.exit(appRpcClient("user-preferences/update", {}));
 
         return atomRegistry.get(isDesktopOutdatedAtom);
       }).pipe(

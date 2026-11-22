@@ -6,7 +6,7 @@ import { Rpc, RpcGroup } from "effect/rpc";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export class FileRpcs extends RpcGroup.make(
-  Rpc.make("v1/file/create", {
+  Rpc.make("file/create", {
     payload: Schema.Struct({
       contentType: Schema.Literals(["image/png", "image/webp"]),
     }),
