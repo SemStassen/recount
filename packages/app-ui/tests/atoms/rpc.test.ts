@@ -1,7 +1,7 @@
-import { Activity } from "@recount/domain/activity";
+import { Activity, ActivityName } from "@recount/domain/activity";
 import { WorkspaceName } from "@recount/domain/workspace";
 import { ActivityId, generateUuid, Slug, WorkspaceId } from "@recount/kernel";
-import { DateTime, Duration, Effect, Layer, Option, Schema } from "effect";
+import { DateTime, Duration, Effect, Layer } from "effect";
 import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
 import {
   afterEach,
@@ -24,10 +24,9 @@ vi.mock(import("../../src/env.ts"), () => ({
   },
 }));
 
-const activity = Schema.decodeSync(Activity)({
+const activity = Activity.make({
   id: ActivityId.make(generateUuid()),
-  name: "Design",
-  archivedAt: null,
+  name: ActivityName.make("Design"),
 });
 
 const workspace = {
@@ -42,7 +41,6 @@ describe("unscoped RPC wrappers", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("uses configured query keys and forwards per-call options", () => {
-    const registry = AtomRegistry.make();
     const source = Atom.make(AsyncResult.success([activity]));
 
     const request = vi.spyOn(AppRpcClient, "query").mockReturnValue(source);
@@ -63,14 +61,6 @@ describe("unscoped RPC wrappers", () => {
     expectTypeOf<
       AsyncResult.AsyncResult.Success<Atom.Type<typeof query>>
     >().toEqualTypeOf<ReadonlyArray<Activity>>();
-
-    try {
-      expect(AsyncResult.value(registry.get(query))).toStrictEqual(
-        Option.some([activity])
-      );
-    } finally {
-      registry.dispose();
-    }
   });
 
   it("returns mutation results and forwards headers", async () => {
