@@ -34,7 +34,7 @@ const docker = Effect.fnUntraced(
     if (exitCode !== 0) {
       return yield* Effect.die(
         new Error(
-          `docker ${args[0]} exited with status ${exitCode}. The PostgreSQL tests need a running Docker daemon.`
+          `docker ${args[0]} exited with status ${exitCode}. The *.postgres.test.ts files need a running Docker daemon. Without Docker, run \`vp test run --project pglite\`.`
         )
       );
     }
