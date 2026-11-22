@@ -19,7 +19,7 @@ import { WorkspaceRow } from "#capabilities/workspace/adapters";
 import { SpendRow } from "./spend-row.ts";
 
 const ProjectTimeEntryRow = Schema.Struct({
-  ...Struct.pick(TimeEntryRow.from.fields, [
+  ...Struct.pick(TimeEntryRow.fields, [
     "workspaceMemberId",
     "startedAt",
     "stoppedAt",
