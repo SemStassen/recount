@@ -19,13 +19,6 @@ export function startOfDayInZone(
   return instant.pipe(DateTime.setZone(timeZone), DateTime.startOf("day"));
 }
 
-export function zonedFromMillis(
-  millis: number,
-  timeZone: DateTime.TimeZone
-): DateTime.Zoned {
-  return DateTime.setZone(DateTime.makeUnsafe(millis), timeZone);
-}
-
 /** Adds local dates and returns the target day's start, not the original clock time. */
 export function addCalendarDays(
   day: DateTime.Zoned,

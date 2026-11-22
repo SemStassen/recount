@@ -49,7 +49,6 @@ import type { ComponentProps, PropsWithChildren } from "react";
 
 import { HourlyRateInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
-import { zonedFromMillis } from "#lib/date-time.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
 
 import { AppCombobox } from "./app-combobox.tsx";
@@ -365,7 +364,7 @@ function FormCombobox<Value extends AppComboboxValue>({
 }
 
 interface FormTimeComboboxProps extends FormFieldProps {
-  /** The field stores epoch milliseconds. The zone turns them into the times that are shown. */
+  /** The field stores the instant. The zone turns it into the times that are shown. */
   zone: DateTime.TimeZone;
   timeCombobox: Omit<TimeComboboxProps, "value" | "onValueChange">;
 }
@@ -375,15 +374,15 @@ function FormTimeCombobox({
   timeCombobox,
   ...props
 }: FormTimeComboboxProps) {
-  const field = useFieldContext<number>();
+  const field = useFieldContext<DateTime.Utc>();
 
   return (
     <FormField {...props}>
       <TimeCombobox
         {...timeCombobox}
-        value={zonedFromMillis(field.state.value, zone)}
+        value={DateTime.setZone(field.state.value, zone)}
         onValueChange={(time) => {
-          field.handleChange(DateTime.toEpochMillis(time));
+          field.handleChange(DateTime.toUtc(time));
         }}
         onOpenChange={(open, eventDetails) => {
           if (!open) {

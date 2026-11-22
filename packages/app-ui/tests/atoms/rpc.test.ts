@@ -85,7 +85,7 @@ describe("unscoped RPC wrappers", () => {
     try {
       registry.mount(mutation);
       registry.set(mutation, {
-        name: "Design",
+        name: WorkspaceName.make("Design"),
         slug: workspace.slug,
         timeZone: workspace.timeZone,
       });

@@ -1,4 +1,5 @@
-import type { CalendarDate, ProjectId } from "@recount/kernel";
+import { timeRangeContains } from "@recount/kernel";
+import type { CalendarDate, ProjectId, TimeRange } from "@recount/kernel";
 import type { Option } from "effect";
 import {
   Array,
@@ -133,17 +134,18 @@ export function allocateSpends({
     shares: SpendTarget.match(spend.target, {
       Project: ({ projectId }) => [{ projectId, amount: spend.amount }],
       WorkspaceMember: ({ workspaceMemberId }) => {
-        const periodStart = midnight(spend.period.firstDay, timeZone, 0);
-        const periodEnd = midnight(spend.period.lastDay, timeZone, 1);
+        const periodRange: TimeRange = {
+          start: midnight(spend.period.firstDay, timeZone, 0),
+          end: midnight(spend.period.lastDay, timeZone, 1),
+        };
 
         const periodTime = (
           timeEntriesByMember[workspaceMemberId] ?? []
         ).flatMap(({ projectId, interval }) => {
-          const startsInPeriod =
-            !DateTime.isLessThan(interval.start, periodStart) &&
-            DateTime.isLessThan(interval.start, periodEnd);
-
-          if (projectId === null || !startsInPeriod) {
+          if (
+            projectId === null ||
+            !timeRangeContains(periodRange, interval.start)
+          ) {
             return [];
           }
 

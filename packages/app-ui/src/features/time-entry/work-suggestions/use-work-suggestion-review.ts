@@ -3,10 +3,9 @@ import {
   canAssignActivity,
   canAssignProject,
 } from "@recount/domain/time-entry";
-import { subtractTimeRanges, timeRangeDuration } from "@recount/kernel";
+import { subtractTimeRanges } from "@recount/kernel";
 import { useToastManager } from "@recount/ui/toast";
-import { Duration, Effect, Exit, Struct } from "effect";
-import type { DateTime } from "effect";
+import { DateTime, Duration, Effect, Exit, Struct } from "effect";
 import { use } from "react";
 
 import { listActivitiesQuery } from "#atoms/activity.ts";
@@ -78,7 +77,7 @@ export function useWorkSuggestionReview(editor: TimeEntryEditor) {
   function unloggedParts(suggestion: ReviewedWorkSuggestion) {
     return subtractTimeRanges(suggestion.interval, logged).filter((part) =>
       Duration.isGreaterThanOrEqualTo(
-        timeRangeDuration(part),
+        DateTime.distance(part.start, part.end),
         minimumUnloggedPart
       )
     );

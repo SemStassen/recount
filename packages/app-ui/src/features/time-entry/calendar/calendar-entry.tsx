@@ -1,5 +1,5 @@
 import type { TimeEntryId, TimeRange } from "@recount/kernel";
-import { HexColor, timeRangeDuration } from "@recount/kernel";
+import { HexColor } from "@recount/kernel";
 import { focusStyles, textStyles } from "@recount/ui/mixins.stylex";
 import {
   $color,
@@ -400,7 +400,9 @@ export function CalendarEntry({
   const isPreview = variant === "preview";
   const isSplit = layoutPieces.length > 1;
 
-  const duration = formatDuration(timeRangeDuration(interval));
+  const duration = formatDuration(
+    DateTime.distance(interval.start, interval.end)
+  );
 
   // The end is exclusive: stopping at the transition does not cross it.
   const lastInstantZoned = DateTime.setZone(
