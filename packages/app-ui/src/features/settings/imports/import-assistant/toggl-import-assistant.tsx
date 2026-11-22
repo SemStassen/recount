@@ -13,13 +13,12 @@ import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
 import { listExternalScopesMutation } from "#atoms/import.ts";
-import { useAppForm } from "#components/app-form.tsx";
+import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
   useWorkspaceAtomSet,
   useWorkspaceAtomSuspense,
 } from "#hooks/use-workspace-atom.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -77,9 +76,7 @@ function TogglCredentialsStep({
       onDynamic: Schema.toStandardSchemaV1(TogglCredentialsForm),
     },
     onSubmit: async ({ value }) => {
-      const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(TogglCredentialsForm)(value)
-      );
+      const secrets = decodeForm(TogglCredentialsForm, value);
 
       const credentials = { provider: "toggl", secrets } as const;
 

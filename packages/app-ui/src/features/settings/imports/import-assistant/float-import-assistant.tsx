@@ -9,13 +9,11 @@ import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
 import { previewImportMutation } from "#atoms/import.ts";
-import { useAppForm } from "#components/app-form.tsx";
+import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomSuspense,
-} from "#hooks/use-workspace-atom.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { useRunEffect } from "#hooks/use-run-effect.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -51,9 +49,8 @@ function FloatCredentialsStep({
 }: FloatCredentialsStepProps) {
   const exitToast = useExitToast();
 
-  const previewImport = useWorkspaceAtomSet(previewImportMutation, {
-    mode: "promiseExit",
-  });
+  const workspaceId = useWorkspaceId();
+  const runEffect = useRunEffect();
 
   const formId = "import-float-credentials";
 
@@ -70,13 +67,13 @@ function FloatCredentialsStep({
       onDynamic: Schema.toStandardSchemaV1(FloatCredentialsForm),
     },
     onSubmit: async ({ value }) => {
-      const secrets = await appRuntime.runPromise(
-        Schema.decodeEffect(FloatCredentialsForm)(value)
-      );
+      const secrets = decodeForm(FloatCredentialsForm, value);
 
       const credentials = { provider: "float", secrets } as const;
 
-      const exit = await previewImport({ credentials });
+      const exit = await runEffect(
+        previewImportMutation(workspaceId, { credentials })
+      );
 
       exitToast(exit, {
         failure: "Couldn't read from Float",

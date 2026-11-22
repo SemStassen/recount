@@ -64,6 +64,11 @@ const { fieldContext, formContext, useFieldContext, useFormContext } =
 
 const ValidationError = Schema.Struct({ message: Schema.String });
 
+export const decodeForm = <S extends Schema.ConstraintDecoder<unknown>>(
+  schema: S,
+  value: S["Encoded"]
+): S["Type"] => Schema.decodeSync(schema)(value);
+
 const styles = stylex.create({
   submitLabel: {
     gap: "inherit",

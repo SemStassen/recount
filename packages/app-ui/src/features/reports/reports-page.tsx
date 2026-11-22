@@ -1,4 +1,5 @@
 import { useAtom, useAtomValue } from "@effect/atom-react";
+import type { TimeEntry } from "@recount/domain/time-entry";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
@@ -13,8 +14,8 @@ import {
 import { useToastManager } from "@recount/ui/toast";
 import { $fontSize, $fontWeight } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime, Effect, Option, Schema } from "effect";
-import { Atom, AsyncResult } from "effect/reactivity";
+import { DateTime, Option } from "effect";
+import { AsyncResult } from "effect/reactivity";
 
 import { listActivitiesQuery } from "#atoms/activity.ts";
 import { getViewableBillingQuery } from "#atoms/billing.ts";
@@ -33,45 +34,18 @@ import {
 } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
-import {
-  useWorkspaceAtomSuspense,
-  useWorkspaceAtomValue,
-} from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 import { startOfDayInZone, weekdayIndex } from "#lib/date-time.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
-import { localStorageAtomRuntime } from "#runtime/local-storage-atom-runtime.ts";
 import { track } from "#runtime/runtime.ts";
 
 import { formatTimeEntriesCsv } from "./format-time-entries-csv.ts";
 import { makeReportCatalog } from "./report-catalog.ts";
-import { ReportGrouping } from "./report-groups.ts";
+import type { ReportGrouping } from "./report-groups.ts";
 import { ReportSummary } from "./report-summary.tsx";
-
-const ReportPeriod = Schema.Literals(["week", "month"]);
-
-type ReportPeriod = typeof ReportPeriod.Type;
-
-const ReportView = Schema.Struct({
-  period: ReportPeriod.pipe(
-    Schema.withDecodingDefaultKey(Effect.succeed("week" as const))
-  ),
-  grouping: ReportGrouping.pipe(
-    Schema.withDecodingDefaultKey(Effect.succeed("project" as const))
-  ),
-});
-
-const reportViewAtom = Atom.kvs({
-  runtime: localStorageAtomRuntime,
-  key: "recount.reports",
-  schema: ReportView,
-  defaultValue: () => Schema.decodeSync(ReportView)({}),
-  mode: "sync",
-}).pipe(Atom.keepAlive);
-
-// Kept for the session, so leaving Reports and coming back shows the same period.
-const shownDayAtom = Atom.make<DateTime.Zoned | null>(null).pipe(
-  Atom.keepAlive
-);
+import { reportViewAtom, shownDayAtom } from "./reports-state.ts";
+import type { ReportPeriod } from "./reports-state.ts";
 
 const periodItems = [
   { value: "week", label: "Week" },
@@ -96,6 +70,7 @@ const styles = stylex.create({
 });
 
 export function ReportsPage() {
+  const workspaceId = useWorkspaceId();
   const [view, setView] = useAtom(reportViewAtom);
   const { period, grouping } = view;
   const [shownDay, setShownDay] = useAtom(shownDayAtom);
@@ -133,22 +108,18 @@ export function ReportsPage() {
   const includesToday =
     !DateTime.isLessThan(today, start) && DateTime.isLessThan(today, end);
 
+  const timeEntriesQuery = listTimeEntriesQuery(workspaceId, {
+    start: DateTime.toUtc(start),
+    end: DateTime.toUtc(end),
+  });
+
+  const timeEntriesResult = useAtomValue(timeEntriesQuery);
+
   // The list also holds entries crossing the period's edges. One counts whole in the period it
   // starts in.
-  const timeEntriesResult = AsyncResult.map(
-    useWorkspaceAtomValue((workspaceId) =>
-      listTimeEntriesQuery(workspaceId, {
-        start: DateTime.toUtc(start),
-        end: DateTime.toUtc(end),
-      })
-    ),
-    (timeEntries) =>
-      timeEntries.filter(
-        (entry) =>
-          !DateTime.isLessThan(entry.startedAt, start) &&
-          DateTime.isLessThan(entry.startedAt, end)
-      )
-  );
+  const startsInPeriod = (entry: TimeEntry) =>
+    !DateTime.isLessThan(entry.startedAt, start) &&
+    DateTime.isLessThan(entry.startedAt, end);
 
   const handleExport = () => {
     const timeEntries = AsyncResult.value(timeEntriesResult);
@@ -165,7 +136,11 @@ export function ReportsPage() {
       return;
     }
 
-    const csv = formatTimeEntriesCsv(timeEntries.value, catalog, zone);
+    const csv = formatTimeEntriesCsv(
+      timeEntries.value.filter(startsInPeriod),
+      catalog,
+      zone
+    );
 
     // The byte order mark makes Excel read the file as UTF-8.
     const url = URL.createObjectURL(
@@ -280,12 +255,12 @@ export function ReportsPage() {
       </AppPageHeader>
       <AppPageContent width="wide">
         <QueryResult
-          result={timeEntriesResult}
+          query={timeEntriesQuery}
           failureTitle="Couldn't load the report"
         >
           {(timeEntries) => (
             <ReportSummary
-              timeEntries={timeEntries}
+              timeEntries={timeEntries.filter(startsInPeriod)}
               grouping={grouping}
               catalog={catalog}
             />

@@ -17,10 +17,9 @@ import {
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
-import { useAppForm } from "#components/app-form.tsx";
+import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 
 export const createProjectDialogHandle = createDialogHandle();
@@ -35,7 +34,7 @@ export function CreateProjectDialog() {
 
   const exitToast = useExitToast();
 
-  const { pushCommands } = usePushCommands();
+  const pushCommands = usePushCommands();
 
   const defaultValues: typeof CreateProjectForm.Encoded = {
     name: "",
@@ -50,9 +49,7 @@ export function CreateProjectDialog() {
       onDynamic: Schema.toStandardSchemaV1(CreateProjectForm),
     },
     onSubmit: async ({ value }) => {
-      const input = await appRuntime.runPromise(
-        Schema.decodeEffect(CreateProjectForm)(value)
-      );
+      const input = decodeForm(CreateProjectForm, value);
 
       const command = CreateProjectCommand.make({ input });
       const exit = await pushCommands([command]);

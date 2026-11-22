@@ -1,11 +1,12 @@
-import { useAtom, useAtomValue } from "@effect/atom-react";
+import { useAtomRefresh, useAtomValue } from "@effect/atom-react";
 import { Icons } from "@recount/ui/icons";
 import { Spinner } from "@recount/ui/spinner";
 import { Switch } from "@recount/ui/switch";
 import { $color, $fontSize } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { DateTime, Duration, Effect } from "effect";
-import { AsyncResult, Atom } from "effect/reactivity";
+import { AsyncResult } from "effect/reactivity";
+import { useTransition } from "react";
 
 import { TimeCombobox } from "#components/time-combobox.tsx";
 import {
@@ -18,6 +19,7 @@ import {
   SettingsSubsection,
 } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { useRunEffect } from "#hooks/use-run-effect.ts";
 import type {
   DailyReviewSettings,
   WorkSuggestions,
@@ -25,31 +27,14 @@ import type {
 import { instantsEvery } from "#lib/date-time.ts";
 import { clockTimesOnDay } from "#utils/time-text.ts";
 
+import { dailyReviewSettingsQuery } from "./daily-review-settings-query.ts";
+
 const reminderTimeStep = Duration.minutes(15);
 
 // The reminder is a clock time, not an instant. A day in a zone without clock changes has
 // every clock time exactly once, also when the local day has a daylight saving change.
 const clockDay = DateTime.makeZonedUnsafe(0, {
   timeZone: DateTime.zoneMakeOffset(0),
-});
-
-const dailyReviewAtoms = Atom.family((operations: WorkSuggestions) => {
-  const settings = Atom.make(
-    operations.getSettings.pipe(Effect.tapDefect(Effect.logError))
-  );
-
-  const setSettings = Atom.fn((next: DailyReviewSettings, get) =>
-    operations.setSettings(next).pipe(
-      Effect.ensuring(
-        Effect.sync(() => {
-          get.refresh(settings);
-        })
-      ),
-      Effect.tapDefect(Effect.logError)
-    )
-  );
-
-  return { settings, setSettings };
 });
 
 interface DailyReviewSettingsSectionProps {
@@ -66,19 +51,22 @@ const styles = stylex.create({
 export function DailyReviewSettingsSection({
   operations,
 }: DailyReviewSettingsSectionProps) {
-  const atoms = dailyReviewAtoms(operations);
-  const settingsResult = useAtomValue(atoms.settings);
-
-  const [saveResult, setSettings] = useAtom(atoms.setSettings, {
-    mode: "promiseExit",
-  });
-
+  const settingsQuery = dailyReviewSettingsQuery(operations);
+  const settingsResult = useAtomValue(settingsQuery);
+  const refreshSettings = useAtomRefresh(settingsQuery);
+  const runEffect = useRunEffect();
   const exitToast = useExitToast();
+  const [isSaving, startTransition] = useTransition();
 
-  const save = async (next: DailyReviewSettings) => {
-    const exit = await setSettings(next);
+  const save = (next: DailyReviewSettings) => {
+    startTransition(async () => {
+      const exit = await runEffect(
+        operations.setSettings(next).pipe(Effect.tapDefect(Effect.logError))
+      );
 
-    exitToast(exit, { failure: "Couldn't save your daily review settings" });
+      refreshSettings();
+      exitToast(exit, { failure: "Couldn't save your daily review settings" });
+    });
   };
 
   return (
@@ -109,9 +97,9 @@ export function DailyReviewSettingsSection({
                     <Switch
                       aria-label="Background suggestions"
                       checked={settings.backgroundGeneration}
-                      disabled={saveResult.waiting}
+                      disabled={isSaving}
                       onCheckedChange={(backgroundGeneration) => {
-                        void save({ ...settings, backgroundGeneration });
+                        save({ ...settings, backgroundGeneration });
                       }}
                     />
                   </SettingsGroupRow>
@@ -126,9 +114,9 @@ export function DailyReviewSettingsSection({
                     <Switch
                       aria-label="Review reminder"
                       checked={reminder.enabled}
-                      disabled={saveResult.waiting}
+                      disabled={isSaving}
                       onCheckedChange={(enabled) => {
-                        void save({
+                        save({
                           ...settings,
                           reminder: { ...reminder, enabled },
                         });
@@ -145,7 +133,7 @@ export function DailyReviewSettingsSection({
                         onValueChange={(time) => {
                           const { hour, minute } = DateTime.toParts(time);
 
-                          void save({
+                          save({
                             ...settings,
                             reminder: {
                               ...reminder,
@@ -161,7 +149,7 @@ export function DailyReviewSettingsSection({
                         itemsForQuery={(query) =>
                           clockTimesOnDay(query, clockDay)
                         }
-                        disabled={saveResult.waiting}
+                        disabled={isSaving}
                         trigger={{
                           "aria-label": "Reminder time",
                           render: ({ children, ...props }) => (

@@ -32,6 +32,21 @@ const flattenDecoded = <Success, Failure>(
     )
   );
 
+const decodeOnce = <I, A>(decode: (input: I) => A) => {
+  let last: { readonly input: I; readonly output: A } | undefined;
+
+  return (input: I): A => {
+    if (last?.input === input) {
+      return last.output;
+    }
+
+    const output = decode(input);
+    last = { input, output };
+
+    return output;
+  };
+};
+
 export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
   tag: Tag,
   {
@@ -46,7 +61,7 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
 
   const mapped = Atom.family((source: Source) =>
     source.pipe(
-      Atom.mapResult(Schema.decodeUnknownExit(schema)),
+      Atom.mapResult(decodeOnce(Schema.decodeUnknownExit(schema))),
       Atom.map(flattenDecoded),
       withRevalidation
     )

@@ -1,8 +1,8 @@
 import { useAtomSet } from "@effect/atom-react";
 import { useEffect } from "react";
 
-import { actionScopesAtom } from "#lib/action-scopes-atom.ts";
-import type { ActionScope } from "#lib/action-scopes-atom.ts";
+import { actionScopesAtom } from "#atoms/action-scope.ts";
+import type { ActionScope } from "#atoms/action-scope.ts";
 import { bindAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
 

@@ -9,7 +9,7 @@ import { revalidateLogic } from "@tanstack/react-form";
 import { Array, Schema } from "effect";
 
 import { getBillingQuery } from "#atoms/billing.ts";
-import { useAppForm } from "#components/app-form.tsx";
+import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
@@ -20,7 +20,6 @@ import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
-import { appRuntime } from "#runtime/runtime.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
@@ -46,7 +45,7 @@ export function BillingSettingsPage() {
   const exitToast = useExitToast();
   const billing = useWorkspaceAtomSuspense(getBillingQuery);
 
-  const { pushCommands } = usePushCommands();
+  const pushCommands = usePushCommands();
 
   const defaultValues: typeof BillingForm.Encoded = {
     currency: billing.settings.currency,
@@ -63,9 +62,7 @@ export function BillingSettingsPage() {
       onDynamic: Schema.toStandardSchemaV1(BillingForm),
     },
     onSubmit: async ({ value }) => {
-      const decoded = await appRuntime.runPromise(
-        Schema.decodeEffect(BillingForm)(value)
-      );
+      const decoded = decodeForm(BillingForm, value);
 
       const { currency, defaultHourlyRate } = changedValues(
         {
@@ -116,9 +113,7 @@ export function BillingSettingsPage() {
             <form.Form>
               <form.Subscribe
                 selector={(state) =>
-                  Schema.decodeSync(BillingForm.fields.currency)(
-                    state.values.currency
-                  )
+                  decodeForm(BillingForm.fields.currency, state.values.currency)
                 }
                 children={(currency) => (
                   <SettingsSection title="Workspace">

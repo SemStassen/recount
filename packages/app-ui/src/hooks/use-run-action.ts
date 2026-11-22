@@ -1,6 +1,6 @@
 import { useToastManager } from "@recount/ui/toast";
 import { useRouter } from "@tanstack/react-router";
-import { Cause, Effect } from "effect";
+import { Cause, Effect, ErrorReporter } from "effect";
 
 import { confirmDialogLayer } from "#components/confirm-dialog.tsx";
 import type { ActionId, ActionRun } from "#lib/action.ts";
@@ -20,6 +20,8 @@ export function useRunAction() {
             ? Effect.void
             : Effect.gen(function* () {
                 const toasts = yield* Toasts;
+
+                yield* ErrorReporter.report(cause);
 
                 yield* toasts.add({
                   type: "error",
