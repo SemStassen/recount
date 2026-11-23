@@ -12,9 +12,9 @@ import {
 import { changeWorkspaceMemberRoleMutation } from "#atoms/workspace-member.ts";
 import { ActionMenuItems } from "#components/action-menu.tsx";
 import { RowMenu } from "#components/row-menu.tsx";
-import { useIsAnyActionPending } from "#hooks/use-action-pending.ts";
 import { useActionViewer } from "#hooks/use-action-viewer.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { useIsAnyActionPending } from "#hooks/use-is-action-pending.ts";
 import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 
 import { activeMemberActions } from "./member-actions.ts";

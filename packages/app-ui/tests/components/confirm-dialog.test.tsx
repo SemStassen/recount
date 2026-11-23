@@ -58,14 +58,18 @@ function setup() {
     );
   });
 
-  const ask = async (answer: () => void) => {
+  const confirmDialog = () => {
     const [confirm] = services.slice(-1);
 
     if (confirm === undefined) {
       throw new Error("The confirm dialog did not render");
     }
 
-    const answered = Effect.runPromise(confirm.ask(confirmation));
+    return confirm;
+  };
+
+  const ask = async (answer: () => void) => {
+    const answered = Effect.runPromise(confirmDialog().ask(confirmation));
 
     await act(async () => {
       await Promise.resolve();
@@ -82,6 +86,7 @@ function setup() {
 
   return {
     ask,
+    confirmDialog,
     unmount: () => {
       act(() => {
         root.unmount();
@@ -142,6 +147,56 @@ describe(ConfirmDialogProvider, () => {
       });
 
       expect(document.querySelector("[aria-busy=true]")).toBeNull();
+    } finally {
+      dialog.unmount();
+    }
+  });
+
+  it("answers no when the provider unmounts with an open question", async () => {
+    const dialog = setup();
+
+    const answered = Effect.runPromise(
+      dialog.confirmDialog().ask(confirmation)
+    );
+
+    await act(async () => {
+      await Promise.resolve();
+    });
+
+    dialog.unmount();
+
+    await expect(answered).resolves.toMatchObject({ isConfirmed: false });
+  });
+
+  it("answers no to the open question when another is asked", async () => {
+    const dialog = setup();
+
+    try {
+      const first = Effect.runPromise(dialog.confirmDialog().ask(confirmation));
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      const second = Effect.runPromise(
+        dialog
+          .confirmDialog()
+          .ask({ ...confirmation, title: "Delete Mobile app" })
+      );
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      await expect(first).resolves.toMatchObject({ isConfirmed: false });
+      expect(document.body.textContent).toContain("Delete Mobile app");
+
+      await act(async () => {
+        button("Cancel").click();
+        await Promise.resolve();
+      });
+
+      await expect(second).resolves.toMatchObject({ isConfirmed: false });
     } finally {
       dialog.unmount();
     }

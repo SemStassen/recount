@@ -11,22 +11,14 @@ export const actionRunPhaseAtom = Atom.family((runKey: string) =>
   Atom.make((get) => Option.getOrNull(HashMap.get(get(actionRunsAtom), runKey)))
 );
 
-const runKeySeparator = " ";
-
-export const joinRunKeys = (runKeys: ReadonlyArray<string>) =>
-  [...new Set(runKeys)].join(runKeySeparator);
-
-export const isAnyActionWorkingAtom = Atom.family((joinedRunKeys: string) =>
-  Atom.make((get) => {
-    const runs = get(actionRunsAtom);
-
-    return joinedRunKeys
-      .split(runKeySeparator)
-      .some((runKey) => Option.contains(HashMap.get(runs, runKey), "working"));
-  })
+export const workingRunKeysAtom = Atom.make(
+  (get) =>
+    new Set(
+      HashMap.keys(
+        HashMap.filter(get(actionRunsAtom), (phase) => phase === "working")
+      )
+    )
 );
-
-export const allActionRunsAtom = Atom.make((get) => get(actionRunsAtom));
 
 export interface ActionRunHandle {
   readonly setPhase: (phase: ActionRunPhase) => Effect.Effect<void>;
@@ -40,7 +32,10 @@ export const withActionRun = Effect.fnUntraced(function* <R>(
 
   const setPhase = (phase: ActionRunPhase) =>
     Effect.sync(() => {
-      atomRegistry.update(actionRunsAtom, HashMap.set(runKey, phase));
+      atomRegistry.update(
+        actionRunsAtom,
+        HashMap.modify(runKey, () => phase)
+      );
     });
 
   yield* Effect.acquireUseRelease(
