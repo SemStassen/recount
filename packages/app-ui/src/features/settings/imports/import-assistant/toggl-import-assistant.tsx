@@ -1,4 +1,4 @@
-import type { ExternalScopeListCredentials } from "@recount/domain/connector";
+import type { UnscopedImportCredentials } from "@recount/domain/connector";
 import { TogglCredentials } from "@recount/domain/connector";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
@@ -35,7 +35,7 @@ const TogglCredentialsForm = TogglCredentials.fields.secrets;
 
 interface TogglSource {
   readonly credentials: Extract<
-    ExternalScopeListCredentials,
+    UnscopedImportCredentials,
     { readonly provider: "toggl" }
   >;
   readonly externalScopes: ReadonlyArray<ExternalScope>;

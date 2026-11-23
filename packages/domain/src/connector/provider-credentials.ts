@@ -72,7 +72,7 @@ export const ProviderCredentials = Schema.Union([
 
 export type ProviderCredentials = typeof ProviderCredentials.Type;
 
-export const ExternalScopeListCredentials = Schema.Union([
+export const UnscopedImportCredentials = Schema.Union([
   Schema.Struct({
     provider: TogglCredentials.fields.provider,
     secrets: TogglCredentials.fields.secrets,
@@ -83,5 +83,4 @@ export const ExternalScopeListCredentials = Schema.Union([
   }),
 ]).pipe(Schema.toTaggedUnion("provider"));
 
-export type ExternalScopeListCredentials =
-  typeof ExternalScopeListCredentials.Type;
+export type UnscopedImportCredentials = typeof UnscopedImportCredentials.Type;

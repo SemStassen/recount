@@ -4,13 +4,13 @@ export * from "./connector-errors.ts";
 
 export {
   EarlyCredentials,
-  ExternalScopeListCredentials,
   FloatCredentials,
   HarvestCredentials,
   ImportSourceCredentials,
   LinearCredentials,
   ProviderCredentials,
   TogglCredentials,
+  UnscopedImportCredentials,
 } from "./provider-credentials.ts";
 
 export { ClientLink } from "./client/client-link.ts";

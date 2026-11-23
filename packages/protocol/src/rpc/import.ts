@@ -1,16 +1,18 @@
 import {
-  ExternalScopeListCredentials,
   ImportSourceCredentials,
   ProviderCredentialsRejectedError,
+  UnscopedImportCredentials,
 } from "@recount/domain/connector";
-import { ImportSelection } from "@recount/domain/import";
+import {
+  ApplyImportCommand,
+  ApplyIntegrationImportCommand,
+} from "@recount/domain/import";
 import { IntegrationNotFoundError } from "@recount/domain/integration";
 import {
   ClientId,
   ExternalClientId,
   ExternalProjectId,
   ExternalScopeId,
-  IntegrationId,
   ProjectId,
   AuthorizationError,
 } from "@recount/kernel";
@@ -18,14 +20,6 @@ import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
-
-const RpcImportSourceCredentials = ImportSourceCredentials.annotate({
-  identifier: "RpcImportSourceCredentials",
-});
-
-const RpcExternalScopeListCredentials = ExternalScopeListCredentials.annotate({
-  identifier: "RpcExternalScopeListCredentials",
-});
 
 /** An external scope that credentials reach, such as a Toggl workspace. The import of a source whose credentials reach several reads the chosen one. */
 export const ExternalScope = Schema.Struct({
@@ -66,7 +60,7 @@ const IntegrationImportResult = Schema.Struct({
 
 export class ImportRpcs extends RpcGroup.make(
   Rpc.make("import/apply-integration", {
-    payload: Schema.Struct({ id: IntegrationId }),
+    payload: ApplyIntegrationImportCommand.fields.input,
     success: IntegrationImportResult,
     error: Schema.Union([
       IntegrationNotFoundError,
@@ -76,23 +70,20 @@ export class ImportRpcs extends RpcGroup.make(
   }),
   Rpc.make("import/list-external-scopes", {
     payload: Schema.Struct({
-      credentials: RpcExternalScopeListCredentials,
+      credentials: UnscopedImportCredentials,
     }),
     success: Schema.Array(ExternalScope),
     error: Schema.Union([ProviderCredentialsRejectedError, AuthorizationError]),
   }),
   Rpc.make("import/preview", {
     payload: Schema.Struct({
-      credentials: RpcImportSourceCredentials,
+      credentials: ImportSourceCredentials,
     }),
     success: ImportPreview,
     error: Schema.Union([ProviderCredentialsRejectedError, AuthorizationError]),
   }),
   Rpc.make("import/apply", {
-    payload: Schema.Struct({
-      credentials: RpcImportSourceCredentials,
-      ...ImportSelection.fields,
-    }),
+    payload: ApplyImportCommand.fields.input,
     success: ImportResult,
     error: Schema.Union([ProviderCredentialsRejectedError, AuthorizationError]),
   })

@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, workspaceMembersTable } from "@recount/db";
 import {
+  ChangeWorkspaceMemberRoleCommand,
   LastWorkspaceOwnerError,
   WorkspaceMemberNotFoundError,
 } from "@recount/domain/workspace-member";
@@ -16,7 +17,6 @@ import {
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
-  ChangeWorkspaceMemberRoleCommand,
   LeaveWorkspaceCommand,
   WorkspaceMemberManagementOperations,
 } from "../../src/capabilities/workspace-member/index.ts";

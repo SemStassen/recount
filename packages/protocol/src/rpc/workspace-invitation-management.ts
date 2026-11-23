@@ -1,13 +1,11 @@
 import {
+  ResendWorkspaceInvitationCommand,
+  RevokeWorkspaceInvitationCommand,
   WorkspaceInvitationAlreadyMemberError,
   WorkspaceInvitationNotFoundError,
   WorkspaceInvitationNotPendingError,
 } from "@recount/domain/workspace-invitation";
-import {
-  EmailAddress,
-  WorkspaceInvitationId,
-  AuthorizationError,
-} from "@recount/kernel";
+import { EmailAddress, AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
@@ -36,7 +34,7 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
     ]),
   }),
   Rpc.make("workspace-invitation/resend", {
-    payload: Schema.Struct({ id: WorkspaceInvitationId }),
+    payload: ResendWorkspaceInvitationCommand.fields.input,
     success: RpcWorkspaceInvitation,
     error: Schema.Union([
       WorkspaceInvitationNotFoundError,
@@ -45,7 +43,7 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
     ]),
   }),
   Rpc.make("workspace-invitation/revoke", {
-    payload: Schema.Struct({ id: WorkspaceInvitationId }),
+    payload: RevokeWorkspaceInvitationCommand.fields.input,
     success: RpcWorkspaceInvitation,
     error: Schema.Union([
       WorkspaceInvitationNotFoundError,

@@ -1,6 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
-import { ClientImport } from "@recount/domain/import";
+import { ApplyImportCommand, ClientImport } from "@recount/domain/import";
 import {
   ExternalClientId,
   ExternalProjectId,
@@ -14,7 +14,6 @@ import { Encryption } from "#encryption";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
-import { ApplyImportCommand } from "../../src/capabilities/import/commands.ts";
 import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";

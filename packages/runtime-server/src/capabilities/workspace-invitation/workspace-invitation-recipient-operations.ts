@@ -1,6 +1,7 @@
 import type { WorkspaceNotFoundError } from "@recount/domain/workspace";
 import { WorkspaceLookupRepository } from "@recount/domain/workspace";
 import type {
+  AcceptWorkspaceInvitationCommand,
   WorkspaceInvitationNotFoundError,
   WorkspaceInvitationNotPendingError,
   WorkspaceInvitationExpiredError,
@@ -19,7 +20,6 @@ import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
 
-import type { AcceptWorkspaceInvitationCommand } from "./commands.ts";
 import { WorkspaceInvitationRecipientRepository } from "./workspace-invitation-recipient-repository.ts";
 
 interface WorkspaceInvitationRecipientOperationsShape {

@@ -16,10 +16,9 @@ export const workspaceRpcMiddlewareLayer = Layer.effect(
         function* (effect, { headers }) {
           const userActor = yield* UserActor;
 
-          // Our client always sends a valid header, so a missing or malformed one gets the same answer as a foreign Workspace.
           const workspaceId = yield* Schema.decodeUnknownEffect(WorkspaceId)(
             headers[workspaceIdHeader]
-          ).pipe(Effect.mapError(() => new HttpApiError.Forbidden()));
+          ).pipe(Effect.mapError(() => new HttpApiError.BadRequest()));
 
           const resolvedWorkspaceActor = yield* workspaceActorResolver.resolve({
             userId: userActor.userId,

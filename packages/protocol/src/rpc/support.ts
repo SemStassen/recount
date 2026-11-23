@@ -1,12 +1,15 @@
+import {
+  SendSupportMessageCommand,
+  TooManyRequestsError,
+} from "@recount/domain/support";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { TooManyRequestsError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export class SupportRpcs extends RpcGroup.make(
   Rpc.make("support/send-message", {
-    payload: Schema.Struct({ message: Schema.NonEmptyString }),
+    payload: SendSupportMessageCommand.fields.input,
     success: Schema.Void,
     error: TooManyRequestsError,
   })

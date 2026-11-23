@@ -1,9 +1,9 @@
+import { DisconnectIntegrationCommand } from "@recount/domain/integration";
 import { IntegrationRpcs } from "@recount/protocol/rpc";
 import { Effect } from "effect";
 
 import {
   ConnectIntegrationCommand,
-  DisconnectIntegrationCommand,
   IntegrationOperations,
   IntegrationQueries,
 } from "#capabilities/integration";

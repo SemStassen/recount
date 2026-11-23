@@ -39,7 +39,7 @@ describe("Workspace access", () => {
 
       const error = yield* client["project/list"]().pipe(Effect.flip);
 
-      expect(error).toBeInstanceOf(HttpApiError.Forbidden);
+      expect(error).toBeInstanceOf(HttpApiError.BadRequest);
     }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
 });
