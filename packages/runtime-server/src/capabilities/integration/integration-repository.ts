@@ -10,8 +10,8 @@ import { Context, Effect, Layer, Redacted, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import type { LinearCredentials } from "#capabilities/connector";
+import { Encryption } from "#encryption";
 
-import { Encryption } from "../../encryption/encryption.ts";
 import {
   IntegrationCredentialsRow,
   LinearSecretsJson,

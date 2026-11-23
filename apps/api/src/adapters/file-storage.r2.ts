@@ -1,5 +1,5 @@
 import type * as Cloudflare from "@alchemy.run/cloudflare";
-import { FileStorage } from "@recount/runtime-server/file-storage";
+import { FileStorage } from "@recount/runtime-server/ports";
 import { Effect, Layer, Option } from "effect";
 
 type R2BucketBinding = Effect.Success<Cloudflare.R2.ReadBucketClient["raw"]>;

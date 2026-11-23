@@ -3,13 +3,14 @@ import { Database, filesTable } from "@recount/db";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Effect, Exit } from "effect";
 
+import { FileStorage } from "#file-storage";
+
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   CreateFileCommand,
   FileOperations,
 } from "../../src/capabilities/file/index.ts";
-import { FileStorage } from "../../src/file-storage/file-storage.ts";
 import {
   asWorkspaceMember,
   dispatchAs,
