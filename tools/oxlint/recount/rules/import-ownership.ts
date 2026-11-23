@@ -228,6 +228,13 @@ function appUiFolderViolation(
     return edgeReason;
   }
 
+  if (
+    target.file === "src/hooks/use-run-action.ts" &&
+    !/^src\/(?:components\/action-|features\/command-menu\/)/u.test(source.file)
+  ) {
+    return "Run an action through ActionButton, ActionMenu or ActionMenuItems, which check it, run it and show its pending state.";
+  }
+
   if (target.file === "src/env.ts" && !source.file.startsWith("src/runtime/")) {
     return "Only runtime/ reads env.ts. Take the value from a runtime service or hook.";
   }
