@@ -5,6 +5,7 @@ import type { Rpc } from "effect/rpc";
 import { AppRpcClient, AppRpcRequest } from "#runtime/app-rpc-client.ts";
 import type {
   AppRpc,
+  NonWorkspaceRpcTag,
   RpcPayload,
   RpcRequestOptions,
 } from "#runtime/app-rpc-client.ts";
@@ -13,7 +14,7 @@ import { withRevalidation } from "./with-revalidation.ts";
 
 type QueryOptions = NonNullable<Parameters<typeof AppRpcClient.query>[2]>;
 
-export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>>(
+export const makeRpcQuery = <Tag extends Rpc.Tag<AppRpc>>(
   tag: Tag,
   { reactivityKeys }: { readonly reactivityKeys?: ReadonlyArray<string> } = {}
 ) => {
@@ -33,6 +34,11 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>>(
     );
 };
 
+export const rpcQuery = <Tag extends NonWorkspaceRpcTag>(
+  tag: Tag,
+  options: { readonly reactivityKeys?: ReadonlyArray<string> } = {}
+) => makeRpcQuery(tag, options);
+
 export const rpcRequest = Effect.fnUntraced(function* <
   Tag extends Rpc.Tag<AppRpc>,
 >(tag: Tag, payload: RpcPayload<Tag>, options: RpcRequestOptions = {}) {
@@ -41,7 +47,7 @@ export const rpcRequest = Effect.fnUntraced(function* <
   return yield* appRpcRequest[tag](payload, options);
 });
 
-export const rpcMutation = <Tag extends Rpc.Tag<AppRpc>>(
+export const rpcMutation = <Tag extends NonWorkspaceRpcTag>(
   tag: Tag,
   { reactivityKeys }: { readonly reactivityKeys: ReadonlyArray<string> }
 ) =>

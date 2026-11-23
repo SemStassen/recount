@@ -1,3 +1,4 @@
+import { useAtomValue } from "@effect/atom-react";
 import {
   CommandMenu as CommandMenuRoot,
   CommandMenuCollection,
@@ -22,6 +23,8 @@ import {
 } from "@tanstack/react-hotkeys";
 import type { Hotkey } from "@tanstack/react-hotkeys";
 import { Fragment, useState } from "react";
+
+import { workingRunKeysAtom } from "#atoms/action-run.ts";
 
 import { useActionEntries } from "./use-action-entries.tsx";
 import type {
@@ -80,6 +83,16 @@ function ActionShortcut({ hotkey }: ActionShortcutProps) {
   );
 }
 
+interface CommandMenuCloseHotkeyProps {
+  close: () => void;
+}
+
+function CommandMenuCloseHotkey({ close }: CommandMenuCloseHotkeyProps) {
+  useHotkey("Mod+K", close);
+
+  return null;
+}
+
 interface CommandMenuSearchProps {
   actions: ReadonlyArray<CommandMenuEntryGroup>;
   close: () => void;
@@ -87,6 +100,7 @@ interface CommandMenuSearchProps {
 
 function CommandMenuSearch({ actions, close }: CommandMenuSearchProps) {
   const [query, setQuery] = useState("");
+  const workingRunKeys = useAtomValue(workingRunKeysAtom);
   const records = useRecordEntries();
 
   let groups = actions;
@@ -103,6 +117,7 @@ function CommandMenuSearch({ actions, close }: CommandMenuSearchProps) {
       onValueChange={setQuery}
       itemToStringValue={(entry: CommandMenuEntry) => entry.searchText}
     >
+      <CommandMenuCloseHotkey close={close} />
       <CommandMenuInput
         aria-label="Search actions"
         placeholder="Type a command or search…"
@@ -117,7 +132,10 @@ function CommandMenuSearch({ actions, close }: CommandMenuSearchProps) {
                 <CommandMenuItem
                   key={entry.id}
                   value={entry}
-                  disabled={entry.isDisabled}
+                  disabled={
+                    entry.runKey !== undefined &&
+                    workingRunKeys.has(entry.runKey)
+                  }
                   onClick={() => {
                     close();
                     entry.run();
@@ -148,7 +166,7 @@ export function CommandMenu() {
   const actions = useActionEntries();
 
   useHotkey("Mod+K", () => {
-    setIsOpen((wasOpen) => !wasOpen);
+    setIsOpen(true);
   });
 
   useHotkeys(toHotkeys(actions));

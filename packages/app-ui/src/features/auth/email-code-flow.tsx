@@ -11,14 +11,13 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi, Link } from "@tanstack/react-router";
 import { EMAIL_OTP_ERROR_CODES } from "better-auth/client/plugins";
 import { Cause, Effect, Exit, Option, Schema, Struct } from "effect";
 import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
@@ -116,19 +115,12 @@ function EnterEmailStep({
   const { email } = authRoute.useSearch();
   const exitToast = useExitToast();
 
-  const defaultValues: typeof SendVerificationOtpForm.Encoded = {
-    email: email ?? "",
-  };
-
   const form = useAppForm({
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(SendVerificationOtpForm),
+    schema: SendVerificationOtpForm,
+    defaultValues: {
+      email: email ?? "",
     },
     onSubmit: async ({ value }) => {
-      const input = decodeForm(SendVerificationOtpForm, value);
-
       const exit = await runEffect(
         Effect.gen(function* () {
           const betterAuthClient = yield* BetterAuthClient;
@@ -136,7 +128,7 @@ function EnterEmailStep({
           yield* betterAuthClient.use(
             async (client) =>
               await client.emailOtp.sendVerificationOtp({
-                email: input.email,
+                email: value.email,
                 type: "sign-in",
               })
           );
@@ -146,7 +138,7 @@ function EnterEmailStep({
       exitToast(exit, { failure: "Couldn't send a login code" });
 
       if (Exit.isSuccess(exit)) {
-        onEnterEmail(input.email);
+        onEnterEmail(value.email);
       }
     },
   });
@@ -205,19 +197,12 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
   const resumeNavigation = useResumeNavigation();
   const toastManager = useToastManager();
 
-  const defaultValues: typeof CheckVerificationOtpForm.Encoded = {
-    otp: "",
-  };
-
   const form = useAppForm({
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(CheckVerificationOtpForm),
+    schema: CheckVerificationOtpForm,
+    defaultValues: {
+      otp: "",
     },
     onSubmit: async ({ value }) => {
-      const input = decodeForm(CheckVerificationOtpForm, value);
-
       const exit = await runEffect(
         Effect.gen(function* () {
           const betterAuthClient = yield* BetterAuthClient;
@@ -225,7 +210,7 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
           yield* betterAuthClient.use(
             async (client) =>
               await client.signIn.emailOtp({
-                otp: input.otp,
+                otp: value.otp,
                 email,
               })
           );

@@ -12,16 +12,18 @@ import { CurrentWorkspace } from "#runtime/current-workspace.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 import { useActionViewer } from "./use-action-viewer.ts";
-import { useWorkspaceId } from "./use-workspace-id.ts";
 
 export function useRunAction() {
   const router = useRouter();
   const toastManager = useToastManager();
   const confirmDialog = useConfirmDialog();
-  const workspaceId = useWorkspaceId();
   const viewer = useActionViewer();
 
   return <Subject>(action: Action<Subject>, subject: Subject) => {
+    if (!action.isAvailable(subject, viewer)) {
+      return;
+    }
+
     appRuntime.runFork(
       withActionRun(action.runKey(subject), (actionRun) =>
         Effect.gen(function* () {
@@ -42,7 +44,9 @@ export function useRunAction() {
                     });
                   })
             ),
-            Effect.provideService(CurrentWorkspace, { id: workspaceId }),
+            Effect.provideService(CurrentWorkspace, {
+              id: viewer.workspace.id,
+            }),
             Effect.provideService(Confirm, {
               ask: Effect.fnUntraced(function* (
                 confirmation: ActionConfirmation
@@ -61,6 +65,12 @@ export function useRunAction() {
               navigate: (options) =>
                 Effect.promise(async () => {
                   await router.navigate(options);
+                }),
+              leave: (from, to) =>
+                Effect.promise(async () => {
+                  if (router.matchRoute(from) !== false) {
+                    await router.navigate(to);
+                  }
                 }),
             }),
             Effect.provideService(Toasts, {

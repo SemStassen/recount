@@ -32,32 +32,43 @@ export interface Action<Subject> {
   readonly runKey: (subject: Subject) => string;
 }
 
-interface ActionDefinition<Subject> extends Omit<
-  Action<Subject>,
-  "run" | "runKey"
-> {
+type RunKeyOption<Subject> = [Subject] extends [
+  undefined | { readonly id: string },
+]
+  ? { readonly runKey?: (subject: Subject) => string }
+  : { readonly runKey: (subject: Subject) => string };
+
+type ActionDefinition<Subject> = Omit<Action<Subject>, "run" | "runKey"> & {
   readonly run: (
     subject: Subject,
     viewer: ActionViewer
   ) => Effect.fn.Return<void, never, ActionServices>;
-}
+} & RunKeyOption<Subject>;
 
 const hasId = (subject: unknown): subject is { readonly id: string } =>
   Predicate.hasProperty(subject, "id") && Predicate.isString(subject.id);
 
 export const defineAction = <Subject = undefined>(
   definition: ActionDefinition<Subject>
-): Action<Subject> => ({
-  ...definition,
-  run: Effect.fnUntraced(definition.run),
-  runKey: (subject) => {
-    if (hasId(subject)) {
-      return `${definition.id}:${subject.id}`;
-    }
+): Action<Subject> => {
+  const customRunKey = definition.runKey;
 
-    return definition.id;
-  },
-});
+  return {
+    ...definition,
+    run: Effect.fnUntraced(definition.run),
+    runKey: (subject) => {
+      if (customRunKey !== undefined) {
+        return `${definition.id}:${customRunKey(subject)}`;
+      }
+
+      if (hasId(subject)) {
+        return `${definition.id}:${subject.id}`;
+      }
+
+      return definition.id;
+    },
+  };
+};
 
 export function bindAction<Subject>(
   action: Action<Subject>,

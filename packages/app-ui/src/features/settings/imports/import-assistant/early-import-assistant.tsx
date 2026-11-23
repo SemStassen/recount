@@ -3,12 +3,11 @@ import type { ExternalProjectId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc";
 import { ImportSourceCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
-import { revalidateLogic } from "@tanstack/react-form";
-import { Exit, Redacted, Schema } from "effect";
+import { Exit, Redacted } from "effect";
 import { useState } from "react";
 
 import { previewImportMutation } from "#atoms/import.ts";
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 
@@ -48,25 +47,20 @@ function EarlyCredentialsStep({
 
   const formId = "import-early-credentials";
 
-  const defaultValues: typeof EarlyCredentialsForm.Encoded = {
-    apiKey:
-      source === null ? "" : Redacted.value(source.credentials.secrets.apiKey),
-    apiSecret:
-      source === null
-        ? ""
-        : Redacted.value(source.credentials.secrets.apiSecret),
-  };
-
   const form = useAppForm({
     formId,
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(EarlyCredentialsForm),
+    schema: EarlyCredentialsForm,
+    defaultValues: {
+      apiKey:
+        source === null
+          ? ""
+          : Redacted.value(source.credentials.secrets.apiKey),
+      apiSecret:
+        source === null
+          ? ""
+          : Redacted.value(source.credentials.secrets.apiSecret),
     },
-    onSubmit: async ({ value }) => {
-      const secrets = decodeForm(EarlyCredentialsForm, value);
-
+    onSubmit: async ({ value: secrets }) => {
       const credentials = { provider: "early", secrets } as const;
 
       const exit = await runWorkspaceEffect(

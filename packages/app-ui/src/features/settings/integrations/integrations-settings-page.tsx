@@ -1,7 +1,5 @@
 import type { IntegrationSummary } from "@recount/protocol/rpc";
 import { IntegrationCredentials } from "@recount/protocol/rpc";
-import { revalidateLogic } from "@tanstack/react-form";
-import { Schema } from "effect";
 
 import {
   connectIntegrationMutation,
@@ -9,7 +7,7 @@ import {
 } from "#atoms/integration.ts";
 import { ActionButton } from "#components/action-button.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
 import { IntegrationImportButton } from "#features/settings/integrations/integration-import-button.tsx";
@@ -38,20 +36,13 @@ function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
   const runWorkspaceEffect = useRunWorkspaceEffect();
   const exitToast = useExitToast();
 
-  const defaultValues: typeof ConnectIntegrationSecretsForm.Encoded = {
-    apiKey: "",
-  };
-
   const form = useAppForm({
     formId: `create-${provider}-integration`,
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(ConnectIntegrationSecretsForm),
+    schema: ConnectIntegrationSecretsForm,
+    defaultValues: {
+      apiKey: "",
     },
-    onSubmit: async ({ value }) => {
-      const secrets = decodeForm(ConnectIntegrationSecretsForm, value);
-
+    onSubmit: async ({ value: secrets }) => {
       const exit = await runWorkspaceEffect(
         connectIntegrationMutation({
           credentials: { provider, secrets },

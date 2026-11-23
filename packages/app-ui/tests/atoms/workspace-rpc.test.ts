@@ -147,4 +147,13 @@ describe("workspace RPC context", () => {
       updateUserPreferencesMutation({ clockFormat: "24h" })
     ).toExtend<Parameters<typeof runEffect>[0]>();
   });
+
+  it("rejects non-Workspace RPC tags at the type level", () => {
+    expectTypeOf<"workspace/list">().not.toExtend<
+      Parameters<typeof workspaceQuery>[0]
+    >();
+    expectTypeOf<"user-preferences/update">().not.toExtend<
+      Parameters<typeof workspaceMutation>[0]
+    >();
+  });
 });

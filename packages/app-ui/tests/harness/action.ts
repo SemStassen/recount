@@ -12,7 +12,7 @@ import {
   WorkspaceMemberId,
 } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc";
-import { DateTime, Effect, Layer } from "effect";
+import { DateTime, Effect, ErrorReporter, Layer } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import type { ActionRun, ActionViewer } from "../../src/lib/action.ts";
@@ -30,6 +30,7 @@ import type { AppRpcHandlers } from "./app-rpc-client.ts";
 
 interface ActionTestOptions {
   readonly answer?: "confirm" | "cancel";
+  readonly currentRoute?: string;
   readonly handlers?: AppRpcHandlers;
   readonly respond?: (
     commands: ReadonlyArray<SyncCommand>
@@ -67,6 +68,7 @@ export async function runActionTest(
   run: ActionRun,
   {
     answer = "confirm",
+    currentRoute,
     handlers = {},
     respond = applyAll,
   }: ActionTestOptions = {}
@@ -75,6 +77,7 @@ export async function runActionTest(
   const toasts: Array<ToastContent> = [];
   const visited: Array<string | undefined> = [];
   const questions: Array<ActionConfirmation> = [];
+  const reported: Array<unknown> = [];
 
   const appRpcClient = fakeAppRpcClient({
     "sync/push": ({ commands }) =>
@@ -100,6 +103,12 @@ export async function runActionTest(
         Effect.sync(() => {
           visited.push(options.to);
         }),
+      leave: (from, to) =>
+        Effect.sync(() => {
+          if (currentRoute === undefined || currentRoute === from.to) {
+            visited.push(to.to);
+          }
+        }),
     }),
     Layer.succeed(Confirm, {
       ask: (confirmation) =>
@@ -111,11 +120,27 @@ export async function runActionTest(
     })
   ).pipe(
     Layer.provideMerge(
-      Layer.mergeAll(appRpcClient.layer, Reactivity.layer, AtomRegistry.layer)
+      Layer.mergeAll(
+        appRpcClient.layer,
+        Reactivity.layer,
+        AtomRegistry.layer,
+        ErrorReporter.layer([
+          ErrorReporter.make(({ error }) => {
+            reported.push(error);
+          }),
+        ])
+      )
     )
   );
 
   await Effect.runPromise(run.pipe(Effect.provide(actionTestLayer)));
 
-  return { pushed, toasts, visited, questions, calls: appRpcClient.calls };
+  return {
+    pushed,
+    toasts,
+    visited,
+    questions,
+    reported,
+    calls: appRpcClient.calls,
+  };
 }

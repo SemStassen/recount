@@ -10,7 +10,6 @@ import {
   DialogTitle,
 } from "@recount/ui/dialog";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
 import { sendSupportMessageMutation } from "#atoms/support.ts";
@@ -26,15 +25,10 @@ export function SupportDialog() {
   const runWorkspaceEffect = useRunWorkspaceEffect();
   const exitToast = useExitToast();
 
-  const defaultValues: typeof SupportMessageForm.Encoded = { message: "" };
-
   const form = useAppForm({
     formId: "support-message",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(SupportMessageForm),
-    },
+    schema: SupportMessageForm,
+    defaultValues: { message: "" },
     onSubmit: async ({ value }) => {
       const exit = await runWorkspaceEffect(sendSupportMessageMutation(value));
 

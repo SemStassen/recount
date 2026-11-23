@@ -105,6 +105,7 @@
       "@stylexjs/eslint-plugin": "^0.19.2",
       "@stylexjs/stylex": "^0.19.2",
       "@stylexjs/unplugin": "^0.19.2",
+      "@tanstack/react-hotkeys": "^0.27.1",
       "@types/react": "^19.3.0",
       "@types/react-dom": "^19.3.0",
       "motion": "^14.9.0",

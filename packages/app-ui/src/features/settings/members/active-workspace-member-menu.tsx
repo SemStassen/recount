@@ -8,6 +8,7 @@ import {
   MenuSubmenuContent,
   MenuSubmenuTrigger,
 } from "@recount/ui/menu";
+import { useTransition } from "react";
 
 import { changeWorkspaceMemberRoleMutation } from "#atoms/workspace-member.ts";
 import { ActionMenuItems } from "#components/action-menu.tsx";
@@ -30,32 +31,41 @@ export function ActiveWorkspaceMemberMenu({
   const viewer = useActionViewer();
   const exitToast = useExitToast();
   const runWorkspaceEffect = useRunWorkspaceEffect();
-  const isPending = useIsAnyActionPending(activeMemberActions, workspaceMember);
+
+  const isActionPending = useIsAnyActionPending(
+    activeMemberActions,
+    workspaceMember
+  );
+
+  const [isChangingRole, startTransition] = useTransition();
 
   const assignableRoles = assignableWorkspaceRoles(
     viewer.self,
     workspaceMember
   );
 
-  const handleChangeRole = async (role: WorkspaceRole) => {
+  const handleChangeRole = (role: WorkspaceRole) => {
     if (role === workspaceMember.role) {
       return;
     }
 
-    const exit = await runWorkspaceEffect(
-      changeWorkspaceMemberRoleMutation({
-        workspaceMemberId: workspaceMember.id,
-        role,
-      })
-    );
+    startTransition(async () => {
+      const exit = await runWorkspaceEffect(
+        changeWorkspaceMemberRoleMutation({
+          workspaceMemberId: workspaceMember.id,
+          role,
+        })
+      );
 
-    exitToast(exit, {
-      failure: "Couldn't change role",
-      errorMessages: {
-        "rpc/LastWorkspaceOwnerError":
-          "A workspace needs an owner. Make someone else an owner first.",
-        "rpc/WorkspaceMemberNotFoundError": "This member no longer has access.",
-      },
+      exitToast(exit, {
+        failure: "Couldn't change role",
+        errorMessages: {
+          "rpc/LastWorkspaceOwnerError":
+            "A workspace needs an owner. Make someone else an owner first.",
+          "rpc/WorkspaceMemberNotFoundError":
+            "This member no longer has access.",
+        },
+      });
     });
   };
 
@@ -75,7 +85,7 @@ export function ActiveWorkspaceMemberMenu({
   return (
     <RowMenu
       label={`Member actions for ${workspaceMember.username}`}
-      isPending={isPending}
+      isPending={isActionPending || isChangingRole}
     >
       {canChangeRole && (
         <MenuSubmenu>
@@ -84,7 +94,7 @@ export function ActiveWorkspaceMemberMenu({
             <MenuRadioGroup
               value={workspaceMember.role}
               onValueChange={(value: WorkspaceRole) => {
-                void handleChangeRole(value);
+                handleChangeRole(value);
               }}
             >
               {assignableRoles.map((assignableRole) => (

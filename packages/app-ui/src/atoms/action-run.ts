@@ -11,6 +11,18 @@ export const actionRunPhaseAtom = Atom.family((runKey: string) =>
   Atom.make((get) => Option.getOrNull(HashMap.get(get(actionRunsAtom), runKey)))
 );
 
+export const isAnyActionWorkingAtom = Atom.family((joinedRunKeys: string) => {
+  const keys = joinedRunKeys === "" ? [] : joinedRunKeys.split("\0");
+
+  return Atom.make((get) => {
+    const runs = get(actionRunsAtom);
+
+    return keys.some(
+      (key) => Option.getOrNull(HashMap.get(runs, key)) === "working"
+    );
+  });
+});
+
 export const workingRunKeysAtom = Atom.make(
   (get) =>
     new Set(

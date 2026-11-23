@@ -7,13 +7,12 @@ import type {
 } from "@recount/protocol/rpc";
 import { ExternalScopeListCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
-import { revalidateLogic } from "@tanstack/react-form";
-import { Exit, Redacted, Schema } from "effect";
+import { Exit, Redacted } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
 import { listExternalScopesMutation } from "#atoms/import.ts";
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
@@ -58,23 +57,16 @@ function HarvestCredentialsStep({
 
   const formId = "import-harvest-credentials";
 
-  const defaultValues: typeof HarvestCredentialsForm.Encoded = {
-    accessToken:
-      source === null
-        ? ""
-        : Redacted.value(source.credentials.secrets.accessToken),
-  };
-
   const form = useAppForm({
     formId,
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(HarvestCredentialsForm),
+    schema: HarvestCredentialsForm,
+    defaultValues: {
+      accessToken:
+        source === null
+          ? ""
+          : Redacted.value(source.credentials.secrets.accessToken),
     },
-    onSubmit: async ({ value }) => {
-      const secrets = decodeForm(HarvestCredentialsForm, value);
-
+    onSubmit: async ({ value: secrets }) => {
       const credentials = { provider: "harvest", secrets } as const;
 
       const exit = await runWorkspaceEffect(

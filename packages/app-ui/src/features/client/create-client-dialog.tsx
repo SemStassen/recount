@@ -10,10 +10,9 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
@@ -31,21 +30,14 @@ export function CreateClientDialog() {
 
   const pushCommands = usePushCommands();
 
-  const defaultValues: typeof CreateClientForm.Encoded = {
-    name: "",
-  };
-
   const form = useAppForm({
     formId: "create-client",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(CreateClientForm),
+    schema: CreateClientForm,
+    defaultValues: {
+      name: "",
     },
     onSubmit: async ({ value }) => {
-      const input = decodeForm(CreateClientForm, value);
-
-      const command = CreateClientCommand.make({ input });
+      const command = CreateClientCommand.make({ input: value });
       const exit = await pushCommands([command]);
 
       exitToast(exit, {

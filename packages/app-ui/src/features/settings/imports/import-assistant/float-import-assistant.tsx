@@ -3,13 +3,12 @@ import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc";
 import { ImportSourceCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
-import { revalidateLogic } from "@tanstack/react-form";
-import { Exit, Redacted, Schema } from "effect";
+import { Exit, Redacted } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
 import { previewImportMutation } from "#atoms/import.ts";
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
@@ -52,21 +51,16 @@ function FloatCredentialsStep({
 
   const formId = "import-float-credentials";
 
-  const defaultValues: typeof FloatCredentialsForm.Encoded = {
-    apiKey:
-      source === null ? "" : Redacted.value(source.credentials.secrets.apiKey),
-  };
-
   const form = useAppForm({
     formId,
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(FloatCredentialsForm),
+    schema: FloatCredentialsForm,
+    defaultValues: {
+      apiKey:
+        source === null
+          ? ""
+          : Redacted.value(source.credentials.secrets.apiKey),
     },
-    onSubmit: async ({ value }) => {
-      const secrets = decodeForm(FloatCredentialsForm, value);
-
+    onSubmit: async ({ value: secrets }) => {
       const credentials = { provider: "float", secrets } as const;
 
       const exit = await runWorkspaceEffect(

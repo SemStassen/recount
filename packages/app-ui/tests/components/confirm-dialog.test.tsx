@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { Effect } from "effect";
+import { Effect, Fiber } from "effect";
 import { act, StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it } from "vite-plus/test";
@@ -197,6 +197,58 @@ describe(ConfirmDialogProvider, () => {
       });
 
       await expect(second).resolves.toMatchObject({ isConfirmed: false });
+    } finally {
+      dialog.unmount();
+    }
+  });
+
+  it("renders as an alertdialog without a close icon button", async () => {
+    const dialog = setup();
+
+    try {
+      const answered = Effect.runPromise(
+        dialog.confirmDialog().ask(confirmation)
+      );
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      const alertDialog = document.querySelector("[role='alertdialog']");
+      expect(alertDialog).not.toBeNull();
+      expect(
+        alertDialog?.querySelector("button[aria-label='Close']")
+      ).toBeNull();
+
+      await act(async () => {
+        button("Cancel").click();
+        await Promise.resolve();
+      });
+
+      await expect(answered).resolves.toMatchObject({ isConfirmed: false });
+    } finally {
+      dialog.unmount();
+    }
+  });
+
+  it("closes the dialog cleanly when the asking fiber is interrupted", async () => {
+    const dialog = setup();
+
+    try {
+      const fiber = Effect.runFork(dialog.confirmDialog().ask(confirmation));
+
+      await act(async () => {
+        await Promise.resolve();
+      });
+
+      expect(document.querySelector("[role='alertdialog']")).not.toBeNull();
+
+      await act(async () => {
+        await Effect.runPromise(Fiber.interrupt(fiber));
+        await Promise.resolve();
+      });
+
+      expect(document.querySelector("[aria-busy=true]")).toBeNull();
     } finally {
       dialog.unmount();
     }

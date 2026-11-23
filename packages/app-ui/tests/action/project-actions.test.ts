@@ -7,7 +7,7 @@ import {
 } from "@recount/domain/project";
 import { generateUuid, ProjectId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc";
-import { Array, Option, Schema } from "effect";
+import { Array, Effect, Option, Schema } from "effect";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { projectActions } from "../../src/features/project/project-actions.ts";
@@ -36,9 +36,10 @@ const deleteProjectAction = Array.findFirst(
 ).pipe(Option.getOrThrow);
 
 describe("deleteProjectAction", () => {
-  it("deletes the project and goes to the project list", async () => {
+  it("deletes the project and leaves its detail page for the project list", async () => {
     const { pushed, toasts, visited, questions } = await runActionTest(
-      deleteProjectAction.run(project, viewer)
+      deleteProjectAction.run(project, viewer),
+      { currentRoute: "/$workspaceSlug/projects/$projectId" }
     );
 
     expect(questions.map(({ confirmLabel }) => confirmLabel)).toStrictEqual([
@@ -54,6 +55,16 @@ describe("deleteProjectAction", () => {
     expect(visited).toStrictEqual(["/$workspaceSlug/projects"]);
   });
 
+  it("stays on the current page when deleted from another route", async () => {
+    const { pushed, visited } = await runActionTest(
+      deleteProjectAction.run(project, viewer),
+      { currentRoute: "/$workspaceSlug/time-entries" }
+    );
+
+    expect(pushed).toHaveLength(1);
+    expect(visited).toStrictEqual([]);
+  });
+
   it("writes nothing when the person cancels", async () => {
     const { pushed, visited } = await runActionTest(
       deleteProjectAction.run(project, viewer),
@@ -65,7 +76,7 @@ describe("deleteProjectAction", () => {
   });
 
   it("stays on the page and names the reason when the project is in use", async () => {
-    const { toasts, visited } = await runActionTest(
+    const { toasts, visited, reported } = await runActionTest(
       deleteProjectAction.run(project, viewer),
       {
         respond: (commands) =>
@@ -87,5 +98,23 @@ describe("deleteProjectAction", () => {
       },
     ]);
     expect(visited).toStrictEqual([]);
+    expect(reported).toStrictEqual([]);
+  });
+
+  it("reports unexpected defects captured by toastExit", async () => {
+    const defect = new Error("transport exploded");
+
+    const { toasts, visited, reported } = await runActionTest(
+      deleteProjectAction.run(project, viewer),
+      {
+        handlers: {
+          "sync/push": () => Effect.die(defect),
+        },
+      }
+    );
+
+    expect(toasts).toHaveLength(1);
+    expect(visited).toStrictEqual([]);
+    expect(reported).toMatchObject([{ message: "transport exploded" }]);
   });
 });

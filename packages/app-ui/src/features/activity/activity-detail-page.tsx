@@ -2,14 +2,13 @@ import { Activity, UpdateActivityCommand } from "@recount/domain/activity";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Schema } from "effect";
 
 import { getActivityQuery } from "#atoms/activity.ts";
 import { ActionButton } from "#components/action-button.tsx";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageContent,
@@ -54,21 +53,14 @@ export function ActivityDetailPage() {
 
   useActionScope(activity.id, activity.name, activityActions, activity);
 
-  const defaultValues: typeof UpdateActivityForm.Encoded = {
-    name: activity.name,
-  };
-
   const form = useAppForm({
     formId: "update-activity",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateActivityForm),
+    schema: UpdateActivityForm,
+    defaultValues: {
+      name: activity.name,
     },
     onSubmit: async ({ value }) => {
-      const input = decodeForm(UpdateActivityForm, value);
-
-      const patch = changedValues(activity, input);
+      const patch = changedValues(activity, value);
 
       if (Object.keys(patch).length === 0) {
         return;

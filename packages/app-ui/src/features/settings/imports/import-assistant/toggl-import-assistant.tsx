@@ -7,13 +7,12 @@ import type {
 } from "@recount/protocol/rpc";
 import { ExternalScopeListCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
-import { revalidateLogic } from "@tanstack/react-form";
-import { Exit, Redacted, Schema } from "effect";
+import { Exit, Redacted } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
 import { listExternalScopesMutation } from "#atoms/import.ts";
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
@@ -58,21 +57,16 @@ function TogglCredentialsStep({
 
   const formId = "import-toggl-credentials";
 
-  const defaultValues: typeof TogglCredentialsForm.Encoded = {
-    apiKey:
-      source === null ? "" : Redacted.value(source.credentials.secrets.apiKey),
-  };
-
   const form = useAppForm({
     formId,
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(TogglCredentialsForm),
+    schema: TogglCredentialsForm,
+    defaultValues: {
+      apiKey:
+        source === null
+          ? ""
+          : Redacted.value(source.credentials.secrets.apiKey),
     },
-    onSubmit: async ({ value }) => {
-      const secrets = decodeForm(TogglCredentialsForm, value);
-
+    onSubmit: async ({ value: secrets }) => {
       const credentials = { provider: "toggl", secrets } as const;
 
       const exit = await runWorkspaceEffect(

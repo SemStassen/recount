@@ -1,11 +1,10 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
 import type { TimeRange } from "@recount/kernel";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
-import { revalidateLogic } from "@tanstack/react-form";
-import { DateTime, Schema } from "effect";
+import { DateTime } from "effect";
 import { useState } from "react";
 
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { getNewTimeEntryInterval } from "./get-new-time-entry-interval.ts";
@@ -73,21 +72,16 @@ export function useTimeEntryEditor() {
 
   const form = useAppForm({
     formId: "time-entry",
+    schema: TimeEntryForm,
     // Must match the values `open` resets to: an untouched form adopts any new defaults on render.
     defaultValues: selection?.initialValues ?? emptyTimeEntryFormValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(TimeEntryForm),
-    },
     onSubmit: async ({ value }) => {
       if (!selection) {
         return;
       }
 
-      const input = decodeForm(TimeEntryForm, value);
-
       if (selection.kind === "new") {
-        if (await writes.create(input)) {
+        if (await writes.create(value)) {
           selection.suggestion?.onAccepted();
           closeIfStillOpen(selection);
         }
@@ -95,7 +89,7 @@ export function useTimeEntryEditor() {
         return;
       }
 
-      const patch = changedValues(selection.entry, input);
+      const patch = changedValues(selection.entry, value);
 
       if (Object.keys(patch).length === 0) {
         handleClose();

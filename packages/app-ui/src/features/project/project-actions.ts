@@ -11,7 +11,7 @@ import { Effect, Exit } from "effect";
 
 import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
-import { confirm, navigate, toastExit } from "#runtime/action-services.ts";
+import { confirm, leave, toastExit } from "#runtime/action-services.ts";
 import { pushCommands } from "#sync/command-outbox.ts";
 
 import { createProjectDialogHandle } from "./create-project-dialog.tsx";
@@ -104,10 +104,17 @@ const deleteProjectAction = defineAction<ProjectView>({
     });
 
     if (Exit.isSuccess(exit)) {
-      yield* navigate({
-        to: "/$workspaceSlug/projects",
-        params: { workspaceSlug: workspace.slug },
-      });
+      yield* leave(
+        {
+          to: "/$workspaceSlug/projects/$projectId",
+          params: { workspaceSlug: workspace.slug, projectId: project.id },
+        },
+        {
+          to: "/$workspaceSlug/projects",
+          params: { workspaceSlug: workspace.slug },
+          replace: true,
+        }
+      );
     }
   },
 });

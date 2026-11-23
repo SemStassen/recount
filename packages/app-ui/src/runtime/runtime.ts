@@ -65,10 +65,16 @@ export const track = (event: AnalyticsEvent): void => {
 };
 
 /**
- * Reports a defect or a broken contract: to the console, and to PostHog when it is configured.
- * Failures that the operation declares are expected and not reported. A Cause or error object
- * is reported once, however often it is passed.
+ * Reports a defect or a broken contract inside an Effect: to the console, and to PostHog when it
+ * is configured. Failures that the operation declares are expected and not reported. A Cause or
+ * error object is reported once, however often it is passed.
  */
+export const reportUnexpectedCause = (
+  cause: Cause.Cause<unknown>
+): Effect.Effect<void> =>
+  isUnexpectedFailure(cause) ? ErrorReporter.report(cause) : Effect.void;
+
+/** Non-Effect boundary entry point for React error boundaries and QueryResult. */
 export const reportUnexpectedFailure = (cause: Cause.Cause<unknown>): void => {
   if (isUnexpectedFailure(cause)) {
     appRuntime.runFork(ErrorReporter.report(cause));

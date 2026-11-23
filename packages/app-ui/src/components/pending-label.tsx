@@ -13,6 +13,13 @@ const disappear = stylex.keyframes({
 });
 
 const styles = stylex.create({
+  root: {
+    gap: "inherit",
+    alignItems: "center",
+    display: "inline-flex",
+    justifyContent: "center",
+    position: "relative",
+  },
   label: {
     gap: "inherit",
     alignItems: "center",
@@ -46,7 +53,7 @@ interface PendingLabelProps {
 
 export function PendingLabel({ isPending, children }: PendingLabelProps) {
   return (
-    <>
+    <span {...stylex.props(styles.root)}>
       <span {...stylex.props(styles.label, isPending && styles.labelPending)}>
         {children}
       </span>
@@ -55,6 +62,6 @@ export function PendingLabel({ isPending, children }: PendingLabelProps) {
           <Spinner size="sm" />
         </span>
       ) : null}
-    </>
+    </span>
   );
 }
