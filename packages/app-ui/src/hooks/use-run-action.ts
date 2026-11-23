@@ -1,91 +1,60 @@
-import { useToastManager } from "@recount/ui/toast";
-import { useRouter } from "@tanstack/react-router";
-import { Cause, Effect, ErrorReporter, Ref } from "effect";
+import { Effect } from "effect";
+import { AtomRegistry } from "effect/reactivity";
 
 import { withActionRun } from "#atoms/action-run.ts";
-import { useConfirmDialog } from "#components/confirm-dialog.tsx";
-import type { Action } from "#lib/action.ts";
-import { failureMessage } from "#lib/failure-message.ts";
+import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
+import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
+import type { Action, ActionViewer } from "#lib/action.ts";
 import type { ActionConfirmation } from "#runtime/action-services.ts";
-import { Confirm, Navigation, Toasts } from "#runtime/action-services.ts";
-import { CurrentWorkspace } from "#runtime/current-workspace.ts";
-import { appRuntime } from "#runtime/runtime.ts";
+import { Confirm } from "#runtime/action-services.ts";
 
-import { useActionViewer } from "./use-action-viewer.ts";
+import { useRunEffect } from "./use-run-effect.ts";
+import { useWorkspaceAtomSuspense } from "./use-workspace-atom.ts";
+import { useWorkspace } from "./use-workspace.ts";
 
 export function useRunAction() {
-  const router = useRouter();
-  const toastManager = useToastManager();
-  const confirmDialog = useConfirmDialog();
-  const viewer = useActionViewer();
+  const runEffect = useRunEffect();
 
-  return <Subject>(action: Action<Subject>, subject: Subject) => {
-    if (!action.isAvailable(subject, viewer)) {
-      return;
-    }
+  const viewer: ActionViewer = {
+    self: useWorkspaceAtomSuspense(getSelfWorkspaceMemberQuery),
+    workspace: useWorkspace(),
+  };
 
-    appRuntime.runFork(
-      withActionRun(action.runKey(subject), (actionRun) =>
-        Effect.gen(function* () {
-          const closeConfirmDialog = yield* Ref.make(Effect.void);
+  return {
+    isAvailable: <Subject>(action: Action<Subject>, subject: Subject) =>
+      action.isAvailable(subject, viewer),
+    run: <Subject>(action: Action<Subject>, subject: Subject) => {
+      if (!action.isAvailable(subject, viewer)) {
+        return;
+      }
 
-          yield* action.run(subject, viewer).pipe(
-            Effect.tapCause((cause) =>
-              Cause.hasInterruptsOnly(cause)
-                ? Effect.void
-                : Effect.gen(function* () {
-                    const toasts = yield* Toasts;
+      void runEffect(
+        withActionRun(action.runKey(subject), (actionRun) =>
+          Effect.gen(function* () {
+            const confirm = yield* Confirm;
 
-                    yield* ErrorReporter.report(cause);
+            yield* action.run(subject, viewer).pipe(
+              Effect.provideService(Confirm, {
+                ask: Effect.fnUntraced(function* (
+                  confirmation: ActionConfirmation
+                ) {
+                  yield* actionRun.setPhase("asking");
 
-                    yield* toasts.add({
-                      type: "error",
-                      title: failureMessage(cause),
-                    });
-                  })
-            ),
-            Effect.provideService(CurrentWorkspace, {
-              id: viewer.workspace.id,
-            }),
-            Effect.provideService(Confirm, {
-              ask: Effect.fnUntraced(function* (
-                confirmation: ActionConfirmation
-              ) {
-                yield* actionRun.setPhase("asking");
+                  const isConfirmed = yield* confirm.ask(confirmation);
 
-                const answer = yield* confirmDialog.ask(confirmation);
+                  yield* actionRun.setPhase("working");
 
-                yield* Ref.set(closeConfirmDialog, answer.close);
-                yield* actionRun.setPhase("working");
-
-                return answer.isConfirmed;
-              }),
-            }),
-            Effect.provideService(Navigation, {
-              navigateTo: (options) =>
-                Effect.promise(async () => {
-                  await router.navigate(options);
+                  return isConfirmed;
                 }),
-              navigateAwayFrom: (from, to) =>
-                Effect.promise(async () => {
-                  if (router.matchRoute(from) !== false) {
-                    await router.navigate(to);
-                  }
-                }),
-            }),
-            Effect.provideService(Toasts, {
-              add: (toast) =>
-                Effect.sync(() => {
-                  toastManager.add(toast);
-                }),
-            }),
-            Effect.ensuring(Effect.flatten(Ref.get(closeConfirmDialog)))
-          );
-        })
-      ).pipe(
-        Effect.annotateLogs({ action: action.id }),
-        Effect.withSpan("action", { attributes: { id: action.id } })
-      )
-    );
+              })
+            );
+          })
+        ).pipe(
+          Effect.provideService(AtomRegistry.AtomRegistry, appAtomRegistry),
+          Effect.annotateLogs({ action: action.id }),
+          Effect.withSpan("action", { attributes: { id: action.id } })
+        )
+      );
+    },
   };
 }

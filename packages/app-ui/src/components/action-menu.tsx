@@ -1,14 +1,14 @@
-import { MenuItem } from "@recount/ui/menu";
+import { useAtomValue } from "@effect/atom-react";
+import { Button } from "@recount/ui/button";
+import { Icons } from "@recount/ui/icons";
+import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
 
-import { useActionViewer } from "#hooks/use-action-viewer.ts";
 import {
-  useIsActionPending,
-  useIsAnyActionPending,
-} from "#hooks/use-is-action-pending.ts";
+  actionRunPhaseAtom,
+  isAnyActionWorkingAtom,
+} from "#atoms/action-run.ts";
 import { useRunAction } from "#hooks/use-run-action.ts";
 import type { Action } from "#lib/action.ts";
-
-import { RowMenu } from "./row-menu.tsx";
 
 interface ActionMenuItemProps<Subject> {
   action: Action<Subject>;
@@ -20,13 +20,13 @@ function ActionMenuItem<Subject>({
   subject,
 }: ActionMenuItemProps<Subject>) {
   const runAction = useRunAction();
-  const isPending = useIsActionPending(action, subject);
+  const phase = useAtomValue(actionRunPhaseAtom(action.runKey(subject)));
 
   return (
     <MenuItem
-      disabled={isPending}
+      disabled={phase === "working"}
       onClick={() => {
-        runAction(action, subject);
+        runAction.run(action, subject);
       }}
     >
       {action.label.short}
@@ -43,12 +43,16 @@ export function ActionMenuItems<Subject>({
   actions,
   subject,
 }: ActionMenuItemsProps<Subject>) {
-  const viewer = useActionViewer();
+  const runAction = useRunAction();
 
   return actions
-    .filter((action) => action.isAvailable(subject, viewer))
+    .filter((action) => runAction.isAvailable(action, subject))
     .map((action) => (
-      <ActionMenuItem key={action.id} action={action} subject={subject} />
+      <ActionMenuItem
+        key={action.runKey(subject)}
+        action={action}
+        subject={subject}
+      />
     ));
 }
 
@@ -58,21 +62,46 @@ interface ActionMenuProps<Subject> {
   subject: Subject;
 }
 
+const stopRowClick = (event: React.MouseEvent) => {
+  event.preventDefault();
+  event.stopPropagation();
+};
+
 export function ActionMenu<Subject>({
   label,
   actions,
   subject,
 }: ActionMenuProps<Subject>) {
-  const viewer = useActionViewer();
-  const isPending = useIsAnyActionPending(actions, subject);
+  const runAction = useRunAction();
 
-  if (!actions.some((action) => action.isAvailable(subject, viewer))) {
+  const isPending = useAtomValue(
+    isAnyActionWorkingAtom(
+      actions.map((action) => action.runKey(subject)).join("\0")
+    )
+  );
+
+  if (!actions.some((action) => runAction.isAvailable(action, subject))) {
     return null;
   }
 
   return (
-    <RowMenu label={label} isPending={isPending}>
-      <ActionMenuItems actions={actions} subject={subject} />
-    </RowMenu>
+    <Menu>
+      <MenuTrigger
+        render={
+          <Button
+            variant="ghost"
+            size="sm"
+            aria-label={label}
+            aria-busy={isPending}
+            onClick={stopRowClick}
+          >
+            <Icons.DotsVertical aria-hidden="true" />
+          </Button>
+        }
+      />
+      <MenuContent align="end" onClick={stopRowClick}>
+        <ActionMenuItems actions={actions} subject={subject} />
+      </MenuContent>
+    </Menu>
   );
 }

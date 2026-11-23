@@ -4,9 +4,8 @@ import { Spinner } from "@recount/ui/spinner";
 import { Switch } from "@recount/ui/switch";
 import { $color, $fontSize } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime, Duration } from "effect";
+import { DateTime, Duration, Effect } from "effect";
 import { AsyncResult } from "effect/reactivity";
-import { useTransition } from "react";
 
 import { TimeCombobox } from "#components/time-combobox.tsx";
 import {
@@ -18,10 +17,10 @@ import {
   SettingsSection,
   SettingsSubsection,
 } from "#features/settings/settings-section.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { useRunEffect } from "#hooks/use-run-effect.ts";
 import type { DailyReview, DailyReviewSettings } from "#host/daily-review.ts";
 import { instantsEvery } from "#lib/date-time.ts";
-import { runEffect } from "#runtime/run-effect.ts";
+import { showExitToast } from "#runtime/action-services.ts";
 import { clockTimesOnDay } from "#utils/time-text.ts";
 
 import { dailyReviewSettingsQuery } from "./daily-review-settings-query.ts";
@@ -51,16 +50,19 @@ export function DailyReviewSettingsSection({
   const settingsQuery = dailyReviewSettingsQuery(operations);
   const settingsResult = useAtomValue(settingsQuery);
   const refreshSettings = useAtomRefresh(settingsQuery);
-  const exitToast = useExitToast();
-  const [isSaving, startTransition] = useTransition();
+  const runEffect = useRunEffect();
 
   const save = (next: DailyReviewSettings) => {
-    startTransition(async () => {
-      const exit = await runEffect(operations.setSettings(next));
+    void runEffect(
+      Effect.gen(function* () {
+        const exit = yield* Effect.exit(operations.setSettings(next));
 
-      refreshSettings();
-      exitToast(exit, { failure: "Couldn't save your daily review settings" });
-    });
+        refreshSettings();
+        yield* showExitToast(exit, {
+          failure: "Couldn't save your daily review settings",
+        });
+      })
+    );
   };
 
   return (
@@ -91,7 +93,6 @@ export function DailyReviewSettingsSection({
                     <Switch
                       aria-label="Background suggestions"
                       checked={settings.backgroundGeneration}
-                      disabled={isSaving}
                       onCheckedChange={(backgroundGeneration) => {
                         save({ ...settings, backgroundGeneration });
                       }}
@@ -108,7 +109,6 @@ export function DailyReviewSettingsSection({
                     <Switch
                       aria-label="Review reminder"
                       checked={reminder.enabled}
-                      disabled={isSaving}
                       onCheckedChange={(enabled) => {
                         save({
                           ...settings,
@@ -143,7 +143,6 @@ export function DailyReviewSettingsSection({
                         itemsForQuery={(query) =>
                           clockTimesOnDay(query, clockDay)
                         }
-                        disabled={isSaving}
                         trigger={{
                           "aria-label": "Reminder time",
                           render: ({ children, ...props }) => (

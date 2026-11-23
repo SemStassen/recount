@@ -9,14 +9,13 @@ import { createActivityAction } from "#features/activity/activity-actions.ts";
 import { createClientAction } from "#features/client/client-actions.ts";
 import { createProjectAction } from "#features/project/project-actions.ts";
 import { addSpendAction } from "#features/spend/spend-actions.ts";
-import { useActionViewer } from "#hooks/use-action-viewer.ts";
 import { useRunAction } from "#hooks/use-run-action.ts";
 import {
   useSettingsPages,
   useWorkspacePages,
 } from "#hooks/use-workspace-pages.ts";
 import { bindAction } from "#lib/action.ts";
-import type { Action, ActionViewer } from "#lib/action.ts";
+import type { Action } from "#lib/action.ts";
 
 export interface CommandMenuEntry {
   readonly id: string;
@@ -46,14 +45,13 @@ function toActionGroup(
   id: string,
   label: string,
   actions: ReadonlyArray<Action<undefined>>,
-  viewer: ActionViewer,
   runAction: ReturnType<typeof useRunAction>
 ): CommandMenuEntryGroup {
   return {
     id,
     label,
     items: actions.flatMap((action) => {
-      if (!action.isAvailable(undefined, viewer)) {
+      if (!runAction.isAvailable(action, undefined)) {
         return [];
       }
 
@@ -66,7 +64,7 @@ function toActionGroup(
           hotkey: action.hotkey,
           runKey: action.runKey(undefined),
           run: () => {
-            runAction(action, undefined);
+            runAction.run(action, undefined);
           },
         },
       ];
@@ -77,7 +75,6 @@ function toActionGroup(
 export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   const workspacePages = useWorkspacePages();
   const settingsPages = useSettingsPages();
-  const viewer = useActionViewer();
   const runAction = useRunAction();
   const navigate = useNavigate({ from: "/$workspaceSlug" });
   const scopes = useAtomValue(actionScopesAtom);
@@ -85,13 +82,7 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   const onScreen = scopes
     .toReversed()
     .map((scope) =>
-      toActionGroup(
-        `scope:${scope.id}`,
-        scope.title,
-        scope.actions,
-        viewer,
-        runAction
-      )
+      toActionGroup(`scope:${scope.id}`, scope.title, scope.actions, runAction)
     );
 
   const goTo: ReadonlyArray<CommandMenuEntry> = [
@@ -119,6 +110,6 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   return [
     ...onScreen,
     { id: "go-to", label: "Go to", items: goTo },
-    toActionGroup("create", "Create", createActions, viewer, runAction),
+    toActionGroup("create", "Create", createActions, runAction),
   ].filter((group) => group.items.length > 0);
 }

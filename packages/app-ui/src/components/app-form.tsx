@@ -48,13 +48,14 @@ import {
   createFormHookContexts,
   revalidateLogic,
 } from "@tanstack/react-form";
-import { DateTime, Exit, Option, Schema } from "effect";
+import { DateTime, Effect, Option, Schema } from "effect";
 import type { ComponentProps, PropsWithChildren } from "react";
 
+import { useRunEffect } from "#hooks/use-run-effect.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
-import { reportUnexpectedFailure } from "#runtime/runtime.ts";
+import type { ActionServices } from "#runtime/action-services.ts";
 
 import { AppCombobox } from "./app-combobox.tsx";
 import type { AppComboboxProps, AppComboboxValue } from "./app-combobox.tsx";
@@ -544,7 +545,7 @@ interface UseAppFormOptions<S extends Schema.ConstraintDecoder<unknown>> {
   readonly defaultValues: S["Encoded"];
   readonly onSubmit: (props: {
     readonly value: S["Type"];
-  }) => Promise<void> | void;
+  }) => Effect.Effect<void, never, ActionServices>;
 }
 
 export function useAppForm<S extends Schema.ConstraintDecoder<unknown>>({
@@ -553,6 +554,8 @@ export function useAppForm<S extends Schema.ConstraintDecoder<unknown>>({
   defaultValues,
   onSubmit,
 }: UseAppFormOptions<S>) {
+  const runEffect = useRunEffect();
+
   const options = {
     defaultValues,
     validationLogic: revalidateLogic(),
@@ -562,15 +565,12 @@ export function useAppForm<S extends Schema.ConstraintDecoder<unknown>>({
       },
     },
     onSubmit: async ({ value }: { readonly value: S["Encoded"] }) => {
-      const decoded = Schema.decodeExit(schema)(value);
-
-      if (Exit.isFailure(decoded)) {
-        reportUnexpectedFailure(decoded.cause);
-
-        return;
-      }
-
-      await onSubmit({ value: decoded.value });
+      await runEffect(
+        Schema.decodeEffect(schema)(value).pipe(
+          Effect.orDie,
+          Effect.flatMap((decoded) => onSubmit({ value: decoded }))
+        )
+      );
     },
   };
 

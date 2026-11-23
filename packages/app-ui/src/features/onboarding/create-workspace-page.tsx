@@ -5,12 +5,11 @@ import { Input } from "@recount/ui/input";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { Link, getRouteApi } from "@tanstack/react-router";
-import { DateTime, Exit, Schema } from "effect";
+import { DateTime, Exit, Schema, Effect } from "effect";
 
 import { createWorkspaceMutation } from "#atoms/workspace.ts";
 import { FormField, useAppForm } from "#components/app-form.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { runEffect } from "#runtime/run-effect.ts";
+import { navigateTo, showExitToast } from "#runtime/action-services.ts";
 import { track } from "#runtime/runtime.ts";
 import { slugify } from "#utils/slugify.ts";
 
@@ -57,8 +56,6 @@ const styles = stylex.create({
 
 export function CreateWorkspacePage() {
   const { auth } = createWorkspaceRoute.useRouteContext();
-  const navigate = createWorkspaceRoute.useNavigate();
-  const exitToast = useExitToast();
 
   const form = useAppForm({
     schema: CreateWorkspaceForm,
@@ -66,15 +63,15 @@ export function CreateWorkspacePage() {
       name: "",
       slug: "",
     },
-    onSubmit: async ({ value }) => {
-      const exit = await runEffect(
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const exit = yield* Effect.exit(
         createWorkspaceMutation({
           ...value,
           timeZone: DateTime.zoneMakeLocal(),
         })
       );
 
-      exitToast(exit, {
+      yield* showExitToast(exit, {
         failure: "Couldn't create workspace",
         errorMessages: {
           "rpc/WorkspaceSlugTakenError":
@@ -85,12 +82,12 @@ export function CreateWorkspacePage() {
       if (Exit.isSuccess(exit)) {
         track({ name: "workspace_created" });
         // Keep the form submitting until the new Workspace has loaded.
-        await navigate({
+        yield* navigateTo({
           to: "/$workspaceSlug",
           params: { workspaceSlug: exit.value.slug },
         });
       }
-    },
+    }),
   });
 
   return (

@@ -1,19 +1,80 @@
-import { canSuspendWorkspaceMember } from "@recount/domain/workspace-member";
-import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc";
+import {
+  assignableWorkspaceRoles,
+  canSuspendWorkspaceMember,
+} from "@recount/domain/workspace-member";
+import { hasPermission } from "@recount/kernel";
+import type { EmailAddress, WorkspaceRole } from "@recount/kernel";
+import type {
+  ActiveWorkspaceMemberView,
+  InactiveWorkspaceMemberView,
+} from "@recount/protocol/rpc";
 import { Icons } from "@recount/ui/icons";
 import { Effect, Exit } from "effect";
 
+import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
 import {
+  changeWorkspaceMemberRoleMutation,
   leaveWorkspaceMutation,
   suspendWorkspaceMemberMutation,
 } from "#atoms/workspace-member.ts";
 import { defineAction } from "#lib/action.ts";
-import type { Action } from "#lib/action.ts";
+import type { Action, ActionViewer } from "#lib/action.ts";
 import {
   askConfirmation,
   navigateTo,
   showExitToast,
+  Toasts,
 } from "#runtime/action-services.ts";
+import { track } from "#runtime/runtime.ts";
+
+const changeMemberRoleTo = (role: WorkspaceRole) => ({
+  isAvailable: (
+    workspaceMember: ActiveWorkspaceMemberView,
+    { self }: ActionViewer
+  ) =>
+    workspaceMember.role !== role &&
+    assignableWorkspaceRoles(self, workspaceMember).includes(role),
+  run: Effect.fnUntraced(function* (
+    workspaceMember: ActiveWorkspaceMemberView
+  ) {
+    const exit = yield* Effect.exit(
+      changeWorkspaceMemberRoleMutation({
+        workspaceMemberId: workspaceMember.id,
+        role,
+      })
+    );
+
+    yield* showExitToast(exit, {
+      failure: "Couldn't change role",
+      errorMessages: {
+        "rpc/LastWorkspaceOwnerError":
+          "A workspace needs an owner. Make someone else an owner first.",
+        "rpc/WorkspaceMemberNotFoundError": "This member no longer has access.",
+      },
+    });
+  }),
+});
+
+const makeOwnerMemberAction = defineAction<ActiveWorkspaceMemberView>({
+  id: "member.make-owner",
+  label: { short: "Make owner", full: "Change role to owner" },
+  icon: Icons.UserGroup,
+  ...changeMemberRoleTo("owner"),
+});
+
+const makeAdminMemberAction = defineAction<ActiveWorkspaceMemberView>({
+  id: "member.make-admin",
+  label: { short: "Make admin", full: "Change role to admin" },
+  icon: Icons.UserGroup,
+  ...changeMemberRoleTo("admin"),
+});
+
+const makeMemberMemberAction = defineAction<ActiveWorkspaceMemberView>({
+  id: "member.make-member",
+  label: { short: "Make member", full: "Change role to member" },
+  icon: Icons.UserGroup,
+  ...changeMemberRoleTo("member"),
+});
 
 export const leaveWorkspaceAction = defineAction<ActiveWorkspaceMemberView>({
   id: "workspace.leave",
@@ -82,4 +143,47 @@ const suspendMemberAction = defineAction<ActiveWorkspaceMemberView>({
 
 export const activeMemberActions: ReadonlyArray<
   Action<ActiveWorkspaceMemberView>
-> = [leaveWorkspaceAction, suspendMemberAction];
+> = [
+  makeOwnerMemberAction,
+  makeAdminMemberAction,
+  makeMemberMemberAction,
+  leaveWorkspaceAction,
+  suspendMemberAction,
+];
+
+interface InactiveMemberEmail {
+  readonly workspaceMember: InactiveWorkspaceMemberView;
+  readonly email: EmailAddress;
+}
+
+export const inviteMemberAction = defineAction<InactiveMemberEmail>({
+  id: "member.invite",
+  label: { short: "Invite", full: "Invite member again" },
+  icon: Icons.Plus,
+  runKey: ({ email }) => email,
+  isAvailable: (_, { self }) =>
+    hasPermission(self.role, "manageWorkspaceMembers"),
+  run: Effect.fnUntraced(function* ({ workspaceMember, email }) {
+    const exit = yield* Effect.exit(sendWorkspaceInvitationMutation({ email }));
+
+    yield* showExitToast(exit, {
+      failure: "Couldn't invite member",
+      errorMessages: {
+        "rpc/WorkspaceInvitationAlreadyMemberError": `${workspaceMember.username} has already joined the workspace.`,
+      },
+    });
+
+    if (Exit.isFailure(exit)) {
+      return;
+    }
+
+    const toasts = yield* Toasts;
+
+    track({ name: "member_invited" });
+    yield* toasts.add({
+      type: "success",
+      title: "Invitation sent",
+      description: `An invitation for ${email} has been created. They'll join as ${workspaceMember.username}.`,
+    });
+  }),
+});

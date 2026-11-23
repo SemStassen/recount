@@ -8,14 +8,15 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@recount/ui/select";
+import { Effect } from "effect";
 
 import {
   getUserPreferencesQuery,
   updateUserPreferencesMutation,
 } from "#atoms/user-preferences.ts";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
-import { runEffect } from "#runtime/run-effect.ts";
+import { useRunEffect } from "#hooks/use-run-effect.ts";
+import { showExitToast } from "#runtime/action-services.ts";
 
 const clockFormatItems: ReadonlyArray<{ label: string; value: ClockFormat }> = [
   { label: "12-hour", value: "12h" },
@@ -23,16 +24,8 @@ const clockFormatItems: ReadonlyArray<{ label: string; value: ClockFormat }> = [
 ];
 
 export function ClockFormatSelect() {
-  const exitToast = useExitToast();
+  const runEffect = useRunEffect();
   const { clockFormat } = useQuerySuspense(getUserPreferencesQuery);
-
-  const handleChange = async (value: ClockFormat) => {
-    const exit = await runEffect(
-      updateUserPreferencesMutation({ clockFormat: value })
-    );
-
-    exitToast(exit, { failure: "Couldn't change your time format" });
-  };
 
   return (
     <Select
@@ -40,7 +33,17 @@ export function ClockFormatSelect() {
       value={clockFormat}
       onValueChange={(value) => {
         if (value !== null) {
-          void handleChange(value);
+          void runEffect(
+            Effect.gen(function* () {
+              const exit = yield* Effect.exit(
+                updateUserPreferencesMutation({ clockFormat: value })
+              );
+
+              yield* showExitToast(exit, {
+                failure: "Couldn't change your time format",
+              });
+            })
+          );
         }
       }}
     >

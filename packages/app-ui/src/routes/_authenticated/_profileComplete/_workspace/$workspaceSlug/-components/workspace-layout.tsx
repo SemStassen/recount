@@ -4,7 +4,6 @@ import { listActivitiesQuery } from "#atoms/activity.ts";
 import { listClientsQuery } from "#atoms/client.ts";
 import { listProjectsQuery } from "#atoms/project.ts";
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
-import { ConfirmDialogProvider } from "#components/confirm-dialog.tsx";
 import { CreateActivityDialog } from "#features/activity/create-activity-dialog.tsx";
 import { CreateClientDialog } from "#features/client/create-client-dialog.tsx";
 import { CommandMenu } from "#features/command-menu/command-menu.tsx";
@@ -32,7 +31,7 @@ export function WorkspaceLayout() {
   useRequestedReviewDay(workspaces);
 
   return (
-    <ConfirmDialogProvider key={workspace.id}>
+    <>
       <Outlet />
       <CreateProjectDialog />
       <CreateActivityDialog />
@@ -40,6 +39,6 @@ export function WorkspaceLayout() {
       <SpendDialog />
       <SupportDialog />
       <CommandMenu />
-    </ConfirmDialogProvider>
+    </>
   );
 }

@@ -12,6 +12,7 @@ import type { PartialFailureMessages } from "#lib/failure-message.ts";
 import type { CommandOutbox } from "#sync/command-outbox.ts";
 
 import type { AppRpcRequest } from "./app-rpc-client.ts";
+import type { BetterAuthClient } from "./better-auth-client.ts";
 import type { CurrentWorkspace } from "./current-workspace.ts";
 import { reportUnexpectedCause } from "./runtime.ts";
 
@@ -57,6 +58,7 @@ export class Confirm extends Context.Service<Confirm, ConfirmShape>()(
 export type ActionServices =
   | CommandOutbox
   | AppRpcRequest
+  | BetterAuthClient
   | Reactivity.Reactivity
   | CurrentWorkspace
   | Navigation

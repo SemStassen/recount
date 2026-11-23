@@ -23,6 +23,7 @@ import {
   Toasts,
 } from "../../src/runtime/action-services.ts";
 import type { ActionConfirmation } from "../../src/runtime/action-services.ts";
+import { BetterAuthClient } from "../../src/runtime/better-auth-client.ts";
 import { CurrentWorkspace } from "../../src/runtime/current-workspace.ts";
 import { CommandOutbox } from "../../src/sync/command-outbox.ts";
 import { fakeAppRpcClient } from "./app-rpc-client.ts";
@@ -91,6 +92,7 @@ export async function runActionTest(
 
   const actionTestLayer = Layer.mergeAll(
     CommandOutbox.layer,
+    BetterAuthClient.layer,
     Layer.succeed(CurrentWorkspace, { id: viewer.workspace.id }),
     Layer.succeed(Toasts, {
       add: (toast) =>

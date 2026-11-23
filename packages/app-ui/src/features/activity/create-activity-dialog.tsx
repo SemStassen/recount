@@ -9,13 +9,13 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { Exit, Schema } from "effect";
+import { Exit, Schema, Effect } from "effect";
 
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useAppForm } from "#components/app-form.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { showExitToast } from "#runtime/action-services.ts";
+import { pushCommands } from "#sync/command-outbox.ts";
 
 export const createActivityDialogHandle = createDialogHandle();
 
@@ -26,21 +26,17 @@ const CreateActivityForm = Schema.Struct({
 export function CreateActivityDialog() {
   const navigate = workspaceRoute.useNavigate();
 
-  const exitToast = useExitToast();
-
-  const pushCommands = usePushCommands();
-
   const form = useAppForm({
     formId: "create-activity",
     schema: CreateActivityForm,
     defaultValues: {
       name: "",
     },
-    onSubmit: async ({ value }) => {
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
       const command = CreateActivityCommand.make({ input: value });
-      const exit = await pushCommands([command]);
+      const exit = yield* Effect.exit(pushCommands([command]));
 
-      exitToast(exit, {
+      yield* showExitToast(exit, {
         failure: "Couldn't create activity",
       });
 
@@ -53,7 +49,7 @@ export function CreateActivityDialog() {
           },
         });
       }
-    },
+    }),
   });
 
   return (

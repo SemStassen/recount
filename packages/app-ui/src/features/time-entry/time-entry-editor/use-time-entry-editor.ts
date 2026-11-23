@@ -1,7 +1,7 @@
 import type { TimeEntry } from "@recount/domain/time-entry";
 import type { TimeRange } from "@recount/kernel";
 import { generateUuid, TimeEntryId } from "@recount/kernel";
-import { DateTime } from "effect";
+import { DateTime, Effect } from "effect";
 import { useState } from "react";
 
 import { useAppForm } from "#components/app-form.tsx";
@@ -75,32 +75,33 @@ export function useTimeEntryEditor() {
     schema: TimeEntryForm,
     // Must match the values `open` resets to: an untouched form adopts any new defaults on render.
     defaultValues: selection?.initialValues ?? emptyTimeEntryFormValues,
-    onSubmit: async ({ value }) => {
-      if (!selection) {
-        return;
-      }
-
-      if (selection.kind === "new") {
-        if (await writes.create(value)) {
-          selection.suggestion?.onAccepted();
-          closeIfStillOpen(selection);
+    onSubmit: ({ value }) =>
+      Effect.promise(async () => {
+        if (!selection) {
+          return;
         }
 
-        return;
-      }
+        if (selection.kind === "new") {
+          if (await writes.create(value)) {
+            selection.suggestion?.onAccepted();
+            closeIfStillOpen(selection);
+          }
 
-      const patch = changedValues(selection.entry, value);
+          return;
+        }
 
-      if (Object.keys(patch).length === 0) {
-        handleClose();
+        const patch = changedValues(selection.entry, value);
 
-        return;
-      }
+        if (Object.keys(patch).length === 0) {
+          handleClose();
 
-      if (await writes.update(selection.id, patch)) {
-        closeIfStillOpen(selection);
-      }
-    },
+          return;
+        }
+
+        if (await writes.update(selection.id, patch)) {
+          closeIfStillOpen(selection);
+        }
+      }),
   });
 
   function open(next: TimeEntryEditorSelection) {

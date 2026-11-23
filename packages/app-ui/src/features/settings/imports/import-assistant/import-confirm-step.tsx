@@ -5,16 +5,16 @@ import type {
 } from "@recount/protocol/rpc";
 import { ClientImport } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
-import { useToastManager } from "@recount/ui/toast";
-import { Exit } from "effect";
-import { useTransition } from "react";
+import { Effect, Exit, Schema } from "effect";
 
 import { applyImportMutation } from "#atoms/import.ts";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
+import { useAppForm } from "#components/app-form.tsx";
 import { workspaceRoute } from "#lib/workspace-route.ts";
+import { showExitToast, Toasts } from "#runtime/action-services.ts";
 
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
+
+const ApplyImportForm = Schema.Struct({});
 
 interface ImportConfirmStepProps {
   credentials: ImportSourceCredentials;
@@ -28,34 +28,42 @@ export function ImportConfirmStep({
   onBack,
 }: ImportConfirmStepProps) {
   const navigate = workspaceRoute.useNavigate();
-  const runWorkspaceEffect = useRunWorkspaceEffect();
-  const toastManager = useToastManager();
-  const exitToast = useExitToast();
-  const [isPending, startTransition] = useTransition();
+  const formId = "import-confirm";
 
-  const handleImport = async () => {
-    const exit = await runWorkspaceEffect(
-      applyImportMutation({ credentials, ...selection })
-    );
+  const form = useAppForm({
+    formId,
+    schema: ApplyImportForm,
+    defaultValues: {},
+    onSubmit: Effect.fnUntraced(function* () {
+      const exit = yield* Effect.exit(
+        applyImportMutation({ credentials, ...selection })
+      );
 
-    exitToast(exit, {
-      failure: "Couldn't import",
-      errorMessages: {
-        BadRequest: "Go back and check the credentials, then try again.",
-      },
-    });
+      yield* showExitToast(exit, {
+        failure: "Couldn't import",
+        errorMessages: {
+          BadRequest: "Go back and check the credentials, then try again.",
+        },
+      });
 
-    if (Exit.isSuccess(exit)) {
-      toastManager.add({
+      if (Exit.isFailure(exit)) {
+        return;
+      }
+
+      const toasts = yield* Toasts;
+
+      yield* toasts.add({
         type: "success",
         title: plural(exit.value.imported, {
           one: "Imported 1 project",
           other: `Imported ${exit.value.imported} projects`,
         }),
       });
-      await navigate({ to: "/$workspaceSlug/projects" });
-    }
-  };
+      yield* Effect.promise(async () => {
+        await navigate({ to: "/$workspaceSlug/projects" });
+      });
+    }),
+  });
 
   const projectCount = selection.externalProjectIds.length;
 
@@ -69,29 +77,24 @@ export function ImportConfirmStep({
   ).length;
 
   return (
-    <ImportAssistantStep
-      title="Confirm"
-      description={
-        newClientCount === 0
-          ? `Import ${projects}.`
-          : `Import ${projects} and create ${plural(newClientCount, { one: "1 client", other: `${newClientCount} clients` })}.`
-      }
-      actions={
-        <>
-          <Button variant="ghost" disabled={isPending} onClick={onBack}>
-            Back
-          </Button>
-          <Button
-            disabled={isPending}
-            aria-busy={isPending}
-            onClick={() => {
-              startTransition(handleImport);
-            }}
-          >
-            {isPending ? "Importing..." : "Import"}
-          </Button>
-        </>
-      }
-    />
+    <form.AppForm>
+      <form.Form id={formId} />
+      <ImportAssistantStep
+        title="Confirm"
+        description={
+          newClientCount === 0
+            ? `Import ${projects}.`
+            : `Import ${projects} and create ${plural(newClientCount, { one: "1 client", other: `${newClientCount} clients` })}.`
+        }
+        actions={
+          <>
+            <Button variant="ghost" onClick={onBack}>
+              Back
+            </Button>
+            <form.SubmitButton form={formId}>Import</form.SubmitButton>
+          </>
+        }
+      />
+    </form.AppForm>
   );
 }
