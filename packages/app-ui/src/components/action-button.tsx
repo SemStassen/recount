@@ -1,7 +1,7 @@
+import { useAtomValue } from "@effect/atom-react";
 import { Button } from "@recount/ui/button";
 
-import { useActionViewer } from "#hooks/use-action-viewer.ts";
-import { useIsActionPending } from "#hooks/use-is-action-pending.ts";
+import { actionRunPhaseAtom } from "#atoms/action-run.ts";
 import { useRunAction } from "#hooks/use-run-action.ts";
 import type { Action } from "#lib/action.ts";
 
@@ -18,20 +18,19 @@ export function ActionButton<Subject>({
   subject,
   ...props
 }: ActionButtonProps<Subject>) {
-  const viewer = useActionViewer();
   const runAction = useRunAction();
-  const isPending = useIsActionPending(action, subject);
+  const phase = useAtomValue(actionRunPhaseAtom(action.runKey(subject)));
 
-  if (!action.isAvailable(subject, viewer)) {
+  if (!runAction.isAvailable(action, subject)) {
     return null;
   }
 
   return (
     <Button
       {...props}
-      aria-busy={isPending}
+      aria-busy={phase === "working"}
       onClick={() => {
-        runAction(action, subject);
+        runAction.run(action, subject);
       }}
     >
       <action.icon />

@@ -13,7 +13,7 @@ export const noPendingStateRule = defineRule({
     schema: [],
     messages: {
       pendingState:
-        "Derive {{name}} from the run that owns it: useTransition around the run, the form's isSubmitting, or the result's waiting flag.",
+        "Derive {{name}} from the run that owns it: an action (ActionButton, ActionMenu), the form's isSubmitting, or the result's waiting flag.",
     },
   },
   createOnce(context) {

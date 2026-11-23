@@ -6,6 +6,14 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { useAppForm } from "../../src/components/app-form.tsx";
 
+// oxlint-disable-next-line vitest/prefer-import-in-mock -- The runner needs the router, toasts and the confirm dialog; the form only needs its submit run.
+vi.mock("#hooks/use-run-effect.ts", () => ({
+  useRunEffect:
+    () =>
+    async <A,>(run: Effect.Effect<A>) =>
+      await Effect.runPromiseExit(run),
+}));
+
 vi.mock(import("../../src/env.ts"), () => ({
   env: {
     VITE_BACKEND_URL: "http://localhost:3001",
@@ -27,9 +35,10 @@ function ProbeForm({ defaultName = "Website", onSubmit }: ProbeFormProps) {
   const form = useAppForm({
     schema: ProbeSchema,
     defaultValues: { name: defaultName },
-    onSubmit: async ({ value }) => {
-      await onSubmit(value);
-    },
+    onSubmit: ({ value }) =>
+      Effect.promise(async () => {
+        await onSubmit(value);
+      }),
   });
 
   return (

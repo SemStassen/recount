@@ -16,7 +16,7 @@ import {
 } from "@recount/ui/dialog";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { Array, DateTime, Equal, Exit, Option, Schema } from "effect";
+import { Array, DateTime, Equal, Exit, Option, Schema, Effect } from "effect";
 import { Suspense } from "react";
 
 import { getBillingQuery } from "#atoms/billing.ts";
@@ -31,13 +31,13 @@ import {
   workspaceMemberOption,
   projectOption,
 } from "#components/picker-options.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 import { SpendAmountInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { showExitToast } from "#runtime/action-services.ts";
+import { pushCommands } from "#sync/command-outbox.ts";
 
 type SpendDialogPayload =
   | { readonly kind: "create"; readonly target: SpendTarget | null }
@@ -84,8 +84,6 @@ interface SpendDialogFormProps {
 }
 
 function SpendDialogForm({ payload }: SpendDialogFormProps) {
-  const exitToast = useExitToast();
-  const pushCommands = usePushCommands();
   const workspace = useWorkspace();
 
   const { settings } = useWorkspaceAtomSuspense(getBillingQuery);
@@ -144,7 +142,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
     formId: "spend",
     schema: SpendForm,
     defaultValues,
-    onSubmit: async ({ value }) => {
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
       const command =
         payload.kind === "edit"
           ? UpdateSpendCommand.make({
@@ -152,9 +150,9 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
             })
           : CreateSpendCommand.make({ input: value });
 
-      const exit = await pushCommands([command]);
+      const exit = yield* Effect.exit(pushCommands([command]));
 
-      exitToast(exit, {
+      yield* showExitToast(exit, {
         success: payload.kind === "edit" ? "Spend updated" : "Spend added",
         failure:
           payload.kind === "edit"
@@ -171,7 +169,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
       if (Exit.isSuccess(exit)) {
         spendDialogHandle.close();
       }
-    },
+    }),
   });
 
   return (

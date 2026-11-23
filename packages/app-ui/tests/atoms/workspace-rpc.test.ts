@@ -18,14 +18,12 @@ import {
 } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
-import { updateUserPreferencesMutation } from "../../src/atoms/user-preferences.ts";
 import {
   workspaceMutation,
   workspaceQuery,
 } from "../../src/atoms/workspace-rpc.ts";
 import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
 import { CurrentWorkspace } from "../../src/runtime/current-workspace.ts";
-import type { runEffect } from "../../src/runtime/run-effect.ts";
 import { fakeAppRpcClient } from "../harness/app-rpc-client.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
@@ -133,19 +131,6 @@ describe("workspace RPC context", () => {
         options: { headers: { [workspaceIdHeader]: workspaceId } },
       }))
     );
-  });
-
-  it("runs a Workspace write only where the current Workspace is provided", () => {
-    const disconnectIntegration = workspaceMutation("integration/disconnect", {
-      reactivityKeys: workspaceReactivityKeys("integrations"),
-    });
-
-    expectTypeOf(disconnectIntegration({ id: integrationId })).not.toExtend<
-      Parameters<typeof runEffect>[0]
-    >();
-    expectTypeOf(
-      updateUserPreferencesMutation({ clockFormat: "24h" })
-    ).toExtend<Parameters<typeof runEffect>[0]>();
   });
 
   it("rejects non-Workspace RPC tags at the type level", () => {

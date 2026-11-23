@@ -20,10 +20,10 @@ import { AppAvatar } from "#components/app-avatar.tsx";
 import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { createAppColumnHelper, useAppTable } from "#components/app-table.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { bindAction } from "#lib/action.ts";
 
-import { ActiveWorkspaceMemberMenu } from "./active-workspace-member-menu.tsx";
-import { InactiveWorkspaceMemberMenu } from "./inactive-workspace-member-menu.tsx";
 import { invitationActions } from "./invitation-actions.ts";
+import { activeMemberActions, inviteMemberAction } from "./member-actions.ts";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
 
 type WorkspaceMemberRow =
@@ -150,10 +150,27 @@ export function WorkspaceMembersTable({
         }
 
         if (row.original.kind === "active") {
-          return <ActiveWorkspaceMemberMenu workspaceMember={row.original} />;
+          return (
+            <ActionMenu
+              label={`Member actions for ${row.original.username}`}
+              actions={activeMemberActions}
+              subject={row.original}
+            />
+          );
         }
 
-        return <InactiveWorkspaceMemberMenu workspaceMember={row.original} />;
+        const workspaceMember = row.original;
+
+        return (
+          <ActionMenu
+            label={`Member actions for ${workspaceMember.username}`}
+            actions={workspaceMember.emails.map((email) => ({
+              ...bindAction(inviteMemberAction, { workspaceMember, email }),
+              label: { short: `Invite ${email}`, full: `Invite ${email}` },
+            }))}
+            subject={undefined}
+          />
+        );
       },
     }),
   ]);

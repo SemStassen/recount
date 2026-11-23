@@ -26,7 +26,7 @@ import { AppRpcRequest } from "#runtime/app-rpc-client.ts";
 import { CurrentWorkspace } from "#runtime/current-workspace.ts";
 import { isDesktopOutdatedAtom } from "#runtime/is-desktop-outdated-atom.ts";
 
-export type PushCommandFailure<Command extends SyncCommand> =
+type PushCommandFailure<Command extends SyncCommand> =
   | SyncCommandRejection<Command>
   | Rpc.Error<Rpc.ExtractTag<RpcGroup.Rpcs<typeof SyncRpcs>, "sync/push">>
   | RpcClientError.RpcClientError

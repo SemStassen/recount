@@ -12,13 +12,12 @@ import {
 } from "@recount/ui/dialog";
 import { Icons } from "@recount/ui/icons";
 import { useToastManager } from "@recount/ui/toast";
-import { Exit, Schema } from "effect";
+import { Exit, Schema, Effect } from "effect";
 
 import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useAppForm } from "#components/app-form.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
+import { showExitToast } from "#runtime/action-services.ts";
 import { track } from "#runtime/runtime.ts";
 
 const InviteWorkspaceMemberForm = Schema.Struct({
@@ -28,20 +27,18 @@ const InviteWorkspaceMemberForm = Schema.Struct({
 const inviteWorkspaceMemberDialogHandle = createDialogHandle();
 
 export function InviteWorkspaceMemberDialog() {
-  const runWorkspaceEffect = useRunWorkspaceEffect();
   const toastManager = useToastManager();
-  const exitToast = useExitToast();
 
   const form = useAppForm({
     formId: "invite-workspace-member",
     schema: InviteWorkspaceMemberForm,
     defaultValues: { email: "" },
-    onSubmit: async ({ value }) => {
-      const exit = await runWorkspaceEffect(
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const exit = yield* Effect.exit(
         sendWorkspaceInvitationMutation({ email: value.email })
       );
 
-      exitToast(exit, {
+      yield* showExitToast(exit, {
         failure: "Couldn't invite member",
         errorMessages: {
           "rpc/WorkspaceInvitationAlreadyMemberError":
@@ -58,7 +55,7 @@ export function InviteWorkspaceMemberDialog() {
           description: `An invitation for ${value.email} has been created.`,
         });
       }
-    },
+    }),
   });
 
   return (

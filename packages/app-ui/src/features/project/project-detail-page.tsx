@@ -9,7 +9,7 @@ import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
-import { Array, Option, Schema } from "effect";
+import { Array, Option, Schema, Effect } from "effect";
 
 import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
@@ -27,10 +27,10 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { useActionScope } from "#hooks/use-action-scope.ts";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput, ProjectBudgetInput } from "#lib/amount-input.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { showExitToast } from "#runtime/action-services.ts";
+import { pushCommands } from "#sync/command-outbox.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { projectActions } from "./project-actions.ts";
@@ -65,7 +65,6 @@ const styles = stylex.create({
 
 export function ProjectDetailPage() {
   const { projectId } = projectRoute.useParams();
-  const exitToast = useExitToast();
 
   const project = useWorkspaceAtomSuspense((workspaceId) =>
     getProjectQuery(workspaceId, { id: projectId })
@@ -92,8 +91,6 @@ export function ProjectDetailPage() {
       projectBurnByProject.get(project.id)?.budget ?? null,
   });
 
-  const pushCommands = usePushCommands();
-
   useActionScope(project.id, project.name, projectActions, project);
 
   const defaultValues: UpdateProjectFormValues = {
@@ -110,7 +107,7 @@ export function ProjectDetailPage() {
     formId: "update-project",
     schema: UpdateProjectForm,
     defaultValues,
-    onSubmit: async ({ value }) => {
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
       const { hourlyRate, budget, ...patch } = changedValues(
         { ...project, hourlyRate: projectHourlyRate, budget: projectBudget },
         value
@@ -140,9 +137,9 @@ export function ProjectDetailPage() {
         return;
       }
 
-      const exit = await pushCommands(commands);
+      const exit = yield* Effect.exit(pushCommands(commands));
 
-      exitToast(exit, {
+      yield* showExitToast(exit, {
         success: "Project updated",
         failure: "Couldn't update project",
         errorMessages: {
@@ -152,7 +149,7 @@ export function ProjectDetailPage() {
             "Archived clients can't be assigned to projects.",
         },
       });
-    },
+    }),
   });
 
   return (

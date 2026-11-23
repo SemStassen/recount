@@ -1,7 +1,6 @@
 import { Workspace, UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
-import type { FileId } from "@recount/kernel";
-import { DateTime, Schema } from "effect";
+import { DateTime, Schema, Effect } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
@@ -12,9 +11,9 @@ import {
   SettingsGroupRow,
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { showExitToast } from "#runtime/action-services.ts";
+import { pushCommands } from "#sync/command-outbox.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const UpdateWorkspaceForm = Schema.Struct({
@@ -30,17 +29,6 @@ const timeZoneItems = Intl.supportedValuesOf("timeZone").map((timeZone) => ({
 
 export function WorkspaceSettingsPage() {
   const workspace = useWorkspace();
-  const exitToast = useExitToast();
-
-  const pushCommands = usePushCommands();
-
-  const handleLogoChange = async (logoFileId: FileId | null) => {
-    const exit = await pushCommands([
-      UpdateWorkspaceCommand.make({ input: { patch: { logoFileId } } }),
-    ]);
-
-    exitToast(exit, { failure: "Couldn't update logo" });
-  };
 
   const form = useAppForm({
     formId: "update-workspace",
@@ -50,7 +38,7 @@ export function WorkspaceSettingsPage() {
       slug: workspace.slug,
       timeZone: DateTime.zoneToString(workspace.timeZone),
     },
-    onSubmit: async ({ value }) => {
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
       // The slug cannot change yet.
       const { slug: _slug, ...input } = value;
 
@@ -60,15 +48,15 @@ export function WorkspaceSettingsPage() {
         return;
       }
 
-      const exit = await pushCommands([
-        UpdateWorkspaceCommand.make({ input: { patch } }),
-      ]);
+      const exit = yield* Effect.exit(
+        pushCommands([UpdateWorkspaceCommand.make({ input: { patch } })])
+      );
 
-      exitToast(exit, {
+      yield* showExitToast(exit, {
         success: "Workspace updated",
         failure: "Couldn't update workspace",
       });
-    },
+    }),
   });
 
   return (
@@ -84,9 +72,19 @@ export function WorkspaceSettingsPage() {
                       imageUrl={workspace.logoUrl}
                       name={workspace.name}
                       shape="square"
-                      onChange={(fileId) => {
-                        void handleLogoChange(fileId);
-                      }}
+                      onChange={Effect.fnUntraced(function* (logoFileId) {
+                        const exit = yield* Effect.exit(
+                          pushCommands([
+                            UpdateWorkspaceCommand.make({
+                              input: { patch: { logoFileId } },
+                            }),
+                          ])
+                        );
+
+                        yield* showExitToast(exit, {
+                          failure: "Couldn't update logo",
+                        });
+                      })}
                     />
                   </SettingsGroupRow>
                   <SettingsGroupRow>

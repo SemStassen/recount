@@ -6,7 +6,7 @@ import {
   SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
-import { Array, Schema } from "effect";
+import { Array, Schema, Effect } from "effect";
 
 import { getBillingQuery } from "#atoms/billing.ts";
 import { useAppForm } from "#components/app-form.tsx";
@@ -17,10 +17,10 @@ import {
   SettingsGroupRow,
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { showExitToast } from "#runtime/action-services.ts";
+import { pushCommands } from "#sync/command-outbox.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 const BillingForm = Schema.Struct({
@@ -42,10 +42,7 @@ const currencyItems = Intl.supportedValuesOf("currency").map((code) => {
 const workspaceTarget = HourlyRateTarget.cases.Workspace.make({});
 
 export function BillingSettingsPage() {
-  const exitToast = useExitToast();
   const billing = useWorkspaceAtomSuspense(getBillingQuery);
-
-  const pushCommands = usePushCommands();
 
   const form = useAppForm({
     formId: "update-billing",
@@ -56,7 +53,7 @@ export function BillingSettingsPage() {
         ownHourlyRate(billing.hourlyRates, workspaceTarget)
       ),
     },
-    onSubmit: async ({ value }) => {
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
       const { currency, defaultHourlyRate } = changedValues(
         {
           currency: billing.settings.currency,
@@ -89,13 +86,13 @@ export function BillingSettingsPage() {
         return;
       }
 
-      const exit = await pushCommands(commands);
+      const exit = yield* Effect.exit(pushCommands(commands));
 
-      exitToast(exit, {
+      yield* showExitToast(exit, {
         success: "Billing updated",
         failure: "Couldn't update billing",
       });
-    },
+    }),
   });
 
   return (

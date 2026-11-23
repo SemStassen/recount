@@ -7,14 +7,14 @@ import { focusStyles } from "@recount/ui/mixins.stylex";
 import { $duration } from "@recount/ui/tokens.stylex";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@recount/ui/tooltip";
 import * as stylex from "@stylexjs/stylex";
-import { Exit } from "effect";
-import { useRef, useState, useTransition } from "react";
+import { Effect, Exit } from "effect";
+import { useRef, useState } from "react";
 
 import { uploadAvatarMutation } from "#atoms/file.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
-import type { ImageCrop } from "#utils/crop-image.ts";
+import { useRunEffect } from "#hooks/use-run-effect.ts";
+import { showExitToast } from "#runtime/action-services.ts";
+import type { ActionServices } from "#runtime/action-services.ts";
 
 import { CropImageDialog } from "./crop-image-dialog.tsx";
 
@@ -27,7 +27,9 @@ interface AvatarUploadProps {
   imageUrl: string | null;
   name: string;
   shape: NonNullable<AvatarProps["shape"]>;
-  onChange: (fileId: FileId | null) => void;
+  onChange: (
+    fileId: FileId | null
+  ) => Effect.Effect<void, never, ActionServices>;
 }
 
 const styles = stylex.create({
@@ -64,11 +66,9 @@ export function AvatarUpload({
   shape,
   onChange,
 }: AvatarUploadProps) {
-  const runWorkspaceEffect = useRunWorkspaceEffect();
-  const exitToast = useExitToast();
+  const runEffect = useRunEffect();
   const inputRef = useRef<HTMLInputElement>(null);
   const [pickedImage, setPickedImage] = useState<PickedImage | null>(null);
-  const [isPending, startTransition] = useTransition();
 
   const closeCropDialog = () => {
     if (pickedImage !== null) {
@@ -76,25 +76,6 @@ export function AvatarUpload({
     }
 
     setPickedImage(null);
-  };
-
-  const handleSave = async (image: PickedImage, crop: ImageCrop) => {
-    const exit = await runWorkspaceEffect(
-      uploadAvatarMutation({ image: image.file, ...crop })
-    );
-
-    exitToast(exit, {
-      failure: "Couldn't upload this image",
-      errorMessages: {
-        "image/CropImageError":
-          "Choose a PNG, JPEG or WebP file and try again.",
-      },
-    });
-
-    if (Exit.isSuccess(exit)) {
-      closeCropDialog();
-      onChange(exit.value);
-    }
   };
 
   const triggerProps = stylex.props(
@@ -147,7 +128,7 @@ export function AvatarUpload({
               </MenuItem>
               <MenuItem
                 onClick={() => {
-                  onChange(null);
+                  void runEffect(onChange(null));
                 }}
               >
                 Remove image
@@ -176,15 +157,29 @@ export function AvatarUpload({
       <CropImageDialog
         imageUrl={pickedImage?.url ?? null}
         shape={shape}
-        isPending={isPending}
         onCancel={closeCropDialog}
-        onSave={(crop) => {
-          if (pickedImage !== null) {
-            startTransition(async () => {
-              await handleSave(pickedImage, crop);
-            });
+        onSave={Effect.fnUntraced(function* (crop) {
+          if (pickedImage === null) {
+            return;
           }
-        }}
+
+          const exit = yield* Effect.exit(
+            uploadAvatarMutation({ image: pickedImage.file, ...crop })
+          );
+
+          yield* showExitToast(exit, {
+            failure: "Couldn't upload this image",
+            errorMessages: {
+              "image/CropImageError":
+                "Choose a PNG, JPEG or WebP file and try again.",
+            },
+          });
+
+          if (Exit.isSuccess(exit)) {
+            closeCropDialog();
+            yield* onChange(exit.value);
+          }
+        })}
       />
     </>
   );

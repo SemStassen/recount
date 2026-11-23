@@ -8,16 +8,16 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@recount/ui/select";
-import { DateTime } from "effect";
+import { DateTime, Effect } from "effect";
 
 import {
   getUserPreferencesQuery,
   updateUserPreferencesMutation,
 } from "#atoms/user-preferences.ts";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
+import { useRunEffect } from "#hooks/use-run-effect.ts";
 import { weekdayIndex } from "#lib/date-time.ts";
-import { runEffect } from "#runtime/run-effect.ts";
+import { showExitToast } from "#runtime/action-services.ts";
 
 const weekStartItems = Weekday.literals.map((weekday) => ({
   // 4 January 1970 was a Sunday.
@@ -29,16 +29,8 @@ const weekStartItems = Weekday.literals.map((weekday) => ({
 }));
 
 export function WeekStartSelect() {
-  const exitToast = useExitToast();
+  const runEffect = useRunEffect();
   const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
-
-  const handleChange = async (value: Weekday) => {
-    const exit = await runEffect(
-      updateUserPreferencesMutation({ weekStartsOn: value })
-    );
-
-    exitToast(exit, { failure: "Couldn't change your week start" });
-  };
 
   return (
     <Select
@@ -46,7 +38,17 @@ export function WeekStartSelect() {
       value={weekStartsOn}
       onValueChange={(value) => {
         if (value !== null) {
-          void handleChange(value);
+          void runEffect(
+            Effect.gen(function* () {
+              const exit = yield* Effect.exit(
+                updateUserPreferencesMutation({ weekStartsOn: value })
+              );
+
+              yield* showExitToast(exit, {
+                failure: "Couldn't change your week start",
+              });
+            })
+          );
         }
       }}
     >

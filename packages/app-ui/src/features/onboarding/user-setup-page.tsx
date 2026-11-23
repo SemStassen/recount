@@ -4,10 +4,9 @@ import * as stylex from "@stylexjs/stylex";
 import { Effect, Exit, Schema } from "effect";
 
 import { useAppForm } from "#components/app-form.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
+import { showExitToast } from "#runtime/action-services.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
-import { runEffect } from "#runtime/run-effect.ts";
 
 const UpdateUserForm = Schema.Struct({
   fullName: User.fields.fullName,
@@ -42,15 +41,14 @@ const styles = stylex.create({
 
 export function UserSetupPage() {
   const resumeNavigation = useResumeNavigation();
-  const exitToast = useExitToast();
 
   const form = useAppForm({
     schema: UpdateUserForm,
     defaultValues: {
       fullName: "",
     },
-    onSubmit: async ({ value }) => {
-      const exit = await runEffect(
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const exit = yield* Effect.exit(
         Effect.gen(function* () {
           const betterAuthClient = yield* BetterAuthClient;
 
@@ -63,12 +61,12 @@ export function UserSetupPage() {
         })
       );
 
-      exitToast(exit, { failure: "Couldn't save your name" });
+      yield* showExitToast(exit, { failure: "Couldn't save your name" });
 
       if (Exit.isSuccess(exit)) {
-        await resumeNavigation();
+        yield* Effect.promise(resumeNavigation);
       }
-    },
+    }),
   });
 
   return (

@@ -113,6 +113,7 @@ function crossesPrivateCapability(
 const appUiAreaImports = new Map([
   ["command-menu", ["activity", "client", "project", "spend"]],
   ["project", ["spend"]],
+  ["settings", ["auth"]],
   ["reports", ["project"]],
   ["developer-tools", ["time-entry"]],
 ]);
@@ -286,7 +287,7 @@ export function appUiSealedImport(
   return names.find((name) => sealed?.has(name) === true);
 }
 
-/** Components read atoms through hooks, and run Effects through runEffect. */
+/** Components read atoms through hooks, and run Effects as actions, form submits or with useRunEffect. */
 function appUiSealedSeamViolation(
   filename: string,
   specifier: string,
@@ -308,7 +309,7 @@ function appUiSealedSeamViolation(
     return undefined;
   }
 
-  return `${name} stays behind atoms/, hooks/ and *-state.ts or *-query.ts files. Read results with the hooks, define atoms in a state or query file, and run Effects through runEffect.`;
+  return `${name} stays behind atoms/, hooks/ and *-state.ts or *-query.ts files. Read results with the hooks, define atoms in a state or query file, and run Effects as an action, a form submit or through useRunEffect.`;
 }
 
 /** The packages each workspace in packages/ and apps/ imports. An edge that is not listed here does not exist. */

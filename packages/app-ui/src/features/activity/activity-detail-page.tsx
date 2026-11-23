@@ -3,7 +3,7 @@ import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 import { getRouteApi } from "@tanstack/react-router";
-import { Schema } from "effect";
+import { Schema, Effect } from "effect";
 
 import { getActivityQuery } from "#atoms/activity.ts";
 import { ActionButton } from "#components/action-button.tsx";
@@ -18,9 +18,9 @@ import {
   AppPageHeaderEnd,
 } from "#components/app-page.tsx";
 import { useActionScope } from "#hooks/use-action-scope.ts";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
-import { usePushCommands } from "#sync/use-push-commands.ts";
+import { showExitToast } from "#runtime/action-services.ts";
+import { pushCommands } from "#sync/command-outbox.ts";
 import { changedValues } from "#utils/changed-values.ts";
 
 import { activityActions } from "./activity-actions.ts";
@@ -43,13 +43,10 @@ const styles = stylex.create({
 
 export function ActivityDetailPage() {
   const { activityId } = activityRoute.useParams();
-  const exitToast = useExitToast();
 
   const activity = useWorkspaceAtomSuspense((workspaceId) =>
     getActivityQuery(workspaceId, { id: activityId })
   );
-
-  const pushCommands = usePushCommands();
 
   useActionScope(activity.id, activity.name, activityActions, activity);
 
@@ -59,25 +56,27 @@ export function ActivityDetailPage() {
     defaultValues: {
       name: activity.name,
     },
-    onSubmit: async ({ value }) => {
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
       const patch = changedValues(activity, value);
 
       if (Object.keys(patch).length === 0) {
         return;
       }
 
-      const exit = await pushCommands([
-        UpdateActivityCommand.make({ input: { id: activity.id, patch } }),
-      ]);
+      const exit = yield* Effect.exit(
+        pushCommands([
+          UpdateActivityCommand.make({ input: { id: activity.id, patch } }),
+        ])
+      );
 
-      exitToast(exit, {
+      yield* showExitToast(exit, {
         success: "Activity updated",
         failure: "Couldn't update activity",
         errorMessages: {
           "activity/ActivityNotFoundError": "This activity no longer exists.",
         },
       });
-    },
+    }),
   });
 
   return (

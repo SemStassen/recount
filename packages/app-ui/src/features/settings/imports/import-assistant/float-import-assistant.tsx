@@ -3,15 +3,14 @@ import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc";
 import { ImportSourceCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
-import { Exit, Redacted } from "effect";
+import { Exit, Redacted, Effect } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
 import { previewImportMutation } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { showExitToast } from "#runtime/action-services.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -45,10 +44,6 @@ function FloatCredentialsStep({
   onBack,
   onSourceRead,
 }: FloatCredentialsStepProps) {
-  const exitToast = useExitToast();
-
-  const runWorkspaceEffect = useRunWorkspaceEffect();
-
   const formId = "import-float-credentials";
 
   const form = useAppForm({
@@ -60,14 +55,12 @@ function FloatCredentialsStep({
           ? ""
           : Redacted.value(source.credentials.secrets.apiKey),
     },
-    onSubmit: async ({ value: secrets }) => {
+    onSubmit: Effect.fnUntraced(function* ({ value: secrets }) {
       const credentials = { provider: "float", secrets } as const;
 
-      const exit = await runWorkspaceEffect(
-        previewImportMutation({ credentials })
-      );
+      const exit = yield* Effect.exit(previewImportMutation({ credentials }));
 
-      exitToast(exit, {
+      yield* showExitToast(exit, {
         failure: "Couldn't read from Float",
         errorMessages: { BadRequest: "Check the API key and try again." },
       });
@@ -75,7 +68,7 @@ function FloatCredentialsStep({
       if (Exit.isSuccess(exit)) {
         onSourceRead({ credentials, preview: exit.value });
       }
-    },
+    }),
   });
 
   return (

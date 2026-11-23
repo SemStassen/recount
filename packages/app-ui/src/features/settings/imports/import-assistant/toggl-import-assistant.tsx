@@ -7,15 +7,14 @@ import type {
 } from "@recount/protocol/rpc";
 import { ExternalScopeListCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
-import { Exit, Redacted } from "effect";
+import { Exit, Redacted, Effect } from "effect";
 import { useState } from "react";
 
 import { listClientsQuery } from "#atoms/client.ts";
 import { listExternalScopesMutation } from "#atoms/import.ts";
 import { useAppForm } from "#components/app-form.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { showExitToast } from "#runtime/action-services.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -52,9 +51,6 @@ function TogglCredentialsStep({
   onBack,
   onSourceRead,
 }: TogglCredentialsStepProps) {
-  const runWorkspaceEffect = useRunWorkspaceEffect();
-  const exitToast = useExitToast();
-
   const formId = "import-toggl-credentials";
 
   const form = useAppForm({
@@ -66,14 +62,14 @@ function TogglCredentialsStep({
           ? ""
           : Redacted.value(source.credentials.secrets.apiKey),
     },
-    onSubmit: async ({ value: secrets }) => {
+    onSubmit: Effect.fnUntraced(function* ({ value: secrets }) {
       const credentials = { provider: "toggl", secrets } as const;
 
-      const exit = await runWorkspaceEffect(
+      const exit = yield* Effect.exit(
         listExternalScopesMutation({ credentials })
       );
 
-      exitToast(exit, {
+      yield* showExitToast(exit, {
         failure: "Couldn't read from Toggl",
         errorMessages: { BadRequest: "Check the API token and try again." },
       });
@@ -81,7 +77,7 @@ function TogglCredentialsStep({
       if (Exit.isSuccess(exit)) {
         onSourceRead({ credentials, externalScopes: exit.value });
       }
-    },
+    }),
   });
 
   return (

@@ -9,30 +9,26 @@ import {
   DialogTitle,
 } from "@recount/ui/dialog";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
-import { Exit, Schema } from "effect";
+import { Exit, Schema, Effect } from "effect";
 
 import { sendSupportMessageMutation } from "#atoms/support.ts";
 import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useAppForm } from "#components/app-form.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
+import { showExitToast } from "#runtime/action-services.ts";
 
 export const supportDialogHandle = createDialogHandle();
 
 const SupportMessageForm = Schema.Struct({ message: Schema.NonEmptyString });
 
 export function SupportDialog() {
-  const runWorkspaceEffect = useRunWorkspaceEffect();
-  const exitToast = useExitToast();
-
   const form = useAppForm({
     formId: "support-message",
     schema: SupportMessageForm,
     defaultValues: { message: "" },
-    onSubmit: async ({ value }) => {
-      const exit = await runWorkspaceEffect(sendSupportMessageMutation(value));
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const exit = yield* Effect.exit(sendSupportMessageMutation(value));
 
-      exitToast(exit, {
+      yield* showExitToast(exit, {
         success: "Message sent",
         failure: "Couldn't send message",
       });
@@ -41,7 +37,7 @@ export function SupportDialog() {
         supportDialogHandle.close();
         form.reset();
       }
-    },
+    }),
   });
 
   return (

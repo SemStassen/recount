@@ -9,7 +9,7 @@ import {
   UpdateTimeEntryCommand,
 } from "@recount/domain/time-entry";
 import type { TimeEntryId } from "@recount/kernel";
-import { ProjectId } from "@recount/kernel";
+import { ProjectId, WorkspaceId } from "@recount/kernel";
 import { DateTime, Deferred, Effect, Exit, Schema, Struct } from "effect";
 import type { Array } from "effect";
 import { AtomRegistry } from "effect/reactivity";
@@ -34,6 +34,18 @@ import { useCalendarInteraction } from "../../../src/features/time-entry/calenda
 import { useTimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryEditor } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-editor.ts";
 import type { TimeEntryPreview } from "../../../src/features/time-entry/time-entry-editor/use-time-entry-preview.ts";
+import type { ToastContent } from "../../../src/lib/exit-toast.ts";
+import type { Toasts } from "../../../src/runtime/action-services.ts";
+import type { CurrentWorkspace } from "../../../src/runtime/current-workspace.ts";
+import type { CommandOutbox } from "../../../src/sync/command-outbox.ts";
+
+vi.mock(import("../../../src/env.ts"), () => ({
+  env: {
+    VITE_BACKEND_URL: "http://localhost:3001",
+    VITE_POSTHOG_KEY: "test-key",
+    VITE_POSTHOG_HOST: "https://us.i.posthog.com",
+  },
+}));
 
 // Use TanStack's real form store without the styled field-control extensions.
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
@@ -53,7 +65,7 @@ vi.mock("#components/app-form.tsx", async () => {
       readonly defaultValues: S["Encoded"];
       readonly onSubmit: (props: {
         readonly value: S["Type"];
-      }) => Promise<void> | void;
+      }) => Effect.Effect<void>;
     }) => {
       const options = {
         defaultValues,
@@ -64,7 +76,9 @@ vi.mock("#components/app-form.tsx", async () => {
           },
         },
         onSubmit: async ({ value }: { readonly value: S["Encoded"] }) => {
-          await onSubmit({ value: effect.Schema.decodeSync(schema)(value) });
+          await effect.Effect.runPromise(
+            onSubmit({ value: effect.Schema.decodeSync(schema)(value) })
+          );
         },
       };
 
@@ -91,10 +105,7 @@ const mutations = vi.hoisted(() => ({
     >(),
   delete:
     vi.fn<(payload: { id: TimeEntryId }) => Promise<Exit.Exit<null, string>>>(),
-  toast:
-    vi.fn<
-      (input: { type: "error"; title: string; description: string }) => void
-    >(),
+  toast: vi.fn<(toast: ToastContent) => void>(),
 }));
 
 async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
@@ -116,9 +127,47 @@ async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
 }
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#sync/use-push-commands.ts", () => ({
-  usePushCommands: () => send,
-}));
+vi.mock("#hooks/use-run-effect.ts", async () => {
+  const effect = await import("effect");
+  const { CommandOutbox } = await import("#sync/command-outbox.ts");
+  const { CurrentWorkspace } = await import("#runtime/current-workspace.ts");
+  const { Toasts } = await import("#runtime/action-services.ts");
+
+  return {
+    useRunEffect:
+      () =>
+      async <A,>(
+        run: Effect.Effect<A, never, CommandOutbox | CurrentWorkspace | Toasts>
+      ) =>
+        await effect.Effect.runPromiseExit(
+          run.pipe(
+            effect.Effect.provideService(CommandOutbox, {
+              push: (_, commands) =>
+                effect.Effect.gen(function* () {
+                  const exit = yield* effect.Effect.promise(
+                    async () => await send(commands)
+                  );
+
+                  if (effect.Exit.isFailure(exit)) {
+                    return yield* effect.Effect.die(exit.cause);
+                  }
+
+                  return yield* effect.Effect.void;
+                }),
+            }),
+            effect.Effect.provideService(CurrentWorkspace, {
+              id: WorkspaceId.make("00000000-0000-7000-8000-000000000001"),
+            }),
+            effect.Effect.provideService(Toasts, {
+              add: (toast) =>
+                effect.Effect.sync(() => {
+                  mutations.toast(toast);
+                }),
+            })
+          )
+        ),
+  };
+});
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- The real query needs the RPC client, so this mock replaces the module.
 vi.mock("#features/time-entry/calendar-time-entries-query.ts", () => ({
@@ -140,15 +189,15 @@ vi.mock("#hooks/use-workspace-atom.ts", () => ({
 }));
 
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("@recount/ui/toast", () => ({
-  useToastManager: () => ({ add: mutations.toast }),
-}));
+vi.mock("#runtime/runtime.ts", async () => {
+  const effect = await import("effect");
 
-// oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
-vi.mock("#runtime/runtime.ts", () => ({
-  track: vi.fn<() => void>(),
-  reportUnexpectedFailure: vi.fn<() => void>(),
-}));
+  return {
+    track: vi.fn<() => void>(),
+    reportUnexpectedFailure: vi.fn<() => void>(),
+    reportUnexpectedCause: () => effect.Effect.void,
+  };
+});
 
 const chosenProjectId = ProjectId.make("00000000-0000-7000-8000-000000000101");
 

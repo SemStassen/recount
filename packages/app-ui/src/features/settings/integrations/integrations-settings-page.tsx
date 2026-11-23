@@ -1,5 +1,6 @@
 import type { IntegrationSummary } from "@recount/protocol/rpc";
 import { IntegrationCredentials } from "@recount/protocol/rpc";
+import { Effect } from "effect";
 
 import {
   connectIntegrationMutation,
@@ -10,19 +11,18 @@ import { AppEmptyState } from "#components/app-empty-state.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { QueryResult } from "#components/query-result.tsx";
-import { IntegrationImportButton } from "#features/settings/integrations/integration-import-button.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,
   SettingsGroupRow,
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
+import { showExitToast } from "#runtime/action-services.ts";
 
 import {
   disconnectIntegrationAction,
+  importIntegrationAction,
   providerLabels,
 } from "./integration-actions.ts";
 
@@ -33,27 +33,24 @@ interface ConnectIntegrationFormProps {
 }
 
 function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
-  const runWorkspaceEffect = useRunWorkspaceEffect();
-  const exitToast = useExitToast();
-
   const form = useAppForm({
     formId: `create-${provider}-integration`,
     schema: ConnectIntegrationSecretsForm,
     defaultValues: {
       apiKey: "",
     },
-    onSubmit: async ({ value: secrets }) => {
-      const exit = await runWorkspaceEffect(
+    onSubmit: Effect.fnUntraced(function* ({ value: secrets }) {
+      const exit = yield* Effect.exit(
         connectIntegrationMutation({
           credentials: { provider, secrets },
         })
       );
 
-      exitToast(exit, {
+      yield* showExitToast(exit, {
         success: `${providerLabels[provider]} connected`,
         failure: `Couldn't connect ${providerLabels[provider]}`,
       });
-    },
+    }),
   });
 
   return (
@@ -110,8 +107,9 @@ export function IntegrationsSettingsPage() {
                           label={providerLabels[integration.provider]}
                           description="Import accessible, unarchived projects. Existing imports and local edits are left untouched."
                         >
-                          <IntegrationImportButton
-                            integrationId={integration.id}
+                          <ActionButton
+                            action={importIntegrationAction}
+                            subject={integration}
                           />
                           <ActionButton
                             action={disconnectIntegrationAction}

@@ -121,7 +121,7 @@ Clients write Workspace data only through `sync/push` ([ADR-0012](adr/0012-one-w
 - A Command that runs under a `UserActor` (Workspace creation, accepting an invitation, User Preferences) is a plain `Schema.Struct`. The User is the authority, so it declares no `access`.
 - A server-only Operation may read the clock. Its Command never replays on a client, and the server owns times such as an invitation's expiry.
 - A Sync Command outcome is `Applied`, `Duplicate` or `Rejected`. `Rejected` carries the domain error, so the UI maps domain error tags to messages.
-- The UI pushes the Commands of one action with `pushCommands`, and the Commands of a form save with `usePushCommands`. `CommandOutbox` sends pushes to the server one at a time, in the order the UI made them. An applied push, or one whose outcome stays unknown after its retries, refreshes the mounted queries of the Workspace.
+- The UI pushes the Commands of one action or one form save with `pushCommands`. `CommandOutbox` sends pushes to the server one at a time, in the order the UI made them. An applied push, or one whose outcome stays unknown after its retries, refreshes the mounted queries of the Workspace.
 
 ## Error channels
 

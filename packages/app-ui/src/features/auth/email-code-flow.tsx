@@ -3,7 +3,6 @@ import type { EmailAddress } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { motionTransitions } from "@recount/ui/motion";
-import { useToastManager } from "@recount/ui/toast";
 import {
   $fontFamily,
   $fontSize,
@@ -18,14 +17,13 @@ import { AnimatePresence, motion } from "motion/react";
 import { useState } from "react";
 
 import { useAppForm } from "#components/app-form.tsx";
-import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
+import { showExitToast, Toasts } from "#runtime/action-services.ts";
 import {
   BetterAuthClientError,
   BetterAuthClient,
 } from "#runtime/better-auth-client.ts";
-import { runEffect } from "#runtime/run-effect.ts";
 
 /**
  * Log in and sign up are one flow. Better Auth's email code sign-in creates the account
@@ -113,15 +111,14 @@ function EnterEmailStep({
   onBack,
 }: EnterEmailStepProps) {
   const { email } = authRoute.useSearch();
-  const exitToast = useExitToast();
 
   const form = useAppForm({
     schema: SendVerificationOtpForm,
     defaultValues: {
       email: email ?? "",
     },
-    onSubmit: async ({ value }) => {
-      const exit = await runEffect(
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const exit = yield* Effect.exit(
         Effect.gen(function* () {
           const betterAuthClient = yield* BetterAuthClient;
 
@@ -135,12 +132,12 @@ function EnterEmailStep({
         })
       );
 
-      exitToast(exit, { failure: "Couldn't send a login code" });
+      yield* showExitToast(exit, { failure: "Couldn't send a login code" });
 
       if (Exit.isSuccess(exit)) {
         onEnterEmail(value.email);
       }
-    },
+    }),
   });
 
   return (
@@ -195,15 +192,14 @@ interface ConfirmEmailStepProps {
 
 function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
   const resumeNavigation = useResumeNavigation();
-  const toastManager = useToastManager();
 
   const form = useAppForm({
     schema: CheckVerificationOtpForm,
     defaultValues: {
       otp: "",
     },
-    onSubmit: async ({ value }) => {
-      const exit = await runEffect(
+    onSubmit: Effect.fnUntraced(function* ({ value }) {
+      const exit = yield* Effect.exit(
         Effect.gen(function* () {
           const betterAuthClient = yield* BetterAuthClient;
 
@@ -217,26 +213,28 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
         })
       );
 
-      // oxlint-disable-next-line recount/no-exit-match-toast -- The message depends on Better Auth's error code, not the error tag that exitToast keys by.
-      await Exit.match(exit, {
-        onSuccess: resumeNavigation,
-        onFailure: (cause) => {
-          const error = Option.getOrUndefined(Cause.findErrorOption(cause));
+      if (Exit.isSuccess(exit)) {
+        yield* Effect.promise(resumeNavigation);
 
-          const code = Schema.is(BetterAuthClientError)(error)
-            ? error.code
-            : undefined;
+        return;
+      }
 
-          toastManager.add({
-            type: "error",
-            title: "Couldn't verify the code",
-            description: Schema.is(EmailOtpErrorCode)(code)
-              ? codeFailureMessages[code]
-              : sharedFailureMessage(cause),
-          });
-        },
+      const error = Option.getOrUndefined(Cause.findErrorOption(exit.cause));
+
+      const code = Schema.is(BetterAuthClientError)(error)
+        ? error.code
+        : undefined;
+
+      const toasts = yield* Toasts;
+
+      yield* toasts.add({
+        type: "error",
+        title: "Couldn't verify the code",
+        description: Schema.is(EmailOtpErrorCode)(code)
+          ? codeFailureMessages[code]
+          : sharedFailureMessage(exit.cause),
       });
-    },
+    }),
   });
 
   return (

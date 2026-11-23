@@ -14,16 +14,16 @@ import * as stylex from "@stylexjs/stylex";
 import { Link } from "@tanstack/react-router";
 
 import { listWorkspacesQuery } from "#atoms/workspace.ts";
+import { ActionMenuItems } from "#components/action-menu.tsx";
 import { AppAvatar } from "#components/app-avatar.tsx";
+import { endSessionAction } from "#features/auth/end-session-action.ts";
 import { supportDialogHandle } from "#features/support/support-dialog.tsx";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
-import { useSignOut } from "#hooks/use-sign-out.ts";
 import { useWorkspace } from "#hooks/use-workspace.ts";
 
 export function WorkspaceMenu() {
   const workspace = useWorkspace();
   const workspaces = useQuerySuspense(listWorkspacesQuery);
-  const signOut = useSignOut();
 
   return (
     <Menu>
@@ -87,13 +87,7 @@ export function WorkspaceMenu() {
           Contact us
         </MenuItem>
         <MenuSeparator />
-        <MenuItem
-          onClick={() => {
-            void signOut();
-          }}
-        >
-          Log out
-        </MenuItem>
+        <ActionMenuItems actions={[endSessionAction]} subject={undefined} />
       </MenuContent>
     </Menu>
   );
