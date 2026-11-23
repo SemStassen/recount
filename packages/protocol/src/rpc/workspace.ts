@@ -1,5 +1,5 @@
 import { Workspace, WorkspaceSlugTakenError } from "@recount/domain/workspace";
-import { HttpUrlString, Slug } from "@recount/kernel";
+import { HttpUrlString } from "@recount/kernel";
 import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
@@ -16,8 +16,8 @@ export class WorkspaceRpcs extends RpcGroup.make(
   Rpc.make("workspace/create", {
     payload: Schema.Struct({
       name: Workspace.fields.name,
-      slug: Slug,
-      timeZone: Schema.TimeZoneNamed,
+      slug: Workspace.fields.slug,
+      timeZone: Workspace.fields.timeZone,
     }),
     success: WorkspaceView,
     error: WorkspaceSlugTakenError,
