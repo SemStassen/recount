@@ -7,6 +7,7 @@ import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer } from "effect";
 import { HttpClient } from "effect/http";
 
+import { LinearApiClient } from "#capabilities/connector/adapters";
 import { Encryption } from "#encryption";
 import { FileStorage } from "#file-storage";
 import { RateLimits } from "#rate-limits";
@@ -58,6 +59,15 @@ const unexpectedExternalServicesLayer = Layer.mergeAll(
     RateLimits.of({
       allows: (name) => Effect.die(new Error(`Unexpected rate limit ${name}`)),
     })
+  ),
+  Layer.succeed(
+    LinearApiClient,
+    LinearApiClient.of(() => ({
+      getOrganization: Effect.die(new Error("Unexpected Linear API request")),
+      listActiveProjects: Effect.die(
+        new Error("Unexpected Linear API request")
+      ),
+    }))
   ),
   Layer.succeed(
     HttpClient.HttpClient,
