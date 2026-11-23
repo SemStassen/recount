@@ -17,7 +17,7 @@ import { spendDialogHandle } from "./spend-dialog.tsx";
 
 export const addSpend = defineAction<SpendTarget | null>({
   id: "spend.add",
-  label: "Add spend",
+  label: { short: "Add spend", full: "Add spend" },
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateSpendCommand),
   run: (target) =>
@@ -28,8 +28,7 @@ export const addSpend = defineAction<SpendTarget | null>({
 
 const editSpend = defineAction<Spend>({
   id: "spend.edit",
-  label: "Edit",
-  commandLabel: "Edit spend",
+  label: { short: "Edit", full: "Edit spend" },
   icon: Icons.Edit,
   isAvailable: (_, { self }) => mayRunCommand(self.role, UpdateSpendCommand),
   run: (spend) =>
@@ -40,8 +39,7 @@ const editSpend = defineAction<Spend>({
 
 const deleteSpend = defineAction<Spend>({
   id: "spend.delete",
-  label: "Delete",
-  commandLabel: "Delete spend",
+  label: { short: "Delete", full: "Delete spend" },
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteSpendCommand),
   run: Effect.fnUntraced(function* (spend: Spend, { workspace }: ActionViewer) {

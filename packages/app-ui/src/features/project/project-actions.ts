@@ -22,7 +22,7 @@ const notFoundMessages = {
 
 export const createProject = defineAction({
   id: "project.create",
-  label: "New project",
+  label: { short: "New project", full: "New project" },
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateProjectCommand),
   run: () =>
@@ -33,8 +33,7 @@ export const createProject = defineAction({
 
 const archiveProject = defineAction<ProjectView>({
   id: "project.archive",
-  label: "Archive",
-  commandLabel: "Archive project",
+  label: { short: "Archive", full: "Archive project" },
   icon: Icons.Archive,
   isAvailable: (project, { self }) =>
     project.archivedAt === null &&
@@ -59,8 +58,7 @@ const archiveProject = defineAction<ProjectView>({
 
 const unarchiveProject = defineAction<ProjectView>({
   id: "project.unarchive",
-  label: "Unarchive",
-  commandLabel: "Unarchive project",
+  label: { short: "Unarchive", full: "Unarchive project" },
   icon: Icons.Unarchive,
   isAvailable: (project, { self }) =>
     project.archivedAt !== null &&
@@ -85,8 +83,7 @@ const unarchiveProject = defineAction<ProjectView>({
 
 const deleteProject = defineAction<ProjectView>({
   id: "project.delete",
-  label: "Delete",
-  commandLabel: "Delete project",
+  label: { short: "Delete", full: "Delete project" },
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteProjectCommand),
   run: Effect.fnUntraced(function* (

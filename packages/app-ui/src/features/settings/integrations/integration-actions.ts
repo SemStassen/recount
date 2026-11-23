@@ -14,8 +14,7 @@ export const providerLabels = {
 
 export const disconnectIntegration = defineAction<IntegrationSummary>({
   id: "integration.disconnect",
-  label: "Disconnect",
-  commandLabel: "Disconnect integration",
+  label: { short: "Disconnect", full: "Disconnect integration" },
   icon: Icons.Close,
   isAvailable: (_, { self }) => hasPermission(self.role, "manageIntegrations"),
   run: Effect.fnUntraced(function* (

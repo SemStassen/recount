@@ -22,7 +22,7 @@ const notFoundMessages = {
 
 export const createActivity = defineAction({
   id: "activity.create",
-  label: "New activity",
+  label: { short: "New activity", full: "New activity" },
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateActivityCommand),
   run: () =>
@@ -33,8 +33,7 @@ export const createActivity = defineAction({
 
 const archiveActivity = defineAction<Activity>({
   id: "activity.archive",
-  label: "Archive",
-  commandLabel: "Archive activity",
+  label: { short: "Archive", full: "Archive activity" },
   icon: Icons.Archive,
   isAvailable: (activity, { self }) =>
     activity.archivedAt === null &&
@@ -59,8 +58,7 @@ const archiveActivity = defineAction<Activity>({
 
 const unarchiveActivity = defineAction<Activity>({
   id: "activity.unarchive",
-  label: "Unarchive",
-  commandLabel: "Unarchive activity",
+  label: { short: "Unarchive", full: "Unarchive activity" },
   icon: Icons.Unarchive,
   isAvailable: (activity, { self }) =>
     activity.archivedAt !== null &&
@@ -85,8 +83,7 @@ const unarchiveActivity = defineAction<Activity>({
 
 const deleteActivity = defineAction<Activity>({
   id: "activity.delete",
-  label: "Delete",
-  commandLabel: "Delete activity",
+  label: { short: "Delete", full: "Delete activity" },
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteActivityCommand),
   run: Effect.fnUntraced(function* (
