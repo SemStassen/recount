@@ -77,7 +77,7 @@ export function ClientDetailPage() {
 
   const pushCommands = usePushCommands();
 
-  useActionScope(client.name, clientActions, client);
+  useActionScope(client.id, client.name, clientActions, client);
 
   const defaultValues: typeof UpdateClientForm.Encoded = {
     name: client.name,

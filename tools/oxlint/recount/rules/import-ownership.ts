@@ -250,8 +250,6 @@ const appUiSealedNames = new Map([
 // The files that reached past the seam when it was sealed. Remove a file once it no longer does;
 // never add one.
 export const appUiSealedSeamAllowlist = new Set([
-  "src/components/confirm-dialog.tsx",
-  "src/features/command-menu/use-record-entries.tsx",
   "src/features/reports/reports-page.tsx",
   "src/features/settings/recorded-activity/capture-controls.tsx",
   "src/features/settings/recorded-activity/daily-review-settings-section.tsx",
@@ -288,7 +286,7 @@ export function appUiSealedImport(
   return names.find((name) => sealed?.has(name) === true);
 }
 
-/** Components read atoms through hooks, and run Effects through useRunEffect. */
+/** Components read atoms through hooks, and run Effects through runEffect. */
 function appUiSealedSeamViolation(
   filename: string,
   specifier: string,
@@ -310,7 +308,7 @@ function appUiSealedSeamViolation(
     return undefined;
   }
 
-  return `${name} stays behind atoms/, hooks/ and *-state.ts or *-query.ts files. Read results with the hooks, define atoms in a state or query file, and run Effects through useRunEffect.`;
+  return `${name} stays behind atoms/, hooks/ and *-state.ts or *-query.ts files. Read results with the hooks, define atoms in a state or query file, and run Effects through runEffect.`;
 }
 
 /** The packages each package imports. An edge that is not listed here does not exist. */

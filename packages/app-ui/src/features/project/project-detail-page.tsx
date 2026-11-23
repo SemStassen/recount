@@ -95,7 +95,7 @@ export function ProjectDetailPage() {
 
   const pushCommands = usePushCommands();
 
-  useActionScope(project.name, projectActions, project);
+  useActionScope(project.id, project.name, projectActions, project);
 
   const defaultValues: UpdateProjectFormValues = {
     clientId: project.clientId,
