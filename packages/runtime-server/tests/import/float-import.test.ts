@@ -1,6 +1,7 @@
 import { describe, expect, it } from "@effect/vitest";
 import { commandLogTable, Database } from "@recount/db";
 import { ArchiveClientCommand } from "@recount/domain/client";
+import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
 import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Cause, DateTime, Effect, Exit, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
@@ -9,7 +10,6 @@ import { seedClient } from "../../seed/client.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
-import { ProviderCredentialsRejectedError } from "../../src/capabilities/connector/connector.ts";
 import {
   ApplyImportCommand,
   ClientImport,

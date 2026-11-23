@@ -1,3 +1,4 @@
+import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
 import { IntegrationNotFoundError } from "@recount/domain/integration";
 import {
   ClientId,
@@ -9,10 +10,7 @@ import {
 } from "@recount/kernel";
 import { Schema } from "effect";
 
-import {
-  ImportSourceCredentials,
-  ProviderCredentialsRejectedError,
-} from "#capabilities/connector";
+import { ImportSourceCredentials } from "#capabilities/connector";
 
 // Each Import also needs the permissions of the Commands it dispatches.
 export const ApplyIntegrationImportCommand = TaggedCommand(
@@ -20,7 +18,7 @@ export const ApplyIntegrationImportCommand = TaggedCommand(
   { id: IntegrationId },
   {
     access: workspaceMembersWith("manageImports", "manageProjects"),
-    rejects: [IntegrationNotFoundError],
+    rejects: [IntegrationNotFoundError, ProviderCredentialsRejectedError],
   }
 );
 

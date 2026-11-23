@@ -53,7 +53,8 @@ export function ImportConfirmStep({
           type: "error",
           title: "Couldn't import",
           description: failureMessage(cause, {
-            BadRequest: "Go back and check the credentials, then try again.",
+            "connector/ProviderCredentialsRejectedError":
+              "Go back and check the credentials, then try again.",
           }),
         });
       },

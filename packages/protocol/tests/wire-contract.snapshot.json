@@ -420,6 +420,9 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
+                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
@@ -496,6 +499,9 @@
                   "$ref": "#/$defs/integration~1IntegrationNotFoundErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -556,7 +562,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
@@ -613,7 +619,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
@@ -701,6 +707,9 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
@@ -4157,6 +4166,32 @@
             "additionalProperties": true
           }
         ]
+      },
+      "connector/ProviderCredentialsRejectedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "connector/ProviderCredentialsRejectedError"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "linear",
+              "float",
+              "early",
+              "toggl",
+              "harvest"
+            ]
+          }
+        },
+        "required": [
+          "_tag",
+          "provider"
+        ],
+        "additionalProperties": true
       },
       "integration/IntegrationNotFoundErrorEncoded": {
         "type": "object",
@@ -5743,6 +5778,9 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
+                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
@@ -5819,6 +5857,9 @@
                   "$ref": "#/$defs/integration~1IntegrationNotFoundErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -5879,7 +5920,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
@@ -5936,7 +5977,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
@@ -6024,6 +6065,9 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
@@ -9532,6 +9576,32 @@
             "additionalProperties": true
           }
         ]
+      },
+      "connector/ProviderCredentialsRejectedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "connector/ProviderCredentialsRejectedError"
+            ]
+          },
+          "provider": {
+            "type": "string",
+            "enum": [
+              "linear",
+              "float",
+              "early",
+              "toggl",
+              "harvest"
+            ]
+          }
+        },
+        "required": [
+          "_tag",
+          "provider"
+        ],
+        "additionalProperties": true
       },
       "integration/IntegrationNotFoundErrorEncoded": {
         "type": "object",

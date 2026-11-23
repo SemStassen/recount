@@ -24,11 +24,7 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
     withWorkspaceExecution,
     Effect.catchIf(SchemaIssue.isIssue, () =>
       Effect.fail(new HttpApiError.BadRequest())
-    ),
-    Effect.catchTags({
-      "connector/ProviderCredentialsRejectedError": () =>
-        Effect.fail(new HttpApiError.BadRequest()),
-    })
+    )
   ),
   "integration/disconnect": Effect.fn("Rpc.Integration.disconnect")(
     function* (payload) {

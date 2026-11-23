@@ -51,6 +51,8 @@ export function IntegrationImportButton({
           description: failureMessage(cause, {
             "integration/IntegrationNotFoundError":
               "This integration no longer exists.",
+            "connector/ProviderCredentialsRejectedError":
+              "The provider rejected the saved API key. Disconnect and connect again with a new key.",
           }),
         });
       },

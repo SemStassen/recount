@@ -72,6 +72,10 @@ function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
       exitToast(exit, {
         success: `${providerLabels[provider]} connected`,
         failure: `Couldn't connect ${providerLabels[provider]}`,
+        errorMessages: {
+          "connector/ProviderCredentialsRejectedError":
+            "Check the API key and try again.",
+        },
       });
     },
   });

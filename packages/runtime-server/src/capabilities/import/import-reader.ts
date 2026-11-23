@@ -1,4 +1,7 @@
-import type { ProviderExternalScope } from "@recount/domain/connector";
+import type {
+  ProviderCredentialsRejectedError,
+  ProviderExternalScope,
+} from "@recount/domain/connector";
 import { Context, Effect, Layer } from "effect";
 
 import { Connectors } from "#capabilities/connector";
@@ -6,7 +9,6 @@ import type {
   ExternalClient,
   ExternalProject,
   ProviderCredentials,
-  ProviderCredentialsRejectedError,
 } from "#capabilities/connector";
 
 export interface ExternalRecords extends ProviderExternalScope {

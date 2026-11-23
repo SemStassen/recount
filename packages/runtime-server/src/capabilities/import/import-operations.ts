@@ -175,9 +175,8 @@ export class ImportOperations extends Context.Service<
             const credentials =
               yield* integrationLookupRepository.getCredentials(id);
 
-            const externalRecords = yield* importReader
-              .readExternalRecords(credentials)
-              .pipe(Effect.orDie);
+            const externalRecords =
+              yield* importReader.readExternalRecords(credentials);
 
             const imported = yield* commandDispatcher
               .withTransaction(

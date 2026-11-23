@@ -4,6 +4,7 @@ import {
   clientsTable,
   projectLinksTable,
 } from "@recount/db";
+import type { ProviderCredentialsRejectedError } from "@recount/domain/connector";
 import {
   ClientLink,
   ProjectLink,
@@ -21,7 +22,6 @@ import type {
   ExternalScope,
   ExternalScopeListCredentials,
   ImportSourceCredentials,
-  ProviderCredentialsRejectedError,
 } from "#capabilities/connector";
 
 import { linkExternalRecords } from "./import-links.ts";

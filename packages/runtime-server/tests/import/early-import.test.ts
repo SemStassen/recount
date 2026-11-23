@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
 import { ExternalProjectId } from "@recount/kernel";
 import {
   Cause,
@@ -14,7 +15,6 @@ import { HttpClient, HttpClientResponse } from "effect/http";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { ProviderCredentialsRejectedError } from "../../src/capabilities/connector/connector.ts";
 import { ApplyImportCommand } from "../../src/capabilities/import/commands.ts";
 import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";

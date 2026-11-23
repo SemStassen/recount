@@ -14,8 +14,6 @@ export {
 
 export type { ProviderCredentials } from "./provider-credentials.ts";
 
-export { ProviderCredentialsRejectedError } from "./connector.ts";
-
 export type {
   ExternalClient,
   ExternalProject,

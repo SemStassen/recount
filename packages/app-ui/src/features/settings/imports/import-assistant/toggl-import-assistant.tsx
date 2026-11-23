@@ -87,7 +87,10 @@ function TogglCredentialsStep({
 
       exitToast(exit, {
         failure: "Couldn't read from Toggl",
-        errorMessages: { BadRequest: "Check the API token and try again." },
+        errorMessages: {
+          "connector/ProviderCredentialsRejectedError":
+            "Check the API token and try again.",
+        },
       });
 
       if (Exit.isSuccess(exit)) {
