@@ -7,8 +7,7 @@ import { Effect, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 import { UserPreferencesQueries } from "#capabilities/identity";
-
-import { withUserExecution } from "../execution/request-execution.ts";
+import { withUserExecution } from "#execution";
 
 export const userPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
   "user-preferences/get": Effect.fn("Rpc.UserPreferences.get")(function* () {

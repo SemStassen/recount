@@ -8,9 +8,8 @@ import {
   SendSupportMessageCommand,
   SupportOperations,
 } from "#capabilities/support";
+import { withWorkspaceExecution } from "#execution";
 import { RateLimits } from "#rate-limits";
-
-import { withWorkspaceExecution } from "../execution/request-execution.ts";
 
 export const supportRpcHandlersLayer = SupportRpcs.toLayer({
   "support/send-message": Effect.fn("Rpc.Support.sendMessage")(

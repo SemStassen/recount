@@ -3,8 +3,7 @@ import { Effect } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 import { SpendQueries } from "#capabilities/spend";
-
-import { withWorkspaceExecution } from "../execution/request-execution.ts";
+import { withWorkspaceExecution } from "#execution";
 
 export const spendRpcHandlersLayer = SpendRpcs.toLayer({
   "spend/list": Effect.fn("Rpc.Spend.list")(

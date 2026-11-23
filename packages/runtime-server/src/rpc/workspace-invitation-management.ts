@@ -14,8 +14,7 @@ import {
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationManagementQueries,
 } from "#capabilities/workspace-invitation";
-
-import { withWorkspaceExecution } from "../execution/request-execution.ts";
+import { withWorkspaceExecution } from "#execution";
 
 export const workspaceInvitationManagementRpcHandlersLayer =
   WorkspaceInvitationManagementRpcs.toLayer({

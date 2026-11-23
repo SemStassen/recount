@@ -3,8 +3,7 @@ import { ClientNotFoundError } from "@recount/protocol/rpc/errors";
 import { Effect } from "effect";
 
 import { ClientQueries } from "#capabilities/client";
-
-import { withWorkspaceExecution } from "../execution/request-execution.ts";
+import { withWorkspaceExecution } from "#execution";
 
 export const clientRpcHandlersLayer = ClientRpcs.toLayer({
   "client/get": Effect.fn("Rpc.Client.get")(

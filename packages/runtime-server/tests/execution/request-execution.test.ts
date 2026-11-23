@@ -14,15 +14,12 @@ import { Context, DateTime, Effect } from "effect";
 
 import { ClientQueries } from "#capabilities/client";
 import { WorkspaceCreationOperations } from "#capabilities/workspace";
+import { withUserExecution, withWorkspaceExecution } from "#execution";
 import { CommandDispatcher } from "#sync";
 
 import { seedUser } from "../../seed/user.ts";
 import { seedWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import {
-  withUserExecution,
-  withWorkspaceExecution,
-} from "../../src/execution/request-execution.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
 import { pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 

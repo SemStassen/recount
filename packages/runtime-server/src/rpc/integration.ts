@@ -9,8 +9,7 @@ import {
   IntegrationOperations,
   IntegrationQueries,
 } from "#capabilities/integration";
-
-import { withWorkspaceExecution } from "../execution/request-execution.ts";
+import { withWorkspaceExecution } from "#execution";
 
 export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
   "integration/connect": Effect.fn("Rpc.Integration.connect")(

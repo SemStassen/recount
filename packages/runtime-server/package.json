@@ -34,6 +34,7 @@
     "#capabilities/workspace-member": "./src/capabilities/workspace-member/index.ts",
     "#capabilities/workspace-member/adapters": "./src/capabilities/workspace-member/adapters.ts",
     "#capabilities/workspace/adapters": "./src/capabilities/workspace/adapters.ts",
+    "#execution": "./src/execution/request-execution.ts",
     "#rate-limits": "./src/rate-limits/rate-limits.ts",
     "#sync": "./src/sync/index.ts"
   },

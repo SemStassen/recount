@@ -3,8 +3,7 @@ import { ActivityNotFoundError } from "@recount/protocol/rpc/errors";
 import { Effect } from "effect";
 
 import { ActivityQueries } from "#capabilities/activity";
-
-import { withWorkspaceExecution } from "../execution/request-execution.ts";
+import { withWorkspaceExecution } from "#execution";
 
 export const activityRpcHandlersLayer = ActivityRpcs.toLayer({
   "activity/get": Effect.fn("Rpc.Activity.get")(
