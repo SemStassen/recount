@@ -1,10 +1,9 @@
 import { User } from "@recount/domain/identity";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { Effect, Exit, Schema } from "effect";
 
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
@@ -45,19 +44,12 @@ export function UserSetupPage() {
   const resumeNavigation = useResumeNavigation();
   const exitToast = useExitToast();
 
-  const defaultValues: typeof UpdateUserForm.Encoded = {
-    fullName: "",
-  };
-
   const form = useAppForm({
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateUserForm),
+    schema: UpdateUserForm,
+    defaultValues: {
+      fullName: "",
     },
     onSubmit: async ({ value }) => {
-      const input = decodeForm(UpdateUserForm, value);
-
       const exit = await runEffect(
         Effect.gen(function* () {
           const betterAuthClient = yield* BetterAuthClient;
@@ -65,7 +57,7 @@ export function UserSetupPage() {
           yield* betterAuthClient.use(
             async (client) =>
               await client.updateUser({
-                name: input.fullName,
+                name: value.fullName,
               })
           );
         })

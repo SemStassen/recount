@@ -1,10 +1,9 @@
 import { Workspace, UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
 import type { FileId } from "@recount/kernel";
-import { revalidateLogic } from "@tanstack/react-form";
 import { DateTime, Schema } from "effect";
 
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
@@ -43,22 +42,17 @@ export function WorkspaceSettingsPage() {
     exitToast(exit, { failure: "Couldn't update logo" });
   };
 
-  const defaultValues: typeof UpdateWorkspaceForm.Encoded = {
-    name: workspace.name,
-    slug: workspace.slug,
-    timeZone: DateTime.zoneToString(workspace.timeZone),
-  };
-
   const form = useAppForm({
     formId: "update-workspace",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceForm),
+    schema: UpdateWorkspaceForm,
+    defaultValues: {
+      name: workspace.name,
+      slug: workspace.slug,
+      timeZone: DateTime.zoneToString(workspace.timeZone),
     },
     onSubmit: async ({ value }) => {
       // The slug cannot change yet.
-      const { slug: _slug, ...input } = decodeForm(UpdateWorkspaceForm, value);
+      const { slug: _slug, ...input } = value;
 
       const patch = changedValues(workspace, input);
 

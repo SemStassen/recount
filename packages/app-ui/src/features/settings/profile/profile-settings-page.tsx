@@ -5,13 +5,14 @@ import {
 import type { FileId } from "@recount/kernel";
 import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
-import { revalidateLogic } from "@tanstack/react-form";
 import { Schema } from "effect";
+import { useTransition } from "react";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { ActionButton } from "#components/action-button.tsx";
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
+import { PendingLabel } from "#components/pending-label.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
 import { leaveWorkspaceAction } from "#features/settings/members/member-actions.ts";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
@@ -51,21 +52,14 @@ function UpdateSelfWorkspaceMemberForm({
     exitToast(exit, { failure: "Couldn't update avatar" });
   };
 
-  const defaultValues: typeof UpdateWorkspaceMemberForm.Encoded = {
-    username: activeWorkspaceMember.username,
-  };
-
   const form = useAppForm({
     formId: "update-workspace-member",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateWorkspaceMemberForm),
+    schema: UpdateWorkspaceMemberForm,
+    defaultValues: {
+      username: activeWorkspaceMember.username,
     },
     onSubmit: async ({ value }) => {
-      const input = decodeForm(UpdateWorkspaceMemberForm, value);
-
-      const patch = changedValues(activeWorkspaceMember, input);
+      const patch = changedValues(activeWorkspaceMember, value);
 
       if (Object.keys(patch).length === 0) {
         return;
@@ -119,15 +113,19 @@ function UpdateSelfWorkspaceMemberForm({
 
 function SignOutButton() {
   const signOut = useSignOut();
+  const [isPending, startTransition] = useTransition();
 
   return (
     <Button
       variant="outline"
+      aria-busy={isPending}
       onClick={() => {
-        void signOut();
+        if (!isPending) {
+          startTransition(signOut);
+        }
       }}
     >
-      Sign out
+      <PendingLabel isPending={isPending}>Sign out</PendingLabel>
     </Button>
   );
 }

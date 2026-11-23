@@ -1,6 +1,9 @@
-import type { NavigateOptions, RegisteredRouter } from "@tanstack/react-router";
-import { Context, Effect } from "effect";
-import type { Exit } from "effect";
+import type {
+  NavigateOptions,
+  RegisteredRouter,
+  ToOptions,
+} from "@tanstack/react-router";
+import { Context, Effect, Exit } from "effect";
 import type { Reactivity } from "effect/reactivity";
 
 import { exitToast } from "#lib/exit-toast.ts";
@@ -10,6 +13,7 @@ import type { CommandOutbox } from "#sync/command-outbox.ts";
 
 import type { AppRpcRequest } from "./app-rpc-client.ts";
 import type { CurrentWorkspace } from "./current-workspace.ts";
+import { reportUnexpectedCause } from "./runtime.ts";
 
 export interface ActionConfirmation {
   readonly title: string;
@@ -20,6 +24,13 @@ export interface ActionConfirmation {
 interface NavigationShape {
   readonly navigate: <const To extends string | undefined>(
     options: NavigateOptions<RegisteredRouter, string, To>
+  ) => Effect.Effect<void>;
+  readonly leave: <
+    const From extends string | undefined,
+    const To extends string | undefined,
+  >(
+    from: ToOptions<RegisteredRouter, "/", From>,
+    to: NavigateOptions<RegisteredRouter, string, To>
   ) => Effect.Effect<void>;
 }
 
@@ -57,6 +68,15 @@ export const navigate = <const To extends string | undefined>(
 ) =>
   Navigation.pipe(Effect.flatMap((navigation) => navigation.navigate(options)));
 
+export const leave = <
+  const From extends string | undefined,
+  const To extends string | undefined,
+>(
+  from: ToOptions<RegisteredRouter, "/", From>,
+  to: NavigateOptions<RegisteredRouter, string, To>
+) =>
+  Navigation.pipe(Effect.flatMap((navigation) => navigation.leave(from, to)));
+
 export const confirm = (confirmation: ActionConfirmation) =>
   Confirm.pipe(Effect.flatMap((service) => service.ask(confirmation)));
 
@@ -65,6 +85,10 @@ export const toastExit = Effect.fnUntraced(function* <
   E,
   const M extends PartialFailureMessages<E>,
 >(exit: Exit.Exit<A, E>, options: ExitToastOptions<E, M>) {
+  if (Exit.isFailure(exit)) {
+    yield* reportUnexpectedCause(exit.cause);
+  }
+
   const toast = exitToast(exit, options);
 
   if (toast !== undefined) {

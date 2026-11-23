@@ -1,14 +1,14 @@
-import { AlertDialog } from "@recount/ui/alert-dialog";
-import { Button } from "@recount/ui/button";
 import {
-  DialogBody,
-  DialogClose,
-  DialogContent,
-  DialogDescription,
-  DialogFooter,
-  DialogHeader,
-  DialogTitle,
-} from "@recount/ui/dialog";
+  AlertDialog,
+  AlertDialogBody,
+  AlertDialogClose,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@recount/ui/alert-dialog";
+import { Button } from "@recount/ui/button";
 import { Effect } from "effect";
 import {
   createContext,
@@ -70,6 +70,10 @@ export function ConfirmDialogProvider({
       ask: (confirmation) =>
         Effect.callback<ConfirmAnswer>((resume) => {
           const close = Effect.sync(() => {
+            if (unanswered.current === asked) {
+              unanswered.current = null;
+            }
+
             setOpen((current) => {
               if (current?.question === asked) {
                 return null;
@@ -82,6 +86,10 @@ export function ConfirmDialogProvider({
           const asked: ConfirmQuestion = {
             confirmation,
             answer: (isConfirmed) => {
+              if (unanswered.current !== asked) {
+                return;
+              }
+
               unanswered.current = null;
 
               if (isConfirmed) {
@@ -125,17 +133,17 @@ export function ConfirmDialogProvider({
         }}
       >
         {question !== null && (
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{question.confirmation.title}</DialogTitle>
-            </DialogHeader>
-            <DialogBody>
-              <DialogDescription>
+          <AlertDialogContent>
+            <AlertDialogHeader>
+              <AlertDialogTitle>{question.confirmation.title}</AlertDialogTitle>
+            </AlertDialogHeader>
+            <AlertDialogBody>
+              <AlertDialogDescription>
                 {question.confirmation.description}
-              </DialogDescription>
-            </DialogBody>
-            <DialogFooter>
-              <DialogClose
+              </AlertDialogDescription>
+            </AlertDialogBody>
+            <AlertDialogFooter>
+              <AlertDialogClose
                 render={
                   <Button variant="ghost">
                     {isPending ? "Close" : "Cancel"}
@@ -146,8 +154,8 @@ export function ConfirmDialogProvider({
                 variant="destructive"
                 aria-busy={isPending}
                 onClick={() => {
-                  if (!isPending) {
-                    question.answer(true);
+                  if (open !== null && !open.isPending) {
+                    open.question.answer(true);
                   }
                 }}
               >
@@ -155,8 +163,8 @@ export function ConfirmDialogProvider({
                   {question.confirmation.confirmLabel}
                 </PendingLabel>
               </Button>
-            </DialogFooter>
-          </DialogContent>
+            </AlertDialogFooter>
+          </AlertDialogContent>
         )}
       </AlertDialog>
     </ConfirmDialogContext>

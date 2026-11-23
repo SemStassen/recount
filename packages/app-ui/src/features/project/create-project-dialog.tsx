@@ -14,10 +14,9 @@ import {
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
 import { usePushCommands } from "#sync/use-push-commands.ts";
@@ -36,22 +35,15 @@ export function CreateProjectDialog() {
 
   const pushCommands = usePushCommands();
 
-  const defaultValues: typeof CreateProjectForm.Encoded = {
-    name: "",
-    isBillable: projectDefaults.isBillable,
-  };
-
   const form = useAppForm({
     formId: "create-project",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(CreateProjectForm),
+    schema: CreateProjectForm,
+    defaultValues: {
+      name: "",
+      isBillable: projectDefaults.isBillable,
     },
     onSubmit: async ({ value }) => {
-      const input = decodeForm(CreateProjectForm, value);
-
-      const command = CreateProjectCommand.make({ input });
+      const command = CreateProjectCommand.make({ input: value });
       const exit = await pushCommands([command]);
 
       exitToast(exit, {

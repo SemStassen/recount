@@ -13,11 +13,10 @@ import {
 } from "@recount/ui/dialog";
 import { Icons } from "@recount/ui/icons";
 import { useToastManager } from "@recount/ui/toast";
-import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Schema } from "effect";
 
 import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 import { track } from "#runtime/runtime.ts";
@@ -33,20 +32,13 @@ export function InviteWorkspaceMemberDialog() {
   const toastManager = useToastManager();
   const exitToast = useExitToast();
 
-  const defaultValues: typeof InviteWorkspaceMemberForm.Encoded = { email: "" };
-
   const form = useAppForm({
     formId: "invite-workspace-member",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(InviteWorkspaceMemberForm),
-    },
+    schema: InviteWorkspaceMemberForm,
+    defaultValues: { email: "" },
     onSubmit: async ({ value }) => {
-      const input = decodeForm(InviteWorkspaceMemberForm, value);
-
       const exit = await runWorkspaceEffect(
-        sendWorkspaceInvitationMutation({ email: input.email })
+        sendWorkspaceInvitationMutation({ email: value.email })
       );
 
       exitToast(exit, {
@@ -63,7 +55,7 @@ export function InviteWorkspaceMemberDialog() {
         toastManager.add({
           type: "success",
           title: "Invitation sent",
-          description: `An invitation for ${input.email} has been created.`,
+          description: `An invitation for ${value.email} has been created.`,
         });
       }
     },

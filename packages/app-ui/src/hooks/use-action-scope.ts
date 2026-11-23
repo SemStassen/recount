@@ -21,7 +21,10 @@ export function useActionScope<Subject>(
       actions: actions.map((action) => bindAction(action, subject)),
     };
 
-    setScopes((scopes) => [...scopes, scope]);
+    setScopes((scopes) => [
+      ...scopes.filter((other) => other.id !== id),
+      scope,
+    ]);
 
     return () => {
       setScopes((scopes) => scopes.filter((other) => other !== scope));

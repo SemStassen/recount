@@ -4,7 +4,7 @@ import { Spinner } from "@recount/ui/spinner";
 import { Switch } from "@recount/ui/switch";
 import { $color, $fontSize } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime, Duration, Effect } from "effect";
+import { DateTime, Duration } from "effect";
 import { AsyncResult } from "effect/reactivity";
 import { useTransition } from "react";
 
@@ -56,9 +56,7 @@ export function DailyReviewSettingsSection({
 
   const save = (next: DailyReviewSettings) => {
     startTransition(async () => {
-      const exit = await runEffect(
-        operations.setSettings(next).pipe(Effect.tapDefect(Effect.logError))
-      );
+      const exit = await runEffect(operations.setSettings(next));
 
       refreshSettings();
       exitToast(exit, { failure: "Couldn't save your daily review settings" });

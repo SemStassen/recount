@@ -1,6 +1,9 @@
 import { useAtomValue } from "@effect/atom-react";
 
-import { actionRunPhaseAtom, workingRunKeysAtom } from "#atoms/action-run.ts";
+import {
+  actionRunPhaseAtom,
+  isAnyActionWorkingAtom,
+} from "#atoms/action-run.ts";
 import type { Action } from "#lib/action.ts";
 
 export function useIsActionPending<Subject>(
@@ -14,7 +17,9 @@ export function useIsAnyActionPending<Subject>(
   actions: ReadonlyArray<Action<Subject>>,
   subject: Subject
 ): boolean {
-  const workingRunKeys = useAtomValue(workingRunKeysAtom);
+  const joinedRunKeys = actions
+    .map((action) => action.runKey(subject))
+    .join("\0");
 
-  return actions.some((action) => workingRunKeys.has(action.runKey(subject)));
+  return useAtomValue(isAnyActionWorkingAtom(joinedRunKeys));
 }

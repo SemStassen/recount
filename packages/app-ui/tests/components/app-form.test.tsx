@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { Deferred, Effect } from "effect";
+import { Deferred, Effect, Schema } from "effect";
 import { act } from "react";
 import { createRoot } from "react-dom/client";
 import { describe, expect, it, vi } from "vite-plus/test";
@@ -14,12 +14,23 @@ vi.mock(import("../../src/env.ts"), () => ({
   },
 }));
 
+const ProbeSchema = Schema.Struct({
+  name: Schema.Trim.pipe(Schema.check(Schema.isNonEmpty())),
+});
+
 interface ProbeFormProps {
-  readonly onSubmit: () => Promise<void>;
+  readonly defaultName?: string;
+  readonly onSubmit: (value: typeof ProbeSchema.Type) => Promise<void> | void;
 }
 
-function ProbeForm({ onSubmit }: ProbeFormProps) {
-  const form = useAppForm({ defaultValues: { name: "Website" }, onSubmit });
+function ProbeForm({ defaultName = "Website", onSubmit }: ProbeFormProps) {
+  const form = useAppForm({
+    schema: ProbeSchema,
+    defaultValues: { name: defaultName },
+    onSubmit: async ({ value }) => {
+      await onSubmit(value);
+    },
+  });
 
   return (
     <form.AppForm>
@@ -31,7 +42,7 @@ function ProbeForm({ onSubmit }: ProbeFormProps) {
 }
 
 describe("form.Form", () => {
-  it("submits once when a second submit arrives during the first", async () => {
+  it("submits once with decoded values when a second submit arrives during the first", async () => {
     const container = document.createElement("div");
     document.body.append(container);
     const root = createRoot(container);
@@ -41,8 +52,9 @@ describe("form.Form", () => {
     act(() => {
       root.render(
         <ProbeForm
-          onSubmit={async () => {
-            submits.push("Website");
+          defaultName="  Website  "
+          onSubmit={async ({ name }) => {
+            submits.push(name);
             await Effect.runPromise(Deferred.await(gate));
           }}
         />
@@ -74,6 +86,40 @@ describe("form.Form", () => {
     });
 
     expect(submitButton()?.getAttribute("aria-busy")).toBe("false");
+
+    act(() => {
+      root.unmount();
+    });
+    container.remove();
+  });
+
+  it("blocks submission when schema validation fails", async () => {
+    const container = document.createElement("div");
+    document.body.append(container);
+    const root = createRoot(container);
+    const submits: Array<string> = [];
+
+    act(() => {
+      root.render(
+        <ProbeForm
+          defaultName="   "
+          onSubmit={({ name }) => {
+            submits.push(name);
+          }}
+        />
+      );
+    });
+
+    await act(async () => {
+      container
+        .querySelector("form")
+        ?.dispatchEvent(
+          new Event("submit", { bubbles: true, cancelable: true })
+        );
+      await Promise.resolve();
+    });
+
+    expect(submits).toStrictEqual([]);
 
     act(() => {
       root.unmount();

@@ -8,7 +8,6 @@ import { Client, UpdateClientCommand } from "@recount/domain/client";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema } from "effect";
 
@@ -16,7 +15,7 @@ import { getManageableBillingQuery } from "#atoms/billing.ts";
 import { getClientQuery } from "#atoms/client.ts";
 import { ActionButton } from "#components/action-button.tsx";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageContent,
@@ -79,24 +78,17 @@ export function ClientDetailPage() {
 
   useActionScope(client.id, client.name, clientActions, client);
 
-  const defaultValues: typeof UpdateClientForm.Encoded = {
-    name: client.name,
-    hourlyRate: Schema.encodeSync(HourlyRateInput)(clientHourlyRate),
-  };
-
   const form = useAppForm({
     formId: "update-client",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateClientForm),
+    schema: UpdateClientForm,
+    defaultValues: {
+      name: client.name,
+      hourlyRate: Schema.encodeSync(HourlyRateInput)(clientHourlyRate),
     },
     onSubmit: async ({ value }) => {
-      const decoded = decodeForm(UpdateClientForm, value);
-
       const { hourlyRate, ...patch } = changedValues(
         { ...client, hourlyRate: clientHourlyRate },
-        decoded
+        value
       );
 
       const commands = [

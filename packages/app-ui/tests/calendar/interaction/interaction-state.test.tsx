@@ -38,15 +38,38 @@ import type { TimeEntryPreview } from "../../../src/features/time-entry/time-ent
 // Use TanStack's real form store without the styled field-control extensions.
 // oxlint-disable-next-line vitest/prefer-import-in-mock -- This mock replaces the module with a smaller test implementation.
 vi.mock("#components/app-form.tsx", async () => {
-  const { useForm } = await import("@tanstack/react-form");
+  const { revalidateLogic, useForm } = await import("@tanstack/react-form");
   const effect = await import("effect");
 
   return {
-    useAppForm: useForm,
-    decodeForm: <S extends Schema.ConstraintDecoder<unknown>>(
-      schema: S,
-      value: S["Encoded"]
-    ): S["Type"] => effect.Schema.decodeSync(schema)(value),
+    useAppForm: <S extends Schema.ConstraintDecoder<unknown>>({
+      formId,
+      schema,
+      defaultValues,
+      onSubmit,
+    }: {
+      readonly formId?: string;
+      readonly schema: S;
+      readonly defaultValues: S["Encoded"];
+      readonly onSubmit: (props: {
+        readonly value: S["Type"];
+      }) => Promise<void> | void;
+    }) => {
+      const options = {
+        defaultValues,
+        validationLogic: revalidateLogic(),
+        validators: {
+          onDynamic: {
+            "~standard": effect.Schema.toStandardSchemaV1(schema)["~standard"],
+          },
+        },
+        onSubmit: async ({ value }: { readonly value: S["Encoded"] }) => {
+          await onSubmit({ value: effect.Schema.decodeSync(schema)(value) });
+        },
+      };
+
+      return useForm(formId === undefined ? options : { ...options, formId });
+    },
   };
 });
 

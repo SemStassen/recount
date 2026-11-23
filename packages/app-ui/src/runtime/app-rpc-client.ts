@@ -1,3 +1,4 @@
+import type { WorkspaceActor } from "@recount/kernel";
 import {
   AppRpcs,
   desktopVersionHeader,
@@ -74,6 +75,17 @@ export class AppRpcClient extends AtomRpc.Service<AppRpcClient>()(
 export type AppRpc = RpcGroup.Rpcs<typeof AppRpcs>;
 
 export type AppRpcOf<Tag extends Rpc.Tag<AppRpc>> = Rpc.ExtractTag<AppRpc, Tag>;
+
+export type WorkspaceRpcTag = {
+  [Tag in Rpc.Tag<AppRpc>]: WorkspaceActor extends Rpc.ExtractProvides<
+    AppRpc,
+    Tag
+  >
+    ? Tag
+    : never;
+}[Rpc.Tag<AppRpc>];
+
+export type NonWorkspaceRpcTag = Exclude<Rpc.Tag<AppRpc>, WorkspaceRpcTag>;
 
 export type RpcPayload<Tag extends Rpc.Tag<AppRpc>> = Rpc.PayloadConstructor<
   AppRpcOf<Tag>

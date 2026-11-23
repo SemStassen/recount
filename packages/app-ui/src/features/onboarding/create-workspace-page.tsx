@@ -4,12 +4,11 @@ import { Icons } from "@recount/ui/icons";
 import { Input } from "@recount/ui/input";
 import { $fontSize, $fontWeight, $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { Link, getRouteApi } from "@tanstack/react-router";
 import { DateTime, Exit, Schema } from "effect";
 
 import { createWorkspaceMutation } from "#atoms/workspace.ts";
-import { decodeForm, FormField, useAppForm } from "#components/app-form.tsx";
+import { FormField, useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { runEffect } from "#runtime/run-effect.ts";
 import { track } from "#runtime/runtime.ts";
@@ -61,23 +60,16 @@ export function CreateWorkspacePage() {
   const navigate = createWorkspaceRoute.useNavigate();
   const exitToast = useExitToast();
 
-  const defaultValues: typeof CreateWorkspaceForm.Encoded = {
-    name: "",
-    slug: "",
-  };
-
   const form = useAppForm({
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(CreateWorkspaceForm),
+    schema: CreateWorkspaceForm,
+    defaultValues: {
+      name: "",
+      slug: "",
     },
     onSubmit: async ({ value }) => {
-      const input = decodeForm(CreateWorkspaceForm, value);
-
       const exit = await runEffect(
         createWorkspaceMutation({
-          ...input,
+          ...value,
           timeZone: DateTime.zoneMakeLocal(),
         })
       );

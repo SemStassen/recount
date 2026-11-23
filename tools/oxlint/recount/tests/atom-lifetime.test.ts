@@ -14,6 +14,14 @@ ruleTester.run("atom-lifetime", atomLifetimeRule, {
       filename: `${app}/features/project/project-state.ts`,
     },
     {
+      code: `const runsAtom = Atom.make(HashMap.empty()).pipe(Atom.withLabel("runs")).pipe(Atom.keepAlive);`,
+      filename: `${app}/atoms/action-run.ts`,
+    },
+    {
+      code: `const selectedAtom = pipe(Atom.make(Option.none()), Atom.keepAlive);`,
+      filename: `${app}/features/project/project-state.ts`,
+    },
+    {
       code: `export const projectQuery = Atom.make(Effect.succeed(1));`,
       filename: `${app}/features/project/project-query.ts`,
     },
@@ -34,6 +42,21 @@ ruleTester.run("atom-lifetime", atomLifetimeRule, {
     },
     {
       code: `const selectionAtom = Atom.make<string | null>(null).pipe(Atom.withLabel("selection"));`,
+      errors: 1,
+      filename: `${app}/features/project/project-state.ts`,
+    },
+    {
+      code: `const runsAtom = Atom.make(HashMap.empty());`,
+      errors: 1,
+      filename: `${app}/atoms/action-run.ts`,
+    },
+    {
+      code: `const selectedAtom = Atom.make(Option.none()).pipe(Atom.withLabel("selected")).pipe(Atom.withLabel("again"));`,
+      errors: 1,
+      filename: `${app}/features/project/project-state.ts`,
+    },
+    {
+      code: `const idsAtom = Atom.make(new Set<string>());`,
       errors: 1,
       filename: `${app}/features/project/project-state.ts`,
     },

@@ -1,12 +1,15 @@
 import { Effect } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
-import { AppRpcRequest } from "#runtime/app-rpc-client.ts";
-import { CurrentWorkspace } from "#runtime/current-workspace.ts";
 import { cropImage } from "#utils/crop-image.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";
 
-import { workspaceHeaders } from "./workspace-rpc.ts";
+import { noReactivityKeys } from "./reactivity-keys.ts";
+import { workspaceMutation } from "./workspace-rpc.ts";
+
+const createFileMutation = workspaceMutation("file/create", {
+  reactivityKeys: noReactivityKeys,
+});
 
 interface UploadAvatarInput extends ImageCrop {
   readonly image: Blob;
@@ -14,8 +17,6 @@ interface UploadAvatarInput extends ImageCrop {
 
 export const uploadAvatarMutation = Effect.fn("uploadAvatarMutation")(
   function* ({ image, area, rotation }: UploadAvatarInput) {
-    const currentWorkspace = yield* CurrentWorkspace;
-    const appRpcRequest = yield* AppRpcRequest;
     const httpClient = yield* HttpClient.HttpClient;
 
     const avatar = yield* cropImage(image, {
@@ -25,10 +26,9 @@ export const uploadAvatarMutation = Effect.fn("uploadAvatarMutation")(
       height: 256,
     });
 
-    const { id, signedUploadUrl } = yield* appRpcRequest["file/create"](
-      { contentType: avatar.contentType },
-      { headers: workspaceHeaders(currentWorkspace.id) }
-    );
+    const { id, signedUploadUrl } = yield* createFileMutation({
+      contentType: avatar.contentType,
+    });
 
     const arrayBuffer = yield* Effect.promise(
       async () => await avatar.blob.arrayBuffer()

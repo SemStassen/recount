@@ -1,6 +1,6 @@
-import { Activity, ActivityName } from "@recount/domain/activity";
 import { WorkspaceName } from "@recount/domain/workspace";
-import { ActivityId, generateUuid, Slug, WorkspaceId } from "@recount/kernel";
+import { generateUuid, Slug, WorkspaceId } from "@recount/kernel";
+import type { WorkspaceView } from "@recount/protocol/rpc";
 import { DateTime, Duration, Effect } from "effect";
 import { AsyncResult, Atom, Reactivity } from "effect/reactivity";
 import {
@@ -24,12 +24,7 @@ vi.mock(import("../../src/env.ts"), () => ({
   },
 }));
 
-const activity = Activity.make({
-  id: ActivityId.make(generateUuid()),
-  name: ActivityName.make("Design"),
-});
-
-const workspace = {
+const workspace: WorkspaceView = {
   id: WorkspaceId.make(generateUuid()),
   name: WorkspaceName.make("Design"),
   slug: Slug.make("design"),
@@ -41,26 +36,35 @@ describe("unscoped RPC wrappers", () => {
   afterEach(() => vi.restoreAllMocks());
 
   it("uses configured query keys and forwards per-call options", () => {
-    const source = Atom.make(AsyncResult.success([activity]));
+    const source = Atom.make(AsyncResult.success([workspace]));
 
     const request = vi.spyOn(AppRpcClient, "query").mockReturnValue(source);
 
-    const mapped = rpcQuery("activity/list", {
-      reactivityKeys: ["activities"],
+    const mapped = rpcQuery("workspace/list", {
+      reactivityKeys: ["workspaces"],
     });
 
     const payload = undefined;
     const options = { headers: { "x-test": "value" } };
     const query = mapped(payload, options);
-    expect(request).toHaveBeenCalledExactlyOnceWith("activity/list", payload, {
+    expect(request).toHaveBeenCalledExactlyOnceWith("workspace/list", payload, {
       ...options,
-      reactivityKeys: ["activities"],
+      reactivityKeys: ["workspaces"],
       timeToLive: Duration.seconds(30),
     });
     expect(mapped(payload, options)).toBe(query);
     expectTypeOf<
       AsyncResult.AsyncResult.Success<Atom.Type<typeof query>>
-    >().toEqualTypeOf<ReadonlyArray<Activity>>();
+    >().toEqualTypeOf<ReadonlyArray<WorkspaceView>>();
+  });
+
+  it("rejects Workspace-scoped RPC tags at the type level", () => {
+    expectTypeOf<"activity/list">().not.toExtend<
+      Parameters<typeof rpcQuery>[0]
+    >();
+    expectTypeOf<"integration/disconnect">().not.toExtend<
+      Parameters<typeof rpcMutation>[0]
+    >();
   });
 
   it("returns the mutation result and invalidates its keys", async () => {

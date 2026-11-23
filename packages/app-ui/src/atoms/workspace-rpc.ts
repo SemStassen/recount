@@ -2,12 +2,11 @@ import type { WorkspaceId } from "@recount/kernel";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Effect } from "effect";
 import { Reactivity } from "effect/reactivity";
-import type { Rpc } from "effect/rpc";
 
-import type { AppRpc, RpcPayload } from "#runtime/app-rpc-client.ts";
+import type { RpcPayload, WorkspaceRpcTag } from "#runtime/app-rpc-client.ts";
 import { CurrentWorkspace } from "#runtime/current-workspace.ts";
 
-import { rpcQuery, rpcRequest } from "./rpc.ts";
+import { makeRpcQuery, rpcRequest } from "./rpc.ts";
 
 type WorkspaceReactivityKeys = (
   workspaceId: WorkspaceId
@@ -17,7 +16,7 @@ export const workspaceHeaders = (workspaceId: WorkspaceId) => ({
   [workspaceIdHeader]: workspaceId,
 });
 
-export const workspaceMutation = <Tag extends Rpc.Tag<AppRpc>>(
+export const workspaceMutation = <Tag extends WorkspaceRpcTag>(
   tag: Tag,
   { reactivityKeys }: { readonly reactivityKeys: WorkspaceReactivityKeys }
 ) =>
@@ -29,11 +28,11 @@ export const workspaceMutation = <Tag extends Rpc.Tag<AppRpc>>(
     }).pipe(Reactivity.mutation(reactivityKeys(currentWorkspace.id)));
   });
 
-export const workspaceQuery = <Tag extends Rpc.Tag<AppRpc>>(
+export const workspaceQuery = <Tag extends WorkspaceRpcTag>(
   tag: Tag,
   { reactivityKeys }: { readonly reactivityKeys: WorkspaceReactivityKeys }
 ) => {
-  const query = rpcQuery(tag);
+  const query = makeRpcQuery(tag);
 
   return (workspaceId: WorkspaceId, payload: RpcPayload<Tag>) =>
     query(payload, {

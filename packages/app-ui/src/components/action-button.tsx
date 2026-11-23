@@ -9,7 +9,7 @@ import { PendingLabel } from "./pending-label.tsx";
 
 interface ActionButtonProps<Subject> extends Omit<
   React.ComponentProps<typeof Button>,
-  "children" | "onClick"
+  "children" | "onClick" | "type"
 > {
   action: Action<Subject>;
   subject: Subject;

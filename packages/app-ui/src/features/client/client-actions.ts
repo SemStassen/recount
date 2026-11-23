@@ -11,7 +11,7 @@ import { Effect, Exit } from "effect";
 
 import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
-import { confirm, navigate, toastExit } from "#runtime/action-services.ts";
+import { confirm, leave, toastExit } from "#runtime/action-services.ts";
 import { pushCommands } from "#sync/command-outbox.ts";
 
 import { createClientDialogHandle } from "./create-client-dialog.tsx";
@@ -102,10 +102,17 @@ const deleteClientAction = defineAction<Client>({
     });
 
     if (Exit.isSuccess(exit)) {
-      yield* navigate({
-        to: "/$workspaceSlug/clients",
-        params: { workspaceSlug: workspace.slug },
-      });
+      yield* leave(
+        {
+          to: "/$workspaceSlug/clients/$clientId",
+          params: { workspaceSlug: workspace.slug, clientId: client.id },
+        },
+        {
+          to: "/$workspaceSlug/clients",
+          params: { workspaceSlug: workspace.slug },
+          replace: true,
+        }
+      );
     }
   },
 });

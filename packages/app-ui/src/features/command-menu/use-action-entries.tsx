@@ -4,7 +4,6 @@ import type { Hotkey } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
-import { workingRunKeysAtom } from "#atoms/action-run.ts";
 import { actionScopesAtom } from "#atoms/action-scope.ts";
 import { createActivityAction } from "#features/activity/activity-actions.ts";
 import { createClientAction } from "#features/client/client-actions.ts";
@@ -26,7 +25,7 @@ export interface CommandMenuEntry {
   readonly icon: ReactNode;
   readonly hotkey?: Hotkey | undefined;
   readonly detail?: string | undefined;
-  readonly isDisabled?: boolean | undefined;
+  readonly runKey?: string | undefined;
   readonly run: () => void;
 }
 
@@ -48,7 +47,6 @@ function toActionGroup(
   label: string,
   actions: ReadonlyArray<Action<undefined>>,
   viewer: ActionViewer,
-  workingRunKeys: ReadonlySet<string>,
   runAction: ReturnType<typeof useRunAction>
 ): CommandMenuEntryGroup {
   return {
@@ -66,7 +64,7 @@ function toActionGroup(
           searchText: `${action.label.full} ${label}`,
           icon: <action.icon />,
           hotkey: action.hotkey,
-          isDisabled: workingRunKeys.has(action.runKey(undefined)),
+          runKey: action.runKey(undefined),
           run: () => {
             runAction(action, undefined);
           },
@@ -83,7 +81,6 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   const runAction = useRunAction();
   const navigate = useNavigate({ from: "/$workspaceSlug" });
   const scopes = useAtomValue(actionScopesAtom);
-  const workingRunKeys = useAtomValue(workingRunKeysAtom);
 
   const onScreen = scopes
     .toReversed()
@@ -93,7 +90,6 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
         scope.title,
         scope.actions,
         viewer,
-        workingRunKeys,
         runAction
       )
     );
@@ -123,13 +119,6 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   return [
     ...onScreen,
     { id: "go-to", label: "Go to", items: goTo },
-    toActionGroup(
-      "create",
-      "Create",
-      createActions,
-      viewer,
-      workingRunKeys,
-      runAction
-    ),
+    toActionGroup("create", "Create", createActions, viewer, runAction),
   ].filter((group) => group.items.length > 0);
 }

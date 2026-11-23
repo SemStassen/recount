@@ -1,9 +1,10 @@
 import {
   CreateSpendCommand,
   DeleteSpendCommand,
+  SpendTarget,
   UpdateSpendCommand,
 } from "@recount/domain/spend";
-import type { Spend, SpendTarget } from "@recount/domain/spend";
+import type { Spend } from "@recount/domain/spend";
 import { mayRunCommand } from "@recount/kernel";
 import { Icons } from "@recount/ui/icons";
 import { Effect } from "effect";
@@ -20,6 +21,14 @@ export const addSpendAction = defineAction<SpendTarget | null>({
   label: { short: "Add spend", full: "Add spend" },
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateSpendCommand),
+  runKey: (target) =>
+    target === null
+      ? "any"
+      : SpendTarget.match(target, {
+          Project: ({ projectId }) => `project:${projectId}`,
+          WorkspaceMember: ({ workspaceMemberId }) =>
+            `member:${workspaceMemberId}`,
+        }),
   *run(target) {
     yield* Effect.sync(() => {
       spendDialogHandle.openWithPayload({ kind: "create", target });

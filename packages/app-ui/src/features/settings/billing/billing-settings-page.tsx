@@ -6,11 +6,10 @@ import {
   SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
 } from "@recount/domain/billing";
-import { revalidateLogic } from "@tanstack/react-form";
 import { Array, Schema } from "effect";
 
 import { getBillingQuery } from "#atoms/billing.ts";
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
@@ -48,23 +47,16 @@ export function BillingSettingsPage() {
 
   const pushCommands = usePushCommands();
 
-  const defaultValues: typeof BillingForm.Encoded = {
-    currency: billing.settings.currency,
-    defaultHourlyRate: Schema.encodeSync(HourlyRateInput)(
-      ownHourlyRate(billing.hourlyRates, workspaceTarget)
-    ),
-  };
-
   const form = useAppForm({
     formId: "update-billing",
-    defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(BillingForm),
+    schema: BillingForm,
+    defaultValues: {
+      currency: billing.settings.currency,
+      defaultHourlyRate: Schema.encodeSync(HourlyRateInput)(
+        ownHourlyRate(billing.hourlyRates, workspaceTarget)
+      ),
     },
     onSubmit: async ({ value }) => {
-      const decoded = decodeForm(BillingForm, value);
-
       const { currency, defaultHourlyRate } = changedValues(
         {
           currency: billing.settings.currency,
@@ -73,7 +65,7 @@ export function BillingSettingsPage() {
             workspaceTarget
           ),
         },
-        decoded
+        value
       );
 
       const commands = [

@@ -7,6 +7,7 @@ import { describe, expect, vi } from "vite-plus/test";
 
 import {
   actionRunPhaseAtom,
+  isAnyActionWorkingAtom,
   withActionRun,
 } from "../../src/atoms/action-run.ts";
 import { projectActions } from "../../src/features/project/project-actions.ts";
@@ -131,5 +132,37 @@ describe(withActionRun, () => {
         );
       })
     ).pipe(Effect.provide(AtomRegistry.layer))
+  );
+
+  it.effect(
+    "tracks whether any key in a row's action set is working via isAnyActionWorkingAtom",
+    () =>
+      Effect.gen(function* () {
+        const atomRegistry = yield* AtomRegistry.AtomRegistry;
+        const other = project("Mobile app");
+        const websiteDelete = deleteProjectAction.runKey(website);
+        const websiteArchive = archiveProjectAction.runKey(website);
+        const otherDelete = deleteProjectAction.runKey(other);
+
+        const websiteRowAtom = isAnyActionWorkingAtom(
+          `${websiteDelete}\0${websiteArchive}`
+        );
+
+        const otherRowAtom = isAnyActionWorkingAtom(otherDelete);
+
+        expect(atomRegistry.get(websiteRowAtom)).toBe(false);
+
+        yield* withActionRun(websiteDelete, (actionRun) =>
+          Effect.gen(function* () {
+            expect(atomRegistry.get(websiteRowAtom)).toBe(true);
+            expect(atomRegistry.get(otherRowAtom)).toBe(false);
+
+            yield* actionRun.setPhase("asking");
+            expect(atomRegistry.get(websiteRowAtom)).toBe(false);
+          })
+        );
+
+        expect(atomRegistry.get(websiteRowAtom)).toBe(false);
+      }).pipe(Effect.provide(AtomRegistry.layer))
   );
 });

@@ -17,7 +17,6 @@ import {
 } from "@recount/ui/dialog";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { Array, DateTime, Equal, Exit, Option, Schema } from "effect";
 import { Suspense } from "react";
 
@@ -26,7 +25,7 @@ import { listProjectsQuery } from "#atoms/project.ts";
 import { listViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import type { AppComboboxGroup } from "#components/app-combobox.tsx";
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import { PendingIndicator } from "#components/pending-indicator.tsx";
 import {
   workspaceMemberOption,
@@ -143,20 +142,15 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
 
   const form = useAppForm({
     formId: "spend",
+    schema: SpendForm,
     defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(SpendForm),
-    },
     onSubmit: async ({ value }) => {
-      const input = decodeForm(SpendForm, value);
-
       const command =
         payload.kind === "edit"
           ? UpdateSpendCommand.make({
-              input: { id: payload.spend.id, patch: input },
+              input: { id: payload.spend.id, patch: value },
             })
-          : CreateSpendCommand.make({ input });
+          : CreateSpendCommand.make({ input: value });
 
       const exit = await pushCommands([command]);
 

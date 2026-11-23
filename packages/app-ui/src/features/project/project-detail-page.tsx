@@ -8,7 +8,6 @@ import { UpdateProjectCommand } from "@recount/domain/project";
 import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { revalidateLogic } from "@tanstack/react-form";
 import { getRouteApi } from "@tanstack/react-router";
 import { Array, Option, Schema } from "effect";
 
@@ -17,7 +16,7 @@ import { listViewableProjectBurnsQuery } from "#atoms/budget.ts";
 import { getProjectQuery } from "#atoms/project.ts";
 import { ActionButton } from "#components/action-button.tsx";
 import { AppBreadcrumbs } from "#components/app-breadcrumbs.tsx";
-import { decodeForm, useAppForm } from "#components/app-form.tsx";
+import { useAppForm } from "#components/app-form.tsx";
 import {
   AppPage,
   AppPageBody,
@@ -109,17 +108,12 @@ export function ProjectDetailPage() {
 
   const form = useAppForm({
     formId: "update-project",
+    schema: UpdateProjectForm,
     defaultValues,
-    validationLogic: revalidateLogic(),
-    validators: {
-      onDynamic: Schema.toStandardSchemaV1(UpdateProjectForm),
-    },
     onSubmit: async ({ value }) => {
-      const decoded = decodeForm(UpdateProjectForm, value);
-
       const { hourlyRate, budget, ...patch } = changedValues(
         { ...project, hourlyRate: projectHourlyRate, budget: projectBudget },
-        decoded
+        value
       );
 
       const commands = [

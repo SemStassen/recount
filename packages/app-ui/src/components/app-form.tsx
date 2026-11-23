@@ -42,13 +42,18 @@ import { Switch } from "@recount/ui/switch";
 import { Textarea } from "@recount/ui/textarea";
 import type { TextareaProps } from "@recount/ui/textarea";
 import * as stylex from "@stylexjs/stylex";
-import { createFormHook, createFormHookContexts } from "@tanstack/react-form";
-import { DateTime, Option, Schema } from "effect";
+import {
+  createFormHook,
+  createFormHookContexts,
+  revalidateLogic,
+} from "@tanstack/react-form";
+import { DateTime, Exit, Option, Schema } from "effect";
 import type { ComponentProps, PropsWithChildren } from "react";
 
 import { HourlyRateInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
+import { reportUnexpectedFailure } from "#runtime/runtime.ts";
 
 import { AppCombobox } from "./app-combobox.tsx";
 import type { AppComboboxProps, AppComboboxValue } from "./app-combobox.tsx";
@@ -62,11 +67,6 @@ const { fieldContext, formContext, useFieldContext, useFormContext } =
   createFormHookContexts();
 
 const ValidationError = Schema.Struct({ message: Schema.String });
-
-export const decodeForm = <S extends Schema.ConstraintDecoder<unknown>>(
-  schema: S,
-  value: S["Encoded"]
-): S["Type"] => Schema.decodeSync(schema)(value);
 
 const styles = stylex.create({
   horizontalField: {
@@ -489,7 +489,7 @@ function FormSubmitButton({
   );
 }
 
-export const { useAppForm, withForm } = createFormHook({
+const appFormHook = createFormHook({
   fieldComponents: {
     Input: FormInput,
     InputGroup: FormInputGroup,
@@ -506,3 +506,46 @@ export const { useAppForm, withForm } = createFormHook({
   fieldContext,
   formContext,
 });
+
+export const { withForm } = appFormHook;
+
+interface UseAppFormOptions<S extends Schema.ConstraintDecoder<unknown>> {
+  readonly formId?: string;
+  readonly schema: S;
+  readonly defaultValues: S["Encoded"];
+  readonly onSubmit: (props: {
+    readonly value: S["Type"];
+  }) => Promise<void> | void;
+}
+
+export function useAppForm<S extends Schema.ConstraintDecoder<unknown>>({
+  formId,
+  schema,
+  defaultValues,
+  onSubmit,
+}: UseAppFormOptions<S>) {
+  const options = {
+    defaultValues,
+    validationLogic: revalidateLogic(),
+    validators: {
+      onDynamic: {
+        "~standard": Schema.toStandardSchemaV1(schema)["~standard"],
+      },
+    },
+    onSubmit: async ({ value }: { readonly value: S["Encoded"] }) => {
+      const decoded = Schema.decodeExit(schema)(value);
+
+      if (Exit.isFailure(decoded)) {
+        reportUnexpectedFailure(decoded.cause);
+
+        return;
+      }
+
+      await onSubmit({ value: decoded.value });
+    },
+  };
+
+  return appFormHook.useAppForm(
+    formId === undefined ? options : { ...options, formId }
+  );
+}
