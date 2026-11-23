@@ -36,13 +36,13 @@ export function AcceptWorkspaceInvitationButton({
       errorMessages: {
         Forbidden:
           "Sign in with the verified email address this invitation was sent to.",
-        "rpc/WorkspaceInvitationNotFoundError":
+        "workspace-invitation/WorkspaceInvitationNotFoundError":
           "This invitation no longer exists.",
-        "rpc/WorkspaceInvitationNotPendingError":
+        "workspace-invitation/WorkspaceInvitationNotPendingError":
           "This invitation is no longer available.",
-        "rpc/WorkspaceInvitationExpiredError":
+        "workspace-invitation/WorkspaceInvitationExpiredError":
           "This invitation has expired. Ask for a new invitation.",
-        "rpc/WorkspaceNotFoundError":
+        "workspace/WorkspaceNotFoundError":
           "The workspace for this invitation no longer exists.",
       },
     });

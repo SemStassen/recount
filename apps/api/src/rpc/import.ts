@@ -1,5 +1,4 @@
 import { ImportRpcs } from "@recount/protocol/rpc";
-import { IntegrationNotFoundError } from "@recount/protocol/rpc/errors";
 import {
   ApplyImportCommand,
   ApplyIntegrationImportCommand,
@@ -29,10 +28,6 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
     Effect.catchTags({
       "authorization/AuthorizationError": () =>
         Effect.fail(new HttpApiError.Forbidden()),
-      "integration/IntegrationNotFoundError": (error) =>
-        Effect.fail(
-          new IntegrationNotFoundError({ integrationId: error.integrationId })
-        ),
     })
   ),
   "import/list-external-scopes": Effect.fn("Rpc.Import.listExternalScopes")(

@@ -1,5 +1,4 @@
 import { IntegrationRpcs } from "@recount/protocol/rpc";
-import { IntegrationNotFoundError } from "@recount/protocol/rpc/errors";
 import {
   ConnectIntegrationCommand,
   DisconnectIntegrationCommand,
@@ -50,12 +49,6 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
     Effect.catchTags({
       "authorization/AuthorizationError": () =>
         Effect.fail(new HttpApiError.Forbidden()),
-      "integration/IntegrationNotFoundError": (error) =>
-        Effect.fail(
-          new IntegrationNotFoundError({
-            integrationId: error.integrationId,
-          })
-        ),
     })
   ),
   "integration/list": Effect.fn("Rpc.Integration.list")(

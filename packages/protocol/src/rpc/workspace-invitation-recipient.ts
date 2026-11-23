@@ -1,15 +1,14 @@
-import { Workspace } from "@recount/domain/workspace";
+import { Workspace, WorkspaceNotFoundError } from "@recount/domain/workspace";
+import {
+  WorkspaceInvitationNotFoundError,
+  WorkspaceInvitationNotPendingError,
+  WorkspaceInvitationExpiredError,
+} from "@recount/domain/workspace-invitation";
 import { WorkspaceInvitationId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import {
-  WorkspaceNotFoundError,
-  WorkspaceInvitationNotFoundError,
-  WorkspaceInvitationNotPendingError,
-  WorkspaceInvitationExpiredError,
-} from "./errors.ts";
 import { SessionRpcMiddleware } from "./middleware.ts";
 
 export class WorkspaceInvitationRecipientRpcs extends RpcGroup.make(

@@ -31,7 +31,7 @@ export function InactiveWorkspaceMemberMenu({
     exitToast(exit, {
       failure: "Couldn't invite member",
       errorMessages: {
-        "rpc/WorkspaceInvitationAlreadyMemberError": `${username} has already joined the workspace.`,
+        "workspace-invitation/WorkspaceInvitationAlreadyMemberError": `${username} has already joined the workspace.`,
       },
     });
 

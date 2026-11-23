@@ -17,8 +17,9 @@ interface WorkspaceInvitationMenuProps {
 }
 
 const invitationFailureMessages = {
-  "rpc/WorkspaceInvitationNotFoundError": "This invitation no longer exists.",
-  "rpc/WorkspaceInvitationNotPendingError":
+  "workspace-invitation/WorkspaceInvitationNotFoundError":
+    "This invitation no longer exists.",
+  "workspace-invitation/WorkspaceInvitationNotPendingError":
     "This invitation was already accepted or revoked.",
 } as const;
 

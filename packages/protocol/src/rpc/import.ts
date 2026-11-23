@@ -1,3 +1,4 @@
+import { IntegrationNotFoundError } from "@recount/domain/integration";
 import {
   ClientId,
   ExternalClientId,
@@ -10,7 +11,6 @@ import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { IntegrationNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export const ImportSourceCredentials = Schema.Union([

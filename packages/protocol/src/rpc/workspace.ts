@@ -1,10 +1,9 @@
-import { Workspace } from "@recount/domain/workspace";
+import { Workspace, WorkspaceSlugTakenError } from "@recount/domain/workspace";
 import { HttpUrlString, Slug } from "@recount/kernel";
 import { Schema, Struct } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { WorkspaceSlugTakenError } from "./errors.ts";
 import { SessionRpcMiddleware } from "./middleware.ts";
 
 export const WorkspaceView = Schema.Struct({

@@ -1,10 +1,5 @@
 import { WorkspaceInvitationManagementRpcs } from "@recount/protocol/rpc";
 import {
-  WorkspaceInvitationAlreadyMemberError,
-  WorkspaceInvitationNotFoundError,
-  WorkspaceInvitationNotPendingError,
-} from "@recount/protocol/rpc/errors";
-import {
   SendWorkspaceInvitationCommand,
   ResendWorkspaceInvitationCommand,
   RevokeWorkspaceInvitationCommand,
@@ -51,8 +46,6 @@ export const workspaceInvitationManagementRpcHandlersLayer =
       Effect.catchTags({
         "authorization/AuthorizationError": () =>
           Effect.fail(new HttpApiError.Forbidden()),
-        "workspace-invitation/WorkspaceInvitationAlreadyMemberError": () =>
-          Effect.fail(new WorkspaceInvitationAlreadyMemberError()),
       })
     ),
     "workspace-invitation/resend": Effect.fn("Rpc.WorkspaceInvitation.resend")(
@@ -73,12 +66,6 @@ export const workspaceInvitationManagementRpcHandlersLayer =
       Effect.catchTags({
         "authorization/AuthorizationError": () =>
           Effect.fail(new HttpApiError.Forbidden()),
-        "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
-          Effect.fail(new WorkspaceInvitationNotFoundError()),
-        "workspace-invitation/WorkspaceInvitationNotPendingError": (error) =>
-          Effect.fail(
-            new WorkspaceInvitationNotPendingError({ status: error.status })
-          ),
       })
     ),
     "workspace-invitation/revoke": Effect.fn("Rpc.WorkspaceInvitation.revoke")(
@@ -99,12 +86,6 @@ export const workspaceInvitationManagementRpcHandlersLayer =
       Effect.catchTags({
         "authorization/AuthorizationError": () =>
           Effect.fail(new HttpApiError.Forbidden()),
-        "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
-          Effect.fail(new WorkspaceInvitationNotFoundError()),
-        "workspace-invitation/WorkspaceInvitationNotPendingError": (error) =>
-          Effect.fail(
-            new WorkspaceInvitationNotPendingError({ status: error.status })
-          ),
       })
     ),
   });

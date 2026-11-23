@@ -1,11 +1,10 @@
 import { ProjectLink } from "@recount/domain/connector";
-import { Project } from "@recount/domain/project";
+import { Project, ProjectNotFoundError } from "@recount/domain/project";
 import { ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { ProjectNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export const ProjectView = Schema.Struct({

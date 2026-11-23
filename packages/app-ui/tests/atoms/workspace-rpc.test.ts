@@ -85,7 +85,7 @@ describe("workspace RPC context", () => {
     expectTypeOf<
       Extract<
         Atom.Failure<typeof result>,
-        { _tag: "rpc/ActivityNotFoundError" }
+        { _tag: "activity/ActivityNotFoundError" }
       >
     >().not.toBeNever();
   });

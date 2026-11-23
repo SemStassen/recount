@@ -50,7 +50,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Choose a union's shape by what it holds. Variants of a value are `Schema.TaggedUnion` (`_tag`, PascalCase names). A stored lifecycle is a struct per state with a lowercase `status: Schema.Literal(...)` and `toTaggedUnion("status")`. A union keyed by an outside vocabulary keeps its own field, such as `toTaggedUnion("provider")`. State that never crosses a boundary is a TypeScript union on `kind`.
 - Spell a discriminant with `Schema.Literal`. `toTaggedUnion` fails at load on a `.pick` of one name. Annotate a union before `toTaggedUnion`, because `.annotate` drops the helpers it adds.
 - Check a typed union value with `match` or `isAnyOf([...])`, in statements as well as callbacks, not by comparing its `status` or `_tag`. A plain literal field that discriminates no union, such as a Workspace Invitation's `status`, is compared directly. `guards` takes `unknown` and parses the whole member, so a value that fails a field check takes the other branch (`recount/no-tagged-union-guards`). Decode unknown input with `Schema.is(X.cases.Y)`.
-- Keep RPC group internals private unless a caller needs them. Wire errors expose only recovery-relevant data.
+- Keep RPC group internals private unless a caller needs them. An error on the wire carries only what its caller sent or may read.
 
 ## File order
 

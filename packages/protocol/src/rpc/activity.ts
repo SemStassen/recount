@@ -1,10 +1,9 @@
-import { Activity } from "@recount/domain/activity";
+import { Activity, ActivityNotFoundError } from "@recount/domain/activity";
 import { ActivityId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { ActivityNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const RpcActivity = Activity.annotate({ identifier: "RpcActivity" });

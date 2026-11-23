@@ -69,9 +69,10 @@ export function ActiveWorkspaceMemberMenu({
     exitToast(exit, {
       failure: "Couldn't change role",
       errorMessages: {
-        "rpc/LastWorkspaceOwnerError":
+        "workspace-member/LastWorkspaceOwnerError":
           "A workspace needs an owner. Make someone else an owner first.",
-        "rpc/WorkspaceMemberNotFoundError": "This member no longer has access.",
+        "workspace-member/WorkspaceMemberNotFoundError":
+          "This member no longer has access.",
       },
     });
   };
