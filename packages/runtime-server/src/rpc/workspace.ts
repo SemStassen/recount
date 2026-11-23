@@ -11,8 +11,7 @@ import {
   WorkspaceCreationOperations,
   WorkspaceQueries,
 } from "#capabilities/workspace";
-
-import { withUserExecution } from "../execution/request-execution.ts";
+import { withUserExecution } from "#execution";
 
 const toWorkspaceResponse = Effect.fnUntraced(function* (workspace: Workspace) {
   const fileUrls = yield* FileUrls;

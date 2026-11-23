@@ -3,8 +3,7 @@ import { Effect } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 import { BillingQueries } from "#capabilities/billing";
-
-import { withWorkspaceExecution } from "../execution/request-execution.ts";
+import { withWorkspaceExecution } from "#execution";
 
 export const billingRpcHandlersLayer = BillingRpcs.toLayer({
   "billing/get": Effect.fn("Rpc.Billing.get")(

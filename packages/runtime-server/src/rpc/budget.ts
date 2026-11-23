@@ -3,8 +3,7 @@ import { Effect } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 import { BudgetQueries } from "#capabilities/budget";
-
-import { withWorkspaceExecution } from "../execution/request-execution.ts";
+import { withWorkspaceExecution } from "#execution";
 
 export const budgetRpcHandlersLayer = BudgetRpcs.toLayer({
   "budget/list-project-burns": Effect.fn("Rpc.Budget.listProjectBurns")(

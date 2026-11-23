@@ -3,8 +3,7 @@ import { Effect, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 import { CreateFileCommand, FileOperations } from "#capabilities/file";
-
-import { withWorkspaceExecution } from "../execution/request-execution.ts";
+import { withWorkspaceExecution } from "#execution";
 
 export const fileRpcHandlersLayer = FileRpcs.toLayer({
   "file/create": Effect.fn("Rpc.File.create")(

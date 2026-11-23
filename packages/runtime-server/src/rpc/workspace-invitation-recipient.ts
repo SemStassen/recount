@@ -12,8 +12,7 @@ import {
   AcceptWorkspaceInvitationCommand,
   WorkspaceInvitationRecipientOperations,
 } from "#capabilities/workspace-invitation";
-
-import { withUserExecution } from "../execution/request-execution.ts";
+import { withUserExecution } from "#execution";
 
 export const workspaceInvitationRecipientRpcHandlersLayer =
   WorkspaceInvitationRecipientRpcs.toLayer({

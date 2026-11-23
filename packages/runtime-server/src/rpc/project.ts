@@ -3,8 +3,7 @@ import { ProjectNotFoundError } from "@recount/protocol/rpc/errors";
 import { Effect } from "effect";
 
 import { ProjectQueries } from "#capabilities/project";
-
-import { withWorkspaceExecution } from "../execution/request-execution.ts";
+import { withWorkspaceExecution } from "#execution";
 
 export const projectRpcHandlersLayer = ProjectRpcs.toLayer({
   "project/get": Effect.fn("Rpc.Project.get")(

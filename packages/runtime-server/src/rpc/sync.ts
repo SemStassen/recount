@@ -1,9 +1,8 @@
 import { CommandOutcome, SyncRpcs } from "@recount/protocol/rpc";
 import { Effect, Result } from "effect";
 
+import { withWorkspaceExecution } from "#execution";
 import { CommandDispatcher } from "#sync";
-
-import { withWorkspaceExecution } from "../execution/request-execution.ts";
 
 export const syncRpcHandlersLayer = SyncRpcs.toLayer({
   "sync/push": Effect.fn("Rpc.Sync.push")(function* ({ commands }) {

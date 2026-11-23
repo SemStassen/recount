@@ -16,8 +16,7 @@ import {
   WorkspaceMemberManagementOperations,
   WorkspaceMemberQueries,
 } from "#capabilities/workspace-member";
-
-import { withWorkspaceExecution } from "../execution/request-execution.ts";
+import { withWorkspaceExecution } from "#execution";
 
 const toWorkspaceMemberResponse = Effect.fnUntraced(function* <
   Variant extends WorkspaceMember,
