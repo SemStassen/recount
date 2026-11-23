@@ -50,6 +50,6 @@
   },
   "devDependencies": {
     "@effect/vitest": "catalog:effect",
-    "@recount/config": "workspace:*"
+    "@tools/tsconfig": "workspace:*"
   }
 }

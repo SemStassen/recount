@@ -236,19 +236,31 @@ function appUiFolderViolation(
   return undefined;
 }
 
-/** The packages each package imports. An edge that is not listed here does not exist. */
+/** The packages each package and app imports. An edge that is not listed here does not exist. */
 export const packageImports = new Map<string, ReadonlyArray<string>>(
   Object.entries({
-    config: [],
     kernel: [],
     ui: [],
     domain: ["kernel"],
     db: ["kernel"],
     "notifications-shared": ["kernel"],
     protocol: ["kernel", "domain"],
-    deployment: ["db"],
+    deployment: ["db", "notifications-shared"],
     "runtime-server": ["kernel", "domain", "db", "notifications-shared"],
     "app-ui": ["kernel", "domain", "protocol", "ui"],
+    api: [
+      "kernel",
+      "domain",
+      "db",
+      "notifications-shared",
+      "protocol",
+      "runtime-server",
+      "deployment",
+    ],
+    notifications: ["kernel", "notifications-shared", "deployment"],
+    web: ["app-ui", "deployment"],
+    desktop: ["kernel", "app-ui", "deployment"],
+    landing: ["kernel", "ui", "deployment"],
   })
 );
 
@@ -272,7 +284,14 @@ export function importOwnershipViolation(
   }
 
   if (
-    source.kind === "packages" &&
+    source.kind === "apps" &&
+    target?.kind === "apps" &&
+    target.name !== source.name
+  ) {
+    return "Apps do not import each other. Declarations that several apps share, such as Worker tags, live in @recount/deployment.";
+  }
+
+  if (
     target?.kind === "packages" &&
     target.name !== source.name &&
     packageImports.get(source.name)?.includes(target.name) !== true

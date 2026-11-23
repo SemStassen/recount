@@ -1,10 +1,8 @@
 import type * as Cloudflare from "@alchemy.run/cloudflare";
 import { landingDomainForStage } from "@recount/deployment/domains";
+import { LandingWorker, WebWorker } from "@recount/deployment/workers";
 import * as Alchemy from "alchemy";
 import { Effect } from "effect";
-
-import { WebWorker } from "../web/deployment.ts";
-import { LandingWorker } from "./deployment.ts";
 
 export default LandingWorker.make(
   Effect.gen(function* () {

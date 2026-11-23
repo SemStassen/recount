@@ -3,12 +3,11 @@ import {
   notificationEmail,
   notificationSenderAddress,
 } from "@recount/deployment/email";
+import { NotificationsWorker, WebWorker } from "@recount/deployment/workers";
 import { Mailer } from "@recount/notifications-shared";
 import * as Alchemy from "alchemy";
 import { Config, Effect, Layer } from "effect";
 
-import { WebWorker } from "../../web/deployment.ts";
-import { NotificationsWorker } from "../deployment.ts";
 import { emailDeliveryCloudflareLayer } from "./email-delivery.cloudflare.ts";
 import { emailDeliveryConsoleLayer } from "./email-delivery.console.ts";
 import { mailerLayer } from "./mailer.tsx";
