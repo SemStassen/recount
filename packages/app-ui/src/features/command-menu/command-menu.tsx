@@ -110,8 +110,8 @@ function CommandMenuSearch({ actions, close }: CommandMenuSearchProps) {
       <CommandMenuEmpty>No results</CommandMenuEmpty>
       <CommandMenuList>
         {(group: CommandMenuEntryGroup) => (
-          <CommandMenuGroup key={group.value} items={group.items}>
-            <CommandMenuGroupLabel>{group.value}</CommandMenuGroupLabel>
+          <CommandMenuGroup key={group.id} items={group.items}>
+            <CommandMenuGroupLabel>{group.label}</CommandMenuGroupLabel>
             <CommandMenuCollection>
               {(entry: CommandMenuEntry) => (
                 <CommandMenuItem

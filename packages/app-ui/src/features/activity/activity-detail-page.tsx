@@ -52,7 +52,7 @@ export function ActivityDetailPage() {
 
   const pushCommands = usePushCommands();
 
-  useActionScope(activity.name, activityActions, activity);
+  useActionScope(activity.id, activity.name, activityActions, activity);
 
   const defaultValues: typeof UpdateActivityForm.Encoded = {
     name: activity.name,

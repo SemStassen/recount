@@ -7,6 +7,7 @@ import { bindAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
 
 export function useActionScope<Subject>(
+  id: string,
   title: string,
   actions: ReadonlyArray<Action<Subject>>,
   subject: Subject
@@ -15,6 +16,7 @@ export function useActionScope<Subject>(
 
   useEffect(() => {
     const scope: ActionScope = {
+      id,
       title,
       actions: actions.map((action) => bindAction(action, subject)),
     };
@@ -24,5 +26,5 @@ export function useActionScope<Subject>(
     return () => {
       setScopes((scopes) => scopes.filter((other) => other !== scope));
     };
-  }, [setScopes, title, actions, subject]);
+  }, [setScopes, id, title, actions, subject]);
 }
