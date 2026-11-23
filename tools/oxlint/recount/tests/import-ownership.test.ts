@@ -151,6 +151,7 @@ describe("import ownership", () => {
     ["packages/protocol/src/rpc/sync.ts", "@recount/domain/sync"],
     ["packages/protocol/src/rpc/project.ts", "@recount/domain/project"],
     ["packages/protocol/src/rpc/middleware.ts", "effect/http-api"],
+    ["packages/protocol/src/http/health.ts", "effect/http-api"],
     [
       "packages/app-ui/src/features/project/project-detail-page.tsx",
       "#features/spend/spends-table.tsx",

@@ -1,11 +1,14 @@
 import {
   makeCommandOperation,
+  TooManyRequestsError,
   UserActor,
   WorkspaceActor,
 } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Context, Effect, Layer } from "effect";
+
+import { RateLimits } from "#rate-limits";
 
 import { SendSupportMessageCommand } from "./commands.ts";
 
@@ -27,6 +30,7 @@ export class SupportOperations extends Context.Service<
       const userActor = yield* UserActor;
 
       const mailer = yield* Mailer;
+      const rateLimits = yield* RateLimits;
 
       return SupportOperations.of({
         sendMessage: makeCommandOperation(
@@ -35,7 +39,13 @@ export class SupportOperations extends Context.Service<
           Effect.fn("SupportOperations.sendMessage")(function* ({
             input: { message },
           }) {
-            yield* mailer.sendSupportMessage({
+            if (
+              !(yield* rateLimits.allows("supportMessage", userActor.userId))
+            ) {
+              return yield* new TooManyRequestsError();
+            }
+
+            return yield* mailer.sendSupportMessage({
               message,
               sender: {
                 id: userActor.userId,

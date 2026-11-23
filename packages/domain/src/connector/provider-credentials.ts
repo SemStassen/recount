@@ -1,6 +1,11 @@
 import { ExternalScopeId } from "@recount/kernel";
 import { Schema } from "effect";
 
+import type {
+  ImportSource,
+  IntegrationProvider,
+} from "./integration-provider.ts";
+
 const NonEmptySecret = Schema.RedactedFromValue(
   Schema.Trim.check(Schema.isMinLength(1))
 );
@@ -63,14 +68,20 @@ export const ImportSourceCredentials = Schema.Union([
 ]).pipe(
   Schema.annotate({ identifier: "ImportSourceCredentials" }),
   Schema.toTaggedUnion("provider")
-);
+) satisfies {
+  readonly cases: Record<ImportSource, Schema.Top>;
+  readonly Type: { readonly provider: ImportSource };
+};
 
 export type ImportSourceCredentials = typeof ImportSourceCredentials.Type;
 
 export const ProviderCredentials = Schema.Union([
   LinearCredentials,
   ...ImportSourceCredentials.members,
-]).pipe(Schema.toTaggedUnion("provider"));
+]).pipe(Schema.toTaggedUnion("provider")) satisfies {
+  readonly cases: Record<IntegrationProvider, Schema.Top>;
+  readonly Type: { readonly provider: IntegrationProvider };
+};
 
 export type ProviderCredentials = typeof ProviderCredentials.Type;
 
