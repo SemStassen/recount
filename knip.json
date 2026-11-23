@@ -10,8 +10,8 @@
     "oxlint-tsgolint"
   ],
   "ignoreIssues": {
-    "stacks/alchemy.run.ts": ["exports"],
-    "stacks/github.ts": ["exports"],
+    "stacks/recount/alchemy.run.ts": ["exports"],
+    "stacks/github/alchemy.run.ts": ["exports"],
     "packages/db/drizzle-dev.config.ts": ["exports"],
     "packages/db/src/schema/**": ["exports"],
     "tools/oxlint/anti-slop/**": ["exports", "types"],
@@ -22,7 +22,7 @@
       "project": ["*.ts!"]
     },
     "stacks": {
-      "entry": ["alchemy.run.ts!", "github.ts!"],
+      "entry": ["*/alchemy.run.ts!"],
       "project": ["**/*.ts!"]
     },
     "apps/api": {

@@ -1,6 +1,6 @@
 # Deployment
 
-The [Alchemy stack](../../stacks/alchemy.run.ts) deploys the API, web, notifications and landing Workers on Cloudflare. The API uses PlanetScale Postgres through Hyperdrive and stores uploads in one R2 bucket for each stage. The bucket serves them on its own domain, such as `uploads.recount.dev`.
+The [Alchemy stack](../../stacks/recount/alchemy.run.ts) deploys the API, web, notifications and landing Workers on Cloudflare. The API uses PlanetScale Postgres through Hyperdrive and stores uploads in one R2 bucket for each stage. The bucket serves them on its own domain, such as `uploads.recount.dev`.
 
 - Production is the `prod` stage at `recount.dev`, `app.recount.dev` and `client-api.recount.dev`. Deploy it manually with `vp run deploy:prod`. This command runs `vp run ready`, then asks you to approve the plan.
 - Each pull request gets a preview stage `pr-<n>`.
@@ -61,7 +61,7 @@ The [preview workflow](../../.github/workflows/preview.yml) does these steps:
 
 Alchemy cannot roll back a deploy. If one resource fails, the other resources stay deployed and the job fails. The comment waits for all resources, so a failed deploy does not post or edit it. Fix the cause and push again.
 
-Each preview gets a logical database `pr_<n>` on the production node ([declaration](../../packages/deployment/src/preview-database.ts)). The deploy that creates the database [seeds](../../stacks/preview-database/seed.ts) it with a demo Workspace that the preview viewers own. Thus reviewers sign in to weeks of Time Entries. The database role inherits `postgres`, so a preview can access production data. We accept this for now. Cloudflare Access permits only the emails in [preview access](../../packages/deployment/src/preview-access.ts) to open preview web apps. Preview APIs stay public behind the Recount login.
+Each preview gets a logical database `pr_<n>` on the production node ([declaration](../../packages/deployment/src/preview-database.ts)). The deploy that creates the database [seeds](../../stacks/recount/preview-database/seed.ts) it with a demo Workspace that the preview viewers own. Thus reviewers sign in to weeks of Time Entries. The database role inherits `postgres`, so a preview can access production data. We accept this for now. Cloudflare Access permits only the emails in [preview access](../../packages/deployment/src/preview-access.ts) to open preview web apps. Preview APIs stay public behind the Recount login.
 
 To run a preview locally, use `vp run deploy:preview pr-24` or `vp run destroy:preview pr-24` from the branch of the pull request. Local runs and workflow runs share state.
 
@@ -73,7 +73,7 @@ Before the first preview, deploy production and run `vp run deploy:github` once.
    - Account: Account Settings Read, Workers Scripts Write, Hyperdrive Write, Workers R2 Storage Write, Account API Tokens Write, Secrets Store Write, Access: Apps and Policies Write.
    - Zone `recount.dev`: Zone Read, DNS Write, Workers Routes Write.
 
-The [CI declarations](../../stacks/github.ts) then write the five repository secrets that the workflow uses. To rotate the Cloudflare token, roll it in the dashboard, update `.env.production` and deploy again.
+The [CI declarations](../../stacks/github/alchemy.run.ts) then write the five repository secrets that the workflow uses. To rotate the Cloudflare token, roll it in the dashboard, update `.env.production` and deploy again.
 
 ## Email
 
