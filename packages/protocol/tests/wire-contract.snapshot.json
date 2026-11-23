@@ -1189,7 +1189,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/support~1TooManyRequestsErrorEncoded"
+                  "$ref": "#/$defs/rate-limits~1TooManyRequestsErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -4452,13 +4452,13 @@
         ],
         "additionalProperties": true
       },
-      "support/TooManyRequestsErrorEncoded": {
+      "rate-limits/TooManyRequestsErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "support/TooManyRequestsError"
+              "rate-limits/TooManyRequestsError"
             ]
           }
         },
@@ -6366,7 +6366,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/support~1TooManyRequestsErrorEncoded"
+                  "$ref": "#/$defs/rate-limits~1TooManyRequestsErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -9687,13 +9687,13 @@
         ],
         "additionalProperties": true
       },
-      "support/TooManyRequestsErrorEncoded": {
+      "rate-limits/TooManyRequestsErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "support/TooManyRequestsError"
+              "rate-limits/TooManyRequestsError"
             ]
           }
         },

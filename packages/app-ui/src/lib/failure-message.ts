@@ -37,7 +37,7 @@ const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["InternalServerError", sharedMessages.unavailable],
   ["TimeoutError", sharedMessages.offline],
   ["BetterAuthTransportError", sharedMessages.offline],
-  ["support/TooManyRequestsError", sharedMessages.tooManyRequests],
+  ["rate-limits/TooManyRequestsError", sharedMessages.tooManyRequests],
 ]);
 
 // A failure that only gets the generic text was not expected, so it is also reported.

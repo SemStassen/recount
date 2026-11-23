@@ -4,6 +4,8 @@ export { UserActor, WorkspaceActor } from "./actors.ts";
 
 export { Transaction } from "./transaction.ts";
 
+export { TooManyRequestsError } from "./rate-limits.ts";
+
 export {
   commandRejections,
   makeCommandOperation,
