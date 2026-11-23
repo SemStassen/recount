@@ -11,7 +11,8 @@ The packages form two zones. The rule that matters is that nothing in the browse
 
  kernel          IDs, primitives, actors, Transaction, permissions        db              tables, migrations
  domain          entities, Commands, Operations, repository ports         runtime-server  SQL adapters, Queries, server-only
- protocol        RPC contracts from domain schemas, public API                             Operations, auth, composition
+ protocol        RPC contracts from domain schemas, public API                             Operations, auth, the HTTP and RPC
+                                                                                          edge (handlers, routes, server)
  ui, app-ui      design system, shared UI and host interfaces             notifications-  Mailer contract between runtime-server
  web, desktop    host composition; desktop also owns the Recorder           shared        and the notifications Worker
  landing         marketing site                                           api, notifications   Workers
@@ -20,8 +21,7 @@ The packages form two zones. The rule that matters is that nothing in the browse
 
  HOST EDGES (outside both zones)
  deployment      stages, domains, placement, database wiring and the Worker tags that apps use to bind to each
-                 other. Worker entry points, API runtime modules (local uploads and the Mailer Worker adapter),
-                 the desktop main process and build scripts import it. Its database modules use db. Its Worker
+                 other. Worker entry points, the API's Mailer Worker adapter, the desktop main process and build scripts import it. Its database modules use db. Its Worker
                  tags import types from notifications-shared.
 ```
 
@@ -29,14 +29,14 @@ Each package exists for one of four reasons:
 
 - **Zone.** Browser-safe code never imports db, runtime-server or api.
 - **Executor.** Domain holds what the server runs now and a client will run on local rows. A capability's `ports.ts` is the contract each executor implements.
-- **Public surface.** Protocol is what a client needs and server code must not: the RPC contracts and the wire snapshot. Queries and Operations do not know the transport.
+- **Public surface.** Protocol is what a client needs and server code must not: the RPC contracts and the wire snapshot. Queries and Operations do not know the transport: only runtime-server's edge folders (`src/http`, `src/rpc`, later `src/public` and `src/mcp`) import protocol or serve requests, and lint holds that line. Every door into the server then reaches the same Queries and Operations.
 - **Leaf consumers.** Kernel serves code that needs IDs, actors or `Transaction` without entities: db, notifications, landing and the desktop main process.
 
 `recount/import-ownership` lists every allowed edge of each package and app in one table, and a test keeps that table equal to their `package.json` dependencies. Apps never import each other: when one Worker binds to another, both import its tag from `@recount/deployment/workers`. Only `stacks` imports apps, through their `./worker` entry points. The root workspace holds only development tools, so every workspace declares what it uses, and TypeScript refuses an import that it does not declare. The table covers `packages/` and `apps/`; knip checks the declared dependencies of `stacks` and `tools`.
 
 A capability's `index.ts` serves consumers. It exports only what another module imports: entities, value objects, Commands, errors, Operations, pure rules and the lookup port. Its `ports.ts` exports the repository ports that adapters implement. Each name has one entry point. Runtime `adapters.ts` exports concrete implementations. Execution-root and test `composition.ts` files wire dependencies. Import other capabilities through public entry points, `/ports` or `/adapters`. Production modules do not import test support: fixtures (values), seeds (stored rows) or harnesses (resources with a lifetime). The [preview database seed](../stacks/recount/preview-database/seed.ts) is the one production importer of seeds.
 
-Each capability uses the same paths. For Time Entry, these are the [domain operations](../packages/domain/src/time-entry), [runtime adapters and queries](../packages/runtime-server/src/capabilities/time-entry), [read contract](../packages/protocol/src/rpc/time-entry.ts), [read handlers](../apps/api/src/rpc/time-entry.ts), [Command dispatch](../packages/runtime-server/src/sync/command-dispatcher.ts), [UI state](../packages/app-ui/src/atoms/time-entry.ts), and [tables](../packages/db/src/schema/time-entry.ts).
+Each capability uses the same paths. For Time Entry, these are the [domain operations](../packages/domain/src/time-entry), [runtime adapters and queries](../packages/runtime-server/src/capabilities/time-entry), [read contract](../packages/protocol/src/rpc/time-entry.ts), [read handlers](../packages/runtime-server/src/rpc/time-entry.ts), [Command dispatch](../packages/runtime-server/src/sync/command-dispatcher.ts), [UI state](../packages/app-ui/src/atoms/time-entry.ts), and [tables](../packages/db/src/schema/time-entry.ts).
 
 ## Subdomains
 
@@ -137,7 +137,7 @@ Session middleware provides a trusted `UserActor` (User ID, name, email, verific
 
 The execution scope follows authority. To create a Workspace or accept an invitation, `UserActor` is sufficient. Workspace Permissions decide what each Workspace Role may do ([ADR-0013](adr/0013-workspace-permissions.md)). Operations enforce them and the capability-specific checks. Internal callers use the trusted actor again. There is no bypass flag.
 
-The Cloudflare Worker builds the HTTP composition for each invocation, locally and in production. Thus its database pools live in the event scope, also for streamed responses. In production, Hyperdrive owns the reusable connections. Locally, it connects directly to Docker PostgreSQL. Effect SQL owns the Drizzle pool. Better Auth owns a separate node-postgres pool on the same URL.
+runtime-server's [`serverHttpLayer`](../packages/runtime-server/src/http/server-http-layer.ts) is the whole HTTP server: routes, RPC handlers, middleware and services. The [API Worker](../apps/api/src/worker.ts) is its host. It supplies the Cloudflare adapters for the ports in `@recount/runtime-server/ports` (R2 file storage, rate limits) and the Mailer binding, and builds the server for each invocation, locally and in production. Thus its database pools live in the event scope, also for streamed responses. In production, Hyperdrive owns the reusable connections. Locally, it connects directly to Docker PostgreSQL. Effect SQL owns the Drizzle pool. Better Auth owns a separate node-postgres pool on the same URL.
 
 ## Host capabilities
 

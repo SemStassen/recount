@@ -24,7 +24,17 @@ describe("import ownership", () => {
     "checks imports, re-exports, and dynamic imports through the lint plugin",
     importOwnershipRule,
     {
-      valid: [],
+      valid: [
+        {
+          code: `import { HttpClient, HttpClientRequest } from "effect/http";`,
+          filename:
+            "packages/runtime-server/src/capabilities/connector/connector.ts",
+        },
+        {
+          code: `import { HttpRouter } from "effect/http";`,
+          filename: "packages/runtime-server/src/http/routes/health.ts",
+        },
+      ],
       invalid: [
         {
           code: `import { Database } from "@recount/db";`,
@@ -45,6 +55,12 @@ describe("import ownership", () => {
           code: `type NativeBinding = import("electron").BrowserWindow;`,
           errors: 1,
           filename: "packages/domain/src/project/project.ts",
+        },
+        {
+          code: `import { HttpRouter, HttpClient } from "effect/http";`,
+          errors: 1,
+          filename:
+            "packages/runtime-server/src/capabilities/connector/connector.ts",
         },
       ],
     }
@@ -82,7 +98,15 @@ describe("import ownership", () => {
     ],
     ["packages/domain/src/project/project.test.ts", "@effect/vitest"],
     ["apps/api/src/worker.ts", "@recount/deployment/database"],
-    ["apps/api/src/worker.ts", "./composition.ts"],
+    ["apps/api/src/worker.ts", "./adapters/rate-limits.cloudflare.ts"],
+    ["apps/api/src/worker.ts", "@recount/runtime-server/http"],
+    ["packages/runtime-server/src/rpc/project.ts", "@recount/protocol/rpc"],
+    ["packages/runtime-server/src/rpc/project.ts", "effect/rpc"],
+    [
+      "packages/runtime-server/src/http/server-http-layer.ts",
+      "../rpc/app-rpc-handlers.ts",
+    ],
+    ["packages/runtime-server/tests/rpc/sync.test.ts", "@recount/protocol/rpc"],
     ["packages/deployment/src/planetscale-database.ts", "@recount/db"],
     ["packages/deployment/src/database.ts", "./local-database.ts"],
     ["packages/domain/src/sync/sync-command.ts", "#project"],
@@ -156,7 +180,7 @@ describe("import ownership", () => {
     ],
     [
       "packages/runtime-server/src/auth/better-auth.ts",
-      "../../../../apps/api/src/composition.ts",
+      "../../../../apps/api/src/worker.ts",
     ],
     ["packages/app-ui/src/main.tsx", "@recount/runtime-server/auth"],
     [
@@ -238,6 +262,21 @@ describe("import ownership", () => {
       "../../../stacks/recount/preview-database/seed.ts",
     ],
     ["apps/web/worker.ts", "@recount/stacks"],
+    ["apps/api/src/worker.ts", "@recount/protocol/rpc"],
+    ["apps/api/src/worker.ts", "@recount/domain/project"],
+    [
+      "packages/runtime-server/src/capabilities/project/project-queries.ts",
+      "@recount/protocol/rpc",
+    ],
+    [
+      "packages/runtime-server/src/capabilities/project/project-queries.ts",
+      "effect/rpc",
+    ],
+    ["packages/runtime-server/src/auth/better-auth.ts", "effect/http-api"],
+    [
+      "packages/runtime-server/src/execution/request-execution.ts",
+      "../rpc/app-rpc-handlers.ts",
+    ],
   ])("rejects %s importing %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
