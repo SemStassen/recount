@@ -9,8 +9,8 @@ import { RpcTest } from "effect/rpc";
 
 import { WorkspaceActorResolver } from "#auth";
 import { FileUrls } from "#capabilities/file";
+import { appRpcHandlersLayer } from "#rpc";
 
-import { appRpcHandlersLayer } from "../../src/rpc/app-rpc-handlers.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
 
 /**

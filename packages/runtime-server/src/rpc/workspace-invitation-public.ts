@@ -1,6 +1,6 @@
 import { WorkspaceInvitationPublicRpcs } from "@recount/protocol/rpc";
 import { WorkspaceInvitationNotFoundError } from "@recount/protocol/rpc/errors";
-import { Effect } from "effect";
+import { Effect, Layer } from "effect";
 
 import { WorkspaceInvitationRecipientQueries } from "#capabilities/workspace-invitation";
 
@@ -18,4 +18,4 @@ export const workspaceInvitationPublicRpcHandlersLayer =
           Effect.fail(new WorkspaceInvitationNotFoundError()),
       })
     ),
-  });
+  }).pipe(Layer.provide(WorkspaceInvitationRecipientQueries.layer));

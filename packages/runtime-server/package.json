@@ -34,8 +34,12 @@
     "#capabilities/workspace-member": "./src/capabilities/workspace-member/index.ts",
     "#capabilities/workspace-member/adapters": "./src/capabilities/workspace-member/adapters.ts",
     "#capabilities/workspace/adapters": "./src/capabilities/workspace/adapters.ts",
+    "#encryption": "./src/encryption/encryption.ts",
     "#execution": "./src/execution/request-execution.ts",
+    "#file-storage": "./src/file-storage/file-storage.ts",
     "#rate-limits": "./src/rate-limits/rate-limits.ts",
+    "#rpc": "./src/rpc/app-rpc-handlers.ts",
+    "#rpc/session": "./src/rpc/middleware/session.ts",
     "#sync": "./src/sync/index.ts"
   },
   "exports": {

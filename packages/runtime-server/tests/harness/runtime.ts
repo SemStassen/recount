@@ -7,14 +7,14 @@ import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer } from "effect";
 import { HttpClient } from "effect/http";
 
+import { Encryption } from "#encryption";
+import { FileStorage } from "#file-storage";
 import { RateLimits } from "#rate-limits";
 import { CommandDispatcher } from "#sync";
 
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
-import { Encryption } from "../../src/encryption/encryption.ts";
 import { userExecutionLayer } from "../../src/execution/user-execution-layer.ts";
 import { workspaceExecutionLayer } from "../../src/execution/workspace-execution-layer.ts";
-import { FileStorage } from "../../src/file-storage/file-storage.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
 
 /** A Mailer for tests that do not expect mail. A test that expects mail spreads it and replaces that method. */
