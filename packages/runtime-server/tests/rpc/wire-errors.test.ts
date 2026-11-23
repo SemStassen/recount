@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { TooManyRequestsError } from "@recount/domain/support";
+import { TooManyRequestsError } from "@recount/kernel";
 import { Effect, Logger } from "effect";
 import { HttpApiError } from "effect/http-api";
 

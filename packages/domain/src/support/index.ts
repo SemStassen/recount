@@ -1,1 +1,1 @@
-export { SendSupportMessageCommand, TooManyRequestsError } from "./commands.ts";
+export { SendSupportMessageCommand } from "./commands.ts";

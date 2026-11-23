@@ -1,9 +1,7 @@
-import {
-  SendSupportMessageCommand,
-  TooManyRequestsError,
-} from "@recount/domain/support";
+import { SendSupportMessageCommand } from "@recount/domain/support";
 import {
   makeCommandOperation,
+  TooManyRequestsError,
   UserActor,
   WorkspaceActor,
 } from "@recount/kernel";

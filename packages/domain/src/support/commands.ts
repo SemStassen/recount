@@ -1,10 +1,9 @@
-import { anyWorkspaceMember, TaggedCommand } from "@recount/kernel";
+import {
+  anyWorkspaceMember,
+  TaggedCommand,
+  TooManyRequestsError,
+} from "@recount/kernel";
 import { Schema } from "effect";
-
-export class TooManyRequestsError extends Schema.TaggedError<TooManyRequestsError>()(
-  "support/TooManyRequestsError",
-  {}
-) {}
 
 export const SendSupportMessageCommand = TaggedCommand(
   "support/SendSupportMessage",
