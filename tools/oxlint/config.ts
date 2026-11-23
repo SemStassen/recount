@@ -8,7 +8,7 @@ import { effectLint } from "./effect.ts";
 import { reactLint, testLint } from "./presets.ts";
 import recountPlugin from "./recount/index.ts";
 
-// Backend `routes/` directories, such as apps/api/src/routes, are not file routes.
+// Backend `routes/` directories, such as runtime-server's src/http/routes, are not file routes.
 const scopeOverrides = (
   scope: string,
   overrides: Array<OxlintOverride>

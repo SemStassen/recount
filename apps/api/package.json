@@ -2,30 +2,21 @@
   "name": "@recount/api",
   "private": true,
   "type": "module",
-  "imports": {
-    "#*": "./src/*"
-  },
   "exports": {
     "./worker": "./src/worker.ts"
   },
   "scripts": {
-    "test": "vp test run",
     "dev": "vp run -w dev --include ClientApi"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:alchemy",
-    "@recount/db": "workspace:*",
     "@recount/deployment": "workspace:*",
-    "@recount/domain": "workspace:*",
-    "@recount/kernel": "workspace:*",
     "@recount/notifications-shared": "workspace:*",
-    "@recount/protocol": "workspace:*",
     "@recount/runtime-server": "workspace:*",
     "alchemy": "catalog:alchemy",
     "effect": "catalog:effect"
   },
   "devDependencies": {
-    "@effect/vitest": "catalog:effect",
     "@tools/tsconfig": "workspace:*"
   }
 }
