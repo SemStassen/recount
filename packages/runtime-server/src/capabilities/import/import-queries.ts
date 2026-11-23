@@ -5,6 +5,7 @@ import {
   projectLinksTable,
 } from "@recount/db";
 import type {
+  ExternalScope,
   UnscopedImportCredentials,
   ImportSourceCredentials,
   ProviderCredentialsRejectedError,
@@ -14,6 +15,7 @@ import {
   ProjectLink,
   ProviderExternalScope,
 } from "@recount/domain/connector";
+import type { ImportPreview } from "@recount/domain/import";
 import { requirePermission, WorkspaceActor } from "@recount/kernel";
 import type { AuthorizationError } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
@@ -22,26 +24,9 @@ import { SqlSchema } from "effect/sql";
 
 import { ClientRow } from "#capabilities/client/adapters";
 import { Connectors } from "#capabilities/connector";
-import type { ExternalScope } from "#capabilities/connector";
 
 import { linkExternalRecords } from "./import-links.ts";
-import type {
-  LinkedExternalClient,
-  LinkedExternalProject,
-} from "./import-links.ts";
 import { ImportReader } from "./import-reader.ts";
-
-interface ImportPreview {
-  readonly clients: ReadonlyArray<
-    Pick<LinkedExternalClient, "externalId" | "name" | "clientId">
-  >;
-  readonly projects: ReadonlyArray<
-    Pick<
-      LinkedExternalProject,
-      "externalId" | "name" | "externalClientId" | "projectId"
-    >
-  >;
-}
 
 interface ImportQueriesShape {
   readonly listExternalScopes: (

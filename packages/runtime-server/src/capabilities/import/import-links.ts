@@ -15,7 +15,7 @@ interface ImportLinks {
   readonly projects: ReadonlyArray<ProjectLink>;
 }
 
-export type LinkedExternalClient = ExternalClient & {
+type LinkedExternalClient = ExternalClient & {
   readonly clientId: ClientId | null;
 };
 

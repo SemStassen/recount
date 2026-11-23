@@ -6,8 +6,4 @@ export { LinkLookupRepository } from "./link-lookup-repository.ts";
 
 export { LinkOperations } from "./link-operations.ts";
 
-export type {
-  ExternalClient,
-  ExternalProject,
-  ExternalScope,
-} from "./connector.ts";
+export type { ExternalClient, ExternalProject } from "./connector.ts";

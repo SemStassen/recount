@@ -1,6 +1,9 @@
-import type { ImportSourceCredentials } from "@recount/domain/connector";
+import type {
+  ExternalScope,
+  ImportSourceCredentials,
+} from "@recount/domain/connector";
+import type { ImportPreview } from "@recount/domain/import";
 import type { ExternalScopeId } from "@recount/kernel";
-import type { ImportPreview, ExternalScope } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { Field, FieldLabel } from "@recount/ui/field";
 import {
@@ -99,7 +102,13 @@ export function ImportExternalScopeStep<
 
               const exit = await previewImport({ credentials });
 
-              exitToast(exit, { failure: `Couldn't read ${sourceLabel}` });
+              exitToast(exit, {
+                failure: `Couldn't read ${sourceLabel}`,
+                errorMessages: {
+                  "connector/ProviderCredentialsRejectedError":
+                    "Go back and check the credentials, then try again.",
+                },
+              });
 
               if (Exit.isSuccess(exit)) {
                 onContinue({ credentials, preview: exit.value });
