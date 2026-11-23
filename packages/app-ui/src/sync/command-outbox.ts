@@ -3,7 +3,7 @@ import type { SyncCommandRejection } from "@recount/domain/sync";
 import { commandRejections } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc";
-import type { SyncRpcs } from "@recount/protocol/rpc";
+import type { AppRpcs } from "@recount/protocol/rpc";
 import type { Array } from "effect";
 import {
   Cause,
@@ -27,7 +27,7 @@ import { isDesktopOutdatedAtom } from "#runtime/is-desktop-outdated-atom.ts";
 
 export type PushCommandFailure<Command extends SyncCommand> =
   | SyncCommandRejection<Command>
-  | Rpc.Error<Rpc.ExtractTag<RpcGroup.Rpcs<typeof SyncRpcs>, "sync/push">>
+  | Rpc.Error<Rpc.ExtractTag<RpcGroup.Rpcs<typeof AppRpcs>, "sync/push">>
   | RpcClientError.RpcClientError
   | Cause.TimeoutError;
 

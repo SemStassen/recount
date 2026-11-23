@@ -1,7 +1,7 @@
 import { UserActor, WorkspaceActor, WorkspaceId } from "@recount/kernel";
 import { WorkspaceRpcMiddleware } from "@recount/protocol/rpc/middleware";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 import { WorkspaceActorResolver } from "#auth";
@@ -15,19 +15,11 @@ export const workspaceRpcMiddlewareLayer = Layer.effect(
       Effect.fn("WorkspaceRpcMiddleware.provideWorkspaceActor")(
         function* (effect, { headers }) {
           const userActor = yield* UserActor;
-          const rawWorkspaceId = headers[workspaceIdHeader];
 
-          if (rawWorkspaceId === undefined) {
-            yield* Effect.logDebug("Workspace header missing", {
-              header: workspaceIdHeader,
-            });
-
-            return yield* new HttpApiError.BadRequest();
-          }
-
-          const workspaceId = yield* WorkspaceId.makeEffect(
-            rawWorkspaceId
-          ).pipe(Effect.mapError(() => new HttpApiError.BadRequest()));
+          // Our client always sends a valid header, so a missing or malformed one gets the same answer as a foreign Workspace.
+          const workspaceId = yield* Schema.decodeUnknownEffect(WorkspaceId)(
+            headers[workspaceIdHeader]
+          ).pipe(Effect.mapError(() => new HttpApiError.Forbidden()));
 
           const resolvedWorkspaceActor = yield* workspaceActorResolver.resolve({
             userId: userActor.userId,

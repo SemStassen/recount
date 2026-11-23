@@ -1,6 +1,5 @@
 import { WorkspaceInvitationRecipientRpcs } from "@recount/protocol/rpc";
-import { Effect, SchemaIssue } from "effect";
-import { HttpApiError } from "effect/http-api";
+import { Effect } from "effect";
 
 import {
   AcceptWorkspaceInvitationCommand,
@@ -15,14 +14,10 @@ export const workspaceInvitationRecipientRpcHandlersLayer =
         const workspaceInvitationRecipientOperations =
           yield* WorkspaceInvitationRecipientOperations;
 
-        const command =
-          yield* AcceptWorkspaceInvitationCommand.makeEffect(payload);
+        const command = AcceptWorkspaceInvitationCommand.make(payload);
 
         return yield* workspaceInvitationRecipientOperations.accept(command);
       },
-      withUserExecution,
-      Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
-      )
+      withUserExecution
     ),
   });

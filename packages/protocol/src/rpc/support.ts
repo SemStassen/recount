@@ -1,5 +1,4 @@
 import { Schema } from "effect";
-import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { TooManyRequestsError } from "./errors.ts";
@@ -9,7 +8,7 @@ export class SupportRpcs extends RpcGroup.make(
   Rpc.make("support/send-message", {
     payload: Schema.Struct({ message: Schema.NonEmptyString }),
     success: Schema.Void,
-    error: Schema.Union([HttpApiError.BadRequest, TooManyRequestsError]),
+    error: TooManyRequestsError,
   })
 )
   .middleware(WorkspaceRpcMiddleware)

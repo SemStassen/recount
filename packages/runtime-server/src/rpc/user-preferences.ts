@@ -3,8 +3,7 @@ import {
   UserPreferencesOperations,
 } from "@recount/domain/identity";
 import { UserPreferencesRpcs } from "@recount/protocol/rpc";
-import { Effect, SchemaIssue } from "effect";
-import { HttpApiError } from "effect/http-api";
+import { Effect } from "effect";
 
 import { UserPreferencesQueries } from "#capabilities/identity";
 import { withUserExecution } from "#execution";
@@ -15,19 +14,15 @@ export const userPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
 
     return yield* userPreferencesQueries.get;
   }, withUserExecution),
-  "user-preferences/update": Effect.fn("Rpc.UserPreferences.update")(
-    function* (payload) {
-      const userPreferencesOperations = yield* UserPreferencesOperations;
+  "user-preferences/update": Effect.fn("Rpc.UserPreferences.update")(function* (
+    payload
+  ) {
+    const userPreferencesOperations = yield* UserPreferencesOperations;
 
-      const command = yield* UpdateUserPreferencesCommand.makeEffect({
-        patch: payload,
-      });
+    const command = UpdateUserPreferencesCommand.make({
+      patch: payload,
+    });
 
-      return yield* userPreferencesOperations.update(command);
-    },
-    withUserExecution,
-    Effect.catchIf(SchemaIssue.isIssue, () =>
-      Effect.fail(new HttpApiError.BadRequest())
-    )
-  ),
+    return yield* userPreferencesOperations.update(command);
+  }, withUserExecution),
 });

@@ -1,6 +1,5 @@
 import { WorkspaceInvitationManagementRpcs } from "@recount/protocol/rpc";
-import { Effect, SchemaIssue } from "effect";
-import { HttpApiError } from "effect/http-api";
+import { Effect } from "effect";
 
 import {
   SendWorkspaceInvitationCommand,
@@ -26,47 +25,38 @@ export const workspaceInvitationManagementRpcHandlersLayer =
         const workspaceInvitationManagementOperations =
           yield* WorkspaceInvitationManagementOperations;
 
-        const command = yield* SendWorkspaceInvitationCommand.makeEffect({
+        const command = SendWorkspaceInvitationCommand.make({
           input: payload,
         });
 
         return yield* workspaceInvitationManagementOperations.send(command);
       },
-      withWorkspaceExecution,
-      Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
-      )
+      withWorkspaceExecution
     ),
     "workspace-invitation/resend": Effect.fn("Rpc.WorkspaceInvitation.resend")(
       function* (payload) {
         const workspaceInvitationManagementOperations =
           yield* WorkspaceInvitationManagementOperations;
 
-        const command = yield* ResendWorkspaceInvitationCommand.makeEffect({
+        const command = ResendWorkspaceInvitationCommand.make({
           input: payload,
         });
 
         return yield* workspaceInvitationManagementOperations.resend(command);
       },
-      withWorkspaceExecution,
-      Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
-      )
+      withWorkspaceExecution
     ),
     "workspace-invitation/revoke": Effect.fn("Rpc.WorkspaceInvitation.revoke")(
       function* (payload) {
         const workspaceInvitationManagementOperations =
           yield* WorkspaceInvitationManagementOperations;
 
-        const command = yield* RevokeWorkspaceInvitationCommand.makeEffect({
+        const command = RevokeWorkspaceInvitationCommand.make({
           input: payload,
         });
 
         return yield* workspaceInvitationManagementOperations.revoke(command);
       },
-      withWorkspaceExecution,
-      Effect.catchIf(SchemaIssue.isIssue, () =>
-        Effect.fail(new HttpApiError.BadRequest())
-      )
+      withWorkspaceExecution
     ),
   });

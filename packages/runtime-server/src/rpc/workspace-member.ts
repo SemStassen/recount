@@ -1,8 +1,7 @@
 import type { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
 import { WorkspaceMemberRpcs } from "@recount/protocol/rpc";
-import { Effect, SchemaIssue } from "effect";
-import { HttpApiError } from "effect/http-api";
+import { Effect } from "effect";
 
 import { FileUrls } from "#capabilities/file";
 import {
@@ -57,16 +56,13 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
       const workspaceMemberManagementOperations =
         yield* WorkspaceMemberManagementOperations;
 
-      const command = yield* ChangeWorkspaceMemberRoleCommand.makeEffect({
+      const command = ChangeWorkspaceMemberRoleCommand.make({
         input: payload,
       });
 
       return yield* workspaceMemberManagementOperations.changeRole(command);
     },
-    withWorkspaceExecution,
-    Effect.catchIf(SchemaIssue.isIssue, () =>
-      Effect.fail(new HttpApiError.BadRequest())
-    )
+    withWorkspaceExecution
   ),
   "workspace-member/leave": Effect.fn("Rpc.WorkspaceMember.leave")(
     function* () {
@@ -84,15 +80,12 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
       const workspaceMemberManagementOperations =
         yield* WorkspaceMemberManagementOperations;
 
-      const command = yield* SuspendWorkspaceMemberCommand.makeEffect({
+      const command = SuspendWorkspaceMemberCommand.make({
         input: payload,
       });
 
       return yield* workspaceMemberManagementOperations.suspend(command);
     },
-    withWorkspaceExecution,
-    Effect.catchIf(SchemaIssue.isIssue, () =>
-      Effect.fail(new HttpApiError.BadRequest())
-    )
+    withWorkspaceExecution
   ),
 });

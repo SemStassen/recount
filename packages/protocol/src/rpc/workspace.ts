@@ -1,7 +1,6 @@
 import { Workspace, WorkspaceSlugTakenError } from "@recount/domain/workspace";
 import { HttpUrlString, Slug } from "@recount/kernel";
 import { Schema, Struct } from "effect";
-import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware } from "./middleware.ts";
@@ -21,7 +20,7 @@ export class WorkspaceRpcs extends RpcGroup.make(
       timeZone: Schema.TimeZoneNamed,
     }),
     success: WorkspaceView,
-    error: Schema.Union([WorkspaceSlugTakenError, HttpApiError.BadRequest]),
+    error: WorkspaceSlugTakenError,
   }),
   Rpc.make("workspace/list", {
     payload: Schema.Void,
