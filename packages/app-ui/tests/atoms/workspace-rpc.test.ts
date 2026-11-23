@@ -6,8 +6,8 @@ import {
   generateUuid,
 } from "@recount/kernel";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
-import { Duration, Effect, Layer } from "effect";
-import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
+import { Duration, Effect } from "effect";
+import { AsyncResult, Atom, Reactivity } from "effect/reactivity";
 import {
   afterEach,
   describe,
@@ -90,53 +90,43 @@ describe("workspace RPC context", () => {
     >().not.toBeNever();
   });
 
-  it("binds each Workspace's mutation to its headers", async () => {
+  it("sends each Workspace's header and invalidates only its keys", async () => {
     const appRpcClient = fakeAppRpcClient({
       "integration/disconnect": () => Effect.void,
     });
 
-    const registry = AtomRegistry.make({
-      initialValues: [
-        Atom.initialValue(
-          AppRpcClient.runtime.layer,
-          Layer.mergeAll(appRpcClient.layer, Reactivity.layer)
-        ),
-      ],
+    const invalidated: Array<WorkspaceId> = [];
+
+    const disconnectIntegration = workspaceMutation("integration/disconnect", {
+      reactivityKeys: workspaceReactivityKeys("integrations"),
     });
 
-    const mutation = workspaceMutation(
-      AppRpcClient.mutation("integration/disconnect"),
-      {
-        reactivityKeys: workspaceReactivityKeys("integrations"),
-      }
+    const workspaceIds = [first, second];
+
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const reactivity = yield* Reactivity.Reactivity;
+
+        reactivity.registerUnsafe(
+          workspaceReactivityKeys("integrations")(first),
+          () => {
+            invalidated.push(first);
+          }
+        );
+
+        yield* Effect.forEach(workspaceIds, (workspaceId) =>
+          disconnectIntegration(workspaceId, { id: integrationId })
+        );
+      }).pipe(Effect.provide([appRpcClient.layer, Reactivity.layer]))
     );
 
-    try {
-      expect(mutation(first)).toBe(mutation(first));
-      expect(mutation(first)).not.toBe(mutation(second));
-
-      const workspaceIds = [first, second];
-
-      for (const workspaceId of workspaceIds) {
-        registry.mount(mutation(workspaceId));
-        registry.set(mutation(workspaceId), { id: integrationId });
-      }
-
-      await Effect.runPromise(
-        Effect.forEach(workspaceIds, (workspaceId) =>
-          AtomRegistry.getResult(registry, mutation(workspaceId))
-        )
-      );
-
-      expect(appRpcClient.calls).toStrictEqual(
-        workspaceIds.map((workspaceId) => ({
-          tag: "integration/disconnect",
-          payload: { id: integrationId },
-          options: { headers: { [workspaceIdHeader]: workspaceId } },
-        }))
-      );
-    } finally {
-      registry.dispose();
-    }
+    expect(invalidated).toStrictEqual([first]);
+    expect(appRpcClient.calls).toStrictEqual(
+      workspaceIds.map((workspaceId) => ({
+        tag: "integration/disconnect",
+        payload: { id: integrationId },
+        options: { headers: { [workspaceIdHeader]: workspaceId } },
+      }))
+    );
   });
 });

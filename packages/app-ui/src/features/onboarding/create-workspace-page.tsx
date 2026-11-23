@@ -1,4 +1,3 @@
-import { useAtomSet } from "@effect/atom-react";
 import { Workspace } from "@recount/domain/workspace";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
@@ -12,6 +11,7 @@ import { DateTime, Exit, Schema } from "effect";
 import { createWorkspaceMutation } from "#atoms/workspace.ts";
 import { decodeForm, FormField, useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { runEffect } from "#runtime/run-effect.ts";
 import { track } from "#runtime/runtime.ts";
 import { slugify } from "#utils/slugify.ts";
 
@@ -61,10 +61,6 @@ export function CreateWorkspacePage() {
   const navigate = createWorkspaceRoute.useNavigate();
   const exitToast = useExitToast();
 
-  const createWorkspace = useAtomSet(createWorkspaceMutation, {
-    mode: "promiseExit",
-  });
-
   const defaultValues: typeof CreateWorkspaceForm.Encoded = {
     name: "",
     slug: "",
@@ -79,10 +75,12 @@ export function CreateWorkspacePage() {
     onSubmit: async ({ value }) => {
       const input = decodeForm(CreateWorkspaceForm, value);
 
-      const exit = await createWorkspace({
-        ...input,
-        timeZone: DateTime.zoneMakeLocal(),
-      });
+      const exit = await runEffect(
+        createWorkspaceMutation({
+          ...input,
+          timeZone: DateTime.zoneMakeLocal(),
+        })
+      );
 
       exitToast(exit, {
         failure: "Couldn't create workspace",

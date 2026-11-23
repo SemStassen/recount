@@ -1,15 +1,9 @@
-import type {
-  WorkspaceId,
-  WorkspaceMemberId,
-  WorkspaceRole,
-} from "@recount/kernel";
+import type { WorkspaceId, WorkspaceRole } from "@recount/kernel";
 import { Effect } from "effect";
 import { Atom } from "effect/reactivity";
 
-import { AppRpcClient } from "#runtime/app-rpc-client.ts";
-
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
-import { inWorkspace, workspaceQuery } from "./workspace-rpc.ts";
+import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
 
 const membersReactivityKeys = workspaceReactivityKeys("members");
 
@@ -20,44 +14,19 @@ export const listWorkspaceMembersQuery = workspaceQuery(
   }
 );
 
-export const suspendWorkspaceMemberMutation = Effect.fn(
-  "suspendWorkspaceMemberMutation"
-)(function* (workspaceId: WorkspaceId, workspaceMemberId: WorkspaceMemberId) {
-  const appRpcClient = yield* AppRpcClient;
+export const suspendWorkspaceMemberMutation = workspaceMutation(
+  "workspace-member/suspend",
+  { reactivityKeys: membersReactivityKeys }
+);
 
-  yield* inWorkspace(
-    workspaceId,
-    membersReactivityKeys,
-    appRpcClient("workspace-member/suspend", { workspaceMemberId })
-  );
-});
+export const changeWorkspaceMemberRoleMutation = workspaceMutation(
+  "workspace-member/change-role",
+  { reactivityKeys: membersReactivityKeys }
+);
 
-export const changeWorkspaceMemberRoleMutation = Effect.fn(
-  "changeWorkspaceMemberRoleMutation"
-)(function* (
-  workspaceId: WorkspaceId,
-  workspaceMemberId: WorkspaceMemberId,
-  role: WorkspaceRole
-) {
-  const appRpcClient = yield* AppRpcClient;
-
-  yield* inWorkspace(
-    workspaceId,
-    membersReactivityKeys,
-    appRpcClient("workspace-member/change-role", { workspaceMemberId, role })
-  );
-});
-
-export const leaveWorkspaceMutation = Effect.fn("leaveWorkspaceMutation")(
-  function* (workspaceId: WorkspaceId) {
-    const appRpcClient = yield* AppRpcClient;
-
-    yield* inWorkspace(
-      workspaceId,
-      membersReactivityKeys,
-      appRpcClient("workspace-member/leave", undefined)
-    );
-  }
+export const leaveWorkspaceMutation = workspaceMutation(
+  "workspace-member/leave",
+  { reactivityKeys: membersReactivityKeys }
 );
 
 export const developerRoleOverrideAtom = Atom.make<WorkspaceRole | null>(

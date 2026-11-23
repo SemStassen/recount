@@ -1,8 +1,7 @@
-import { AppRpcClient } from "#runtime/app-rpc-client.ts";
-
+import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceMutation } from "./workspace-rpc.ts";
 
 export const sendSupportMessageMutation = workspaceMutation(
-  AppRpcClient.mutation("support/send-message"),
-  { reactivityKeys: () => [] }
+  "support/send-message",
+  { reactivityKeys: workspaceReactivityKeys() }
 );

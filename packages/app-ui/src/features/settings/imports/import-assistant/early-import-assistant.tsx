@@ -10,8 +10,8 @@ import { useState } from "react";
 import { previewImportMutation } from "#atoms/import.ts";
 import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useRunEffect } from "#hooks/use-run-effect.ts";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
+import { runEffect } from "#runtime/run-effect.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -46,7 +46,6 @@ function EarlyCredentialsStep({
   const exitToast = useExitToast();
 
   const workspaceId = useWorkspaceId();
-  const runEffect = useRunEffect();
 
   const formId = "import-early-credentials";
 

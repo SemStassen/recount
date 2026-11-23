@@ -5,7 +5,7 @@ import { useTransition } from "react";
 
 import { acceptWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useRunEffect } from "#hooks/use-run-effect.ts";
+import { runEffect } from "#runtime/run-effect.ts";
 
 interface AcceptWorkspaceInvitationButtonProps {
   invitationId: WorkspaceInvitationId;
@@ -18,13 +18,12 @@ export function AcceptWorkspaceInvitationButton({
   onAccepted,
   onBeforeAccept,
 }: AcceptWorkspaceInvitationButtonProps) {
-  const runEffect = useRunEffect();
   const exitToast = useExitToast();
   const [isPending, startTransition] = useTransition();
 
   const handleAccept = async () => {
     const exit = await runEffect(
-      acceptWorkspaceInvitationMutation(invitationId)
+      acceptWorkspaceInvitationMutation({ id: invitationId })
     );
 
     exitToast(exit, {

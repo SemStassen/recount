@@ -14,7 +14,7 @@ import { ActionMenuItems } from "#components/action-menu.tsx";
 import { RowMenu } from "#components/row-menu.tsx";
 import { useActionViewer } from "#hooks/use-action-viewer.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useRunEffect } from "#hooks/use-run-effect.ts";
+import { runEffect } from "#runtime/run-effect.ts";
 
 import { activeMemberActions } from "./member-actions.ts";
 import { workspaceRoleLabels } from "./workspace-role-labels.ts";
@@ -27,7 +27,6 @@ export function ActiveWorkspaceMemberMenu({
   workspaceMember,
 }: ActiveWorkspaceMemberMenuProps) {
   const viewer = useActionViewer();
-  const runEffect = useRunEffect();
   const exitToast = useExitToast();
 
   const assignableRoles = assignableWorkspaceRoles(
@@ -41,11 +40,10 @@ export function ActiveWorkspaceMemberMenu({
     }
 
     const exit = await runEffect(
-      changeWorkspaceMemberRoleMutation(
-        viewer.workspace.id,
-        workspaceMember.id,
-        role
-      )
+      changeWorkspaceMemberRoleMutation(viewer.workspace.id, {
+        workspaceMemberId: workspaceMember.id,
+        role,
+      })
     );
 
     exitToast(exit, {

@@ -20,8 +20,8 @@ import { useState, useTransition } from "react";
 
 import { previewImportMutation } from "#atoms/import.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useRunEffect } from "#hooks/use-run-effect.ts";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
+import { runEffect } from "#runtime/run-effect.ts";
 
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
 
@@ -58,7 +58,6 @@ export function ImportExternalScopeStep<
   onContinue,
 }: ImportExternalScopeStepProps<Credentials>) {
   const workspaceId = useWorkspaceId();
-  const runEffect = useRunEffect();
   const exitToast = useExitToast();
   const [isPending, startTransition] = useTransition();
 
