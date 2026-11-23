@@ -116,13 +116,13 @@ export function makeProjectBurns({
 
   const exactSpendSharesByProject = spendSharesByProject(
     spendAllocations.filter(({ spend }) =>
-      SpendTarget.guards.Project(spend.target)
+      SpendTarget.isAnyOf(["Project"])(spend.target)
     )
   );
 
   const estimatedSpendSharesByProject = spendSharesByProject(
     spendAllocations.filter(({ spend }) =>
-      SpendTarget.guards.WorkspaceMember(spend.target)
+      SpendTarget.isAnyOf(["WorkspaceMember"])(spend.target)
     )
   );
 

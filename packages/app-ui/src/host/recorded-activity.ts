@@ -8,14 +8,14 @@ import { Schema } from "effect";
  * recording, which the user grants in system settings before retrying; `unavailable`
  * covers every other cause.
  */
-export const CaptureStatus = Schema.Union([
-  Schema.TaggedStruct("Stopped", {}),
-  Schema.TaggedStruct("Starting", {}),
-  Schema.TaggedStruct("Ready", {}),
-  Schema.TaggedStruct("Failed", {
+export const CaptureStatus = Schema.TaggedUnion({
+  Stopped: {},
+  Starting: {},
+  Ready: {},
+  Failed: {
     reason: Schema.Literals(["permissionRequired", "unavailable"]),
-  }),
-]).pipe(Schema.toTaggedUnion("_tag"));
+  },
+});
 
 export type CaptureStatus = typeof CaptureStatus.Type;
 
@@ -32,7 +32,7 @@ export type RecordedActivityStatus = typeof RecordedActivityStatus.Type;
 
 export function canRetryCapture(status: RecordedActivityStatus): boolean {
   return (
-    CaptureStatus.guards.Failed(status.capture) ||
+    CaptureStatus.isAnyOf(["Failed"])(status.capture) ||
     status.historyAvailability !== "available"
   );
 }

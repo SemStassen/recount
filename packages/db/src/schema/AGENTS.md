@@ -25,3 +25,8 @@ For partial or expression indexes, use the business rule in place of columns, fo
 - A relationship between workspace-scoped tables includes `workspace_id` in its foreign key: `(parent_id, workspace_id)` references the parent `(id, workspace_id)`.
 - Each workspace-scoped table that another workspace-scoped table references exposes `UNIQUE (id, workspace_id)`, named `<table>_id_workspace_id_key`.
 - Use the composite foreign key instead of a separate foreign key on the parent ID. References to global tables use their ordinary foreign key.
+
+## Enums
+
+- A `pgEnum` over a kernel literal set takes its values from the set: `pgEnum("weekday", Weekday.literals)`. Postgres keeps the order, so reordering the set needs a migration.
+- db imports only kernel, so it spells the values of a domain-owned status itself. Typed inserts check the domain values against the column.

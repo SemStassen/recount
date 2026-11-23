@@ -12,11 +12,7 @@ export class WorkspaceInvitationNotPendingError extends Schema.TaggedError<Works
   "workspace-invitation/WorkspaceInvitationNotPendingError",
   {
     workspaceInvitationId: WorkspaceInvitationId,
-    status: WorkspaceInvitationStatus.pick(
-      WorkspaceInvitationStatus.literals.filter(
-        (status) => status !== "pending"
-      )
-    ),
+    status: WorkspaceInvitationStatus.pick(["accepted", "revoked"]),
   }
 ) {}
 
