@@ -430,7 +430,7 @@ export function importOwnershipViolation(
 
   if (
     source.name === "protocol" &&
-    source.file.startsWith("src/") &&
+    source.file.startsWith("src/rpc/") &&
     source.file !== "src/rpc/middleware.ts" &&
     /^effect\/http-api(?:\/|$)/u.test(specifier)
   ) {
@@ -442,7 +442,7 @@ export function importOwnershipViolation(
     (source.file.startsWith("src/") || source.file.startsWith("tests/")) &&
     (target?.name === "runtime-server" ||
       target?.name === "db" ||
-      /^(?:node:|electron(?:\/|$)|alchemy(?:\/|$)|@alchemy\.run\/|@linear\/sdk(?:\/|$)|pg$)/u.test(
+      /^(?:node:|electron(?:\/|$)|alchemy(?:\/|$)|@alchemy\.run\/|pg$)/u.test(
         specifier
       ))
   ) {

@@ -2,7 +2,7 @@ import { describe, expect, it } from "@effect/vitest";
 import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
 import { SupportMessage } from "@recount/domain/support";
 import { AuthorizationError, TooManyRequestsError } from "@recount/kernel";
-import { Effect, Layer, Logger, Redacted } from "effect";
+import { Effect, Layer, Logger, Redacted, Schema } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 import { HttpApiError } from "effect/http-api";
 
@@ -12,6 +12,7 @@ import { RateLimits } from "#rate-limits";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import { serverErrorReporterLayer } from "../../src/http/error-reporter.ts";
 import { appRpcClientAs, inWorkspace } from "../harness/rpc.ts";
 import { pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
@@ -166,6 +167,93 @@ describe("errors on the wire", () => {
             [
               Logger.make(({ message }) => {
                 messages.push(message);
+              }),
+            ],
+            { mergeWithExisting: false }
+          ),
+        ])
+      );
+    }
+  );
+
+  it.effect(
+    "does not log typed refusals through serverErrorReporterLayer, only real defects",
+    () => {
+      const rpcDefect = new Error("private storage failure");
+      const unhandledDefect = new Error("unhandled crash");
+      const errorMessages: Array<unknown> = [];
+
+      return Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const { user: member } = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const memberClient = yield* appRpcClientAs(member);
+        const { client: owner, options: ownerOptions } = yield* ownerClient();
+
+        const authError = yield* memberClient["billing/get"](
+          undefined,
+          inWorkspace(workspace.id)
+        ).pipe(Effect.flip);
+
+        expect(authError).toBeInstanceOf(AuthorizationError);
+
+        const rateError = yield* owner["support/send-message"](
+          { message: SupportMessage.make("Help") },
+          ownerOptions
+        ).pipe(Effect.flip);
+
+        expect(rateError).toBeInstanceOf(TooManyRequestsError);
+
+        expect(errorMessages).toStrictEqual([]);
+
+        const rpcError = yield* owner["file/create"](
+          { contentType: "image/png" },
+          ownerOptions
+        ).pipe(Effect.flip);
+
+        expect(rpcError).toBeInstanceOf(HttpApiError.InternalServerError);
+        expect(errorMessages).toStrictEqual([
+          ["RPC request failed", rpcDefect],
+        ]);
+
+        yield* Effect.die(unhandledDefect).pipe(
+          Effect.withErrorReporting,
+          Effect.exit
+        );
+
+        const BackendFailureLog = Schema.Tuple([
+          Schema.Literal("Backend failure"),
+          Schema.Struct({ error: Schema.Unknown }),
+        ]);
+
+        expect(errorMessages).toHaveLength(2);
+        expect(Schema.is(BackendFailureLog)(errorMessages[1])).toBe(true);
+      }).pipe(
+        Effect.scoped,
+        Effect.provideService(
+          RateLimits,
+          RateLimits.of({ allows: () => Effect.succeed(false) })
+        ),
+        Effect.provideService(
+          FileStorage,
+          FileStorage.of({
+            createSignedUploadUrl: () => Effect.die(rpcDefect),
+            get: () => Effect.die(rpcDefect),
+          })
+        ),
+        Effect.provide([
+          serverErrorReporterLayer,
+          pgliteRuntimeTestLayer,
+          Logger.layer(
+            [
+              Logger.make(({ logLevel, message }) => {
+                if (logLevel === "Error") {
+                  errorMessages.push(message);
+                }
               }),
             ],
             { mergeWithExisting: false }

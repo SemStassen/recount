@@ -19,41 +19,25 @@ export class LinearConnector extends Context.Service<
           const linear = linearApiClient(credentials);
 
           return Effect.succeed({
-            getExternalScopeId: Effect.gen(function* () {
-              const organization = yield* linear.use(
-                async (client) => await client.organization
-              );
-
-              return ExternalScopeId.make(organization.id);
-            }).pipe(Effect.withSpan("LinearConnector.getExternalScopeId")),
+            getExternalScopeId: linear.getOrganization.pipe(
+              Effect.map(({ id }) => ExternalScopeId.make(id)),
+              Effect.withSpan("LinearConnector.getExternalScopeId")
+            ),
             listClients: Effect.succeed([]),
-            listProjects: Effect.gen(function* () {
-              const projects = yield* linear.use(async (client) => {
-                const projectConnection = await client.projects({
-                  includeArchived: false,
-                });
-
-                // @see https://linear.app/developers/pagination
-                while (projectConnection.pageInfo.hasNextPage) {
-                  // oxlint-disable-next-line eslint/no-await-in-loop -- Cursor pagination depends on the preceding response.
-                  await projectConnection.fetchNext();
-                }
-
-                return projectConnection.nodes.map(
-                  ({ id, name, color, description }) => ({
+            listProjects: linear.listActiveProjects.pipe(
+              Effect.flatMap((projects) =>
+                Schema.decodeEffect(Schema.Array(ExternalProject))(
+                  projects.map(({ id, name, color, description }) => ({
                     externalId: id,
                     name,
                     color,
                     summary: description,
                     externalClientId: null,
-                  })
-                );
-              });
-
-              return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
-                projects
-              ).pipe(Effect.orDie);
-            }).pipe(Effect.withSpan("LinearConnector.listProjects")),
+                  }))
+                ).pipe(Effect.orDie)
+              ),
+              Effect.withSpan("LinearConnector.listProjects")
+            ),
           });
         },
       });
