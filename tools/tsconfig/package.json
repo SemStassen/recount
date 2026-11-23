@@ -1,6 +1,7 @@
 {
-  "name": "@recount/config",
+  "name": "@tools/tsconfig",
   "version": "0.0.0",
+  "private": true,
   "type": "module",
   "exports": {
     "./base.tsconfig.json": "./src/base.tsconfig.json",

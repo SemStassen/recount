@@ -47,7 +47,9 @@ describe("desktop startup and quit", () => {
           Effect.forkIn(app, { startImmediately: true })
         );
         yield* Context.get(desktop, Recorder).captureStatusChanges.pipe(
-          Stream.filter((status) => CaptureStatus.guards.Ready(status.capture)),
+          Stream.filter((status) =>
+            CaptureStatus.isAnyOf(["Ready"])(status.capture)
+          ),
           Stream.runHead
         );
         expect(fakeElectron.state.errorBoxes).toStrictEqual([]);

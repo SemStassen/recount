@@ -1,8 +1,7 @@
+import { localUploadsPath } from "@recount/deployment/domains";
 import { FileStorage } from "@recount/runtime-server/file-storage";
 import { Effect, Option, Schema } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
-
-import { localUploadsPath } from "../../deployment.ts";
 
 export const localUploadsRouterLayer = HttpRouter.use((router) =>
   Effect.gen(function* () {

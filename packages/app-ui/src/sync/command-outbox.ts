@@ -78,11 +78,11 @@ export class CommandOutbox extends Context.Service<
           { headers: workspaceHeaders(workspaceId) }
         );
 
-        if (!outcomes.every(CommandOutcome.guards.Rejected)) {
+        if (!outcomes.every(CommandOutcome.isAnyOf(["Rejected"]))) {
           yield* reactivity.invalidate(allWorkspaceReactivityKeys(workspaceId));
         }
 
-        const rejected = outcomes.find(CommandOutcome.guards.Rejected);
+        const rejected = outcomes.find(CommandOutcome.isAnyOf(["Rejected"]));
 
         if (rejected === undefined) {
           return yield* Effect.void;

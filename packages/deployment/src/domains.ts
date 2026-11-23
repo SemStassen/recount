@@ -48,3 +48,6 @@ export const uploadsDomainForStage = (stage: string) => {
 
   return isPreviewStage(stage) ? previewDomain(stage, "uploads") : undefined;
 };
+
+/** A local bucket has no domain, so local development serves uploads from the API at this path. */
+export const localUploadsPath = "/uploads";

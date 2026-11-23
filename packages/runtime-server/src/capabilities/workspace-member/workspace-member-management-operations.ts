@@ -143,7 +143,7 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
                 const workspaceMember =
                   yield* workspaceMemberRepository.getById(workspaceMemberId);
 
-                if (!WorkspaceMember.guards.active(workspaceMember)) {
+                if (!WorkspaceMember.isAnyOf(["active"])(workspaceMember)) {
                   return Option.none();
                 }
 

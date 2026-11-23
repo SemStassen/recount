@@ -47,7 +47,6 @@
     "./client": "./src/capabilities/client/index.ts",
     "./file": "./src/capabilities/file/index.ts",
     "./identity": "./src/capabilities/identity/index.ts",
-    "./identity/adapters": "./src/capabilities/identity/adapters.ts",
     "./import": "./src/capabilities/import/index.ts",
     "./integration": "./src/capabilities/integration/index.ts",
     "./project": "./src/capabilities/project/index.ts",
@@ -56,11 +55,8 @@
     "./sync": "./src/sync/index.ts",
     "./time-entry": "./src/capabilities/time-entry/index.ts",
     "./workspace": "./src/capabilities/workspace/index.ts",
-    "./workspace/adapters": "./src/capabilities/workspace/adapters.ts",
     "./workspace-invitation": "./src/capabilities/workspace-invitation/index.ts",
-    "./workspace-invitation/adapters": "./src/capabilities/workspace-invitation/adapters.ts",
     "./workspace-member": "./src/capabilities/workspace-member/index.ts",
-    "./workspace-member/adapters": "./src/capabilities/workspace-member/adapters.ts",
     "./tests/harness/runtime": "./tests/harness/runtime.ts",
     "./tests/fixtures/user-actor": "./tests/fixtures/user-actor.ts",
     "./seed/user": "./seed/user.ts",
@@ -72,12 +68,7 @@
     "./seed/spend": "./seed/spend.ts",
     "./seed/client": "./seed/client.ts",
     "./seed/project": "./seed/project.ts",
-    "./seed/time-entry": "./seed/time-entry.ts",
-    "./activity/adapters": "./src/capabilities/activity/adapters.ts",
-    "./project/adapters": "./src/capabilities/project/adapters.ts",
-    "./integration/adapters": "./src/capabilities/integration/adapters.ts",
-    "./time-entry/adapters": "./src/capabilities/time-entry/adapters.ts",
-    "./client/adapters": "./src/capabilities/client/adapters.ts"
+    "./seed/time-entry": "./seed/time-entry.ts"
   },
   "scripts": {
     "test": "vp test run"
@@ -94,6 +85,6 @@
   },
   "devDependencies": {
     "@effect/vitest": "catalog:effect",
-    "@recount/config": "workspace:*"
+    "@tools/tsconfig": "workspace:*"
   }
 }
