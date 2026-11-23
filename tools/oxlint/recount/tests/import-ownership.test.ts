@@ -7,7 +7,7 @@ import {
   appUiRpcSeam,
   importOwnershipViolation,
   importOwnershipRule,
-  packageImports,
+  workspaceImports,
 } from "../rules/import-ownership.ts";
 import { ruleTester } from "./rule-tester.ts";
 
@@ -243,18 +243,22 @@ describe("import ownership", () => {
     ).toBe(true);
   });
 
-  // config is shared tooling configuration, not code a package imports.
   it("lists every package and app", () => {
     const workspaces = ["packages", "apps"].flatMap((kind) =>
-      readdirSync(new URL(`../../../../${kind}`, import.meta.url))
+      readdirSync(new URL(`../../../../${kind}`, import.meta.url)).filter(
+        (name) =>
+          existsSync(
+            new URL(`../../../../${kind}/${name}/package.json`, import.meta.url)
+          )
+      )
     );
 
-    expect([...packageImports.keys()].toSorted()).toStrictEqual(
+    expect([...workspaceImports.keys()].toSorted()).toStrictEqual(
       workspaces.toSorted()
     );
   });
 
-  it.each([...packageImports])(
+  it.each([...workspaceImports])(
     "lists the same edges for %s as its package.json",
     (name, imports) => {
       const kind = existsSync(
