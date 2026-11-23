@@ -1,8 +1,8 @@
 import { AuthenticationLinearError, LinearClient } from "@linear/sdk";
+import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
 import { Context, Effect, Layer, Redacted } from "effect";
 import type { Cause } from "effect";
 
-import { ProviderCredentialsRejectedError } from "../connector.ts";
 import type { LinearCredentials } from "../provider-credentials.ts";
 
 /**

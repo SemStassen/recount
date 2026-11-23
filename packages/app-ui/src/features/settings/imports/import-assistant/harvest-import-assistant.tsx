@@ -89,7 +89,10 @@ function HarvestCredentialsStep({
 
       exitToast(exit, {
         failure: "Couldn't read from Harvest",
-        errorMessages: { BadRequest: "Check the token and try again." },
+        errorMessages: {
+          "connector/ProviderCredentialsRejectedError":
+            "Check the token and try again.",
+        },
       });
 
       if (Exit.isSuccess(exit)) {

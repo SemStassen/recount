@@ -79,7 +79,8 @@ function EarlyCredentialsStep({
       exitToast(exit, {
         failure: "Couldn't read from Early",
         errorMessages: {
-          BadRequest: "Check the API key and secret and try again.",
+          "connector/ProviderCredentialsRejectedError":
+            "Check the API key and secret and try again.",
         },
       });
 

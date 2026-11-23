@@ -80,7 +80,10 @@ function FloatCredentialsStep({
 
       exitToast(exit, {
         failure: "Couldn't read from Float",
-        errorMessages: { BadRequest: "Check the API key and try again." },
+        errorMessages: {
+          "connector/ProviderCredentialsRejectedError":
+            "Check the API key and try again.",
+        },
       });
 
       if (Exit.isSuccess(exit)) {

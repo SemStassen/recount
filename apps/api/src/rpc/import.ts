@@ -32,24 +32,13 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
 
       return yield* importQueries.listExternalScopes(payload.credentials);
     },
-    withWorkspaceExecution,
-    Effect.catchTags({
-      "connector/ProviderCredentialsRejectedError": () =>
-        Effect.fail(new HttpApiError.BadRequest()),
-    })
+    withWorkspaceExecution
   ),
-  "import/preview": Effect.fn("Rpc.Import.preview")(
-    function* (payload) {
-      const importQueries = yield* ImportQueries;
+  "import/preview": Effect.fn("Rpc.Import.preview")(function* (payload) {
+    const importQueries = yield* ImportQueries;
 
-      return yield* importQueries.preview(payload.credentials);
-    },
-    withWorkspaceExecution,
-    Effect.catchTags({
-      "connector/ProviderCredentialsRejectedError": () =>
-        Effect.fail(new HttpApiError.BadRequest()),
-    })
-  ),
+    return yield* importQueries.preview(payload.credentials);
+  }, withWorkspaceExecution),
   "import/apply": Effect.fn("Rpc.Import.apply")(
     function* (payload) {
       const importOperations = yield* ImportOperations;
@@ -61,10 +50,6 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
     withWorkspaceExecution,
     Effect.catchIf(SchemaIssue.isIssue, () =>
       Effect.fail(new HttpApiError.BadRequest())
-    ),
-    Effect.catchTags({
-      "connector/ProviderCredentialsRejectedError": () =>
-        Effect.fail(new HttpApiError.BadRequest()),
-    })
+    )
   ),
 });

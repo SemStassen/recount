@@ -1,5 +1,5 @@
 import { Client } from "@recount/domain/client";
-import { IntegrationProvider } from "@recount/domain/connector";
+import type { ProviderCredentialsRejectedError } from "@recount/domain/connector";
 import { Project } from "@recount/domain/project";
 import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type { ExternalScopeId } from "@recount/kernel";
@@ -10,12 +10,6 @@ import type {
   ExternalScopeListCredentials,
   ProviderCredentials,
 } from "./provider-credentials.ts";
-
-/** The Integration Provider rejected the credentials. Every other provider failure is a defect. */
-export class ProviderCredentialsRejectedError extends Schema.TaggedError<ProviderCredentialsRejectedError>()(
-  "connector/ProviderCredentialsRejectedError",
-  { provider: IntegrationProvider }
-) {}
 
 export const ExternalClient = Schema.Struct({
   externalId: ExternalClientId,

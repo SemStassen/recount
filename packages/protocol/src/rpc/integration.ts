@@ -1,4 +1,7 @@
-import { IntegrationProvider } from "@recount/domain/connector";
+import {
+  IntegrationProvider,
+  ProviderCredentialsRejectedError,
+} from "@recount/domain/connector";
 import { IntegrationNotFoundError } from "@recount/domain/integration";
 import { IntegrationId, AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
@@ -29,6 +32,7 @@ export class IntegrationRpcs extends RpcGroup.make(
     success: IntegrationSummary,
     error: Schema.Union([
       HttpApiError.BadRequest,
+      ProviderCredentialsRejectedError,
       AuthorizationError,
       HttpApiError.InternalServerError,
     ]),

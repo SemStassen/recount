@@ -1,3 +1,4 @@
+import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
 import {
   Context,
   Effect,
@@ -11,7 +12,6 @@ import {
 import type { HttpClientError } from "effect/http";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
-import { ProviderCredentialsRejectedError } from "../connector.ts";
 import type { TogglCredentials } from "../provider-credentials.ts";
 
 /** Toggl caps a page of projects at 200. */

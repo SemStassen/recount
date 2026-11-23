@@ -1,3 +1,4 @@
+import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
 import { IntegrationNotFoundError } from "@recount/domain/integration";
 import {
   ClientId,
@@ -124,6 +125,7 @@ export class ImportRpcs extends RpcGroup.make(
     success: IntegrationImportResult,
     error: Schema.Union([
       IntegrationNotFoundError,
+      ProviderCredentialsRejectedError,
       HttpApiError.BadRequest,
       AuthorizationError,
       HttpApiError.InternalServerError,
@@ -135,7 +137,7 @@ export class ImportRpcs extends RpcGroup.make(
     }),
     success: Schema.Array(ExternalScope),
     error: Schema.Union([
-      HttpApiError.BadRequest,
+      ProviderCredentialsRejectedError,
       AuthorizationError,
       HttpApiError.InternalServerError,
     ]),
@@ -146,7 +148,7 @@ export class ImportRpcs extends RpcGroup.make(
     }),
     success: ImportPreview,
     error: Schema.Union([
-      HttpApiError.BadRequest,
+      ProviderCredentialsRejectedError,
       AuthorizationError,
       HttpApiError.InternalServerError,
     ]),
@@ -159,6 +161,7 @@ export class ImportRpcs extends RpcGroup.make(
     success: ImportResult,
     error: Schema.Union([
       HttpApiError.BadRequest,
+      ProviderCredentialsRejectedError,
       AuthorizationError,
       HttpApiError.InternalServerError,
     ]),
