@@ -62,11 +62,11 @@ export function useRunAction() {
               }),
             }),
             Effect.provideService(Navigation, {
-              navigate: (options) =>
+              navigateTo: (options) =>
                 Effect.promise(async () => {
                   await router.navigate(options);
                 }),
-              leave: (from, to) =>
+              navigateAwayFrom: (from, to) =>
                 Effect.promise(async () => {
                   if (router.matchRoute(from) !== false) {
                     await router.navigate(to);

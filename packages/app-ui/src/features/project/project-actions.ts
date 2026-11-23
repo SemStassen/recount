@@ -11,7 +11,11 @@ import { Effect, Exit } from "effect";
 
 import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
-import { confirm, leave, toastExit } from "#runtime/action-services.ts";
+import {
+  askConfirmation,
+  navigateAwayFrom,
+  showExitToast,
+} from "#runtime/action-services.ts";
 import { pushCommands } from "#sync/command-outbox.ts";
 
 import { createProjectDialogHandle } from "./create-project-dialog.tsx";
@@ -43,7 +47,7 @@ const archiveProjectAction = defineAction<ProjectView>({
       pushCommands([ArchiveProjectCommand.make({ input: { id: project.id } })])
     );
 
-    yield* toastExit(exit, {
+    yield* showExitToast(exit, {
       success: "Project archived",
       failure: "Couldn't archive project",
       errorMessages: notFoundMessages,
@@ -65,7 +69,7 @@ const unarchiveProjectAction = defineAction<ProjectView>({
       ])
     );
 
-    yield* toastExit(exit, {
+    yield* showExitToast(exit, {
       success: "Project unarchived",
       failure: "Couldn't unarchive project",
       errorMessages: notFoundMessages,
@@ -79,7 +83,7 @@ const deleteProjectAction = defineAction<ProjectView>({
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteProjectCommand),
   run: Effect.fnUntraced(function* (project, { workspace }) {
-    const isConfirmed = yield* confirm({
+    const isConfirmed = yield* askConfirmation({
       title: `Delete ${project.name}`,
       description: "Deleted projects are permanently lost.",
       confirmLabel: "Delete project",
@@ -93,7 +97,7 @@ const deleteProjectAction = defineAction<ProjectView>({
       pushCommands([DeleteProjectCommand.make({ input: { id: project.id } })])
     );
 
-    yield* toastExit(exit, {
+    yield* showExitToast(exit, {
       failure: "Couldn't delete project",
       errorMessages: {
         ...notFoundMessages,
@@ -103,7 +107,7 @@ const deleteProjectAction = defineAction<ProjectView>({
     });
 
     if (Exit.isSuccess(exit)) {
-      yield* leave(
+      yield* navigateAwayFrom(
         {
           to: "/$workspaceSlug/projects/$projectId",
           params: { workspaceSlug: workspace.slug, projectId: project.id },

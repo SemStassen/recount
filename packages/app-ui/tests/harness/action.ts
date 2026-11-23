@@ -99,11 +99,11 @@ export async function runActionTest(
         }),
     }),
     Layer.succeed(Navigation, {
-      navigate: (options) =>
+      navigateTo: (options) =>
         Effect.sync(() => {
           visited.push(options.to);
         }),
-      leave: (from, to) =>
+      navigateAwayFrom: (from, to) =>
         Effect.sync(() => {
           if (currentRoute === undefined || currentRoute === from.to) {
             visited.push(to.to);
