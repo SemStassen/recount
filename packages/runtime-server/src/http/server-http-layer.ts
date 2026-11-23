@@ -9,11 +9,11 @@ import type { RpcGroup } from "effect/rpc";
 import { BetterAuth, WorkspaceActorResolver } from "#auth";
 import type { BetterAuthOptions } from "#auth";
 import { FileUrls } from "#capabilities/file";
+import { Encryption } from "#encryption";
+import type { EncryptionOptions } from "#encryption";
+import { appRpcHandlersLayer } from "#rpc";
+import { sessionRpcMiddlewareLayer } from "#rpc/session";
 
-import { Encryption } from "../encryption/encryption.ts";
-import type { EncryptionOptions } from "../encryption/encryption.ts";
-import { appRpcHandlersLayer } from "../rpc/app-rpc-handlers.ts";
-import { sessionRpcMiddlewareLayer } from "../rpc/middleware/session.ts";
 import { desktopVersionMiddleware } from "./desktop-version-middleware.ts";
 import { serverErrorReporterLayer } from "./error-reporter.ts";
 import { betterAuthRouterLayer } from "./routes/better-auth.ts";

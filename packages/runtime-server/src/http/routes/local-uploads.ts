@@ -1,7 +1,7 @@
 import { Effect, Option, Schema } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 
-import { FileStorage } from "../../file-storage/file-storage.ts";
+import { FileStorage } from "#file-storage";
 
 /** Serves stored files at `path` where the bucket has no domain of its own. */
 export const localUploadsRouterLayer = (path: `/${string}`) =>

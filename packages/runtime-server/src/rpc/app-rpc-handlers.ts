@@ -1,7 +1,5 @@
 import { Layer } from "effect";
 
-import { WorkspaceInvitationRecipientQueries } from "#capabilities/workspace-invitation";
-
 import { activityRpcHandlersLayer } from "./activity.ts";
 import { billingRpcHandlersLayer } from "./billing.ts";
 import { budgetRpcHandlersLayer } from "./budget.ts";
@@ -42,9 +40,7 @@ export const appRpcHandlersLayer = Layer.mergeAll(
   workspaceMemberRpcHandlersLayer,
   workspaceInvitationManagementRpcHandlersLayer,
   workspaceInvitationRecipientRpcHandlersLayer,
-  workspaceInvitationPublicRpcHandlersLayer.pipe(
-    Layer.provide(WorkspaceInvitationRecipientQueries.layer)
-  ),
+  workspaceInvitationPublicRpcHandlersLayer,
   errorBoundaryRpcMiddlewareLayer,
   workspaceRpcMiddlewareLayer
 );
