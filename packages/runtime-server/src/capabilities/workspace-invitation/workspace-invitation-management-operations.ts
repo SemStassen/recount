@@ -111,7 +111,10 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                 );
 
                 if (
-                  Option.exists(workspaceMember, WorkspaceMember.guards.active)
+                  Option.exists(
+                    workspaceMember,
+                    WorkspaceMember.isAnyOf(["active"])
+                  )
                 ) {
                   return yield* new WorkspaceInvitationAlreadyMemberError();
                 }
@@ -138,7 +141,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
                     workspaceId: workspaceActor.workspaceId,
                     email: input.email,
                     inactiveWorkspaceMemberId: workspaceMember.pipe(
-                      Option.filter(WorkspaceMember.guards.inactive),
+                      Option.filter(WorkspaceMember.isAnyOf(["inactive"])),
                       Option.map(({ id }) => id),
                       Option.getOrNull
                     ),

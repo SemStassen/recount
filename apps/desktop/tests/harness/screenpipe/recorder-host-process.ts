@@ -15,7 +15,7 @@ const program = Effect.gen(function* () {
   const recorder = yield* Recorder;
 
   yield* recorder.captureStatusChanges.pipe(
-    Stream.filter((status) => CaptureStatus.guards.Ready(status.capture)),
+    Stream.filter((status) => CaptureStatus.isAnyOf(["Ready"])(status.capture)),
     Stream.runHead,
     Effect.andThen(
       Effect.sync(() => {

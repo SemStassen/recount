@@ -33,12 +33,12 @@ export const TimeEntryPatch = Schema.Struct({
 export type TimeEntryPatch = typeof TimeEntryPatch.Type;
 
 /** The Time Entries an actor may read and change. Repositories apply it to every read and write. */
-export const TimeEntryScope = Schema.Union([
-  Schema.TaggedStruct("Workspace", {}),
-  Schema.TaggedStruct("WorkspaceMember", {
+export const TimeEntryScope = Schema.TaggedUnion({
+  Workspace: {},
+  WorkspaceMember: {
     workspaceMemberId: WorkspaceMemberId,
-  }),
-]).pipe(Schema.toTaggedUnion("_tag"));
+  },
+});
 
 export type TimeEntryScope = typeof TimeEntryScope.Type;
 
