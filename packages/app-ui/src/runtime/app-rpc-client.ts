@@ -3,10 +3,12 @@ import {
   desktopVersionHeader,
   outdatedDesktopStatus,
 } from "@recount/protocol/rpc";
-import { Effect, identity, Layer } from "effect";
+import { Context, Effect, identity, Layer } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
+import type { Headers } from "effect/http";
 import { AtomRegistry, AtomRpc } from "effect/reactivity";
 import { RpcClient, RpcSerialization } from "effect/rpc";
+import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 
 import { env } from "#env.ts";
 
@@ -67,9 +69,36 @@ export class AppRpcClient extends AtomRpc.Service<AppRpcClient>()(
       ),
     runtime: appAtomRuntime,
   }
-) {
+) {}
+
+export type AppRpc = RpcGroup.Rpcs<typeof AppRpcs>;
+
+export type AppRpcOf<Tag extends Rpc.Tag<AppRpc>> = Rpc.ExtractTag<AppRpc, Tag>;
+
+export type RpcPayload<Tag extends Rpc.Tag<AppRpc>> = Rpc.PayloadConstructor<
+  AppRpcOf<Tag>
+>;
+
+export type RpcResult<Tag extends Rpc.Tag<AppRpc>> = Effect.Effect<
+  Rpc.Success<AppRpcOf<Tag>>,
+  Rpc.Error<AppRpcOf<Tag>> | RpcClientError.RpcClientError
+>;
+
+export interface RpcRequestOptions {
+  readonly headers?: Headers.Input | undefined;
+}
+
+export class AppRpcRequest extends Context.Service<
+  AppRpcRequest,
+  {
+    readonly [Tag in Rpc.Tag<AppRpc>]: (
+      payload: RpcPayload<Tag>,
+      options?: RpcRequestOptions
+    ) => RpcResult<Tag>;
+  }
+>()("@recount/app-ui/AppRpcRequest") {
   static readonly layer = Layer.effect(
-    AppRpcClient,
-    RpcClient.make(AppRpcs, { flatten: true })
+    AppRpcRequest,
+    RpcClient.make(AppRpcs)
   ).pipe(Layer.provide(protocolHttpLayer));
 }

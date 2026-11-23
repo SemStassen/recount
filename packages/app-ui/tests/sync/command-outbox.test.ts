@@ -17,7 +17,7 @@ import { TestClock } from "effect/testing";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
-import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
+import { AppRpcRequest } from "../../src/runtime/app-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
 import { CommandOutbox, pushCommands } from "../../src/sync/command-outbox.ts";
 import {
@@ -316,7 +316,7 @@ describe(CommandOutbox, () => {
         Effect.provide(
           CommandOutbox.layer.pipe(
             Layer.provideMerge(
-              AppRpcClient.layer.pipe(Layer.provide(server.layer))
+              AppRpcRequest.layer.pipe(Layer.provide(server.layer))
             ),
             Layer.provideMerge(
               Layer.mergeAll(Reactivity.layer, AtomRegistry.layer)

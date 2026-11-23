@@ -4,8 +4,9 @@ import { Effect } from "effect";
 import { Reactivity } from "effect/reactivity";
 import type { Rpc } from "effect/rpc";
 
+import type { AppRpc, RpcPayload } from "#runtime/app-rpc-client.ts";
+
 import { rpcQuery, rpcRequest } from "./rpc.ts";
-import type { AppRpc, RpcPayload } from "./rpc.ts";
 
 type WorkspaceReactivityKeys = (
   workspaceId: WorkspaceId
