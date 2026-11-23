@@ -1,7 +1,7 @@
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
-import type { ImportPreview } from "@recount/protocol/rpc/v1";
-import { ImportSourceCredentials } from "@recount/protocol/rpc/v1";
+import type { ImportPreview } from "@recount/protocol/rpc";
+import { ImportSourceCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Redacted, Schema } from "effect";

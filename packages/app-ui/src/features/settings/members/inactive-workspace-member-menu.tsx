@@ -1,10 +1,10 @@
 import type { EmailAddress } from "@recount/kernel";
+import type { InactiveWorkspaceMemberView } from "@recount/protocol/rpc";
 import { MenuItem } from "@recount/ui/menu";
 import { useToastManager } from "@recount/ui/toast";
 import { Exit } from "effect";
 
 import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
-import type { InactiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import { RowMenu } from "#components/row-menu.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useRunEffect } from "#hooks/use-run-effect.ts";
@@ -31,7 +31,7 @@ export function InactiveWorkspaceMemberMenu({
     exitToast(exit, {
       failure: "Couldn't invite member",
       errorMessages: {
-        "rpc/v1/WorkspaceInvitationAlreadyMemberError": `${username} has already joined the workspace.`,
+        "rpc/WorkspaceInvitationAlreadyMemberError": `${username} has already joined the workspace.`,
       },
     });
 

@@ -5,10 +5,10 @@ import {
   UnarchiveProjectCommand,
 } from "@recount/domain/project";
 import { mayRunCommand } from "@recount/kernel";
+import type { ProjectView } from "@recount/protocol/rpc";
 import { Icons } from "@recount/ui/icons";
 import { Effect, Exit } from "effect";
 
-import type { ProjectView } from "#atoms/project.ts";
 import { defineAction } from "#lib/action.ts";
 import type { Action, ActionViewer } from "#lib/action.ts";
 import { confirm, navigate, toastExit } from "#runtime/action-services.ts";

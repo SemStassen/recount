@@ -10,7 +10,7 @@ import {
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
-const at = (time: string) => DateTime.makeUnsafe(`2026-10-09T${time}Z`);
+const testDayAt = (time: string) => DateTime.makeUnsafe(`2026-10-09T${time}Z`);
 
 describe("listing time entries by range", () => {
   it.effect(
@@ -27,8 +27,10 @@ describe("listing time entries by range", () => {
         const seed = (startedAt: string, stoppedAt: string) =>
           seedTimeEntry({
             member,
-            startedAt: at(startedAt),
-            stoppedAt: at(stoppedAt),
+            interval: {
+              start: testDayAt(startedAt),
+              end: testDayAt(stoppedAt),
+            },
           });
 
         yield* seed("07:00:00", "08:00:00");
@@ -40,8 +42,8 @@ describe("listing time entries by range", () => {
         const timeEntries = yield* TimeEntryQueries.pipe(
           Effect.flatMap((timeEntryQueries) =>
             timeEntryQueries.list({
-              start: at("08:00:00"),
-              end: at("12:00:00"),
+              start: testDayAt("08:00:00"),
+              end: testDayAt("12:00:00"),
             })
           ),
           asWorkspaceMember(member)
@@ -50,7 +52,8 @@ describe("listing time entries by range", () => {
         expect(
           timeEntries.toSorted(
             (a, b) =>
-              a.startedAt.epochMilliseconds - b.startedAt.epochMilliseconds
+              a.interval.start.epochMilliseconds -
+              b.interval.start.epochMilliseconds
           )
         ).toStrictEqual([crossingStart, inside, crossingEnd]);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))

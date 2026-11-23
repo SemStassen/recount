@@ -13,7 +13,7 @@ import {
   seedInactiveWorkspaceMember,
   seedUserWithWorkspaceMembership,
 } from "../../seed/workspace-member.ts";
-import type { WorkspaceMemberSeed } from "../../seed/workspace-member.ts";
+import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   ChangeWorkspaceMemberRoleCommand,
@@ -26,7 +26,7 @@ import {
 } from "../harness/runtime.ts";
 
 const changeRole = (
-  by: WorkspaceMemberSeed,
+  by: SeededWorkspaceMember,
   workspaceMemberId: WorkspaceMemberId,
   role: WorkspaceRole
 ) =>

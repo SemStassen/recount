@@ -16,18 +16,14 @@ import { noProjectOption, projectOption } from "#components/picker-options.tsx";
 import { useTimeFormat } from "#hooks/use-time-format.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 import { formatDuration } from "#lib/date-time-format.ts";
-import {
-  instantsEvery,
-  zonedDayBounds,
-  zonedFromMillis,
-} from "#lib/date-time.ts";
+import { instantsEvery } from "#lib/date-time.ts";
 import {
   clockTimesAfter,
   clockTimesOnDay,
   timesAfterDuration,
 } from "#utils/time-text.ts";
 
-import { timeEntryStep } from "../time-entry-interval.ts";
+import { timeEntryStep } from "../time-entry-step.ts";
 import { emptyTimeEntryFormValues } from "./time-entry-form-schema.ts";
 
 const stopChoicesWindow = Duration.hours(24);
@@ -53,14 +49,14 @@ const styles = stylex.create({
   timePropertiesTrigger: {
     justifyContent: "start",
   },
-  stoppedAtLabel: {
+  endLabel: {
     gap: $spacing[1],
     display: "flex",
   },
-  stoppedAtLabelTime: {
+  endLabelTime: {
     color: $color.foreground,
   },
-  stoppedAtLabelDuration: {
+  endLabelDuration: {
     color: $color.mutedForeground,
   },
 });
@@ -76,28 +72,25 @@ export const TimeEntryFormFields = withForm({
 
     const timeFormat = useTimeFormat();
 
-    const startedAt = useSelector(
-      form.store,
-      (state) => state.values.startedAt
-    );
+    const interval = useSelector(form.store, (state) => state.values.interval);
 
-    // Both fields hold epoch milliseconds. Only the start needs a zone, because both pickers build
-    // their options from its day and time. The duration is elapsed time, so it needs none.
-    const start = zonedFromMillis(startedAt, zone);
-
-    const durationMillis = useSelector(
-      form.store,
-      (state) => state.values.stoppedAt - state.values.startedAt
-    );
+    // Only the start needs a zone, because both pickers build their options from its day and time.
+    const start = DateTime.setZone(interval.start, zone);
 
     return (
       <div {...stylex.props(styles.root)}>
         <div {...stylex.props(styles.timeProperties)}>
           <form.AppField
-            name="startedAt"
+            name="interval.start"
             listeners={{
               onChange: ({ value }) => {
-                form.setFieldValue("stoppedAt", value + durationMillis);
+                form.setFieldValue(
+                  "interval.end",
+                  DateTime.addDuration(
+                    value,
+                    DateTime.distance(interval.start, interval.end)
+                  )
+                );
               },
             }}
             children={(field) => (
@@ -110,8 +103,8 @@ export const TimeEntryFormFields = withForm({
                 zone={zone}
                 timeCombobox={{
                   items: instantsEvery(
-                    zonedDayBounds(start).start,
-                    zonedDayBounds(start).end,
+                    DateTime.startOf(start, "day"),
+                    DateTime.endOf(start, "day"),
                     timeEntryStep
                   ),
                   itemsForQuery: (query) => clockTimesOnDay(query, start),
@@ -129,7 +122,7 @@ export const TimeEntryFormFields = withForm({
             )}
           />
           <form.AppField
-            name="stoppedAt"
+            name="interval.end"
             children={(field) => (
               <field.TimeCombobox
                 field={{ xstyle: styles.timePropertiesField }}
@@ -149,11 +142,11 @@ export const TimeEntryFormFields = withForm({
                     ...clockTimesAfter(query, start),
                   ],
                   itemLabel: (time) => (
-                    <div {...stylex.props(styles.stoppedAtLabel)}>
-                      <span {...stylex.props(styles.stoppedAtLabelTime)}>
+                    <div {...stylex.props(styles.endLabel)}>
+                      <span {...stylex.props(styles.endLabelTime)}>
                         {timeFormat.time(time)}
                       </span>
-                      <span {...stylex.props(styles.stoppedAtLabelDuration)}>
+                      <span {...stylex.props(styles.endLabelDuration)}>
                         {formatDuration(DateTime.distance(start, time))}
                       </span>
                     </div>

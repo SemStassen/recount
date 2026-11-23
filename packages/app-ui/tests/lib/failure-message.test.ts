@@ -1,18 +1,13 @@
 import { AuthorizationError } from "@recount/kernel";
-import { Cause, Effect, Exit, Schema } from "effect";
+import { Cause, Exit, Schema } from "effect";
 import { HttpClientError } from "effect/http";
 import { RpcClientError } from "effect/rpc";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it } from "vite-plus/test";
 
 import {
   isUnexpectedFailure,
   sharedFailureMessage,
 } from "../../src/lib/failure-message.ts";
-import { BetterAuthClient } from "../../src/runtime/better-auth-client.ts";
-
-vi.mock(import("../../src/env.ts"), () => ({
-  env: { VITE_BACKEND_URL: "http://localhost:3001" },
-}));
 
 const rpcClientFailure = (
   kind: HttpClientError.HttpClientErrorSchema["kind"]
@@ -24,8 +19,6 @@ const rpcClientFailure = (
   );
 
 describe(sharedFailureMessage, () => {
-  afterEach(() => vi.unstubAllGlobals());
-
   it("gives a defect the generic text", () => {
     expect(sharedFailureMessage(Cause.die(new Error("Unexpected")))).toBe(
       "Something went wrong. Try again."
@@ -42,32 +35,6 @@ describe(sharedFailureMessage, () => {
     expect(sharedFailureMessage(rpcClientFailure("DecodeError"))).toBe(
       "Recount is having trouble right now. Try again in a moment."
     );
-  });
-
-  it("gives a Better Auth request that could not reach the server the offline text", async () => {
-    vi.stubGlobal(
-      "fetch",
-      vi.fn<typeof fetch>().mockRejectedValue(new TypeError("Failed to fetch"))
-    );
-
-    const cause = await Effect.gen(function* () {
-      const betterAuthClient = yield* BetterAuthClient;
-
-      return yield* betterAuthClient.use(
-        async (client) => await client.getSession()
-      );
-    }).pipe(
-      Effect.provide(BetterAuthClient.layer),
-      Effect.sandbox,
-      Effect.flip,
-      Effect.runPromise
-    );
-
-    expect(sharedFailureMessage(cause)).toBe(
-      "Can't reach Recount. Check your connection and try again."
-    );
-
-    expect(isUnexpectedFailure(cause)).toBe(false);
   });
 });
 

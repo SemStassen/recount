@@ -10,10 +10,10 @@ import {
   requirePendingWorkspaceInvitation,
 } from "@recount/domain/workspace-invitation";
 import {
+  SelfWorkspaceMemberLookupRepository,
   WorkspaceMember,
-  WorkspaceMemberLookupRepository,
 } from "@recount/domain/workspace-member";
-import type { WorkspaceId } from "@recount/kernel";
+import type { Slug, WorkspaceId } from "@recount/kernel";
 import { AuthorizationError, UserActor, Transaction } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
@@ -26,7 +26,7 @@ interface WorkspaceInvitationRecipientOperationsShape {
   readonly accept: (
     command: AcceptWorkspaceInvitationCommand
   ) => Effect.Effect<
-    { readonly workspaceId: WorkspaceId; readonly workspaceSlug: string },
+    { readonly workspaceId: WorkspaceId; readonly workspaceSlug: Slug },
     | AuthorizationError
     | WorkspaceNotFoundError
     | WorkspaceInvitationNotFoundError
@@ -52,8 +52,8 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
       const workspaceMemberCreationOperations =
         yield* WorkspaceMemberCreationOperations;
 
-      const workspaceMemberLookupRepository =
-        yield* WorkspaceMemberLookupRepository;
+      const selfWorkspaceMemberLookupRepository =
+        yield* SelfWorkspaceMemberLookupRepository;
 
       const workspaceLookupRepository = yield* WorkspaceLookupRepository;
       const transaction = yield* Transaction;
@@ -82,10 +82,9 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
                 );
 
                 const workspaceMember =
-                  yield* workspaceMemberLookupRepository.findByUser({
-                    workspaceId: invitation.workspaceId,
-                    userId: userActor.userId,
-                  });
+                  yield* selfWorkspaceMemberLookupRepository.findByWorkspace(
+                    invitation.workspaceId
+                  );
 
                 const isActiveWorkspaceMember = Option.exists(
                   workspaceMember,

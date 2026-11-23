@@ -40,14 +40,14 @@ export const workSuggestionGenerationAtom = Atom.make<Generation>({
 const workSuggestionDayAtoms = Atom.family((host: WorkSuggestions) =>
   // Plain-object keys compare by structure, so equal bounds share one atom.
   Atom.family((dayRange: WorkSuggestionDayRange) =>
-    Atom.make(host.listForDay(dayRange).pipe(Effect.tapDefect(Effect.logError)))
+    Atom.make(host.getDay(dayRange).pipe(Effect.tapDefect(Effect.logError)))
   )
 );
 
 export const workSuggestionDayAtom = (
   host: WorkSuggestions,
-  { workspaceId, start, end }: WorkSuggestionDayRange
-) => workSuggestionDayAtoms(host)({ workspaceId, start, end });
+  { workspaceId, range }: WorkSuggestionDayRange
+) => workSuggestionDayAtoms(host)({ workspaceId, range });
 
 export async function generateWorkSuggestions(
   registry: AtomRegistry.AtomRegistry,
@@ -64,8 +64,7 @@ export async function generateWorkSuggestions(
 
   const dayRange = {
     workspaceId: request.workspaceId,
-    start: request.start,
-    end: request.end,
+    range: request.range,
   };
 
   registry.set(workSuggestionGenerationAtom, {
@@ -78,7 +77,7 @@ export async function generateWorkSuggestions(
   // Progress is best-effort; a failed poll leaves the last known value.
   const progressPolling = Effect.runFork(
     Effect.gen(function* () {
-      const progress = yield* host.progress(runId);
+      const progress = yield* host.getProgress(runId);
 
       registry.update(workSuggestionGenerationAtom, (pending) => {
         if (

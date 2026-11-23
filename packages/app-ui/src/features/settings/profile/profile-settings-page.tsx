@@ -3,12 +3,12 @@ import {
   UpdateSelfWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
 import type { FileId } from "@recount/kernel";
+import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Schema } from "effect";
 
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
-import type { ActiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import { ActionButton } from "#components/action-button.tsx";
 import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";

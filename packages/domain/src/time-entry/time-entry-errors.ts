@@ -6,11 +6,6 @@ export class TimeEntryNotFoundError extends Schema.TaggedError<TimeEntryNotFound
   { timeEntryId: TimeEntryId }
 ) {}
 
-export class InvalidTimeEntryIntervalError extends Schema.TaggedError<InvalidTimeEntryIntervalError>()(
-  "time-entry/InvalidTimeEntryIntervalError",
-  {}
-) {}
-
 export class ActivityNotAssignableError extends Schema.TaggedError<ActivityNotAssignableError>()(
   "time-entry/ActivityNotAssignableError",
   { activityId: ActivityId }

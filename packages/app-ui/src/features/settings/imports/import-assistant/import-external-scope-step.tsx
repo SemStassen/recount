@@ -3,7 +3,7 @@ import type {
   ImportPreview,
   ImportSourceCredentials,
   ExternalScope,
-} from "@recount/protocol/rpc/v1";
+} from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { Field, FieldLabel } from "@recount/ui/field";
 import {

@@ -152,7 +152,6 @@ describe("Concurrent invitation acceptance", () => {
           sendWorkspaceInvitation: () => Effect.void,
         }),
         Effect.provide(postgresRuntimeTestLayer)
-      ),
-    { timeout: 15_000 }
+      )
   );
 });

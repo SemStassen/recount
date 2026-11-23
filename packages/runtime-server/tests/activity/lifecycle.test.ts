@@ -277,9 +277,11 @@ describe("activity lifecycle and workspace isolation", () => {
 
       yield* seedTimeEntry({
         member: ownerWorkspaceMember,
-        activity: workspaceActivity,
-        startedAt: DateTime.makeUnsafe("2026-10-08T09:00:00Z"),
-        stoppedAt: DateTime.makeUnsafe("2026-10-08T10:00:00Z"),
+        activityId: workspaceActivity.id,
+        interval: {
+          start: DateTime.makeUnsafe("2026-10-08T09:00:00Z"),
+          end: DateTime.makeUnsafe("2026-10-08T10:00:00Z"),
+        },
       });
 
       const deleteError = yield* dispatch(
@@ -320,8 +322,10 @@ describe("activity lifecycle and workspace isolation", () => {
           input: {
             workspaceMemberId: ownerWorkspaceMember.activeWorkspaceMember.id,
             activityId: workspaceActivity.id,
-            startedAt: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
-            stoppedAt: DateTime.makeUnsafe("2026-10-02T10:00:00Z"),
+            interval: {
+              start: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
+              end: DateTime.makeUnsafe("2026-10-02T10:00:00Z"),
+            },
           },
         })
       ).pipe(Effect.flip);

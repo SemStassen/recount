@@ -1,4 +1,4 @@
-import type { TimeEntryId } from "@recount/kernel";
+import type { TimeEntryId, TimeRange } from "@recount/kernel";
 import { HexColor } from "@recount/kernel";
 import { focusStyles, textStyles } from "@recount/ui/mixins.stylex";
 import {
@@ -9,7 +9,7 @@ import {
   $spacing,
 } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
-import { DateTime } from "effect";
+import { DateTime, Duration } from "effect";
 import { useCallback, useId, useState } from "react";
 
 import { useTimeFormat } from "#hooks/use-time-format.ts";
@@ -330,8 +330,7 @@ interface CalendarEntryProps {
   readonly entryId?: TimeEntryId | undefined;
   readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
   readonly entry: {
-    readonly startedAt: DateTime.Utc;
-    readonly stoppedAt: DateTime.Utc;
+    readonly interval: TimeRange;
     readonly project: {
       readonly name: string;
       readonly color: HexColor;
@@ -345,7 +344,7 @@ export function CalendarEntry({
   variant,
   entryId,
   layoutPieces,
-  entry: { startedAt, stoppedAt, project },
+  entry: { interval, project },
   zone,
   onClick,
 }: CalendarEntryProps) {
@@ -391,8 +390,8 @@ export function CalendarEntry({
 
   const { surface, position } = geometry;
 
-  const startZoned = DateTime.setZone(startedAt, zone);
-  const endZoned = DateTime.setZone(stoppedAt, zone);
+  const startZoned = DateTime.setZone(interval.start, zone);
+  const endZoned = DateTime.setZone(interval.end, zone);
   const startTime = timeFormat.time(startZoned);
   const endTime = timeFormat.time(endZoned);
   const projectName = project?.name ?? "Unassigned";
@@ -401,12 +400,15 @@ export function CalendarEntry({
   const isPreview = variant === "preview";
   const isSplit = layoutPieces.length > 1;
 
-  const duration = formatDuration(DateTime.distance(startedAt, stoppedAt));
+  const duration = formatDuration(
+    DateTime.distance(interval.start, interval.end)
+  );
 
   // The end is exclusive: stopping at the transition does not cross it.
   const lastInstantZoned = DateTime.setZone(
-    DateTime.makeUnsafe(
-      Math.max(startedAt.epochMilliseconds, stoppedAt.epochMilliseconds - 1)
+    DateTime.max(
+      interval.start,
+      DateTime.subtractDuration(interval.end, Duration.millis(1))
     ),
     zone
   );

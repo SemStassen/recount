@@ -1,24 +1,19 @@
 import { describe, expect, it } from "@effect/vitest";
 import { generateUuid, ProjectId, WorkspaceMemberId } from "@recount/kernel";
-import { BigDecimal, DateTime, Duration, Schema } from "effect";
+import { BigDecimal, DateTime, Duration } from "effect";
 
-import {
-  CurrencyCode,
-  HourlyRate,
-  HourlyRateAmountFromString,
-  HourlyRateTarget,
-} from "#billing";
+import { CurrencyCode, HourlyRateTarget } from "#billing";
 import {
   isProjectBudgetOverspent,
   makeProjectBurns,
-  ProjectBudget,
-  ProjectBudgetAmountFromString,
   projectBurnSpent,
 } from "#budget";
 import { SpendTarget } from "#spend";
 
-import { makeSpendFixture } from "../fixtures/spend.ts";
-import { makeTimeEntryFixture } from "../fixtures/time-entry.ts";
+import { makeHourlyRateFixture } from "../../fixtures/hourly-rate.ts";
+import { makeProjectBudgetFixture } from "../../fixtures/project-budget.ts";
+import { makeSpendFixture } from "../../fixtures/spend.ts";
+import { makeTimeEntryFixture } from "../../fixtures/time-entry.ts";
 
 const ratedProject = ProjectId.make(generateUuid());
 const unratedProject = ProjectId.make(generateUuid());
@@ -31,8 +26,10 @@ const timeEntry = (projectId: ProjectId, duration: Duration.Duration) =>
   makeTimeEntryFixture({
     workspaceMemberId,
     projectId,
-    startedAt,
-    stoppedAt: DateTime.addDuration(startedAt, duration),
+    interval: {
+      start: startedAt,
+      end: DateTime.addDuration(startedAt, duration),
+    },
   });
 
 const euro = CurrencyCode.make("EUR");
@@ -46,9 +43,9 @@ const timeEntries = [
 const projectBurns = makeProjectBurns({
   currency: euro,
   hourlyRates: [
-    HourlyRate.make({
+    makeHourlyRateFixture({
       target: HourlyRateTarget.cases.Project.make({ projectId: ratedProject }),
-      amount: Schema.decodeSync(HourlyRateAmountFromString)("100"),
+      amount: "100",
     }),
   ],
   projects: [
@@ -56,10 +53,7 @@ const projectBurns = makeProjectBurns({
     { id: unratedProject, clientId: null },
   ],
   projectBudgets: [
-    ProjectBudget.make({
-      projectId: ratedProject,
-      amount: Schema.decodeSync(ProjectBudgetAmountFromString)("1300"),
-    }),
+    makeProjectBudgetFixture({ projectId: ratedProject, amount: "1300" }),
   ],
   spends: [
     makeSpendFixture({
@@ -109,9 +103,9 @@ describe(makeProjectBurns, () => {
     const [projectBurn] = makeProjectBurns({
       currency: CurrencyCode.make("EUR"),
       hourlyRates: [
-        HourlyRate.make({
+        makeHourlyRateFixture({
           target: HourlyRateTarget.cases.Workspace.make({}),
-          amount: Schema.decodeSync(HourlyRateAmountFromString)("100"),
+          amount: "100",
         }),
       ],
       projects: [{ id: ratedProject, clientId: null }],

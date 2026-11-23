@@ -4,8 +4,8 @@ import type {
   ImportPreview,
   ImportSourceCredentials,
   ExternalScope,
-} from "@recount/protocol/rpc/v1";
-import { ExternalScopeListCredentials } from "@recount/protocol/rpc/v1";
+} from "@recount/protocol/rpc";
+import { ExternalScopeListCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Redacted, Schema } from "effect";

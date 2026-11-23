@@ -41,10 +41,7 @@ export class SpendOperations extends Context.Service<
           Project: ({ projectId }) =>
             projectLookupRepository.getById(projectId),
           WorkspaceMember: ({ workspaceMemberId }) =>
-            workspaceMemberLookupRepository.getById({
-              workspaceId: workspaceActor.workspaceId,
-              workspaceMemberId,
-            }),
+            workspaceMemberLookupRepository.getById(workspaceMemberId),
         });
       });
 

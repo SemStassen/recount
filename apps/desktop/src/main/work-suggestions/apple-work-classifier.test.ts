@@ -3,6 +3,7 @@ import { WorkspaceId } from "@recount/kernel";
 import type { Cause } from "effect";
 import {
   ConfigProvider,
+  DateTime,
   Deferred,
   Effect,
   Exit,
@@ -21,13 +22,16 @@ const request = {
   runId: "run",
   scope: "day" as const,
   workspaceId: WorkspaceId.make("01890a5d-ac96-774b-bcce-b302099a8057"),
-  start: 0,
-  end: 60_000,
+  range: { start: DateTime.makeUnsafe(0), end: DateTime.makeUnsafe(60_000) },
   projects: [],
   activities: [],
 };
 
-const candidate = { id: "candidate", start: 0, end: 60_000, evidence: [] };
+const candidate = {
+  id: "candidate",
+  interval: { start: DateTime.makeUnsafe(0), end: DateTime.makeUnsafe(60_000) },
+  evidence: [],
+};
 
 const NativeRequest = Schema.Struct({
   requestId: Schema.String,

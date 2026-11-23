@@ -1,5 +1,5 @@
 import { hasPermission } from "@recount/kernel";
-import type { IntegrationSummary } from "@recount/protocol/rpc/v1";
+import type { IntegrationSummary } from "@recount/protocol/rpc";
 import { Icons } from "@recount/ui/icons";
 import { Effect } from "effect";
 
@@ -33,7 +33,7 @@ export const disconnectIntegration = defineAction<IntegrationSummary>({
         yield* toastExit(exit, {
           failure: "Couldn't disconnect integration",
           errorMessages: {
-            "rpc/v1/IntegrationNotFoundError":
+            "rpc/IntegrationNotFoundError":
               "This integration no longer exists.",
           },
         });

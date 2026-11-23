@@ -4,7 +4,7 @@ status: accepted
 
 # One write path through the Command Log
 
-Clients change Workspace data only through `v1/sync/push`. Apply each Command and append its log row in one transaction. Server-only coordinators dispatch owner Commands too, so no synced write escapes the log. This replaces per-action write RPCs and duplicate protocol Command schemas.
+Clients change Workspace data only through `sync/push`. Apply each Command and append its log row in one transaction. Server-only coordinators dispatch owner Commands too, so no synced write escapes the log. This replaces per-action write RPCs and duplicate protocol Command schemas.
 
 The log records intent, not previous state. It is neither the current-data source of truth nor sufficient for undo or field history. The log holds every Command's input, including data some roles must not see, such as rates. A reader of the log shows each entry only to roles that may see its data ([ADR-0013](0013-workspace-permissions.md)).
 
@@ -21,7 +21,7 @@ Deduplicate by Workspace and Command ID, not by tag or input. A reused ID silent
 
 A rejection rolls back its Command, not later Commands in a push batch. Session and Workspace access failures reject the whole request. Sparse updates use last-arrival-wins per changed field, without an expected version.
 
-The [dispatcher](../../packages/runtime-server/src/sync/command-dispatcher.ts) owns log insertion. The [Transaction adapter](../../packages/db/src/transaction.pg.ts) takes the write order. The [sync contract](../../packages/protocol/src/rpc/v1/sync.ts) owns exact `Applied`, `Duplicate` and `Rejected` shapes. [Architecture](../architecture.md#write-path) describes the current execution path.
+The [dispatcher](../../packages/runtime-server/src/sync/command-dispatcher.ts) owns log insertion. The [Transaction adapter](../../packages/db/src/transaction.pg.ts) takes the write order. The [sync contract](../../packages/protocol/src/rpc/sync.ts) owns exact `Applied`, `Duplicate` and `Rejected` shapes. [Architecture](../architecture.md#write-path) describes the current execution path.
 
 ## Saves across owners
 
@@ -35,11 +35,11 @@ The current [outbox](../../packages/app-ui/src/sync/command-outbox.ts) owns time
 
 ## Wire compatibility
 
-The sync contract uses domain Command and rejection schemas directly. Read RPCs keep independent protocol schemas. After the first desktop release, treat Command tags (`<capability>/<Verb><Entity>`) and declared rejection sets as wire contracts. Keep existing tags stable and rejection sets additive. Add optional fields or new tags without breaking older supported builds. When meaning changes, add a tag and retain the old case until no supported build sends it.
+The sync contract uses domain Command and rejection schemas directly. Read RPCs build their responses from the same domain schemas. After the first desktop release, treat Command tags (`<capability>/<Verb><Entity>`) and declared rejection sets as wire contracts. Keep existing tags stable and rejection sets additive. Add optional fields or new tags without breaking older supported builds. When meaning changes, add a tag and retain the old case until no supported build sends it.
 
 Each desktop build sends its version. Raising the server's minimum retires unsupported cases or faulty builds. Reject outdated builds with HTTP 426 before decoding, so removed payloads still receive one clear upgrade response. The app shows an update screen and stops retries. Browsers run the current deployment and send no version. The response deliberately omits `Upgrade`: an app version is not a transport protocol.
 
-Before the first desktop release, add compatibility tests against JSON Schemas for the oldest supported build. Reject removed RPCs, narrower inputs and success or error responses that the build cannot decode. Until a build is installed, this snapshot adds no protection.
+The [wire contract snapshot](../../packages/protocol/tests/wire-contract.test.ts) records the JSON Schema of every RPC payload, success and error, Sync Commands included, both as sent and with the rules a decoder applies. A contract change shows as a snapshot diff in review. [CI](../../.github/workflows/wire.yml) runs it on every pull request. JSON Schema omits BigDecimal and whole-struct checks, such as amount limits and the Time Entry interval. Before the first desktop release, keep the snapshot of the oldest supported build, add payload fixtures captured from that build, and reject removed RPCs, narrower inputs and success or error responses that the build cannot decode.
 
 ## Commands that run Commands
 
@@ -47,4 +47,4 @@ A Command may run other Commands when its intent has a rule that spans owners. A
 
 ## Deferred work
 
-Future clients hold local rows rather than replaying the log. Row changes carrying a Command ID can confirm optimistic results. The server's `seq` orders the log, not client reads. The row feed, `v1/sync/pull`, persistent outbox, optimistic apply and log retention remain outside this decision.
+Future clients hold local rows rather than replaying the log. Row changes carrying a Command ID can confirm optimistic results. The server's `seq` orders the log, not client reads. The row feed, `sync/pull`, persistent outbox, optimistic apply and log retention remain outside this decision.

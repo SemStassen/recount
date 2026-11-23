@@ -17,7 +17,8 @@ describe("recorder preference persistence", () => {
         yield* fileSystem.writeFileString(
           statePath,
           JSON.stringify({
-            isCaptureEnabled: true,
+            version: 1,
+            value: { isCaptureEnabled: true },
           })
         );
 
@@ -29,7 +30,9 @@ describe("recorder preference persistence", () => {
           });
           yield* recorderPreferenceStore.save({ isCaptureEnabled: false });
           const contents = yield* fileSystem.readFileString(statePath);
-          expect(contents).toBe(JSON.stringify({ isCaptureEnabled: false }));
+          expect(contents).toBe(
+            JSON.stringify({ version: 1, value: { isCaptureEnabled: false } })
+          );
           const reloaded = yield* recorderPreferenceStore.load;
           expect(reloaded).toStrictEqual({
             isCaptureEnabled: false,

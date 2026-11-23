@@ -64,8 +64,7 @@ describe("Time Entry project assignment", () => {
                 workspaceMemberId: member.activeWorkspaceMember.id,
                 projectId,
                 activityId: null,
-                startedAt,
-                stoppedAt,
+                interval: { start: startedAt, end: stoppedAt },
               },
             })
           ).pipe(Effect.flip);
@@ -87,8 +86,7 @@ describe("Time Entry project assignment", () => {
               workspaceMemberId: member.activeWorkspaceMember.id,
               projectId,
               activityId: null,
-              startedAt,
-              stoppedAt,
+              interval: { start: startedAt, end: stoppedAt },
             },
           });
 
@@ -127,8 +125,7 @@ describe("Time Entry project assignment", () => {
               workspaceMemberId: member.activeWorkspaceMember.id,
               projectId: null,
               activityId: null,
-              startedAt,
-              stoppedAt,
+              interval: { start: startedAt, end: stoppedAt },
             },
           })
         );

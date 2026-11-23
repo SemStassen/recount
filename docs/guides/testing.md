@@ -5,7 +5,13 @@
 
 ## Placement and public surfaces
 
-A test sits in `src` only when it exercises one file. Mirror that file's name and import only it and libraries. Put every other test in the package's `tests/` directory, grouped by capability. Use `fixtures` for values and `harness` for resources with a lifetime. Put seeds in the package's `seed/` directory because tests and preview deployments both use them. Name process-spawning tests `*.process.test.ts`.
+A test sits in `src` only when it exercises one file. Mirror that file's name and import only it, libraries and fixtures. Put every other test in the package's `tests/` directory, grouped by capability. Name test support by what it gives:
+
+- A fixture is a value. Its builder is pure and named `make…`, such as `makeProjectFixture`. Put it in `fixtures/`.
+- A seed is a stored row. Its Effect writes and is named `seed…`, such as `seedProject`. Put it in the package's `seed/` directory, because tests and preview deployments both use it.
+- A harness is a resource with a lifetime, such as a database or a process. Put it in `harness/`.
+
+In packages, only tests, seeds and fixtures import from `seed/` or `fixtures/`; `import-ownership` enforces this. The [preview database seed](../../stacks/preview-database/seed.ts) also imports seeds. Name process-spawning tests `*.process.test.ts`.
 
 Test the public surface. Do not export a value only for a test. If logic needs its own test, move it into a module that production code imports. A type that names part of a public signature can be exported for tests. `knip --production --exclude types` enforces production exports. `ready` also fails on unused exports of entry points (barrels and package `exports`). `packages/ui` is excluded, because it exports the full API of each component.
 
@@ -21,13 +27,14 @@ Share a helper when repeated setup has the same meaning. Keep these visible in t
 ## Server: real storage and explicit Workspace authority
 
 - [`@recount/db/tests/harness/pglite`](../../packages/db/tests/harness/pglite.ts) supplies a fresh, migrated PGlite `Database` and the real SQL `Transaction` on each acquisition. A Vitest global setup ([`pglite-setup.ts`](../../packages/db/tests/harness/pglite-setup.ts)) migrates once for each run. Each package that uses it lists it in its `vite.config.ts`. The setup gives the workers the files of the migrated data directory. Each acquisition copies them into its own in-memory filesystem. Thus no test migrates, unpacks an archive, or shares a database. The scope closes the database.
-- [Seeds](../../packages/runtime-server/seed) store the data that a test starts from. They also store the demo data of [preview deployments](../../stacks/preview-database/seed.ts). A seed is an Effect over `Database`. It builds a domain value through its constructor, writes it, and returns it.
-  - Seeds require parents and roles. A Workspace-scoped seed takes its Workspace. `seedUserWithWorkspaceMembership({ workspace, role })` returns `user`, `member` and `actor`.
+- [Seeds](../../packages/runtime-server/seed) store the data that a test starts from. They also store the demo data of [preview deployments](../../stacks/preview-database/seed.ts). A seed is an Effect over `Database`. It builds the entity with the builder of that entity, writes it, and returns it.
+- Each entity has one fixture builder with its defaults in [domain fixtures](../../packages/domain/fixtures), such as `makeProjectFixture({ name: "Website redesign" })`. Tests that need a value and seeds both build through it, so each default lives in one place. A seed takes the same fields: `seedProject({ workspace, clientId: client.id })`.
+  - Seeds require parents and roles. A Workspace-scoped seed takes its Workspace. `seedUserWithWorkspaceMembership({ workspace, role })` returns a `SeededWorkspaceMember`: `user`, `activeWorkspaceMember` and `actor`.
   - All other fields default to the plain valid state of the domain. A test passes only the values that it is about, so each value that it writes is important.
   - Types do not tie a parent to a Workspace. A Client from a different Workspace type-checks. Only the Workspace-scoped foreign keys reject it.
   - Add a seed only when a test must start from that entity.
 - [`pgliteRuntimeTestLayer`](../../packages/runtime-server/tests/harness/runtime.ts) provides fresh, migrated PGlite storage on each provide. Its `Mailer` and `Encryption` die when called. A test that sends mail or encrypts provides its own before the layer. A test that expects one kind of mail spreads the exported `unexpectedMailer` and replaces that one method.
-- `asWorkspaceMember(member)` runs an effect through the production `workspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` of a seeded member. `asUser(user)` does the same with `userExecutionLayer`, for a person without Workspace authority, such as an invitation recipient. A test that provides an actor itself builds it with [`makeUserActor`](../../packages/runtime-server/tests/fixtures/user-actor.ts). A test that needs a Time Entry as input builds it with [`makeTimeEntryFixture`](../../packages/domain/tests/fixtures/time-entry.ts) and sets only the fields it asserts on.
+- `asWorkspaceMember(member)` runs an effect through the production `workspaceExecutionLayer`, bound to the `WorkspaceActor` and `UserActor` of a seeded member. `asUser(user)` does the same with `userExecutionLayer`, for a person without Workspace authority, such as an invitation recipient. A test that provides an actor itself builds it with [`makeUserActor`](../../packages/runtime-server/tests/fixtures/user-actor.ts). A test that needs a Time Entry as input builds it with [`makeTimeEntryFixture`](../../packages/domain/fixtures/time-entry.ts) and sets only the fields it asserts on.
 
 Seed the world, act as one person, then assert:
 
@@ -76,7 +83,7 @@ PGlite runs the real PostgreSQL engine, but it has one connection. Thus it canno
 A race test must not depend on timing. Two forked operations can still run one after the other. Hold the lock in the test, start the operations, and check in `pg_locks` that all of them wait before you release it.
 
 - [`postgres-setup.ts`](../../packages/db/tests/harness/postgres-setup.ts) starts a temporary PostgreSQL 18 container in Docker for each run, and migrates a template database once. Each test copies the template into a new database.
-- The `runtime-server` tests need a running Docker daemon. Use native PostgreSQL only for behavior that PGlite cannot show. Refer to [the concurrent import test](../../packages/runtime-server/tests/import/concurrent-import.test.ts).
+- Only tests that provide `postgresRuntimeTestLayer` need a running Docker daemon. Without one, those tests fail with that reason and the rest of the run passes. Use native PostgreSQL only for behavior that PGlite cannot show. Refer to [the concurrent import test](../../packages/runtime-server/tests/import/concurrent-import.test.ts).
 
 ## Desktop: a harness for failure conditions
 
@@ -117,6 +124,12 @@ it.effect("capture starts only when the user enables it", () =>
 - Wait for events, not time. Use `awaitStatus`, `waitFor`, `Deferred` or `TestClock`. Use polling only for the exit of a different process, because nothing signals it. Keep the polling bounded.
 - Each acquired resource belongs to the test scope. A harness that starts in one test must not leak into the next test.
 
+## Frontend: one fake server
+
+- [`fakeAppRpcClient`](../../packages/app-ui/tests/harness/app-rpc-client.ts) answers the RPCs a test names, typed by each RPC's payload, success and errors. It records every call, and an RPC without a handler dies. Provide its `layer` in place of `AppRpcClient`, and assert on `calls`.
+- A test of the HTTP transport itself provides a fake `FetchHttpClient.Fetch`, such as `refuseOutdatedDesktop`, instead of stubbing the global `fetch`.
+- Do not use MSW. Effect's `HttpClient` and RPC client are already Layers, so a fake at the network would repeat the RPC wire format by hand.
+
 ## Lifetime and runner rules
 
 - Limit PGlite suites to two workers. Concurrent WASM database startup can exceed the five-second test budget, even when packages run sequentially.
@@ -126,5 +139,5 @@ it.effect("capture starts only when the user enables it", () =>
 - In Effect 4, `it.effect` scopes each test. **`layer(...)` and `it.layer(...)` share acquired services across their block**, although each inner test has its own scope. Do not move stateful tests to those blocks without an explicit reset or isolation strategy.
 - Pair acquisition with cleanup before assertions. Close runtimes, fibers, servers or child processes before you remove their files. Do not use arbitrary sleeps as readiness signals.
 - Frontend tests have three levels and no more. Pure functions and schemas get plain tests. Effects (actions, the outbox, write functions) get `it.effect` with test Layers and no React. Components get a test only where the behavior is in the wiring. When a wiring bug first escapes, component tests render under `RegistryContext.Provider` with `AtomRegistry.make({ initialValues })` instead of `vi.mock`.
-- Pure schemas, entity functions, synchronous atoms and value utilities need no test Layers. Test a domain rule next to its file (for example [`time-entry.test.ts`](../../packages/domain/src/time-entry/time-entry.test.ts)).
+- Pure schemas, entity functions, synchronous atoms and value utilities need no test Layers. Test a domain rule next to its file (for example [`commands.test.ts`](../../packages/domain/src/time-entry/commands.test.ts)).
 - Use `it.prop` when a rule holds for every input, such as date and interval arithmetic. Generate inputs from Schemas. Before you trust a new property, put a bug in the code and make sure that the property fails (for example [`date-time.test.ts`](../../packages/app-ui/src/lib/date-time.test.ts)).

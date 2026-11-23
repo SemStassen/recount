@@ -4,21 +4,36 @@ Capability modules do not depend on a runtime. The server runtime executes them 
 
 Local rows, a persistent Command Outbox and optimistic apply are not built yet. The current outbox holds pending Commands in memory.
 
+The packages form two zones. The rule that matters is that nothing in the browser-safe zone imports the server-only zone: domain is the code that a local-first client will also run, so it must never pull in Postgres, Node or Better Auth.
+
 ```text
-kernel                  IDs, primitives, actors, Transaction, authorization errors
-domain → kernel         entities, policy, Commands, operations, repository ports
-protocol → kernel       versioned browser-safe RPC contracts (v1/sync also → domain)
-runtime-server          SQL adapters, queries, server-only operations, auth, composition
-api                     HTTP/RPC transport and Worker bindings
-app-ui                  shared browser-safe UI, query/mutation state, host interfaces
-web / desktop           host composition; desktop also owns the local Recorder
+ BROWSER-SAFE (browser, Electron renderer, later a CLI and local rows)   SERVER-ONLY (Worker, Node tools, tests)
+
+ kernel          IDs, primitives, actors, Transaction, permissions        db              tables, migrations
+ domain          entities, Commands, Operations, repository ports         runtime-server  SQL adapters, Queries, server-only
+ protocol        RPC contracts from domain schemas, public API                             Operations, auth, composition
+ ui, app-ui      design system, shared UI and host interfaces             notifications-  Mailer contract between runtime-server
+ web, desktop    host composition; desktop also owns the Recorder           shared        and the notifications Worker
+ landing         marketing site                                           api, notifications   Workers
+                                                                          stacks          infrastructure, preview seed
+
+ HOST EDGES (outside both zones)
+ deployment      stages, domains, placement and database wiring for each Worker. Only Worker entry points, the
+                 desktop main process and build scripts import it; its database modules use db.
 ```
 
-Arrows are imports. Domain does not import the database, the server, transport, browser state, Electron or provider SDKs. `recount/import-ownership` enforces the package boundaries.
+Each package exists for one of four reasons:
 
-A capability's `index.ts` serves consumers. It exports only what another module imports: entities, value objects, Commands, errors, Operations, pure rules and the lookup port. Its `ports.ts` exports the repository ports that adapters implement and the row codecs that adapters use. Each name has one entry point. Runtime `adapters.ts` exports concrete implementations. Execution-root and test `composition.ts` files wire dependencies. Import other capabilities through public entry points, `/ports` or `/adapters`. Production modules do not import test support.
+- **Zone.** Browser-safe code never imports db, runtime-server or api.
+- **Executor.** Domain holds what the server runs now and a client will run on local rows. A capability's `ports.ts` is the contract each executor implements.
+- **Public surface.** Protocol is what a client needs and server code must not: the RPC contracts and the wire snapshot. Queries and Operations do not know the transport.
+- **Leaf consumers.** Kernel serves code that needs IDs, actors or `Transaction` without entities: db, notifications, landing and the desktop main process.
 
-Each capability uses the same paths. For Time Entry, these are the [domain operations](../packages/domain/src/time-entry), [runtime adapters and queries](../packages/runtime-server/src/capabilities/time-entry), [read contract](../packages/protocol/src/rpc/v1/time-entry.ts), [read handlers](../apps/api/src/rpc/time-entry.ts), [Command dispatch](../packages/runtime-server/src/sync/command-dispatcher.ts), [UI state](../packages/app-ui/src/atoms/time-entry.ts), and [tables](../packages/db/src/schema/time-entry.ts).
+`recount/import-ownership` lists every allowed package edge in one table, and a test keeps that table equal to each package's `package.json` dependencies. Because each package declares only what it uses, TypeScript also refuses a browser-safe import of db or runtime-server. Deployment and config are still hoisted to the root, so only the lint rule refuses those.
+
+A capability's `index.ts` serves consumers. It exports only what another module imports: entities, value objects, Commands, errors, Operations, pure rules and the lookup port. Its `ports.ts` exports the repository ports that adapters implement. Each name has one entry point. Runtime `adapters.ts` exports concrete implementations. Execution-root and test `composition.ts` files wire dependencies. Import other capabilities through public entry points, `/ports` or `/adapters`. Production modules do not import test support: fixtures (values), seeds (stored rows) or harnesses (resources with a lifetime). The [preview database seed](../stacks/preview-database/seed.ts) is the one production importer of seeds.
+
+Each capability uses the same paths. For Time Entry, these are the [domain operations](../packages/domain/src/time-entry), [runtime adapters and queries](../packages/runtime-server/src/capabilities/time-entry), [read contract](../packages/protocol/src/rpc/time-entry.ts), [read handlers](../apps/api/src/rpc/time-entry.ts), [Command dispatch](../packages/runtime-server/src/sync/command-dispatcher.ts), [UI state](../packages/app-ui/src/atoms/time-entry.ts), and [tables](../packages/db/src/schema/time-entry.ts).
 
 ## Subdomains
 
@@ -47,7 +62,7 @@ Put a type in the package that owns its meaning, not in the package that is shar
 
 - Kernel holds vocabulary that no capability owns: IDs (also external IDs), formats such as `EmailAddress` and `Weekday`, and the execution ports. `WorkspaceRole` is in kernel because `WorkspaceActor` carries it.
 - A closed set that grows with the product goes in its capability, for example `IntegrationProvider` in `domain/connector`.
-- Protocol read contracts import only kernel and declare their own literal sets. Thus domain changes do not change released read contracts. The sync contract uses domain Commands and errors directly. [ADR-0012](adr/0012-one-write-path-through-the-command-log.md#wire-compatibility) owns compatibility and the required pre-release tests. Keep `v1` readable by supported clients. Put breaking read-contract changes in a new version.
+- Protocol contracts build responses from domain entity and leaf schemas, imported through each capability's entry point. The client decodes once, in the RPC client, and the UI types from the contract. A protocol copy would not isolate released builds: they decode with the domain rules compiled into them. Stability comes from reviewing the wire, not from a second spelling. Reuse is safe because entities carry checks only on their fields and value objects, which travel with them. The sync contract uses domain Commands and errors directly, with stable tags and additive rejection sets. [ADR-0012](adr/0012-one-write-path-through-the-command-log.md#wire-compatibility) owns compatibility and the required pre-release tests. Keep the contract readable by supported clients. For a breaking read-contract change, raise the minimum client version; a frozen copy of one shape is the exception.
 
 ## Operations
 
@@ -65,7 +80,7 @@ The public operations of a capability own its writes. They load through narrow r
 - A preview of an operation is a query. It shares the decision with the operation as a pure function, not the reads. Each side reads its data in its own way and gives it to that function, so both agree.
 - The owning capability owns the state of its entity and its transitions, for example `archivedAt` and `archiveClient`. The capability that makes a new link owns the eligibility rule and its error. For example, Project owns "an archived Client gets no new Projects" (`ClientNotAssignableError`). The owner does not expose lists of eligible records, because eligibility depends on the action. When a second place must make the same decision, the owner of the rule exports it as a pure function (`canAssignClient`), and both places use it.
 - The Client, Project and Activity lookups (used by Project and Time Entry) expose only `getById`. For a missing ID or an ID from another Workspace, they return the owner's NotFound error. An archive at the same time gives the same result as an archive just after the operation, and the archive rules permit that state. A concurrent delete fails on the foreign key.
-- Entities and transitions are pure. [ADR-0004](adr/0004-command-applicability-and-schema-construction-vocabulary.md) gives the construction vocabulary: decode at edges, `.make` inside, `.makeEffect` for Commands, and a sparse `Patch` merged before invariants are validated.
+- Entities and transitions are pure. [ADR-0004](adr/0004-command-applicability-and-schema-construction-vocabulary.md) gives the construction vocabulary: decode at edges, `.make` inside, `.makeEffect` for Commands, and a sparse `Patch` merged into the stored entity before `.make` validates it. [ADR-0014](adr/0014-invariants-live-on-values.md) says where each invariant lives.
 
 `recount/capability-roles` checks repository, query and Operation boundaries. `recount/operation-takes-command` preserves the single-Command calling convention across runtimes.
 
@@ -79,20 +94,23 @@ Three kinds of port use the database. Each kind knows a different amount.
 | Lookup (`XLookupRepository`) | the Operations of other capabilities | entities or one small fact | its tables and the scope that it gets |
 | Query service (`XQueries`) | the RPC handlers of a screen | views | all tables, joins and read permissions |
 
-- A repository reads only its own table. A fact that needs the table of another capability is a lookup method with an explicit scope, also when its own capability asks (`findUserEmail`).
+- A repository reads only its own table. A fact that needs the table of another capability is a lookup method, also when its own capability asks (`findUserEmail`).
+- A lookup reads its scope from the actor, like a repository: `getById(id)`, never `getById({ workspaceId, id })`. A flow that runs before the User has Workspace access uses a lookup scoped to the User (`SelfWorkspaceMemberLookupRepository.findByWorkspace`).
 - A repository decodes rows and does not decide. A method can hold a `where`, never an `if` about what a row means. `listActive` is a filter. "The Workspace Member that an email can claim" is a rule, so a pure domain function decides it (`findWorkspaceMemberForEmail`).
 - Change an entity in three steps: load the whole entity, apply a pure domain transition, save the whole entity. `update` sets every column of the entity. Do not add a method that sets one column, such as `deactivate(id)`.
+- An invariant lives on the smallest value that can break it ([ADR-0014](adr/0014-invariants-live-on-values.md)). The shape of one field is a check on that field, with a brand. Fields with a rule between them are one value-object field that carries the check (`Spend.period`, `TimeEntry.interval`), and a Patch replaces that field whole. States that cannot coexist are union variants. An entity struct has no `.check` of its own, so spreading `.fields` into a Command, a form, a row codec or a protocol view loses nothing.
+- A rule that a Command breaks on its own is a schema rule, and the Command fails to decode. A rule that a Command breaks only together with stored state or another entity is a typed refusal that the Command lists in `rejects`.
 - A transition holds the rule that can refuse it. It takes a variant that only the check gives (`PendingWorkspaceInvitation`), or it returns the new entity or the refusal (`leaveWorkspace`, `claimWorkspaceMember`). Do not export a rule and a transition that a caller must remember to pair.
 - The Patch schema of a Command names the fields that the Command can change. The repository does not repeat that list.
 - The domain Schema is the mapping, because entity keys are column names. A read decodes the row, and a write sets the entity. There is no DTO layer.
-- When a column type differs from the entity, the adapter's `x-row.ts` in runtime-server holds the codec. Examples are `Date` columns (`ProjectRow`) and a target stored as two columns (`HourlyRateRow`). Domain holds no row schema.
+- When a column type differs from the entity, the adapter's `x-row.ts` in runtime-server holds the codec. Examples are `Date` columns (`ProjectRow`), a target stored as two columns (`HourlyRateRow`) and a value object stored as two columns (`TimeEntryRow`). A codec that changes the shape ends in `Schema.decodeTo(Schema.toType(Entity))`, so the read checks the value objects. Domain holds no row schema.
 - User Preferences merge a patch in one statement, because User data has no write order. Better Auth owns the Session row, so `SessionRepository` sets only the column that Recount adds.
 - A Query service writes the SQL of its own read model, the view one or more screens show, and can join any table. It can also call the Query service of another capability for a view that capability already owns and guards, such as rates and currency from `BillingQueries` in `BudgetQueries`, but never to reuse its rows. Each Query service writes its own select. A row codec or SQL condition that several of them share lives in the capability that owns the table (`SpendRow`, `TimeEntryRow`, `timeEntriesInScope`). Each still checks the read permission of its own view. Operations never call a Query service.
 - Check constraints, unique indexes and foreign keys repeat the invariants as the last guard. The repository turns a violation into the owner's error (`ProjectInUseError`).
 
 ## Write path
 
-Clients write Workspace data only through `v1/sync/push` ([ADR-0012](adr/0012-one-write-path-through-the-command-log.md)). `SyncCommandOperations` in domain maps each Sync Command to its Operation. `CommandDispatcher` in runtime-server runs that Operation and the Command Log row in one transaction. A Command that is already in the log returns `Duplicate` and does not run again. Server-only coordinators that write Workspace data, such as Imports, dispatch the owner Commands too, so the log is complete.
+Clients write Workspace data only through `sync/push` ([ADR-0012](adr/0012-one-write-path-through-the-command-log.md)). `SyncCommandOperations` in domain maps each Sync Command to its Operation. `CommandDispatcher` in runtime-server runs that Operation and the Command Log row in one transaction. A Command that is already in the log returns `Duplicate` and does not run again. Server-only coordinators that write Workspace data, such as Imports, dispatch the owner Commands too, so the log is complete.
 
 - The transaction boundary is the code that something outside calls: it owns the transaction, and the code it calls opens none. An RPC handler or a workflow step calls the dispatcher or a server-only Operation, and that one wraps its database work in `Transaction.withTransaction`. It makes network calls, such as mail, after that call returns, so that they do not hold the write order. Domain Operations open no transaction, because only the dispatcher runs them. Neither does a server-only Operation that only another Operation calls (`LinkOperations`, which only an Import calls). Thus the caller decides the unit of work: one pushed Command or a whole Import.
 - A `withTransaction` inside another is a defect. In tests, a write to Workspace data whose transaction does not hold that Workspace's write order fails, so a caller that forgets it fails its tests (`packages/db/tests/harness/write-order-guard.ts`).
@@ -128,6 +146,7 @@ Shared UI depends on browser-safe contracts in `packages/app-ui/src/host`. Web a
 | **RecordingEngine** (`recorder/recording-engine.ts`) | Port for capture and history. One RecordingEngineSession serves history and acquires scoped CaptureSessions. |
 | **Recorded Activity** (`packages/app-ui/src/host/recorded-activity.ts`) | Host capability for capture controls and captured history. Not related to the Activity classification of a Workspace. |
 | **Work Suggestions** (`apps/desktop/src/main/work-suggestions`) | Local evidence preparation, interval construction, classification validation and reviewable proposals. |
+| **Daily Review** (`packages/app-ui/src/host/daily-review.ts`) | Host capability for daily review settings, the open Workspace that background runs use, and the day a reminder asks to open. |
 | **Work Classifier** (`native/work-classifier.swift`, `apple-work-classifier.ts`) | Private on-device model adapter. Chooses existing Project and Activity IDs, or unknown. |
 
 The Time Entry capability owns accepted Time Entries. It does not own capture or inference. When the user approves a Work Suggestion, only the edited Time Entry fields go through the normal create mutation. Evidence and model output do not leave the device. Refer to [the desktop guide](../apps/desktop/AGENTS.md).

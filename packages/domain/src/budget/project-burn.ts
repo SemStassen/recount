@@ -85,10 +85,7 @@ export function makeProjectBurns({
   readonly projectBudgets: ReadonlyArray<ProjectBudget>;
   readonly spends: ReadonlyArray<Spend>;
   readonly timeEntries: ReadonlyArray<
-    Pick<
-      TimeEntry,
-      "workspaceMemberId" | "projectId" | "startedAt" | "stoppedAt"
-    >
+    Pick<TimeEntry, "workspaceMemberId" | "projectId" | "interval">
   >;
   readonly timeZone: DateTime.TimeZone;
 }): ReadonlyArray<ProjectBurn> {
@@ -97,10 +94,15 @@ export function makeProjectBurns({
   );
 
   const durationsByProject = Array.groupBy(
-    timeEntries.flatMap(({ projectId, startedAt, stoppedAt }) =>
+    timeEntries.flatMap(({ projectId, interval }) =>
       projectId === null
         ? []
-        : [{ projectId, duration: DateTime.distance(startedAt, stoppedAt) }]
+        : [
+            {
+              projectId,
+              duration: DateTime.distance(interval.start, interval.end),
+            },
+          ]
     ),
     ({ projectId }) => projectId
   );

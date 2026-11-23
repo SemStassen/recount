@@ -1,15 +1,14 @@
-import { WorkspaceName } from "@recount/domain/workspace";
 import type { Workspace } from "@recount/domain/workspace";
 import { UserActor } from "@recount/kernel";
-import { WorkspaceRpcs } from "@recount/protocol/rpc/v1";
-import { WorkspaceSlugTakenError } from "@recount/protocol/rpc/v1/errors";
+import { WorkspaceRpcs } from "@recount/protocol/rpc";
+import { WorkspaceSlugTakenError } from "@recount/protocol/rpc/errors";
 import { FileUrls } from "@recount/runtime-server/file";
 import {
   CreateWorkspaceCommand,
   WorkspaceCreationOperations,
   WorkspaceQueries,
 } from "@recount/runtime-server/workspace";
-import { Effect, Schema, SchemaIssue } from "effect";
+import { Effect, SchemaIssue } from "effect";
 import { HttpApiError } from "effect/http-api";
 
 import { withUserExecution } from "./with-user-execution.ts";
@@ -30,17 +29,12 @@ const toWorkspaceResponse = Effect.fnUntraced(function* (workspace: Workspace) {
 });
 
 export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
-  "v1/workspace/create": Effect.fn("Rpc.Workspace.create")(
+  "workspace/create": Effect.fn("Rpc.Workspace.create")(
     (payload) =>
       Effect.gen(function* () {
         const workspaceCreationOperations = yield* WorkspaceCreationOperations;
 
-        const name = yield* Schema.decodeEffect(WorkspaceName)(payload.name);
-
-        const command = yield* CreateWorkspaceCommand.makeEffect({
-          ...payload,
-          name,
-        });
+        const command = yield* CreateWorkspaceCommand.makeEffect(payload);
 
         const workspace = yield* workspaceCreationOperations.create(command);
 
@@ -51,12 +45,11 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
       Effect.fail(new HttpApiError.BadRequest())
     ),
     Effect.catchTags({
-      SchemaError: () => Effect.fail(new HttpApiError.BadRequest()),
       "workspace/WorkspaceSlugTakenError": () =>
         Effect.fail(new WorkspaceSlugTakenError()),
     })
   ),
-  "v1/workspace/list": Effect.fn("Rpc.Workspace.list")(
+  "workspace/list": Effect.fn("Rpc.Workspace.list")(
     () =>
       Effect.gen(function* () {
         const userActor = yield* UserActor;

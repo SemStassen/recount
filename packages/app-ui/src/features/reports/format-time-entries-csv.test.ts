@@ -6,8 +6,8 @@ import {
   HourlyRateTarget,
 } from "@recount/domain/billing";
 import { Client } from "@recount/domain/client";
+import { makeTimeEntryFixture } from "@recount/domain/fixtures/time-entry";
 import { Project } from "@recount/domain/project";
-import { makeTimeEntryFixture } from "@recount/domain/tests/fixtures/time-entry";
 import type { TimeEntry } from "@recount/domain/time-entry";
 import {
   ActivityId,
@@ -70,8 +70,10 @@ const entry = (
   assignment: Pick<TimeEntry, "projectId" | "activityId">
 ) =>
   makeTimeEntryFixture({
-    startedAt: DateTime.makeUnsafe(startedAt),
-    stoppedAt: DateTime.makeUnsafe(stoppedAt),
+    interval: {
+      start: DateTime.makeUnsafe(startedAt),
+      end: DateTime.makeUnsafe(stoppedAt),
+    },
     ...assignment,
   });
 

@@ -19,8 +19,12 @@
   },
   "workspaces": {
     ".": {
-      "entry": ["alchemy.run.ts!", "stacks/github.ts!"],
-      "project": ["*.ts!", "stacks/**/*.ts!"]
+      "entry": ["alchemy.run.ts!"],
+      "project": ["*.ts!"]
+    },
+    "stacks": {
+      "entry": ["github.ts!"],
+      "project": ["**/*.ts!"]
     },
     "apps/api": {
       "entry": ["src/worker.ts!"],
@@ -55,7 +59,7 @@
       "project": ["src/**/*.ts!", "*.ts", "scripts/**/*.ts", "tests/**/*.ts"]
     },
     "packages/domain": {
-      "project": ["src/**/*.ts!", "*.ts", "tests/**/*.ts"]
+      "project": ["src/**/*.ts!", "*.ts", "fixtures/**/*.ts", "tests/**/*.ts"]
     },
     "packages/ui": {
       "includeEntryExports": false

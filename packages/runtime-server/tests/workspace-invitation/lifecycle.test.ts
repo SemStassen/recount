@@ -37,7 +37,7 @@ import {
   WorkspaceInvitationManagementQueries,
   WorkspaceInvitationRecipientQueries,
 } from "../../src/capabilities/workspace-invitation/index.ts";
-import { workspaceMemberLookupRepositoryPgLayer } from "../../src/capabilities/workspace-member/adapters.ts";
+import { selfWorkspaceMemberLookupRepositoryPgLayer } from "../../src/capabilities/workspace-member/adapters.ts";
 import {
   WorkspaceMemberCreationOperations,
   WorkspaceMemberQueries,
@@ -840,7 +840,7 @@ describe("workspace invitation lifecycle", () => {
                 Layer.provide(WorkspaceMemberCreationRepository.layer)
               )
             ),
-            Layer.provide(workspaceMemberLookupRepositoryPgLayer),
+            Layer.provide(selfWorkspaceMemberLookupRepositoryPgLayer),
             Layer.provide(workspaceLookupRepositoryPgLayer)
           );
 

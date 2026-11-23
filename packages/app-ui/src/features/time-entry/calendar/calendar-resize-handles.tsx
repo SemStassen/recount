@@ -1,8 +1,7 @@
-import type { TimeEntryId } from "@recount/kernel";
+import type { TimeRange, TimeEntryId } from "@recount/kernel";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
 
-import type { TimeEntryInterval } from "../time-entry-interval.ts";
 import { $calendarLayer } from "./calendar-layout.stylex.ts";
 import { calendarEntryProps } from "./interaction/calendar-dom.ts";
 import { getCalendarResizePieces } from "./interaction/calendar-interval-proposal.ts";
@@ -10,7 +9,7 @@ import type { CalendarIntervalLayoutPiece } from "./layout/layout-calendar-inter
 
 interface CalendarResizeHandlesProps {
   readonly id: TimeEntryId;
-  readonly interval: TimeEntryInterval;
+  readonly interval: TimeRange;
   readonly layoutPieces: ReadonlyArray<CalendarIntervalLayoutPiece>;
   readonly onClick?: (() => void) | undefined;
 }

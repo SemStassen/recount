@@ -1,4 +1,5 @@
 import { canSuspendWorkspaceMember } from "@recount/domain/workspace-member";
+import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc";
 import { Icons } from "@recount/ui/icons";
 import { Effect, Exit } from "effect";
 
@@ -6,7 +7,6 @@ import {
   leaveWorkspaceMutation,
   suspendWorkspaceMemberMutation,
 } from "#atoms/workspace-member.ts";
-import type { ActiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
 import { confirm, navigate, toastExit } from "#runtime/action-services.ts";
@@ -30,7 +30,7 @@ export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
         yield* toastExit(exit, {
           failure: "Couldn't leave workspace",
           errorMessages: {
-            "rpc/v1/LastWorkspaceOwnerError":
+            "rpc/LastWorkspaceOwnerError":
               "You are the only owner of this workspace. Make someone else an owner first.",
           },
         });
@@ -66,8 +66,7 @@ const suspendMember = defineAction<ActiveWorkspaceMemberView>({
         yield* toastExit(exit, {
           failure: "Couldn't suspend member",
           errorMessages: {
-            "rpc/v1/WorkspaceMemberNotFoundError":
-              "This member no longer exists.",
+            "rpc/WorkspaceMemberNotFoundError": "This member no longer exists.",
           },
         });
 

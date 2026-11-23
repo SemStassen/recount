@@ -313,6 +313,22 @@ function appUiSealedSeamViolation(
   return `${name} stays behind atoms/, hooks/ and *-state.ts or *-query.ts files. Read results with the hooks, define atoms in a state or query file, and run Effects through useRunEffect.`;
 }
 
+/** The packages each package imports. An edge that is not listed here does not exist. */
+export const packageImports = new Map<string, ReadonlyArray<string>>(
+  Object.entries({
+    config: [],
+    kernel: [],
+    ui: [],
+    domain: ["kernel"],
+    db: ["kernel"],
+    "notifications-shared": ["kernel"],
+    protocol: ["kernel", "domain"],
+    deployment: ["db"],
+    "runtime-server": ["kernel", "domain", "db", "notifications-shared"],
+    "app-ui": ["kernel", "domain", "protocol", "ui"],
+  })
+);
+
 /** Checks ownership for literal imports, including relative and package-alias imports. */
 // oxlint-disable-next-line eslint/complexity -- A flat list of independent checks; each branch only returns its reason.
 export function importOwnershipViolation(
@@ -334,20 +350,11 @@ export function importOwnershipViolation(
 
   if (
     source.kind === "packages" &&
-    source.name !== "deployment" &&
     target?.kind === "packages" &&
-    target.name === "deployment"
+    target.name !== source.name &&
+    packageImports.get(source.name)?.includes(target.name) !== true
   ) {
-    return "Deployment composes packages, so packages never depend on deployment.";
-  }
-
-  if (
-    source.name === "deployment" &&
-    target?.kind === "packages" &&
-    target.name !== "deployment" &&
-    target.name !== "db"
-  ) {
-    return "Every app imports deployment declarations, so deployment depends only on db. Code that needs more, such as a provider or seed, belongs in stacks/.";
+    return `${source.name} does not import ${target.name}. The package edges are listed in packageImports in tools/oxlint/recount/rules/import-ownership.ts.`;
   }
 
   const isTestSource = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(
@@ -361,6 +368,18 @@ export function importOwnershipViolation(
     return "Production modules cannot import test support.";
   }
 
+  // The preview database seed in stacks/ is outside packages, so it is not checked here.
+  const seedOrFixture = /(?:^|\/)(?:seed|fixtures)\//u;
+
+  if (
+    target !== undefined &&
+    seedOrFixture.test(targetPath) &&
+    !isTestSource &&
+    !seedOrFixture.test(source.file)
+  ) {
+    return "Only tests, seeds, and fixtures import seeds and fixtures.";
+  }
+
   if (source.name === "domain") {
     const allowed = target
       ? target.kind === "packages" &&
@@ -371,6 +390,10 @@ export function importOwnershipViolation(
 
     if (!allowed) {
       return "Domain modules depend only on domain, kernel, and Effect.";
+    }
+
+    if (/^effect\/(?:rpc|http)/u.test(specifier)) {
+      return "Domain stays transport-free: RPC and HTTP belong to protocol and apps.";
     }
   }
 
@@ -387,9 +410,9 @@ export function importOwnershipViolation(
   if (
     source.name === "protocol" &&
     target?.name === "domain" &&
-    source.file !== "src/rpc/v1/sync.ts"
+    !/^@recount\/domain\/[^/]+$/u.test(specifier)
   ) {
-    return "Protocol imports domain only for the sync contract. Other contracts declare their own schemas.";
+    return "Protocol builds its contracts from domain schemas through a capability's entry point, never its ports or fixtures.";
   }
 
   if (

@@ -1,7 +1,7 @@
-import type { AppRpcs } from "@recount/protocol/rpc/v1";
-import { Duration, Exit, Schema } from "effect";
+import type { AppRpcs } from "@recount/protocol/rpc";
+import { Duration } from "effect";
 import type { Headers } from "effect/http";
-import { AsyncResult, Atom } from "effect/reactivity";
+import { Atom } from "effect/reactivity";
 import type { Rpc, RpcGroup } from "effect/rpc";
 
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
@@ -16,59 +16,18 @@ export type RpcPayload<Tag extends Rpc.Tag<AppRpc>> = Rpc.PayloadConstructor<
 
 type QueryOptions = NonNullable<Parameters<typeof AppRpcClient.query>[2]>;
 
-const flattenDecoded = <Success, Failure>(
-  result: AsyncResult.AsyncResult<
-    Exit.Exit<Success, Schema.SchemaError>,
-    Failure
-  >
-): AsyncResult.AsyncResult<Success, Failure | Schema.SchemaError> =>
-  result.pipe(
-    AsyncResult.flatMap((decoded, previous) =>
-      Exit.match(decoded, {
-        onSuccess: (value) => AsyncResult.success(value, previous),
-        onFailure: (cause) =>
-          AsyncResult.failure(cause, { waiting: previous.waiting }),
-      })
-    )
-  );
-
-const decodeOnce = <I, A>(decode: (input: I) => A) => {
-  let last: { readonly input: I; readonly output: A } | undefined;
-
-  return (input: I): A => {
-    if (last?.input === input) {
-      return last.output;
-    }
-
-    const output = decode(input);
-    last = { input, output };
-
-    return output;
-  };
-};
-
-export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
+export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>>(
   tag: Tag,
-  {
-    schema,
-    reactivityKeys,
-  }: {
-    readonly schema: Schema.ConstraintDecoder<Decoded>;
-    readonly reactivityKeys?: ReadonlyArray<string>;
-  }
+  { reactivityKeys }: { readonly reactivityKeys?: ReadonlyArray<string> } = {}
 ) => {
   type Source = ReturnType<typeof AppRpcClient.query<Tag>>;
 
-  const mapped = Atom.family((source: Source) =>
-    source.pipe(
-      Atom.mapResult(decodeOnce(Schema.decodeUnknownExit(schema))),
-      Atom.map(flattenDecoded),
-      withRevalidation
-    )
+  const revalidated = Atom.family((source: Source) =>
+    source.pipe(withRevalidation)
   );
 
   return (payload: RpcPayload<Tag>, options: QueryOptions = {}) =>
-    mapped(
+    revalidated(
       AppRpcClient.query(tag, payload, {
         reactivityKeys,
         timeToLive: Duration.seconds(30),
@@ -83,25 +42,18 @@ interface MutationInput<Payload> {
   readonly headers?: Headers.Input | undefined;
 }
 
-export const rpcMutation = <Payload, Success, Failure, Decoded>(
+export const rpcMutation = <Payload, Success, Failure>(
   mutation: Atom.AtomResultFn<MutationInput<Payload>, Success, Failure>,
   {
-    schema,
     reactivityKeys,
     headers,
   }: {
-    readonly schema: Schema.ConstraintDecoder<Decoded>;
     readonly reactivityKeys: ReadonlyArray<string>;
     readonly headers?: Headers.Input | undefined;
   }
-): Atom.AtomResultFn<Payload, Decoded, Failure | Schema.SchemaError> => {
-  const decoded = mutation.pipe(
-    Atom.mapResult(Schema.decodeUnknownExit(schema)),
-    Atom.map(flattenDecoded)
-  );
-
-  return Atom.writable(
-    (get) => get(decoded),
+): Atom.AtomResultFn<Payload, Success, Failure> =>
+  Atom.writable(
+    (get) => get(mutation),
     (ctx, input: Payload | Atom.Reset | Atom.Interrupt) => {
       if (input === Atom.Reset) {
         ctx.set(mutation, Atom.Reset);
@@ -118,4 +70,3 @@ export const rpcMutation = <Payload, Success, Failure, Decoded>(
       ctx.set(mutation, { payload: input, reactivityKeys, headers });
     }
   );
-};
