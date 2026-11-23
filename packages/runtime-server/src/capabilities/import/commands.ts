@@ -1,33 +1,14 @@
 import {
-  ClientId,
-  ExternalClientId,
-  ExternalProjectId,
+  ProviderCredentialsRejectedError,
+  ImportSourceCredentials,
+} from "@recount/domain/connector";
+import { ImportSelection } from "@recount/domain/import";
+import { IntegrationNotFoundError } from "@recount/domain/integration";
+import {
   IntegrationId,
   workspaceMembersWith,
   TaggedCommand,
 } from "@recount/kernel";
-import { Schema } from "effect";
-
-import {
-  ImportSourceCredentials,
-  ProviderCredentialsRejectedError,
-} from "#connector";
-import { IntegrationNotFoundError } from "#integration";
-
-export const ClientImport = Schema.TaggedUnion({
-  Create: {},
-  Link: { clientId: ClientId },
-});
-
-export type ClientImport = typeof ClientImport.Type;
-
-/** The external projects an Import copies, and how each of their external clients becomes a Client. */
-export const ImportSelection = Schema.Struct({
-  externalProjectIds: Schema.Array(ExternalProjectId),
-  clients: Schema.Record(ExternalClientId, ClientImport),
-});
-
-export type ImportSelection = typeof ImportSelection.Type;
 
 // Each Import also needs the permissions of the Commands it dispatches.
 export const ApplyIntegrationImportCommand = TaggedCommand(

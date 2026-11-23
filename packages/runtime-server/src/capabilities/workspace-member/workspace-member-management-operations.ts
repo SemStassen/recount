@@ -1,9 +1,7 @@
 import { WorkspaceLookupRepository } from "@recount/domain/workspace";
 import {
-  ChangeWorkspaceMemberRoleCommand,
   changeWorkspaceMemberRole,
   leaveWorkspace,
-  SuspendWorkspaceMemberCommand,
   suspendWorkspaceMember,
   WorkspaceMember,
   WorkspaceMemberLookupRepository,
@@ -21,7 +19,11 @@ import type { CommandOperation } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Array, Context, Effect, Layer, Option } from "effect";
 
-import { LeaveWorkspaceCommand } from "./commands.ts";
+import {
+  ChangeWorkspaceMemberRoleCommand,
+  LeaveWorkspaceCommand,
+  SuspendWorkspaceMemberCommand,
+} from "./commands.ts";
 
 interface WorkspaceMemberManagementOperationsShape {
   readonly changeRole: CommandOperation<

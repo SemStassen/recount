@@ -2,6 +2,7 @@ import {
   ProviderCredentialsRejectedError,
   LinearCredentials,
 } from "@recount/domain/connector";
+import { IntegrationNotFoundError } from "@recount/domain/integration";
 import {
   generateUuid,
   IntegrationId,
@@ -27,3 +28,15 @@ export const ConnectIntegrationCommand = TaggedCommand(
 );
 
 export type ConnectIntegrationCommand = typeof ConnectIntegrationCommand.Type;
+
+export const DisconnectIntegrationCommand = TaggedCommand(
+  "integration/DisconnectIntegration",
+  { id: IntegrationId },
+  {
+    access: workspaceMembersWith("manageIntegrations"),
+    rejects: [IntegrationNotFoundError],
+  }
+);
+
+export type DisconnectIntegrationCommand =
+  typeof DisconnectIntegrationCommand.Type;

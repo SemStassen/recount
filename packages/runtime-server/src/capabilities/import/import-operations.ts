@@ -2,12 +2,7 @@ import {
   ClientLookupRepository,
   CreateClientCommand,
 } from "@recount/domain/client";
-import {
-  ApplyImportCommand,
-  ApplyIntegrationImportCommand,
-  ClientImport,
-  planImport,
-} from "@recount/domain/import";
+import { ClientImport, planImport } from "@recount/domain/import";
 import type { ImportSelection } from "@recount/domain/import";
 import { CreateProjectCommand, projectDefaults } from "@recount/domain/project";
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
@@ -28,6 +23,10 @@ import { IntegrationLookupRepository } from "#capabilities/integration";
 import { CommandDispatcher } from "#sync";
 import type { DispatchWithin } from "#sync";
 
+import {
+  ApplyImportCommand,
+  ApplyIntegrationImportCommand,
+} from "./commands.ts";
 import { linkExternalRecords } from "./import-links.ts";
 import type { LinkedExternalProject } from "./import-links.ts";
 import { ImportReader } from "./import-reader.ts";

@@ -3,10 +3,7 @@ import {
   LinearCredentials,
   ProviderCredentialsRejectedError,
 } from "@recount/domain/connector";
-import {
-  DisconnectIntegrationCommand,
-  IntegrationNotFoundError,
-} from "@recount/domain/integration";
+import { IntegrationNotFoundError } from "@recount/domain/integration";
 import { IntegrationId, AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -29,7 +26,7 @@ export class IntegrationRpcs extends RpcGroup.make(
     error: Schema.Union([ProviderCredentialsRejectedError, AuthorizationError]),
   }),
   Rpc.make("integration/disconnect", {
-    payload: DisconnectIntegrationCommand.fields.input,
+    payload: Schema.Struct({ id: IntegrationId }),
     success: Schema.Void,
     error: Schema.Union([IntegrationNotFoundError, AuthorizationError]),
   }),

@@ -3,16 +3,14 @@ import {
   ProviderCredentialsRejectedError,
   UnscopedImportCredentials,
 } from "@recount/domain/connector";
-import {
-  ApplyImportCommand,
-  ApplyIntegrationImportCommand,
-} from "@recount/domain/import";
+import { ImportSelection } from "@recount/domain/import";
 import { IntegrationNotFoundError } from "@recount/domain/integration";
 import {
   ClientId,
   ExternalClientId,
   ExternalProjectId,
   ExternalScopeId,
+  IntegrationId,
   ProjectId,
   AuthorizationError,
 } from "@recount/kernel";
@@ -60,7 +58,7 @@ const IntegrationImportResult = Schema.Struct({
 
 export class ImportRpcs extends RpcGroup.make(
   Rpc.make("import/apply-integration", {
-    payload: ApplyIntegrationImportCommand.fields.input,
+    payload: Schema.Struct({ id: IntegrationId }),
     success: IntegrationImportResult,
     error: Schema.Union([
       IntegrationNotFoundError,
@@ -83,7 +81,10 @@ export class ImportRpcs extends RpcGroup.make(
     error: Schema.Union([ProviderCredentialsRejectedError, AuthorizationError]),
   }),
   Rpc.make("import/apply", {
-    payload: ApplyImportCommand.fields.input,
+    payload: Schema.Struct({
+      credentials: ImportSourceCredentials,
+      ...ImportSelection.fields,
+    }),
     success: ImportResult,
     error: Schema.Union([ProviderCredentialsRejectedError, AuthorizationError]),
   })
