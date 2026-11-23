@@ -9,7 +9,7 @@ import { Icons } from "@recount/ui/icons";
 import { Effect } from "effect";
 
 import { defineAction } from "#lib/action.ts";
-import type { Action, ActionViewer } from "#lib/action.ts";
+import type { Action } from "#lib/action.ts";
 import { confirm, toastExit } from "#runtime/action-services.ts";
 import { pushCommands } from "#sync/command-outbox.ts";
 
@@ -20,10 +20,11 @@ export const addSpend = defineAction<SpendTarget | null>({
   label: { short: "Add spend", full: "Add spend" },
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateSpendCommand),
-  run: (target) =>
-    Effect.sync(() => {
+  *run(target) {
+    yield* Effect.sync(() => {
       spendDialogHandle.openWithPayload({ kind: "create", target });
-    }),
+    });
+  },
 });
 
 const editSpend = defineAction<Spend>({
@@ -31,10 +32,11 @@ const editSpend = defineAction<Spend>({
   label: { short: "Edit", full: "Edit spend" },
   icon: Icons.Edit,
   isAvailable: (_, { self }) => mayRunCommand(self.role, UpdateSpendCommand),
-  run: (spend) =>
-    Effect.sync(() => {
+  *run(spend) {
+    yield* Effect.sync(() => {
       spendDialogHandle.openWithPayload({ kind: "edit", spend });
-    }),
+    });
+  },
 });
 
 const deleteSpend = defineAction<Spend>({
@@ -42,7 +44,7 @@ const deleteSpend = defineAction<Spend>({
   label: { short: "Delete", full: "Delete spend" },
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteSpendCommand),
-  run: Effect.fnUntraced(function* (spend: Spend, { workspace }: ActionViewer) {
+  *run(spend, { workspace }) {
     const isConfirmed = yield* confirm({
       title: `Delete spend from ${spend.vendor}`,
       description:
@@ -66,7 +68,7 @@ const deleteSpend = defineAction<Spend>({
         "spend/SpendNotFoundError": "This spend no longer exists.",
       },
     });
-  }),
+  },
 });
 
 export const spendActions: ReadonlyArray<Action<Spend>> = [

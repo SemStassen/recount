@@ -10,7 +10,7 @@ import { Icons } from "@recount/ui/icons";
 import { Effect, Exit } from "effect";
 
 import { defineAction } from "#lib/action.ts";
-import type { Action, ActionViewer } from "#lib/action.ts";
+import type { Action } from "#lib/action.ts";
 import { confirm, navigate, toastExit } from "#runtime/action-services.ts";
 import { pushCommands } from "#sync/command-outbox.ts";
 
@@ -25,10 +25,11 @@ export const createClient = defineAction({
   label: { short: "New client", full: "New client" },
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateClientCommand),
-  run: () =>
-    Effect.sync(() => {
+  *run() {
+    yield* Effect.sync(() => {
       createClientDialogHandle.open(null);
-    }),
+    });
+  },
 });
 
 const archiveClient = defineAction<Client>({
@@ -38,10 +39,7 @@ const archiveClient = defineAction<Client>({
   isAvailable: (client, { self }) =>
     client.archivedAt === null &&
     mayRunCommand(self.role, ArchiveClientCommand),
-  run: Effect.fnUntraced(function* (
-    client: Client,
-    { workspace }: ActionViewer
-  ) {
+  *run(client, { workspace }) {
     const exit = yield* Effect.exit(
       pushCommands(workspace.id, [
         ArchiveClientCommand.make({ input: { id: client.id } }),
@@ -53,7 +51,7 @@ const archiveClient = defineAction<Client>({
       failure: "Couldn't archive client",
       errorMessages: notFoundMessages,
     });
-  }),
+  },
 });
 
 const unarchiveClient = defineAction<Client>({
@@ -63,10 +61,7 @@ const unarchiveClient = defineAction<Client>({
   isAvailable: (client, { self }) =>
     client.archivedAt !== null &&
     mayRunCommand(self.role, UnarchiveClientCommand),
-  run: Effect.fnUntraced(function* (
-    client: Client,
-    { workspace }: ActionViewer
-  ) {
+  *run(client, { workspace }) {
     const exit = yield* Effect.exit(
       pushCommands(workspace.id, [
         UnarchiveClientCommand.make({ input: { id: client.id } }),
@@ -78,7 +73,7 @@ const unarchiveClient = defineAction<Client>({
       failure: "Couldn't unarchive client",
       errorMessages: notFoundMessages,
     });
-  }),
+  },
 });
 
 const deleteClient = defineAction<Client>({
@@ -86,10 +81,7 @@ const deleteClient = defineAction<Client>({
   label: { short: "Delete", full: "Delete client" },
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteClientCommand),
-  run: Effect.fnUntraced(function* (
-    client: Client,
-    { workspace }: ActionViewer
-  ) {
+  *run(client, { workspace }) {
     const isConfirmed = yield* confirm({
       title: `Delete ${client.name}`,
       description: "Deleted clients are permanently lost.",
@@ -121,7 +113,7 @@ const deleteClient = defineAction<Client>({
         params: { workspaceSlug: workspace.slug },
       });
     }
-  }),
+  },
 });
 
 export const clientActions: ReadonlyArray<Action<Client>> = [

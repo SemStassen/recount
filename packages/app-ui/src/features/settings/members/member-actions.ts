@@ -8,7 +8,7 @@ import {
   suspendWorkspaceMemberMutation,
 } from "#atoms/workspace-member.ts";
 import { defineAction } from "#lib/action.ts";
-import type { Action, ActionViewer } from "#lib/action.ts";
+import type { Action } from "#lib/action.ts";
 import { confirm, navigate, toastExit } from "#runtime/action-services.ts";
 
 export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
@@ -16,10 +16,7 @@ export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
   label: { short: "Leave workspace", full: "Leave workspace" },
   icon: Icons.ArrowLeft,
   isAvailable: (workspaceMember, { self }) => workspaceMember.id === self.id,
-  run: Effect.fnUntraced(function* (
-    _: ActiveWorkspaceMemberView,
-    { workspace }: ActionViewer
-  ) {
+  *run(_, { workspace }) {
     const isConfirmed = yield* confirm({
       title: `Leave ${workspace.name}`,
       description:
@@ -46,7 +43,7 @@ export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
     if (Exit.isSuccess(exit)) {
       yield* navigate({ to: "/", reloadDocument: true });
     }
-  }),
+  },
 });
 
 const suspendMember = defineAction<ActiveWorkspaceMemberView>({
@@ -55,10 +52,7 @@ const suspendMember = defineAction<ActiveWorkspaceMemberView>({
   icon: Icons.Close,
   isAvailable: (workspaceMember, { self }) =>
     canSuspendWorkspaceMember(self, workspaceMember),
-  run: Effect.fnUntraced(function* (
-    workspaceMember: ActiveWorkspaceMemberView,
-    { workspace }: ActionViewer
-  ) {
+  *run(workspaceMember, { workspace }) {
     const isConfirmed = yield* confirm({
       title: `Suspend ${workspaceMember.username}`,
       description: `${workspaceMember.username} loses access to this workspace. Their time entries stay. Inviting them again gives back their access and history.`,
@@ -81,7 +75,7 @@ const suspendMember = defineAction<ActiveWorkspaceMemberView>({
         "rpc/WorkspaceMemberNotFoundError": "This member no longer exists.",
       },
     });
-  }),
+  },
 });
 
 export const activeMemberActions: ReadonlyArray<

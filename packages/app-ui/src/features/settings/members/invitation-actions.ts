@@ -8,7 +8,7 @@ import {
   revokeWorkspaceInvitationMutation,
 } from "#atoms/workspace-invitation.ts";
 import { defineAction } from "#lib/action.ts";
-import type { Action, ActionViewer } from "#lib/action.ts";
+import type { Action } from "#lib/action.ts";
 import { confirm, toastExit } from "#runtime/action-services.ts";
 
 const invitationFailureMessages = {
@@ -23,10 +23,7 @@ const resendInvitation = defineAction<WorkspaceInvitationView>({
   icon: Icons.Rotate,
   isAvailable: (_, { self }) =>
     hasPermission(self.role, "manageWorkspaceMembers"),
-  run: Effect.fnUntraced(function* (
-    invitation: WorkspaceInvitationView,
-    { workspace }: ActionViewer
-  ) {
+  *run(invitation, { workspace }) {
     const exit = yield* Effect.exit(
       resendWorkspaceInvitationMutation(workspace.id, { id: invitation.id })
     );
@@ -36,7 +33,7 @@ const resendInvitation = defineAction<WorkspaceInvitationView>({
       failure: "Couldn't resend invitation",
       errorMessages: invitationFailureMessages,
     });
-  }),
+  },
 });
 
 const revokeInvitation = defineAction<WorkspaceInvitationView>({
@@ -45,10 +42,7 @@ const revokeInvitation = defineAction<WorkspaceInvitationView>({
   icon: Icons.Close,
   isAvailable: (_, { self }) =>
     hasPermission(self.role, "manageWorkspaceMembers"),
-  run: Effect.fnUntraced(function* (
-    invitation: WorkspaceInvitationView,
-    { workspace }: ActionViewer
-  ) {
+  *run(invitation, { workspace }) {
     const isConfirmed = yield* confirm({
       title: `Revoke invitation for ${invitation.email}`,
       description:
@@ -69,7 +63,7 @@ const revokeInvitation = defineAction<WorkspaceInvitationView>({
       failure: "Couldn't revoke invitation",
       errorMessages: invitationFailureMessages,
     });
-  }),
+  },
 });
 
 export const invitationActions: ReadonlyArray<Action<WorkspaceInvitationView>> =

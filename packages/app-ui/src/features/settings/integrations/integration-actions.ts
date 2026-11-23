@@ -5,7 +5,6 @@ import { Effect } from "effect";
 
 import { disconnectIntegrationMutation } from "#atoms/integration.ts";
 import { defineAction } from "#lib/action.ts";
-import type { ActionViewer } from "#lib/action.ts";
 import { confirm, toastExit } from "#runtime/action-services.ts";
 
 export const providerLabels = {
@@ -17,10 +16,7 @@ export const disconnectIntegration = defineAction<IntegrationSummary>({
   label: { short: "Disconnect", full: "Disconnect integration" },
   icon: Icons.Close,
   isAvailable: (_, { self }) => hasPermission(self.role, "manageIntegrations"),
-  run: Effect.fnUntraced(function* (
-    integration: IntegrationSummary,
-    { workspace }: ActionViewer
-  ) {
+  *run(integration, { workspace }) {
     const isConfirmed = yield* confirm({
       title: `Disconnect ${providerLabels[integration.provider]}`,
       description:
@@ -42,5 +38,5 @@ export const disconnectIntegration = defineAction<IntegrationSummary>({
         "rpc/IntegrationNotFoundError": "This integration no longer exists.",
       },
     });
-  }),
+  },
 });

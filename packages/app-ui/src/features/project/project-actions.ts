@@ -10,7 +10,7 @@ import { Icons } from "@recount/ui/icons";
 import { Effect, Exit } from "effect";
 
 import { defineAction } from "#lib/action.ts";
-import type { Action, ActionViewer } from "#lib/action.ts";
+import type { Action } from "#lib/action.ts";
 import { confirm, navigate, toastExit } from "#runtime/action-services.ts";
 import { pushCommands } from "#sync/command-outbox.ts";
 
@@ -25,10 +25,11 @@ export const createProject = defineAction({
   label: { short: "New project", full: "New project" },
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateProjectCommand),
-  run: () =>
-    Effect.sync(() => {
+  *run() {
+    yield* Effect.sync(() => {
       createProjectDialogHandle.open(null);
-    }),
+    });
+  },
 });
 
 const archiveProject = defineAction<ProjectView>({
@@ -38,10 +39,7 @@ const archiveProject = defineAction<ProjectView>({
   isAvailable: (project, { self }) =>
     project.archivedAt === null &&
     mayRunCommand(self.role, ArchiveProjectCommand),
-  run: Effect.fnUntraced(function* (
-    project: ProjectView,
-    { workspace }: ActionViewer
-  ) {
+  *run(project, { workspace }) {
     const exit = yield* Effect.exit(
       pushCommands(workspace.id, [
         ArchiveProjectCommand.make({ input: { id: project.id } }),
@@ -53,7 +51,7 @@ const archiveProject = defineAction<ProjectView>({
       failure: "Couldn't archive project",
       errorMessages: notFoundMessages,
     });
-  }),
+  },
 });
 
 const unarchiveProject = defineAction<ProjectView>({
@@ -63,10 +61,7 @@ const unarchiveProject = defineAction<ProjectView>({
   isAvailable: (project, { self }) =>
     project.archivedAt !== null &&
     mayRunCommand(self.role, UnarchiveProjectCommand),
-  run: Effect.fnUntraced(function* (
-    project: ProjectView,
-    { workspace }: ActionViewer
-  ) {
+  *run(project, { workspace }) {
     const exit = yield* Effect.exit(
       pushCommands(workspace.id, [
         UnarchiveProjectCommand.make({ input: { id: project.id } }),
@@ -78,7 +73,7 @@ const unarchiveProject = defineAction<ProjectView>({
       failure: "Couldn't unarchive project",
       errorMessages: notFoundMessages,
     });
-  }),
+  },
 });
 
 const deleteProject = defineAction<ProjectView>({
@@ -86,10 +81,7 @@ const deleteProject = defineAction<ProjectView>({
   label: { short: "Delete", full: "Delete project" },
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteProjectCommand),
-  run: Effect.fnUntraced(function* (
-    project: ProjectView,
-    { workspace }: ActionViewer
-  ) {
+  *run(project, { workspace }) {
     const isConfirmed = yield* confirm({
       title: `Delete ${project.name}`,
       description: "Deleted projects are permanently lost.",
@@ -121,7 +113,7 @@ const deleteProject = defineAction<ProjectView>({
         params: { workspaceSlug: workspace.slug },
       });
     }
-  }),
+  },
 });
 
 export const projectActions: ReadonlyArray<Action<ProjectView>> = [
