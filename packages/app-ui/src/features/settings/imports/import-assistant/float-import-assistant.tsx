@@ -1,7 +1,7 @@
+import { FloatCredentials } from "@recount/domain/connector";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc";
-import { ImportSourceCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Redacted, Schema } from "effect";
@@ -28,13 +28,10 @@ import {
   unimportedProjectIds,
 } from "./import-projects-step.tsx";
 
-const FloatCredentialsForm = ImportSourceCredentials.cases.float.fields.secrets;
+const FloatCredentialsForm = FloatCredentials.fields.secrets;
 
 interface FloatSource {
-  readonly credentials: Extract<
-    ImportSourceCredentials,
-    { readonly provider: "float" }
-  >;
+  readonly credentials: FloatCredentials;
   readonly preview: ImportPreview;
 }
 

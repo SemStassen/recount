@@ -1,4 +1,8 @@
-import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
+import {
+  ExternalScopeListCredentials,
+  ImportSourceCredentials,
+  ProviderCredentialsRejectedError,
+} from "@recount/domain/connector";
 import { IntegrationNotFoundError } from "@recount/domain/integration";
 import {
   ClientId,
@@ -14,57 +18,13 @@ import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-export const ImportSourceCredentials = Schema.Union([
-  Schema.Struct({
-    provider: Schema.Literal("float"),
-    secrets: Schema.Struct({
-      apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
-    }),
-  }),
-  Schema.Struct({
-    provider: Schema.Literal("early"),
-    secrets: Schema.Struct({
-      apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
-      apiSecret: Schema.RedactedFromValue(Schema.NonEmptyString),
-    }),
-  }),
-  Schema.Struct({
-    provider: Schema.Literal("toggl"),
-    secrets: Schema.Struct({
-      apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
-    }),
-    externalScopeId: ExternalScopeId,
-  }),
-  Schema.Struct({
-    provider: Schema.Literal("harvest"),
-    secrets: Schema.Struct({
-      accessToken: Schema.RedactedFromValue(Schema.NonEmptyString),
-    }),
-    externalScopeId: ExternalScopeId,
-  }),
-]).pipe(
-  Schema.annotate({ identifier: "RpcImportSourceCredentials" }),
-  Schema.toTaggedUnion("provider")
-);
+const RpcImportSourceCredentials = ImportSourceCredentials.annotate({
+  identifier: "RpcImportSourceCredentials",
+});
 
-export type ImportSourceCredentials = typeof ImportSourceCredentials.Type;
-
-export const ExternalScopeListCredentials = Schema.Union([
-  Schema.Struct({
-    provider: ImportSourceCredentials.cases.toggl.fields.provider,
-    secrets: ImportSourceCredentials.cases.toggl.fields.secrets,
-  }),
-  Schema.Struct({
-    provider: ImportSourceCredentials.cases.harvest.fields.provider,
-    secrets: ImportSourceCredentials.cases.harvest.fields.secrets,
-  }),
-]).pipe(
-  Schema.annotate({ identifier: "RpcExternalScopeListCredentials" }),
-  Schema.toTaggedUnion("provider")
-);
-
-export type ExternalScopeListCredentials =
-  typeof ExternalScopeListCredentials.Type;
+const RpcExternalScopeListCredentials = ExternalScopeListCredentials.annotate({
+  identifier: "RpcExternalScopeListCredentials",
+});
 
 /** An external scope that credentials reach, such as a Toggl workspace. The import of a source whose credentials reach several reads the chosen one. */
 export const ExternalScope = Schema.Struct({
@@ -130,21 +90,21 @@ export class ImportRpcs extends RpcGroup.make(
   }),
   Rpc.make("import/list-external-scopes", {
     payload: Schema.Struct({
-      credentials: ExternalScopeListCredentials,
+      credentials: RpcExternalScopeListCredentials,
     }),
     success: Schema.Array(ExternalScope),
     error: Schema.Union([ProviderCredentialsRejectedError, AuthorizationError]),
   }),
   Rpc.make("import/preview", {
     payload: Schema.Struct({
-      credentials: ImportSourceCredentials,
+      credentials: RpcImportSourceCredentials,
     }),
     success: ImportPreview,
     error: Schema.Union([ProviderCredentialsRejectedError, AuthorizationError]),
   }),
   Rpc.make("import/apply", {
     payload: Schema.Struct({
-      credentials: ImportSourceCredentials,
+      credentials: RpcImportSourceCredentials,
       ...ImportSelection.fields,
     }),
     success: ImportResult,

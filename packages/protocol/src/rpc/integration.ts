@@ -1,5 +1,6 @@
 import {
   IntegrationProvider,
+  LinearCredentials,
   ProviderCredentialsRejectedError,
 } from "@recount/domain/connector";
 import { IntegrationNotFoundError } from "@recount/domain/integration";
@@ -16,17 +17,14 @@ export const IntegrationSummary = Schema.Struct({
 
 export type IntegrationSummary = typeof IntegrationSummary.Type;
 
-export const IntegrationCredentials = Schema.Struct({
-  provider: IntegrationSummary.fields.provider,
-  secrets: Schema.Struct({
-    apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
-  }),
+const RpcLinearCredentials = LinearCredentials.annotate({
+  identifier: "RpcLinearCredentials",
 });
 
 export class IntegrationRpcs extends RpcGroup.make(
   Rpc.make("integration/connect", {
     payload: Schema.Struct({
-      credentials: IntegrationCredentials,
+      credentials: RpcLinearCredentials,
     }),
     success: IntegrationSummary,
     error: Schema.Union([ProviderCredentialsRejectedError, AuthorizationError]),

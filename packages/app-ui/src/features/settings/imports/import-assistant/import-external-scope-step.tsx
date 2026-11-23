@@ -1,9 +1,6 @@
+import type { ImportSourceCredentials } from "@recount/domain/connector";
 import type { ExternalScopeId } from "@recount/kernel";
-import type {
-  ImportPreview,
-  ImportSourceCredentials,
-  ExternalScope,
-} from "@recount/protocol/rpc";
+import type { ImportPreview, ExternalScope } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { Field, FieldLabel } from "@recount/ui/field";
 import {

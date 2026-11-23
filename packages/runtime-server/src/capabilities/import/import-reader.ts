@@ -1,15 +1,12 @@
 import type {
+  ProviderCredentials,
   ProviderCredentialsRejectedError,
   ProviderExternalScope,
 } from "@recount/domain/connector";
 import { Context, Effect, Layer } from "effect";
 
 import { Connectors } from "#capabilities/connector";
-import type {
-  ExternalClient,
-  ExternalProject,
-  ProviderCredentials,
-} from "#capabilities/connector";
+import type { ExternalClient, ExternalProject } from "#capabilities/connector";
 
 export interface ExternalRecords extends ProviderExternalScope {
   readonly clients: ReadonlyArray<ExternalClient>;

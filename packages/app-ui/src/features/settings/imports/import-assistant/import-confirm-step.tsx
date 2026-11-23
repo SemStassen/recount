@@ -1,8 +1,6 @@
+import type { ImportSourceCredentials } from "@recount/domain/connector";
 import { plural } from "@recount/kernel";
-import type {
-  ImportSelection,
-  ImportSourceCredentials,
-} from "@recount/protocol/rpc";
+import type { ImportSelection } from "@recount/protocol/rpc";
 import { ClientImport } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { useToastManager } from "@recount/ui/toast";

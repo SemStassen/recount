@@ -1,7 +1,7 @@
+import { EarlyCredentials } from "@recount/domain/connector";
 import { planImport } from "@recount/domain/import";
 import type { ExternalProjectId } from "@recount/kernel";
 import type { ImportPreview } from "@recount/protocol/rpc";
-import { ImportSourceCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Redacted, Schema } from "effect";
@@ -22,13 +22,10 @@ import {
   unimportedProjectIds,
 } from "./import-projects-step.tsx";
 
-const EarlyCredentialsForm = ImportSourceCredentials.cases.early.fields.secrets;
+const EarlyCredentialsForm = EarlyCredentials.fields.secrets;
 
 interface EarlySource {
-  readonly credentials: Extract<
-    ImportSourceCredentials,
-    { readonly provider: "early" }
-  >;
+  readonly credentials: EarlyCredentials;
   readonly preview: ImportPreview;
 }
 

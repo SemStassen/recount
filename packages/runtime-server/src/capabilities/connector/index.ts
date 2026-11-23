@@ -6,14 +6,6 @@ export { LinkLookupRepository } from "./link-lookup-repository.ts";
 
 export { LinkOperations } from "./link-operations.ts";
 
-export {
-  ExternalScopeListCredentials,
-  ImportSourceCredentials,
-  LinearCredentials,
-} from "./provider-credentials.ts";
-
-export type { ProviderCredentials } from "./provider-credentials.ts";
-
 export type {
   ExternalClient,
   ExternalProject,

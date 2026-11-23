@@ -530,37 +530,7 @@
               "type": "object",
               "properties": {
                 "credentials": {
-                  "type": "object",
-                  "properties": {
-                    "provider": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "enum": [
-                            "linear"
-                          ]
-                        }
-                      ]
-                    },
-                    "secrets": {
-                      "type": "object",
-                      "properties": {
-                        "apiKey": {
-                          "type": "string",
-                          "minLength": 1
-                        }
-                      },
-                      "required": [
-                        "apiKey"
-                      ],
-                      "additionalProperties": true
-                    }
-                  },
-                  "required": [
-                    "provider",
-                    "secrets"
-                  ],
-                  "additionalProperties": true
+                  "$ref": "#/$defs/RpcLinearCredentials"
                 }
               },
               "required": [
@@ -3973,6 +3943,35 @@
         "required": [
           "clients",
           "projects"
+        ],
+        "additionalProperties": true
+      },
+      "RpcLinearCredentials": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "linear"
+            ]
+          },
+          "secrets": {
+            "type": "object",
+            "properties": {
+              "apiKey": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "apiKey"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "provider",
+          "secrets"
         ],
         "additionalProperties": true
       },
@@ -5483,37 +5482,7 @@
               "type": "object",
               "properties": {
                 "credentials": {
-                  "type": "object",
-                  "properties": {
-                    "provider": {
-                      "anyOf": [
-                        {
-                          "type": "string",
-                          "enum": [
-                            "linear"
-                          ]
-                        }
-                      ]
-                    },
-                    "secrets": {
-                      "type": "object",
-                      "properties": {
-                        "apiKey": {
-                          "type": "string",
-                          "minLength": 1
-                        }
-                      },
-                      "required": [
-                        "apiKey"
-                      ],
-                      "additionalProperties": true
-                    }
-                  },
-                  "required": [
-                    "provider",
-                    "secrets"
-                  ],
-                  "additionalProperties": true
+                  "$ref": "#/$defs/RpcLinearCredentials"
                 }
               },
               "required": [
@@ -8978,6 +8947,35 @@
         "required": [
           "clients",
           "projects"
+        ],
+        "additionalProperties": true
+      },
+      "RpcLinearCredentials": {
+        "type": "object",
+        "properties": {
+          "provider": {
+            "type": "string",
+            "enum": [
+              "linear"
+            ]
+          },
+          "secrets": {
+            "type": "object",
+            "properties": {
+              "apiKey": {
+                "type": "string",
+                "minLength": 1
+              }
+            },
+            "required": [
+              "apiKey"
+            ],
+            "additionalProperties": true
+          }
+        },
+        "required": [
+          "provider",
+          "secrets"
         ],
         "additionalProperties": true
       },
