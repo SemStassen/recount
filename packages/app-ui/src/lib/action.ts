@@ -13,7 +13,7 @@ export interface ActionViewer {
   readonly workspace: WorkspaceView;
 }
 
-export type ActionRun = Effect.Effect<unknown, never, ActionServices>;
+export type ActionRun = Effect.Effect<void, never, ActionServices>;
 
 export type ActionId = `${Lowercase<string>}.${Lowercase<string>}`;
 

@@ -89,39 +89,42 @@ const deleteProject = defineAction<ProjectView>({
   commandLabel: "Delete project",
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteProjectCommand),
-  run: (project, { workspace }) =>
-    confirm(
-      {
-        title: `Delete ${project.name}`,
-        description: "Deleted projects are permanently lost.",
-        confirmLabel: "Delete project",
+  run: Effect.fnUntraced(function* (
+    project: ProjectView,
+    { workspace }: ActionViewer
+  ) {
+    const isConfirmed = yield* confirm({
+      title: `Delete ${project.name}`,
+      description: "Deleted projects are permanently lost.",
+      confirmLabel: "Delete project",
+    });
+
+    if (!isConfirmed) {
+      return;
+    }
+
+    const exit = yield* Effect.exit(
+      pushCommands(workspace.id, [
+        DeleteProjectCommand.make({ input: { id: project.id } }),
+      ])
+    );
+
+    yield* toastExit(exit, {
+      failure: "Couldn't delete project",
+      errorMessages: {
+        ...notFoundMessages,
+        "project/ProjectInUseError":
+          "This project has time entries or spend. Archive it instead.",
       },
-      Effect.gen(function* () {
-        const exit = yield* Effect.exit(
-          pushCommands(workspace.id, [
-            DeleteProjectCommand.make({ input: { id: project.id } }),
-          ])
-        );
+    });
 
-        yield* toastExit(exit, {
-          failure: "Couldn't delete project",
-          errorMessages: {
-            ...notFoundMessages,
-            "project/ProjectInUseError":
-              "This project has time entries or spend. Archive it instead.",
-          },
-        });
-
-        if (Exit.isSuccess(exit)) {
-          yield* navigate({
-            to: "/$workspaceSlug/projects",
-            params: { workspaceSlug: workspace.slug },
-          });
-        }
-
-        return exit;
-      })
-    ),
+    if (Exit.isSuccess(exit)) {
+      yield* navigate({
+        to: "/$workspaceSlug/projects",
+        params: { workspaceSlug: workspace.slug },
+      });
+    }
+  }),
 });
 
 export const projectActions: ReadonlyArray<Action<ProjectView>> = [

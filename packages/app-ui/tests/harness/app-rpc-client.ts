@@ -23,7 +23,7 @@ export type AppRpcHandler<Tag extends AppRpcTag> = (
   Rpc.Error<AppRpcOf<Tag>> | RpcClientError.RpcClientError
 >;
 
-type AppRpcHandlers = {
+export type AppRpcHandlers = {
   readonly [Tag in AppRpcTag]?: AppRpcHandler<Tag>;
 };
 

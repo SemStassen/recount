@@ -89,39 +89,42 @@ const deleteClient = defineAction<Client>({
   commandLabel: "Delete client",
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteClientCommand),
-  run: (client, { workspace }) =>
-    confirm(
-      {
-        title: `Delete ${client.name}`,
-        description: "Deleted clients are permanently lost.",
-        confirmLabel: "Delete client",
+  run: Effect.fnUntraced(function* (
+    client: Client,
+    { workspace }: ActionViewer
+  ) {
+    const isConfirmed = yield* confirm({
+      title: `Delete ${client.name}`,
+      description: "Deleted clients are permanently lost.",
+      confirmLabel: "Delete client",
+    });
+
+    if (!isConfirmed) {
+      return;
+    }
+
+    const exit = yield* Effect.exit(
+      pushCommands(workspace.id, [
+        DeleteClientCommand.make({ input: { id: client.id } }),
+      ])
+    );
+
+    yield* toastExit(exit, {
+      failure: "Couldn't delete client",
+      errorMessages: {
+        ...notFoundMessages,
+        "client/ClientInUseError":
+          "This client has projects. Archive it instead.",
       },
-      Effect.gen(function* () {
-        const exit = yield* Effect.exit(
-          pushCommands(workspace.id, [
-            DeleteClientCommand.make({ input: { id: client.id } }),
-          ])
-        );
+    });
 
-        yield* toastExit(exit, {
-          failure: "Couldn't delete client",
-          errorMessages: {
-            ...notFoundMessages,
-            "client/ClientInUseError":
-              "This client has projects. Archive it instead.",
-          },
-        });
-
-        if (Exit.isSuccess(exit)) {
-          yield* navigate({
-            to: "/$workspaceSlug/clients",
-            params: { workspaceSlug: workspace.slug },
-          });
-        }
-
-        return exit;
-      })
-    ),
+    if (Exit.isSuccess(exit)) {
+      yield* navigate({
+        to: "/$workspaceSlug/clients",
+        params: { workspaceSlug: workspace.slug },
+      });
+    }
+  }),
 });
 
 export const clientActions: ReadonlyArray<Action<Client>> = [

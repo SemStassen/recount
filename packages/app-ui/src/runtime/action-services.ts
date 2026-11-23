@@ -35,10 +35,7 @@ export class Toasts extends Context.Service<Toasts, ToastsShape>()(
 ) {}
 
 interface ConfirmShape {
-  readonly ask: <A, E, R>(
-    confirmation: ActionConfirmation,
-    write: Effect.Effect<Exit.Exit<A, E>, never, R>
-  ) => Effect.Effect<void, never, R>;
+  readonly ask: (confirmation: ActionConfirmation) => Effect.Effect<boolean>;
 }
 
 export class Confirm extends Context.Service<Confirm, ConfirmShape>()(
@@ -58,11 +55,8 @@ export const navigate = <const To extends string | undefined>(
 ) =>
   Navigation.pipe(Effect.flatMap((navigation) => navigation.navigate(options)));
 
-export const confirm = <A, E, R>(
-  confirmation: ActionConfirmation,
-  write: Effect.Effect<Exit.Exit<A, E>, never, R>
-) =>
-  Confirm.pipe(Effect.flatMap((service) => service.ask(confirmation, write)));
+export const confirm = (confirmation: ActionConfirmation) =>
+  Confirm.pipe(Effect.flatMap((service) => service.ask(confirmation)));
 
 export const toastExit = Effect.fnUntraced(function* <
   A,

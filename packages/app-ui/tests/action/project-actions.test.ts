@@ -5,26 +5,13 @@ import {
   ProjectInUseError,
   ProjectName,
 } from "@recount/domain/project";
-import { WorkspaceName } from "@recount/domain/workspace";
-import {
-  ActiveWorkspaceMember,
-  WorkspaceMemberUsername,
-} from "@recount/domain/workspace-member";
-import {
-  generateUuid,
-  ProjectId,
-  Slug,
-  UserId,
-  WorkspaceId,
-  WorkspaceMemberId,
-} from "@recount/kernel";
+import { generateUuid, ProjectId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc";
-import { Array, DateTime, Option, Schema } from "effect";
+import { Array, Option, Schema } from "effect";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { projectActions } from "../../src/features/project/project-actions.ts";
-import type { ActionViewer } from "../../src/lib/action.ts";
-import { runActionTest } from "../harness/action.ts";
+import { runActionTest, viewer } from "../harness/action.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
   env: {
@@ -33,28 +20,6 @@ vi.mock(import("../../src/env.ts"), () => ({
     VITE_POSTHOG_HOST: "https://us.i.posthog.com",
   },
 }));
-
-const viewer: ActionViewer = {
-  self: {
-    ...ActiveWorkspaceMember.make({
-      status: "active",
-      id: WorkspaceMemberId.make(generateUuid()),
-      username: WorkspaceMemberUsername.make("Owner"),
-      avatarFileId: null,
-      userId: UserId.make(generateUuid()),
-      role: "owner",
-    }),
-    avatarUrl: null,
-    createdAt: DateTime.nowUnsafe(),
-  },
-  workspace: {
-    id: WorkspaceId.make(generateUuid()),
-    name: WorkspaceName.make("Design"),
-    slug: Slug.make("design"),
-    timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
-    logoUrl: null,
-  },
-};
 
 const project = {
   ...Project.make({
@@ -72,10 +37,17 @@ const deleteProject = Array.findFirst(
 
 describe("deleteProject", () => {
   it("deletes the project and goes to the project list", async () => {
-    const { pushed, toasts, visited } = await runActionTest(
+    const { pushed, toasts, visited, questions } = await runActionTest(
       deleteProject.run(project, viewer)
     );
 
+    expect(questions).toStrictEqual([
+      {
+        title: "Delete Website",
+        description: "Deleted projects are permanently lost.",
+        confirmLabel: "Delete project",
+      },
+    ]);
     expect(pushed).toHaveLength(1);
     expect(
       pushed
