@@ -1,47 +1,38 @@
 import { LinearSdk } from "@linear/sdk";
 import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
 import type { LinearCredentials } from "@recount/domain/connector";
-import {
-  Cause,
-  Context,
-  Effect,
-  Exit,
-  Layer,
-  Option,
-  Redacted,
-  Schedule,
-  Schema,
-} from "effect";
+import { Context, Effect, Layer, Redacted, Schedule, Schema } from "effect";
+import type { Cause } from "effect";
 import type { HttpClientError } from "effect/http";
 import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
-const GraphqlErrorItem = Schema.Struct({
-  message: Schema.optional(Schema.String),
-  extensions: Schema.optional(
-    Schema.Struct({
-      code: Schema.optional(Schema.String),
-      type: Schema.optional(Schema.String),
-    })
+const GraphqlResponse = Schema.Struct({
+  data: Schema.optional(Schema.Unknown),
+  errors: Schema.optional(
+    Schema.Array(
+      Schema.Struct({
+        message: Schema.optional(Schema.String),
+        extensions: Schema.optional(
+          Schema.Struct({
+            code: Schema.optional(Schema.String),
+            type: Schema.optional(Schema.String),
+          })
+        ),
+      })
+    )
   ),
 });
 
-const GraphqlResponse = Schema.Struct({
-  data: Schema.optional(Schema.Unknown),
-  errors: Schema.optional(Schema.Array(GraphqlErrorItem)),
-});
-
 function isAuthGraphqlError(
-  errors: ReadonlyArray<typeof GraphqlErrorItem.Type> | undefined
+  errors: (typeof GraphqlResponse.Type)["errors"]
 ): boolean {
-  if (errors === undefined) {
-    return false;
-  }
-
-  return errors.some(
-    ({ extensions }) =>
-      extensions?.type === "authentication error" ||
-      extensions?.type === "forbidden" ||
-      extensions?.code === "AUTHENTICATION_ERROR"
+  return (
+    errors?.some(
+      ({ extensions }) =>
+        extensions?.type === "authentication error" ||
+        extensions?.type === "forbidden" ||
+        extensions?.code === "AUTHENTICATION_ERROR"
+    ) ?? false
   );
 }
 
@@ -68,40 +59,21 @@ export class LinearApiClient extends Context.Service<LinearApiClient>()(
               HttpClientRequest.acceptJson
             )
           ),
-          HttpClient.filterStatusOk,
+          // Linear reports GraphQL errors on HTTP 400 as well as 200.
+          HttpClient.filterStatus(
+            (status) => (status >= 200 && status < 300) || status === 400
+          ),
           HttpClient.retryTransient({
             schedule: Schedule.exponential("500 millis"),
             times: 3,
           }),
-          // Linear answers 401, 403, or 400 with an auth GraphQL error when credentials are rejected. Every other failure is a defect.
           HttpClient.catch((error: HttpClientError.HttpClientError) => {
-            const { response } = error;
-
-            if (response?.status === 401 || response?.status === 403) {
+            if (
+              error.response?.status === 401 ||
+              error.response?.status === 403
+            ) {
               return Effect.fail(
                 new ProviderCredentialsRejectedError({ provider: "linear" })
-              );
-            }
-
-            if (response?.status === 400) {
-              return HttpClientResponse.schemaBodyJson(GraphqlResponse)(
-                response
-              ).pipe(
-                Effect.option,
-                Effect.flatMap((maybeBody) => {
-                  if (
-                    Option.isSome(maybeBody) &&
-                    isAuthGraphqlError(maybeBody.value.errors)
-                  ) {
-                    return Effect.fail(
-                      new ProviderCredentialsRejectedError({
-                        provider: "linear",
-                      })
-                    );
-                  }
-
-                  return Effect.die(error);
-                })
               );
             }
 
@@ -113,11 +85,10 @@ export class LinearApiClient extends Context.Service<LinearApiClient>()(
           use: Effect.fn("LinearApi.use")(function* <A>(
             fn: (client: LinearSdk) => Promise<A>
           ): Effect.fn.Return<A, ProviderCredentialsRejectedError> {
-            const services = yield* Effect.context();
-            const runPromiseExit = Effect.runPromiseExitWith(services);
+            const runPromise = Effect.runPromiseWith(yield* Effect.context());
 
             const linearClient = new LinearSdk(async (doc, variables) => {
-              const exit = await runPromiseExit(
+              const data = await runPromise(
                 Effect.gen(function* () {
                   const request = yield* HttpClientRequest.post(
                     "/graphql"
@@ -138,10 +109,13 @@ export class LinearApiClient extends Context.Service<LinearApiClient>()(
                     });
                   }
 
-                  if (body.errors !== undefined && body.errors.length > 0) {
+                  if (
+                    response.status === 400 ||
+                    (body.errors !== undefined && body.errors.length > 0)
+                  ) {
                     return yield* Effect.die(
                       new Error(
-                        body.errors[0]?.message ?? "Linear GraphQL error"
+                        body.errors?.[0]?.message ?? "Linear GraphQL error"
                       )
                     );
                   }
@@ -150,18 +124,8 @@ export class LinearApiClient extends Context.Service<LinearApiClient>()(
                 })
               );
 
-              if (Exit.isFailure(exit)) {
-                const failure = Cause.squash(exit.cause);
-
-                throw failure instanceof Error
-                  ? failure
-                  : new Error("Linear GraphQL request failed", {
-                      cause: failure,
-                    });
-              }
-
               // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: LinearSdk expects the raw GraphQL data object matching its generated document; callers decode domain values via Schema.
-              return exit.value as never;
+              return data as never;
             });
 
             return yield* Effect.tryPromise(
