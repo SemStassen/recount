@@ -55,7 +55,7 @@ export const Spend = Schema.Struct({
   amount: SpendAmount,
   vendor: SpendVendor,
   notes: Schema.Trim,
-});
+}).annotate({ identifier: "Spend" });
 
 export type Spend = typeof Spend.Type;
 

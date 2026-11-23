@@ -24,7 +24,7 @@ export const ProjectBurn = Schema.Struct({
     exact: Schema.BigDecimal,
     estimated: Schema.BigDecimal,
   }),
-});
+}).annotate({ identifier: "ProjectBurn" });
 
 export type ProjectBurn = typeof ProjectBurn.Type;
 

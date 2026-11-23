@@ -13,7 +13,7 @@ export const ProjectView = Schema.Struct({
       provider: ProjectLink.fields.provider,
     })
   ),
-});
+}).annotate({ identifier: "ProjectView" });
 
 export type ProjectView = typeof ProjectView.Type;
 

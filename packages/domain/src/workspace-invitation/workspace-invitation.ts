@@ -22,7 +22,7 @@ export const WorkspaceInvitation = Schema.Struct({
   ),
   status: WorkspaceInvitationStatus,
   expiresAt: Schema.DateTimeUtc,
-});
+}).annotate({ identifier: "WorkspaceInvitation" });
 
 export type WorkspaceInvitation = typeof WorkspaceInvitation.Type;
 

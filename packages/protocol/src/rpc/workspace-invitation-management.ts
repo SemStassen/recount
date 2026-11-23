@@ -17,7 +17,7 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 export const WorkspaceInvitationView = Schema.Struct({
   ...WorkspaceInvitation.fields,
   createdAt: Schema.DateTimeUtc,
-});
+}).annotate({ identifier: "WorkspaceInvitationView" });
 
 export type WorkspaceInvitationView = typeof WorkspaceInvitationView.Type;
 

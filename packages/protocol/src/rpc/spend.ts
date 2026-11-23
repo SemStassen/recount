@@ -10,7 +10,7 @@ const SpendAllocation = Schema.Struct({
   shares: Schema.Array(
     Schema.Struct({ projectId: ProjectId, amount: Schema.BigDecimal })
   ),
-});
+}).annotate({ identifier: "SpendAllocation" });
 
 export class SpendRpcs extends RpcGroup.make(
   Rpc.make("spend/list", {
