@@ -2,9 +2,10 @@ export {
   allocateSpends,
   findSpendShare,
   isUnassignedSpend,
+  SpendAllocation,
 } from "./spend-allocation.ts";
 
-export type { SpendAllocation, SpendShare } from "./spend-allocation.ts";
+export type { SpendShare } from "./spend-allocation.ts";
 
 export {
   Spend,

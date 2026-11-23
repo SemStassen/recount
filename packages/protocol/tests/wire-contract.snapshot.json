@@ -2667,58 +2667,7 @@
               "additionalProperties": true
             },
             "success": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "workspaceId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "email": {
-                  "type": "string"
-                },
-                "inactiveWorkspaceMemberId": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "status": {
-                  "type": "string",
-                  "enum": [
-                    "pending",
-                    "accepted",
-                    "revoked"
-                  ]
-                },
-                "expiresAt": {
-                  "type": "string"
-                },
-                "workspaceName": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "id",
-                "workspaceId",
-                "email",
-                "inactiveWorkspaceMemberId",
-                "status",
-                "expiresAt",
-                "workspaceName"
-              ],
-              "additionalProperties": true
+              "$ref": "#/$defs/PublicWorkspaceInvitationView"
             },
             "error": {
               "anyOf": [
@@ -3719,8 +3668,7 @@
                 "type": "object",
                 "properties": {
                   "apiKey": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -3748,12 +3696,10 @@
                 "type": "object",
                 "properties": {
                   "apiKey": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   },
                   "apiSecret": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -3782,8 +3728,7 @@
                 "type": "object",
                 "properties": {
                   "apiKey": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -3816,8 +3761,7 @@
                 "type": "object",
                 "properties": {
                   "accessToken": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -3901,8 +3845,7 @@
                 "type": "object",
                 "properties": {
                   "apiKey": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -3930,8 +3873,7 @@
                 "type": "object",
                 "properties": {
                   "accessToken": {
-                    "type": "string",
-                    "minLength": 1
+                    "type": "string"
                   }
                 },
                 "required": [
@@ -4066,8 +4008,7 @@
             "type": "object",
             "properties": {
               "apiKey": {
-                "type": "string",
-                "minLength": 1
+                "type": "string"
               }
             },
             "required": [
@@ -4727,6 +4668,60 @@
         "required": [
           "_tag",
           "workspaceInvitationId"
+        ],
+        "additionalProperties": true
+      },
+      "PublicWorkspaceInvitationView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string"
+          },
+          "inactiveWorkspaceMemberId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "revoked"
+            ]
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "workspaceName": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "workspaceId",
+          "email",
+          "inactiveWorkspaceMemberId",
+          "status",
+          "expiresAt",
+          "workspaceName"
         ],
         "additionalProperties": true
       },
@@ -7757,69 +7752,7 @@
               "additionalProperties": true
             },
             "success": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "workspaceId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "email": {
-                  "type": "string",
-                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-                  "allOf": [
-                    {
-                      "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
-                    },
-                    {
-                      "pattern": "^[^A-Z]*$"
-                    }
-                  ]
-                },
-                "inactiveWorkspaceMemberId": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "status": {
-                  "type": "string",
-                  "enum": [
-                    "pending",
-                    "accepted",
-                    "revoked"
-                  ]
-                },
-                "expiresAt": {
-                  "type": "string"
-                },
-                "workspaceName": {
-                  "type": "string",
-                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-                  "minLength": 1
-                }
-              },
-              "required": [
-                "id",
-                "workspaceId",
-                "email",
-                "inactiveWorkspaceMemberId",
-                "status",
-                "expiresAt",
-                "workspaceName"
-              ],
-              "additionalProperties": true
+              "$ref": "#/$defs/PublicWorkspaceInvitationView"
             },
             "error": {
               "anyOf": [
@@ -8836,6 +8769,7 @@
                 "properties": {
                   "apiKey": {
                     "type": "string",
+                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                     "minLength": 1
                   }
                 },
@@ -8865,10 +8799,12 @@
                 "properties": {
                   "apiKey": {
                     "type": "string",
+                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                     "minLength": 1
                   },
                   "apiSecret": {
                     "type": "string",
+                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                     "minLength": 1
                   }
                 },
@@ -8899,6 +8835,7 @@
                 "properties": {
                   "apiKey": {
                     "type": "string",
+                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                     "minLength": 1
                   }
                 },
@@ -8933,6 +8870,7 @@
                 "properties": {
                   "accessToken": {
                     "type": "string",
+                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                     "minLength": 1
                   }
                 },
@@ -9018,6 +8956,7 @@
                 "properties": {
                   "apiKey": {
                     "type": "string",
+                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                     "minLength": 1
                   }
                 },
@@ -9047,6 +8986,7 @@
                 "properties": {
                   "accessToken": {
                     "type": "string",
+                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                     "minLength": 1
                   }
                 },
@@ -9183,6 +9123,7 @@
             "properties": {
               "apiKey": {
                 "type": "string",
+                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
                 "minLength": 1
               }
             },
@@ -9850,6 +9791,71 @@
         "required": [
           "_tag",
           "workspaceInvitationId"
+        ],
+        "additionalProperties": true
+      },
+      "PublicWorkspaceInvitationView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          },
+          "email": {
+            "type": "string",
+            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+            "allOf": [
+              {
+                "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
+              },
+              {
+                "pattern": "^[^A-Z]*$"
+              }
+            ]
+          },
+          "inactiveWorkspaceMemberId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "pending",
+              "accepted",
+              "revoked"
+            ]
+          },
+          "expiresAt": {
+            "type": "string"
+          },
+          "workspaceName": {
+            "type": "string",
+            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "id",
+          "workspaceId",
+          "email",
+          "inactiveWorkspaceMemberId",
+          "status",
+          "expiresAt",
+          "workspaceName"
         ],
         "additionalProperties": true
       },

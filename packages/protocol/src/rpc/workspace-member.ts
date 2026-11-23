@@ -40,7 +40,10 @@ export type InactiveWorkspaceMemberView =
 export const WorkspaceMemberView = Schema.Union([
   ActiveWorkspaceMemberView,
   InactiveWorkspaceMemberView,
-]).annotate({ identifier: "WorkspaceMemberView" });
+]).pipe(
+  Schema.annotate({ identifier: "WorkspaceMemberView" }),
+  Schema.toTaggedUnion("status")
+);
 
 export type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 

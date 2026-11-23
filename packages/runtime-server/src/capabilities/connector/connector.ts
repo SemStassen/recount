@@ -1,5 +1,6 @@
 import { Client } from "@recount/domain/client";
 import type {
+  ExternalScope,
   ProviderCredentialsRejectedError,
   UnscopedImportCredentials,
   ProviderCredentials,
@@ -51,11 +52,6 @@ export interface ConnectorShape<
   Provider extends ProviderCredentials["provider"],
 > {
   readonly open: OpenConnector<Provider>;
-}
-
-export interface ExternalScope {
-  readonly externalScopeId: ExternalScopeId;
-  readonly name: string;
 }
 
 /** Lists the external scopes that the credentials reach. This read checks the credentials. */

@@ -3,10 +3,14 @@ import { Schema } from "effect";
 
 import type { ImportSource } from "./integration-provider.ts";
 
+const NonEmptySecret = Schema.RedactedFromValue(
+  Schema.Trim.check(Schema.isMinLength(1))
+);
+
 export const LinearCredentials = Schema.Struct({
   provider: Schema.Literal("linear"),
   secrets: Schema.Struct({
-    apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+    apiKey: NonEmptySecret,
   }),
 }).annotate({ identifier: "LinearCredentials" });
 
@@ -15,7 +19,7 @@ export type LinearCredentials = typeof LinearCredentials.Type;
 export const FloatCredentials = Schema.Struct({
   provider: Schema.Literal("float"),
   secrets: Schema.Struct({
-    apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+    apiKey: NonEmptySecret,
   }),
 });
 
@@ -24,8 +28,8 @@ export type FloatCredentials = typeof FloatCredentials.Type;
 export const EarlyCredentials = Schema.Struct({
   provider: Schema.Literal("early"),
   secrets: Schema.Struct({
-    apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
-    apiSecret: Schema.RedactedFromValue(Schema.NonEmptyString),
+    apiKey: NonEmptySecret,
+    apiSecret: NonEmptySecret,
   }),
 });
 
@@ -35,7 +39,7 @@ export type EarlyCredentials = typeof EarlyCredentials.Type;
 export const TogglCredentials = Schema.Struct({
   provider: Schema.Literal("toggl"),
   secrets: Schema.Struct({
-    apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
+    apiKey: NonEmptySecret,
   }),
   externalScopeId: ExternalScopeId,
 });
@@ -46,7 +50,7 @@ export type TogglCredentials = typeof TogglCredentials.Type;
 export const HarvestCredentials = Schema.Struct({
   provider: Schema.Literal("harvest"),
   secrets: Schema.Struct({
-    accessToken: Schema.RedactedFromValue(Schema.NonEmptyString),
+    accessToken: NonEmptySecret,
   }),
   externalScopeId: ExternalScopeId,
 });

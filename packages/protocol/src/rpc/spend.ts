@@ -1,16 +1,9 @@
-import { Spend } from "@recount/domain/spend";
-import { ProjectId, AuthorizationError } from "@recount/kernel";
+import { SpendAllocation } from "@recount/domain/spend";
+import { AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
-
-const SpendAllocation = Schema.Struct({
-  spend: Spend,
-  shares: Schema.Array(
-    Schema.Struct({ projectId: ProjectId, amount: Schema.BigDecimal })
-  ),
-}).annotate({ identifier: "SpendAllocation" });
 
 export class SpendRpcs extends RpcGroup.make(
   Rpc.make("spend/list", {
