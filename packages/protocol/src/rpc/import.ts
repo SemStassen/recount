@@ -126,7 +126,6 @@ export class ImportRpcs extends RpcGroup.make(
       IntegrationNotFoundError,
       HttpApiError.BadRequest,
       AuthorizationError,
-      HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("import/list-external-scopes", {
@@ -134,22 +133,14 @@ export class ImportRpcs extends RpcGroup.make(
       credentials: ExternalScopeListCredentials,
     }),
     success: Schema.Array(ExternalScope),
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      AuthorizationError,
-      HttpApiError.InternalServerError,
-    ]),
+    error: Schema.Union([HttpApiError.BadRequest, AuthorizationError]),
   }),
   Rpc.make("import/preview", {
     payload: Schema.Struct({
       credentials: ImportSourceCredentials,
     }),
     success: ImportPreview,
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      AuthorizationError,
-      HttpApiError.InternalServerError,
-    ]),
+    error: Schema.Union([HttpApiError.BadRequest, AuthorizationError]),
   }),
   Rpc.make("import/apply", {
     payload: Schema.Struct({
@@ -157,11 +148,7 @@ export class ImportRpcs extends RpcGroup.make(
       ...ImportSelection.fields,
     }),
     success: ImportResult,
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      AuthorizationError,
-      HttpApiError.InternalServerError,
-    ]),
+    error: Schema.Union([HttpApiError.BadRequest, AuthorizationError]),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

@@ -11,10 +11,7 @@ export class FileRpcs extends RpcGroup.make(
       contentType: Schema.Literals(["image/png", "image/webp"]),
     }),
     success: Schema.Struct({ id: FileId, signedUploadUrl: HttpUrlString }),
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
+    error: HttpApiError.BadRequest,
   })
 )
   .middleware(WorkspaceRpcMiddleware)

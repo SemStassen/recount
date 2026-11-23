@@ -27,11 +27,7 @@ export class IntegrationRpcs extends RpcGroup.make(
       credentials: IntegrationCredentials,
     }),
     success: IntegrationSummary,
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      AuthorizationError,
-      HttpApiError.InternalServerError,
-    ]),
+    error: Schema.Union([HttpApiError.BadRequest, AuthorizationError]),
   }),
   Rpc.make("integration/disconnect", {
     payload: Schema.Struct({ id: IntegrationId }),
@@ -40,13 +36,12 @@ export class IntegrationRpcs extends RpcGroup.make(
       IntegrationNotFoundError,
       HttpApiError.BadRequest,
       AuthorizationError,
-      HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("integration/list", {
     payload: Schema.Void,
     success: Schema.Array(IntegrationSummary),
-    error: Schema.Union([AuthorizationError, HttpApiError.InternalServerError]),
+    error: AuthorizationError,
   })
 )
   .middleware(WorkspaceRpcMiddleware)
