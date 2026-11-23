@@ -4,7 +4,6 @@ import {
   Dialog,
   DialogBody,
   DialogClose,
-  DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -17,6 +16,7 @@ import { useRef, useState } from "react";
 import Cropper from "react-easy-crop";
 import type { Area, Point } from "react-easy-crop";
 
+import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import type { ImageCrop } from "#utils/crop-image.ts";
 
 const minZoom = 1;
@@ -182,7 +182,7 @@ export function CropImageDialog({
         }
       }}
     >
-      <DialogContent>
+      <AppDialogContent>
         <DialogHeader>
           <DialogTitle>Crop image</DialogTitle>
         </DialogHeader>
@@ -194,7 +194,7 @@ export function CropImageDialog({
             onSave={onSave}
           />
         )}
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   );
 }

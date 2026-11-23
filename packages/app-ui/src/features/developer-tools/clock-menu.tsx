@@ -156,7 +156,7 @@ export function ClockMenu() {
           <MenuSubmenuContent>
             <Calendar
               mode="single"
-              required
+              required={true}
               selected={DateTime.toDate(appNow)}
               defaultMonth={DateTime.toDate(appNow)}
               timeZone={DateTime.zoneToString(appNow.zone)}

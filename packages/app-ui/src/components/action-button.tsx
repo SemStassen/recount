@@ -5,8 +5,6 @@ import { useIsActionPending } from "#hooks/use-is-action-pending.ts";
 import { useRunAction } from "#hooks/use-run-action.ts";
 import type { Action } from "#lib/action.ts";
 
-import { PendingLabel } from "./pending-label.tsx";
-
 interface ActionButtonProps<Subject> extends Omit<
   React.ComponentProps<typeof Button>,
   "children" | "onClick" | "type"
@@ -36,10 +34,8 @@ export function ActionButton<Subject>({
         runAction(action, subject);
       }}
     >
-      <PendingLabel isPending={isPending}>
-        <action.icon />
-        {action.label.short}
-      </PendingLabel>
+      <action.icon />
+      {action.label.short}
     </Button>
   );
 }

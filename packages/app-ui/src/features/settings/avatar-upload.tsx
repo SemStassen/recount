@@ -163,7 +163,7 @@ export function AvatarUpload({
         ref={inputRef}
         type="file"
         accept="image/png,image/jpeg,image/webp"
-        hidden
+        hidden={true}
         onChange={(event) => {
           const file = event.target.files?.[0];
           event.target.value = "";

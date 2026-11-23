@@ -25,11 +25,10 @@ export const createActivityAction = defineAction({
   label: { short: "New activity", full: "New activity" },
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateActivityCommand),
-  *run() {
-    yield* Effect.sync(() => {
+  run: () =>
+    Effect.sync(() => {
       createActivityDialogHandle.open(null);
-    });
-  },
+    }),
 });
 
 const archiveActivityAction = defineAction<Activity>({
@@ -39,7 +38,7 @@ const archiveActivityAction = defineAction<Activity>({
   isAvailable: (activity, { self }) =>
     activity.archivedAt === null &&
     mayRunCommand(self.role, ArchiveActivityCommand),
-  *run(activity) {
+  run: Effect.fnUntraced(function* (activity) {
     const exit = yield* Effect.exit(
       pushCommands([
         ArchiveActivityCommand.make({ input: { id: activity.id } }),
@@ -51,7 +50,7 @@ const archiveActivityAction = defineAction<Activity>({
       failure: "Couldn't archive activity",
       errorMessages: notFoundMessages,
     });
-  },
+  }),
 });
 
 const unarchiveActivityAction = defineAction<Activity>({
@@ -61,7 +60,7 @@ const unarchiveActivityAction = defineAction<Activity>({
   isAvailable: (activity, { self }) =>
     activity.archivedAt !== null &&
     mayRunCommand(self.role, UnarchiveActivityCommand),
-  *run(activity) {
+  run: Effect.fnUntraced(function* (activity) {
     const exit = yield* Effect.exit(
       pushCommands([
         UnarchiveActivityCommand.make({ input: { id: activity.id } }),
@@ -73,7 +72,7 @@ const unarchiveActivityAction = defineAction<Activity>({
       failure: "Couldn't unarchive activity",
       errorMessages: notFoundMessages,
     });
-  },
+  }),
 });
 
 const deleteActivityAction = defineAction<Activity>({
@@ -81,7 +80,7 @@ const deleteActivityAction = defineAction<Activity>({
   label: { short: "Delete", full: "Delete activity" },
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteActivityCommand),
-  *run(activity, { workspace }) {
+  run: Effect.fnUntraced(function* (activity, { workspace }) {
     const isConfirmed = yield* confirm({
       title: `Delete ${activity.name}`,
       description: "Deleted activities are permanently lost.",
@@ -118,7 +117,7 @@ const deleteActivityAction = defineAction<Activity>({
         }
       );
     }
-  },
+  }),
 });
 
 export const activityActions: ReadonlyArray<Action<Activity>> = [

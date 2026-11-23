@@ -16,7 +16,7 @@ export const disconnectIntegrationAction = defineAction<IntegrationSummary>({
   label: { short: "Disconnect", full: "Disconnect integration" },
   icon: Icons.Close,
   isAvailable: (_, { self }) => hasPermission(self.role, "manageIntegrations"),
-  *run(integration) {
+  run: Effect.fnUntraced(function* (integration) {
     const isConfirmed = yield* confirm({
       title: `Disconnect ${providerLabels[integration.provider]}`,
       description:
@@ -38,5 +38,5 @@ export const disconnectIntegrationAction = defineAction<IntegrationSummary>({
         "rpc/IntegrationNotFoundError": "This integration no longer exists.",
       },
     });
-  },
+  }),
 });

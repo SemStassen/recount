@@ -4,7 +4,8 @@ import type {
 } from "@recount/protocol/rpc";
 import type { Icons } from "@recount/ui/icons";
 import type { Hotkey } from "@tanstack/react-hotkeys";
-import { Effect, Predicate } from "effect";
+import { Predicate } from "effect";
+import type { Effect } from "effect";
 
 import type { ActionServices } from "#runtime/action-services.ts";
 
@@ -38,12 +39,8 @@ type RunKeyOption<Subject> = [Subject] extends [
   ? { readonly runKey?: (subject: Subject) => string }
   : { readonly runKey: (subject: Subject) => string };
 
-type ActionDefinition<Subject> = Omit<Action<Subject>, "run" | "runKey"> & {
-  readonly run: (
-    subject: Subject,
-    viewer: ActionViewer
-  ) => Effect.fn.Return<void, never, ActionServices>;
-} & RunKeyOption<Subject>;
+type ActionDefinition<Subject> = Omit<Action<Subject>, "runKey"> &
+  RunKeyOption<Subject>;
 
 const hasId = (subject: unknown): subject is { readonly id: string } =>
   Predicate.hasProperty(subject, "id") && Predicate.isString(subject.id);
@@ -55,7 +52,6 @@ export const defineAction = <Subject = undefined>(
 
   return {
     ...definition,
-    run: Effect.fnUntraced(definition.run),
     runKey: (subject) => {
       if (customRunKey !== undefined) {
         return `${definition.id}:${customRunKey(subject)}`;

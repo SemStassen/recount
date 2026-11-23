@@ -9,13 +9,13 @@ import {
   DialogHeader,
   DialogFooter,
   DialogBody,
-  DialogContent,
   createDialogHandle,
   DialogClose,
   DialogTitle,
 } from "@recount/ui/dialog";
 import { Exit, Schema } from "effect";
 
+import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
@@ -69,7 +69,7 @@ export function CreateProjectDialog() {
 
   return (
     <Dialog handle={createProjectDialogHandle}>
-      <DialogContent>
+      <AppDialogContent>
         <form.AppForm>
           <form.Form>
             <DialogHeader>
@@ -100,7 +100,7 @@ export function CreateProjectDialog() {
             </DialogFooter>
           </form.Form>
         </form.AppForm>
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   );
 }

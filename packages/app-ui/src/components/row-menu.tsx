@@ -2,8 +2,6 @@ import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuTrigger } from "@recount/ui/menu";
 
-import { PendingLabel } from "./pending-label.tsx";
-
 interface RowMenuProps {
   label: string;
   isPending?: boolean;
@@ -27,9 +25,7 @@ export function RowMenu({ label, isPending = false, children }: RowMenuProps) {
             aria-busy={isPending}
             onClick={stopRowClick}
           >
-            <PendingLabel isPending={isPending}>
-              <Icons.DotsVertical aria-hidden="true" />
-            </PendingLabel>
+            <Icons.DotsVertical aria-hidden="true" />
           </Button>
         }
       />

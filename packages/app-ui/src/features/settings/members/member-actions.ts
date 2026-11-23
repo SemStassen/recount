@@ -16,7 +16,7 @@ export const leaveWorkspaceAction = defineAction<ActiveWorkspaceMemberView>({
   label: { short: "Leave workspace", full: "Leave workspace" },
   icon: Icons.ArrowLeft,
   isAvailable: (workspaceMember, { self }) => workspaceMember.id === self.id,
-  *run(_, { workspace }) {
+  run: Effect.fnUntraced(function* (_, { workspace }) {
     const isConfirmed = yield* confirm({
       title: `Leave ${workspace.name}`,
       description:
@@ -41,7 +41,7 @@ export const leaveWorkspaceAction = defineAction<ActiveWorkspaceMemberView>({
     if (Exit.isSuccess(exit)) {
       yield* navigate({ to: "/", reloadDocument: true });
     }
-  },
+  }),
 });
 
 const suspendMemberAction = defineAction<ActiveWorkspaceMemberView>({
@@ -50,7 +50,7 @@ const suspendMemberAction = defineAction<ActiveWorkspaceMemberView>({
   icon: Icons.Close,
   isAvailable: (workspaceMember, { self }) =>
     canSuspendWorkspaceMember(self, workspaceMember),
-  *run(workspaceMember) {
+  run: Effect.fnUntraced(function* (workspaceMember) {
     const isConfirmed = yield* confirm({
       title: `Suspend ${workspaceMember.username}`,
       description: `${workspaceMember.username} loses access to this workspace. Their time entries stay. Inviting them again gives back their access and history.`,
@@ -73,7 +73,7 @@ const suspendMemberAction = defineAction<ActiveWorkspaceMemberView>({
         "rpc/WorkspaceMemberNotFoundError": "This member no longer exists.",
       },
     });
-  },
+  }),
 });
 
 export const activeMemberActions: ReadonlyArray<

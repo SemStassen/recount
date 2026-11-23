@@ -1,7 +1,5 @@
 import { AlertDialog as AlertDialogPrimitive } from "@base-ui/react/alert-dialog";
 import * as stylex from "@stylexjs/stylex";
-import { HotkeysProvider } from "@tanstack/react-hotkeys";
-import { useId } from "react";
 
 import type { BaseProps } from "#base-props.ts";
 
@@ -47,15 +45,11 @@ interface AlertDialogContentProps {
 }
 
 export function AlertDialogContent({ children }: AlertDialogContentProps) {
-  const scope = useId();
-
   return (
     <AlertDialogPrimitive.Portal>
       <AlertDialogPrimitive.Backdrop {...stylex.props(dialogStyles.backdrop)} />
       <AlertDialogPrimitive.Popup {...stylex.props(dialogStyles.popup)}>
-        <HotkeysProvider scope={scope} exclusive>
-          {children}
-        </HotkeysProvider>
+        {children}
       </AlertDialogPrimitive.Popup>
     </AlertDialogPrimitive.Portal>
   );

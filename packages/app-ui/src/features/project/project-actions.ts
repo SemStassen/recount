@@ -25,11 +25,10 @@ export const createProjectAction = defineAction({
   label: { short: "New project", full: "New project" },
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateProjectCommand),
-  *run() {
-    yield* Effect.sync(() => {
+  run: () =>
+    Effect.sync(() => {
       createProjectDialogHandle.open(null);
-    });
-  },
+    }),
 });
 
 const archiveProjectAction = defineAction<ProjectView>({
@@ -39,7 +38,7 @@ const archiveProjectAction = defineAction<ProjectView>({
   isAvailable: (project, { self }) =>
     project.archivedAt === null &&
     mayRunCommand(self.role, ArchiveProjectCommand),
-  *run(project) {
+  run: Effect.fnUntraced(function* (project) {
     const exit = yield* Effect.exit(
       pushCommands([ArchiveProjectCommand.make({ input: { id: project.id } })])
     );
@@ -49,7 +48,7 @@ const archiveProjectAction = defineAction<ProjectView>({
       failure: "Couldn't archive project",
       errorMessages: notFoundMessages,
     });
-  },
+  }),
 });
 
 const unarchiveProjectAction = defineAction<ProjectView>({
@@ -59,7 +58,7 @@ const unarchiveProjectAction = defineAction<ProjectView>({
   isAvailable: (project, { self }) =>
     project.archivedAt !== null &&
     mayRunCommand(self.role, UnarchiveProjectCommand),
-  *run(project) {
+  run: Effect.fnUntraced(function* (project) {
     const exit = yield* Effect.exit(
       pushCommands([
         UnarchiveProjectCommand.make({ input: { id: project.id } }),
@@ -71,7 +70,7 @@ const unarchiveProjectAction = defineAction<ProjectView>({
       failure: "Couldn't unarchive project",
       errorMessages: notFoundMessages,
     });
-  },
+  }),
 });
 
 const deleteProjectAction = defineAction<ProjectView>({
@@ -79,7 +78,7 @@ const deleteProjectAction = defineAction<ProjectView>({
   label: { short: "Delete", full: "Delete project" },
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteProjectCommand),
-  *run(project, { workspace }) {
+  run: Effect.fnUntraced(function* (project, { workspace }) {
     const isConfirmed = yield* confirm({
       title: `Delete ${project.name}`,
       description: "Deleted projects are permanently lost.",
@@ -116,7 +115,7 @@ const deleteProjectAction = defineAction<ProjectView>({
         }
       );
     }
-  },
+  }),
 });
 
 export const projectActions: ReadonlyArray<Action<ProjectView>> = [

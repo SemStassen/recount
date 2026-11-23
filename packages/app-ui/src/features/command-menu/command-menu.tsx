@@ -17,6 +17,7 @@ import {
 } from "@recount/ui/command-menu";
 import { Kbd, KbdGroup } from "@recount/ui/kbd";
 import {
+  HotkeysProvider,
   useFormatForDisplay,
   useHotkey,
   useHotkeys,
@@ -72,7 +73,7 @@ function ActionShortcut({ hotkey }: ActionShortcutProps) {
           {step > 0 && (
             <CommandMenuShortcutSeparator>then</CommandMenuShortcutSeparator>
           )}
-          <KbdGroup aria-hidden>
+          <KbdGroup aria-hidden={true}>
             {keys.map((key) => (
               <Kbd key={key}>{key}</Kbd>
             ))}
@@ -110,54 +111,56 @@ function CommandMenuSearch({ actions, close }: CommandMenuSearchProps) {
   }
 
   return (
-    <CommandMenuContent
-      label="Command menu"
-      items={groups}
-      value={query}
-      onValueChange={setQuery}
-      itemToStringValue={(entry: CommandMenuEntry) => entry.searchText}
-    >
-      <CommandMenuCloseHotkey close={close} />
-      <CommandMenuInput
-        aria-label="Search actions"
-        placeholder="Type a command or search…"
-      />
-      <CommandMenuEmpty>No results</CommandMenuEmpty>
-      <CommandMenuList>
-        {(group: CommandMenuEntryGroup) => (
-          <CommandMenuGroup key={group.id} items={group.items}>
-            <CommandMenuGroupLabel>{group.label}</CommandMenuGroupLabel>
-            <CommandMenuCollection>
-              {(entry: CommandMenuEntry) => (
-                <CommandMenuItem
-                  key={entry.id}
-                  value={entry}
-                  disabled={
-                    entry.runKey !== undefined &&
-                    workingRunKeys.has(entry.runKey)
-                  }
-                  onClick={() => {
-                    close();
-                    entry.run();
-                  }}
-                >
-                  <CommandMenuItemIcon>{entry.icon}</CommandMenuItemIcon>
-                  <CommandMenuItemLabel>{entry.label}</CommandMenuItemLabel>
-                  {entry.detail !== undefined && (
-                    <CommandMenuItemDetail>
-                      {entry.detail}
-                    </CommandMenuItemDetail>
-                  )}
-                  {entry.hotkey !== undefined && (
-                    <ActionShortcut hotkey={entry.hotkey} />
-                  )}
-                </CommandMenuItem>
-              )}
-            </CommandMenuCollection>
-          </CommandMenuGroup>
-        )}
-      </CommandMenuList>
-    </CommandMenuContent>
+    <HotkeysProvider scope="command-menu" exclusive={true}>
+      <CommandMenuContent
+        label="Command menu"
+        items={groups}
+        value={query}
+        onValueChange={setQuery}
+        itemToStringValue={(entry: CommandMenuEntry) => entry.searchText}
+      >
+        <CommandMenuCloseHotkey close={close} />
+        <CommandMenuInput
+          aria-label="Search actions"
+          placeholder="Type a command or search…"
+        />
+        <CommandMenuEmpty>No results</CommandMenuEmpty>
+        <CommandMenuList>
+          {(group: CommandMenuEntryGroup) => (
+            <CommandMenuGroup key={group.id} items={group.items}>
+              <CommandMenuGroupLabel>{group.label}</CommandMenuGroupLabel>
+              <CommandMenuCollection>
+                {(entry: CommandMenuEntry) => (
+                  <CommandMenuItem
+                    key={entry.id}
+                    value={entry}
+                    disabled={
+                      entry.runKey !== undefined &&
+                      workingRunKeys.has(entry.runKey)
+                    }
+                    onClick={() => {
+                      close();
+                      entry.run();
+                    }}
+                  >
+                    <CommandMenuItemIcon>{entry.icon}</CommandMenuItemIcon>
+                    <CommandMenuItemLabel>{entry.label}</CommandMenuItemLabel>
+                    {entry.detail !== undefined && (
+                      <CommandMenuItemDetail>
+                        {entry.detail}
+                      </CommandMenuItemDetail>
+                    )}
+                    {entry.hotkey !== undefined && (
+                      <ActionShortcut hotkey={entry.hotkey} />
+                    )}
+                  </CommandMenuItem>
+                )}
+              </CommandMenuCollection>
+            </CommandMenuGroup>
+          )}
+        </CommandMenuList>
+      </CommandMenuContent>
+    </HotkeysProvider>
   );
 }
 

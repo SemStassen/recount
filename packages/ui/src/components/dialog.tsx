@@ -1,7 +1,5 @@
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import * as stylex from "@stylexjs/stylex";
-import { HotkeysProvider } from "@tanstack/react-hotkeys";
-import { useId } from "react";
 
 import type { BaseProps } from "#base-props.ts";
 
@@ -128,15 +126,11 @@ interface DialogContentProps {
 }
 
 export function DialogContent({ children }: DialogContentProps) {
-  const scope = useId();
-
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop {...stylex.props(dialogStyles.backdrop)} />
       <DialogPrimitive.Popup {...stylex.props(dialogStyles.popup)}>
-        <HotkeysProvider scope={scope} exclusive>
-          {children}
-        </HotkeysProvider>
+        {children}
       </DialogPrimitive.Popup>
     </DialogPrimitive.Portal>
   );

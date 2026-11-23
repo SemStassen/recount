@@ -44,7 +44,7 @@ function LandingPage() {
         </p>
         <div {...stylex.props(styles.actions)}>
           <div {...stylex.props(styles.download)}>
-            <Button size="xl" disabled>
+            <Button size="xl" disabled={true}>
               Download for Mac
             </Button>
             <span {...stylex.props(styles.comingSoon)}>Coming soon</span>

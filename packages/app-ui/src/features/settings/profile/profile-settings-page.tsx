@@ -12,7 +12,6 @@ import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { ActionButton } from "#components/action-button.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
-import { PendingLabel } from "#components/pending-label.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
 import { leaveWorkspaceAction } from "#features/settings/members/member-actions.ts";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
@@ -125,7 +124,7 @@ function SignOutButton() {
         }
       }}
     >
-      <PendingLabel isPending={isPending}>Sign out</PendingLabel>
+      Sign out
     </Button>
   );
 }

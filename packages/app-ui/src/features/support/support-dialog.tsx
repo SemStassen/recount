@@ -3,7 +3,6 @@ import {
   Dialog,
   DialogBody,
   DialogClose,
-  DialogContent,
   createDialogHandle,
   DialogFooter,
   DialogHeader,
@@ -13,6 +12,7 @@ import { a11yStyles } from "@recount/ui/mixins.stylex";
 import { Exit, Schema } from "effect";
 
 import { sendSupportMessageMutation } from "#atoms/support.ts";
+import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
@@ -46,7 +46,7 @@ export function SupportDialog() {
 
   return (
     <Dialog handle={supportDialogHandle}>
-      <DialogContent>
+      <AppDialogContent>
         <form.AppForm>
           <form.Form>
             <DialogHeader>
@@ -75,7 +75,7 @@ export function SupportDialog() {
             </DialogFooter>
           </form.Form>
         </form.AppForm>
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   );
 }

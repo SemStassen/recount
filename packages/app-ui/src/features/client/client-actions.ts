@@ -25,11 +25,10 @@ export const createClientAction = defineAction({
   label: { short: "New client", full: "New client" },
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateClientCommand),
-  *run() {
-    yield* Effect.sync(() => {
+  run: () =>
+    Effect.sync(() => {
       createClientDialogHandle.open(null);
-    });
-  },
+    }),
 });
 
 const archiveClientAction = defineAction<Client>({
@@ -39,7 +38,7 @@ const archiveClientAction = defineAction<Client>({
   isAvailable: (client, { self }) =>
     client.archivedAt === null &&
     mayRunCommand(self.role, ArchiveClientCommand),
-  *run(client) {
+  run: Effect.fnUntraced(function* (client) {
     const exit = yield* Effect.exit(
       pushCommands([ArchiveClientCommand.make({ input: { id: client.id } })])
     );
@@ -49,7 +48,7 @@ const archiveClientAction = defineAction<Client>({
       failure: "Couldn't archive client",
       errorMessages: notFoundMessages,
     });
-  },
+  }),
 });
 
 const unarchiveClientAction = defineAction<Client>({
@@ -59,7 +58,7 @@ const unarchiveClientAction = defineAction<Client>({
   isAvailable: (client, { self }) =>
     client.archivedAt !== null &&
     mayRunCommand(self.role, UnarchiveClientCommand),
-  *run(client) {
+  run: Effect.fnUntraced(function* (client) {
     const exit = yield* Effect.exit(
       pushCommands([UnarchiveClientCommand.make({ input: { id: client.id } })])
     );
@@ -69,7 +68,7 @@ const unarchiveClientAction = defineAction<Client>({
       failure: "Couldn't unarchive client",
       errorMessages: notFoundMessages,
     });
-  },
+  }),
 });
 
 const deleteClientAction = defineAction<Client>({
@@ -77,7 +76,7 @@ const deleteClientAction = defineAction<Client>({
   label: { short: "Delete", full: "Delete client" },
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteClientCommand),
-  *run(client, { workspace }) {
+  run: Effect.fnUntraced(function* (client, { workspace }) {
     const isConfirmed = yield* confirm({
       title: `Delete ${client.name}`,
       description: "Deleted clients are permanently lost.",
@@ -114,7 +113,7 @@ const deleteClientAction = defineAction<Client>({
         }
       );
     }
-  },
+  }),
 });
 
 export const clientActions: ReadonlyArray<Action<Client>> = [

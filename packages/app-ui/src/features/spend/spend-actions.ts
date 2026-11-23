@@ -29,11 +29,10 @@ export const addSpendAction = defineAction<SpendTarget | null>({
           WorkspaceMember: ({ workspaceMemberId }) =>
             `member:${workspaceMemberId}`,
         }),
-  *run(target) {
-    yield* Effect.sync(() => {
+  run: (target) =>
+    Effect.sync(() => {
       spendDialogHandle.openWithPayload({ kind: "create", target });
-    });
-  },
+    }),
 });
 
 const editSpendAction = defineAction<Spend>({
@@ -41,11 +40,10 @@ const editSpendAction = defineAction<Spend>({
   label: { short: "Edit", full: "Edit spend" },
   icon: Icons.Edit,
   isAvailable: (_, { self }) => mayRunCommand(self.role, UpdateSpendCommand),
-  *run(spend) {
-    yield* Effect.sync(() => {
+  run: (spend) =>
+    Effect.sync(() => {
       spendDialogHandle.openWithPayload({ kind: "edit", spend });
-    });
-  },
+    }),
 });
 
 const deleteSpendAction = defineAction<Spend>({
@@ -53,7 +51,7 @@ const deleteSpendAction = defineAction<Spend>({
   label: { short: "Delete", full: "Delete spend" },
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteSpendCommand),
-  *run(spend) {
+  run: Effect.fnUntraced(function* (spend) {
     const isConfirmed = yield* confirm({
       title: `Delete spend from ${spend.vendor}`,
       description:
@@ -75,7 +73,7 @@ const deleteSpendAction = defineAction<Spend>({
         "spend/SpendNotFoundError": "This spend no longer exists.",
       },
     });
-  },
+  }),
 });
 
 export const spendActions: ReadonlyArray<Action<Spend>> = [
