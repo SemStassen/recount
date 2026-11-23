@@ -1,5 +1,4 @@
-import { useAtom } from "@effect/atom-react";
-import { AlertDialog, createAlertDialogHandle } from "@recount/ui/alert-dialog";
+import { AlertDialog } from "@recount/ui/alert-dialog";
 import { Button } from "@recount/ui/button";
 import {
   DialogBody,
@@ -10,124 +9,97 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@recount/ui/dialog";
-import { Effect, Exit, Layer } from "effect";
-import { Atom } from "effect/reactivity";
-import { useEffect } from "react";
+import { Effect } from "effect";
+import { createContext, use, useMemo, useState } from "react";
+import type { ReactNode } from "react";
 
-import { Confirm } from "#runtime/action-services.ts";
-import type { ActionConfirmation } from "#runtime/action-services.ts";
+import type { ActionConfirmation, Confirm } from "#runtime/action-services.ts";
 
-interface ConfirmRequest {
+interface ConfirmQuestion {
   readonly confirmation: ActionConfirmation;
-  readonly write: Effect.Effect<Exit.Exit<unknown, unknown>>;
-  readonly onClose: () => void;
+  readonly answer: (isConfirmed: boolean) => void;
 }
 
-const confirmDialogHandle = createAlertDialogHandle<ConfirmRequest>();
+const ConfirmDialogContext = createContext<Confirm["Service"] | null>(null);
 
-// oxlint-disable-next-line recount/no-atom-in-component -- The dialog mounts once and owns this write, so the atom stays private to it.
-const confirmWriteAtom = Atom.fn((write: ConfirmRequest["write"]) =>
-  Effect.uninterruptible(write)
-);
-
-export const confirmDialogLayer = Layer.succeed(Confirm, {
-  ask: Effect.fnUntraced(function* <A, E, R>(
-    confirmation: ActionConfirmation,
-    write: Effect.Effect<Exit.Exit<A, E>, never, R>
-  ) {
-    const context = yield* Effect.context<R>();
-
-    yield* Effect.callback((resume) => {
-      confirmDialogHandle.openWithPayload({
-        confirmation,
-        write: write.pipe(
-          Effect.tap((exit) =>
-            Exit.isSuccess(exit)
-              ? Effect.sync(() => {
-                  confirmDialogHandle.close();
-                })
-              : Effect.void
-          ),
-          Effect.provideContext(context)
-        ),
-        onClose: () => {
-          resume(Effect.void);
-        },
-      });
-
-      return Effect.sync(() => {
-        confirmDialogHandle.close();
-      });
-    });
-  }),
-});
-
-interface ConfirmDialogContentProps {
-  readonly title: string;
-  readonly confirmLabel: string;
-  readonly canConfirm?: boolean;
-  readonly isPending: boolean;
-  readonly onConfirm: () => void;
-  readonly children: React.ReactNode;
+interface ConfirmDialogProviderProps {
+  readonly children: ReactNode;
 }
 
-function ConfirmDialogContent({
-  title,
-  confirmLabel,
-  canConfirm = true,
-  isPending,
-  onConfirm,
+export function ConfirmDialogProvider({
   children,
-}: ConfirmDialogContentProps) {
+}: ConfirmDialogProviderProps) {
+  const [question, setQuestion] = useState<ConfirmQuestion | null>(null);
+  const [isOpen, setIsOpen] = useState(false);
+
+  const confirm = useMemo<Confirm["Service"]>(
+    () => ({
+      ask: (confirmation) =>
+        Effect.callback<boolean>((resume) => {
+          setQuestion({
+            confirmation,
+            answer: (isConfirmed) => {
+              resume(Effect.succeed(isConfirmed));
+            },
+          });
+          setIsOpen(true);
+
+          return Effect.sync(() => {
+            setIsOpen(false);
+          });
+        }),
+    }),
+    []
+  );
+
   return (
-    <DialogContent>
-      <DialogHeader>
-        <DialogTitle>{title}</DialogTitle>
-      </DialogHeader>
-      <DialogBody>{children}</DialogBody>
-      <DialogFooter>
-        <DialogClose render={<Button variant="ghost">Cancel</Button>} />
-        <Button
-          variant="primary"
-          disabled={!canConfirm || isPending}
-          onClick={onConfirm}
-        >
-          {confirmLabel}
-        </Button>
-      </DialogFooter>
-    </DialogContent>
+    <ConfirmDialogContext value={confirm}>
+      {children}
+      <AlertDialog
+        open={isOpen}
+        onOpenChange={(open) => {
+          setIsOpen(open);
+
+          if (!open) {
+            question?.answer(false);
+          }
+        }}
+      >
+        {question !== null && (
+          <DialogContent>
+            <DialogHeader>
+              <DialogTitle>{question.confirmation.title}</DialogTitle>
+            </DialogHeader>
+            <DialogBody>
+              <DialogDescription>
+                {question.confirmation.description}
+              </DialogDescription>
+            </DialogBody>
+            <DialogFooter>
+              <DialogClose render={<Button variant="ghost">Cancel</Button>} />
+              <Button
+                variant="destructive"
+                onClick={() => {
+                  question.answer(true);
+                  setIsOpen(false);
+                }}
+              >
+                {question.confirmation.confirmLabel}
+              </Button>
+            </DialogFooter>
+          </DialogContent>
+        )}
+      </AlertDialog>
+    </ConfirmDialogContext>
   );
 }
 
-interface ConfirmQuestionProps {
-  readonly request: ConfirmRequest;
-}
+export const useConfirmDialog = (): Confirm["Service"] => {
+  const confirm = use(ConfirmDialogContext);
 
-function ConfirmQuestion({ request }: ConfirmQuestionProps) {
-  const [result, runWrite] = useAtom(confirmWriteAtom);
+  if (confirm === null) {
+    throw new Error("The confirm dialog has not been provided.");
+  }
 
-  useEffect(() => request.onClose, [request]);
-
-  return (
-    <ConfirmDialogContent
-      title={request.confirmation.title}
-      confirmLabel={request.confirmation.confirmLabel}
-      isPending={result.waiting}
-      onConfirm={() => {
-        runWrite(request.write);
-      }}
-    >
-      <DialogDescription>{request.confirmation.description}</DialogDescription>
-    </ConfirmDialogContent>
-  );
-}
-
-export function ConfirmDialog() {
-  return (
-    <AlertDialog handle={confirmDialogHandle}>
-      {({ payload }) =>
-        payload !== undefined && <ConfirmQuestion request={payload} />
-      }
-    </AlertDialog>
-  );
-}
+  return confirm;
+};

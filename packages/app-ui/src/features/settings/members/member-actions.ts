@@ -8,7 +8,7 @@ import {
   suspendWorkspaceMemberMutation,
 } from "#atoms/workspace-member.ts";
 import { defineAction } from "#lib/action.ts";
-import type { Action } from "#lib/action.ts";
+import type { Action, ActionViewer } from "#lib/action.ts";
 import { confirm, navigate, toastExit } from "#runtime/action-services.ts";
 
 export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
@@ -16,33 +16,37 @@ export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
   label: "Leave workspace",
   icon: Icons.ArrowLeft,
   isAvailable: (workspaceMember, { self }) => workspaceMember.id === self.id,
-  run: (_, { workspace }) =>
-    confirm(
-      {
-        title: `Leave ${workspace.name}`,
-        description:
-          "You lose access to this workspace. Your time entries stay. If you are invited again, you get your access and history back.",
-        confirmLabel: "Leave workspace",
+  run: Effect.fnUntraced(function* (
+    _: ActiveWorkspaceMemberView,
+    { workspace }: ActionViewer
+  ) {
+    const isConfirmed = yield* confirm({
+      title: `Leave ${workspace.name}`,
+      description:
+        "You lose access to this workspace. Your time entries stay. If you are invited again, you get your access and history back.",
+      confirmLabel: "Leave workspace",
+    });
+
+    if (!isConfirmed) {
+      return;
+    }
+
+    const exit = yield* Effect.exit(
+      leaveWorkspaceMutation(workspace.id, undefined)
+    );
+
+    yield* toastExit(exit, {
+      failure: "Couldn't leave workspace",
+      errorMessages: {
+        "rpc/LastWorkspaceOwnerError":
+          "You are the only owner of this workspace. Make someone else an owner first.",
       },
-      Effect.gen(function* () {
-        const exit = yield* Effect.exit(leaveWorkspaceMutation(workspace.id));
+    });
 
-        yield* toastExit(exit, {
-          failure: "Couldn't leave workspace",
-          errorMessages: {
-            "rpc/LastWorkspaceOwnerError":
-              "You are the only owner of this workspace. Make someone else an owner first.",
-          },
-        });
-
-        if (Exit.isSuccess(exit)) {
-          // A full load, so no open page of this Workspace reads the Workspace list without it.
-          yield* navigate({ to: "/", reloadDocument: true });
-        }
-
-        return exit;
-      })
-    ),
+    if (Exit.isSuccess(exit)) {
+      yield* navigate({ to: "/", reloadDocument: true });
+    }
+  }),
 });
 
 const suspendMember = defineAction<ActiveWorkspaceMemberView>({
@@ -51,28 +55,33 @@ const suspendMember = defineAction<ActiveWorkspaceMemberView>({
   icon: Icons.Close,
   isAvailable: (workspaceMember, { self }) =>
     canSuspendWorkspaceMember(self, workspaceMember),
-  run: (workspaceMember, { workspace }) =>
-    confirm(
-      {
-        title: `Suspend ${workspaceMember.username}`,
-        description: `${workspaceMember.username} loses access to this workspace. Their time entries stay. Inviting them again gives back their access and history.`,
-        confirmLabel: "Suspend member",
-      },
-      Effect.gen(function* () {
-        const exit = yield* Effect.exit(
-          suspendWorkspaceMemberMutation(workspace.id, workspaceMember.id)
-        );
+  run: Effect.fnUntraced(function* (
+    workspaceMember: ActiveWorkspaceMemberView,
+    { workspace }: ActionViewer
+  ) {
+    const isConfirmed = yield* confirm({
+      title: `Suspend ${workspaceMember.username}`,
+      description: `${workspaceMember.username} loses access to this workspace. Their time entries stay. Inviting them again gives back their access and history.`,
+      confirmLabel: "Suspend member",
+    });
 
-        yield* toastExit(exit, {
-          failure: "Couldn't suspend member",
-          errorMessages: {
-            "rpc/WorkspaceMemberNotFoundError": "This member no longer exists.",
-          },
-        });
+    if (!isConfirmed) {
+      return;
+    }
 
-        return exit;
+    const exit = yield* Effect.exit(
+      suspendWorkspaceMemberMutation(workspace.id, {
+        workspaceMemberId: workspaceMember.id,
       })
-    ),
+    );
+
+    yield* toastExit(exit, {
+      failure: "Couldn't suspend member",
+      errorMessages: {
+        "rpc/WorkspaceMemberNotFoundError": "This member no longer exists.",
+      },
+    });
+  }),
 });
 
 export const activeMemberActions: ReadonlyArray<

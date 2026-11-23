@@ -9,7 +9,7 @@ import { Icons } from "@recount/ui/icons";
 import { Effect } from "effect";
 
 import { defineAction } from "#lib/action.ts";
-import type { Action } from "#lib/action.ts";
+import type { Action, ActionViewer } from "#lib/action.ts";
 import { confirm, toastExit } from "#runtime/action-services.ts";
 import { pushCommands } from "#sync/command-outbox.ts";
 
@@ -44,31 +44,31 @@ const deleteSpend = defineAction<Spend>({
   commandLabel: "Delete spend",
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteSpendCommand),
-  run: (spend, { workspace }) =>
-    confirm(
-      {
-        title: `Delete spend from ${spend.vendor}`,
-        description:
-          "Budgets no longer count it. Deleted spend is permanently lost.",
-        confirmLabel: "Delete spend",
+  run: Effect.fnUntraced(function* (spend: Spend, { workspace }: ActionViewer) {
+    const isConfirmed = yield* confirm({
+      title: `Delete spend from ${spend.vendor}`,
+      description:
+        "Budgets no longer count it. Deleted spend is permanently lost.",
+      confirmLabel: "Delete spend",
+    });
+
+    if (!isConfirmed) {
+      return;
+    }
+
+    const exit = yield* Effect.exit(
+      pushCommands(workspace.id, [
+        DeleteSpendCommand.make({ input: { id: spend.id } }),
+      ])
+    );
+
+    yield* toastExit(exit, {
+      failure: "Couldn't delete spend",
+      errorMessages: {
+        "spend/SpendNotFoundError": "This spend no longer exists.",
       },
-      Effect.gen(function* () {
-        const exit = yield* Effect.exit(
-          pushCommands(workspace.id, [
-            DeleteSpendCommand.make({ input: { id: spend.id } }),
-          ])
-        );
-
-        yield* toastExit(exit, {
-          failure: "Couldn't delete spend",
-          errorMessages: {
-            "spend/SpendNotFoundError": "This spend no longer exists.",
-          },
-        });
-
-        return exit;
-      })
-    ),
+    });
+  }),
 });
 
 export const spendActions: ReadonlyArray<Action<Spend>> = [

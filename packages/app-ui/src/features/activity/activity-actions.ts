@@ -89,39 +89,42 @@ const deleteActivity = defineAction<Activity>({
   commandLabel: "Delete activity",
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteActivityCommand),
-  run: (activity, { workspace }) =>
-    confirm(
-      {
-        title: `Delete ${activity.name}`,
-        description: "Deleted activities are permanently lost.",
-        confirmLabel: "Delete activity",
+  run: Effect.fnUntraced(function* (
+    activity: Activity,
+    { workspace }: ActionViewer
+  ) {
+    const isConfirmed = yield* confirm({
+      title: `Delete ${activity.name}`,
+      description: "Deleted activities are permanently lost.",
+      confirmLabel: "Delete activity",
+    });
+
+    if (!isConfirmed) {
+      return;
+    }
+
+    const exit = yield* Effect.exit(
+      pushCommands(workspace.id, [
+        DeleteActivityCommand.make({ input: { id: activity.id } }),
+      ])
+    );
+
+    yield* toastExit(exit, {
+      failure: "Couldn't delete activity",
+      errorMessages: {
+        ...notFoundMessages,
+        "activity/ActivityInUseError":
+          "This activity has time entries. Archive it instead.",
       },
-      Effect.gen(function* () {
-        const exit = yield* Effect.exit(
-          pushCommands(workspace.id, [
-            DeleteActivityCommand.make({ input: { id: activity.id } }),
-          ])
-        );
+    });
 
-        yield* toastExit(exit, {
-          failure: "Couldn't delete activity",
-          errorMessages: {
-            ...notFoundMessages,
-            "activity/ActivityInUseError":
-              "This activity has time entries. Archive it instead.",
-          },
-        });
-
-        if (Exit.isSuccess(exit)) {
-          yield* navigate({
-            to: "/$workspaceSlug/activities",
-            params: { workspaceSlug: workspace.slug },
-          });
-        }
-
-        return exit;
-      })
-    ),
+    if (Exit.isSuccess(exit)) {
+      yield* navigate({
+        to: "/$workspaceSlug/activities",
+        params: { workspaceSlug: workspace.slug },
+      });
+    }
+  }),
 });
 
 export const activityActions: ReadonlyArray<Action<Activity>> = [

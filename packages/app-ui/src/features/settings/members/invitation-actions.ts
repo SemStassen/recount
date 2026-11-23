@@ -9,7 +9,7 @@ import {
 } from "#atoms/workspace-invitation.ts";
 import { defineAction } from "#lib/action.ts";
 import type { Action, ActionViewer } from "#lib/action.ts";
-import { toastExit } from "#runtime/action-services.ts";
+import { confirm, toastExit } from "#runtime/action-services.ts";
 
 const invitationFailureMessages = {
   "rpc/WorkspaceInvitationNotFoundError": "This invitation no longer exists.",
@@ -28,7 +28,7 @@ const resendInvitation = defineAction<WorkspaceInvitationView>({
     { workspace }: ActionViewer
   ) {
     const exit = yield* Effect.exit(
-      resendWorkspaceInvitationMutation(workspace.id, invitation.id)
+      resendWorkspaceInvitationMutation(workspace.id, { id: invitation.id })
     );
 
     yield* toastExit(exit, {
@@ -49,8 +49,19 @@ const revokeInvitation = defineAction<WorkspaceInvitationView>({
     invitation: WorkspaceInvitationView,
     { workspace }: ActionViewer
   ) {
+    const isConfirmed = yield* confirm({
+      title: `Revoke invitation for ${invitation.email}`,
+      description:
+        "The invitation link stops working. To invite them again, send a new invitation.",
+      confirmLabel: "Revoke invitation",
+    });
+
+    if (!isConfirmed) {
+      return;
+    }
+
     const exit = yield* Effect.exit(
-      revokeWorkspaceInvitationMutation(workspace.id, invitation.id)
+      revokeWorkspaceInvitationMutation(workspace.id, { id: invitation.id })
     );
 
     yield* toastExit(exit, {

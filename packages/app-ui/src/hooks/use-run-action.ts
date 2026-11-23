@@ -2,15 +2,16 @@ import { useToastManager } from "@recount/ui/toast";
 import { useRouter } from "@tanstack/react-router";
 import { Cause, Effect, ErrorReporter } from "effect";
 
-import { confirmDialogLayer } from "#components/confirm-dialog.tsx";
+import { useConfirmDialog } from "#components/confirm-dialog.tsx";
 import type { ActionId, ActionRun } from "#lib/action.ts";
 import { failureMessage } from "#lib/failure-message.ts";
-import { Navigation, Toasts } from "#runtime/action-services.ts";
+import { Confirm, Navigation, Toasts } from "#runtime/action-services.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
 export function useRunAction() {
   const router = useRouter();
   const toastManager = useToastManager();
+  const confirm = useConfirmDialog();
 
   return (id: ActionId, run: ActionRun) => {
     appRuntime.runFork(
@@ -29,7 +30,7 @@ export function useRunAction() {
                 });
               })
         ),
-        Effect.provide(confirmDialogLayer),
+        Effect.provideService(Confirm, confirm),
         Effect.provideService(Navigation, {
           navigate: (options) =>
             Effect.promise(async () => {
