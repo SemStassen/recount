@@ -1,9 +1,4 @@
 import { describe, expect, it } from "@effect/vitest";
-import {
-  ApplyImportCommand,
-  ApplyIntegrationImportCommand,
-} from "@recount/domain/import";
-import { DisconnectIntegrationCommand } from "@recount/domain/integration";
 import { ExternalScopeId, generateUuid, IntegrationId } from "@recount/kernel";
 import { Effect, Layer, Redacted } from "effect";
 import { HttpClient } from "effect/http";
@@ -12,9 +7,16 @@ import { Encryption } from "#encryption";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import {
+  ApplyImportCommand,
+  ApplyIntegrationImportCommand,
+} from "../../src/capabilities/import/commands.ts";
 import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
-import { ConnectIntegrationCommand } from "../../src/capabilities/integration/commands.ts";
+import {
+  ConnectIntegrationCommand,
+  DisconnectIntegrationCommand,
+} from "../../src/capabilities/integration/commands.ts";
 import { IntegrationOperations } from "../../src/capabilities/integration/integration-operations.ts";
 import { IntegrationQueries } from "../../src/capabilities/integration/integration-queries.ts";
 import {

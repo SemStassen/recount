@@ -1,6 +1,11 @@
-import { LastWorkspaceOwnerError } from "@recount/domain/workspace-member";
+import {
+  LastWorkspaceOwnerError,
+  WorkspaceMemberNotFoundError,
+} from "@recount/domain/workspace-member";
 import {
   anyWorkspaceMember,
+  AuthorizationError,
+  workspaceMembersWith,
   TaggedCommand,
   UserId,
   WorkspaceId,
@@ -35,3 +40,31 @@ export const LeaveWorkspaceCommand = TaggedCommand(
 );
 
 export type LeaveWorkspaceCommand = typeof LeaveWorkspaceCommand.Type;
+
+export const SuspendWorkspaceMemberCommand = TaggedCommand(
+  "workspace-member/SuspendWorkspaceMember",
+  { workspaceMemberId: WorkspaceMemberId },
+  {
+    access: workspaceMembersWith("manageWorkspaceMembers"),
+    rejects: [AuthorizationError, WorkspaceMemberNotFoundError],
+  }
+);
+
+export type SuspendWorkspaceMemberCommand =
+  typeof SuspendWorkspaceMemberCommand.Type;
+
+export const ChangeWorkspaceMemberRoleCommand = TaggedCommand(
+  "workspace-member/ChangeWorkspaceMemberRole",
+  { workspaceMemberId: WorkspaceMemberId, role: WorkspaceRole },
+  {
+    access: workspaceMembersWith("manageWorkspaceMembers"),
+    rejects: [
+      AuthorizationError,
+      WorkspaceMemberNotFoundError,
+      LastWorkspaceOwnerError,
+    ],
+  }
+);
+
+export type ChangeWorkspaceMemberRoleCommand =
+  typeof ChangeWorkspaceMemberRoleCommand.Type;

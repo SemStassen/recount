@@ -1,4 +1,7 @@
-export { ConnectIntegrationCommand } from "./commands.ts";
+export {
+  ConnectIntegrationCommand,
+  DisconnectIntegrationCommand,
+} from "./commands.ts";
 
 export { IntegrationLookupRepository } from "./integration-lookup-repository.ts";
 

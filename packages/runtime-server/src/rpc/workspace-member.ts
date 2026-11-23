@@ -1,7 +1,3 @@
-import {
-  ChangeWorkspaceMemberRoleCommand,
-  SuspendWorkspaceMemberCommand,
-} from "@recount/domain/workspace-member";
 import type { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
 import { WorkspaceMemberRpcs } from "@recount/protocol/rpc";
@@ -9,7 +5,9 @@ import { Effect } from "effect";
 
 import { FileUrls } from "#capabilities/file";
 import {
+  ChangeWorkspaceMemberRoleCommand,
   LeaveWorkspaceCommand,
+  SuspendWorkspaceMemberCommand,
   WorkspaceMemberManagementOperations,
   WorkspaceMemberQueries,
 } from "#capabilities/workspace-member";

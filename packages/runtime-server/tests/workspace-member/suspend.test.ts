@@ -6,10 +6,7 @@ import {
   workspaceMemberLinksTable,
   workspaceMembersTable,
 } from "@recount/db";
-import {
-  LastWorkspaceOwnerError,
-  SuspendWorkspaceMemberCommand,
-} from "@recount/domain/workspace-member";
+import { LastWorkspaceOwnerError } from "@recount/domain/workspace-member";
 import {
   AuthorizationError,
   EmailAddress,
@@ -35,6 +32,7 @@ import {
 } from "../../src/capabilities/workspace-invitation/index.ts";
 import {
   LeaveWorkspaceCommand,
+  SuspendWorkspaceMemberCommand,
   WorkspaceMemberManagementOperations,
   WorkspaceMemberQueries,
 } from "../../src/capabilities/workspace-member/index.ts";

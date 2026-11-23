@@ -1,4 +1,9 @@
-export { SendWorkspaceInvitationCommand } from "./commands.ts";
+export {
+  AcceptWorkspaceInvitationCommand,
+  SendWorkspaceInvitationCommand,
+  ResendWorkspaceInvitationCommand,
+  RevokeWorkspaceInvitationCommand,
+} from "./commands.ts";
 
 export { WorkspaceInvitationManagementOperations } from "./workspace-invitation-management-operations.ts";
 
