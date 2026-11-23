@@ -1,7 +1,6 @@
 import { SyncCommand } from "@recount/domain/sync";
 import { CommandId, commandRejections } from "@recount/kernel";
 import { Schema } from "effect";
-import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
@@ -27,7 +26,6 @@ export class SyncRpcs extends RpcGroup.make(
   Rpc.make("sync/push", {
     payload: Schema.Struct({ commands: Schema.Array(SyncCommand) }),
     success: Schema.Array(CommandOutcome),
-    error: HttpApiError.InternalServerError,
   })
 )
   .middleware(WorkspaceRpcMiddleware)

@@ -2,7 +2,6 @@ import { ProjectLink } from "@recount/domain/connector";
 import { Project, ProjectNotFoundError } from "@recount/domain/project";
 import { ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
-import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
@@ -22,15 +21,11 @@ export class ProjectRpcs extends RpcGroup.make(
   Rpc.make("project/get", {
     payload: Schema.Struct({ id: ProjectId }),
     success: ProjectView,
-    error: Schema.Union([
-      ProjectNotFoundError,
-      HttpApiError.InternalServerError,
-    ]),
+    error: ProjectNotFoundError,
   }),
   Rpc.make("project/list", {
     payload: Schema.Void,
     success: Schema.Array(ProjectView),
-    error: HttpApiError.InternalServerError,
   })
 )
   .middleware(WorkspaceRpcMiddleware)

@@ -1,7 +1,6 @@
 import { Client, ClientNotFoundError } from "@recount/domain/client";
 import { ClientId } from "@recount/kernel";
 import { Schema } from "effect";
-import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
@@ -12,15 +11,11 @@ export class ClientRpcs extends RpcGroup.make(
   Rpc.make("client/get", {
     payload: Schema.Struct({ id: ClientId }),
     success: RpcClient,
-    error: Schema.Union([
-      ClientNotFoundError,
-      HttpApiError.InternalServerError,
-    ]),
+    error: ClientNotFoundError,
   }),
   Rpc.make("client/list", {
     payload: Schema.Void,
     success: Schema.Array(RpcClient),
-    error: HttpApiError.InternalServerError,
   })
 )
   .middleware(WorkspaceRpcMiddleware)
