@@ -13,14 +13,32 @@ import { Effect } from "effect";
 import { createContext, use, useMemo, useState } from "react";
 import type { ReactNode } from "react";
 
-import type { ActionConfirmation, Confirm } from "#runtime/action-services.ts";
+import type { ActionConfirmation } from "#runtime/action-services.ts";
+
+import { PendingLabel } from "./pending-label.tsx";
 
 interface ConfirmQuestion {
   readonly confirmation: ActionConfirmation;
   readonly answer: (isConfirmed: boolean) => void;
 }
 
-const ConfirmDialogContext = createContext<Confirm["Service"] | null>(null);
+export interface ConfirmAnswer {
+  readonly isConfirmed: boolean;
+  readonly close: Effect.Effect<void>;
+}
+
+export interface ConfirmDialog {
+  readonly ask: (
+    confirmation: ActionConfirmation
+  ) => Effect.Effect<ConfirmAnswer>;
+}
+
+interface OpenQuestion {
+  readonly question: ConfirmQuestion;
+  readonly isPending: boolean;
+}
+
+const ConfirmDialogContext = createContext<ConfirmDialog | null>(null);
 
 interface ConfirmDialogProviderProps {
   readonly children: ReactNode;
@@ -30,38 +48,60 @@ export function ConfirmDialogProvider({
   children,
 }: ConfirmDialogProviderProps) {
   const [question, setQuestion] = useState<ConfirmQuestion | null>(null);
-  const [isOpen, setIsOpen] = useState(false);
+  const [open, setOpen] = useState<OpenQuestion | null>(null);
 
-  const confirm = useMemo<Confirm["Service"]>(
+  const confirmDialog = useMemo<ConfirmDialog>(
     () => ({
       ask: (confirmation) =>
-        Effect.callback<boolean>((resume) => {
-          setQuestion({
+        Effect.callback<ConfirmAnswer>((resume) => {
+          const close = Effect.sync(() => {
+            setOpen((current) => {
+              if (current?.question === asked) {
+                return null;
+              }
+
+              return current;
+            });
+          });
+
+          const asked: ConfirmQuestion = {
             confirmation,
             answer: (isConfirmed) => {
-              resume(Effect.succeed(isConfirmed));
-            },
-          });
-          setIsOpen(true);
+              if (isConfirmed) {
+                setOpen({ question: asked, isPending: true });
+              } else {
+                setOpen(null);
+              }
 
-          return Effect.sync(() => {
-            setIsOpen(false);
-          });
+              resume(Effect.succeed({ isConfirmed, close }));
+            },
+          };
+
+          setQuestion(asked);
+          setOpen({ question: asked, isPending: false });
+
+          return close;
         }),
     }),
     []
   );
 
+  const isPending = open?.isPending ?? false;
+
   return (
-    <ConfirmDialogContext value={confirm}>
+    <ConfirmDialogContext value={confirmDialog}>
       {children}
       <AlertDialog
-        open={isOpen}
-        onOpenChange={(open) => {
-          setIsOpen(open);
+        open={open !== null}
+        onOpenChange={(isOpen) => {
+          if (isOpen || open === null) {
+            return;
+          }
 
-          if (!open) {
-            question?.answer(false);
+          if (open.isPending) {
+            setOpen(null);
+          } else {
+            open.question.answer(false);
           }
         }}
       >
@@ -76,15 +116,25 @@ export function ConfirmDialogProvider({
               </DialogDescription>
             </DialogBody>
             <DialogFooter>
-              <DialogClose render={<Button variant="ghost">Cancel</Button>} />
+              <DialogClose
+                render={
+                  <Button variant="ghost">
+                    {isPending ? "Close" : "Cancel"}
+                  </Button>
+                }
+              />
               <Button
                 variant="destructive"
+                aria-busy={isPending}
                 onClick={() => {
-                  question.answer(true);
-                  setIsOpen(false);
+                  if (!isPending) {
+                    question.answer(true);
+                  }
                 }}
               >
-                {question.confirmation.confirmLabel}
+                <PendingLabel isPending={isPending}>
+                  {question.confirmation.confirmLabel}
+                </PendingLabel>
               </Button>
             </DialogFooter>
           </DialogContent>
@@ -94,12 +144,12 @@ export function ConfirmDialogProvider({
   );
 }
 
-export const useConfirmDialog = (): Confirm["Service"] => {
-  const confirm = use(ConfirmDialogContext);
+export const useConfirmDialog = (): ConfirmDialog => {
+  const confirmDialog = use(ConfirmDialogContext);
 
-  if (confirm === null) {
+  if (confirmDialog === null) {
     throw new Error("The confirm dialog has not been provided.");
   }
 
-  return confirm;
+  return confirmDialog;
 };

@@ -1,8 +1,11 @@
 import { Button } from "@recount/ui/button";
 
+import { useIsActionPending } from "#hooks/use-action-pending.ts";
 import { useActionViewer } from "#hooks/use-action-viewer.ts";
 import { useRunAction } from "#hooks/use-run-action.ts";
 import type { Action } from "#lib/action.ts";
+
+import { PendingLabel } from "./pending-label.tsx";
 
 interface ActionButtonProps<Subject> extends Omit<
   React.ComponentProps<typeof Button>,
@@ -19,6 +22,7 @@ export function ActionButton<Subject>({
 }: ActionButtonProps<Subject>) {
   const viewer = useActionViewer();
   const runAction = useRunAction();
+  const isPending = useIsActionPending(action, subject);
 
   if (!action.isAvailable(subject, viewer)) {
     return null;
@@ -27,12 +31,15 @@ export function ActionButton<Subject>({
   return (
     <Button
       {...props}
+      aria-busy={isPending}
       onClick={() => {
-        runAction(action.id, action.run(subject, viewer));
+        runAction(action, subject);
       }}
     >
-      <action.icon />
-      {action.label.short}
+      <PendingLabel isPending={isPending}>
+        <action.icon />
+        {action.label.short}
+      </PendingLabel>
     </Button>
   );
 }

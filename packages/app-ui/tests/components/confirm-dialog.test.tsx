@@ -8,7 +8,7 @@ import {
   ConfirmDialogProvider,
   useConfirmDialog,
 } from "../../src/components/confirm-dialog.tsx";
-import type { Confirm } from "../../src/runtime/action-services.ts";
+import type { ConfirmDialog } from "../../src/components/confirm-dialog.tsx";
 
 const confirmation = {
   title: "Delete Website",
@@ -17,7 +17,7 @@ const confirmation = {
 };
 
 interface ConfirmProbeProps {
-  readonly onConfirm: (confirm: Confirm["Service"]) => void;
+  readonly onConfirm: (confirm: ConfirmDialog) => void;
 }
 
 function ConfirmProbe({ onConfirm }: ConfirmProbeProps) {
@@ -42,7 +42,7 @@ function setup() {
   const container = document.createElement("div");
   document.body.append(container);
   const root = createRoot(container);
-  const services: Array<Confirm["Service"]> = [];
+  const services: Array<ConfirmDialog> = [];
 
   act(() => {
     root.render(
@@ -65,7 +65,7 @@ function setup() {
       throw new Error("The confirm dialog did not render");
     }
 
-    const isConfirmed = Effect.runPromise(confirm.ask(confirmation));
+    const answered = Effect.runPromise(confirm.ask(confirmation));
 
     await act(async () => {
       await Promise.resolve();
@@ -77,7 +77,7 @@ function setup() {
       await Promise.resolve();
     });
 
-    return await isConfirmed;
+    return await answered;
   };
 
   return {
@@ -100,7 +100,7 @@ describe(ConfirmDialogProvider, () => {
         dialog.ask(() => {
           button("Cancel").click();
         })
-      ).resolves.toBe(false);
+      ).resolves.toMatchObject({ isConfirmed: false });
     } finally {
       dialog.unmount();
     }
@@ -116,21 +116,32 @@ describe(ConfirmDialogProvider, () => {
             new KeyboardEvent("keydown", { key: "Escape", bubbles: true })
           );
         })
-      ).resolves.toBe(false);
+      ).resolves.toMatchObject({ isConfirmed: false });
     } finally {
       dialog.unmount();
     }
   });
 
-  it("answers yes when the person confirms", async () => {
+  it("answers yes, and stays open as pending until the run closes it", async () => {
     const dialog = setup();
 
     try {
-      await expect(
-        dialog.ask(() => {
-          button(confirmation.confirmLabel).click();
-        })
-      ).resolves.toBe(true);
+      const answer = await dialog.ask(() => {
+        button(confirmation.confirmLabel).click();
+      });
+
+      expect(answer.isConfirmed).toBe(true);
+      expect(document.body.textContent).toContain(confirmation.description);
+      expect(button(confirmation.confirmLabel).getAttribute("aria-busy")).toBe(
+        "true"
+      );
+      expect(() => button("Close")).not.toThrow();
+
+      await act(async () => {
+        await Effect.runPromise(answer.close);
+      });
+
+      expect(document.querySelector("[aria-busy=true]")).toBeNull();
     } finally {
       dialog.unmount();
     }
