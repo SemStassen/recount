@@ -11,9 +11,8 @@ import { useTransition } from "react";
 
 import { applyImportMutation } from "#atoms/import.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
+import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 import { workspaceRoute } from "#lib/workspace-route.ts";
-import { runEffect } from "#runtime/run-effect.ts";
 
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
 
@@ -29,14 +28,14 @@ export function ImportConfirmStep({
   onBack,
 }: ImportConfirmStepProps) {
   const navigate = workspaceRoute.useNavigate();
-  const workspaceId = useWorkspaceId();
+  const runWorkspaceEffect = useRunWorkspaceEffect();
   const toastManager = useToastManager();
   const exitToast = useExitToast();
   const [isPending, startTransition] = useTransition();
 
   const handleImport = async () => {
-    const exit = await runEffect(
-      applyImportMutation(workspaceId, { credentials, ...selection })
+    const exit = await runWorkspaceEffect(
+      applyImportMutation({ credentials, ...selection })
     );
 
     exitToast(exit, {

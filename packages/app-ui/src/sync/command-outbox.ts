@@ -23,6 +23,7 @@ import type { Rpc, RpcGroup } from "effect/rpc";
 import { allWorkspaceReactivityKeys } from "#atoms/reactivity-keys.ts";
 import { workspaceHeaders } from "#atoms/workspace-rpc.ts";
 import { AppRpcRequest } from "#runtime/app-rpc-client.ts";
+import { CurrentWorkspace } from "#runtime/current-workspace.ts";
 import { isDesktopOutdatedAtom } from "#runtime/is-desktop-outdated-atom.ts";
 
 export type PushCommandFailure<Command extends SyncCommand> =
@@ -141,12 +142,11 @@ export class CommandOutbox extends Context.Service<
   );
 }
 
-export const pushCommands = <
+export const pushCommands = Effect.fnUntraced(function* <
   Commands extends Array.NonEmptyReadonlyArray<SyncCommand>,
->(
-  workspaceId: WorkspaceId,
-  commands: Commands
-) =>
-  CommandOutbox.pipe(
-    Effect.flatMap((commandOutbox) => commandOutbox.push(workspaceId, commands))
-  );
+>(commands: Commands) {
+  const currentWorkspace = yield* CurrentWorkspace;
+  const commandOutbox = yield* CommandOutbox;
+
+  return yield* commandOutbox.push(currentWorkspace.id, commands);
+});

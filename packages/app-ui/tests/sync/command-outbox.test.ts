@@ -18,6 +18,7 @@ import { describe, expect, it, vi } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
 import { AppRpcRequest } from "../../src/runtime/app-rpc-client.ts";
+import { CurrentWorkspace } from "../../src/runtime/current-workspace.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
 import { CommandOutbox, pushCommands } from "../../src/sync/command-outbox.ts";
 import {
@@ -40,7 +41,9 @@ vi.mock(import("../../src/env.ts"), () => ({
 const workspaceId = WorkspaceId.make(generateUuid());
 
 const push = (command: DeleteActivityCommand) =>
-  pushCommands(workspaceId, [command]);
+  pushCommands([command]).pipe(
+    Effect.provideService(CurrentWorkspace, { id: workspaceId })
+  );
 
 const command = () =>
   DeleteActivityCommand.make({

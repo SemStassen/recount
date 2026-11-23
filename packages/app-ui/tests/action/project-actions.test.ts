@@ -5,8 +5,9 @@ import {
   ProjectInUseError,
   ProjectName,
 } from "@recount/domain/project";
-import { generateUuid, ProjectId } from "@recount/kernel";
+import { generateUuid, ProjectId, WorkspaceId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc";
+import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Array, Option, Schema } from "effect";
 import { describe, expect, it, vi } from "vite-plus/test";
 
@@ -62,6 +63,24 @@ describe("deleteProject", () => {
 
     expect(pushed).toStrictEqual([]);
     expect(visited).toStrictEqual([]);
+  });
+
+  it("keeps its Workspace when the person opens another one while the confirm dialog is up", async () => {
+    const openWorkspace = { id: viewer.workspace.id };
+
+    const { calls } = await runActionTest(deleteProject.run(project, viewer), {
+      openWorkspace,
+      onConfirm: () => {
+        openWorkspace.id = WorkspaceId.make(generateUuid());
+      },
+    });
+
+    expect(calls.map(({ tag, options }) => ({ tag, options }))).toStrictEqual([
+      {
+        tag: "sync/push",
+        options: { headers: { [workspaceIdHeader]: viewer.workspace.id } },
+      },
+    ]);
   });
 
   it("stays on the page and names the reason when the project is in use", async () => {

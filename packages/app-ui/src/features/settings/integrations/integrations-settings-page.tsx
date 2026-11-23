@@ -20,8 +20,8 @@ import {
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
-import { runEffect } from "#runtime/run-effect.ts";
 
 import {
   disconnectIntegration,
@@ -35,7 +35,7 @@ interface ConnectIntegrationFormProps {
 }
 
 function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
-  const workspaceId = useWorkspaceId();
+  const runWorkspaceEffect = useRunWorkspaceEffect();
   const exitToast = useExitToast();
 
   const defaultValues: typeof ConnectIntegrationSecretsForm.Encoded = {
@@ -52,8 +52,8 @@ function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
     onSubmit: async ({ value }) => {
       const secrets = decodeForm(ConnectIntegrationSecretsForm, value);
 
-      const exit = await runEffect(
-        connectIntegrationMutation(workspaceId, {
+      const exit = await runWorkspaceEffect(
+        connectIntegrationMutation({
           credentials: { provider, secrets },
         })
       );

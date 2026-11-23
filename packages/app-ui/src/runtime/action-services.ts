@@ -9,6 +9,7 @@ import type { PartialFailureMessages } from "#lib/failure-message.ts";
 import type { CommandOutbox } from "#sync/command-outbox.ts";
 
 import type { AppRpcRequest } from "./app-rpc-client.ts";
+import type { CurrentWorkspace } from "./current-workspace.ts";
 
 export interface ActionConfirmation {
   readonly title: string;
@@ -46,6 +47,7 @@ export type ActionServices =
   | CommandOutbox
   | AppRpcRequest
   | Reactivity.Reactivity
+  | CurrentWorkspace
   | Navigation
   | Toasts
   | Confirm;

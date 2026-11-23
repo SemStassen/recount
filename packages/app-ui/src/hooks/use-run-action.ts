@@ -6,12 +6,16 @@ import { useConfirmDialog } from "#components/confirm-dialog.tsx";
 import type { ActionId, ActionRun } from "#lib/action.ts";
 import { failureMessage } from "#lib/failure-message.ts";
 import { Confirm, Navigation, Toasts } from "#runtime/action-services.ts";
+import { CurrentWorkspace } from "#runtime/current-workspace.ts";
 import { appRuntime } from "#runtime/runtime.ts";
+
+import { useWorkspaceId } from "./use-workspace-id.ts";
 
 export function useRunAction() {
   const router = useRouter();
   const toastManager = useToastManager();
   const confirm = useConfirmDialog();
+  const workspaceId = useWorkspaceId();
 
   return (id: ActionId, run: ActionRun) => {
     appRuntime.runFork(
@@ -30,6 +34,7 @@ export function useRunAction() {
                 });
               })
         ),
+        Effect.provideService(CurrentWorkspace, { id: workspaceId }),
         Effect.provideService(Confirm, confirm),
         Effect.provideService(Navigation, {
           navigate: (options) =>

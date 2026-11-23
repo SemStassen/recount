@@ -7,8 +7,7 @@ import { Exit } from "effect";
 import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
 import { RowMenu } from "#components/row-menu.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
-import { runEffect } from "#runtime/run-effect.ts";
+import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 import { track } from "#runtime/runtime.ts";
 
 interface InactiveWorkspaceMemberMenuProps {
@@ -18,13 +17,13 @@ interface InactiveWorkspaceMemberMenuProps {
 export function InactiveWorkspaceMemberMenu({
   workspaceMember: { username, emails },
 }: InactiveWorkspaceMemberMenuProps) {
-  const workspaceId = useWorkspaceId();
+  const runWorkspaceEffect = useRunWorkspaceEffect();
   const toastManager = useToastManager();
   const exitToast = useExitToast();
 
   const handleInvite = async (email: EmailAddress) => {
-    const exit = await runEffect(
-      sendWorkspaceInvitationMutation(workspaceId, { email })
+    const exit = await runWorkspaceEffect(
+      sendWorkspaceInvitationMutation({ email })
     );
 
     exitToast(exit, {

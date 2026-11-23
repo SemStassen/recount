@@ -28,9 +28,7 @@ export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
       return;
     }
 
-    const exit = yield* Effect.exit(
-      leaveWorkspaceMutation(workspace.id, undefined)
-    );
+    const exit = yield* Effect.exit(leaveWorkspaceMutation());
 
     yield* toastExit(exit, {
       failure: "Couldn't leave workspace",
@@ -52,7 +50,7 @@ const suspendMember = defineAction<ActiveWorkspaceMemberView>({
   icon: Icons.Close,
   isAvailable: (workspaceMember, { self }) =>
     canSuspendWorkspaceMember(self, workspaceMember),
-  *run(workspaceMember, { workspace }) {
+  *run(workspaceMember) {
     const isConfirmed = yield* confirm({
       title: `Suspend ${workspaceMember.username}`,
       description: `${workspaceMember.username} loses access to this workspace. Their time entries stay. Inviting them again gives back their access and history.`,
@@ -64,7 +62,7 @@ const suspendMember = defineAction<ActiveWorkspaceMemberView>({
     }
 
     const exit = yield* Effect.exit(
-      suspendWorkspaceMemberMutation(workspace.id, {
+      suspendWorkspaceMemberMutation({
         workspaceMemberId: workspaceMember.id,
       })
     );

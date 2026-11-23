@@ -39,9 +39,9 @@ const archiveActivity = defineAction<Activity>({
   isAvailable: (activity, { self }) =>
     activity.archivedAt === null &&
     mayRunCommand(self.role, ArchiveActivityCommand),
-  *run(activity, { workspace }) {
+  *run(activity) {
     const exit = yield* Effect.exit(
-      pushCommands(workspace.id, [
+      pushCommands([
         ArchiveActivityCommand.make({ input: { id: activity.id } }),
       ])
     );
@@ -61,9 +61,9 @@ const unarchiveActivity = defineAction<Activity>({
   isAvailable: (activity, { self }) =>
     activity.archivedAt !== null &&
     mayRunCommand(self.role, UnarchiveActivityCommand),
-  *run(activity, { workspace }) {
+  *run(activity) {
     const exit = yield* Effect.exit(
-      pushCommands(workspace.id, [
+      pushCommands([
         UnarchiveActivityCommand.make({ input: { id: activity.id } }),
       ])
     );
@@ -93,9 +93,7 @@ const deleteActivity = defineAction<Activity>({
     }
 
     const exit = yield* Effect.exit(
-      pushCommands(workspace.id, [
-        DeleteActivityCommand.make({ input: { id: activity.id } }),
-      ])
+      pushCommands([DeleteActivityCommand.make({ input: { id: activity.id } })])
     );
 
     yield* toastExit(exit, {
