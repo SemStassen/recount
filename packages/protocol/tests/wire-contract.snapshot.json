@@ -30,6 +30,9 @@
                   "$ref": "#/$defs/activity~1ActivityNotFoundErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -66,6 +69,9 @@
                   "not": {}
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -97,6 +103,9 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -133,6 +142,9 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -179,6 +191,9 @@
                   "$ref": "#/$defs/client~1ClientNotFoundErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -213,6 +228,9 @@
               "anyOf": [
                 {
                   "not": {}
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -276,6 +294,9 @@
                   "not": {}
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -301,7 +322,139 @@
               "type": "object",
               "properties": {
                 "credentials": {
-                  "$ref": "#/$defs/RpcImportSourceCredentials"
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "float"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "apiKey": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "apiKey"
+                          ],
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "early"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "apiKey": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "apiSecret": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "apiKey",
+                            "apiSecret"
+                          ],
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "toggl"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "apiKey": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "apiKey"
+                          ],
+                          "additionalProperties": true
+                        },
+                        "externalScopeId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets",
+                        "externalScopeId"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "harvest"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "accessToken": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "accessToken"
+                          ],
+                          "additionalProperties": true
+                        },
+                        "externalScopeId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets",
+                        "externalScopeId"
+                      ],
+                      "additionalProperties": true
+                    }
+                  ]
                 },
                 "externalProjectIds": {
                   "type": "array",
@@ -343,6 +496,9 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -412,6 +568,9 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -437,7 +596,66 @@
               "type": "object",
               "properties": {
                 "credentials": {
-                  "$ref": "#/$defs/RpcExternalScopeListCredentials"
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "toggl"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "apiKey": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "apiKey"
+                          ],
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "harvest"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "accessToken": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "accessToken"
+                          ],
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets"
+                      ],
+                      "additionalProperties": true
+                    }
+                  ]
                 }
               },
               "required": [
@@ -458,6 +676,9 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -485,7 +706,139 @@
               "type": "object",
               "properties": {
                 "credentials": {
-                  "$ref": "#/$defs/RpcImportSourceCredentials"
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "float"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "apiKey": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "apiKey"
+                          ],
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "early"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "apiKey": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "apiSecret": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "apiKey",
+                            "apiSecret"
+                          ],
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "toggl"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "apiKey": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "apiKey"
+                          ],
+                          "additionalProperties": true
+                        },
+                        "externalScopeId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets",
+                        "externalScopeId"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "harvest"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "accessToken": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "accessToken"
+                          ],
+                          "additionalProperties": true
+                        },
+                        "externalScopeId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets",
+                        "externalScopeId"
+                      ],
+                      "additionalProperties": true
+                    }
+                  ]
                 }
               },
               "required": [
@@ -503,6 +856,9 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -530,7 +886,33 @@
               "type": "object",
               "properties": {
                 "credentials": {
-                  "$ref": "#/$defs/RpcLinearCredentials"
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "enum": [
+                        "linear"
+                      ]
+                    },
+                    "secrets": {
+                      "type": "object",
+                      "properties": {
+                        "apiKey": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "apiKey"
+                      ],
+                      "additionalProperties": true
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "secrets"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
@@ -548,6 +930,9 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -597,6 +982,9 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -631,6 +1019,9 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -677,6 +1068,9 @@
                   "$ref": "#/$defs/project~1ProjectNotFoundErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -713,6 +1107,9 @@
                   "not": {}
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -747,6 +1144,9 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -789,7 +1189,10 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1TooManyRequestsErrorEncoded"
+                  "$ref": "#/$defs/support~1TooManyRequestsErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -2370,6 +2773,9 @@
                   "not": {}
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -2418,6 +2824,9 @@
               "anyOf": [
                 {
                   "not": {}
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -2697,6 +3106,9 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -2745,6 +3157,9 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -2797,6 +3212,9 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -2840,6 +3258,9 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -2901,6 +3322,9 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -2934,6 +3358,9 @@
                   "not": {}
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -2965,6 +3392,9 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/workspace-member~1LastWorkspaceOwnerErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -3001,6 +3431,9 @@
               "anyOf": [
                 {
                   "not": {}
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -3048,6 +3481,9 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -3238,6 +3674,21 @@
         "required": [
           "_tag",
           "activityId"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/BadRequestEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "BadRequest"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
         ],
         "additionalProperties": true
       },
@@ -3597,141 +4048,6 @@
         ],
         "additionalProperties": true
       },
-      "RpcImportSourceCredentials": {
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "provider": {
-                "type": "string",
-                "enum": [
-                  "float"
-                ]
-              },
-              "secrets": {
-                "type": "object",
-                "properties": {
-                  "apiKey": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "apiKey"
-                ],
-                "additionalProperties": true
-              }
-            },
-            "required": [
-              "provider",
-              "secrets"
-            ],
-            "additionalProperties": true
-          },
-          {
-            "type": "object",
-            "properties": {
-              "provider": {
-                "type": "string",
-                "enum": [
-                  "early"
-                ]
-              },
-              "secrets": {
-                "type": "object",
-                "properties": {
-                  "apiKey": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "apiSecret": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "apiKey",
-                  "apiSecret"
-                ],
-                "additionalProperties": true
-              }
-            },
-            "required": [
-              "provider",
-              "secrets"
-            ],
-            "additionalProperties": true
-          },
-          {
-            "type": "object",
-            "properties": {
-              "provider": {
-                "type": "string",
-                "enum": [
-                  "toggl"
-                ]
-              },
-              "secrets": {
-                "type": "object",
-                "properties": {
-                  "apiKey": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "apiKey"
-                ],
-                "additionalProperties": true
-              },
-              "externalScopeId": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "required": [
-              "provider",
-              "secrets",
-              "externalScopeId"
-            ],
-            "additionalProperties": true
-          },
-          {
-            "type": "object",
-            "properties": {
-              "provider": {
-                "type": "string",
-                "enum": [
-                  "harvest"
-                ]
-              },
-              "secrets": {
-                "type": "object",
-                "properties": {
-                  "accessToken": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "accessToken"
-                ],
-                "additionalProperties": true
-              },
-              "externalScopeId": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "required": [
-              "provider",
-              "secrets",
-              "externalScopeId"
-            ],
-            "additionalProperties": true
-          }
-        ]
-      },
       "connector/ProviderCredentialsRejectedErrorEncoded": {
         "type": "object",
         "properties": {
@@ -3778,68 +4094,6 @@
           "integrationId"
         ],
         "additionalProperties": true
-      },
-      "RpcExternalScopeListCredentials": {
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "provider": {
-                "type": "string",
-                "enum": [
-                  "toggl"
-                ]
-              },
-              "secrets": {
-                "type": "object",
-                "properties": {
-                  "apiKey": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "apiKey"
-                ],
-                "additionalProperties": true
-              }
-            },
-            "required": [
-              "provider",
-              "secrets"
-            ],
-            "additionalProperties": true
-          },
-          {
-            "type": "object",
-            "properties": {
-              "provider": {
-                "type": "string",
-                "enum": [
-                  "harvest"
-                ]
-              },
-              "secrets": {
-                "type": "object",
-                "properties": {
-                  "accessToken": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "accessToken"
-                ],
-                "additionalProperties": true
-              }
-            },
-            "required": [
-              "provider",
-              "secrets"
-            ],
-            "additionalProperties": true
-          }
-        ]
       },
       "RpcExternalScope": {
         "type": "object",
@@ -3943,35 +4197,6 @@
         "required": [
           "clients",
           "projects"
-        ],
-        "additionalProperties": true
-      },
-      "RpcLinearCredentials": {
-        "type": "object",
-        "properties": {
-          "provider": {
-            "type": "string",
-            "enum": [
-              "linear"
-            ]
-          },
-          "secrets": {
-            "type": "object",
-            "properties": {
-              "apiKey": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "required": [
-              "apiKey"
-            ],
-            "additionalProperties": true
-          }
-        },
-        "required": [
-          "provider",
-          "secrets"
         ],
         "additionalProperties": true
       },
@@ -4227,13 +4452,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/TooManyRequestsErrorEncoded": {
+      "support/TooManyRequestsErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/TooManyRequestsError"
+              "support/TooManyRequestsError"
             ]
           }
         },
@@ -4982,6 +5207,9 @@
                   "$ref": "#/$defs/activity~1ActivityNotFoundErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -5018,6 +5246,9 @@
                   "not": {}
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -5049,6 +5280,9 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -5085,6 +5319,9 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -5131,6 +5368,9 @@
                   "$ref": "#/$defs/client~1ClientNotFoundErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -5165,6 +5405,9 @@
               "anyOf": [
                 {
                   "not": {}
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -5228,6 +5471,9 @@
                   "not": {}
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -5253,7 +5499,139 @@
               "type": "object",
               "properties": {
                 "credentials": {
-                  "$ref": "#/$defs/RpcImportSourceCredentials"
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "float"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "apiKey": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "apiKey"
+                          ],
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "early"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "apiKey": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "apiSecret": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "apiKey",
+                            "apiSecret"
+                          ],
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "toggl"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "apiKey": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "apiKey"
+                          ],
+                          "additionalProperties": true
+                        },
+                        "externalScopeId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets",
+                        "externalScopeId"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "harvest"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "accessToken": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "accessToken"
+                          ],
+                          "additionalProperties": true
+                        },
+                        "externalScopeId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets",
+                        "externalScopeId"
+                      ],
+                      "additionalProperties": true
+                    }
+                  ]
                 },
                 "externalProjectIds": {
                   "type": "array",
@@ -5295,6 +5673,9 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -5364,6 +5745,9 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -5389,7 +5773,66 @@
               "type": "object",
               "properties": {
                 "credentials": {
-                  "$ref": "#/$defs/RpcExternalScopeListCredentials"
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "toggl"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "apiKey": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "apiKey"
+                          ],
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "harvest"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "accessToken": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "accessToken"
+                          ],
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets"
+                      ],
+                      "additionalProperties": true
+                    }
+                  ]
                 }
               },
               "required": [
@@ -5410,6 +5853,9 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -5437,7 +5883,139 @@
               "type": "object",
               "properties": {
                 "credentials": {
-                  "$ref": "#/$defs/RpcImportSourceCredentials"
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "float"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "apiKey": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "apiKey"
+                          ],
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "early"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "apiKey": {
+                              "type": "string",
+                              "minLength": 1
+                            },
+                            "apiSecret": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "apiKey",
+                            "apiSecret"
+                          ],
+                          "additionalProperties": true
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "toggl"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "apiKey": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "apiKey"
+                          ],
+                          "additionalProperties": true
+                        },
+                        "externalScopeId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets",
+                        "externalScopeId"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "harvest"
+                          ]
+                        },
+                        "secrets": {
+                          "type": "object",
+                          "properties": {
+                            "accessToken": {
+                              "type": "string",
+                              "minLength": 1
+                            }
+                          },
+                          "required": [
+                            "accessToken"
+                          ],
+                          "additionalProperties": true
+                        },
+                        "externalScopeId": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "provider",
+                        "secrets",
+                        "externalScopeId"
+                      ],
+                      "additionalProperties": true
+                    }
+                  ]
                 }
               },
               "required": [
@@ -5455,6 +6033,9 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -5482,7 +6063,33 @@
               "type": "object",
               "properties": {
                 "credentials": {
-                  "$ref": "#/$defs/RpcLinearCredentials"
+                  "type": "object",
+                  "properties": {
+                    "provider": {
+                      "type": "string",
+                      "enum": [
+                        "linear"
+                      ]
+                    },
+                    "secrets": {
+                      "type": "object",
+                      "properties": {
+                        "apiKey": {
+                          "type": "string",
+                          "minLength": 1
+                        }
+                      },
+                      "required": [
+                        "apiKey"
+                      ],
+                      "additionalProperties": true
+                    }
+                  },
+                  "required": [
+                    "provider",
+                    "secrets"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
@@ -5500,6 +6107,9 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -5549,6 +6159,9 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -5583,6 +6196,9 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -5629,6 +6245,9 @@
                   "$ref": "#/$defs/project~1ProjectNotFoundErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -5665,6 +6284,9 @@
                   "not": {}
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -5699,6 +6321,9 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -5741,7 +6366,10 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1TooManyRequestsErrorEncoded"
+                  "$ref": "#/$defs/support~1TooManyRequestsErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -7348,6 +7976,9 @@
                   "not": {}
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -7396,6 +8027,9 @@
               "anyOf": [
                 {
                   "not": {}
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -7686,6 +8320,9 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -7736,6 +8373,9 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -7784,6 +8424,9 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -7838,6 +8481,9 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -7899,6 +8545,9 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -7932,6 +8581,9 @@
                   "not": {}
                 },
                 {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
                 },
                 {
@@ -7963,6 +8615,9 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/workspace-member~1LastWorkspaceOwnerErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -7999,6 +8654,9 @@
               "anyOf": [
                 {
                   "not": {}
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -8046,6 +8704,9 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -8240,6 +8901,21 @@
         "required": [
           "_tag",
           "activityId"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/BadRequestEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "BadRequest"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
         ],
         "additionalProperties": true
       },
@@ -8601,141 +9277,6 @@
         ],
         "additionalProperties": true
       },
-      "RpcImportSourceCredentials": {
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "provider": {
-                "type": "string",
-                "enum": [
-                  "float"
-                ]
-              },
-              "secrets": {
-                "type": "object",
-                "properties": {
-                  "apiKey": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "apiKey"
-                ],
-                "additionalProperties": true
-              }
-            },
-            "required": [
-              "provider",
-              "secrets"
-            ],
-            "additionalProperties": true
-          },
-          {
-            "type": "object",
-            "properties": {
-              "provider": {
-                "type": "string",
-                "enum": [
-                  "early"
-                ]
-              },
-              "secrets": {
-                "type": "object",
-                "properties": {
-                  "apiKey": {
-                    "type": "string",
-                    "minLength": 1
-                  },
-                  "apiSecret": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "apiKey",
-                  "apiSecret"
-                ],
-                "additionalProperties": true
-              }
-            },
-            "required": [
-              "provider",
-              "secrets"
-            ],
-            "additionalProperties": true
-          },
-          {
-            "type": "object",
-            "properties": {
-              "provider": {
-                "type": "string",
-                "enum": [
-                  "toggl"
-                ]
-              },
-              "secrets": {
-                "type": "object",
-                "properties": {
-                  "apiKey": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "apiKey"
-                ],
-                "additionalProperties": true
-              },
-              "externalScopeId": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "required": [
-              "provider",
-              "secrets",
-              "externalScopeId"
-            ],
-            "additionalProperties": true
-          },
-          {
-            "type": "object",
-            "properties": {
-              "provider": {
-                "type": "string",
-                "enum": [
-                  "harvest"
-                ]
-              },
-              "secrets": {
-                "type": "object",
-                "properties": {
-                  "accessToken": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "accessToken"
-                ],
-                "additionalProperties": true
-              },
-              "externalScopeId": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "required": [
-              "provider",
-              "secrets",
-              "externalScopeId"
-            ],
-            "additionalProperties": true
-          }
-        ]
-      },
       "connector/ProviderCredentialsRejectedErrorEncoded": {
         "type": "object",
         "properties": {
@@ -8782,68 +9323,6 @@
           "integrationId"
         ],
         "additionalProperties": true
-      },
-      "RpcExternalScopeListCredentials": {
-        "anyOf": [
-          {
-            "type": "object",
-            "properties": {
-              "provider": {
-                "type": "string",
-                "enum": [
-                  "toggl"
-                ]
-              },
-              "secrets": {
-                "type": "object",
-                "properties": {
-                  "apiKey": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "apiKey"
-                ],
-                "additionalProperties": true
-              }
-            },
-            "required": [
-              "provider",
-              "secrets"
-            ],
-            "additionalProperties": true
-          },
-          {
-            "type": "object",
-            "properties": {
-              "provider": {
-                "type": "string",
-                "enum": [
-                  "harvest"
-                ]
-              },
-              "secrets": {
-                "type": "object",
-                "properties": {
-                  "accessToken": {
-                    "type": "string",
-                    "minLength": 1
-                  }
-                },
-                "required": [
-                  "accessToken"
-                ],
-                "additionalProperties": true
-              }
-            },
-            "required": [
-              "provider",
-              "secrets"
-            ],
-            "additionalProperties": true
-          }
-        ]
       },
       "RpcExternalScope": {
         "type": "object",
@@ -8947,35 +9426,6 @@
         "required": [
           "clients",
           "projects"
-        ],
-        "additionalProperties": true
-      },
-      "RpcLinearCredentials": {
-        "type": "object",
-        "properties": {
-          "provider": {
-            "type": "string",
-            "enum": [
-              "linear"
-            ]
-          },
-          "secrets": {
-            "type": "object",
-            "properties": {
-              "apiKey": {
-                "type": "string",
-                "minLength": 1
-              }
-            },
-            "required": [
-              "apiKey"
-            ],
-            "additionalProperties": true
-          }
-        },
-        "required": [
-          "provider",
-          "secrets"
         ],
         "additionalProperties": true
       },
@@ -9237,13 +9687,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/TooManyRequestsErrorEncoded": {
+      "support/TooManyRequestsErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/TooManyRequestsError"
+              "support/TooManyRequestsError"
             ]
           }
         },

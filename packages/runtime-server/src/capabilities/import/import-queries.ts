@@ -5,7 +5,7 @@ import {
   projectLinksTable,
 } from "@recount/db";
 import type {
-  ExternalScopeListCredentials,
+  UnscopedImportCredentials,
   ImportSourceCredentials,
   ProviderCredentialsRejectedError,
 } from "@recount/domain/connector";
@@ -45,7 +45,7 @@ interface ImportPreview {
 
 interface ImportQueriesShape {
   readonly listExternalScopes: (
-    credentials: ExternalScopeListCredentials
+    credentials: UnscopedImportCredentials
   ) => Effect.Effect<
     ReadonlyArray<ExternalScope>,
     AuthorizationError | ProviderCredentialsRejectedError

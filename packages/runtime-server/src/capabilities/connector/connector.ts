@@ -1,7 +1,7 @@
 import { Client } from "@recount/domain/client";
 import type {
   ProviderCredentialsRejectedError,
-  ExternalScopeListCredentials,
+  UnscopedImportCredentials,
   ProviderCredentials,
 } from "@recount/domain/connector";
 import { Project } from "@recount/domain/project";
@@ -60,10 +60,10 @@ export interface ExternalScope {
 
 /** Lists the external scopes that the credentials reach. This read checks the credentials. */
 export type ListExternalScopes<
-  Provider extends ExternalScopeListCredentials["provider"],
+  Provider extends UnscopedImportCredentials["provider"],
 > = (
   credentials: Extract<
-    ExternalScopeListCredentials,
+    UnscopedImportCredentials,
     { readonly provider: Provider }
   >
 ) => Effect.Effect<
@@ -72,7 +72,7 @@ export type ListExternalScopes<
 >;
 
 export interface ExternalScopeConnectorShape<
-  Provider extends ExternalScopeListCredentials["provider"],
+  Provider extends UnscopedImportCredentials["provider"],
 > extends ConnectorShape<Provider> {
   readonly listExternalScopes: ListExternalScopes<Provider>;
 }

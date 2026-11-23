@@ -9,6 +9,7 @@ import {
   DeleteClientCommand,
   UnarchiveClientCommand,
 } from "@recount/domain/client";
+import { ApplyImportCommand } from "@recount/domain/import";
 import {
   ClientNotAssignableError,
   CreateProjectCommand,
@@ -32,7 +33,6 @@ import { seedProject } from "../../seed/project.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
-import { ApplyImportCommand } from "../../src/capabilities/import/index.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import {
   asWorkspaceMember,

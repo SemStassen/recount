@@ -1,10 +1,12 @@
+import {
+  ResendWorkspaceInvitationCommand,
+  RevokeWorkspaceInvitationCommand,
+} from "@recount/domain/workspace-invitation";
 import { WorkspaceInvitationManagementRpcs } from "@recount/protocol/rpc";
 import { Effect } from "effect";
 
 import {
   SendWorkspaceInvitationCommand,
-  ResendWorkspaceInvitationCommand,
-  RevokeWorkspaceInvitationCommand,
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationManagementQueries,
 } from "#capabilities/workspace-invitation";

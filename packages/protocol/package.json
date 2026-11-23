@@ -7,7 +7,6 @@
   },
   "exports": {
     "./rpc": "./src/rpc/index.ts",
-    "./rpc/errors": "./src/rpc/errors.ts",
     "./rpc/middleware": "./src/rpc/middleware.ts",
     "./workspace": "./src/workspace.ts"
   },

@@ -1,6 +1,6 @@
 import {
   ProviderCredentials,
-  ExternalScopeListCredentials,
+  UnscopedImportCredentials,
 } from "@recount/domain/connector";
 import { Context, Effect, Layer } from "effect";
 
@@ -14,7 +14,7 @@ import { TogglConnector } from "./toggl/toggl-connector.ts";
 interface ConnectorsShape {
   readonly open: OpenConnector<ProviderCredentials["provider"]>;
   readonly listExternalScopes: ListExternalScopes<
-    ExternalScopeListCredentials["provider"]
+    UnscopedImportCredentials["provider"]
   >;
 }
 
@@ -38,7 +38,7 @@ export class Connectors extends Context.Service<Connectors, ConnectorsShape>()(
           toggl: togglConnector.open,
           harvest: harvestConnector.open,
         }),
-        listExternalScopes: ExternalScopeListCredentials.match({
+        listExternalScopes: UnscopedImportCredentials.match({
           toggl: togglConnector.listExternalScopes,
           harvest: harvestConnector.listExternalScopes,
         }),
