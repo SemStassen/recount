@@ -39,11 +39,9 @@ const archiveClient = defineAction<Client>({
   isAvailable: (client, { self }) =>
     client.archivedAt === null &&
     mayRunCommand(self.role, ArchiveClientCommand),
-  *run(client, { workspace }) {
+  *run(client) {
     const exit = yield* Effect.exit(
-      pushCommands(workspace.id, [
-        ArchiveClientCommand.make({ input: { id: client.id } }),
-      ])
+      pushCommands([ArchiveClientCommand.make({ input: { id: client.id } })])
     );
 
     yield* toastExit(exit, {
@@ -61,11 +59,9 @@ const unarchiveClient = defineAction<Client>({
   isAvailable: (client, { self }) =>
     client.archivedAt !== null &&
     mayRunCommand(self.role, UnarchiveClientCommand),
-  *run(client, { workspace }) {
+  *run(client) {
     const exit = yield* Effect.exit(
-      pushCommands(workspace.id, [
-        UnarchiveClientCommand.make({ input: { id: client.id } }),
-      ])
+      pushCommands([UnarchiveClientCommand.make({ input: { id: client.id } })])
     );
 
     yield* toastExit(exit, {
@@ -93,9 +89,7 @@ const deleteClient = defineAction<Client>({
     }
 
     const exit = yield* Effect.exit(
-      pushCommands(workspace.id, [
-        DeleteClientCommand.make({ input: { id: client.id } }),
-      ])
+      pushCommands([DeleteClientCommand.make({ input: { id: client.id } })])
     );
 
     yield* toastExit(exit, {

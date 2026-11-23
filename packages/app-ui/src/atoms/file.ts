@@ -1,8 +1,8 @@
-import type { WorkspaceId } from "@recount/kernel";
 import { Effect } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
 
 import { AppRpcRequest } from "#runtime/app-rpc-client.ts";
+import { CurrentWorkspace } from "#runtime/current-workspace.ts";
 import { cropImage } from "#utils/crop-image.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";
 
@@ -13,10 +13,8 @@ interface UploadAvatarInput extends ImageCrop {
 }
 
 export const uploadAvatarMutation = Effect.fn("uploadAvatarMutation")(
-  function* (
-    workspaceId: WorkspaceId,
-    { image, area, rotation }: UploadAvatarInput
-  ) {
+  function* ({ image, area, rotation }: UploadAvatarInput) {
+    const currentWorkspace = yield* CurrentWorkspace;
     const appRpcRequest = yield* AppRpcRequest;
     const httpClient = yield* HttpClient.HttpClient;
 
@@ -29,7 +27,7 @@ export const uploadAvatarMutation = Effect.fn("uploadAvatarMutation")(
 
     const { id, signedUploadUrl } = yield* appRpcRequest["file/create"](
       { contentType: avatar.contentType },
-      { headers: workspaceHeaders(workspaceId) }
+      { headers: workspaceHeaders(currentWorkspace.id) }
     );
 
     const arrayBuffer = yield* Effect.promise(

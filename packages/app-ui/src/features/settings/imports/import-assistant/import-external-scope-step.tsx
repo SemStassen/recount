@@ -20,8 +20,7 @@ import { useState, useTransition } from "react";
 
 import { previewImportMutation } from "#atoms/import.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
-import { runEffect } from "#runtime/run-effect.ts";
+import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
 
@@ -57,7 +56,7 @@ export function ImportExternalScopeStep<
   onBack,
   onContinue,
 }: ImportExternalScopeStepProps<Credentials>) {
-  const workspaceId = useWorkspaceId();
+  const runWorkspaceEffect = useRunWorkspaceEffect();
   const exitToast = useExitToast();
   const [isPending, startTransition] = useTransition();
 
@@ -95,8 +94,8 @@ export function ImportExternalScopeStep<
               const credentials = credentialsFor(externalScopeId);
 
               startTransition(async () => {
-                const exit = await runEffect(
-                  previewImportMutation(workspaceId, { credentials })
+                const exit = await runWorkspaceEffect(
+                  previewImportMutation({ credentials })
                 );
 
                 exitToast(exit, { failure: `Couldn't read ${sourceLabel}` });

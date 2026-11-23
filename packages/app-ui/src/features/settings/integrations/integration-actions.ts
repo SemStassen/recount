@@ -16,7 +16,7 @@ export const disconnectIntegration = defineAction<IntegrationSummary>({
   label: { short: "Disconnect", full: "Disconnect integration" },
   icon: Icons.Close,
   isAvailable: (_, { self }) => hasPermission(self.role, "manageIntegrations"),
-  *run(integration, { workspace }) {
+  *run(integration) {
     const isConfirmed = yield* confirm({
       title: `Disconnect ${providerLabels[integration.provider]}`,
       description:
@@ -29,7 +29,7 @@ export const disconnectIntegration = defineAction<IntegrationSummary>({
     }
 
     const exit = yield* Effect.exit(
-      disconnectIntegrationMutation(workspace.id, { id: integration.id })
+      disconnectIntegrationMutation({ id: integration.id })
     );
 
     yield* toastExit(exit, {

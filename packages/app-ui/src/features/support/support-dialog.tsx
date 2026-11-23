@@ -16,15 +16,14 @@ import { Exit, Schema } from "effect";
 import { sendSupportMessageMutation } from "#atoms/support.ts";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
-import { runEffect } from "#runtime/run-effect.ts";
+import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 
 export const supportDialogHandle = createDialogHandle();
 
 const SupportMessageForm = Schema.Struct({ message: Schema.NonEmptyString });
 
 export function SupportDialog() {
-  const workspaceId = useWorkspaceId();
+  const runWorkspaceEffect = useRunWorkspaceEffect();
   const exitToast = useExitToast();
 
   const defaultValues: typeof SupportMessageForm.Encoded = { message: "" };
@@ -37,9 +36,7 @@ export function SupportDialog() {
       onDynamic: Schema.toStandardSchemaV1(SupportMessageForm),
     },
     onSubmit: async ({ value }) => {
-      const exit = await runEffect(
-        sendSupportMessageMutation(workspaceId, value)
-      );
+      const exit = await runWorkspaceEffect(sendSupportMessageMutation(value));
 
       exitToast(exit, {
         success: "Message sent",

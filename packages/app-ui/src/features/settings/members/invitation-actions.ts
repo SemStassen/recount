@@ -23,9 +23,9 @@ const resendInvitation = defineAction<WorkspaceInvitationView>({
   icon: Icons.Rotate,
   isAvailable: (_, { self }) =>
     hasPermission(self.role, "manageWorkspaceMembers"),
-  *run(invitation, { workspace }) {
+  *run(invitation) {
     const exit = yield* Effect.exit(
-      resendWorkspaceInvitationMutation(workspace.id, { id: invitation.id })
+      resendWorkspaceInvitationMutation({ id: invitation.id })
     );
 
     yield* toastExit(exit, {
@@ -42,7 +42,7 @@ const revokeInvitation = defineAction<WorkspaceInvitationView>({
   icon: Icons.Close,
   isAvailable: (_, { self }) =>
     hasPermission(self.role, "manageWorkspaceMembers"),
-  *run(invitation, { workspace }) {
+  *run(invitation) {
     const isConfirmed = yield* confirm({
       title: `Revoke invitation for ${invitation.email}`,
       description:
@@ -55,7 +55,7 @@ const revokeInvitation = defineAction<WorkspaceInvitationView>({
     }
 
     const exit = yield* Effect.exit(
-      revokeWorkspaceInvitationMutation(workspace.id, { id: invitation.id })
+      revokeWorkspaceInvitationMutation({ id: invitation.id })
     );
 
     yield* toastExit(exit, {

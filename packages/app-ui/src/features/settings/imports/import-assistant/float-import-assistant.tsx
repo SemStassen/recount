@@ -11,9 +11,8 @@ import { listClientsQuery } from "#atoms/client.ts";
 import { previewImportMutation } from "#atoms/import.ts";
 import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
-import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
-import { runEffect } from "#runtime/run-effect.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -49,7 +48,7 @@ function FloatCredentialsStep({
 }: FloatCredentialsStepProps) {
   const exitToast = useExitToast();
 
-  const workspaceId = useWorkspaceId();
+  const runWorkspaceEffect = useRunWorkspaceEffect();
 
   const formId = "import-float-credentials";
 
@@ -70,8 +69,8 @@ function FloatCredentialsStep({
 
       const credentials = { provider: "float", secrets } as const;
 
-      const exit = await runEffect(
-        previewImportMutation(workspaceId, { credentials })
+      const exit = await runWorkspaceEffect(
+        previewImportMutation({ credentials })
       );
 
       exitToast(exit, {

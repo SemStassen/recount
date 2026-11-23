@@ -5,6 +5,7 @@ import { Reactivity } from "effect/reactivity";
 import type { Rpc } from "effect/rpc";
 
 import type { AppRpc, RpcPayload } from "#runtime/app-rpc-client.ts";
+import { CurrentWorkspace } from "#runtime/current-workspace.ts";
 
 import { rpcQuery, rpcRequest } from "./rpc.ts";
 
@@ -20,13 +21,12 @@ export const workspaceMutation = <Tag extends Rpc.Tag<AppRpc>>(
   tag: Tag,
   { reactivityKeys }: { readonly reactivityKeys: WorkspaceReactivityKeys }
 ) =>
-  Effect.fn(tag)(function* (
-    workspaceId: WorkspaceId,
-    payload: RpcPayload<Tag>
-  ) {
+  Effect.fn(tag)(function* (payload: RpcPayload<Tag>) {
+    const currentWorkspace = yield* CurrentWorkspace;
+
     return yield* rpcRequest(tag, payload, {
-      headers: workspaceHeaders(workspaceId),
-    }).pipe(Reactivity.mutation(reactivityKeys(workspaceId)));
+      headers: workspaceHeaders(currentWorkspace.id),
+    }).pipe(Reactivity.mutation(reactivityKeys(currentWorkspace.id)));
   });
 
 export const workspaceQuery = <Tag extends Rpc.Tag<AppRpc>>(

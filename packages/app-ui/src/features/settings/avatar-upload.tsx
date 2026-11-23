@@ -13,8 +13,7 @@ import { useRef, useState, useTransition } from "react";
 import { uploadAvatarMutation } from "#atoms/file.ts";
 import { AppAvatar } from "#components/app-avatar.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
-import { runEffect } from "#runtime/run-effect.ts";
+import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 import type { ImageCrop } from "#utils/crop-image.ts";
 
 import { CropImageDialog } from "./crop-image-dialog.tsx";
@@ -65,7 +64,7 @@ export function AvatarUpload({
   shape,
   onChange,
 }: AvatarUploadProps) {
-  const workspaceId = useWorkspaceId();
+  const runWorkspaceEffect = useRunWorkspaceEffect();
   const exitToast = useExitToast();
   const inputRef = useRef<HTMLInputElement>(null);
   const [pickedImage, setPickedImage] = useState<PickedImage | null>(null);
@@ -80,8 +79,8 @@ export function AvatarUpload({
   };
 
   const handleSave = async (image: PickedImage, crop: ImageCrop) => {
-    const exit = await runEffect(
-      uploadAvatarMutation(workspaceId, { image: image.file, ...crop })
+    const exit = await runWorkspaceEffect(
+      uploadAvatarMutation({ image: image.file, ...crop })
     );
 
     exitToast(exit, {

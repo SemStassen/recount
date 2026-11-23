@@ -15,9 +15,8 @@ import { listClientsQuery } from "#atoms/client.ts";
 import { listExternalScopesMutation } from "#atoms/import.ts";
 import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
+import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
-import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
-import { runEffect } from "#runtime/run-effect.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -54,7 +53,7 @@ function HarvestCredentialsStep({
   onBack,
   onSourceRead,
 }: HarvestCredentialsStepProps) {
-  const workspaceId = useWorkspaceId();
+  const runWorkspaceEffect = useRunWorkspaceEffect();
   const exitToast = useExitToast();
 
   const formId = "import-harvest-credentials";
@@ -78,8 +77,8 @@ function HarvestCredentialsStep({
 
       const credentials = { provider: "harvest", secrets } as const;
 
-      const exit = await runEffect(
-        listExternalScopesMutation(workspaceId, { credentials })
+      const exit = await runWorkspaceEffect(
+        listExternalScopesMutation({ credentials })
       );
 
       exitToast(exit, {

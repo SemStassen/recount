@@ -39,11 +39,9 @@ const archiveProject = defineAction<ProjectView>({
   isAvailable: (project, { self }) =>
     project.archivedAt === null &&
     mayRunCommand(self.role, ArchiveProjectCommand),
-  *run(project, { workspace }) {
+  *run(project) {
     const exit = yield* Effect.exit(
-      pushCommands(workspace.id, [
-        ArchiveProjectCommand.make({ input: { id: project.id } }),
-      ])
+      pushCommands([ArchiveProjectCommand.make({ input: { id: project.id } })])
     );
 
     yield* toastExit(exit, {
@@ -61,9 +59,9 @@ const unarchiveProject = defineAction<ProjectView>({
   isAvailable: (project, { self }) =>
     project.archivedAt !== null &&
     mayRunCommand(self.role, UnarchiveProjectCommand),
-  *run(project, { workspace }) {
+  *run(project) {
     const exit = yield* Effect.exit(
-      pushCommands(workspace.id, [
+      pushCommands([
         UnarchiveProjectCommand.make({ input: { id: project.id } }),
       ])
     );
@@ -93,9 +91,7 @@ const deleteProject = defineAction<ProjectView>({
     }
 
     const exit = yield* Effect.exit(
-      pushCommands(workspace.id, [
-        DeleteProjectCommand.make({ input: { id: project.id } }),
-      ])
+      pushCommands([DeleteProjectCommand.make({ input: { id: project.id } })])
     );
 
     yield* toastExit(exit, {

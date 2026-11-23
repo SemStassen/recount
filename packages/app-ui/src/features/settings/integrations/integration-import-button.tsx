@@ -7,8 +7,7 @@ import { useTransition } from "react";
 
 import { applyIntegrationImportMutation } from "#atoms/import.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
-import { runEffect } from "#runtime/run-effect.ts";
+import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 import { track } from "#runtime/runtime.ts";
 
 interface IntegrationImportButtonProps {
@@ -18,14 +17,14 @@ interface IntegrationImportButtonProps {
 export function IntegrationImportButton({
   integrationId,
 }: IntegrationImportButtonProps) {
-  const workspaceId = useWorkspaceId();
+  const runWorkspaceEffect = useRunWorkspaceEffect();
   const toastManager = useToastManager();
   const exitToast = useExitToast();
   const [isPending, startTransition] = useTransition();
 
   const handleImport = async () => {
-    const exit = await runEffect(
-      applyIntegrationImportMutation(workspaceId, { id: integrationId })
+    const exit = await runWorkspaceEffect(
+      applyIntegrationImportMutation({ id: integrationId })
     );
 
     exitToast(exit, {

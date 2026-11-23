@@ -44,7 +44,7 @@ const deleteSpend = defineAction<Spend>({
   label: { short: "Delete", full: "Delete spend" },
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteSpendCommand),
-  *run(spend, { workspace }) {
+  *run(spend) {
     const isConfirmed = yield* confirm({
       title: `Delete spend from ${spend.vendor}`,
       description:
@@ -57,9 +57,7 @@ const deleteSpend = defineAction<Spend>({
     }
 
     const exit = yield* Effect.exit(
-      pushCommands(workspace.id, [
-        DeleteSpendCommand.make({ input: { id: spend.id } }),
-      ])
+      pushCommands([DeleteSpendCommand.make({ input: { id: spend.id } })])
     );
 
     yield* toastExit(exit, {
