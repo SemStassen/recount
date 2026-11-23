@@ -1,8 +1,6 @@
 import { ExternalScopeId } from "@recount/kernel";
 import { Schema } from "effect";
 
-import type { ImportSource } from "./integration-provider.ts";
-
 const NonEmptySecret = Schema.RedactedFromValue(
   Schema.Trim.check(Schema.isMinLength(1))
 );
@@ -65,9 +63,7 @@ export const ImportSourceCredentials = Schema.Union([
 ]).pipe(
   Schema.annotate({ identifier: "ImportSourceCredentials" }),
   Schema.toTaggedUnion("provider")
-) satisfies {
-  cases: Record<ImportSource, Schema.Top>;
-};
+);
 
 export type ImportSourceCredentials = typeof ImportSourceCredentials.Type;
 
