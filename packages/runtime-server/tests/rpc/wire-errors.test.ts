@@ -14,9 +14,10 @@ import {
 import { DateTime, Effect, Redacted } from "effect";
 import { HttpApiError } from "effect/http-api";
 
+import { RateLimits } from "#rate-limits";
+
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { RateLimits } from "../../src/rate-limits/rate-limits.ts";
 import { appRpcClientAs, inWorkspace } from "../harness/rpc.ts";
 import { pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 

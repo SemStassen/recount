@@ -4,7 +4,7 @@ import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Effect, Layer } from "effect";
 import { HttpApiError } from "effect/http-api";
 
-import { WorkspaceActorResolver } from "../../auth/index.ts";
+import { WorkspaceActorResolver } from "#auth";
 
 export const workspaceRpcMiddlewareLayer = Layer.effect(
   WorkspaceRpcMiddleware,

@@ -6,10 +6,10 @@ import { FetchHttpClient, HttpMiddleware, HttpRouter } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";
 import type { RpcGroup } from "effect/rpc";
 
+import { BetterAuth, WorkspaceActorResolver } from "#auth";
+import type { BetterAuthOptions } from "#auth";
 import { FileUrls } from "#capabilities/file";
 
-import { BetterAuth, WorkspaceActorResolver } from "../auth/index.ts";
-import type { BetterAuthOptions } from "../auth/index.ts";
 import { Encryption } from "../encryption/encryption.ts";
 import type { EncryptionOptions } from "../encryption/encryption.ts";
 import { appRpcHandlersLayer } from "../rpc/app-rpc-handlers.ts";

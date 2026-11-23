@@ -3,6 +3,7 @@
   "private": true,
   "type": "module",
   "imports": {
+    "#auth": "./src/auth/index.ts",
     "#capabilities/activity": "./src/capabilities/activity/index.ts",
     "#capabilities/activity/adapters": "./src/capabilities/activity/adapters.ts",
     "#capabilities/billing": "./src/capabilities/billing/index.ts",
@@ -28,11 +29,12 @@
     "#capabilities/time-entry": "./src/capabilities/time-entry/index.ts",
     "#capabilities/time-entry/adapters": "./src/capabilities/time-entry/adapters.ts",
     "#capabilities/workspace": "./src/capabilities/workspace/index.ts",
-    "#capabilities/workspace/adapters": "./src/capabilities/workspace/adapters.ts",
     "#capabilities/workspace-invitation": "./src/capabilities/workspace-invitation/index.ts",
     "#capabilities/workspace-invitation/adapters": "./src/capabilities/workspace-invitation/adapters.ts",
     "#capabilities/workspace-member": "./src/capabilities/workspace-member/index.ts",
     "#capabilities/workspace-member/adapters": "./src/capabilities/workspace-member/adapters.ts",
+    "#capabilities/workspace/adapters": "./src/capabilities/workspace/adapters.ts",
+    "#rate-limits": "./src/rate-limits/rate-limits.ts",
     "#sync": "./src/sync/index.ts"
   },
   "exports": {
