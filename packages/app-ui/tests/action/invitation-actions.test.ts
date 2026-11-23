@@ -28,15 +28,15 @@ const invitation = {
   createdAt: DateTime.nowUnsafe(),
 };
 
-const revokeInvitation = Array.findFirst(
+const revokeInvitationAction = Array.findFirst(
   invitationActions,
   ({ id }) => id === "invitation.revoke"
 ).pipe(Option.getOrThrow);
 
-describe("revokeInvitation", () => {
+describe("revokeInvitationAction", () => {
   it("asks first, then revokes the invitation", async () => {
     const { calls, questions, toasts } = await runActionTest(
-      revokeInvitation.run(invitation, viewer),
+      revokeInvitationAction.run(invitation, viewer),
       {
         handlers: {
           "workspace-invitation/revoke": () =>
@@ -58,7 +58,7 @@ describe("revokeInvitation", () => {
 
   it("revokes nothing when the person cancels", async () => {
     const { calls, toasts } = await runActionTest(
-      revokeInvitation.run(invitation, viewer),
+      revokeInvitationAction.run(invitation, viewer),
       { answer: "cancel" }
     );
 
@@ -68,7 +68,7 @@ describe("revokeInvitation", () => {
 
   it("names the reason when the invitation is no longer pending", async () => {
     const { toasts } = await runActionTest(
-      revokeInvitation.run(invitation, viewer),
+      revokeInvitationAction.run(invitation, viewer),
       {
         handlers: {
           "workspace-invitation/revoke": () =>

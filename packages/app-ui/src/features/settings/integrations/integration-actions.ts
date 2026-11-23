@@ -11,7 +11,7 @@ export const providerLabels = {
   linear: "Linear",
 } satisfies Record<IntegrationSummary["provider"], string>;
 
-export const disconnectIntegration = defineAction<IntegrationSummary>({
+export const disconnectIntegrationAction = defineAction<IntegrationSummary>({
   id: "integration.disconnect",
   label: { short: "Disconnect", full: "Disconnect integration" },
   icon: Icons.Close,

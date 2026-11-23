@@ -13,7 +13,7 @@ import {
 } from "#components/app-page.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
-import { createProject } from "./project-actions.ts";
+import { createProjectAction } from "./project-actions.ts";
 import { ProjectsTable } from "./projects-table.tsx";
 
 export function ProjectsPage() {
@@ -26,7 +26,7 @@ export function ProjectsPage() {
           <AppBreadcrumbs page="Projects" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <ActionButton action={createProject} subject={undefined} />
+          <ActionButton action={createProjectAction} subject={undefined} />
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">

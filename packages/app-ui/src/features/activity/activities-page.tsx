@@ -14,7 +14,7 @@ import {
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
 import { ActivitiesTable } from "./activities-table.tsx";
-import { createActivity } from "./activity-actions.ts";
+import { createActivityAction } from "./activity-actions.ts";
 
 export function ActivitiesPage() {
   const activities = useWorkspaceAtomSuspense(listActivitiesQuery);
@@ -26,7 +26,7 @@ export function ActivitiesPage() {
           <AppBreadcrumbs page="Activities" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <ActionButton action={createActivity} subject={undefined} />
+          <ActionButton action={createActivityAction} subject={undefined} />
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">

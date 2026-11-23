@@ -20,7 +20,7 @@ const notFoundMessages = {
   "project/ProjectNotFoundError": "This project no longer exists.",
 } as const;
 
-export const createProject = defineAction({
+export const createProjectAction = defineAction({
   id: "project.create",
   label: { short: "New project", full: "New project" },
   icon: Icons.Plus,
@@ -32,7 +32,7 @@ export const createProject = defineAction({
   },
 });
 
-const archiveProject = defineAction<ProjectView>({
+const archiveProjectAction = defineAction<ProjectView>({
   id: "project.archive",
   label: { short: "Archive", full: "Archive project" },
   icon: Icons.Archive,
@@ -52,7 +52,7 @@ const archiveProject = defineAction<ProjectView>({
   },
 });
 
-const unarchiveProject = defineAction<ProjectView>({
+const unarchiveProjectAction = defineAction<ProjectView>({
   id: "project.unarchive",
   label: { short: "Unarchive", full: "Unarchive project" },
   icon: Icons.Unarchive,
@@ -74,7 +74,7 @@ const unarchiveProject = defineAction<ProjectView>({
   },
 });
 
-const deleteProject = defineAction<ProjectView>({
+const deleteProjectAction = defineAction<ProjectView>({
   id: "project.delete",
   label: { short: "Delete", full: "Delete project" },
   icon: Icons.Delete,
@@ -113,7 +113,7 @@ const deleteProject = defineAction<ProjectView>({
 });
 
 export const projectActions: ReadonlyArray<Action<ProjectView>> = [
-  archiveProject,
-  unarchiveProject,
-  deleteProject,
+  archiveProjectAction,
+  unarchiveProjectAction,
+  deleteProjectAction,
 ];

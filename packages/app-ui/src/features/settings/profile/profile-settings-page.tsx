@@ -13,7 +13,7 @@ import { ActionButton } from "#components/action-button.tsx";
 import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { AppPage, AppPageContent } from "#components/app-page.tsx";
 import { AvatarUpload } from "#features/settings/avatar-upload.tsx";
-import { leaveWorkspace } from "#features/settings/members/member-actions.ts";
+import { leaveWorkspaceAction } from "#features/settings/members/member-actions.ts";
 import { SettingsContent } from "#features/settings/settings-content.tsx";
 import {
   SettingsGroup,
@@ -149,7 +149,7 @@ export function ProfileSettingsPage() {
                 description="You lose access. Your time entries stay with the workspace."
               >
                 <ActionButton
-                  action={leaveWorkspace}
+                  action={leaveWorkspaceAction}
                   subject={self}
                   variant="outline"
                 />

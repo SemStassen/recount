@@ -11,8 +11,8 @@ import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
 import { confirm, navigate, toastExit } from "#runtime/action-services.ts";
 
-export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
-  id: "member.leave",
+export const leaveWorkspaceAction = defineAction<ActiveWorkspaceMemberView>({
+  id: "workspace.leave",
   label: { short: "Leave workspace", full: "Leave workspace" },
   icon: Icons.ArrowLeft,
   isAvailable: (workspaceMember, { self }) => workspaceMember.id === self.id,
@@ -44,7 +44,7 @@ export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
   },
 });
 
-const suspendMember = defineAction<ActiveWorkspaceMemberView>({
+const suspendMemberAction = defineAction<ActiveWorkspaceMemberView>({
   id: "member.suspend",
   label: { short: "Suspend", full: "Suspend member" },
   icon: Icons.Close,
@@ -78,4 +78,4 @@ const suspendMember = defineAction<ActiveWorkspaceMemberView>({
 
 export const activeMemberActions: ReadonlyArray<
   Action<ActiveWorkspaceMemberView>
-> = [leaveWorkspace, suspendMember];
+> = [leaveWorkspaceAction, suspendMemberAction];

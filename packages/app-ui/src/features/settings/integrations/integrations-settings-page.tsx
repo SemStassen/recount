@@ -24,7 +24,7 @@ import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
 
 import {
-  disconnectIntegration,
+  disconnectIntegrationAction,
   providerLabels,
 } from "./integration-actions.ts";
 
@@ -123,7 +123,7 @@ export function IntegrationsSettingsPage() {
                             integrationId={integration.id}
                           />
                           <ActionButton
-                            action={disconnectIntegration}
+                            action={disconnectIntegrationAction}
                             subject={integration}
                             variant="outline"
                           />

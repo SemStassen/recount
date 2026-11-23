@@ -5,10 +5,10 @@ import { useNavigate } from "@tanstack/react-router";
 import type { ReactNode } from "react";
 
 import { actionScopesAtom } from "#atoms/action-scope.ts";
-import { createActivity } from "#features/activity/activity-actions.ts";
-import { createClient } from "#features/client/client-actions.ts";
-import { createProject } from "#features/project/project-actions.ts";
-import { addSpend } from "#features/spend/spend-actions.ts";
+import { createActivityAction } from "#features/activity/activity-actions.ts";
+import { createClientAction } from "#features/client/client-actions.ts";
+import { createProjectAction } from "#features/project/project-actions.ts";
+import { addSpendAction } from "#features/spend/spend-actions.ts";
 import { useActionViewer } from "#hooks/use-action-viewer.ts";
 import { useRunAction } from "#hooks/use-run-action.ts";
 import {
@@ -35,10 +35,10 @@ export interface CommandMenuEntryGroup {
 }
 
 const createActions: ReadonlyArray<Action<undefined>> = [
-  createProject,
-  createClient,
-  createActivity,
-  bindAction(addSpend, null),
+  createProjectAction,
+  createClientAction,
+  createActivityAction,
+  bindAction(addSpendAction, null),
 ];
 
 function toActionGroup(
