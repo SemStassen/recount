@@ -1,10 +1,10 @@
 import { MenuItem } from "@recount/ui/menu";
 
+import { useActionViewer } from "#hooks/use-action-viewer.ts";
 import {
   useIsActionPending,
   useIsAnyActionPending,
-} from "#hooks/use-action-pending.ts";
-import { useActionViewer } from "#hooks/use-action-viewer.ts";
+} from "#hooks/use-is-action-pending.ts";
 import { useRunAction } from "#hooks/use-run-action.ts";
 import type { Action } from "#lib/action.ts";
 

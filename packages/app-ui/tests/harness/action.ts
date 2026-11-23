@@ -30,8 +30,6 @@ import type { AppRpcHandlers } from "./app-rpc-client.ts";
 
 interface ActionTestOptions {
   readonly answer?: "confirm" | "cancel";
-  readonly onConfirm?: () => void;
-  readonly openWorkspace?: { id: WorkspaceId };
   readonly handlers?: AppRpcHandlers;
   readonly respond?: (
     commands: ReadonlyArray<SyncCommand>
@@ -69,8 +67,6 @@ export async function runActionTest(
   run: ActionRun,
   {
     answer = "confirm",
-    onConfirm,
-    openWorkspace = { id: viewer.workspace.id },
     handlers = {},
     respond = applyAll,
   }: ActionTestOptions = {}
@@ -92,7 +88,7 @@ export async function runActionTest(
 
   const actionTestLayer = Layer.mergeAll(
     CommandOutbox.layer,
-    Layer.succeed(CurrentWorkspace, { id: openWorkspace.id }),
+    Layer.succeed(CurrentWorkspace, { id: viewer.workspace.id }),
     Layer.succeed(Toasts, {
       add: (toast) =>
         Effect.sync(() => {
@@ -109,7 +105,6 @@ export async function runActionTest(
       ask: (confirmation) =>
         Effect.sync(() => {
           questions.push(confirmation);
-          onConfirm?.();
 
           return answer === "confirm";
         }),

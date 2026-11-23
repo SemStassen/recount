@@ -10,7 +10,14 @@ import {
   DialogTitle,
 } from "@recount/ui/dialog";
 import { Effect } from "effect";
-import { createContext, use, useMemo, useState } from "react";
+import {
+  createContext,
+  use,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import type { ReactNode } from "react";
 
 import type { ActionConfirmation } from "#runtime/action-services.ts";
@@ -49,6 +56,14 @@ export function ConfirmDialogProvider({
 }: ConfirmDialogProviderProps) {
   const [question, setQuestion] = useState<ConfirmQuestion | null>(null);
   const [open, setOpen] = useState<OpenQuestion | null>(null);
+  const unanswered = useRef<ConfirmQuestion | null>(null);
+
+  useEffect(
+    () => () => {
+      unanswered.current?.answer(false);
+    },
+    []
+  );
 
   const confirmDialog = useMemo<ConfirmDialog>(
     () => ({
@@ -67,6 +82,8 @@ export function ConfirmDialogProvider({
           const asked: ConfirmQuestion = {
             confirmation,
             answer: (isConfirmed) => {
+              unanswered.current = null;
+
               if (isConfirmed) {
                 setOpen({ question: asked, isPending: true });
               } else {
@@ -77,6 +94,8 @@ export function ConfirmDialogProvider({
             },
           };
 
+          unanswered.current?.answer(false);
+          unanswered.current = asked;
           setQuestion(asked);
           setOpen({ question: asked, isPending: false });
 
