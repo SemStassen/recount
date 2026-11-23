@@ -260,16 +260,17 @@ function serverEdgeViolation(
   return undefined;
 }
 
-/** Below the edge, effect/http serves outbound clients only. */
+/** Below the edge, effect/http serves outbound clients only. A deep import is judged by its module name. */
 function serverEdgeHttpViolation(
   filename: string,
   specifier: string,
   importedNames: ReadonlyArray<string>
 ): string | undefined {
   const source = owner(filename);
+  const httpImport = /^effect\/http(?:\/(?<module>[^/]+))?$/u.exec(specifier);
 
   if (
-    specifier !== "effect/http" ||
+    httpImport === null ||
     source?.name !== "runtime-server" ||
     !source.file.startsWith("src/") ||
     serverEdge.test(source.file)
@@ -277,7 +278,10 @@ function serverEdgeHttpViolation(
     return undefined;
   }
 
-  const serverName = importedNames.find(
+  const module = httpImport.groups?.module;
+  const names = module === undefined ? importedNames : [module];
+
+  const serverName = names.find(
     (name) => !/^(?:HttpClient|FetchHttpClient)/u.test(name)
   );
 
@@ -469,6 +473,25 @@ export const importOwnershipRule = defineRule({
     messages: { ownership: "{{reason}}" },
   },
   createOnce(context) {
+    function checkHttpNames(
+      source: ESTree.StringLiteral,
+      names: ReadonlyArray<string>
+    ): void {
+      const reason = serverEdgeHttpViolation(
+        context.filename,
+        source.value,
+        names
+      );
+
+      if (reason !== undefined) {
+        context.report({
+          node: source,
+          messageId: "ownership",
+          data: { reason },
+        });
+      }
+    }
+
     function check(node: ESTree.Node): void {
       if (node.type !== "Literal" || !Predicate.isString(node.value)) {
         return;
@@ -484,10 +507,8 @@ export const importOwnershipRule = defineRule({
     return {
       ImportDeclaration: (node) => {
         check(node.source);
-
-        const reason = serverEdgeHttpViolation(
-          context.filename,
-          node.source.value,
+        checkHttpNames(
+          node.source,
           node.specifiers.map((specifier) => {
             if (
               specifier.type === "ImportSpecifier" &&
@@ -499,18 +520,20 @@ export const importOwnershipRule = defineRule({
             return specifier.local.name;
           })
         );
-
-        if (reason !== undefined) {
-          context.report({
-            node: node.source,
-            messageId: "ownership",
-            data: { reason },
-          });
-        }
       },
       ExportNamedDeclaration: (node) => {
         if (node.source !== null) {
           check(node.source);
+          checkHttpNames(
+            node.source,
+            node.specifiers.map((specifier) => {
+              if (specifier.local.type === "Identifier") {
+                return specifier.local.name;
+              }
+
+              return specifier.local.value;
+            })
+          );
         }
       },
       ExportAllDeclaration: (node) => {

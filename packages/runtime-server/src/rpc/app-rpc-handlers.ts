@@ -23,7 +23,7 @@ import { workspaceInvitationRecipientRpcHandlersLayer } from "./workspace-invita
 import { workspaceMemberRpcHandlersLayer } from "./workspace-member.ts";
 import { workspaceRpcHandlersLayer } from "./workspace.ts";
 
-/** Every AppRpcs handler with the middleware they share, except the session middleware that the host chooses. */
+/** Every AppRpcs handler with the middleware they share, except the session middleware: `serverHttpLayer` adds Better Auth's, tests add a fixed user. */
 export const appRpcHandlersLayer = Layer.mergeAll(
   activityRpcHandlersLayer,
   billingRpcHandlersLayer,

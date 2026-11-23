@@ -104,10 +104,7 @@ export default ApiWorker.make(
                 key: encryptionKey,
               },
               uploads: isLocalDev
-                ? UploadsHosting.cases.Local.make({
-                    apiUrl: url,
-                    path: localUploadsPath,
-                  })
+                ? UploadsHosting.cases.Local.make({ path: localUploadsPath })
                 : UploadsHosting.cases.Domain.make({
                     url: yield* Config.String("UPLOADS_URL").pipe(Effect.orDie),
                   }),
