@@ -10,8 +10,15 @@ import { withRevalidation } from "./with-revalidation.ts";
 
 export type AppRpc = RpcGroup.Rpcs<typeof AppRpcs>;
 
+export type AppRpcOf<Tag extends Rpc.Tag<AppRpc>> = Rpc.ExtractTag<AppRpc, Tag>;
+
 export type RpcPayload<Tag extends Rpc.Tag<AppRpc>> = Rpc.PayloadConstructor<
-  Rpc.ExtractTag<AppRpc, Tag>
+  AppRpcOf<Tag>
+>;
+
+export type RpcResult<Tag extends Rpc.Tag<AppRpc>> = Effect.Effect<
+  Rpc.Success<AppRpcOf<Tag>>,
+  Rpc.Error<AppRpcOf<Tag>> | RpcClientError.RpcClientError
 >;
 
 type QueryOptions = NonNullable<Parameters<typeof AppRpcClient.query>[2]>;
@@ -36,16 +43,11 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>>(
     );
 };
 
-type AppRpcOf<Tag extends Rpc.Tag<AppRpc>> = Rpc.ExtractTag<AppRpc, Tag>;
-
 type AppRpcRequest = <Tag extends Rpc.Tag<AppRpc>>(
   tag: Tag,
   payload: RpcPayload<Tag>,
   options: { readonly headers?: Headers.Input }
-) => Effect.Effect<
-  Rpc.Success<AppRpcOf<Tag>>,
-  Rpc.Error<AppRpcOf<Tag>> | RpcClientError.RpcClientError
->;
+) => RpcResult<Tag>;
 
 export const rpcRequest = Effect.fnUntraced(function* <
   Tag extends Rpc.Tag<AppRpc>,

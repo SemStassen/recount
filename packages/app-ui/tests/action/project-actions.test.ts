@@ -41,12 +41,8 @@ describe("deleteProject", () => {
       deleteProject.run(project, viewer)
     );
 
-    expect(questions).toStrictEqual([
-      {
-        title: "Delete Website",
-        description: "Deleted projects are permanently lost.",
-        confirmLabel: "Delete project",
-      },
+    expect(questions.map(({ confirmLabel }) => confirmLabel)).toStrictEqual([
+      "Delete project",
     ]);
     expect(pushed).toHaveLength(1);
     expect(

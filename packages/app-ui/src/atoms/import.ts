@@ -1,4 +1,7 @@
-import { workspaceReactivityKeys } from "./reactivity-keys.ts";
+import {
+  noReactivityKeys,
+  workspaceReactivityKeys,
+} from "./reactivity-keys.ts";
 import { workspaceMutation } from "./workspace-rpc.ts";
 
 const importedReactivityKeys = workspaceReactivityKeys("clients", "projects");
@@ -10,11 +13,11 @@ export const applyIntegrationImportMutation = workspaceMutation(
 
 export const listExternalScopesMutation = workspaceMutation(
   "import/list-external-scopes",
-  { reactivityKeys: workspaceReactivityKeys() }
+  { reactivityKeys: noReactivityKeys }
 );
 
 export const previewImportMutation = workspaceMutation("import/preview", {
-  reactivityKeys: workspaceReactivityKeys(),
+  reactivityKeys: noReactivityKeys,
 });
 
 export const applyImportMutation = workspaceMutation("import/apply", {
