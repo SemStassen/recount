@@ -11,7 +11,11 @@ import { Effect, Exit } from "effect";
 
 import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
-import { confirm, leave, toastExit } from "#runtime/action-services.ts";
+import {
+  askConfirmation,
+  navigateAwayFrom,
+  showExitToast,
+} from "#runtime/action-services.ts";
 import { pushCommands } from "#sync/command-outbox.ts";
 
 import { createActivityDialogHandle } from "./create-activity-dialog.tsx";
@@ -45,7 +49,7 @@ const archiveActivityAction = defineAction<Activity>({
       ])
     );
 
-    yield* toastExit(exit, {
+    yield* showExitToast(exit, {
       success: "Activity archived",
       failure: "Couldn't archive activity",
       errorMessages: notFoundMessages,
@@ -67,7 +71,7 @@ const unarchiveActivityAction = defineAction<Activity>({
       ])
     );
 
-    yield* toastExit(exit, {
+    yield* showExitToast(exit, {
       success: "Activity unarchived",
       failure: "Couldn't unarchive activity",
       errorMessages: notFoundMessages,
@@ -81,7 +85,7 @@ const deleteActivityAction = defineAction<Activity>({
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteActivityCommand),
   run: Effect.fnUntraced(function* (activity, { workspace }) {
-    const isConfirmed = yield* confirm({
+    const isConfirmed = yield* askConfirmation({
       title: `Delete ${activity.name}`,
       description: "Deleted activities are permanently lost.",
       confirmLabel: "Delete activity",
@@ -95,7 +99,7 @@ const deleteActivityAction = defineAction<Activity>({
       pushCommands([DeleteActivityCommand.make({ input: { id: activity.id } })])
     );
 
-    yield* toastExit(exit, {
+    yield* showExitToast(exit, {
       failure: "Couldn't delete activity",
       errorMessages: {
         ...notFoundMessages,
@@ -105,7 +109,7 @@ const deleteActivityAction = defineAction<Activity>({
     });
 
     if (Exit.isSuccess(exit)) {
-      yield* leave(
+      yield* navigateAwayFrom(
         {
           to: "/$workspaceSlug/activities/$activityId",
           params: { workspaceSlug: workspace.slug, activityId: activity.id },

@@ -5,7 +5,7 @@ import { Effect } from "effect";
 
 import { disconnectIntegrationMutation } from "#atoms/integration.ts";
 import { defineAction } from "#lib/action.ts";
-import { confirm, toastExit } from "#runtime/action-services.ts";
+import { askConfirmation, showExitToast } from "#runtime/action-services.ts";
 
 export const providerLabels = {
   linear: "Linear",
@@ -17,7 +17,7 @@ export const disconnectIntegrationAction = defineAction<IntegrationSummary>({
   icon: Icons.Close,
   isAvailable: (_, { self }) => hasPermission(self.role, "manageIntegrations"),
   run: Effect.fnUntraced(function* (integration) {
-    const isConfirmed = yield* confirm({
+    const isConfirmed = yield* askConfirmation({
       title: `Disconnect ${providerLabels[integration.provider]}`,
       description:
         "Its saved credentials are deleted. Imported projects stay, and connecting again recognizes them.",
@@ -32,7 +32,7 @@ export const disconnectIntegrationAction = defineAction<IntegrationSummary>({
       disconnectIntegrationMutation({ id: integration.id })
     );
 
-    yield* toastExit(exit, {
+    yield* showExitToast(exit, {
       failure: "Couldn't disconnect integration",
       errorMessages: {
         "rpc/IntegrationNotFoundError": "This integration no longer exists.",

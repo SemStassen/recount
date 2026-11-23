@@ -101,7 +101,7 @@ describe("deleteProjectAction", () => {
     expect(reported).toStrictEqual([]);
   });
 
-  it("reports unexpected defects captured by toastExit", async () => {
+  it("reports unexpected defects captured by showExitToast", async () => {
     const defect = new Error("transport exploded");
 
     const { toasts, visited, reported } = await runActionTest(

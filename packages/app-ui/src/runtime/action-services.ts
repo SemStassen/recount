@@ -22,10 +22,10 @@ export interface ActionConfirmation {
 }
 
 interface NavigationShape {
-  readonly navigate: <const To extends string | undefined>(
+  readonly navigateTo: <const To extends string | undefined>(
     options: NavigateOptions<RegisteredRouter, string, To>
   ) => Effect.Effect<void>;
-  readonly leave: <
+  readonly navigateAwayFrom: <
     const From extends string | undefined,
     const To extends string | undefined,
   >(
@@ -63,24 +63,28 @@ export type ActionServices =
   | Toasts
   | Confirm;
 
-export const navigate = <const To extends string | undefined>(
+export const navigateTo = <const To extends string | undefined>(
   options: NavigateOptions<RegisteredRouter, string, To>
 ) =>
-  Navigation.pipe(Effect.flatMap((navigation) => navigation.navigate(options)));
+  Navigation.pipe(
+    Effect.flatMap((navigation) => navigation.navigateTo(options))
+  );
 
-export const leave = <
+export const navigateAwayFrom = <
   const From extends string | undefined,
   const To extends string | undefined,
 >(
   from: ToOptions<RegisteredRouter, "/", From>,
   to: NavigateOptions<RegisteredRouter, string, To>
 ) =>
-  Navigation.pipe(Effect.flatMap((navigation) => navigation.leave(from, to)));
+  Navigation.pipe(
+    Effect.flatMap((navigation) => navigation.navigateAwayFrom(from, to))
+  );
 
-export const confirm = (confirmation: ActionConfirmation) =>
+export const askConfirmation = (confirmation: ActionConfirmation) =>
   Confirm.pipe(Effect.flatMap((service) => service.ask(confirmation)));
 
-export const toastExit = Effect.fnUntraced(function* <
+export const showExitToast = Effect.fnUntraced(function* <
   A,
   E,
   const M extends PartialFailureMessages<E>,

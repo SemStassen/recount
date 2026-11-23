@@ -9,7 +9,11 @@ import {
 } from "#atoms/workspace-member.ts";
 import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
-import { confirm, navigate, toastExit } from "#runtime/action-services.ts";
+import {
+  askConfirmation,
+  navigateTo,
+  showExitToast,
+} from "#runtime/action-services.ts";
 
 export const leaveWorkspaceAction = defineAction<ActiveWorkspaceMemberView>({
   id: "workspace.leave",
@@ -17,7 +21,7 @@ export const leaveWorkspaceAction = defineAction<ActiveWorkspaceMemberView>({
   icon: Icons.ArrowLeft,
   isAvailable: (workspaceMember, { self }) => workspaceMember.id === self.id,
   run: Effect.fnUntraced(function* (_, { workspace }) {
-    const isConfirmed = yield* confirm({
+    const isConfirmed = yield* askConfirmation({
       title: `Leave ${workspace.name}`,
       description:
         "You lose access to this workspace. Your time entries stay. If you are invited again, you get your access and history back.",
@@ -30,7 +34,7 @@ export const leaveWorkspaceAction = defineAction<ActiveWorkspaceMemberView>({
 
     const exit = yield* Effect.exit(leaveWorkspaceMutation());
 
-    yield* toastExit(exit, {
+    yield* showExitToast(exit, {
       failure: "Couldn't leave workspace",
       errorMessages: {
         "rpc/LastWorkspaceOwnerError":
@@ -39,7 +43,7 @@ export const leaveWorkspaceAction = defineAction<ActiveWorkspaceMemberView>({
     });
 
     if (Exit.isSuccess(exit)) {
-      yield* navigate({ to: "/", reloadDocument: true });
+      yield* navigateTo({ to: "/", reloadDocument: true });
     }
   }),
 });
@@ -51,7 +55,7 @@ const suspendMemberAction = defineAction<ActiveWorkspaceMemberView>({
   isAvailable: (workspaceMember, { self }) =>
     canSuspendWorkspaceMember(self, workspaceMember),
   run: Effect.fnUntraced(function* (workspaceMember) {
-    const isConfirmed = yield* confirm({
+    const isConfirmed = yield* askConfirmation({
       title: `Suspend ${workspaceMember.username}`,
       description: `${workspaceMember.username} loses access to this workspace. Their time entries stay. Inviting them again gives back their access and history.`,
       confirmLabel: "Suspend member",
@@ -67,7 +71,7 @@ const suspendMemberAction = defineAction<ActiveWorkspaceMemberView>({
       })
     );
 
-    yield* toastExit(exit, {
+    yield* showExitToast(exit, {
       failure: "Couldn't suspend member",
       errorMessages: {
         "rpc/WorkspaceMemberNotFoundError": "This member no longer exists.",

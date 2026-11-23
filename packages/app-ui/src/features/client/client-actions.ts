@@ -11,7 +11,11 @@ import { Effect, Exit } from "effect";
 
 import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
-import { confirm, leave, toastExit } from "#runtime/action-services.ts";
+import {
+  askConfirmation,
+  navigateAwayFrom,
+  showExitToast,
+} from "#runtime/action-services.ts";
 import { pushCommands } from "#sync/command-outbox.ts";
 
 import { createClientDialogHandle } from "./create-client-dialog.tsx";
@@ -43,7 +47,7 @@ const archiveClientAction = defineAction<Client>({
       pushCommands([ArchiveClientCommand.make({ input: { id: client.id } })])
     );
 
-    yield* toastExit(exit, {
+    yield* showExitToast(exit, {
       success: "Client archived",
       failure: "Couldn't archive client",
       errorMessages: notFoundMessages,
@@ -63,7 +67,7 @@ const unarchiveClientAction = defineAction<Client>({
       pushCommands([UnarchiveClientCommand.make({ input: { id: client.id } })])
     );
 
-    yield* toastExit(exit, {
+    yield* showExitToast(exit, {
       success: "Client unarchived",
       failure: "Couldn't unarchive client",
       errorMessages: notFoundMessages,
@@ -77,7 +81,7 @@ const deleteClientAction = defineAction<Client>({
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteClientCommand),
   run: Effect.fnUntraced(function* (client, { workspace }) {
-    const isConfirmed = yield* confirm({
+    const isConfirmed = yield* askConfirmation({
       title: `Delete ${client.name}`,
       description: "Deleted clients are permanently lost.",
       confirmLabel: "Delete client",
@@ -91,7 +95,7 @@ const deleteClientAction = defineAction<Client>({
       pushCommands([DeleteClientCommand.make({ input: { id: client.id } })])
     );
 
-    yield* toastExit(exit, {
+    yield* showExitToast(exit, {
       failure: "Couldn't delete client",
       errorMessages: {
         ...notFoundMessages,
@@ -101,7 +105,7 @@ const deleteClientAction = defineAction<Client>({
     });
 
     if (Exit.isSuccess(exit)) {
-      yield* leave(
+      yield* navigateAwayFrom(
         {
           to: "/$workspaceSlug/clients/$clientId",
           params: { workspaceSlug: workspace.slug, clientId: client.id },

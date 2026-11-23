@@ -9,7 +9,7 @@ import {
 } from "#atoms/workspace-invitation.ts";
 import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
-import { confirm, toastExit } from "#runtime/action-services.ts";
+import { askConfirmation, showExitToast } from "#runtime/action-services.ts";
 
 const invitationFailureMessages = {
   "rpc/WorkspaceInvitationNotFoundError": "This invitation no longer exists.",
@@ -28,7 +28,7 @@ const resendInvitationAction = defineAction<WorkspaceInvitationView>({
       resendWorkspaceInvitationMutation({ id: invitation.id })
     );
 
-    yield* toastExit(exit, {
+    yield* showExitToast(exit, {
       success: `Invitation sent to ${invitation.email} again`,
       failure: "Couldn't resend invitation",
       errorMessages: invitationFailureMessages,
@@ -43,7 +43,7 @@ const revokeInvitationAction = defineAction<WorkspaceInvitationView>({
   isAvailable: (_, { self }) =>
     hasPermission(self.role, "manageWorkspaceMembers"),
   run: Effect.fnUntraced(function* (invitation) {
-    const isConfirmed = yield* confirm({
+    const isConfirmed = yield* askConfirmation({
       title: `Revoke invitation for ${invitation.email}`,
       description:
         "The invitation link stops working. To invite them again, send a new invitation.",
@@ -58,7 +58,7 @@ const revokeInvitationAction = defineAction<WorkspaceInvitationView>({
       revokeWorkspaceInvitationMutation({ id: invitation.id })
     );
 
-    yield* toastExit(exit, {
+    yield* showExitToast(exit, {
       success: `Invitation for ${invitation.email} revoked`,
       failure: "Couldn't revoke invitation",
       errorMessages: invitationFailureMessages,

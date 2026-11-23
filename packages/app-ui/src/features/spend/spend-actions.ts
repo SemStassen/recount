@@ -11,7 +11,7 @@ import { Effect } from "effect";
 
 import { defineAction } from "#lib/action.ts";
 import type { Action } from "#lib/action.ts";
-import { confirm, toastExit } from "#runtime/action-services.ts";
+import { askConfirmation, showExitToast } from "#runtime/action-services.ts";
 import { pushCommands } from "#sync/command-outbox.ts";
 
 import { spendDialogHandle } from "./spend-dialog.tsx";
@@ -52,7 +52,7 @@ const deleteSpendAction = defineAction<Spend>({
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteSpendCommand),
   run: Effect.fnUntraced(function* (spend) {
-    const isConfirmed = yield* confirm({
+    const isConfirmed = yield* askConfirmation({
       title: `Delete spend from ${spend.vendor}`,
       description:
         "Budgets no longer count it. Deleted spend is permanently lost.",
@@ -67,7 +67,7 @@ const deleteSpendAction = defineAction<Spend>({
       pushCommands([DeleteSpendCommand.make({ input: { id: spend.id } })])
     );
 
-    yield* toastExit(exit, {
+    yield* showExitToast(exit, {
       failure: "Couldn't delete spend",
       errorMessages: {
         "spend/SpendNotFoundError": "This spend no longer exists.",
