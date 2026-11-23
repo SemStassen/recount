@@ -9,11 +9,7 @@ export class SupportRpcs extends RpcGroup.make(
   Rpc.make("support/send-message", {
     payload: Schema.Struct({ message: Schema.NonEmptyString }),
     success: Schema.Void,
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-      TooManyRequestsError,
-    ]),
+    error: Schema.Union([HttpApiError.BadRequest, TooManyRequestsError]),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

@@ -2,11 +2,13 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import { applicationHyperdrive } from "@recount/deployment/database";
 import {
   apiDomainForStage,
+  localUploadsPath,
   uploadsDomainForStage,
 } from "@recount/deployment/domains";
 import { workerPlacement } from "@recount/deployment/placement";
 import { uploadsBucket } from "@recount/deployment/storage";
 import { ApiWorker, WebWorker } from "@recount/deployment/workers";
+import { serverHttpLayer, UploadsHosting } from "@recount/runtime-server/http";
 import * as Alchemy from "alchemy";
 import * as Http from "alchemy/Http";
 import { Config, Effect, Layer } from "effect";
@@ -14,9 +16,8 @@ import { HttpRouter } from "effect/http";
 
 import { fileStorageR2Layer } from "./adapters/file-storage.r2.ts";
 import { mailerViaWorkerLayer } from "./adapters/mailer.via-worker.ts";
+import { rateLimitsCloudflareLayer } from "./adapters/rate-limits.cloudflare.ts";
 import { applicationSecrets } from "./application-secrets.ts";
-import { apiHttpLayer, UploadsHosting } from "./composition.ts";
-import { RateLimits } from "./rate-limits.ts";
 
 export default ApiWorker.make(
   Effect.gen(function* () {
@@ -66,7 +67,7 @@ export default ApiWorker.make(
 
     const mailerLayer = yield* mailerViaWorkerLayer;
 
-    const rateLimitsLayer = yield* RateLimits.layer;
+    const rateLimitsLayer = yield* rateLimitsCloudflareLayer;
 
     const uploads = yield* Cloudflare.R2.ReadBucket(uploadsBucket);
 
@@ -96,14 +97,14 @@ export default ApiWorker.make(
 
             const uploadsBinding = yield* uploads.raw;
 
-            return apiHttpLayer({
+            return serverHttpLayer({
               db: { connectionString },
               auth: { secret: authSecret, baseUrl: url, trustedOrigins },
               encryption: {
                 key: encryptionKey,
               },
               uploads: isLocalDev
-                ? UploadsHosting.cases.Local.make({ apiUrl: url })
+                ? UploadsHosting.cases.Local.make({ path: localUploadsPath })
                 : UploadsHosting.cases.Domain.make({
                     url: yield* Config.String("UPLOADS_URL").pipe(Effect.orDie),
                   }),

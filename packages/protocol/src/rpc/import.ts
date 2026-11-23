@@ -128,7 +128,6 @@ export class ImportRpcs extends RpcGroup.make(
       ProviderCredentialsRejectedError,
       HttpApiError.BadRequest,
       AuthorizationError,
-      HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("import/list-external-scopes", {
@@ -136,22 +135,14 @@ export class ImportRpcs extends RpcGroup.make(
       credentials: ExternalScopeListCredentials,
     }),
     success: Schema.Array(ExternalScope),
-    error: Schema.Union([
-      ProviderCredentialsRejectedError,
-      AuthorizationError,
-      HttpApiError.InternalServerError,
-    ]),
+    error: Schema.Union([ProviderCredentialsRejectedError, AuthorizationError]),
   }),
   Rpc.make("import/preview", {
     payload: Schema.Struct({
       credentials: ImportSourceCredentials,
     }),
     success: ImportPreview,
-    error: Schema.Union([
-      ProviderCredentialsRejectedError,
-      AuthorizationError,
-      HttpApiError.InternalServerError,
-    ]),
+    error: Schema.Union([ProviderCredentialsRejectedError, AuthorizationError]),
   }),
   Rpc.make("import/apply", {
     payload: Schema.Struct({
@@ -163,7 +154,6 @@ export class ImportRpcs extends RpcGroup.make(
       HttpApiError.BadRequest,
       ProviderCredentialsRejectedError,
       AuthorizationError,
-      HttpApiError.InternalServerError,
     ]),
   })
 )

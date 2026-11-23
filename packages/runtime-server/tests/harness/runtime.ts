@@ -7,13 +7,14 @@ import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer } from "effect";
 import { HttpClient } from "effect/http";
 
+import { Encryption } from "#encryption";
+import { FileStorage } from "#file-storage";
+import { RateLimits } from "#rate-limits";
 import { CommandDispatcher } from "#sync";
 
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
-import { Encryption } from "../../src/encryption/encryption.ts";
 import { userExecutionLayer } from "../../src/execution/user-execution-layer.ts";
 import { workspaceExecutionLayer } from "../../src/execution/workspace-execution-layer.ts";
-import { FileStorage } from "../../src/file-storage/file-storage.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
 
 /** A Mailer for tests that do not expect mail. A test that expects mail spreads it and replaces that method. */
@@ -31,9 +32,9 @@ export const unexpectedMailer = Mailer.of({
 });
 
 /**
- * Mail, file storage, encryption and outgoing HTTP, which die when a test calls
- * them. A test that expects one provides its own `Mailer`, `FileStorage`,
- * `Encryption` or `HttpClient` before the runtime layer.
+ * Mail, file storage, encryption, rate limits and outgoing HTTP, which die when a
+ * test calls them. A test that expects one provides its own `Mailer`,
+ * `FileStorage`, `Encryption`, `RateLimits` or `HttpClient` before the runtime layer.
  */
 const unexpectedExternalServicesLayer = Layer.mergeAll(
   Layer.succeed(
@@ -50,6 +51,12 @@ const unexpectedExternalServicesLayer = Layer.mergeAll(
     Encryption.of({
       encrypt: () => Effect.die(new Error("Unexpected encryption")),
       decrypt: () => Effect.die(new Error("Unexpected decryption")),
+    })
+  ),
+  Layer.succeed(
+    RateLimits,
+    RateLimits.of({
+      allows: (name) => Effect.die(new Error(`Unexpected rate limit ${name}`)),
     })
   ),
   Layer.succeed(

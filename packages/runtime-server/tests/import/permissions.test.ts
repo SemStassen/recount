@@ -3,6 +3,8 @@ import { ExternalScopeId, generateUuid, IntegrationId } from "@recount/kernel";
 import { Effect, Layer, Redacted } from "effect";
 import { HttpClient } from "effect/http";
 
+import { Encryption } from "#encryption";
+
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
@@ -17,7 +19,6 @@ import {
 } from "../../src/capabilities/integration/commands.ts";
 import { IntegrationOperations } from "../../src/capabilities/integration/integration-operations.ts";
 import { IntegrationQueries } from "../../src/capabilities/integration/integration-queries.ts";
-import { Encryption } from "../../src/encryption/encryption.ts";
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,

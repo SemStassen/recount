@@ -34,7 +34,6 @@ export class IntegrationRpcs extends RpcGroup.make(
       HttpApiError.BadRequest,
       ProviderCredentialsRejectedError,
       AuthorizationError,
-      HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("integration/disconnect", {
@@ -44,13 +43,12 @@ export class IntegrationRpcs extends RpcGroup.make(
       IntegrationNotFoundError,
       HttpApiError.BadRequest,
       AuthorizationError,
-      HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("integration/list", {
     payload: Schema.Void,
     success: Schema.Array(IntegrationSummary),
-    error: Schema.Union([AuthorizationError, HttpApiError.InternalServerError]),
+    error: AuthorizationError,
   })
 )
   .middleware(WorkspaceRpcMiddleware)
