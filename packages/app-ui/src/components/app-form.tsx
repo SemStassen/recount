@@ -37,7 +37,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@recount/ui/select";
-import { Spinner } from "@recount/ui/spinner";
 import type { SwitchProps } from "@recount/ui/switch";
 import { Switch } from "@recount/ui/switch";
 import { Textarea } from "@recount/ui/textarea";
@@ -55,6 +54,7 @@ import { AppCombobox } from "./app-combobox.tsx";
 import type { AppComboboxProps, AppComboboxValue } from "./app-combobox.tsx";
 import { ColorPickerPopover } from "./color-picker-popover.tsx";
 import { DayRangePicker } from "./day-range-picker.tsx";
+import { PendingLabel } from "./pending-label.tsx";
 import { TimeCombobox } from "./time-combobox.tsx";
 import type { TimeComboboxProps } from "./time-combobox.tsx";
 
@@ -69,23 +69,6 @@ export const decodeForm = <S extends Schema.ConstraintDecoder<unknown>>(
 ): S["Type"] => Schema.decodeSync(schema)(value);
 
 const styles = stylex.create({
-  submitLabel: {
-    gap: "inherit",
-    alignItems: "center",
-    display: "inline-flex",
-    justifyContent: "center",
-  },
-  hiddenSubmitLabel: {
-    opacity: 0,
-  },
-  submitSpinner: {
-    inset: 0,
-    alignItems: "center",
-    display: "flex",
-    justifyContent: "center",
-    pointerEvents: "none",
-    position: "absolute",
-  },
   horizontalField: {
     width: "100%",
   },
@@ -470,6 +453,11 @@ function FormRoot(props: FormRootProps) {
         event.preventDefault();
         // React bubbles submit through portals, so a dialog form would also submit a form it renders inside.
         event.stopPropagation();
+
+        if (form.state.isSubmitting) {
+          return;
+        }
+
         void form.handleSubmit();
       }}
     />
@@ -491,22 +479,10 @@ function FormSubmitButton({
         <Button
           {...props}
           type="submit"
-          disabled={disabled || isSubmitting}
+          disabled={disabled}
           aria-busy={isSubmitting}
         >
-          <span
-            {...stylex.props(
-              styles.submitLabel,
-              isSubmitting && styles.hiddenSubmitLabel
-            )}
-          >
-            {children}
-          </span>
-          {isSubmitting ? (
-            <span {...stylex.props(styles.submitSpinner)}>
-              <Spinner size="sm" />
-            </span>
-          ) : null}
+          <PendingLabel isPending={isSubmitting}>{children}</PendingLabel>
         </Button>
       )}
     </form.Subscribe>
