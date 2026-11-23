@@ -13,7 +13,7 @@ import { confirm, navigate, toastExit } from "#runtime/action-services.ts";
 
 export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
   id: "member.leave",
-  label: "Leave workspace",
+  label: { short: "Leave workspace", full: "Leave workspace" },
   icon: Icons.ArrowLeft,
   isAvailable: (workspaceMember, { self }) => workspaceMember.id === self.id,
   run: Effect.fnUntraced(function* (
@@ -51,8 +51,7 @@ export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
 
 const suspendMember = defineAction<ActiveWorkspaceMemberView>({
   id: "member.suspend",
-  label: "Suspend",
-  commandLabel: "Suspend member",
+  label: { short: "Suspend", full: "Suspend member" },
   icon: Icons.Close,
   isAvailable: (workspaceMember, { self }) =>
     canSuspendWorkspaceMember(self, workspaceMember),

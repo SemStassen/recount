@@ -17,10 +17,14 @@ export type ActionRun = Effect.Effect<void, never, ActionServices>;
 
 export type ActionId = `${Lowercase<string>}.${Lowercase<string>}`;
 
+interface ActionLabel {
+  readonly short: string;
+  readonly full: string;
+}
+
 export interface Action<Subject> {
   readonly id: ActionId;
-  readonly label: string;
-  readonly commandLabel?: string;
+  readonly label: ActionLabel;
   readonly icon: (typeof Icons)[keyof typeof Icons];
   readonly hotkey?: Hotkey;
   readonly isAvailable: (subject: Subject, viewer: ActionViewer) => boolean;

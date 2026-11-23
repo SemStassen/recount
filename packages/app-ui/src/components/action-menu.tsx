@@ -27,7 +27,7 @@ export function ActionMenuItems<Subject>({
           runAction(action.id, action.run(subject, viewer));
         }}
       >
-        {action.label}
+        {action.label.short}
       </MenuItem>
     ));
 }

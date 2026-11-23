@@ -22,7 +22,7 @@ const notFoundMessages = {
 
 export const createClient = defineAction({
   id: "client.create",
-  label: "New client",
+  label: { short: "New client", full: "New client" },
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateClientCommand),
   run: () =>
@@ -33,8 +33,7 @@ export const createClient = defineAction({
 
 const archiveClient = defineAction<Client>({
   id: "client.archive",
-  label: "Archive",
-  commandLabel: "Archive client",
+  label: { short: "Archive", full: "Archive client" },
   icon: Icons.Archive,
   isAvailable: (client, { self }) =>
     client.archivedAt === null &&
@@ -59,8 +58,7 @@ const archiveClient = defineAction<Client>({
 
 const unarchiveClient = defineAction<Client>({
   id: "client.unarchive",
-  label: "Unarchive",
-  commandLabel: "Unarchive client",
+  label: { short: "Unarchive", full: "Unarchive client" },
   icon: Icons.Unarchive,
   isAvailable: (client, { self }) =>
     client.archivedAt !== null &&
@@ -85,8 +83,7 @@ const unarchiveClient = defineAction<Client>({
 
 const deleteClient = defineAction<Client>({
   id: "client.delete",
-  label: "Delete",
-  commandLabel: "Delete client",
+  label: { short: "Delete", full: "Delete client" },
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteClientCommand),
   run: Effect.fnUntraced(function* (

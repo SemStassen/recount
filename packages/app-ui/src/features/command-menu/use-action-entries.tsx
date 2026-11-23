@@ -56,13 +56,11 @@ function toActionGroup(
         return [];
       }
 
-      const actionLabel = action.commandLabel ?? action.label;
-
       return [
         {
           id: `${id}:${action.id}`,
-          label: actionLabel,
-          searchText: `${actionLabel} ${label}`,
+          label: action.label.full,
+          searchText: `${action.label.full} ${label}`,
           icon: <action.icon />,
           hotkey: action.hotkey,
           run: () => {

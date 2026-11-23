@@ -32,7 +32,7 @@ export function ActionButton<Subject>({
       }}
     >
       <action.icon />
-      {action.label}
+      {action.label.short}
     </Button>
   );
 }
