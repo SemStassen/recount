@@ -64,7 +64,7 @@ export function claimWorkspaceMember(
   role: WorkspaceRole
 ): Option.Option<ActiveWorkspaceMember> {
   if (
-    workspaceMember.status !== "inactive" ||
+    !WorkspaceMember.isAnyOf(["inactive"])(workspaceMember) ||
     (workspaceMember.userId !== null && workspaceMember.userId !== userId)
   ) {
     return Option.none();

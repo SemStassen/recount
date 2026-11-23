@@ -3,6 +3,7 @@ import {
   changeWorkspaceMemberRole,
   leaveWorkspace,
   suspendWorkspaceMember,
+  WorkspaceMember,
   WorkspaceMemberLookupRepository,
   WorkspaceMemberNotFoundError,
 } from "@recount/domain/workspace-member";
@@ -142,7 +143,7 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
                 const workspaceMember =
                   yield* workspaceMemberRepository.getById(workspaceMemberId);
 
-                if (workspaceMember.status !== "active") {
+                if (!WorkspaceMember.isAnyOf(["active"])(workspaceMember)) {
                   return Option.none();
                 }
 
