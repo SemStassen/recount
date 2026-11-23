@@ -24,17 +24,13 @@ export class ProjectRpcs extends RpcGroup.make(
     success: ProjectView,
     error: Schema.Union([
       ProjectNotFoundError,
-      HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("project/list", {
     payload: Schema.Void,
     success: Schema.Array(ProjectView),
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
+    error: HttpApiError.InternalServerError,
   })
 )
   .middleware(WorkspaceRpcMiddleware)

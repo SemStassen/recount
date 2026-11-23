@@ -9,6 +9,7 @@ import {
   HttpUrlString,
   WorkspaceMemberId,
   WorkspaceRole,
+  AuthorizationError,
 } from "@recount/kernel";
 import { Schema, Struct } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -48,10 +49,7 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
   Rpc.make("workspace-member/get-self", {
     payload: Schema.Void,
     success: ActiveWorkspaceMemberView,
-    error: Schema.Union([
-      HttpApiError.Forbidden,
-      HttpApiError.InternalServerError,
-    ]),
+    error: HttpApiError.InternalServerError,
   }),
   Rpc.make("workspace-member/list", {
     payload: Schema.Void,
@@ -68,7 +66,7 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
       HttpApiError.BadRequest,
       WorkspaceMemberNotFoundError,
       LastWorkspaceOwnerError,
-      HttpApiError.Forbidden,
+      AuthorizationError,
       HttpApiError.InternalServerError,
     ]),
   }),
@@ -86,7 +84,7 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
     error: Schema.Union([
       HttpApiError.BadRequest,
       WorkspaceMemberNotFoundError,
-      HttpApiError.Forbidden,
+      AuthorizationError,
       HttpApiError.InternalServerError,
     ]),
   })

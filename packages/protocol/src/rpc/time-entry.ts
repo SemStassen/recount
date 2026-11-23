@@ -13,10 +13,7 @@ export class TimeEntryRpcs extends RpcGroup.make(
   Rpc.make("time-entry/list", {
     payload: TimeRange,
     success: Schema.Array(RpcTimeEntry),
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
+    error: HttpApiError.InternalServerError,
   })
 )
   .middleware(WorkspaceRpcMiddleware)

@@ -34,7 +34,7 @@ export function AcceptWorkspaceInvitationButton({
     exitToast(exit, {
       failure: "Couldn't accept invitation",
       errorMessages: {
-        Forbidden:
+        "authorization/AuthorizationError":
           "Sign in with the verified email address this invitation was sent to.",
         "workspace-invitation/WorkspaceInvitationNotFoundError":
           "This invitation no longer exists.",

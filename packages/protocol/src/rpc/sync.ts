@@ -27,10 +27,7 @@ export class SyncRpcs extends RpcGroup.make(
   Rpc.make("sync/push", {
     payload: Schema.Struct({ commands: Schema.Array(SyncCommand) }),
     success: Schema.Array(CommandOutcome),
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
+    error: HttpApiError.InternalServerError,
   })
 )
   .middleware(WorkspaceRpcMiddleware)

@@ -4,7 +4,7 @@ import {
   WorkspaceInvitationNotPendingError,
   WorkspaceInvitationExpiredError,
 } from "@recount/domain/workspace-invitation";
-import { WorkspaceInvitationId } from "@recount/kernel";
+import { WorkspaceInvitationId, AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -19,7 +19,7 @@ export class WorkspaceInvitationRecipientRpcs extends RpcGroup.make(
       workspaceSlug: Workspace.fields.slug,
     }),
     error: Schema.Union([
-      HttpApiError.Forbidden,
+      AuthorizationError,
       HttpApiError.InternalServerError,
       HttpApiError.BadRequest,
       WorkspaceNotFoundError,

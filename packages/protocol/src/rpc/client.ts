@@ -14,17 +14,13 @@ export class ClientRpcs extends RpcGroup.make(
     success: RpcClient,
     error: Schema.Union([
       ClientNotFoundError,
-      HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("client/list", {
     payload: Schema.Void,
     success: Schema.Array(RpcClient),
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
+    error: HttpApiError.InternalServerError,
   })
 )
   .middleware(WorkspaceRpcMiddleware)

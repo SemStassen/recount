@@ -23,10 +23,6 @@ export const workspaceInvitationRecipientRpcHandlersLayer =
       withUserExecution,
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
-      ),
-      Effect.catchTags({
-        "authorization/AuthorizationError": () =>
-          Effect.fail(new HttpApiError.Forbidden()),
-      })
+      )
     ),
   });

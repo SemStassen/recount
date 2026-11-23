@@ -1,6 +1,6 @@
 import { IntegrationProvider } from "@recount/domain/connector";
 import { IntegrationNotFoundError } from "@recount/domain/integration";
-import { IntegrationId } from "@recount/kernel";
+import { IntegrationId, AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -29,7 +29,7 @@ export class IntegrationRpcs extends RpcGroup.make(
     success: IntegrationSummary,
     error: Schema.Union([
       HttpApiError.BadRequest,
-      HttpApiError.Forbidden,
+      AuthorizationError,
       HttpApiError.InternalServerError,
     ]),
   }),
@@ -39,18 +39,14 @@ export class IntegrationRpcs extends RpcGroup.make(
     error: Schema.Union([
       IntegrationNotFoundError,
       HttpApiError.BadRequest,
-      HttpApiError.Forbidden,
+      AuthorizationError,
       HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("integration/list", {
     payload: Schema.Void,
     success: Schema.Array(IntegrationSummary),
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.Forbidden,
-      HttpApiError.InternalServerError,
-    ]),
+    error: Schema.Union([AuthorizationError, HttpApiError.InternalServerError]),
   })
 )
   .middleware(WorkspaceRpcMiddleware)
