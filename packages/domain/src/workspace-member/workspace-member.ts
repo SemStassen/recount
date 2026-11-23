@@ -64,7 +64,7 @@ export function claimWorkspaceMember(
   role: WorkspaceRole
 ): Option.Option<ActiveWorkspaceMember> {
   if (
-    !WorkspaceMember.guards.inactive(workspaceMember) ||
+    !WorkspaceMember.isAnyOf(["inactive"])(workspaceMember) ||
     (workspaceMember.userId !== null && workspaceMember.userId !== userId)
   ) {
     return Option.none();
@@ -188,9 +188,12 @@ export function suspendWorkspaceMember(
 export function findWorkspaceMemberForEmail(
   workspaceMembers: ReadonlyArray<WorkspaceMember>
 ): Option.Option<WorkspaceMember> {
-  return Array.findFirst(workspaceMembers, WorkspaceMember.guards.active).pipe(
+  return Array.findFirst(
+    workspaceMembers,
+    WorkspaceMember.isAnyOf(["active"])
+  ).pipe(
     Option.orElse(() =>
-      Array.findFirst(workspaceMembers, WorkspaceMember.guards.inactive)
+      Array.findFirst(workspaceMembers, WorkspaceMember.isAnyOf(["inactive"]))
     )
   );
 }

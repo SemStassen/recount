@@ -11,7 +11,7 @@
   "devDependencies": {
     "@effect/tsgo": "catalog:effect",
     "@effect/vitest": "catalog:effect",
-    "@recount/config": "workspace:*",
+    "@tools/tsconfig": "workspace:*",
     "@types/node": "catalog:",
     "effect": "catalog:effect",
     "ultracite": "catalog:",

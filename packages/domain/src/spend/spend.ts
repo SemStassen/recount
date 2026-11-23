@@ -8,12 +8,12 @@ import { BigDecimal, Schema } from "effect";
 
 import { MoneyAmount } from "#billing";
 
-export const SpendTarget = Schema.Union([
-  Schema.TaggedStruct("Project", { projectId: ProjectId }),
-  Schema.TaggedStruct("WorkspaceMember", {
+export const SpendTarget = Schema.TaggedUnion({
+  Project: { projectId: ProjectId },
+  WorkspaceMember: {
     workspaceMemberId: WorkspaceMemberId,
-  }),
-]).pipe(Schema.toTaggedUnion("_tag"));
+  },
+});
 
 export type SpendTarget = typeof SpendTarget.Type;
 

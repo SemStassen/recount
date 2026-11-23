@@ -88,7 +88,7 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
 
                 const isActiveWorkspaceMember = Option.exists(
                   workspaceMember,
-                  WorkspaceMember.guards.active
+                  WorkspaceMember.isAnyOf(["active"])
                 );
 
                 if (

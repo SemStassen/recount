@@ -65,7 +65,7 @@ export function ImportConfirmStep({
   });
 
   const newClientCount = Object.values(selection.clients).filter(
-    ClientImport.guards.Create
+    ClientImport.isAnyOf(["Create"])
   ).length;
 
   return (

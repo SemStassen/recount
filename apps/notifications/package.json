@@ -2,14 +2,19 @@
   "name": "@recount/notifications",
   "private": true,
   "type": "module",
+  "exports": {
+    "./worker": "./src/worker.ts"
+  },
   "scripts": {
     "dev": "vp run -w dev --include Notifications",
     "test": "vp test run"
   },
   "dependencies": {
+    "@alchemy.run/cloudflare": "catalog:alchemy",
     "@recount/deployment": "workspace:*",
     "@recount/kernel": "workspace:*",
     "@recount/notifications-shared": "workspace:*",
+    "alchemy": "catalog:alchemy",
     "effect": "catalog:effect",
     "react": "catalog:react",
     "react-dom": "catalog:react",
@@ -17,7 +22,7 @@
   },
   "devDependencies": {
     "@effect/vitest": "catalog:effect",
-    "@recount/config": "workspace:*",
+    "@tools/tsconfig": "workspace:*",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react"
   }

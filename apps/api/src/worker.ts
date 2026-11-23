@@ -6,13 +6,12 @@ import {
 } from "@recount/deployment/domains";
 import { workerPlacement } from "@recount/deployment/placement";
 import { uploadsBucket } from "@recount/deployment/storage";
+import { ApiWorker, WebWorker } from "@recount/deployment/workers";
 import * as Alchemy from "alchemy";
 import * as Http from "alchemy/Http";
 import { Config, Effect, Layer } from "effect";
 import { HttpRouter } from "effect/http";
 
-import { WebWorker } from "../../web/deployment.ts";
-import { ApiWorker } from "../deployment.ts";
 import { fileStorageR2Layer } from "./adapters/file-storage.r2.ts";
 import { mailerViaWorkerLayer } from "./adapters/mailer.via-worker.ts";
 import { applicationSecrets } from "./application-secrets.ts";

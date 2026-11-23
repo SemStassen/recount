@@ -15,11 +15,14 @@ The packages form two zones. The rule that matters is that nothing in the browse
  ui, app-ui      design system, shared UI and host interfaces             notifications-  Mailer contract between runtime-server
  web, desktop    host composition; desktop also owns the Recorder           shared        and the notifications Worker
  landing         marketing site                                           api, notifications   Workers
-                                                                          stacks          infrastructure, preview seed
+                                                                          stacks          one folder per Alchemy stack: recount
+                                                                                          (every app's Worker, preview seed), github
 
  HOST EDGES (outside both zones)
- deployment      stages, domains, placement and database wiring for each Worker. Only Worker entry points, the
-                 desktop main process and build scripts import it; its database modules use db.
+ deployment      stages, domains, placement, database wiring and the Worker tags that apps use to bind to each
+                 other. Worker entry points, API runtime modules (local uploads and the Mailer Worker adapter),
+                 the desktop main process and build scripts import it. Its database modules use db. Its Worker
+                 tags import types from notifications-shared.
 ```
 
 Each package exists for one of four reasons:
@@ -29,9 +32,9 @@ Each package exists for one of four reasons:
 - **Public surface.** Protocol is what a client needs and server code must not: the RPC contracts and the wire snapshot. Queries and Operations do not know the transport.
 - **Leaf consumers.** Kernel serves code that needs IDs, actors or `Transaction` without entities: db, notifications, landing and the desktop main process.
 
-`recount/import-ownership` lists every allowed package edge in one table, and a test keeps that table equal to each package's `package.json` dependencies. Because each package declares only what it uses, TypeScript also refuses a browser-safe import of db or runtime-server. Deployment and config are still hoisted to the root, so only the lint rule refuses those.
+`recount/import-ownership` lists every allowed edge of each package and app in one table, and a test keeps that table equal to their `package.json` dependencies. Apps never import each other: when one Worker binds to another, both import its tag from `@recount/deployment/workers`. Only `stacks` imports apps, through their `./worker` entry points. The root workspace holds only development tools, so every workspace declares what it uses, and TypeScript refuses an import that it does not declare. The table covers `packages/` and `apps/`; knip checks the declared dependencies of `stacks` and `tools`.
 
-A capability's `index.ts` serves consumers. It exports only what another module imports: entities, value objects, Commands, errors, Operations, pure rules and the lookup port. Its `ports.ts` exports the repository ports that adapters implement. Each name has one entry point. Runtime `adapters.ts` exports concrete implementations. Execution-root and test `composition.ts` files wire dependencies. Import other capabilities through public entry points, `/ports` or `/adapters`. Production modules do not import test support: fixtures (values), seeds (stored rows) or harnesses (resources with a lifetime). The [preview database seed](../stacks/preview-database/seed.ts) is the one production importer of seeds.
+A capability's `index.ts` serves consumers. It exports only what another module imports: entities, value objects, Commands, errors, Operations, pure rules and the lookup port. Its `ports.ts` exports the repository ports that adapters implement. Each name has one entry point. Runtime `adapters.ts` exports concrete implementations. Execution-root and test `composition.ts` files wire dependencies. Import other capabilities through public entry points, `/ports` or `/adapters`. Production modules do not import test support: fixtures (values), seeds (stored rows) or harnesses (resources with a lifetime). The [preview database seed](../stacks/recount/preview-database/seed.ts) is the one production importer of seeds.
 
 Each capability uses the same paths. For Time Entry, these are the [domain operations](../packages/domain/src/time-entry), [runtime adapters and queries](../packages/runtime-server/src/capabilities/time-entry), [read contract](../packages/protocol/src/rpc/time-entry.ts), [read handlers](../apps/api/src/rpc/time-entry.ts), [Command dispatch](../packages/runtime-server/src/sync/command-dispatcher.ts), [UI state](../packages/app-ui/src/atoms/time-entry.ts), and [tables](../packages/db/src/schema/time-entry.ts).
 

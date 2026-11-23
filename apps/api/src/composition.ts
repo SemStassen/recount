@@ -1,5 +1,6 @@
 import type { DatabaseOptions } from "@recount/db";
 import { Database, transactionPgLayer, PgPool } from "@recount/db";
+import { localUploadsPath } from "@recount/deployment/domains";
 import { AppRpcs, DesktopVersion } from "@recount/protocol/rpc";
 import {
   BetterAuth,
@@ -17,7 +18,6 @@ import type { RpcGroup } from "effect/rpc";
 
 import { healthRouterLayer } from "#routes/health.ts";
 
-import { localUploadsPath } from "../deployment.ts";
 import { apiErrorReporterLayer } from "./error-reporter.ts";
 import { betterAuthRouterLayer } from "./routes/better-auth.ts";
 import { localUploadsRouterLayer } from "./routes/local-uploads.ts";
@@ -102,10 +102,10 @@ const applicationServicesLayer = Layer.mergeAll(
   WorkspaceActorResolver.layer
 );
 
-export const UploadsHosting = Schema.Union([
-  Schema.TaggedStruct("Local", { apiUrl: Schema.String }),
-  Schema.TaggedStruct("Domain", { url: Schema.String }),
-]).pipe(Schema.toTaggedUnion("_tag"));
+export const UploadsHosting = Schema.TaggedUnion({
+  Local: { apiUrl: Schema.String },
+  Domain: { url: Schema.String },
+});
 
 export type UploadsHosting = typeof UploadsHosting.Type;
 
@@ -136,7 +136,7 @@ export const apiHttpLayer = (config: {
     FetchHttpClient.layer
   );
 
-  const routesLayer = UploadsHosting.guards.Local(config.uploads)
+  const routesLayer = UploadsHosting.isAnyOf(["Local"])(config.uploads)
     ? Layer.merge(httpRoutesLayer, localUploadsRouterLayer)
     : httpRoutesLayer;
 

@@ -30,6 +30,7 @@ import { noModuleLevelMutableStateRule } from "./rules/no-module-level-mutable-s
 import { noPendingStateRule } from "./rules/no-pending-state.ts";
 import { noRawCommandDispatchRule } from "./rules/no-raw-command-dispatch.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
+import { noTaggedUnionGuardsRule } from "./rules/no-tagged-union-guards.ts";
 import { oneAwaitPerCallRule } from "./rules/one-await-per-call.ts";
 import { operationTagCaseRule } from "./rules/operation-tag-case.ts";
 import { operationTakesCommandRule } from "./rules/operation-takes-command.ts";
@@ -78,6 +79,7 @@ export default eslintCompatPlugin({
     "no-inline-service-yield": noInlineServiceYieldRule,
     "no-map-error-passthrough": noMapErrorPassthroughRule,
     "no-service-params": noServiceParamsRule,
+    "no-tagged-union-guards": noTaggedUnionGuardsRule,
     "operation-tag-case": operationTagCaseRule,
     "operation-takes-command": operationTakesCommandRule,
     "prefer-effect-fn": preferEffectFnRule,
