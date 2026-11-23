@@ -1,4 +1,4 @@
-import { WorkspaceInvitationNotPendingError as DomainWorkspaceInvitationNotPendingError } from "@recount/domain/workspace-invitation";
+import { WorkspaceInvitationStatus } from "@recount/domain/workspace-invitation";
 import { IntegrationId } from "@recount/kernel";
 import { Schema } from "effect";
 
@@ -22,7 +22,7 @@ export class WorkspaceInvitationNotFoundError extends Schema.TaggedError<Workspa
 
 export class WorkspaceInvitationNotPendingError extends Schema.TaggedError<WorkspaceInvitationNotPendingError>()(
   "rpc/WorkspaceInvitationNotPendingError",
-  { status: DomainWorkspaceInvitationNotPendingError.fields.status },
+  { status: WorkspaceInvitationStatus.pick(["accepted", "revoked"]) },
   { httpApiStatus: 409 }
 ) {}
 
