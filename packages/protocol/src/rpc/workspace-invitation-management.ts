@@ -1,4 +1,5 @@
 import {
+  WorkspaceInvitation,
   WorkspaceInvitationAlreadyMemberError,
   WorkspaceInvitationNotFoundError,
   WorkspaceInvitationNotPendingError,
@@ -12,12 +13,11 @@ import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
-import { RpcWorkspaceInvitation } from "./workspace-invitation.ts";
 
 export const WorkspaceInvitationView = Schema.Struct({
-  ...RpcWorkspaceInvitation.fields,
+  ...WorkspaceInvitation.fields,
   createdAt: Schema.DateTimeUtc,
-}).annotate({ identifier: "RpcWorkspaceInvitationView" });
+});
 
 export type WorkspaceInvitationView = typeof WorkspaceInvitationView.Type;
 
@@ -29,7 +29,7 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
   }),
   Rpc.make("workspace-invitation/send", {
     payload: Schema.Struct({ email: EmailAddress }),
-    success: RpcWorkspaceInvitation,
+    success: WorkspaceInvitation,
     error: Schema.Union([
       WorkspaceInvitationAlreadyMemberError,
       AuthorizationError,
@@ -37,7 +37,7 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
   }),
   Rpc.make("workspace-invitation/resend", {
     payload: Schema.Struct({ id: WorkspaceInvitationId }),
-    success: RpcWorkspaceInvitation,
+    success: WorkspaceInvitation,
     error: Schema.Union([
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,
@@ -46,7 +46,7 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
   }),
   Rpc.make("workspace-invitation/revoke", {
     payload: Schema.Struct({ id: WorkspaceInvitationId }),
-    success: RpcWorkspaceInvitation,
+    success: WorkspaceInvitation,
     error: Schema.Union([
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,

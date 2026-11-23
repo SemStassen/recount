@@ -22,7 +22,33 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcActivity"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "archivedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "archivedAt"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -60,7 +86,33 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcActivity"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "archivedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "archivedAt"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -97,7 +149,104 @@
               "type": "null"
             },
             "success": {
-              "$ref": "#/$defs/RpcBillingView"
+              "type": "object",
+              "properties": {
+                "settings": {
+                  "type": "object",
+                  "properties": {
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    }
+                  },
+                  "required": [
+                    "currency"
+                  ],
+                  "additionalProperties": true
+                },
+                "hourlyRates": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "Workspace"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "_tag"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "Client"
+                                ]
+                              },
+                              "clientId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "clientId"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "Project"
+                                ]
+                              },
+                              "projectId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "projectId"
+                            ],
+                            "additionalProperties": true
+                          }
+                        ]
+                      },
+                      "amount": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "target",
+                      "amount"
+                    ],
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "required": [
+                "settings",
+                "hourlyRates"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -135,7 +284,135 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcProjectBurn"
+                "type": "object",
+                "properties": {
+                  "projectId": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "budget": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "time": {
+                    "type": "object",
+                    "properties": {
+                      "duration": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "Infinity"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "_tag"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "NegativeInfinity"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "_tag"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "Nanos"
+                                ]
+                              },
+                              "value": {
+                                "type": "string",
+                                "pattern": "^-?\\d+$"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "value"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "Millis"
+                                ]
+                              },
+                              "value": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "value"
+                            ],
+                            "additionalProperties": true
+                          }
+                        ]
+                      },
+                      "atHourlyRate": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "duration",
+                      "atHourlyRate"
+                    ],
+                    "additionalProperties": true
+                  },
+                  "spend": {
+                    "type": "object",
+                    "properties": {
+                      "exact": {
+                        "type": "string"
+                      },
+                      "estimated": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "exact",
+                      "estimated"
+                    ],
+                    "additionalProperties": true
+                  }
+                },
+                "required": [
+                  "projectId",
+                  "budget",
+                  "time",
+                  "spend"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -183,7 +460,33 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcClient"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "archivedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "archivedAt"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -221,7 +524,33 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcClient"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "archivedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "archivedAt"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -666,7 +995,21 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcExternalScope"
+                "type": "object",
+                "properties": {
+                  "externalScopeId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "externalScopeId",
+                  "name"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -847,7 +1190,92 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcImportPreview"
+              "type": "object",
+              "properties": {
+                "clients": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "externalId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "clientId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "format": "uuid"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "externalId",
+                      "name",
+                      "clientId"
+                    ],
+                    "additionalProperties": true
+                  }
+                },
+                "projects": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "externalId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "externalClientId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "projectId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "format": "uuid"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "externalId",
+                      "name",
+                      "externalClientId",
+                      "projectId"
+                    ],
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "required": [
+                "clients",
+                "projects"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -921,7 +1349,29 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcIntegrationSummary"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "provider": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "linear"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "provider"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -1012,7 +1462,29 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcIntegrationSummary"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "provider": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "linear"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "provider"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -1060,7 +1532,87 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcProjectView"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "clientId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "name": {
+                  "type": "string"
+                },
+                "isBillable": {
+                  "type": "boolean"
+                },
+                "color": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                },
+                "summary": {
+                  "type": "string"
+                },
+                "archivedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "externalProject": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "linear",
+                            "float",
+                            "early",
+                            "toggl",
+                            "harvest"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "provider"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "clientId",
+                "name",
+                "isBillable",
+                "color",
+                "summary",
+                "archivedAt",
+                "externalProject"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -1098,7 +1650,87 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcProjectView"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "clientId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "isBillable": {
+                    "type": "boolean"
+                  },
+                  "color": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                  },
+                  "summary": {
+                    "type": "string"
+                  },
+                  "archivedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "externalProject": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "provider": {
+                            "type": "string",
+                            "enum": [
+                              "linear",
+                              "float",
+                              "early",
+                              "toggl",
+                              "harvest"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "provider"
+                        ],
+                        "additionalProperties": true
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "clientId",
+                  "name",
+                  "isBillable",
+                  "color",
+                  "summary",
+                  "archivedAt",
+                  "externalProject"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -1137,7 +1769,127 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcSpendAllocation"
+                "type": "object",
+                "properties": {
+                  "spend": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      "target": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "Project"
+                                ]
+                              },
+                              "projectId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "projectId"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "WorkspaceMember"
+                                ]
+                              },
+                              "workspaceMemberId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "workspaceMemberId"
+                            ],
+                            "additionalProperties": true
+                          }
+                        ]
+                      },
+                      "period": {
+                        "type": "object",
+                        "properties": {
+                          "firstDay": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+                          },
+                          "lastDay": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+                          }
+                        },
+                        "required": [
+                          "firstDay",
+                          "lastDay"
+                        ],
+                        "additionalProperties": true
+                      },
+                      "amount": {
+                        "type": "string"
+                      },
+                      "vendor": {
+                        "type": "string"
+                      },
+                      "notes": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "target",
+                      "period",
+                      "amount",
+                      "vendor",
+                      "notes"
+                    ],
+                    "additionalProperties": true
+                  },
+                  "shares": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "projectId": {
+                          "type": "string",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "format": "uuid"
+                        },
+                        "amount": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "projectId",
+                        "amount"
+                      ],
+                      "additionalProperties": true
+                    }
+                  }
+                },
+                "required": [
+                  "spend",
+                  "shares"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -2817,7 +3569,72 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcTimeEntry"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "workspaceMemberId": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "projectId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "activityId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "interval": {
+                    "type": "object",
+                    "properties": {
+                      "start": {
+                        "type": "string"
+                      },
+                      "end": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "start",
+                      "end"
+                    ],
+                    "additionalProperties": true,
+                    "description": "ISO 8601 UTC instants. The range includes start and excludes end; end must be at or after start."
+                  },
+                  "notes": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "workspaceMemberId",
+                  "projectId",
+                  "activityId",
+                  "interval",
+                  "notes"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -2854,7 +3671,33 @@
               "type": "null"
             },
             "success": {
-              "$ref": "#/$defs/RpcUserPreferences"
+              "type": "object",
+              "properties": {
+                "weekStartsOn": {
+                  "type": "string",
+                  "enum": [
+                    "sunday",
+                    "monday",
+                    "tuesday",
+                    "wednesday",
+                    "thursday",
+                    "friday",
+                    "saturday"
+                  ]
+                },
+                "clockFormat": {
+                  "type": "string",
+                  "enum": [
+                    "12h",
+                    "24h"
+                  ]
+                }
+              },
+              "required": [
+                "weekStartsOn",
+                "clockFormat"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -2906,7 +3749,33 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcUserPreferences"
+              "type": "object",
+              "properties": {
+                "weekStartsOn": {
+                  "type": "string",
+                  "enum": [
+                    "sunday",
+                    "monday",
+                    "tuesday",
+                    "wednesday",
+                    "thursday",
+                    "friday",
+                    "saturday"
+                  ]
+                },
+                "clockFormat": {
+                  "type": "string",
+                  "enum": [
+                    "12h",
+                    "24h"
+                  ]
+                }
+              },
+              "required": [
+                "weekStartsOn",
+                "clockFormat"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -3097,7 +3966,58 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcWorkspaceInvitationView"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "workspaceId": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "email": {
+                    "type": "string"
+                  },
+                  "inactiveWorkspaceMemberId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "accepted",
+                      "revoked"
+                    ]
+                  },
+                  "expiresAt": {
+                    "type": "string"
+                  },
+                  "createdAt": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "workspaceId",
+                  "email",
+                  "inactiveWorkspaceMemberId",
+                  "status",
+                  "expiresAt",
+                  "createdAt"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -3145,7 +4065,54 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcWorkspaceInvitation"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "workspaceId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "inactiveWorkspaceMemberId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "accepted",
+                    "revoked"
+                  ]
+                },
+                "expiresAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "workspaceId",
+                "email",
+                "inactiveWorkspaceMemberId",
+                "status",
+                "expiresAt"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -3198,7 +4165,54 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcWorkspaceInvitation"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "workspaceId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "inactiveWorkspaceMemberId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "accepted",
+                    "revoked"
+                  ]
+                },
+                "expiresAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "workspaceId",
+                "email",
+                "inactiveWorkspaceMemberId",
+                "status",
+                "expiresAt"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -3249,7 +4263,54 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcWorkspaceInvitation"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "workspaceId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "email": {
+                  "type": "string"
+                },
+                "inactiveWorkspaceMemberId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "accepted",
+                    "revoked"
+                  ]
+                },
+                "expiresAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "workspaceId",
+                "email",
+                "inactiveWorkspaceMemberId",
+                "status",
+                "expiresAt"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -3350,7 +4411,59 @@
               "type": "null"
             },
             "success": {
-              "$ref": "#/$defs/RpcActiveWorkspaceMemberView"
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "active"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "username": {
+                  "type": "string"
+                },
+                "userId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "admin",
+                    "member"
+                  ]
+                },
+                "avatarUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "status",
+                "id",
+                "username",
+                "userId",
+                "role",
+                "avatarUrl",
+                "createdAt"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -3424,7 +4537,127 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcWorkspaceMemberView"
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "active"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      "username": {
+                        "type": "string"
+                      },
+                      "userId": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "admin",
+                          "member"
+                        ]
+                      },
+                      "avatarUrl": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "status",
+                      "id",
+                      "username",
+                      "userId",
+                      "role",
+                      "avatarUrl",
+                      "createdAt"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "inactive"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      "username": {
+                        "type": "string"
+                      },
+                      "userId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "format": "uuid"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "role": {
+                        "type": "null"
+                      },
+                      "avatarUrl": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      },
+                      "emails": {
+                        "type": "array",
+                        "items": {
+                          "type": "string"
+                        }
+                      }
+                    },
+                    "required": [
+                      "status",
+                      "id",
+                      "username",
+                      "userId",
+                      "role",
+                      "avatarUrl",
+                      "createdAt",
+                      "emails"
+                    ],
+                    "additionalProperties": true
+                  }
+                ]
               }
             },
             "error": {
@@ -3530,7 +4763,43 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcWorkspaceView"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "timeZone": {
+                  "type": "string"
+                },
+                "logoUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "slug",
+                "timeZone",
+                "logoUrl"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -3562,7 +4831,43 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcWorkspaceView"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string"
+                  },
+                  "slug": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                  },
+                  "timeZone": {
+                    "type": "string"
+                  },
+                  "logoUrl": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "slug",
+                  "timeZone",
+                  "logoUrl"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -3627,35 +4932,6 @@
       "additionalProperties": true
     },
     "definitions": {
-      "RpcActivity": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "archivedAt": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "archivedAt"
-        ],
-        "additionalProperties": true
-      },
       "activity/ActivityNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
@@ -3737,106 +5013,6 @@
         ],
         "additionalProperties": true
       },
-      "RpcBillingView": {
-        "type": "object",
-        "properties": {
-          "settings": {
-            "type": "object",
-            "properties": {
-              "currency": {
-                "type": "string",
-                "pattern": "^[A-Z]{3}$"
-              }
-            },
-            "required": [
-              "currency"
-            ],
-            "additionalProperties": true
-          },
-          "hourlyRates": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "target": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "_tag": {
-                          "type": "string",
-                          "enum": [
-                            "Workspace"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "_tag"
-                      ],
-                      "additionalProperties": true
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "_tag": {
-                          "type": "string",
-                          "enum": [
-                            "Client"
-                          ]
-                        },
-                        "clientId": {
-                          "type": "string",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                          "format": "uuid"
-                        }
-                      },
-                      "required": [
-                        "_tag",
-                        "clientId"
-                      ],
-                      "additionalProperties": true
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "_tag": {
-                          "type": "string",
-                          "enum": [
-                            "Project"
-                          ]
-                        },
-                        "projectId": {
-                          "type": "string",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                          "format": "uuid"
-                        }
-                      },
-                      "required": [
-                        "_tag",
-                        "projectId"
-                      ],
-                      "additionalProperties": true
-                    }
-                  ]
-                },
-                "amount": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "target",
-                "amount"
-              ],
-              "additionalProperties": true
-            }
-          }
-        },
-        "required": [
-          "settings",
-          "hourlyRates"
-        ],
-        "additionalProperties": true
-      },
       "authorization/AuthorizationErrorEncoded": {
         "type": "object",
         "properties": {
@@ -3864,166 +5040,6 @@
         },
         "required": [
           "_tag"
-        ],
-        "additionalProperties": true
-      },
-      "RpcProjectBurn": {
-        "type": "object",
-        "properties": {
-          "projectId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "budget": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "time": {
-            "type": "object",
-            "properties": {
-              "duration": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "_tag": {
-                        "type": "string",
-                        "enum": [
-                          "Infinity"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "_tag"
-                    ],
-                    "additionalProperties": true
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "_tag": {
-                        "type": "string",
-                        "enum": [
-                          "NegativeInfinity"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "_tag"
-                    ],
-                    "additionalProperties": true
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "_tag": {
-                        "type": "string",
-                        "enum": [
-                          "Nanos"
-                        ]
-                      },
-                      "value": {
-                        "type": "string",
-                        "pattern": "^-?\\d+$"
-                      }
-                    },
-                    "required": [
-                      "_tag",
-                      "value"
-                    ],
-                    "additionalProperties": true
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "_tag": {
-                        "type": "string",
-                        "enum": [
-                          "Millis"
-                        ]
-                      },
-                      "value": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      }
-                    },
-                    "required": [
-                      "_tag",
-                      "value"
-                    ],
-                    "additionalProperties": true
-                  }
-                ]
-              },
-              "atHourlyRate": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "duration",
-              "atHourlyRate"
-            ],
-            "additionalProperties": true
-          },
-          "spend": {
-            "type": "object",
-            "properties": {
-              "exact": {
-                "type": "string"
-              },
-              "estimated": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "exact",
-              "estimated"
-            ],
-            "additionalProperties": true
-          }
-        },
-        "required": [
-          "projectId",
-          "budget",
-          "time",
-          "spend"
-        ],
-        "additionalProperties": true
-      },
-      "RpcClient": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "archivedAt": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "archivedAt"
         ],
         "additionalProperties": true
       },
@@ -4095,219 +5111,6 @@
         ],
         "additionalProperties": true
       },
-      "RpcExternalScope": {
-        "type": "object",
-        "properties": {
-          "externalScopeId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "externalScopeId",
-          "name"
-        ],
-        "additionalProperties": true
-      },
-      "RpcImportPreview": {
-        "type": "object",
-        "properties": {
-          "clients": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "externalId": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "name": {
-                  "type": "string"
-                },
-                "clientId": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                }
-              },
-              "required": [
-                "externalId",
-                "name",
-                "clientId"
-              ],
-              "additionalProperties": true
-            }
-          },
-          "projects": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "externalId": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "name": {
-                  "type": "string"
-                },
-                "externalClientId": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "minLength": 1
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "projectId": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                }
-              },
-              "required": [
-                "externalId",
-                "name",
-                "externalClientId",
-                "projectId"
-              ],
-              "additionalProperties": true
-            }
-          }
-        },
-        "required": [
-          "clients",
-          "projects"
-        ],
-        "additionalProperties": true
-      },
-      "RpcIntegrationSummary": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "provider": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "linear"
-                ]
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "provider"
-        ],
-        "additionalProperties": true
-      },
-      "RpcProjectView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "clientId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "name": {
-            "type": "string"
-          },
-          "isBillable": {
-            "type": "boolean"
-          },
-          "color": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
-          },
-          "summary": {
-            "type": "string"
-          },
-          "archivedAt": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "externalProject": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "provider": {
-                    "type": "string",
-                    "enum": [
-                      "linear",
-                      "float",
-                      "early",
-                      "toggl",
-                      "harvest"
-                    ]
-                  }
-                },
-                "required": [
-                  "provider"
-                ],
-                "additionalProperties": true
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "clientId",
-          "name",
-          "isBillable",
-          "color",
-          "summary",
-          "archivedAt",
-          "externalProject"
-        ],
-        "additionalProperties": true
-      },
       "project/ProjectNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
@@ -4326,129 +5129,6 @@
         "required": [
           "_tag",
           "projectId"
-        ],
-        "additionalProperties": true
-      },
-      "RpcSpendAllocation": {
-        "type": "object",
-        "properties": {
-          "spend": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              },
-              "target": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "_tag": {
-                        "type": "string",
-                        "enum": [
-                          "Project"
-                        ]
-                      },
-                      "projectId": {
-                        "type": "string",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                        "format": "uuid"
-                      }
-                    },
-                    "required": [
-                      "_tag",
-                      "projectId"
-                    ],
-                    "additionalProperties": true
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "_tag": {
-                        "type": "string",
-                        "enum": [
-                          "WorkspaceMember"
-                        ]
-                      },
-                      "workspaceMemberId": {
-                        "type": "string",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                        "format": "uuid"
-                      }
-                    },
-                    "required": [
-                      "_tag",
-                      "workspaceMemberId"
-                    ],
-                    "additionalProperties": true
-                  }
-                ]
-              },
-              "period": {
-                "type": "object",
-                "properties": {
-                  "firstDay": {
-                    "type": "string",
-                    "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
-                  },
-                  "lastDay": {
-                    "type": "string",
-                    "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
-                  }
-                },
-                "required": [
-                  "firstDay",
-                  "lastDay"
-                ],
-                "additionalProperties": true
-              },
-              "amount": {
-                "type": "string"
-              },
-              "vendor": {
-                "type": "string"
-              },
-              "notes": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "id",
-              "target",
-              "period",
-              "amount",
-              "vendor",
-              "notes"
-            ],
-            "additionalProperties": true
-          },
-          "shares": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "projectId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "amount": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "projectId",
-                "amount"
-              ],
-              "additionalProperties": true
-            }
-          }
-        },
-        "required": [
-          "spend",
-          "shares"
         ],
         "additionalProperties": true
       },
@@ -4656,103 +5336,6 @@
         ],
         "additionalProperties": true
       },
-      "RpcTimeEntry": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "workspaceMemberId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "projectId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "activityId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "interval": {
-            "type": "object",
-            "properties": {
-              "start": {
-                "type": "string"
-              },
-              "end": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "start",
-              "end"
-            ],
-            "additionalProperties": true,
-            "description": "ISO 8601 UTC instants. The range includes start and excludes end; end must be at or after start."
-          },
-          "notes": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "workspaceMemberId",
-          "projectId",
-          "activityId",
-          "interval",
-          "notes"
-        ],
-        "additionalProperties": true
-      },
-      "RpcUserPreferences": {
-        "type": "object",
-        "properties": {
-          "weekStartsOn": {
-            "type": "string",
-            "enum": [
-              "sunday",
-              "monday",
-              "tuesday",
-              "wednesday",
-              "thursday",
-              "friday",
-              "saturday"
-            ]
-          },
-          "clockFormat": {
-            "type": "string",
-            "enum": [
-              "12h",
-              "24h"
-            ]
-          }
-        },
-        "required": [
-          "weekStartsOn",
-          "clockFormat"
-        ],
-        "additionalProperties": true
-      },
       "workspace/WorkspaceNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
@@ -4845,110 +5428,6 @@
         ],
         "additionalProperties": true
       },
-      "RpcWorkspaceInvitationView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "workspaceId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "email": {
-            "type": "string"
-          },
-          "inactiveWorkspaceMemberId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "accepted",
-              "revoked"
-            ]
-          },
-          "expiresAt": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "workspaceId",
-          "email",
-          "inactiveWorkspaceMemberId",
-          "status",
-          "expiresAt",
-          "createdAt"
-        ],
-        "additionalProperties": true
-      },
-      "RpcWorkspaceInvitation": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "workspaceId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "email": {
-            "type": "string"
-          },
-          "inactiveWorkspaceMemberId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "accepted",
-              "revoked"
-            ]
-          },
-          "expiresAt": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "workspaceId",
-          "email",
-          "inactiveWorkspaceMemberId",
-          "status",
-          "expiresAt"
-        ],
-        "additionalProperties": true
-      },
       "workspace-invitation/WorkspaceInvitationAlreadyMemberErrorEncoded": {
         "type": "object",
         "properties": {
@@ -4982,174 +5461,6 @@
         "required": [
           "_tag",
           "workspaceMemberId"
-        ],
-        "additionalProperties": true
-      },
-      "RpcActiveWorkspaceMemberView": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "active"
-            ]
-          },
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "username": {
-            "type": "string"
-          },
-          "userId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "role": {
-            "type": "string",
-            "enum": [
-              "owner",
-              "admin",
-              "member"
-            ]
-          },
-          "avatarUrl": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "createdAt": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "status",
-          "id",
-          "username",
-          "userId",
-          "role",
-          "avatarUrl",
-          "createdAt"
-        ],
-        "additionalProperties": true
-      },
-      "RpcInactiveWorkspaceMemberView": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "inactive"
-            ]
-          },
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "username": {
-            "type": "string"
-          },
-          "userId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "role": {
-            "type": "null"
-          },
-          "avatarUrl": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "createdAt": {
-            "type": "string"
-          },
-          "emails": {
-            "type": "array",
-            "items": {
-              "type": "string"
-            }
-          }
-        },
-        "required": [
-          "status",
-          "id",
-          "username",
-          "userId",
-          "role",
-          "avatarUrl",
-          "createdAt",
-          "emails"
-        ],
-        "additionalProperties": true
-      },
-      "RpcWorkspaceMemberView": {
-        "anyOf": [
-          {
-            "$ref": "#/$defs/RpcActiveWorkspaceMemberView"
-          },
-          {
-            "$ref": "#/$defs/RpcInactiveWorkspaceMemberView"
-          }
-        ]
-      },
-      "RpcWorkspaceView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string"
-          },
-          "slug": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-          },
-          "timeZone": {
-            "type": "string"
-          },
-          "logoUrl": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "slug",
-          "timeZone",
-          "logoUrl"
         ],
         "additionalProperties": true
       },
@@ -5199,7 +5510,35 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcActivity"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string",
+                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                  "minLength": 1
+                },
+                "archivedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "archivedAt"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -5237,7 +5576,35 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcActivity"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string",
+                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                    "minLength": 1
+                  },
+                  "archivedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "archivedAt"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -5274,7 +5641,104 @@
               "type": "null"
             },
             "success": {
-              "$ref": "#/$defs/RpcBillingView"
+              "type": "object",
+              "properties": {
+                "settings": {
+                  "type": "object",
+                  "properties": {
+                    "currency": {
+                      "type": "string",
+                      "pattern": "^[A-Z]{3}$"
+                    }
+                  },
+                  "required": [
+                    "currency"
+                  ],
+                  "additionalProperties": true
+                },
+                "hourlyRates": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "target": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "Workspace"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "_tag"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "Client"
+                                ]
+                              },
+                              "clientId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "clientId"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "Project"
+                                ]
+                              },
+                              "projectId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "projectId"
+                            ],
+                            "additionalProperties": true
+                          }
+                        ]
+                      },
+                      "amount": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "target",
+                      "amount"
+                    ],
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "required": [
+                "settings",
+                "hourlyRates"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -5312,7 +5776,135 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcProjectBurn"
+                "type": "object",
+                "properties": {
+                  "projectId": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "budget": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "time": {
+                    "type": "object",
+                    "properties": {
+                      "duration": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "Infinity"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "_tag"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "NegativeInfinity"
+                                ]
+                              }
+                            },
+                            "required": [
+                              "_tag"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "Nanos"
+                                ]
+                              },
+                              "value": {
+                                "type": "string",
+                                "pattern": "^-?\\d+$"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "value"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "Millis"
+                                ]
+                              },
+                              "value": {
+                                "type": "integer",
+                                "minimum": -9007199254740991,
+                                "maximum": 9007199254740991
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "value"
+                            ],
+                            "additionalProperties": true
+                          }
+                        ]
+                      },
+                      "atHourlyRate": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "duration",
+                      "atHourlyRate"
+                    ],
+                    "additionalProperties": true
+                  },
+                  "spend": {
+                    "type": "object",
+                    "properties": {
+                      "exact": {
+                        "type": "string"
+                      },
+                      "estimated": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "exact",
+                      "estimated"
+                    ],
+                    "additionalProperties": true
+                  }
+                },
+                "required": [
+                  "projectId",
+                  "budget",
+                  "time",
+                  "spend"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -5360,7 +5952,35 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcClient"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string",
+                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                  "minLength": 1
+                },
+                "archivedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "archivedAt"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -5398,7 +6018,35 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcClient"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string",
+                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                    "minLength": 1
+                  },
+                  "archivedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "archivedAt"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -5843,7 +6491,21 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcExternalScope"
+                "type": "object",
+                "properties": {
+                  "externalScopeId": {
+                    "type": "string",
+                    "minLength": 1
+                  },
+                  "name": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "externalScopeId",
+                  "name"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -6024,7 +6686,92 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcImportPreview"
+              "type": "object",
+              "properties": {
+                "clients": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "externalId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "clientId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "format": "uuid"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "externalId",
+                      "name",
+                      "clientId"
+                    ],
+                    "additionalProperties": true
+                  }
+                },
+                "projects": {
+                  "type": "array",
+                  "items": {
+                    "type": "object",
+                    "properties": {
+                      "externalId": {
+                        "type": "string",
+                        "minLength": 1
+                      },
+                      "name": {
+                        "type": "string"
+                      },
+                      "externalClientId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "minLength": 1
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "projectId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "format": "uuid"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      }
+                    },
+                    "required": [
+                      "externalId",
+                      "name",
+                      "externalClientId",
+                      "projectId"
+                    ],
+                    "additionalProperties": true
+                  }
+                }
+              },
+              "required": [
+                "clients",
+                "projects"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -6098,7 +6845,29 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcIntegrationSummary"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "provider": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "enum": [
+                        "linear"
+                      ]
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "provider"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -6189,7 +6958,29 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcIntegrationSummary"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "provider": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "enum": [
+                          "linear"
+                        ]
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "provider"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -6237,7 +7028,90 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcProjectView"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "clientId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "name": {
+                  "type": "string",
+                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                  "minLength": 1
+                },
+                "isBillable": {
+                  "type": "boolean"
+                },
+                "color": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                },
+                "summary": {
+                  "type": "string",
+                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$"
+                },
+                "archivedAt": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "externalProject": {
+                  "anyOf": [
+                    {
+                      "type": "object",
+                      "properties": {
+                        "provider": {
+                          "type": "string",
+                          "enum": [
+                            "linear",
+                            "float",
+                            "early",
+                            "toggl",
+                            "harvest"
+                          ]
+                        }
+                      },
+                      "required": [
+                        "provider"
+                      ],
+                      "additionalProperties": true
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "clientId",
+                "name",
+                "isBillable",
+                "color",
+                "summary",
+                "archivedAt",
+                "externalProject"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -6275,7 +7149,90 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcProjectView"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "clientId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "name": {
+                    "type": "string",
+                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                    "minLength": 1
+                  },
+                  "isBillable": {
+                    "type": "boolean"
+                  },
+                  "color": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+                  },
+                  "summary": {
+                    "type": "string",
+                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$"
+                  },
+                  "archivedAt": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "externalProject": {
+                    "anyOf": [
+                      {
+                        "type": "object",
+                        "properties": {
+                          "provider": {
+                            "type": "string",
+                            "enum": [
+                              "linear",
+                              "float",
+                              "early",
+                              "toggl",
+                              "harvest"
+                            ]
+                          }
+                        },
+                        "required": [
+                          "provider"
+                        ],
+                        "additionalProperties": true
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "clientId",
+                  "name",
+                  "isBillable",
+                  "color",
+                  "summary",
+                  "archivedAt",
+                  "externalProject"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -6314,7 +7271,130 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcSpendAllocation"
+                "type": "object",
+                "properties": {
+                  "spend": {
+                    "type": "object",
+                    "properties": {
+                      "id": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      "target": {
+                        "anyOf": [
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "Project"
+                                ]
+                              },
+                              "projectId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "projectId"
+                            ],
+                            "additionalProperties": true
+                          },
+                          {
+                            "type": "object",
+                            "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "WorkspaceMember"
+                                ]
+                              },
+                              "workspaceMemberId": {
+                                "type": "string",
+                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                                "format": "uuid"
+                              }
+                            },
+                            "required": [
+                              "_tag",
+                              "workspaceMemberId"
+                            ],
+                            "additionalProperties": true
+                          }
+                        ]
+                      },
+                      "period": {
+                        "type": "object",
+                        "properties": {
+                          "firstDay": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+                          },
+                          "lastDay": {
+                            "type": "string",
+                            "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
+                          }
+                        },
+                        "required": [
+                          "firstDay",
+                          "lastDay"
+                        ],
+                        "additionalProperties": true
+                      },
+                      "amount": {
+                        "type": "string"
+                      },
+                      "vendor": {
+                        "type": "string",
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "minLength": 1
+                      },
+                      "notes": {
+                        "type": "string",
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$"
+                      }
+                    },
+                    "required": [
+                      "id",
+                      "target",
+                      "period",
+                      "amount",
+                      "vendor",
+                      "notes"
+                    ],
+                    "additionalProperties": true
+                  },
+                  "shares": {
+                    "type": "array",
+                    "items": {
+                      "type": "object",
+                      "properties": {
+                        "projectId": {
+                          "type": "string",
+                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                          "format": "uuid"
+                        },
+                        "amount": {
+                          "type": "string"
+                        }
+                      },
+                      "required": [
+                        "projectId",
+                        "amount"
+                      ],
+                      "additionalProperties": true
+                    }
+                  }
+                },
+                "required": [
+                  "spend",
+                  "shares"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -8020,7 +9100,73 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcTimeEntry"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "workspaceMemberId": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "projectId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "activityId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "interval": {
+                    "type": "object",
+                    "properties": {
+                      "start": {
+                        "type": "string"
+                      },
+                      "end": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "start",
+                      "end"
+                    ],
+                    "additionalProperties": true,
+                    "description": "ISO 8601 UTC instants. The range includes start and excludes end; end must be at or after start."
+                  },
+                  "notes": {
+                    "type": "string",
+                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$"
+                  }
+                },
+                "required": [
+                  "id",
+                  "workspaceMemberId",
+                  "projectId",
+                  "activityId",
+                  "interval",
+                  "notes"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -8057,7 +9203,33 @@
               "type": "null"
             },
             "success": {
-              "$ref": "#/$defs/RpcUserPreferences"
+              "type": "object",
+              "properties": {
+                "weekStartsOn": {
+                  "type": "string",
+                  "enum": [
+                    "sunday",
+                    "monday",
+                    "tuesday",
+                    "wednesday",
+                    "thursday",
+                    "friday",
+                    "saturday"
+                  ]
+                },
+                "clockFormat": {
+                  "type": "string",
+                  "enum": [
+                    "12h",
+                    "24h"
+                  ]
+                }
+              },
+              "required": [
+                "weekStartsOn",
+                "clockFormat"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -8109,7 +9281,33 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcUserPreferences"
+              "type": "object",
+              "properties": {
+                "weekStartsOn": {
+                  "type": "string",
+                  "enum": [
+                    "sunday",
+                    "monday",
+                    "tuesday",
+                    "wednesday",
+                    "thursday",
+                    "friday",
+                    "saturday"
+                  ]
+                },
+                "clockFormat": {
+                  "type": "string",
+                  "enum": [
+                    "12h",
+                    "24h"
+                  ]
+                }
+              },
+              "required": [
+                "weekStartsOn",
+                "clockFormat"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -8311,7 +9509,67 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcWorkspaceInvitationView"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "workspaceId": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "email": {
+                    "type": "string",
+                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                    "allOf": [
+                      {
+                        "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
+                      },
+                      {
+                        "pattern": "^[^A-Z]*$"
+                      }
+                    ]
+                  },
+                  "inactiveWorkspaceMemberId": {
+                    "anyOf": [
+                      {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  },
+                  "status": {
+                    "type": "string",
+                    "enum": [
+                      "pending",
+                      "accepted",
+                      "revoked"
+                    ]
+                  },
+                  "expiresAt": {
+                    "type": "string"
+                  },
+                  "createdAt": {
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "id",
+                  "workspaceId",
+                  "email",
+                  "inactiveWorkspaceMemberId",
+                  "status",
+                  "expiresAt",
+                  "createdAt"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -8359,7 +9617,63 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcWorkspaceInvitation"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "workspaceId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "email": {
+                  "type": "string",
+                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                  "allOf": [
+                    {
+                      "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
+                    },
+                    {
+                      "pattern": "^[^A-Z]*$"
+                    }
+                  ]
+                },
+                "inactiveWorkspaceMemberId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "accepted",
+                    "revoked"
+                  ]
+                },
+                "expiresAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "workspaceId",
+                "email",
+                "inactiveWorkspaceMemberId",
+                "status",
+                "expiresAt"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -8412,7 +9726,63 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcWorkspaceInvitation"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "workspaceId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "email": {
+                  "type": "string",
+                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                  "allOf": [
+                    {
+                      "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
+                    },
+                    {
+                      "pattern": "^[^A-Z]*$"
+                    }
+                  ]
+                },
+                "inactiveWorkspaceMemberId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "accepted",
+                    "revoked"
+                  ]
+                },
+                "expiresAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "workspaceId",
+                "email",
+                "inactiveWorkspaceMemberId",
+                "status",
+                "expiresAt"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -8472,7 +9842,63 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcWorkspaceInvitation"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "workspaceId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "email": {
+                  "type": "string",
+                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                  "allOf": [
+                    {
+                      "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
+                    },
+                    {
+                      "pattern": "^[^A-Z]*$"
+                    }
+                  ]
+                },
+                "inactiveWorkspaceMemberId": {
+                  "anyOf": [
+                    {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "accepted",
+                    "revoked"
+                  ]
+                },
+                "expiresAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "id",
+                "workspaceId",
+                "email",
+                "inactiveWorkspaceMemberId",
+                "status",
+                "expiresAt"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -8573,7 +9999,61 @@
               "type": "null"
             },
             "success": {
-              "$ref": "#/$defs/RpcActiveWorkspaceMemberView"
+              "type": "object",
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "active"
+                  ]
+                },
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "username": {
+                  "type": "string",
+                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                  "minLength": 1
+                },
+                "userId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "admin",
+                    "member"
+                  ]
+                },
+                "avatarUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                },
+                "createdAt": {
+                  "type": "string"
+                }
+              },
+              "required": [
+                "status",
+                "id",
+                "username",
+                "userId",
+                "role",
+                "avatarUrl",
+                "createdAt"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -8647,7 +10127,140 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcWorkspaceMemberView"
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "active"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      "username": {
+                        "type": "string",
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "minLength": 1
+                      },
+                      "userId": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      "role": {
+                        "type": "string",
+                        "enum": [
+                          "owner",
+                          "admin",
+                          "member"
+                        ]
+                      },
+                      "avatarUrl": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      }
+                    },
+                    "required": [
+                      "status",
+                      "id",
+                      "username",
+                      "userId",
+                      "role",
+                      "avatarUrl",
+                      "createdAt"
+                    ],
+                    "additionalProperties": true
+                  },
+                  {
+                    "type": "object",
+                    "properties": {
+                      "status": {
+                        "type": "string",
+                        "enum": [
+                          "inactive"
+                        ]
+                      },
+                      "id": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      "username": {
+                        "type": "string",
+                        "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                        "minLength": 1
+                      },
+                      "userId": {
+                        "anyOf": [
+                          {
+                            "type": "string",
+                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                            "format": "uuid"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "role": {
+                        "type": "null"
+                      },
+                      "avatarUrl": {
+                        "anyOf": [
+                          {
+                            "type": "string"
+                          },
+                          {
+                            "type": "null"
+                          }
+                        ]
+                      },
+                      "createdAt": {
+                        "type": "string"
+                      },
+                      "emails": {
+                        "type": "array",
+                        "items": {
+                          "type": "string",
+                          "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                          "allOf": [
+                            {
+                              "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
+                            },
+                            {
+                              "pattern": "^[^A-Z]*$"
+                            }
+                          ]
+                        }
+                      }
+                    },
+                    "required": [
+                      "status",
+                      "id",
+                      "username",
+                      "userId",
+                      "role",
+                      "avatarUrl",
+                      "createdAt",
+                      "emails"
+                    ],
+                    "additionalProperties": true
+                  }
+                ]
               }
             },
             "error": {
@@ -8755,7 +10368,45 @@
               "additionalProperties": true
             },
             "success": {
-              "$ref": "#/$defs/RpcWorkspaceView"
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "name": {
+                  "type": "string",
+                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                  "minLength": 1
+                },
+                "slug": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "timeZone": {
+                  "type": "string"
+                },
+                "logoUrl": {
+                  "anyOf": [
+                    {
+                      "type": "string"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ]
+                }
+              },
+              "required": [
+                "id",
+                "name",
+                "slug",
+                "timeZone",
+                "logoUrl"
+              ],
+              "additionalProperties": true
             },
             "error": {
               "anyOf": [
@@ -8787,7 +10438,45 @@
             "success": {
               "type": "array",
               "items": {
-                "$ref": "#/$defs/RpcWorkspaceView"
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                    "format": "uuid"
+                  },
+                  "name": {
+                    "type": "string",
+                    "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                    "minLength": 1
+                  },
+                  "slug": {
+                    "type": "string",
+                    "minLength": 1,
+                    "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                  },
+                  "timeZone": {
+                    "type": "string"
+                  },
+                  "logoUrl": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ]
+                  }
+                },
+                "required": [
+                  "id",
+                  "name",
+                  "slug",
+                  "timeZone",
+                  "logoUrl"
+                ],
+                "additionalProperties": true
               }
             },
             "error": {
@@ -8852,37 +10541,6 @@
       "additionalProperties": true
     },
     "definitions": {
-      "RpcActivity": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-            "minLength": 1
-          },
-          "archivedAt": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "archivedAt"
-        ],
-        "additionalProperties": true
-      },
       "activity/ActivityNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
@@ -8964,106 +10622,6 @@
         ],
         "additionalProperties": true
       },
-      "RpcBillingView": {
-        "type": "object",
-        "properties": {
-          "settings": {
-            "type": "object",
-            "properties": {
-              "currency": {
-                "type": "string",
-                "pattern": "^[A-Z]{3}$"
-              }
-            },
-            "required": [
-              "currency"
-            ],
-            "additionalProperties": true
-          },
-          "hourlyRates": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "target": {
-                  "anyOf": [
-                    {
-                      "type": "object",
-                      "properties": {
-                        "_tag": {
-                          "type": "string",
-                          "enum": [
-                            "Workspace"
-                          ]
-                        }
-                      },
-                      "required": [
-                        "_tag"
-                      ],
-                      "additionalProperties": true
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "_tag": {
-                          "type": "string",
-                          "enum": [
-                            "Client"
-                          ]
-                        },
-                        "clientId": {
-                          "type": "string",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                          "format": "uuid"
-                        }
-                      },
-                      "required": [
-                        "_tag",
-                        "clientId"
-                      ],
-                      "additionalProperties": true
-                    },
-                    {
-                      "type": "object",
-                      "properties": {
-                        "_tag": {
-                          "type": "string",
-                          "enum": [
-                            "Project"
-                          ]
-                        },
-                        "projectId": {
-                          "type": "string",
-                          "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                          "format": "uuid"
-                        }
-                      },
-                      "required": [
-                        "_tag",
-                        "projectId"
-                      ],
-                      "additionalProperties": true
-                    }
-                  ]
-                },
-                "amount": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "target",
-                "amount"
-              ],
-              "additionalProperties": true
-            }
-          }
-        },
-        "required": [
-          "settings",
-          "hourlyRates"
-        ],
-        "additionalProperties": true
-      },
       "authorization/AuthorizationErrorEncoded": {
         "type": "object",
         "properties": {
@@ -9091,168 +10649,6 @@
         },
         "required": [
           "_tag"
-        ],
-        "additionalProperties": true
-      },
-      "RpcProjectBurn": {
-        "type": "object",
-        "properties": {
-          "projectId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "budget": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "time": {
-            "type": "object",
-            "properties": {
-              "duration": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "_tag": {
-                        "type": "string",
-                        "enum": [
-                          "Infinity"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "_tag"
-                    ],
-                    "additionalProperties": true
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "_tag": {
-                        "type": "string",
-                        "enum": [
-                          "NegativeInfinity"
-                        ]
-                      }
-                    },
-                    "required": [
-                      "_tag"
-                    ],
-                    "additionalProperties": true
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "_tag": {
-                        "type": "string",
-                        "enum": [
-                          "Nanos"
-                        ]
-                      },
-                      "value": {
-                        "type": "string",
-                        "pattern": "^-?\\d+$"
-                      }
-                    },
-                    "required": [
-                      "_tag",
-                      "value"
-                    ],
-                    "additionalProperties": true
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "_tag": {
-                        "type": "string",
-                        "enum": [
-                          "Millis"
-                        ]
-                      },
-                      "value": {
-                        "type": "integer",
-                        "minimum": -9007199254740991,
-                        "maximum": 9007199254740991
-                      }
-                    },
-                    "required": [
-                      "_tag",
-                      "value"
-                    ],
-                    "additionalProperties": true
-                  }
-                ]
-              },
-              "atHourlyRate": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "duration",
-              "atHourlyRate"
-            ],
-            "additionalProperties": true
-          },
-          "spend": {
-            "type": "object",
-            "properties": {
-              "exact": {
-                "type": "string"
-              },
-              "estimated": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "exact",
-              "estimated"
-            ],
-            "additionalProperties": true
-          }
-        },
-        "required": [
-          "projectId",
-          "budget",
-          "time",
-          "spend"
-        ],
-        "additionalProperties": true
-      },
-      "RpcClient": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-            "minLength": 1
-          },
-          "archivedAt": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "archivedAt"
         ],
         "additionalProperties": true
       },
@@ -9324,222 +10720,6 @@
         ],
         "additionalProperties": true
       },
-      "RpcExternalScope": {
-        "type": "object",
-        "properties": {
-          "externalScopeId": {
-            "type": "string",
-            "minLength": 1
-          },
-          "name": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "externalScopeId",
-          "name"
-        ],
-        "additionalProperties": true
-      },
-      "RpcImportPreview": {
-        "type": "object",
-        "properties": {
-          "clients": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "externalId": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "name": {
-                  "type": "string"
-                },
-                "clientId": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                }
-              },
-              "required": [
-                "externalId",
-                "name",
-                "clientId"
-              ],
-              "additionalProperties": true
-            }
-          },
-          "projects": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "externalId": {
-                  "type": "string",
-                  "minLength": 1
-                },
-                "name": {
-                  "type": "string"
-                },
-                "externalClientId": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "minLength": 1
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                },
-                "projectId": {
-                  "anyOf": [
-                    {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    },
-                    {
-                      "type": "null"
-                    }
-                  ]
-                }
-              },
-              "required": [
-                "externalId",
-                "name",
-                "externalClientId",
-                "projectId"
-              ],
-              "additionalProperties": true
-            }
-          }
-        },
-        "required": [
-          "clients",
-          "projects"
-        ],
-        "additionalProperties": true
-      },
-      "RpcIntegrationSummary": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "provider": {
-            "anyOf": [
-              {
-                "type": "string",
-                "enum": [
-                  "linear"
-                ]
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "provider"
-        ],
-        "additionalProperties": true
-      },
-      "RpcProjectView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "clientId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "name": {
-            "type": "string",
-            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-            "minLength": 1
-          },
-          "isBillable": {
-            "type": "boolean"
-          },
-          "color": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
-          },
-          "summary": {
-            "type": "string",
-            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$"
-          },
-          "archivedAt": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "externalProject": {
-            "anyOf": [
-              {
-                "type": "object",
-                "properties": {
-                  "provider": {
-                    "type": "string",
-                    "enum": [
-                      "linear",
-                      "float",
-                      "early",
-                      "toggl",
-                      "harvest"
-                    ]
-                  }
-                },
-                "required": [
-                  "provider"
-                ],
-                "additionalProperties": true
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "clientId",
-          "name",
-          "isBillable",
-          "color",
-          "summary",
-          "archivedAt",
-          "externalProject"
-        ],
-        "additionalProperties": true
-      },
       "project/ProjectNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
@@ -9558,132 +10738,6 @@
         "required": [
           "_tag",
           "projectId"
-        ],
-        "additionalProperties": true
-      },
-      "RpcSpendAllocation": {
-        "type": "object",
-        "properties": {
-          "spend": {
-            "type": "object",
-            "properties": {
-              "id": {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              },
-              "target": {
-                "anyOf": [
-                  {
-                    "type": "object",
-                    "properties": {
-                      "_tag": {
-                        "type": "string",
-                        "enum": [
-                          "Project"
-                        ]
-                      },
-                      "projectId": {
-                        "type": "string",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                        "format": "uuid"
-                      }
-                    },
-                    "required": [
-                      "_tag",
-                      "projectId"
-                    ],
-                    "additionalProperties": true
-                  },
-                  {
-                    "type": "object",
-                    "properties": {
-                      "_tag": {
-                        "type": "string",
-                        "enum": [
-                          "WorkspaceMember"
-                        ]
-                      },
-                      "workspaceMemberId": {
-                        "type": "string",
-                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                        "format": "uuid"
-                      }
-                    },
-                    "required": [
-                      "_tag",
-                      "workspaceMemberId"
-                    ],
-                    "additionalProperties": true
-                  }
-                ]
-              },
-              "period": {
-                "type": "object",
-                "properties": {
-                  "firstDay": {
-                    "type": "string",
-                    "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
-                  },
-                  "lastDay": {
-                    "type": "string",
-                    "pattern": "^\\d{4}-(?:0[1-9]|1[0-2])-(?:0[1-9]|[12]\\d|3[01])$"
-                  }
-                },
-                "required": [
-                  "firstDay",
-                  "lastDay"
-                ],
-                "additionalProperties": true
-              },
-              "amount": {
-                "type": "string"
-              },
-              "vendor": {
-                "type": "string",
-                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-                "minLength": 1
-              },
-              "notes": {
-                "type": "string",
-                "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$"
-              }
-            },
-            "required": [
-              "id",
-              "target",
-              "period",
-              "amount",
-              "vendor",
-              "notes"
-            ],
-            "additionalProperties": true
-          },
-          "shares": {
-            "type": "array",
-            "items": {
-              "type": "object",
-              "properties": {
-                "projectId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "amount": {
-                  "type": "string"
-                }
-              },
-              "required": [
-                "projectId",
-                "amount"
-              ],
-              "additionalProperties": true
-            }
-          }
-        },
-        "required": [
-          "spend",
-          "shares"
         ],
         "additionalProperties": true
       },
@@ -9891,104 +10945,6 @@
         ],
         "additionalProperties": true
       },
-      "RpcTimeEntry": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "workspaceMemberId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "projectId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "activityId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "interval": {
-            "type": "object",
-            "properties": {
-              "start": {
-                "type": "string"
-              },
-              "end": {
-                "type": "string"
-              }
-            },
-            "required": [
-              "start",
-              "end"
-            ],
-            "additionalProperties": true,
-            "description": "ISO 8601 UTC instants. The range includes start and excludes end; end must be at or after start."
-          },
-          "notes": {
-            "type": "string",
-            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$"
-          }
-        },
-        "required": [
-          "id",
-          "workspaceMemberId",
-          "projectId",
-          "activityId",
-          "interval",
-          "notes"
-        ],
-        "additionalProperties": true
-      },
-      "RpcUserPreferences": {
-        "type": "object",
-        "properties": {
-          "weekStartsOn": {
-            "type": "string",
-            "enum": [
-              "sunday",
-              "monday",
-              "tuesday",
-              "wednesday",
-              "thursday",
-              "friday",
-              "saturday"
-            ]
-          },
-          "clockFormat": {
-            "type": "string",
-            "enum": [
-              "12h",
-              "24h"
-            ]
-          }
-        },
-        "required": [
-          "weekStartsOn",
-          "clockFormat"
-        ],
-        "additionalProperties": true
-      },
       "workspace/WorkspaceNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
@@ -10081,128 +11037,6 @@
         ],
         "additionalProperties": true
       },
-      "RpcWorkspaceInvitationView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "workspaceId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "email": {
-            "type": "string",
-            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-            "allOf": [
-              {
-                "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
-              },
-              {
-                "pattern": "^[^A-Z]*$"
-              }
-            ]
-          },
-          "inactiveWorkspaceMemberId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "accepted",
-              "revoked"
-            ]
-          },
-          "expiresAt": {
-            "type": "string"
-          },
-          "createdAt": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "workspaceId",
-          "email",
-          "inactiveWorkspaceMemberId",
-          "status",
-          "expiresAt",
-          "createdAt"
-        ],
-        "additionalProperties": true
-      },
-      "RpcWorkspaceInvitation": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "workspaceId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "email": {
-            "type": "string",
-            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-            "allOf": [
-              {
-                "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
-              },
-              {
-                "pattern": "^[^A-Z]*$"
-              }
-            ]
-          },
-          "inactiveWorkspaceMemberId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "status": {
-            "type": "string",
-            "enum": [
-              "pending",
-              "accepted",
-              "revoked"
-            ]
-          },
-          "expiresAt": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "id",
-          "workspaceId",
-          "email",
-          "inactiveWorkspaceMemberId",
-          "status",
-          "expiresAt"
-        ],
-        "additionalProperties": true
-      },
       "workspace-invitation/WorkspaceInvitationAlreadyMemberErrorEncoded": {
         "type": "object",
         "properties": {
@@ -10236,189 +11070,6 @@
         "required": [
           "_tag",
           "workspaceMemberId"
-        ],
-        "additionalProperties": true
-      },
-      "RpcActiveWorkspaceMemberView": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "active"
-            ]
-          },
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "username": {
-            "type": "string",
-            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-            "minLength": 1
-          },
-          "userId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "role": {
-            "type": "string",
-            "enum": [
-              "owner",
-              "admin",
-              "member"
-            ]
-          },
-          "avatarUrl": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "createdAt": {
-            "type": "string"
-          }
-        },
-        "required": [
-          "status",
-          "id",
-          "username",
-          "userId",
-          "role",
-          "avatarUrl",
-          "createdAt"
-        ],
-        "additionalProperties": true
-      },
-      "RpcInactiveWorkspaceMemberView": {
-        "type": "object",
-        "properties": {
-          "status": {
-            "type": "string",
-            "enum": [
-              "inactive"
-            ]
-          },
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "username": {
-            "type": "string",
-            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-            "minLength": 1
-          },
-          "userId": {
-            "anyOf": [
-              {
-                "type": "string",
-                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                "format": "uuid"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "role": {
-            "type": "null"
-          },
-          "avatarUrl": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "createdAt": {
-            "type": "string"
-          },
-          "emails": {
-            "type": "array",
-            "items": {
-              "type": "string",
-              "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-              "allOf": [
-                {
-                  "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
-                },
-                {
-                  "pattern": "^[^A-Z]*$"
-                }
-              ]
-            }
-          }
-        },
-        "required": [
-          "status",
-          "id",
-          "username",
-          "userId",
-          "role",
-          "avatarUrl",
-          "createdAt",
-          "emails"
-        ],
-        "additionalProperties": true
-      },
-      "RpcWorkspaceMemberView": {
-        "anyOf": [
-          {
-            "$ref": "#/$defs/RpcActiveWorkspaceMemberView"
-          },
-          {
-            "$ref": "#/$defs/RpcInactiveWorkspaceMemberView"
-          }
-        ]
-      },
-      "RpcWorkspaceView": {
-        "type": "object",
-        "properties": {
-          "id": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          },
-          "name": {
-            "type": "string",
-            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-            "minLength": 1
-          },
-          "slug": {
-            "type": "string",
-            "minLength": 1,
-            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-          },
-          "timeZone": {
-            "type": "string"
-          },
-          "logoUrl": {
-            "anyOf": [
-              {
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          }
-        },
-        "required": [
-          "id",
-          "name",
-          "slug",
-          "timeZone",
-          "logoUrl"
         ],
         "additionalProperties": true
       },

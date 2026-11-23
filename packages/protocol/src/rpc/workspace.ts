@@ -8,7 +8,7 @@ import { SessionRpcMiddleware } from "./middleware.ts";
 export const WorkspaceView = Schema.Struct({
   ...Struct.omit(Workspace.fields, ["logoFileId"]),
   logoUrl: Schema.NullOr(HttpUrlString),
-}).annotate({ identifier: "RpcWorkspaceView" });
+});
 
 export type WorkspaceView = typeof WorkspaceView.Type;
 

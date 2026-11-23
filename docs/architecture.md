@@ -130,7 +130,7 @@ Typed errors are failures that a caller can act on: validation, authorization, a
 
 - Adapters turn SQL failures, row-decoding failures and impossible states into defects. A missing row keeps its domain meaning.
 - `Transaction` adds no infrastructure error. Typed failures and defects both roll back.
-- An error is defined by the package that owns its meaning. Each RPC lists the domain errors it may return, and handlers let them through unchanged (`recount/no-error-respelling`). The RPC boundary rejects a malformed payload before any handler runs, so handlers map nothing. `BadRequest` means the Workspace header is missing or malformed; `Forbidden` means the caller is not in the Workspace; `AuthorizationError` means their role lacks the permission. The sync contract sends the domain errors of rejected Commands as they are. The RPC defect middleware logs the defect and returns a sanitized `InternalServerError`.
+- An error is defined by the package that owns its meaning. Each RPC lists the domain errors it may return, and handlers let them through unchanged (`recount/import-ownership`). The RPC boundary rejects a malformed payload before any handler runs, so handlers map nothing. `BadRequest` means the Workspace header is missing or malformed; `Forbidden` means the caller is not in the Workspace; `AuthorizationError` means their role lacks the permission or an authorization rule about the record or recipient refused the action. The sync contract sends the domain errors of rejected Commands as they are. The RPC defect middleware logs the defect and returns a sanitized `InternalServerError`.
 
 ## Server execution
 

@@ -3,7 +3,6 @@ import { Schema } from "effect";
 
 import type { ImportSource } from "./integration-provider.ts";
 
-/** Linear is the one Integration, so its credentials are the ones that are stored. */
 export const LinearCredentials = Schema.Struct({
   provider: Schema.Literal("linear"),
   secrets: Schema.Struct({
