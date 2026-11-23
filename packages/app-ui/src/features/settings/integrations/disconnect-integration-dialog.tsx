@@ -37,7 +37,8 @@ export function DisconnectIntegrationDialog() {
     exitToast(exit, {
       failure: "Couldn't disconnect integration",
       errorMessages: {
-        "rpc/IntegrationNotFoundError": "This integration no longer exists.",
+        "integration/IntegrationNotFoundError":
+          "This integration no longer exists.",
       },
     });
 

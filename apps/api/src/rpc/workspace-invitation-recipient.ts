@@ -1,11 +1,5 @@
 import { WorkspaceInvitationRecipientRpcs } from "@recount/protocol/rpc";
 import {
-  WorkspaceNotFoundError,
-  WorkspaceInvitationNotFoundError,
-  WorkspaceInvitationNotPendingError,
-  WorkspaceInvitationExpiredError,
-} from "@recount/protocol/rpc/errors";
-import {
   AcceptWorkspaceInvitationCommand,
   WorkspaceInvitationRecipientOperations,
 } from "@recount/runtime-server/workspace-invitation";
@@ -33,16 +27,6 @@ export const workspaceInvitationRecipientRpcHandlersLayer =
       Effect.catchTags({
         "authorization/AuthorizationError": () =>
           Effect.fail(new HttpApiError.Forbidden()),
-        "workspace/WorkspaceNotFoundError": () =>
-          Effect.fail(new WorkspaceNotFoundError()),
-        "workspace-invitation/WorkspaceInvitationNotFoundError": () =>
-          Effect.fail(new WorkspaceInvitationNotFoundError()),
-        "workspace-invitation/WorkspaceInvitationNotPendingError": (error) =>
-          Effect.fail(
-            new WorkspaceInvitationNotPendingError({ status: error.status })
-          ),
-        "workspace-invitation/WorkspaceInvitationExpiredError": () =>
-          Effect.fail(new WorkspaceInvitationExpiredError()),
       })
     ),
   });

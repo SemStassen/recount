@@ -1,3 +1,4 @@
+import { IntegrationNotFoundError } from "@recount/domain/integration";
 import {
   ClientId,
   ExternalClientId,
@@ -12,7 +13,6 @@ import {
   ImportSourceCredentials,
   ProviderCredentialsRejectedError,
 } from "#capabilities/connector";
-import { IntegrationNotFoundError } from "#capabilities/integration";
 
 // Each Import also needs the permissions of the Commands it dispatches.
 export const ApplyIntegrationImportCommand = TaggedCommand(

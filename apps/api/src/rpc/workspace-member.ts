@@ -1,10 +1,6 @@
 import type { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
 import { WorkspaceMemberRpcs } from "@recount/protocol/rpc";
-import {
-  LastWorkspaceOwnerError,
-  WorkspaceMemberNotFoundError,
-} from "@recount/protocol/rpc/errors";
 import { FileUrls } from "@recount/runtime-server/file";
 import {
   ChangeWorkspaceMemberRoleCommand,
@@ -74,10 +70,6 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
     Effect.catchTags({
       "authorization/AuthorizationError": () =>
         Effect.fail(new HttpApiError.Forbidden()),
-      "workspace-member/WorkspaceMemberNotFoundError": () =>
-        Effect.fail(new WorkspaceMemberNotFoundError()),
-      "workspace-member/LastWorkspaceOwnerError": () =>
-        Effect.fail(new LastWorkspaceOwnerError()),
     })
   ),
   "workspace-member/leave": Effect.fn("Rpc.WorkspaceMember.leave")(
@@ -89,11 +81,7 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
         LeaveWorkspaceCommand.make({ input: {} })
       );
     },
-    withWorkspaceExecution,
-    Effect.catchTags({
-      "workspace-member/LastWorkspaceOwnerError": () =>
-        Effect.fail(new LastWorkspaceOwnerError()),
-    })
+    withWorkspaceExecution
   ),
   "workspace-member/suspend": Effect.fn("Rpc.WorkspaceMember.suspend")(
     function* (payload) {
@@ -113,8 +101,6 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
     Effect.catchTags({
       "authorization/AuthorizationError": () =>
         Effect.fail(new HttpApiError.Forbidden()),
-      "workspace-member/WorkspaceMemberNotFoundError": () =>
-        Effect.fail(new WorkspaceMemberNotFoundError()),
     })
   ),
 });

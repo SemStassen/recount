@@ -1,7 +1,6 @@
 import type { Workspace } from "@recount/domain/workspace";
 import { UserActor } from "@recount/kernel";
 import { WorkspaceRpcs } from "@recount/protocol/rpc";
-import { WorkspaceSlugTakenError } from "@recount/protocol/rpc/errors";
 import { FileUrls } from "@recount/runtime-server/file";
 import {
   CreateWorkspaceCommand,
@@ -43,11 +42,7 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
     withUserExecution,
     Effect.catchIf(SchemaIssue.isIssue, () =>
       Effect.fail(new HttpApiError.BadRequest())
-    ),
-    Effect.catchTags({
-      "workspace/WorkspaceSlugTakenError": () =>
-        Effect.fail(new WorkspaceSlugTakenError()),
-    })
+    )
   ),
   "workspace/list": Effect.fn("Rpc.Workspace.list")(
     () =>

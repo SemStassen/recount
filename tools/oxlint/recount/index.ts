@@ -18,6 +18,7 @@ import { noCompoundTernaryRule } from "./rules/no-compound-ternary.ts";
 import { noDirectEnvRule } from "./rules/no-direct-env.ts";
 import { noDynamicImportRule } from "./rules/no-dynamic-import.ts";
 import { noErrorAsSuccessRule } from "./rules/no-error-as-success.ts";
+import { noErrorRespellingRule } from "./rules/no-error-respelling.ts";
 import { noHandPluralRule } from "./rules/no-hand-plural.ts";
 import { noInlineServiceYieldRule } from "./rules/no-inline-service-yield.ts";
 import { noManualEffectRuntimeInTestsRule } from "./rules/no-manual-effect-runtime-in-tests.ts";
@@ -65,6 +66,7 @@ export default eslintCompatPlugin({
     "prefer-run-main": preferRunMainRule,
     "no-dynamic-import": noDynamicImportRule,
     "no-error-as-success": noErrorAsSuccessRule,
+    "no-error-respelling": noErrorRespellingRule,
     "no-hand-plural": noHandPluralRule,
     "no-inline-service-yield": noInlineServiceYieldRule,
     "no-map-error-passthrough": noMapErrorPassthroughRule,

@@ -27,6 +27,7 @@
     "./identity": "./src/identity/index.ts",
     "./identity/ports": "./src/identity/ports.ts",
     "./import": "./src/import/index.ts",
+    "./integration": "./src/integration/index.ts",
     "./project": "./src/project/index.ts",
     "./project/ports": "./src/project/ports.ts",
     "./spend": "./src/spend/index.ts",

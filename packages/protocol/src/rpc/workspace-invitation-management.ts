@@ -1,13 +1,13 @@
+import {
+  WorkspaceInvitationAlreadyMemberError,
+  WorkspaceInvitationNotFoundError,
+  WorkspaceInvitationNotPendingError,
+} from "@recount/domain/workspace-invitation";
 import { EmailAddress, WorkspaceInvitationId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import {
-  WorkspaceInvitationAlreadyMemberError,
-  WorkspaceInvitationNotFoundError,
-  WorkspaceInvitationNotPendingError,
-} from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 import { RpcWorkspaceInvitation } from "./workspace-invitation.ts";
 

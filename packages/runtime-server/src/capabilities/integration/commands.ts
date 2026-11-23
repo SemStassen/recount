@@ -1,3 +1,4 @@
+import { IntegrationNotFoundError } from "@recount/domain/integration";
 import {
   generateUuid,
   IntegrationId,
@@ -10,8 +11,6 @@ import {
   LinearCredentials,
   ProviderCredentialsRejectedError,
 } from "#capabilities/connector";
-
-import { IntegrationNotFoundError } from "./integration-errors.ts";
 
 export const ConnectIntegrationCommand = TaggedCommand(
   "integration/ConnectIntegration",

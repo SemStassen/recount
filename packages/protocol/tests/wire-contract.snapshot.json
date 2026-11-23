@@ -27,7 +27,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1ActivityNotFoundErrorEncoded"
+                  "$ref": "#/$defs/activity~1ActivityNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -233,7 +233,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1ClientNotFoundErrorEncoded"
+                  "$ref": "#/$defs/client~1ClientNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -511,7 +511,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1IntegrationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/integration~1IntegrationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -777,7 +777,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1IntegrationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/integration~1IntegrationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -890,7 +890,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1ProjectNotFoundErrorEncoded"
+                  "$ref": "#/$defs/project~1ProjectNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -2875,16 +2875,16 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceNotFoundErrorEncoded"
+                  "$ref": "#/$defs/workspace~1WorkspaceNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotPendingErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationExpiredErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationExpiredErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -2982,7 +2982,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -3071,10 +3071,10 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotPendingErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -3136,10 +3136,10 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotPendingErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -3199,7 +3199,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationAlreadyMemberErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationAlreadyMemberErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -3270,10 +3270,10 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceMemberNotFoundErrorEncoded"
+                  "$ref": "#/$defs/workspace-member~1WorkspaceMemberNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1LastWorkspaceOwnerErrorEncoded"
+                  "$ref": "#/$defs/workspace-member~1LastWorkspaceOwnerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -3366,7 +3366,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1LastWorkspaceOwnerErrorEncoded"
+                  "$ref": "#/$defs/workspace-member~1LastWorkspaceOwnerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -3470,7 +3470,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceMemberNotFoundErrorEncoded"
+                  "$ref": "#/$defs/workspace-member~1WorkspaceMemberNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -3537,7 +3537,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceSlugTakenErrorEncoded"
+                  "$ref": "#/$defs/workspace~1WorkspaceSlugTakenErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -3670,18 +3670,24 @@
         ],
         "additionalProperties": true
       },
-      "rpc/ActivityNotFoundErrorEncoded": {
+      "activity/ActivityNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/ActivityNotFoundError"
+              "activity/ActivityNotFoundError"
             ]
+          },
+          "activityId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "activityId"
         ],
         "additionalProperties": true
       },
@@ -4005,18 +4011,24 @@
         ],
         "additionalProperties": true
       },
-      "rpc/ClientNotFoundErrorEncoded": {
+      "client/ClientNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/ClientNotFoundError"
+              "client/ClientNotFoundError"
             ]
+          },
+          "clientId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "clientId"
         ],
         "additionalProperties": true
       },
@@ -4155,13 +4167,13 @@
           }
         ]
       },
-      "rpc/IntegrationNotFoundErrorEncoded": {
+      "integration/IntegrationNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/IntegrationNotFoundError"
+              "integration/IntegrationNotFoundError"
             ]
           },
           "integrationId": {
@@ -4451,18 +4463,24 @@
         ],
         "additionalProperties": true
       },
-      "rpc/ProjectNotFoundErrorEncoded": {
+      "project/ProjectNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/ProjectNotFoundError"
+              "project/ProjectNotFoundError"
             ]
+          },
+          "projectId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "projectId"
         ],
         "additionalProperties": true
       },
@@ -4634,27 +4652,6 @@
         ],
         "additionalProperties": true
       },
-      "activity/ActivityNotFoundErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "activity/ActivityNotFoundError"
-            ]
-          },
-          "activityId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "_tag",
-          "activityId"
-        ],
-        "additionalProperties": true
-      },
       "activity/ActivityInUseErrorEncoded": {
         "type": "object",
         "properties": {
@@ -4673,48 +4670,6 @@
         "required": [
           "_tag",
           "activityId"
-        ],
-        "additionalProperties": true
-      },
-      "client/ClientNotFoundErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "client/ClientNotFoundError"
-            ]
-          },
-          "clientId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "_tag",
-          "clientId"
-        ],
-        "additionalProperties": true
-      },
-      "project/ProjectNotFoundErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "project/ProjectNotFoundError"
-            ]
-          },
-          "projectId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "_tag",
-          "projectId"
         ],
         "additionalProperties": true
       },
@@ -4983,44 +4938,61 @@
         ],
         "additionalProperties": true
       },
-      "rpc/WorkspaceNotFoundErrorEncoded": {
+      "workspace/WorkspaceNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/WorkspaceNotFoundError"
+              "workspace/WorkspaceNotFoundError"
             ]
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "workspaceId"
         ],
         "additionalProperties": true
       },
-      "rpc/WorkspaceInvitationNotFoundErrorEncoded": {
+      "workspace-invitation/WorkspaceInvitationNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/WorkspaceInvitationNotFoundError"
+              "workspace-invitation/WorkspaceInvitationNotFoundError"
             ]
+          },
+          "workspaceInvitationId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "workspaceInvitationId"
         ],
         "additionalProperties": true
       },
-      "rpc/WorkspaceInvitationNotPendingErrorEncoded": {
+      "workspace-invitation/WorkspaceInvitationNotPendingErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/WorkspaceInvitationNotPendingError"
+              "workspace-invitation/WorkspaceInvitationNotPendingError"
             ]
+          },
+          "workspaceInvitationId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           },
           "status": {
             "type": "string",
@@ -5032,22 +5004,29 @@
         },
         "required": [
           "_tag",
+          "workspaceInvitationId",
           "status"
         ],
         "additionalProperties": true
       },
-      "rpc/WorkspaceInvitationExpiredErrorEncoded": {
+      "workspace-invitation/WorkspaceInvitationExpiredErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/WorkspaceInvitationExpiredError"
+              "workspace-invitation/WorkspaceInvitationExpiredError"
             ]
+          },
+          "workspaceInvitationId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "workspaceInvitationId"
         ],
         "additionalProperties": true
       },
@@ -5155,13 +5134,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/WorkspaceInvitationAlreadyMemberErrorEncoded": {
+      "workspace-invitation/WorkspaceInvitationAlreadyMemberErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/WorkspaceInvitationAlreadyMemberError"
+              "workspace-invitation/WorkspaceInvitationAlreadyMemberError"
             ]
           }
         },
@@ -5170,33 +5149,24 @@
         ],
         "additionalProperties": true
       },
-      "rpc/WorkspaceMemberNotFoundErrorEncoded": {
+      "workspace-member/LastWorkspaceOwnerErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/WorkspaceMemberNotFoundError"
+              "workspace-member/LastWorkspaceOwnerError"
             ]
-          }
-        },
-        "required": [
-          "_tag"
-        ],
-        "additionalProperties": true
-      },
-      "rpc/LastWorkspaceOwnerErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
+          },
+          "workspaceMemberId": {
             "type": "string",
-            "enum": [
-              "rpc/LastWorkspaceOwnerError"
-            ]
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "workspaceMemberId"
         ],
         "additionalProperties": true
       },
@@ -5368,18 +5338,24 @@
         ],
         "additionalProperties": true
       },
-      "rpc/WorkspaceSlugTakenErrorEncoded": {
+      "workspace/WorkspaceSlugTakenErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/WorkspaceSlugTakenError"
+              "workspace/WorkspaceSlugTakenError"
             ]
+          },
+          "slug": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "slug"
         ],
         "additionalProperties": true
       }
@@ -5413,7 +5389,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1ActivityNotFoundErrorEncoded"
+                  "$ref": "#/$defs/activity~1ActivityNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -5619,7 +5595,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1ClientNotFoundErrorEncoded"
+                  "$ref": "#/$defs/client~1ClientNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -5897,7 +5873,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1IntegrationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/integration~1IntegrationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -6163,7 +6139,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1IntegrationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/integration~1IntegrationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -6276,7 +6252,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1ProjectNotFoundErrorEncoded"
+                  "$ref": "#/$defs/project~1ProjectNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -8287,16 +8263,16 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceNotFoundErrorEncoded"
+                  "$ref": "#/$defs/workspace~1WorkspaceNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotPendingErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationExpiredErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationExpiredErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -8405,7 +8381,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -8494,10 +8470,10 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotPendingErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -8559,10 +8535,10 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationNotPendingErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -8631,7 +8607,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceInvitationAlreadyMemberErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationAlreadyMemberErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -8702,10 +8678,10 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceMemberNotFoundErrorEncoded"
+                  "$ref": "#/$defs/workspace-member~1WorkspaceMemberNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1LastWorkspaceOwnerErrorEncoded"
+                  "$ref": "#/$defs/workspace-member~1LastWorkspaceOwnerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -8798,7 +8774,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1LastWorkspaceOwnerErrorEncoded"
+                  "$ref": "#/$defs/workspace-member~1LastWorkspaceOwnerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
@@ -8902,7 +8878,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceMemberNotFoundErrorEncoded"
+                  "$ref": "#/$defs/workspace-member~1WorkspaceMemberNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
@@ -8971,7 +8947,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/rpc~1WorkspaceSlugTakenErrorEncoded"
+                  "$ref": "#/$defs/workspace~1WorkspaceSlugTakenErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -9106,18 +9082,24 @@
         ],
         "additionalProperties": true
       },
-      "rpc/ActivityNotFoundErrorEncoded": {
+      "activity/ActivityNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/ActivityNotFoundError"
+              "activity/ActivityNotFoundError"
             ]
+          },
+          "activityId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "activityId"
         ],
         "additionalProperties": true
       },
@@ -9443,18 +9425,24 @@
         ],
         "additionalProperties": true
       },
-      "rpc/ClientNotFoundErrorEncoded": {
+      "client/ClientNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/ClientNotFoundError"
+              "client/ClientNotFoundError"
             ]
+          },
+          "clientId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "clientId"
         ],
         "additionalProperties": true
       },
@@ -9593,13 +9581,13 @@
           }
         ]
       },
-      "rpc/IntegrationNotFoundErrorEncoded": {
+      "integration/IntegrationNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/IntegrationNotFoundError"
+              "integration/IntegrationNotFoundError"
             ]
           },
           "integrationId": {
@@ -9892,18 +9880,24 @@
         ],
         "additionalProperties": true
       },
-      "rpc/ProjectNotFoundErrorEncoded": {
+      "project/ProjectNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/ProjectNotFoundError"
+              "project/ProjectNotFoundError"
             ]
+          },
+          "projectId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "projectId"
         ],
         "additionalProperties": true
       },
@@ -10078,27 +10072,6 @@
         ],
         "additionalProperties": true
       },
-      "activity/ActivityNotFoundErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "activity/ActivityNotFoundError"
-            ]
-          },
-          "activityId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "_tag",
-          "activityId"
-        ],
-        "additionalProperties": true
-      },
       "activity/ActivityInUseErrorEncoded": {
         "type": "object",
         "properties": {
@@ -10117,48 +10090,6 @@
         "required": [
           "_tag",
           "activityId"
-        ],
-        "additionalProperties": true
-      },
-      "client/ClientNotFoundErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "client/ClientNotFoundError"
-            ]
-          },
-          "clientId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "_tag",
-          "clientId"
-        ],
-        "additionalProperties": true
-      },
-      "project/ProjectNotFoundErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "project/ProjectNotFoundError"
-            ]
-          },
-          "projectId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "_tag",
-          "projectId"
         ],
         "additionalProperties": true
       },
@@ -10428,44 +10359,61 @@
         ],
         "additionalProperties": true
       },
-      "rpc/WorkspaceNotFoundErrorEncoded": {
+      "workspace/WorkspaceNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/WorkspaceNotFoundError"
+              "workspace/WorkspaceNotFoundError"
             ]
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "workspaceId"
         ],
         "additionalProperties": true
       },
-      "rpc/WorkspaceInvitationNotFoundErrorEncoded": {
+      "workspace-invitation/WorkspaceInvitationNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/WorkspaceInvitationNotFoundError"
+              "workspace-invitation/WorkspaceInvitationNotFoundError"
             ]
+          },
+          "workspaceInvitationId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "workspaceInvitationId"
         ],
         "additionalProperties": true
       },
-      "rpc/WorkspaceInvitationNotPendingErrorEncoded": {
+      "workspace-invitation/WorkspaceInvitationNotPendingErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/WorkspaceInvitationNotPendingError"
+              "workspace-invitation/WorkspaceInvitationNotPendingError"
             ]
+          },
+          "workspaceInvitationId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           },
           "status": {
             "type": "string",
@@ -10477,22 +10425,29 @@
         },
         "required": [
           "_tag",
+          "workspaceInvitationId",
           "status"
         ],
         "additionalProperties": true
       },
-      "rpc/WorkspaceInvitationExpiredErrorEncoded": {
+      "workspace-invitation/WorkspaceInvitationExpiredErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/WorkspaceInvitationExpiredError"
+              "workspace-invitation/WorkspaceInvitationExpiredError"
             ]
+          },
+          "workspaceInvitationId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "workspaceInvitationId"
         ],
         "additionalProperties": true
       },
@@ -10618,13 +10573,13 @@
         ],
         "additionalProperties": true
       },
-      "rpc/WorkspaceInvitationAlreadyMemberErrorEncoded": {
+      "workspace-invitation/WorkspaceInvitationAlreadyMemberErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/WorkspaceInvitationAlreadyMemberError"
+              "workspace-invitation/WorkspaceInvitationAlreadyMemberError"
             ]
           }
         },
@@ -10633,33 +10588,24 @@
         ],
         "additionalProperties": true
       },
-      "rpc/WorkspaceMemberNotFoundErrorEncoded": {
+      "workspace-member/LastWorkspaceOwnerErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/WorkspaceMemberNotFoundError"
+              "workspace-member/LastWorkspaceOwnerError"
             ]
-          }
-        },
-        "required": [
-          "_tag"
-        ],
-        "additionalProperties": true
-      },
-      "rpc/LastWorkspaceOwnerErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
+          },
+          "workspaceMemberId": {
             "type": "string",
-            "enum": [
-              "rpc/LastWorkspaceOwnerError"
-            ]
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "workspaceMemberId"
         ],
         "additionalProperties": true
       },
@@ -10846,18 +10792,24 @@
         ],
         "additionalProperties": true
       },
-      "rpc/WorkspaceSlugTakenErrorEncoded": {
+      "workspace/WorkspaceSlugTakenErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "rpc/WorkspaceSlugTakenError"
+              "workspace/WorkspaceSlugTakenError"
             ]
+          },
+          "slug": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
           }
         },
         "required": [
-          "_tag"
+          "_tag",
+          "slug"
         ],
         "additionalProperties": true
       }

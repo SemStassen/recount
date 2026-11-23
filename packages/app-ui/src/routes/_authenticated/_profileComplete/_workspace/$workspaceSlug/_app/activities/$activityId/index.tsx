@@ -23,7 +23,9 @@ export const Route = createFileRoute(
         appAtomRegistry,
         getActivityQuery(workspaceId, { id: params.activityId })
       ).pipe(
-        Effect.catchTag("rpc/ActivityNotFoundError", () => Effect.succeed(null))
+        Effect.catchTag("activity/ActivityNotFoundError", () =>
+          Effect.succeed(null)
+        )
       )
     );
 

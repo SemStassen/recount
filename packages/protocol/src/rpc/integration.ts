@@ -1,10 +1,10 @@
 import { IntegrationProvider } from "@recount/domain/connector";
+import { IntegrationNotFoundError } from "@recount/domain/integration";
 import { IntegrationId } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { IntegrationNotFoundError } from "./errors.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export const IntegrationSummary = Schema.Struct({
