@@ -1,4 +1,4 @@
-import { localUploadsPath } from "@recount/deployment/workers";
+import { localUploadsPath } from "@recount/deployment/domains";
 import { FileStorage } from "@recount/runtime-server/file-storage";
 import { Effect, Option, Schema } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";

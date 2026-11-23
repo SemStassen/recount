@@ -1,6 +1,6 @@
 import type { DatabaseOptions } from "@recount/db";
 import { Database, transactionPgLayer, PgPool } from "@recount/db";
-import { localUploadsPath } from "@recount/deployment/workers";
+import { localUploadsPath } from "@recount/deployment/domains";
 import { AppRpcs, DesktopVersion } from "@recount/protocol/rpc";
 import {
   BetterAuth,

@@ -236,8 +236,8 @@ function appUiFolderViolation(
   return undefined;
 }
 
-/** The packages each package and app imports. An edge that is not listed here does not exist. */
-export const packageImports = new Map<string, ReadonlyArray<string>>(
+/** The packages each workspace in packages/ and apps/ imports. An edge that is not listed here does not exist. */
+export const workspaceImports = new Map<string, ReadonlyArray<string>>(
   Object.entries({
     kernel: [],
     ui: [],
@@ -294,9 +294,9 @@ export function importOwnershipViolation(
   if (
     target?.kind === "packages" &&
     target.name !== source.name &&
-    packageImports.get(source.name)?.includes(target.name) !== true
+    workspaceImports.get(source.name)?.includes(target.name) !== true
   ) {
-    return `${source.name} does not import ${target.name}. The package edges are listed in packageImports in tools/oxlint/recount/rules/import-ownership.ts.`;
+    return `${source.name} does not import ${target.name}. The edges are listed in workspaceImports in tools/oxlint/recount/rules/import-ownership.ts.`;
   }
 
   const isTestSource = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(

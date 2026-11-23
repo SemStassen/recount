@@ -4,9 +4,6 @@
   "private": true,
   "type": "module",
   "main": "dist/electron/index.js",
-  "exports": {
-    "./deployment": "./deployment.ts"
-  },
   "scripts": {
     "build": "vp build",
     "dev": "vp dev --port 3001 --strictPort",
@@ -33,7 +30,6 @@
     "@recount/app-ui": "workspace:*",
     "@recount/deployment": "workspace:*",
     "@recount/kernel": "workspace:*",
-    "alchemy": "catalog:alchemy",
     "effect": "catalog:effect",
     "react": "catalog:react",
     "react-dom": "catalog:react"

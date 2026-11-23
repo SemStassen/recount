@@ -261,7 +261,6 @@ export const lintConfig = {
         "**/vite.config.ts",
         "**/drizzle*.config.ts",
         "**/worker.ts",
-        "alchemy.run.ts",
         "stacks/*.ts",
         "tools/oxlint/recount/index.ts",
       ],

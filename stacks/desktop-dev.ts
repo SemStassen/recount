@@ -1,5 +1,6 @@
 import { analyticsBuildEnv } from "@recount/app-ui/analytics-build-env";
-import { ApiWorker, uploadsUrl } from "@recount/deployment/workers";
+import { uploadsUrl } from "@recount/deployment/storage";
+import { ApiWorker } from "@recount/deployment/workers";
 import * as Command from "alchemy/Command";
 import { Effect } from "effect";
 

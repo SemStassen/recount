@@ -10,7 +10,6 @@ import {
   LandingWorker,
   WebWorker,
 } from "@recount/deployment/workers";
-import { desktopDev } from "@recount/desktop/deployment";
 import LandingWorkerLayer from "@recount/landing/worker";
 import NotificationsWorkerLayer from "@recount/notifications/worker";
 import WebWorkerLayer from "@recount/web/worker";
@@ -20,6 +19,7 @@ import * as Command from "alchemy/Command";
 import * as Secrets from "alchemy/Secrets";
 import { Config, Effect, Layer } from "effect";
 
+import { desktopDev } from "./desktop-dev.ts";
 import { previewDatabaseProviderLayer } from "./preview-database/provider.ts";
 
 // State/provider construction stays in the stack root so shared config

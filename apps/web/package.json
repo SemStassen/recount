@@ -15,6 +15,7 @@
     "@recount/app-ui": "workspace:*",
     "@recount/deployment": "workspace:*",
     "alchemy": "catalog:alchemy",
+    "effect": "catalog:effect",
     "react": "catalog:react",
     "react-dom": "catalog:react"
   },
@@ -22,7 +23,6 @@
     "@tools/tsconfig": "workspace:*",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
-    "effect": "catalog:effect",
     "vite": "catalog:",
     "vite-plus": "catalog:"
   }
