@@ -3,19 +3,23 @@
   "private": true,
   "type": "module",
   "imports": {},
-  "exports": {},
+  "exports": {
+    "./worker": "./worker.ts"
+  },
   "scripts": {
     "build": "vp build",
     "dev": "vp dev --port 3000 --strictPort"
   },
   "dependencies": {
+    "@alchemy.run/cloudflare": "catalog:alchemy",
     "@recount/app-ui": "workspace:*",
     "@recount/deployment": "workspace:*",
+    "alchemy": "catalog:alchemy",
     "react": "catalog:react",
     "react-dom": "catalog:react"
   },
   "devDependencies": {
-    "@recount/config": "workspace:*",
+    "@tools/tsconfig": "workspace:*",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react",
     "effect": "catalog:effect",

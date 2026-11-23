@@ -1,8 +1,7 @@
 import { analyticsBuildEnv } from "@recount/app-ui/analytics-build-env";
+import { ApiWorker, uploadsUrl } from "@recount/deployment/workers";
 import * as Command from "alchemy/Command";
 import { Effect } from "effect";
-
-import { ApiWorker, uploadsUrl } from "../api/deployment.ts";
 
 export const desktopDev = Effect.gen(function* () {
   const apiWorker = yield* ApiWorker;

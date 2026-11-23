@@ -24,7 +24,7 @@
     "react-dom": "catalog:react"
   },
   "devDependencies": {
-    "@recount/config": "workspace:*",
+    "@tools/tsconfig": "workspace:*",
     "@types/react": "catalog:react",
     "@types/react-dom": "catalog:react"
   }

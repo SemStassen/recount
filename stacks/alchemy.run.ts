@@ -2,25 +2,27 @@ import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Docker from "@alchemy.run/docker";
 import * as GitHub from "@alchemy.run/github";
 import * as Planetscale from "@alchemy.run/planetscale";
+import ApiWorkerLayer from "@recount/api/worker";
 import { previewComment } from "@recount/deployment/preview-comment";
 import { isPreviewStage, productionStage } from "@recount/deployment/stage";
+import {
+  ApiWorker,
+  LandingWorker,
+  WebWorker,
+} from "@recount/deployment/workers";
+import { desktopDev } from "@recount/desktop/deployment";
+import LandingWorkerLayer from "@recount/landing/worker";
+import NotificationsWorkerLayer from "@recount/notifications/worker";
+import WebWorkerLayer from "@recount/web/worker";
 import * as Alchemy from "alchemy";
 import { PLACEHOLDER_STAGE } from "alchemy/Alchemist/Operations";
 import * as Command from "alchemy/Command";
 import * as Secrets from "alchemy/Secrets";
 import { Config, Effect, Layer } from "effect";
 
-import { ApiWorker } from "./apps/api/deployment.ts";
-import ApiWorkerLayer from "./apps/api/src/worker.ts";
-import { desktopDev } from "./apps/desktop/deployment.ts";
-import { LandingWorker } from "./apps/landing/deployment.ts";
-import LandingWorkerLayer from "./apps/landing/worker.ts";
-import NotificationsWorkerLayer from "./apps/notifications/src/worker.ts";
-import { WebWorker } from "./apps/web/deployment.ts";
-import WebWorkerLayer from "./apps/web/worker.ts";
-import { previewDatabaseProviderLayer } from "./stacks/preview-database/provider.ts";
+import { previewDatabaseProviderLayer } from "./preview-database/provider.ts";
 
-// State/provider construction stays in the deployment root so shared config
+// State/provider construction stays in the stack root so shared config
 // cannot pull local deployment tooling into a Worker bundle.
 
 const deploymentProvidersLayer = Layer.mergeAll(
