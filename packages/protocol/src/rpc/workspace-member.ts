@@ -49,12 +49,10 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
   Rpc.make("workspace-member/get-self", {
     payload: Schema.Void,
     success: ActiveWorkspaceMemberView,
-    error: HttpApiError.InternalServerError,
   }),
   Rpc.make("workspace-member/list", {
     payload: Schema.Void,
     success: Schema.Array(WorkspaceMemberView),
-    error: HttpApiError.InternalServerError,
   }),
   Rpc.make("workspace-member/change-role", {
     payload: Schema.Struct({
@@ -67,16 +65,12 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
       WorkspaceMemberNotFoundError,
       LastWorkspaceOwnerError,
       AuthorizationError,
-      HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("workspace-member/leave", {
     payload: Schema.Void,
     success: Schema.Void,
-    error: Schema.Union([
-      LastWorkspaceOwnerError,
-      HttpApiError.InternalServerError,
-    ]),
+    error: LastWorkspaceOwnerError,
   }),
   Rpc.make("workspace-member/suspend", {
     payload: Schema.Struct({ workspaceMemberId: WorkspaceMemberId }),
@@ -85,7 +79,6 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
       HttpApiError.BadRequest,
       WorkspaceMemberNotFoundError,
       AuthorizationError,
-      HttpApiError.InternalServerError,
     ]),
   })
 )

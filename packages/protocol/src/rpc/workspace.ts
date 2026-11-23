@@ -21,15 +21,10 @@ export class WorkspaceRpcs extends RpcGroup.make(
       timeZone: Schema.TimeZoneNamed,
     }),
     success: WorkspaceView,
-    error: Schema.Union([
-      WorkspaceSlugTakenError,
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
+    error: Schema.Union([WorkspaceSlugTakenError, HttpApiError.BadRequest]),
   }),
   Rpc.make("workspace/list", {
     payload: Schema.Void,
     success: Schema.Array(WorkspaceView),
-    error: Schema.Union([HttpApiError.InternalServerError]),
   })
 ).middleware(SessionRpcMiddleware) {}

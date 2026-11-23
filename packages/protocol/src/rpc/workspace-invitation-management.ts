@@ -26,7 +26,7 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
   Rpc.make("workspace-invitation/list-pending", {
     payload: Schema.Void,
     success: Schema.Array(WorkspaceInvitationView),
-    error: Schema.Union([AuthorizationError, HttpApiError.InternalServerError]),
+    error: AuthorizationError,
   }),
   Rpc.make("workspace-invitation/send", {
     payload: Schema.Struct({ email: EmailAddress }),
@@ -35,7 +35,6 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
       HttpApiError.BadRequest,
       WorkspaceInvitationAlreadyMemberError,
       AuthorizationError,
-      HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("workspace-invitation/resend", {
@@ -46,7 +45,6 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,
       AuthorizationError,
-      HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("workspace-invitation/revoke", {
@@ -57,7 +55,6 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,
       AuthorizationError,
-      HttpApiError.InternalServerError,
     ]),
   })
 )

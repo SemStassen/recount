@@ -20,7 +20,6 @@ export class WorkspaceInvitationRecipientRpcs extends RpcGroup.make(
     }),
     error: Schema.Union([
       AuthorizationError,
-      HttpApiError.InternalServerError,
       HttpApiError.BadRequest,
       WorkspaceNotFoundError,
       WorkspaceInvitationNotFoundError,

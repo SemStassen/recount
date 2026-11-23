@@ -30,9 +30,6 @@
                   "$ref": "#/$defs/activity~1ActivityNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -75,7 +72,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -118,9 +115,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -166,9 +160,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -224,9 +215,6 @@
                   "$ref": "#/$defs/client~1ClientNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -269,7 +257,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -340,9 +328,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -426,9 +411,6 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -508,9 +490,6 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -568,9 +547,6 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -623,9 +599,6 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -715,9 +688,6 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -777,9 +747,6 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -823,9 +790,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -881,9 +845,6 @@
                   "$ref": "#/$defs/project~1ProjectNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -926,7 +887,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -972,9 +933,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -1027,9 +985,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/rpc~1TooManyRequestsErrorEncoded"
@@ -2619,7 +2574,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -2678,7 +2633,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -2720,7 +2675,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -2776,9 +2731,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -2840,9 +2792,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -2952,9 +2901,6 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
@@ -2986,9 +2932,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -3053,9 +2996,6 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -3118,9 +3058,6 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -3176,9 +3113,6 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -3252,9 +3186,6 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -3294,7 +3225,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -3339,9 +3270,6 @@
                   "$ref": "#/$defs/workspace-member~1LastWorkspaceOwnerErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -3384,7 +3312,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -3444,9 +3372,6 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -3513,9 +3438,6 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
                 },
                 {
@@ -3549,7 +3471,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -3661,21 +3583,6 @@
         ],
         "additionalProperties": true
       },
-      "effect/HttpApiError/InternalServerErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "InternalServerError"
-            ]
-          }
-        },
-        "required": [
-          "_tag"
-        ],
-        "additionalProperties": true
-      },
       "effect/HttpApiError/BadRequestEncoded": {
         "type": "object",
         "properties": {
@@ -3698,6 +3605,21 @@
             "type": "string",
             "enum": [
               "Forbidden"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/InternalServerErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "InternalServerError"
             ]
           }
         },
@@ -5388,9 +5310,6 @@
                   "$ref": "#/$defs/activity~1ActivityNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -5433,7 +5352,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -5476,9 +5395,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -5524,9 +5440,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -5582,9 +5495,6 @@
                   "$ref": "#/$defs/client~1ClientNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -5627,7 +5537,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -5698,9 +5608,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -5784,9 +5691,6 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -5866,9 +5770,6 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -5926,9 +5827,6 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -5981,9 +5879,6 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -6073,9 +5968,6 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -6135,9 +6027,6 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -6181,9 +6070,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -6239,9 +6125,6 @@
                   "$ref": "#/$defs/project~1ProjectNotFoundErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -6284,7 +6167,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -6330,9 +6213,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -6385,9 +6265,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/rpc~1TooManyRequestsErrorEncoded"
@@ -8003,7 +7880,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -8062,7 +7939,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -8104,7 +7981,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -8160,9 +8037,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -8224,9 +8098,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -8347,9 +8218,6 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
@@ -8381,9 +8249,6 @@
               "anyOf": [
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -8448,9 +8313,6 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -8511,9 +8373,6 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -8580,9 +8439,6 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -8656,9 +8512,6 @@
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -8698,7 +8551,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -8743,9 +8596,6 @@
                   "$ref": "#/$defs/workspace-member~1LastWorkspaceOwnerErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -8788,7 +8638,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -8848,9 +8698,6 @@
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -8919,9 +8766,6 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                },
-                {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
                 },
                 {
@@ -8955,7 +8799,7 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                  "not": {}
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -9069,21 +8913,6 @@
         ],
         "additionalProperties": true
       },
-      "effect/HttpApiError/InternalServerErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "InternalServerError"
-            ]
-          }
-        },
-        "required": [
-          "_tag"
-        ],
-        "additionalProperties": true
-      },
       "effect/HttpApiError/BadRequestEncoded": {
         "type": "object",
         "properties": {
@@ -9106,6 +8935,21 @@
             "type": "string",
             "enum": [
               "Forbidden"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/InternalServerErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "InternalServerError"
             ]
           }
         },

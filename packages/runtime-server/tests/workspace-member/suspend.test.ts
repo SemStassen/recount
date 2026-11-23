@@ -19,11 +19,12 @@ import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { Array, DateTime, Effect, Ref } from "effect";
 
+import { WorkspaceActorResolver } from "#auth";
+
 import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { WorkspaceActorResolver } from "../../src/auth/workspace-actor-resolver.ts";
 import {
   SendWorkspaceInvitationCommand,
   WorkspaceInvitationManagementOperations,

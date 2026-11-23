@@ -1,0 +1,49 @@
+import { IntegrationRpcs } from "@recount/protocol/rpc";
+import { Effect, SchemaIssue } from "effect";
+import { HttpApiError } from "effect/http-api";
+
+import {
+  ConnectIntegrationCommand,
+  DisconnectIntegrationCommand,
+  IntegrationOperations,
+  IntegrationQueries,
+} from "#capabilities/integration";
+import { withWorkspaceExecution } from "#execution";
+
+export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
+  "integration/connect": Effect.fn("Rpc.Integration.connect")(
+    function* (payload) {
+      const integrationOperations = yield* IntegrationOperations;
+
+      const command = yield* ConnectIntegrationCommand.makeEffect({
+        input: payload,
+      });
+
+      return yield* integrationOperations.connect(command);
+    },
+    withWorkspaceExecution,
+    Effect.catchIf(SchemaIssue.isIssue, () =>
+      Effect.fail(new HttpApiError.BadRequest())
+    )
+  ),
+  "integration/disconnect": Effect.fn("Rpc.Integration.disconnect")(
+    function* (payload) {
+      const integrationOperations = yield* IntegrationOperations;
+
+      const command = yield* DisconnectIntegrationCommand.makeEffect({
+        input: payload,
+      });
+
+      return yield* integrationOperations.disconnect(command);
+    },
+    withWorkspaceExecution,
+    Effect.catchIf(SchemaIssue.isIssue, () =>
+      Effect.fail(new HttpApiError.BadRequest())
+    )
+  ),
+  "integration/list": Effect.fn("Rpc.Integration.list")(function* () {
+    const integrationQueries = yield* IntegrationQueries;
+
+    return yield* integrationQueries.list;
+  }, withWorkspaceExecution),
+});

@@ -1,7 +1,6 @@
 import { Activity, ActivityNotFoundError } from "@recount/domain/activity";
 import { ActivityId } from "@recount/kernel";
 import { Schema } from "effect";
-import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
@@ -12,15 +11,11 @@ export class ActivityRpcs extends RpcGroup.make(
   Rpc.make("activity/get", {
     payload: Schema.Struct({ id: ActivityId }),
     success: RpcActivity,
-    error: Schema.Union([
-      ActivityNotFoundError,
-      HttpApiError.InternalServerError,
-    ]),
+    error: ActivityNotFoundError,
   }),
   Rpc.make("activity/list", {
     payload: Schema.Void,
     success: Schema.Array(RpcActivity),
-    error: HttpApiError.InternalServerError,
   })
 )
   .middleware(WorkspaceRpcMiddleware)
