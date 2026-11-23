@@ -15,11 +15,11 @@ export const HourlyRateAmountFromString = Schema.BigDecimalFromString.pipe(
   Schema.decodeTo(HourlyRateAmount)
 );
 
-export const HourlyRateTarget = Schema.Union([
-  Schema.TaggedStruct("Workspace", {}),
-  Schema.TaggedStruct("Client", { clientId: ClientId }),
-  Schema.TaggedStruct("Project", { projectId: ProjectId }),
-]).pipe(Schema.toTaggedUnion("_tag"));
+export const HourlyRateTarget = Schema.TaggedUnion({
+  Workspace: {},
+  Client: { clientId: ClientId },
+  Project: { projectId: ProjectId },
+});
 
 export type HourlyRateTarget = typeof HourlyRateTarget.Type;
 

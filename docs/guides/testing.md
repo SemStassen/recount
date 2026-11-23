@@ -110,7 +110,7 @@ it.effect("capture starts only when the user enables it", () =>
     yield* harness.awaitStatus({ historyAvailability: "available" });
 
     yield* harness.recorder.setCaptureEnabled(true);
-    yield* harness.awaitStatus({ capture: { phase: "ready" } });
+    yield* harness.awaitStatus({ capture: CaptureStatus.cases.Ready.make({}) });
 
     expect(yield* harness.log).toStrictEqual([
       "engine opened",

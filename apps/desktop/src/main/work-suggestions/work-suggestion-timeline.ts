@@ -3,6 +3,7 @@ import type {
   WorkSuggestionDay,
   WorkSuggestionDayRange,
   WorkSuggestionDecision,
+  WorkSuggestionRequest,
 } from "@recount/app-ui/host";
 import {
   subtractTimeRanges,
@@ -127,7 +128,7 @@ export function dayView(
 export function generationStart(
   timeline: WorkSuggestionTimeline,
   day: TimeRange,
-  scope: "remaining" | "day"
+  scope: WorkSuggestionRequest["scope"]
 ) {
   return (
     (scope === "remaining" ? coveredThrough(timeline, day) : null) ?? day.start
