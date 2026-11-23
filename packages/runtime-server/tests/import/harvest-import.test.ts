@@ -7,6 +7,8 @@ import {
 import { Cause, Effect, Exit, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
+import { Encryption } from "#encryption";
+
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ProviderCredentialsRejectedError } from "../../src/capabilities/connector/connector.ts";
@@ -17,7 +19,6 @@ import {
 import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
-import { Encryption } from "../../src/encryption/encryption.ts";
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,

@@ -1,9 +1,8 @@
 # API
 
-HTTP/RPC handlers, authentication middleware, trusted actor resolution and server composition. Domain workflows are in [domain](../../packages/domain/AGENTS.md). Execution and queries are in [runtime-server](../../packages/runtime-server/AGENTS.md). Wire contracts are in [protocol](../../packages/protocol/AGENTS.md).
+The Cloudflare Worker that hosts the server. The server itself, with its routes, RPC handlers, middleware and services, is [runtime-server's `serverHttpLayer`](../../packages/runtime-server/src/http/server-http-layer.ts). This app only binds it to Cloudflare.
 
-- [composition.ts](src/composition.ts) owns routes, services and the error reporter. `/health` checks database access.
-- [worker.ts](src/worker.ts) selects deployment bindings and sets the trusted origins. These are the web origin and, locally, desktop at `http://localhost:3001`. It builds the Hyperdrive, database, auth and HTTP wiring for each invocation (refer to [server execution](../../docs/architecture.md#server-execution)).
-- [withWorkspaceExecution](src/rpc/with-workspace-execution.ts) provides Workspace execution for each request, after middleware sets the authority. [sync.ts](src/rpc/sync.ts) applies pushed Sync Commands. Read and server-only handlers, such as [project.ts](src/rpc/project.ts), return domain errors unchanged and map transport outcomes, such as malformed input. Provider-credential refusals are still mapped to `BadRequest`.
+- [worker.ts](src/worker.ts) selects deployment bindings and sets the trusted origins. These are the web origin and, locally, desktop at `http://localhost:3001`. It builds the Hyperdrive, database, auth and HTTP wiring for each invocation (refer to [server execution](../../docs/architecture.md#server-execution)). Locally the server hosts uploads itself at `localUploadsPath`.
+- [adapters/](src/adapters) implement the ports in `@recount/runtime-server/ports` on Cloudflare: R2 file storage and rate limits. Every stage shares the rate limit counters, because namespace IDs are per account.
 - [application-secrets.ts](src/application-secrets.ts) reads `.env.development` locally, and the Secrets Store in production.
 - `Mailer` goes through a service binding to the [notifications Worker](../notifications/src/worker.ts); each method uses `Effect.orDie`, because the binding can return remote defects as typed failures.

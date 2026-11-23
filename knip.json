@@ -26,7 +26,7 @@
       "project": ["**/*.ts!"]
     },
     "apps/api": {
-      "project": ["src/**/*.ts!", "*.ts", "tests/**/*.ts"]
+      "project": ["src/**/*.ts!"]
     },
     "apps/desktop": {
       "entry": ["src/main/index.ts!", "src/preload/main.ts!"],
@@ -56,6 +56,9 @@
     },
     "packages/domain": {
       "project": ["src/**/*.ts!", "*.ts", "fixtures/**/*.ts", "tests/**/*.ts"]
+    },
+    "packages/runtime-server": {
+      "project": ["src/**/*.ts!", "seed/**/*.ts!", "*.ts", "tests/**/*.ts"]
     },
     "packages/ui": {
       "includeEntryExports": false
