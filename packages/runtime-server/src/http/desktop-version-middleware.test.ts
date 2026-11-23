@@ -6,7 +6,7 @@ import {
 import { Effect, Layer } from "effect";
 import { HttpRouter, HttpServerResponse } from "effect/http";
 
-import { desktopVersionMiddleware } from "./desktop-version-gate.ts";
+import { desktopVersionMiddleware } from "./desktop-version-middleware.ts";
 
 const served = 204;
 
@@ -36,7 +36,7 @@ const statusFor = (headers: Record<string, string>) =>
       })
   );
 
-describe("Desktop version floor", () => {
+describe("Desktop version middleware", () => {
   it.effect("serves a desktop build at or above the minimum", () =>
     Effect.gen(function* () {
       const versions = ["0.4.10", "0.4.11", "0.10.0", "1.0.0"];

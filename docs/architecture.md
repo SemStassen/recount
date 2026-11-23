@@ -21,15 +21,16 @@ The packages form two zones. The rule that matters is that nothing in the browse
 
  HOST EDGES (outside both zones)
  deployment      stages, domains, placement, database wiring and the Worker tags that apps use to bind to each
-                 other. Worker entry points, the API's Mailer Worker adapter, the desktop main process and build scripts import it. Its database modules use db. Its Worker
-                 tags import types from notifications-shared.
+                 other. Worker entry points, the API's Mailer Worker adapter, the desktop main process and build
+                 scripts import it. Its database modules use db. Its Worker tags import types from
+                 notifications-shared.
 ```
 
 Each package exists for one of four reasons:
 
 - **Zone.** Browser-safe code never imports db, runtime-server or api.
 - **Executor.** Domain holds what the server runs now and a client will run on local rows. A capability's `ports.ts` is the contract each executor implements.
-- **Public surface.** Protocol is what a client needs and server code must not: the RPC contracts and the wire snapshot. Queries and Operations do not know the transport: only runtime-server's edge folders (`src/http`, `src/rpc`, later `src/public` and `src/mcp`) import protocol or serve requests, and lint holds that line. Every door into the server then reaches the same Queries and Operations.
+- **Public surface.** Protocol is what a client and the server's edge need, and code below the edge must not: the RPC contracts and the wire snapshot. Queries and Operations do not know the transport: only runtime-server's edge folders (`src/http`, `src/rpc`) import protocol or serve requests, and lint holds that line. Every door into the server then reaches the same Queries and Operations.
 - **Leaf consumers.** Kernel serves code that needs IDs, actors or `Transaction` without entities: db, notifications, landing and the desktop main process.
 
 `recount/import-ownership` lists every allowed edge of each package and app in one table, and a test keeps that table equal to their `package.json` dependencies. Apps never import each other: when one Worker binds to another, both import its tag from `@recount/deployment/workers`. Only `stacks` imports apps, through their `./worker` entry points. The root workspace holds only development tools, so every workspace declares what it uses, and TypeScript refuses an import that it does not declare. The table covers `packages/` and `apps/`; knip checks the declared dependencies of `stacks` and `tools`.

@@ -101,11 +101,10 @@ describe("errors on the wire", () => {
     )
   );
 
-  it.effect("answers a defect with InternalServerError and no detail", () =>
+  it.effect("answers a defect with InternalServerError", () =>
     Effect.gen(function* () {
       const { client, options } = yield* memberClient();
 
-      // The test FileStorage dies when called.
       const error = yield* client["file/create"](
         { contentType: "image/png" },
         options

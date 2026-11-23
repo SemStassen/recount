@@ -14,7 +14,7 @@ import { Encryption } from "../encryption/encryption.ts";
 import type { EncryptionOptions } from "../encryption/encryption.ts";
 import { appRpcHandlersLayer } from "../rpc/app-rpc-handlers.ts";
 import { sessionRpcMiddlewareLayer } from "../rpc/middleware/session.ts";
-import { desktopVersionMiddleware } from "./desktop-version-gate.ts";
+import { desktopVersionMiddleware } from "./desktop-version-middleware.ts";
 import { serverErrorReporterLayer } from "./error-reporter.ts";
 import { betterAuthRouterLayer } from "./routes/better-auth.ts";
 import { healthRouterLayer } from "./routes/health.ts";
@@ -54,10 +54,7 @@ const applicationServicesLayer = Layer.mergeAll(
 
 /** Where uploaded files are served: by the API itself at a path, or by a domain of the bucket. */
 export const UploadsHosting = Schema.TaggedUnion({
-  Local: {
-    apiUrl: Schema.String,
-    path: Schema.TemplateLiteral(["/", Schema.String]),
-  },
+  Local: { path: Schema.TemplateLiteral(["/", Schema.String]) },
   Domain: { url: Schema.String },
 });
 
@@ -73,7 +70,7 @@ interface ServerHttpConfig {
 /** The whole HTTP server. The host builds it for each invocation, so its pools live in that scope. */
 export const serverHttpLayer = (config: ServerHttpConfig) => {
   const uploadsUrl = UploadsHosting.match(config.uploads, {
-    Local: ({ apiUrl, path }) => `${apiUrl}${path}`,
+    Local: ({ path }) => `${config.auth.baseUrl}${path}`,
     Domain: ({ url }) => url,
   });
 

@@ -62,6 +62,18 @@ describe("import ownership", () => {
           filename:
             "packages/runtime-server/src/capabilities/connector/connector.ts",
         },
+        {
+          code: `import * as HttpRouter from "effect/http/HttpRouter";`,
+          errors: 1,
+          filename:
+            "packages/runtime-server/src/capabilities/connector/connector.ts",
+        },
+        {
+          code: `export { HttpRouter } from "effect/http";`,
+          errors: 1,
+          filename:
+            "packages/runtime-server/src/capabilities/connector/connector.ts",
+        },
       ],
     }
   );

@@ -36,7 +36,7 @@
     "#sync": "./src/sync/index.ts"
   },
   "exports": {
-    "./http": "./src/http/index.ts",
+    "./http": "./src/http/server-http-layer.ts",
     "./ports": "./src/ports.ts",
     "./seed/*": "./seed/*.ts"
   },
