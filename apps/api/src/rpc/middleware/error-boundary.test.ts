@@ -1,5 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
-import { RpcErrorBoundaryMiddleware } from "@recount/protocol/rpc/v1/middleware";
+import { RpcErrorBoundaryMiddleware } from "@recount/protocol/rpc/middleware";
 import { Effect, Logger, Schema } from "effect";
 import { Headers } from "effect/http";
 import { HttpApiError } from "effect/http-api";
@@ -10,7 +10,7 @@ import { errorBoundaryRpcMiddlewareLayer } from "./error-boundary.ts";
 const options = {
   client: new Rpc.ServerClient(1),
   requestId: RpcMessage.RequestId(1),
-  rpc: Rpc.make("v1/test/echo", { success: Schema.Void }),
+  rpc: Rpc.make("test/echo", { success: Schema.Void }),
   payload: undefined,
   headers: Headers.empty,
 };

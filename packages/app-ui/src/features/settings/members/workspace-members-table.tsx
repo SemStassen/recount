@@ -1,5 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
 import { workspaceInvitationStatusAt } from "@recount/domain/workspace-invitation";
+import type {
+  ActiveWorkspaceMemberView,
+  InactiveWorkspaceMemberView,
+  WorkspaceInvitationView,
+  WorkspaceMemberView,
+} from "@recount/protocol/rpc";
 import { Badge } from "@recount/ui/badge";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";
@@ -8,12 +14,6 @@ import { useMemo } from "react";
 import type { Dispatch, SetStateAction } from "react";
 
 import { nowUtcMinuteAtom } from "#atoms/clock.ts";
-import type { WorkspaceInvitationView } from "#atoms/workspace-invitation.ts";
-import type {
-  ActiveWorkspaceMemberView,
-  InactiveWorkspaceMemberView,
-  WorkspaceMemberView,
-} from "#atoms/workspace-member.ts";
 import { getSelfWorkspaceMemberQuery } from "#atoms/workspace-member.ts";
 import { ActionMenu } from "#components/action-menu.tsx";
 import { AppAvatar } from "#components/app-avatar.tsx";

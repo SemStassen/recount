@@ -17,7 +17,7 @@ import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-
 import { WorkspaceInvitationRecipientRepository } from "#capabilities/workspace-invitation/adapters";
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
 import {
-  workspaceMemberLookupRepositoryPgLayer,
+  selfWorkspaceMemberLookupRepositoryPgLayer,
   WorkspaceMemberCreationRepository,
 } from "#capabilities/workspace-member/adapters";
 import {
@@ -37,7 +37,7 @@ const operationsLayer = Layer.mergeAll(
   ),
   WorkspaceInvitationRecipientOperations.layer.pipe(
     Layer.provide(WorkspaceInvitationRecipientRepository.layer),
-    Layer.provide(workspaceMemberLookupRepositoryPgLayer),
+    Layer.provide(selfWorkspaceMemberLookupRepositoryPgLayer),
     Layer.provide(workspaceLookupRepositoryPgLayer)
   )
 ).pipe(

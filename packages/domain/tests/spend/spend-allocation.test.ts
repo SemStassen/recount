@@ -7,8 +7,8 @@ import { allocateSpends, SpendTarget } from "#spend";
 import type { Spend, SpendAllocation } from "#spend";
 import type { TimeEntry } from "#time-entry";
 
-import { makeSpendFixture } from "../fixtures/spend.ts";
-import { makeTimeEntryFixture } from "../fixtures/time-entry.ts";
+import { makeSpendFixture } from "../../fixtures/spend.ts";
+import { makeTimeEntryFixture } from "../../fixtures/time-entry.ts";
 
 const euro = CurrencyCode.make("EUR");
 
@@ -26,8 +26,10 @@ const timeEntry = (
   makeTimeEntryFixture({
     workspaceMemberId,
     projectId,
-    startedAt,
-    stoppedAt: DateTime.addDuration(startedAt, duration),
+    interval: {
+      start: startedAt,
+      end: DateTime.addDuration(startedAt, duration),
+    },
   });
 
 // In id order, because the shares are allocated in id order.

@@ -1,22 +1,13 @@
-import { BillingSettings, HourlyRate } from "@recount/domain/billing";
 import { hasPermission } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
-import { Effect, Option, Schema } from "effect";
+import { Effect, Option } from "effect";
 import { Atom } from "effect/reactivity";
 
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { getSelfWorkspaceMemberQuery } from "./workspace-member.ts";
 import { workspaceQuery } from "./workspace-rpc.ts";
 
-const BillingView = Schema.Struct({
-  settings: BillingSettings,
-  hourlyRates: Schema.Array(HourlyRate),
-});
-
-export type BillingView = typeof BillingView.Type;
-
-export const getBillingQuery = workspaceQuery("v1/billing/get", {
-  schema: BillingView,
+export const getBillingQuery = workspaceQuery("billing/get", {
   reactivityKeys: workspaceReactivityKeys("billing"),
 });
 

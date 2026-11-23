@@ -18,7 +18,7 @@ import {
   WorkspaceId,
   WorkspaceMemberId,
 } from "@recount/kernel";
-import { CommandOutcome } from "@recount/protocol/rpc/v1";
+import { CommandOutcome } from "@recount/protocol/rpc";
 import { Array, DateTime, Option, Schema } from "effect";
 import { describe, expect, it, vi } from "vite-plus/test";
 

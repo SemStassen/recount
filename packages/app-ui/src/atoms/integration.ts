@@ -1,6 +1,5 @@
 import type { IntegrationId, WorkspaceId } from "@recount/kernel";
-import { IntegrationSummary } from "@recount/protocol/rpc/v1";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
@@ -14,8 +13,8 @@ import {
 const integrationsReactivityKeys = workspaceReactivityKeys("integrations");
 
 export const connectIntegrationMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/integration/connect"),
-  { schema: IntegrationSummary, reactivityKeys: integrationsReactivityKeys }
+  AppRpcClient.mutation("integration/connect"),
+  { reactivityKeys: integrationsReactivityKeys }
 );
 
 export const disconnectIntegrationMutation = Effect.fn(
@@ -26,11 +25,10 @@ export const disconnectIntegrationMutation = Effect.fn(
   yield* inWorkspace(
     workspaceId,
     integrationsReactivityKeys,
-    appRpcClient("v1/integration/disconnect", { id })
+    appRpcClient("integration/disconnect", { id })
   );
 });
 
-export const listIntegrationsQuery = workspaceQuery("v1/integration/list", {
-  schema: Schema.Array(IntegrationSummary),
+export const listIntegrationsQuery = workspaceQuery("integration/list", {
   reactivityKeys: integrationsReactivityKeys,
 });

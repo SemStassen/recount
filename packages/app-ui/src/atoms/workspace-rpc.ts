@@ -1,6 +1,6 @@
 import type { WorkspaceId } from "@recount/kernel";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
-import type { Effect, Schema } from "effect";
+import type { Effect } from "effect";
 import { Atom, Reactivity } from "effect/reactivity";
 import { RpcClient } from "effect/rpc";
 import type { Rpc } from "effect/rpc";
@@ -26,37 +26,22 @@ export const inWorkspace = <A, E, R>(
     Reactivity.mutation(reactivityKeys(workspaceId))
   );
 
-export const workspaceMutation = <Payload, Success, Failure, Decoded>(
-  mutation: Parameters<
-    typeof rpcMutation<Payload, Success, Failure, Decoded>
-  >[0],
-  {
-    schema,
-    reactivityKeys,
-  }: {
-    readonly schema: Schema.ConstraintDecoder<Decoded>;
-    readonly reactivityKeys: WorkspaceReactivityKeys;
-  }
+export const workspaceMutation = <Payload, Success, Failure>(
+  mutation: Parameters<typeof rpcMutation<Payload, Success, Failure>>[0],
+  { reactivityKeys }: { readonly reactivityKeys: WorkspaceReactivityKeys }
 ) =>
   Atom.family((workspaceId: WorkspaceId) =>
     rpcMutation(mutation, {
-      schema,
       reactivityKeys: reactivityKeys(workspaceId),
       headers: workspaceHeaders(workspaceId),
     })
   );
 
-export const workspaceQuery = <Tag extends Rpc.Tag<AppRpc>, Decoded>(
+export const workspaceQuery = <Tag extends Rpc.Tag<AppRpc>>(
   tag: Tag,
-  {
-    schema,
-    reactivityKeys,
-  }: {
-    readonly schema: Schema.ConstraintDecoder<Decoded>;
-    readonly reactivityKeys: WorkspaceReactivityKeys;
-  }
+  { reactivityKeys }: { readonly reactivityKeys: WorkspaceReactivityKeys }
 ) => {
-  const query = rpcQuery(tag, { schema });
+  const query = rpcQuery(tag);
 
   return (workspaceId: WorkspaceId, payload: RpcPayload<Tag>) =>
     query(payload, {

@@ -9,17 +9,25 @@ import {
   WorkspaceId,
   generateUuid,
 } from "@recount/kernel";
-import { CommandOutcome } from "@recount/protocol/rpc/v1";
+import { CommandOutcome } from "@recount/protocol/rpc";
 import { Effect, Exit, Fiber, Latch, Layer, Option } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 import { TestClock } from "effect/testing";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
 import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
 import { CommandOutbox, pushCommands } from "../../src/sync/command-outbox.ts";
+import {
+  fakeAppRpcClient,
+  refuseOutdatedDesktop,
+} from "../harness/app-rpc-client.ts";
+import type {
+  AppRpcClientFake,
+  AppRpcHandler,
+} from "../harness/app-rpc-client.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
   env: {
@@ -28,11 +36,6 @@ vi.mock(import("../../src/env.ts"), () => ({
     VITE_POSTHOG_HOST: "https://us.i.posthog.com",
   },
 }));
-
-type PushCall = (
-  tag: "v1/sync/push",
-  payload: { readonly commands: ReadonlyArray<DeleteActivityCommand> }
-) => Effect.Effect<ReadonlyArray<CommandOutcome>, unknown>;
 
 const workspaceId = WorkspaceId.make(generateUuid());
 
@@ -44,8 +47,8 @@ const command = () =>
     input: { id: ActivityId.make(generateUuid()) },
   });
 
-const applied = (pushed: DeleteActivityCommand) => [
-  CommandOutcome.cases.Applied.make({ commandId: pushed.commandId }),
+const applied = ({ commandId }: Pick<DeleteActivityCommand, "commandId">) => [
+  CommandOutcome.cases.Applied.make({ commandId }),
 ];
 
 const countRefreshes = Effect.fnUntraced(function* <A, E, R>(
@@ -69,27 +72,17 @@ const countRefreshes = Effect.fnUntraced(function* <A, E, R>(
   return { exit, refreshes };
 });
 
-const outboxLayer = (call: PushCall) =>
+const outboxLayer = (appRpcClient: AppRpcClientFake) =>
   CommandOutbox.layer.pipe(
     Layer.provideMerge(
-      Layer.mergeAll(
-        Layer.succeed(
-          AppRpcClient,
-          // SAFETY: the tests call only `v1/sync/push`, with the matching payload.
-          // oxlint-disable-next-line anti-slop/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- The flat client's overloads cannot be implemented by one fake.
-          call as unknown as AppRpcClient["Service"]
-        ),
-        Reactivity.layer,
-        AtomRegistry.layer
-      )
+      Layer.mergeAll(appRpcClient.layer, Reactivity.layer, AtomRegistry.layer)
     )
   );
 
-describe(CommandOutbox, () => {
-  afterEach(() => {
-    vi.unstubAllGlobals();
-  });
+const fakePush = (handler: AppRpcHandler<"sync/push">) =>
+  fakeAppRpcClient({ "sync/push": handler });
 
+describe(CommandOutbox, () => {
   it("sends a Command only after the Command before it has an outcome", async () => {
     const sent: Array<string> = [];
 
@@ -97,9 +90,9 @@ describe(CommandOutbox, () => {
       Effect.gen(function* () {
         const releaseFirst = yield* Latch.make();
 
-        const call = vi
-          .fn<PushCall>()
-          .mockImplementationOnce((_tag, { commands }) =>
+        const handler = vi
+          .fn<AppRpcHandler<"sync/push">>()
+          .mockImplementationOnce(({ commands }) =>
             Effect.gen(function* () {
               sent.push("first");
               yield* releaseFirst.await;
@@ -107,7 +100,7 @@ describe(CommandOutbox, () => {
               return commands.flatMap(applied);
             })
           )
-          .mockImplementationOnce((_tag, { commands }) =>
+          .mockImplementationOnce(({ commands }) =>
             Effect.sync(() => {
               sent.push("second");
 
@@ -128,7 +121,7 @@ describe(CommandOutbox, () => {
           yield* Fiber.join(secondPush);
 
           expect(sent).toStrictEqual(["first", "second"]);
-        }).pipe(Effect.provide(outboxLayer(call)));
+        }).pipe(Effect.provide(outboxLayer(fakePush(handler))));
       })
     );
   });
@@ -136,8 +129,8 @@ describe(CommandOutbox, () => {
   it("sends a Command again after a push that hangs, before the next Command", async () => {
     const sent: Array<string> = [];
 
-    const call = vi
-      .fn<PushCall>()
+    const handler = vi
+      .fn<AppRpcHandler<"sync/push">>()
       .mockReturnValueOnce(
         Effect.gen(function* () {
           sent.push("first");
@@ -145,14 +138,14 @@ describe(CommandOutbox, () => {
           return yield* Effect.never;
         })
       )
-      .mockImplementationOnce((_tag, { commands }) =>
+      .mockImplementationOnce(({ commands }) =>
         Effect.sync(() => {
           sent.push("first again");
 
           return commands.flatMap(applied);
         })
       )
-      .mockImplementationOnce((_tag, { commands }) =>
+      .mockImplementationOnce(({ commands }) =>
         Effect.sync(() => {
           sent.push("second");
 
@@ -173,7 +166,11 @@ describe(CommandOutbox, () => {
         yield* Fiber.join(secondPush);
 
         expect(sent).toStrictEqual(["first", "first again", "second"]);
-      }).pipe(Effect.provide(Layer.merge(outboxLayer(call), TestClock.layer())))
+      }).pipe(
+        Effect.provide(
+          Layer.merge(outboxLayer(fakePush(handler)), TestClock.layer())
+        )
+      )
     );
   });
 
@@ -184,7 +181,7 @@ describe(CommandOutbox, () => {
       activityId: deleteActivity.input.id,
     });
 
-    const call = vi.fn<PushCall>(() =>
+    const appRpcClient = fakePush(() =>
       Effect.succeed([
         CommandOutcome.cases.Rejected.make({
           commandId: deleteActivity.commandId,
@@ -195,12 +192,12 @@ describe(CommandOutbox, () => {
 
     const { exit, refreshes } = await Effect.runPromise(
       countRefreshes(push(deleteActivity)).pipe(
-        Effect.provide(outboxLayer(call))
+        Effect.provide(outboxLayer(appRpcClient))
       )
     );
 
     expect(Exit.findErrorOption(exit)).toStrictEqual(Option.some(rejection));
-    expect(call).toHaveBeenCalledOnce();
+    expect(appRpcClient.calls).toHaveLength(1);
     expect(refreshes).toBe(0);
   });
 
@@ -212,7 +209,7 @@ describe(CommandOutbox, () => {
       activityId: deleteOtherActivity.input.id,
     });
 
-    const call = vi.fn<PushCall>(() =>
+    const appRpcClient = fakePush(() =>
       Effect.succeed([
         ...applied(deleteActivity),
         CommandOutcome.cases.Rejected.make({
@@ -232,25 +229,26 @@ describe(CommandOutbox, () => {
             deleteOtherActivity,
           ]);
         })
-      ).pipe(Effect.provide(outboxLayer(call)))
+      ).pipe(Effect.provide(outboxLayer(appRpcClient)))
     );
 
     expect(Exit.findErrorOption(exit)).toStrictEqual(Option.some(rejection));
-    expect(call).toHaveBeenCalledOnce();
-    expect(call.mock.calls[0]?.[1].commands).toStrictEqual([
-      deleteActivity,
-      deleteOtherActivity,
-    ]);
+    expect(appRpcClient.calls).toHaveLength(1);
+    expect(appRpcClient.calls[0]?.payload).toStrictEqual({
+      commands: [deleteActivity, deleteOtherActivity],
+    });
     expect(refreshes).toBe(1);
   });
 
   it("refreshes the Workspace's data after an applied push", async () => {
-    const call = vi.fn<PushCall>((_tag, { commands }) =>
+    const appRpcClient = fakePush(({ commands }) =>
       Effect.succeed(commands.flatMap(applied))
     );
 
     const { exit, refreshes } = await Effect.runPromise(
-      countRefreshes(push(command())).pipe(Effect.provide(outboxLayer(call)))
+      countRefreshes(push(command())).pipe(
+        Effect.provide(outboxLayer(appRpcClient))
+      )
     );
 
     expect(Exit.isSuccess(exit)).toBe(true);
@@ -258,7 +256,7 @@ describe(CommandOutbox, () => {
   });
 
   it("refreshes the Workspace's data when a push's outcome stays unknown", async () => {
-    const call = vi.fn<PushCall>(() =>
+    const appRpcClient = fakePush(() =>
       Effect.fail(new HttpApiError.InternalServerError())
     );
 
@@ -271,18 +269,22 @@ describe(CommandOutbox, () => {
         yield* TestClock.adjust("1 minute");
 
         return yield* Fiber.join(counted);
-      }).pipe(Effect.provide(Layer.merge(outboxLayer(call), TestClock.layer())))
+      }).pipe(
+        Effect.provide(
+          Layer.merge(outboxLayer(appRpcClient), TestClock.layer())
+        )
+      )
     );
 
     expect(Exit.isFailure(exit)).toBe(true);
-    expect(call).toHaveBeenCalledTimes(4);
+    expect(appRpcClient.calls).toHaveLength(4);
     expect(refreshes).toBe(1);
   });
 
   it("dies when the server rejects a Command with a failure the Command does not declare", async () => {
     const deleteActivity = command();
 
-    const call = vi.fn<PushCall>(() =>
+    const appRpcClient = fakePush(() =>
       Effect.succeed([
         CommandOutcome.cases.Rejected.make({
           commandId: deleteActivity.commandId,
@@ -294,18 +296,14 @@ describe(CommandOutbox, () => {
     );
 
     const exit = await Effect.runPromiseExit(
-      push(deleteActivity).pipe(Effect.provide(outboxLayer(call)))
+      push(deleteActivity).pipe(Effect.provide(outboxLayer(appRpcClient)))
     );
 
     expect(Exit.hasDies(exit)).toBe(true);
   });
 
   it("does not send a Command again after the server refuses an outdated build", async () => {
-    const fetch = vi
-      .fn<typeof globalThis.fetch>()
-      .mockResolvedValue(new Response(null, { status: 426 }));
-
-    vi.stubGlobal("fetch", fetch);
+    const server = refuseOutdatedDesktop();
 
     const isDesktopOutdated = await Effect.runPromise(
       Effect.gen(function* () {
@@ -317,7 +315,9 @@ describe(CommandOutbox, () => {
       }).pipe(
         Effect.provide(
           CommandOutbox.layer.pipe(
-            Layer.provideMerge(AppRpcClient.layer),
+            Layer.provideMerge(
+              AppRpcClient.layer.pipe(Layer.provide(server.layer))
+            ),
             Layer.provideMerge(
               Layer.mergeAll(Reactivity.layer, AtomRegistry.layer)
             )
@@ -326,7 +326,7 @@ describe(CommandOutbox, () => {
       )
     );
 
-    expect(fetch).toHaveBeenCalledOnce();
+    expect(server.requests).toHaveLength(1);
     expect(isDesktopOutdated).toBe(true);
   });
 });

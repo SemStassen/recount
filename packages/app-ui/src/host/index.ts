@@ -4,15 +4,16 @@ export {
   CaptureStatus,
   canRetryCapture,
   RecordedActivityStatus,
-  RecordedActivitySummaryQuery,
   RecordedActivitySummary,
 } from "./recorded-activity.ts";
 
 export type { RecordedActivity } from "./recorded-activity.ts";
 
+export { ActiveWorkspace, DailyReviewSettings } from "./daily-review.ts";
+
+export type { DailyReview } from "./daily-review.ts";
+
 export {
-  ActiveWorkspace,
-  DailyReviewSettings,
   ReviewedWorkSuggestion,
   WorkSuggestion,
   WorkSuggestionDay,
@@ -21,7 +22,6 @@ export {
   WorkSuggestionDecision,
   WorkSuggestionError,
   WorkSuggestionProgress,
-  subtractIntervals,
   workSuggestionDayRange,
 } from "./work-suggestions.ts";
 

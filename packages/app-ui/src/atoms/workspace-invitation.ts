@@ -1,10 +1,9 @@
-import { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
 import type {
   EmailAddress,
   WorkspaceId,
   WorkspaceInvitationId,
 } from "@recount/kernel";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 import { Reactivity } from "effect/reactivity";
 
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
@@ -18,17 +17,9 @@ import { inWorkspace, workspaceQuery } from "./workspace-rpc.ts";
 
 const invitationsReactivityKeys = workspaceReactivityKeys("invitations");
 
-const WorkspaceInvitationView = Schema.Struct({
-  ...WorkspaceInvitation.fields,
-  createdAt: Schema.DateTimeUtc,
-});
-
-export type WorkspaceInvitationView = typeof WorkspaceInvitationView.Type;
-
 export const listPendingWorkspaceInvitationsQuery = workspaceQuery(
-  "v1/workspace-invitation/list-pending",
+  "workspace-invitation/list-pending",
   {
-    schema: Schema.Array(WorkspaceInvitationView),
     reactivityKeys: invitationsReactivityKeys,
   }
 );
@@ -41,7 +32,7 @@ export const sendWorkspaceInvitationMutation = Effect.fn(
   yield* inWorkspace(
     workspaceId,
     invitationsReactivityKeys,
-    appRpcClient("v1/workspace-invitation/send", { email })
+    appRpcClient("workspace-invitation/send", { email })
   );
 });
 
@@ -53,7 +44,7 @@ export const resendWorkspaceInvitationMutation = Effect.fn(
   yield* inWorkspace(
     workspaceId,
     invitationsReactivityKeys,
-    appRpcClient("v1/workspace-invitation/resend", { id })
+    appRpcClient("workspace-invitation/resend", { id })
   );
 });
 
@@ -65,26 +56,18 @@ export const revokeWorkspaceInvitationMutation = Effect.fn(
   yield* inWorkspace(
     workspaceId,
     invitationsReactivityKeys,
-    appRpcClient("v1/workspace-invitation/revoke", { id })
+    appRpcClient("workspace-invitation/revoke", { id })
   );
 });
 
-export const getWorkspaceInvitationQuery = rpcQuery(
-  "v1/workspace-invitation/get",
-  {
-    schema: Schema.Struct({
-      ...WorkspaceInvitation.fields,
-      workspaceName: Schema.String,
-    }),
-  }
-);
+export const getWorkspaceInvitationQuery = rpcQuery("workspace-invitation/get");
 
 export const acceptWorkspaceInvitationMutation = Effect.fn(
   "acceptWorkspaceInvitationMutation"
 )(function* (id: WorkspaceInvitationId) {
   const appRpcClient = yield* AppRpcClient;
 
-  return yield* appRpcClient("v1/workspace-invitation/accept", { id }).pipe(
+  return yield* appRpcClient("workspace-invitation/accept", { id }).pipe(
     Reactivity.mutation(workspacesReactivityKeys())
   );
 });

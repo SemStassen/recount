@@ -41,4 +41,12 @@ export {
   HttpUrlFromString,
 } from "./primitives.ts";
 
+export {
+  subtractTimeRanges,
+  timeRangeContains,
+  TimeRange,
+  TimeRangeFromDate,
+  timeRangesOverlap,
+} from "./time-range.ts";
+
 export { generateUuid, plural } from "./utils.ts";

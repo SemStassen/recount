@@ -6,6 +6,7 @@ import ReactDOM from "react-dom/client";
 const host: AppHost = {
   platform: "web",
   workSuggestions: { kind: "unsupported" },
+  dailyReview: { kind: "unsupported" },
   recordedActivity: { kind: "unsupported" },
 };
 

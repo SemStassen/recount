@@ -1,6 +1,5 @@
 import type { IntegrationId, WorkspaceId } from "@recount/kernel";
-import { ExternalScope } from "@recount/protocol/rpc/v1";
-import { Effect, Schema } from "effect";
+import { Effect } from "effect";
 
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
@@ -22,26 +21,22 @@ export const applyIntegrationImportMutation = Effect.fn(
   return yield* inWorkspace(
     workspaceId,
     importedReactivityKeys,
-    appRpcClient("v1/import/apply-integration", { id })
+    appRpcClient("import/apply-integration", { id })
   );
 });
 
 export const listExternalScopesMutation = workspaceMutation(
-  AppRpcClient.mutation("v1/import/list-external-scopes"),
+  AppRpcClient.mutation("import/list-external-scopes"),
   {
-    schema: Schema.Array(ExternalScope),
     reactivityKeys: workspaceReactivityKeys(),
   }
 );
 
 export const previewImportMutation = Effect.fn("previewImportMutation")(
-  function* (
-    workspaceId: WorkspaceId,
-    payload: RpcPayload<"v1/import/preview">
-  ) {
+  function* (workspaceId: WorkspaceId, payload: RpcPayload<"import/preview">) {
     const appRpcClient = yield* AppRpcClient;
 
-    return yield* appRpcClient("v1/import/preview", payload, {
+    return yield* appRpcClient("import/preview", payload, {
       headers: workspaceHeaders(workspaceId),
     });
   }
@@ -49,13 +44,13 @@ export const previewImportMutation = Effect.fn("previewImportMutation")(
 
 export const applyImportMutation = Effect.fn("applyImportMutation")(function* (
   workspaceId: WorkspaceId,
-  payload: RpcPayload<"v1/import/apply">
+  payload: RpcPayload<"import/apply">
 ) {
   const appRpcClient = yield* AppRpcClient;
 
   return yield* inWorkspace(
     workspaceId,
     importedReactivityKeys,
-    appRpcClient("v1/import/apply", payload)
+    appRpcClient("import/apply", payload)
   );
 });

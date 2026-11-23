@@ -1,5 +1,5 @@
 import type { SyncCommand } from "@recount/domain/sync";
-import { CommandOutcome } from "@recount/protocol/rpc/v1";
+import { CommandOutcome } from "@recount/protocol/rpc";
 import { Effect, Layer } from "effect";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
 
@@ -10,13 +10,8 @@ import {
   Navigation,
   Toasts,
 } from "../../src/runtime/action-services.ts";
-import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
 import { CommandOutbox } from "../../src/sync/command-outbox.ts";
-
-type PushCall = (
-  tag: "v1/sync/push",
-  payload: { readonly commands: ReadonlyArray<SyncCommand> }
-) => Effect.Effect<ReadonlyArray<CommandOutcome>>;
+import { fakeAppRpcClient } from "./app-rpc-client.ts";
 
 interface ActionTestOptions {
   readonly answer?: "confirm" | "cancel";
@@ -38,12 +33,14 @@ export async function runActionTest(
   const toasts: Array<ToastContent> = [];
   const visited: Array<string | undefined> = [];
 
-  const push: PushCall = (_tag, { commands }) =>
-    Effect.sync(() => {
-      pushed.push(...commands);
+  const appRpcClient = fakeAppRpcClient({
+    "sync/push": ({ commands }) =>
+      Effect.sync(() => {
+        pushed.push(...commands);
 
-      return respond(commands);
-    });
+        return respond(commands);
+      }),
+  });
 
   const actionTestLayer = Layer.mergeAll(
     CommandOutbox.layer,
@@ -65,16 +62,7 @@ export async function runActionTest(
     })
   ).pipe(
     Layer.provideMerge(
-      Layer.mergeAll(
-        Layer.succeed(
-          AppRpcClient,
-          // SAFETY: actions under test call only `v1/sync/push`, with the matching payload.
-          // oxlint-disable-next-line anti-slop/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- The flat client's overloads cannot be implemented by one fake.
-          push as unknown as AppRpcClient["Service"]
-        ),
-        Reactivity.layer,
-        AtomRegistry.layer
-      )
+      Layer.mergeAll(appRpcClient.layer, Reactivity.layer, AtomRegistry.layer)
     )
   );
 

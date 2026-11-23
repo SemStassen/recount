@@ -1,9 +1,11 @@
+import { desktopVersionHeader } from "@recount/protocol/rpc";
 import { Effect, Layer } from "effect";
 import { AtomRegistry } from "effect/reactivity";
-import { afterEach, describe, expect, it, vi } from "vite-plus/test";
+import { describe, expect, it, vi } from "vite-plus/test";
 
 import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
+import { refuseOutdatedDesktop } from "../harness/app-rpc-client.ts";
 
 vi.mock(import("../../src/env.ts"), () => ({
   env: {
@@ -15,35 +17,32 @@ vi.mock(import("../../src/env.ts"), () => ({
 }));
 
 describe(AppRpcClient, () => {
-  afterEach(() => vi.unstubAllGlobals());
-
   it("sends the desktop version and marks the app outdated when the server refuses the build", async () => {
-    const fetch = vi
-      .fn<typeof globalThis.fetch>()
-      .mockResolvedValue(new Response(null, { status: 426 }));
-
-    vi.stubGlobal("fetch", fetch);
+    const server = refuseOutdatedDesktop();
 
     const isDesktopOutdated = await Effect.runPromise(
       Effect.gen(function* () {
         const appRpcClient = yield* AppRpcClient;
         const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
-        yield* Effect.exit(appRpcClient("v1/user-preferences/update", {}));
+        yield* Effect.exit(appRpcClient("user-preferences/update", {}));
 
         return atomRegistry.get(isDesktopOutdatedAtom);
       }).pipe(
         Effect.provide(
-          AppRpcClient.layer.pipe(Layer.provideMerge(AtomRegistry.layer))
+          AppRpcClient.layer.pipe(
+            Layer.provide(server.layer),
+            Layer.provideMerge(AtomRegistry.layer)
+          )
         )
       )
     );
 
-    const [input = "", init] = fetch.mock.calls[0] ?? [];
-
     expect(
-      new Request(input, init).headers.get("recount-desktop-version")
-    ).toBe("0.1.0");
+      server.requests.map((request) =>
+        request.headers.get(desktopVersionHeader)
+      )
+    ).toStrictEqual(["0.1.0"]);
     expect(isDesktopOutdated).toBe(true);
   });
 });

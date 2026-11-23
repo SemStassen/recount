@@ -21,7 +21,7 @@ import { Array, DateTime, Effect, Ref } from "effect";
 
 import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
-import type { WorkspaceMemberSeed } from "../../seed/workspace-member.ts";
+import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceActorResolver } from "../../src/auth/workspace-actor-resolver.ts";
 import {
@@ -44,7 +44,7 @@ import {
 
 /** Suspends and returns the addresses that the suspension mailed. */
 const suspend = Effect.fnUntraced(function* (
-  by: WorkspaceMemberSeed,
+  by: SeededWorkspaceMember,
   workspaceMemberId: WorkspaceMemberId
 ) {
   const suspensionEmails = yield* Ref.make<ReadonlyArray<EmailAddress>>([]);
@@ -69,7 +69,7 @@ const suspend = Effect.fnUntraced(function* (
   return yield* Ref.get(suspensionEmails);
 });
 
-const leave = (member: WorkspaceMemberSeed) =>
+const leave = (member: SeededWorkspaceMember) =>
   WorkspaceMemberManagementOperations.pipe(
     Effect.flatMap((operations) =>
       operations.leave(LeaveWorkspaceCommand.make({ input: {} }))
@@ -108,8 +108,10 @@ describe("suspending a Workspace Member", () => {
 
       const timeEntry = yield* seedTimeEntry({
         member,
-        startedAt: DateTime.makeUnsafe("2026-11-10T09:00:00Z"),
-        stoppedAt: DateTime.makeUnsafe("2026-11-10T10:00:00Z"),
+        interval: {
+          start: DateTime.makeUnsafe("2026-11-10T09:00:00Z"),
+          end: DateTime.makeUnsafe("2026-11-10T10:00:00Z"),
+        },
       });
 
       const suspensionEmails = yield* suspend(

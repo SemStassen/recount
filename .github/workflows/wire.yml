@@ -1,0 +1,27 @@
+name: Wire
+
+# A domain or kernel change can change the wire without touching protocol, so this runs on every
+# pull request. The snapshot fails here when a change was committed without it.
+
+on:
+  pull_request:
+    types: [opened, reopened, synchronize, ready_for_review]
+
+permissions:
+  contents: read
+
+jobs:
+  protocol:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7.0.1
+      - uses: oven-sh/setup-bun@v2
+        with:
+          bun-version: 1.3.14
+      - uses: voidzero-dev/setup-vp@v1.21.2
+        with:
+          node-version-file: .node-version
+          run-install: false
+      - run: bun install --frozen-lockfile
+      - run: vp run @recount/protocol#test

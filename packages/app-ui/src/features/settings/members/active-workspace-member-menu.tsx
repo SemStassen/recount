@@ -1,5 +1,6 @@
 import { assignableWorkspaceRoles } from "@recount/domain/workspace-member";
 import type { WorkspaceRole } from "@recount/kernel";
+import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc";
 import {
   MenuRadioGroup,
   MenuRadioItem,
@@ -9,7 +10,6 @@ import {
 } from "@recount/ui/menu";
 
 import { changeWorkspaceMemberRoleMutation } from "#atoms/workspace-member.ts";
-import type { ActiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
 import { ActionMenuItems } from "#components/action-menu.tsx";
 import { RowMenu } from "#components/row-menu.tsx";
 import { useActionViewer } from "#hooks/use-action-viewer.ts";
@@ -51,10 +51,9 @@ export function ActiveWorkspaceMemberMenu({
     exitToast(exit, {
       failure: "Couldn't change role",
       errorMessages: {
-        "rpc/v1/LastWorkspaceOwnerError":
+        "rpc/LastWorkspaceOwnerError":
           "A workspace needs an owner. Make someone else an owner first.",
-        "rpc/v1/WorkspaceMemberNotFoundError":
-          "This member no longer has access.",
+        "rpc/WorkspaceMemberNotFoundError": "This member no longer has access.",
       },
     });
   };

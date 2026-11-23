@@ -8,7 +8,7 @@ import { MainWindow } from "../../src/main/main-window.ts";
 import { desktopIpcLayer } from "../../src/main/register-ipc.ts";
 import { WorkSuggestionGeneration } from "../../src/main/work-suggestions/ports.ts";
 import { WorkSuggestionHost } from "../../src/main/work-suggestions/work-suggestion-host.ts";
-import { encodedRecordedActivityQuery } from "../fixtures/recorded-activity-query.ts";
+import { encodedRecordedActivityRange } from "../fixtures/recorded-activity-range.ts";
 import { dailyReviewStorageTempLayer } from "../harness/daily-review-storage.ts";
 import { fakeElectron } from "../harness/electron.ts";
 import type { FakeBrowserWindow } from "../harness/electron.ts";
@@ -19,8 +19,7 @@ const generationRequest = {
   runId: "run",
   scope: "day",
   workspaceId: "01890a5d-ac96-774b-bcce-b302099a8057",
-  start: 0,
-  end: 60_000,
+  range: { start: "1970-01-01T00:00:00.000Z", end: "1970-01-01T00:01:00.000Z" },
   projects: [],
   activities: [],
 };
@@ -87,14 +86,14 @@ describe("IPC security", () => {
       const ipc = yield* startIpc();
 
       const captureStatus = yield* ipc.invoke(
-        "recordedActivity:getCaptureStatus"
+        "recorded-activity/get-capture-status"
       );
 
       assert.isTrue(Result.isSuccess(captureStatus));
 
       const outsider = yield* Effect.tryPromise(
         async () =>
-          await fakeElectron.invoke("recordedActivity:getCaptureStatus", 999)
+          await fakeElectron.invoke("recorded-activity/get-capture-status", 999)
       ).pipe(Effect.flip);
 
       expect(String(outsider.cause)).toContain("main window");
@@ -106,14 +105,14 @@ describe("IPC security", () => {
       const ipc = yield* startIpc();
 
       for (const [channel, payload] of [
-        ["recordedActivity:setCaptureEnabled", { enabled: "sometimes" }],
+        ["recorded-activity/set-capture-enabled", { enabled: "sometimes" }],
         [
-          "recordedActivity:getRecordedActivitySummary",
-          { query: { start: 3 } },
+          "recorded-activity/get-summary",
+          { range: { ...encodedRecordedActivityRange, start: 3 } },
         ],
         [
-          "recordedActivity:getRecordedActivitySummary",
-          { query: { ...encodedRecordedActivityQuery, end: "not-a-date" } },
+          "recorded-activity/get-summary",
+          { range: { ...encodedRecordedActivityRange, end: "not-a-date" } },
         ],
       ] as const) {
         const response = yield* ipc.invoke(channel, payload);
@@ -163,11 +162,11 @@ describe("IPC security", () => {
         });
 
         const generating = yield* ipc
-          .invoke("workSuggestions:generate", generationRequest)
+          .invoke("work-suggestions/generate", generationRequest)
           .pipe(Effect.forkChild({ startImmediately: true }));
 
         const enabling = yield* ipc
-          .invoke("recordedActivity:setCaptureEnabled", { enabled: true })
+          .invoke("recorded-activity/set-capture-enabled", { enabled: true })
           .pipe(Effect.forkChild({ startImmediately: true }));
 
         yield* ipc.generating;

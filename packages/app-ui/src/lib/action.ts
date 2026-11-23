@@ -1,9 +1,11 @@
+import type {
+  ActiveWorkspaceMemberView,
+  WorkspaceView,
+} from "@recount/protocol/rpc";
 import type { Icons } from "@recount/ui/icons";
 import type { Hotkey } from "@tanstack/react-hotkeys";
 import type { Effect } from "effect";
 
-import type { ActiveWorkspaceMemberView } from "#atoms/workspace-member.ts";
-import type { WorkspaceView } from "#atoms/workspace.ts";
 import type { ActionServices } from "#runtime/action-services.ts";
 
 export interface ActionViewer {

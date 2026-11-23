@@ -35,7 +35,7 @@ const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["InternalServerError", sharedMessages.unavailable],
   ["TimeoutError", sharedMessages.offline],
   ["BetterAuthTransportError", sharedMessages.offline],
-  ["rpc/v1/TooManyRequestsError", sharedMessages.tooManyRequests],
+  ["rpc/TooManyRequestsError", sharedMessages.tooManyRequests],
 ]);
 
 export function isUnexpectedFailure(cause: Cause.Cause<unknown>): boolean {

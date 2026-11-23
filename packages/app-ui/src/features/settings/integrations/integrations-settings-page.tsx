@@ -1,5 +1,5 @@
-import type { IntegrationSummary } from "@recount/protocol/rpc/v1";
-import { IntegrationCredentials } from "@recount/protocol/rpc/v1";
+import type { IntegrationSummary } from "@recount/protocol/rpc";
+import { IntegrationCredentials } from "@recount/protocol/rpc";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Schema } from "effect";
 

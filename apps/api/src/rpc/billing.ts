@@ -1,4 +1,4 @@
-import { BillingRpcs } from "@recount/protocol/rpc/v1";
+import { BillingRpcs } from "@recount/protocol/rpc";
 import { BillingQueries } from "@recount/runtime-server/billing";
 import { Effect } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -6,7 +6,7 @@ import { HttpApiError } from "effect/http-api";
 import { withWorkspaceExecution } from "./with-workspace-execution.ts";
 
 export const billingRpcHandlersLayer = BillingRpcs.toLayer({
-  "v1/billing/get": Effect.fn("Rpc.Billing.get")(
+  "billing/get": Effect.fn("Rpc.Billing.get")(
     function* () {
       const billingQueries = yield* BillingQueries;
 

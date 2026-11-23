@@ -1,4 +1,5 @@
 import { hasPermission } from "@recount/kernel";
+import type { WorkspaceInvitationView } from "@recount/protocol/rpc";
 import { Icons } from "@recount/ui/icons";
 import { Effect } from "effect";
 
@@ -6,15 +7,13 @@ import {
   resendWorkspaceInvitationMutation,
   revokeWorkspaceInvitationMutation,
 } from "#atoms/workspace-invitation.ts";
-import type { WorkspaceInvitationView } from "#atoms/workspace-invitation.ts";
 import { defineAction } from "#lib/action.ts";
 import type { Action, ActionViewer } from "#lib/action.ts";
 import { toastExit } from "#runtime/action-services.ts";
 
 const invitationFailureMessages = {
-  "rpc/v1/WorkspaceInvitationNotFoundError":
-    "This invitation no longer exists.",
-  "rpc/v1/WorkspaceInvitationNotPendingError":
+  "rpc/WorkspaceInvitationNotFoundError": "This invitation no longer exists.",
+  "rpc/WorkspaceInvitationNotPendingError":
     "This invitation was already accepted or revoked.",
 } as const;
 

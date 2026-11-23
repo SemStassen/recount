@@ -20,10 +20,7 @@ import {
 } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useRunEffect } from "#hooks/use-run-effect.ts";
-import type {
-  DailyReviewSettings,
-  WorkSuggestions,
-} from "#host/work-suggestions.ts";
+import type { DailyReview, DailyReviewSettings } from "#host/daily-review.ts";
 import { instantsEvery } from "#lib/date-time.ts";
 import { clockTimesOnDay } from "#utils/time-text.ts";
 
@@ -38,7 +35,7 @@ const clockDay = DateTime.makeZonedUnsafe(0, {
 });
 
 interface DailyReviewSettingsSectionProps {
-  readonly operations: WorkSuggestions;
+  readonly operations: DailyReview;
 }
 
 const styles = stylex.create({

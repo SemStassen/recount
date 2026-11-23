@@ -32,7 +32,7 @@ export function IntegrationImportButton({
     exitToast(exit, {
       failure: "Couldn't import projects",
       errorMessages: {
-        "rpc/v1/IntegrationNotFoundError": "This integration no longer exists.",
+        "rpc/IntegrationNotFoundError": "This integration no longer exists.",
       },
     });
 
