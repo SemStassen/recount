@@ -12,6 +12,7 @@ import {
 import { changeWorkspaceMemberRoleMutation } from "#atoms/workspace-member.ts";
 import { ActionMenuItems } from "#components/action-menu.tsx";
 import { RowMenu } from "#components/row-menu.tsx";
+import { useIsAnyActionPending } from "#hooks/use-action-pending.ts";
 import { useActionViewer } from "#hooks/use-action-viewer.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
@@ -29,6 +30,7 @@ export function ActiveWorkspaceMemberMenu({
   const viewer = useActionViewer();
   const exitToast = useExitToast();
   const runWorkspaceEffect = useRunWorkspaceEffect();
+  const isPending = useIsAnyActionPending(activeMemberActions, workspaceMember);
 
   const assignableRoles = assignableWorkspaceRoles(
     viewer.self,
@@ -71,7 +73,10 @@ export function ActiveWorkspaceMemberMenu({
   }
 
   return (
-    <RowMenu label={`Member actions for ${workspaceMember.username}`}>
+    <RowMenu
+      label={`Member actions for ${workspaceMember.username}`}
+      isPending={isPending}
+    >
       {canChangeRole && (
         <MenuSubmenu>
           <MenuSubmenuTrigger>Change role</MenuSubmenuTrigger>

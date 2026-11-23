@@ -4,7 +4,7 @@ import type {
 } from "@recount/protocol/rpc";
 import type { Icons } from "@recount/ui/icons";
 import type { Hotkey } from "@tanstack/react-hotkeys";
-import { Effect } from "effect";
+import { Effect, Predicate } from "effect";
 
 import type { ActionServices } from "#runtime/action-services.ts";
 
@@ -15,7 +15,7 @@ export interface ActionViewer {
 
 export type ActionRun = Effect.Effect<void, never, ActionServices>;
 
-export type ActionId = `${Lowercase<string>}.${Lowercase<string>}`;
+type ActionId = `${Lowercase<string>}.${Lowercase<string>}`;
 
 interface ActionLabel {
   readonly short: string;
@@ -29,20 +29,34 @@ export interface Action<Subject> {
   readonly hotkey?: Hotkey;
   readonly isAvailable: (subject: Subject, viewer: ActionViewer) => boolean;
   readonly run: (subject: Subject, viewer: ActionViewer) => ActionRun;
+  readonly runKey: (subject: Subject) => string;
 }
 
-interface ActionDefinition<Subject> extends Omit<Action<Subject>, "run"> {
+interface ActionDefinition<Subject> extends Omit<
+  Action<Subject>,
+  "run" | "runKey"
+> {
   readonly run: (
     subject: Subject,
     viewer: ActionViewer
   ) => Effect.fn.Return<void, never, ActionServices>;
 }
 
+const hasId = (subject: unknown): subject is { readonly id: string } =>
+  Predicate.hasProperty(subject, "id") && Predicate.isString(subject.id);
+
 export const defineAction = <Subject = undefined>(
   definition: ActionDefinition<Subject>
 ): Action<Subject> => ({
   ...definition,
   run: Effect.fnUntraced(definition.run),
+  runKey: (subject) => {
+    if (hasId(subject)) {
+      return `${definition.id}:${subject.id}`;
+    }
+
+    return definition.id;
+  },
 });
 
 export function bindAction<Subject>(
@@ -53,5 +67,6 @@ export function bindAction<Subject>(
     ...action,
     isAvailable: (_, viewer) => action.isAvailable(subject, viewer),
     run: (_, viewer) => action.run(subject, viewer),
+    runKey: () => action.runKey(subject),
   };
 }

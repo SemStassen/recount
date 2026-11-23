@@ -2,8 +2,11 @@ import { useAtomValue } from "@effect/atom-react";
 import { Icons } from "@recount/ui/icons";
 import type { Hotkey } from "@tanstack/react-hotkeys";
 import { useNavigate } from "@tanstack/react-router";
+import { HashMap, Option } from "effect";
 import type { ReactNode } from "react";
 
+import { allActionRunsAtom } from "#atoms/action-run.ts";
+import type { ActionRunPhase } from "#atoms/action-run.ts";
 import { actionScopesAtom } from "#atoms/action-scope.ts";
 import { createActivityAction } from "#features/activity/activity-actions.ts";
 import { createClientAction } from "#features/client/client-actions.ts";
@@ -25,6 +28,7 @@ export interface CommandMenuEntry {
   readonly icon: ReactNode;
   readonly hotkey?: Hotkey | undefined;
   readonly detail?: string | undefined;
+  readonly isDisabled?: boolean | undefined;
   readonly run: () => void;
 }
 
@@ -46,6 +50,7 @@ function toActionGroup(
   label: string,
   actions: ReadonlyArray<Action<undefined>>,
   viewer: ActionViewer,
+  runs: HashMap.HashMap<string, ActionRunPhase>,
   runAction: ReturnType<typeof useRunAction>
 ): CommandMenuEntryGroup {
   return {
@@ -63,8 +68,12 @@ function toActionGroup(
           searchText: `${action.label.full} ${label}`,
           icon: <action.icon />,
           hotkey: action.hotkey,
+          isDisabled: Option.contains(
+            HashMap.get(runs, action.runKey(undefined)),
+            "working"
+          ),
           run: () => {
-            runAction(action.id, action.run(undefined, viewer));
+            runAction(action, undefined);
           },
         },
       ];
@@ -79,6 +88,7 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   const runAction = useRunAction();
   const navigate = useNavigate({ from: "/$workspaceSlug" });
   const scopes = useAtomValue(actionScopesAtom);
+  const runs = useAtomValue(allActionRunsAtom);
 
   const onScreen = scopes
     .toReversed()
@@ -88,6 +98,7 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
         scope.title,
         scope.actions,
         viewer,
+        runs,
         runAction
       )
     );
@@ -117,6 +128,6 @@ export function useActionEntries(): ReadonlyArray<CommandMenuEntryGroup> {
   return [
     ...onScreen,
     { id: "go-to", label: "Go to", items: goTo },
-    toActionGroup("create", "Create", createActions, viewer, runAction),
+    toActionGroup("create", "Create", createActions, viewer, runs, runAction),
   ].filter((group) => group.items.length > 0);
 }

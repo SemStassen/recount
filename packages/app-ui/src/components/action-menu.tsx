@@ -1,10 +1,38 @@
 import { MenuItem } from "@recount/ui/menu";
 
+import {
+  useIsActionPending,
+  useIsAnyActionPending,
+} from "#hooks/use-action-pending.ts";
 import { useActionViewer } from "#hooks/use-action-viewer.ts";
 import { useRunAction } from "#hooks/use-run-action.ts";
 import type { Action } from "#lib/action.ts";
 
 import { RowMenu } from "./row-menu.tsx";
+
+interface ActionMenuItemProps<Subject> {
+  action: Action<Subject>;
+  subject: Subject;
+}
+
+function ActionMenuItem<Subject>({
+  action,
+  subject,
+}: ActionMenuItemProps<Subject>) {
+  const runAction = useRunAction();
+  const isPending = useIsActionPending(action, subject);
+
+  return (
+    <MenuItem
+      disabled={isPending}
+      onClick={() => {
+        runAction(action, subject);
+      }}
+    >
+      {action.label.short}
+    </MenuItem>
+  );
+}
 
 interface ActionMenuItemsProps<Subject> {
   actions: ReadonlyArray<Action<Subject>>;
@@ -16,19 +44,11 @@ export function ActionMenuItems<Subject>({
   subject,
 }: ActionMenuItemsProps<Subject>) {
   const viewer = useActionViewer();
-  const runAction = useRunAction();
 
   return actions
     .filter((action) => action.isAvailable(subject, viewer))
     .map((action) => (
-      <MenuItem
-        key={action.id}
-        onClick={() => {
-          runAction(action.id, action.run(subject, viewer));
-        }}
-      >
-        {action.label.short}
-      </MenuItem>
+      <ActionMenuItem key={action.id} action={action} subject={subject} />
     ));
 }
 
@@ -44,13 +64,14 @@ export function ActionMenu<Subject>({
   subject,
 }: ActionMenuProps<Subject>) {
   const viewer = useActionViewer();
+  const isPending = useIsAnyActionPending(actions, subject);
 
   if (!actions.some((action) => action.isAvailable(subject, viewer))) {
     return null;
   }
 
   return (
-    <RowMenu label={label}>
+    <RowMenu label={label} isPending={isPending}>
       <ActionMenuItems actions={actions} subject={subject} />
     </RowMenu>
   );

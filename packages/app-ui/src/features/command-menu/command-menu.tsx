@@ -117,6 +117,7 @@ function CommandMenuSearch({ actions, close }: CommandMenuSearchProps) {
                 <CommandMenuItem
                   key={entry.id}
                   value={entry}
+                  disabled={entry.isDisabled}
                   onClick={() => {
                     close();
                     entry.run();
