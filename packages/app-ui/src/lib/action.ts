@@ -4,7 +4,7 @@ import type {
 } from "@recount/protocol/rpc";
 import type { Icons } from "@recount/ui/icons";
 import type { Hotkey } from "@tanstack/react-hotkeys";
-import type { Effect } from "effect";
+import { Effect } from "effect";
 
 import type { ActionServices } from "#runtime/action-services.ts";
 
@@ -31,8 +31,19 @@ export interface Action<Subject> {
   readonly run: (subject: Subject, viewer: ActionViewer) => ActionRun;
 }
 
-export const defineAction = <Subject = undefined>(action: Action<Subject>) =>
-  action;
+interface ActionDefinition<Subject> extends Omit<Action<Subject>, "run"> {
+  readonly run: (
+    subject: Subject,
+    viewer: ActionViewer
+  ) => Effect.fn.Return<void, never, ActionServices>;
+}
+
+export const defineAction = <Subject = undefined>(
+  definition: ActionDefinition<Subject>
+): Action<Subject> => ({
+  ...definition,
+  run: Effect.fnUntraced(definition.run),
+});
 
 export function bindAction<Subject>(
   action: Action<Subject>,

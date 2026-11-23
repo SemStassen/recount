@@ -10,7 +10,7 @@ import { Icons } from "@recount/ui/icons";
 import { Effect, Exit } from "effect";
 
 import { defineAction } from "#lib/action.ts";
-import type { Action, ActionViewer } from "#lib/action.ts";
+import type { Action } from "#lib/action.ts";
 import { confirm, navigate, toastExit } from "#runtime/action-services.ts";
 import { pushCommands } from "#sync/command-outbox.ts";
 
@@ -25,10 +25,11 @@ export const createActivity = defineAction({
   label: { short: "New activity", full: "New activity" },
   icon: Icons.Plus,
   isAvailable: (_, { self }) => mayRunCommand(self.role, CreateActivityCommand),
-  run: () =>
-    Effect.sync(() => {
+  *run() {
+    yield* Effect.sync(() => {
       createActivityDialogHandle.open(null);
-    }),
+    });
+  },
 });
 
 const archiveActivity = defineAction<Activity>({
@@ -38,10 +39,7 @@ const archiveActivity = defineAction<Activity>({
   isAvailable: (activity, { self }) =>
     activity.archivedAt === null &&
     mayRunCommand(self.role, ArchiveActivityCommand),
-  run: Effect.fnUntraced(function* (
-    activity: Activity,
-    { workspace }: ActionViewer
-  ) {
+  *run(activity, { workspace }) {
     const exit = yield* Effect.exit(
       pushCommands(workspace.id, [
         ArchiveActivityCommand.make({ input: { id: activity.id } }),
@@ -53,7 +51,7 @@ const archiveActivity = defineAction<Activity>({
       failure: "Couldn't archive activity",
       errorMessages: notFoundMessages,
     });
-  }),
+  },
 });
 
 const unarchiveActivity = defineAction<Activity>({
@@ -63,10 +61,7 @@ const unarchiveActivity = defineAction<Activity>({
   isAvailable: (activity, { self }) =>
     activity.archivedAt !== null &&
     mayRunCommand(self.role, UnarchiveActivityCommand),
-  run: Effect.fnUntraced(function* (
-    activity: Activity,
-    { workspace }: ActionViewer
-  ) {
+  *run(activity, { workspace }) {
     const exit = yield* Effect.exit(
       pushCommands(workspace.id, [
         UnarchiveActivityCommand.make({ input: { id: activity.id } }),
@@ -78,7 +73,7 @@ const unarchiveActivity = defineAction<Activity>({
       failure: "Couldn't unarchive activity",
       errorMessages: notFoundMessages,
     });
-  }),
+  },
 });
 
 const deleteActivity = defineAction<Activity>({
@@ -86,10 +81,7 @@ const deleteActivity = defineAction<Activity>({
   label: { short: "Delete", full: "Delete activity" },
   icon: Icons.Delete,
   isAvailable: (_, { self }) => mayRunCommand(self.role, DeleteActivityCommand),
-  run: Effect.fnUntraced(function* (
-    activity: Activity,
-    { workspace }: ActionViewer
-  ) {
+  *run(activity, { workspace }) {
     const isConfirmed = yield* confirm({
       title: `Delete ${activity.name}`,
       description: "Deleted activities are permanently lost.",
@@ -121,7 +113,7 @@ const deleteActivity = defineAction<Activity>({
         params: { workspaceSlug: workspace.slug },
       });
     }
-  }),
+  },
 });
 
 export const activityActions: ReadonlyArray<Action<Activity>> = [
