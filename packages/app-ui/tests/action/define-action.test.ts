@@ -3,15 +3,8 @@ import { Effect } from "effect";
 import { describe, expect, expectTypeOf, it } from "vite-plus/test";
 
 import { defineAction } from "../../src/lib/action.ts";
-import type { ActionRun } from "../../src/lib/action.ts";
-
-type ActionRunDefinition = Parameters<typeof defineAction>[0]["run"];
 
 describe(defineAction, () => {
-  it("takes run only as a generator", () => {
-    expectTypeOf<() => ActionRun>().not.toExtend<ActionRunDefinition>();
-  });
-
   it("requires runKey when the subject has no string id and prefixes it with the action id", () => {
     expectTypeOf<
       Parameters<typeof defineAction<{ readonly slug: string }>>[0]["runKey"]
@@ -29,9 +22,7 @@ describe(defineAction, () => {
       icon: Icons.Download,
       isAvailable: () => true,
       runKey: ({ slug }) => slug,
-      *run() {
-        yield* Effect.void;
-      },
+      run: () => Effect.void,
     });
 
     expect(exportWorkspaceAction.runKey({ slug: "design" })).toBe(

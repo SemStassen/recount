@@ -46,7 +46,7 @@ export function CalendarDatePicker() {
       />
       <PopoverContent align="start">
         <Calendar
-          autoFocus
+          autoFocus={true}
           mode="range"
           selected={{ from: visibleDates[0], to: visibleDates.at(-1) }}
           defaultMonth={DateTime.toDate(focusedDay)}

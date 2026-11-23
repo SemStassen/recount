@@ -1,8 +1,6 @@
 import { Autocomplete as AutocompletePrimitive } from "@base-ui/react/autocomplete";
 import { Dialog as DialogPrimitive } from "@base-ui/react/dialog";
 import * as stylex from "@stylexjs/stylex";
-import { HotkeysProvider } from "@tanstack/react-hotkeys";
-import { useId } from "react";
 
 import type { BaseProps } from "#base-props.ts";
 
@@ -149,21 +147,17 @@ export function CommandMenuContent<Groups extends CommandMenuGroups>({
   label,
   ...props
 }: CommandMenuContentProps<Groups>) {
-  const scope = useId();
-
   return (
     <DialogPrimitive.Portal>
       <DialogPrimitive.Backdrop {...stylex.props(styles.backdrop)} />
       <DialogPrimitive.Popup aria-label={label} {...stylex.props(styles.popup)}>
-        <HotkeysProvider scope={scope} exclusive>
-          <AutocompletePrimitive.Root
-            open
-            inline
-            autoHighlight="always"
-            keepHighlight
-            {...props}
-          />
-        </HotkeysProvider>
+        <AutocompletePrimitive.Root
+          open={true}
+          inline={true}
+          autoHighlight="always"
+          keepHighlight={true}
+          {...props}
+        />
       </DialogPrimitive.Popup>
     </DialogPrimitive.Portal>
   );
@@ -265,6 +259,10 @@ export function CommandMenuShortcutSeparator(
   props: CommandMenuShortcutSeparatorProps
 ) {
   return (
-    <span aria-hidden {...props} {...stylex.props(styles.shortcutSeparator)} />
+    <span
+      aria-hidden={true}
+      {...props}
+      {...stylex.props(styles.shortcutSeparator)}
+    />
   );
 }

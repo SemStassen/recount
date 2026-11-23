@@ -36,10 +36,10 @@ export function CalendarViewMenu() {
             setDayCount(nextDayCount);
           }}
         >
-          <MenuRadioItem value={1} closeOnClick>
+          <MenuRadioItem value={1} closeOnClick={true}>
             Day view
           </MenuRadioItem>
-          <MenuRadioItem value={7} closeOnClick>
+          <MenuRadioItem value={7} closeOnClick={true}>
             Week view
           </MenuRadioItem>
         </MenuRadioGroup>
@@ -53,7 +53,7 @@ export function CalendarViewMenu() {
               }}
             >
               {CalendarDayCount.literals.map((count) => (
-                <MenuRadioItem key={count} value={count} closeOnClick>
+                <MenuRadioItem key={count} value={count} closeOnClick={true}>
                   {count}
                 </MenuRadioItem>
               ))}

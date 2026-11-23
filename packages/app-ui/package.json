@@ -30,7 +30,7 @@
     "@tanstack/react-devtools": "^0.10.14",
     "@tanstack/react-form": "^1.33.5",
     "@tanstack/react-form-devtools": "^0.2.34",
-    "@tanstack/react-hotkeys": "catalog:react",
+    "@tanstack/react-hotkeys": "^0.27.1",
     "@tanstack/react-router": "catalog:react",
     "@tanstack/react-router-devtools": "^1.167.2",
     "@tanstack/react-table": "^9.3.1",

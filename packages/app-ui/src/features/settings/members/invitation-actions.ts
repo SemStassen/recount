@@ -23,7 +23,7 @@ const resendInvitationAction = defineAction<WorkspaceInvitationView>({
   icon: Icons.Rotate,
   isAvailable: (_, { self }) =>
     hasPermission(self.role, "manageWorkspaceMembers"),
-  *run(invitation) {
+  run: Effect.fnUntraced(function* (invitation) {
     const exit = yield* Effect.exit(
       resendWorkspaceInvitationMutation({ id: invitation.id })
     );
@@ -33,7 +33,7 @@ const resendInvitationAction = defineAction<WorkspaceInvitationView>({
       failure: "Couldn't resend invitation",
       errorMessages: invitationFailureMessages,
     });
-  },
+  }),
 });
 
 const revokeInvitationAction = defineAction<WorkspaceInvitationView>({
@@ -42,7 +42,7 @@ const revokeInvitationAction = defineAction<WorkspaceInvitationView>({
   icon: Icons.Close,
   isAvailable: (_, { self }) =>
     hasPermission(self.role, "manageWorkspaceMembers"),
-  *run(invitation) {
+  run: Effect.fnUntraced(function* (invitation) {
     const isConfirmed = yield* confirm({
       title: `Revoke invitation for ${invitation.email}`,
       description:
@@ -63,7 +63,7 @@ const revokeInvitationAction = defineAction<WorkspaceInvitationView>({
       failure: "Couldn't revoke invitation",
       errorMessages: invitationFailureMessages,
     });
-  },
+  }),
 });
 
 export const invitationActions: ReadonlyArray<Action<WorkspaceInvitationView>> =

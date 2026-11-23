@@ -2,6 +2,7 @@ import "./index.css";
 import { RegistryContext, useAtomValue } from "@effect/atom-react";
 import { Toaster, ToastProvider } from "@recount/ui/toast";
 import { TooltipProvider } from "@recount/ui/tooltip";
+import { HotkeysProvider } from "@tanstack/react-hotkeys";
 import { RouterProvider, createRouter } from "@tanstack/react-router";
 import { Cause, Effect, Predicate } from "effect";
 import { MotionConfig } from "motion/react";
@@ -86,12 +87,14 @@ export function App({ host }: AppProps) {
       <RegistryContext.Provider value={appAtomRegistry}>
         <DocumentTheme />
         <MotionConfig reducedMotion="user">
-          <TooltipProvider delay={800}>
-            <ToastProvider>
-              <RouterProvider router={router} />
-              <Toaster />
-            </ToastProvider>
-          </TooltipProvider>
+          <HotkeysProvider>
+            <TooltipProvider delay={800}>
+              <ToastProvider>
+                <RouterProvider router={router} />
+                <Toaster />
+              </ToastProvider>
+            </TooltipProvider>
+          </HotkeysProvider>
         </MotionConfig>
       </RegistryContext.Provider>
     </AppHostProvider>

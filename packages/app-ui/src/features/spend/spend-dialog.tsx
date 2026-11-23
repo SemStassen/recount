@@ -10,7 +10,6 @@ import {
   Dialog,
   DialogBody,
   DialogClose,
-  DialogContent,
   DialogFooter,
   DialogHeader,
   DialogTitle,
@@ -25,6 +24,7 @@ import { listProjectsQuery } from "#atoms/project.ts";
 import { listViewableSpendsQuery } from "#atoms/spend.ts";
 import { listWorkspaceMembersQuery } from "#atoms/workspace-member.ts";
 import type { AppComboboxGroup } from "#components/app-combobox.tsx";
+import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { PendingIndicator } from "#components/pending-indicator.tsx";
 import {
@@ -267,11 +267,11 @@ export function SpendDialog() {
     <Dialog handle={spendDialogHandle}>
       {({ payload }) =>
         payload && (
-          <DialogContent>
+          <AppDialogContent>
             <Suspense fallback={<PendingIndicator />}>
               <SpendDialogForm payload={payload} />
             </Suspense>
-          </DialogContent>
+          </AppDialogContent>
         )
       }
     </Dialog>

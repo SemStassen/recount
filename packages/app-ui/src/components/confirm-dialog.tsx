@@ -9,6 +9,7 @@ import {
   AlertDialogTitle,
 } from "@recount/ui/alert-dialog";
 import { Button } from "@recount/ui/button";
+import { HotkeysProvider } from "@tanstack/react-hotkeys";
 import { Effect } from "effect";
 import {
   createContext,
@@ -21,8 +22,6 @@ import {
 import type { ReactNode } from "react";
 
 import type { ActionConfirmation } from "#runtime/action-services.ts";
-
-import { PendingLabel } from "./pending-label.tsx";
 
 interface ConfirmQuestion {
   readonly confirmation: ActionConfirmation;
@@ -134,36 +133,38 @@ export function ConfirmDialogProvider({
       >
         {question !== null && (
           <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>{question.confirmation.title}</AlertDialogTitle>
-            </AlertDialogHeader>
-            <AlertDialogBody>
-              <AlertDialogDescription>
-                {question.confirmation.description}
-              </AlertDialogDescription>
-            </AlertDialogBody>
-            <AlertDialogFooter>
-              <AlertDialogClose
-                render={
-                  <Button variant="ghost">
-                    {isPending ? "Close" : "Cancel"}
-                  </Button>
-                }
-              />
-              <Button
-                variant="destructive"
-                aria-busy={isPending}
-                onClick={() => {
-                  if (open !== null && !open.isPending) {
-                    open.question.answer(true);
+            <HotkeysProvider scope="confirm-dialog" exclusive={true}>
+              <AlertDialogHeader>
+                <AlertDialogTitle>
+                  {question.confirmation.title}
+                </AlertDialogTitle>
+              </AlertDialogHeader>
+              <AlertDialogBody>
+                <AlertDialogDescription>
+                  {question.confirmation.description}
+                </AlertDialogDescription>
+              </AlertDialogBody>
+              <AlertDialogFooter>
+                <AlertDialogClose
+                  render={
+                    <Button variant="ghost">
+                      {isPending ? "Close" : "Cancel"}
+                    </Button>
                   }
-                }}
-              >
-                <PendingLabel isPending={isPending}>
+                />
+                <Button
+                  variant="destructive"
+                  aria-busy={isPending}
+                  onClick={() => {
+                    if (open !== null && !open.isPending) {
+                      open.question.answer(true);
+                    }
+                  }}
+                >
                   {question.confirmation.confirmLabel}
-                </PendingLabel>
-              </Button>
-            </AlertDialogFooter>
+                </Button>
+              </AlertDialogFooter>
+            </HotkeysProvider>
           </AlertDialogContent>
         )}
       </AlertDialog>

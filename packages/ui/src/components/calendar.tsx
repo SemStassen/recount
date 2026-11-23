@@ -174,7 +174,7 @@ export type CalendarProps = DayPickerProps;
 export function Calendar(props: CalendarProps) {
   return (
     <DayPicker
-      showOutsideDays
+      showOutsideDays={true}
       {...props}
       classNames={{
         root: classNameOf(styles.root),

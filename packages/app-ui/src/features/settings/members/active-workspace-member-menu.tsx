@@ -101,7 +101,7 @@ export function ActiveWorkspaceMemberMenu({
                 <MenuRadioItem
                   key={assignableRole}
                   value={assignableRole}
-                  closeOnClick
+                  closeOnClick={true}
                 >
                   {workspaceRoleLabels[assignableRole]}
                 </MenuRadioItem>

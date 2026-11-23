@@ -4,7 +4,6 @@ import {
   Dialog,
   DialogBody,
   DialogClose,
-  DialogContent,
   createDialogHandle,
   DialogFooter,
   DialogHeader,
@@ -16,6 +15,7 @@ import { useToastManager } from "@recount/ui/toast";
 import { Exit, Schema } from "effect";
 
 import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
+import { AppDialogContent } from "#components/app-dialog-content.tsx";
 import { useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useRunWorkspaceEffect } from "#hooks/use-run-workspace-effect.ts";
@@ -71,7 +71,7 @@ export function InviteWorkspaceMemberDialog() {
           </Button>
         }
       />
-      <DialogContent>
+      <AppDialogContent>
         <form.AppForm>
           <form.Form>
             <DialogHeader>
@@ -100,7 +100,7 @@ export function InviteWorkspaceMemberDialog() {
             </DialogFooter>
           </form.Form>
         </form.AppForm>
-      </DialogContent>
+      </AppDialogContent>
     </Dialog>
   );
 }
