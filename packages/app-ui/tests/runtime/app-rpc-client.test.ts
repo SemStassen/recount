@@ -3,7 +3,7 @@ import { Effect, Layer } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";
 
-import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
+import { AppRpcRequest } from "../../src/runtime/app-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
 import { refuseOutdatedDesktop } from "../harness/app-rpc-client.ts";
 
@@ -16,21 +16,21 @@ vi.mock(import("../../src/env.ts"), () => ({
   },
 }));
 
-describe(AppRpcClient, () => {
+describe(AppRpcRequest, () => {
   it("sends the desktop version and marks the app outdated when the server refuses the build", async () => {
     const server = refuseOutdatedDesktop();
 
     const isDesktopOutdated = await Effect.runPromise(
       Effect.gen(function* () {
-        const appRpcClient = yield* AppRpcClient;
+        const appRpcRequest = yield* AppRpcRequest;
         const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
-        yield* Effect.exit(appRpcClient("user-preferences/update", {}));
+        yield* Effect.exit(appRpcRequest["user-preferences/update"]({}));
 
         return atomRegistry.get(isDesktopOutdatedAtom);
       }).pipe(
         Effect.provide(
-          AppRpcClient.layer.pipe(
+          AppRpcRequest.layer.pipe(
             Layer.provide(server.layer),
             Layer.provideMerge(AtomRegistry.layer)
           )

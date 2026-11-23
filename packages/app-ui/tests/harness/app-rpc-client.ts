@@ -1,21 +1,21 @@
-import { outdatedDesktopStatus } from "@recount/protocol/rpc";
+import { AppRpcs, outdatedDesktopStatus } from "@recount/protocol/rpc";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
-import type { Headers } from "effect/http";
 import type { Rpc, RpcClientError } from "effect/rpc";
 
-import type { AppRpc, AppRpcOf, RpcResult } from "../../src/atoms/rpc.ts";
-import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
+import { AppRpcRequest } from "../../src/runtime/app-rpc-client.ts";
+import type {
+  AppRpc,
+  AppRpcOf,
+  RpcRequestOptions,
+  RpcResult,
+} from "../../src/runtime/app-rpc-client.ts";
 
 type AppRpcTag = Rpc.Tag<AppRpc>;
 
-interface AppRpcCallOptions {
-  readonly headers?: Headers.Input | undefined;
-}
-
 export type AppRpcHandler<Tag extends AppRpcTag> = (
   payload: Rpc.Payload<AppRpcOf<Tag>>,
-  options: AppRpcCallOptions
+  options: RpcRequestOptions
 ) => RpcResult<Tag>;
 
 export type AppRpcHandlers = {
@@ -25,12 +25,12 @@ export type AppRpcHandlers = {
 interface AppRpcCall {
   readonly tag: AppRpcTag;
   readonly payload: unknown;
-  readonly options: AppRpcCallOptions;
+  readonly options: RpcRequestOptions;
 }
 
 export interface AppRpcClientFake {
   readonly calls: ReadonlyArray<AppRpcCall>;
-  readonly layer: Layer.Layer<AppRpcClient>;
+  readonly layer: Layer.Layer<AppRpcRequest>;
 }
 
 /**
@@ -43,14 +43,14 @@ export function fakeAppRpcClient(handlers: AppRpcHandlers): AppRpcClientFake {
   const call = (
     tag: AppRpcTag,
     payload: never,
-    options: AppRpcCallOptions = {}
+    options: RpcRequestOptions = {}
   ) => {
     calls.push({ tag, payload, options });
 
     const handler:
       | ((
           payload: never,
-          options: AppRpcCallOptions
+          options: RpcRequestOptions
         ) => Effect.Effect<
           unknown,
           Rpc.Error<AppRpc> | RpcClientError.RpcClientError
@@ -64,13 +64,22 @@ export function fakeAppRpcClient(handlers: AppRpcHandlers): AppRpcClientFake {
     return handler(payload, options);
   };
 
+  const client = Object.fromEntries(
+    [...AppRpcs.requests.values()].map((rpc) => [
+      rpc._tag,
+      (payload: never, options: RpcRequestOptions = {}) =>
+        call(rpc._tag, payload, options),
+    ])
+  );
+
   return {
     calls,
     layer: Layer.succeed(
-      AppRpcClient,
-      // SAFETY: each handler is typed by its tag, so a call reaches only the handler of its own RPC.
-      // oxlint-disable-next-line anti-slop/no-chained-type-assertions, typescript/no-unsafe-type-assertion -- The flat client's per-tag overloads cannot be implemented by one function.
-      call as unknown as AppRpcClient["Service"]
+      AppRpcRequest,
+      // SAFETY: the record holds one entry for each RPC of the group, and each handler is typed
+      // by its tag.
+      // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- One dispatcher cannot carry the per-tag result type of every RPC.
+      client as AppRpcRequest["Service"]
     ),
   };
 }

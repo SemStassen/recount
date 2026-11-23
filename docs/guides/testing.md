@@ -126,7 +126,7 @@ it.effect("capture starts only when the user enables it", () =>
 
 ## Frontend: one fake server
 
-- [`fakeAppRpcClient`](../../packages/app-ui/tests/harness/app-rpc-client.ts) answers the RPCs a test names, typed by each RPC's payload, success and errors. It records every call, and an RPC without a handler dies. Provide its `layer` in place of `AppRpcClient`, and assert on `calls`.
+- [`fakeAppRpcClient`](../../packages/app-ui/tests/harness/app-rpc-client.ts) answers the RPCs a test names, typed by each RPC's payload, success and errors. It records every call, and an RPC without a handler dies. Provide its `layer` in place of `AppRpcRequest`, and assert on `calls`.
 - A test of the HTTP transport itself provides a fake `FetchHttpClient.Fetch`, such as `refuseOutdatedDesktop`, instead of stubbing the global `fetch`.
 - Do not use MSW. Effect's `HttpClient` and RPC client are already Layers, so a fake at the network would repeat the RPC wire format by hand.
 

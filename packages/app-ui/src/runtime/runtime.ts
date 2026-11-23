@@ -10,7 +10,7 @@ import { CommandOutbox } from "#sync/command-outbox.ts";
 import type { AnalyticsEvent } from "./analytics-event.ts";
 import { analyticsPosthogLayer } from "./analytics.posthog.ts";
 import { Analytics } from "./analytics.ts";
-import { AppRpcClient } from "./app-rpc-client.ts";
+import { AppRpcRequest } from "./app-rpc-client.ts";
 import { appMemoMap } from "./atom-runtime.ts";
 import { BetterAuthClient } from "./better-auth-client.ts";
 
@@ -36,7 +36,7 @@ function analyticsLayer() {
 }
 
 const appRuntimeLayer = Layer.mergeAll(
-  CommandOutbox.layer.pipe(Layer.provideMerge(AppRpcClient.layer)),
+  CommandOutbox.layer.pipe(Layer.provideMerge(AppRpcRequest.layer)),
   BetterAuthClient.layer,
   analyticsLayer()
 ).pipe(

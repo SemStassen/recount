@@ -22,7 +22,7 @@ import type { Rpc, RpcGroup } from "effect/rpc";
 
 import { allWorkspaceReactivityKeys } from "#atoms/reactivity-keys.ts";
 import { workspaceHeaders } from "#atoms/workspace-rpc.ts";
-import { AppRpcClient } from "#runtime/app-rpc-client.ts";
+import { AppRpcRequest } from "#runtime/app-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "#runtime/is-desktop-outdated-atom.ts";
 
 export type PushCommandFailure<Command extends SyncCommand> =
@@ -60,7 +60,7 @@ export class CommandOutbox extends Context.Service<
   static readonly layer = Layer.effect(
     CommandOutbox,
     Effect.gen(function* () {
-      const appRpcClient = yield* AppRpcClient;
+      const appRpcRequest = yield* AppRpcRequest;
       const reactivity = yield* Reactivity.Reactivity;
       const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
@@ -72,8 +72,7 @@ export class CommandOutbox extends Context.Service<
         workspaceId: WorkspaceId,
         commands: Array.NonEmptyReadonlyArray<SyncCommand>
       ) {
-        const outcomes = yield* appRpcClient(
-          "sync/push",
+        const outcomes = yield* appRpcRequest["sync/push"](
           { commands },
           { headers: workspaceHeaders(workspaceId) }
         );

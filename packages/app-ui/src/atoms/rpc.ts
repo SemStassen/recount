@@ -1,25 +1,15 @@
-import type { AppRpcs } from "@recount/protocol/rpc";
 import { Duration, Effect } from "effect";
-import type { Headers } from "effect/http";
 import { Atom, Reactivity } from "effect/reactivity";
-import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
+import type { Rpc } from "effect/rpc";
 
-import { AppRpcClient } from "#runtime/app-rpc-client.ts";
+import { AppRpcClient, AppRpcRequest } from "#runtime/app-rpc-client.ts";
+import type {
+  AppRpc,
+  RpcPayload,
+  RpcRequestOptions,
+} from "#runtime/app-rpc-client.ts";
 
 import { withRevalidation } from "./with-revalidation.ts";
-
-export type AppRpc = RpcGroup.Rpcs<typeof AppRpcs>;
-
-export type AppRpcOf<Tag extends Rpc.Tag<AppRpc>> = Rpc.ExtractTag<AppRpc, Tag>;
-
-export type RpcPayload<Tag extends Rpc.Tag<AppRpc>> = Rpc.PayloadConstructor<
-  AppRpcOf<Tag>
->;
-
-export type RpcResult<Tag extends Rpc.Tag<AppRpc>> = Effect.Effect<
-  Rpc.Success<AppRpcOf<Tag>>,
-  Rpc.Error<AppRpcOf<Tag>> | RpcClientError.RpcClientError
->;
 
 type QueryOptions = NonNullable<Parameters<typeof AppRpcClient.query>[2]>;
 
@@ -43,24 +33,12 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>>(
     );
 };
 
-type AppRpcRequest = <Tag extends Rpc.Tag<AppRpc>>(
-  tag: Tag,
-  payload: RpcPayload<Tag>,
-  options: { readonly headers?: Headers.Input }
-) => RpcResult<Tag>;
-
 export const rpcRequest = Effect.fnUntraced(function* <
   Tag extends Rpc.Tag<AppRpc>,
->(
-  tag: Tag,
-  payload: RpcPayload<Tag>,
-  options: { readonly headers?: Headers.Input } = {}
-) {
-  // SAFETY: AppRpcRequest states the flat client's own result for one tag.
-  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TypeScript cannot resolve the flat client's result for a generic tag.
-  const appRpcClient = (yield* AppRpcClient) as AppRpcRequest;
+>(tag: Tag, payload: RpcPayload<Tag>, options: RpcRequestOptions = {}) {
+  const appRpcRequest = yield* AppRpcRequest;
 
-  return yield* appRpcClient(tag, payload, options);
+  return yield* appRpcRequest[tag](payload, options);
 });
 
 export const rpcMutation = <Tag extends Rpc.Tag<AppRpc>>(

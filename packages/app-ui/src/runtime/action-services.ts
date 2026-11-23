@@ -8,7 +8,7 @@ import type { ExitToastOptions, ToastContent } from "#lib/exit-toast.ts";
 import type { PartialFailureMessages } from "#lib/failure-message.ts";
 import type { CommandOutbox } from "#sync/command-outbox.ts";
 
-import type { AppRpcClient } from "./app-rpc-client.ts";
+import type { AppRpcRequest } from "./app-rpc-client.ts";
 
 export interface ActionConfirmation {
   readonly title: string;
@@ -44,7 +44,7 @@ export class Confirm extends Context.Service<Confirm, ConfirmShape>()(
 
 export type ActionServices =
   | CommandOutbox
-  | AppRpcClient
+  | AppRpcRequest
   | Reactivity.Reactivity
   | Navigation
   | Toasts
