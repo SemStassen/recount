@@ -20,9 +20,15 @@ import { migrationsTable } from "../../src/migrations.ts";
 import { postgresServer, postgresUrl } from "./postgres-server.ts";
 import { installWriteOrderGuard } from "./write-order-guard.ts";
 
-export type PostgresServerStatus =
-  | { readonly status: "running"; readonly port: number }
-  | { readonly status: "unavailable"; readonly reason: string };
+const PostgresServerStatus = Schema.Union([
+  Schema.Struct({ status: Schema.Literal("running"), port: Schema.Int }),
+  Schema.Struct({
+    status: Schema.Literal("unavailable"),
+    reason: Schema.String,
+  }),
+]).pipe(Schema.toTaggedUnion("status"));
+
+type PostgresServerStatus = typeof PostgresServerStatus.Type;
 
 declare module "@effect/vitest" {
   interface ProvidedContext {
@@ -105,10 +111,10 @@ export async function setup(project: TestProject) {
       const started = yield* Effect.result(startPostgres);
 
       if (Result.isFailure(started)) {
-        return {
+        return PostgresServerStatus.cases.unavailable.make({
           status: "unavailable",
-          reason: `Native PostgreSQL tests need a running Docker daemon. ${started.failure.message}`,
-        } satisfies PostgresServerStatus;
+          reason: `Native PostgreSQL tests could not start their Docker container. ${started.failure.message}`,
+        });
       }
 
       const address = yield* docker(["port", started.success, "5432/tcp"]).pipe(
@@ -125,7 +131,10 @@ export async function setup(project: TestProject) {
         )
       );
 
-      return { status: "running", port } satisfies PostgresServerStatus;
+      return PostgresServerStatus.cases.running.make({
+        status: "running",
+        port,
+      });
     }).pipe(
       Scope.provide(scope),
       // Vitest runs no teardown after a failed setup, so remove the container here.
