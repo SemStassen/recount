@@ -6,7 +6,8 @@ import {
 import type { CommandOperation, FileId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { FileStorage } from "../../file-storage/file-storage.ts";
+import { FileStorage } from "#file-storage";
+
 import { CreateFileCommand } from "./commands.ts";
 import { FileRepository } from "./file-repository.ts";
 import { fileKey } from "./file.ts";

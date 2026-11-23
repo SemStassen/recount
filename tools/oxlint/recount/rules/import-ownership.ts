@@ -67,12 +67,9 @@ export function importedFile(filename: string, specifier: string): string {
     const [name, ...parts] = specifier.slice("@recount/".length).split("/");
     const relative = parts.join("/");
 
-    const file =
-      name === "runtime-server" ? `capabilities/${relative}` : relative;
-
     const isApplication = name !== undefined && applications.has(name);
 
-    return `/${isApplication ? "apps" : "packages"}/${name}/src/${file}`;
+    return `/${isApplication ? "apps" : "packages"}/${name}/src/${relative}`;
   }
 
   return specifier;
@@ -236,6 +233,65 @@ function appUiFolderViolation(
   return undefined;
 }
 
+const serverEdge = /^src\/(?:http|rpc|public|mcp)\//u;
+
+/** Below its edge folders, runtime-server stays transport-free, so every door reaches the same Operations. */
+function serverEdgeViolation(
+  source: Owner,
+  target: Owner | undefined,
+  specifier: string
+): string | undefined {
+  if (
+    source.name !== "runtime-server" ||
+    !source.file.startsWith("src/") ||
+    serverEdge.test(source.file)
+  ) {
+    return undefined;
+  }
+
+  if (
+    target?.name === "protocol" ||
+    /^effect\/(?:rpc|http-api)(?:\/|$)/u.test(specifier) ||
+    (target?.name === "runtime-server" && serverEdge.test(target.file))
+  ) {
+    return "Only runtime-server's edge folders (src/http, src/rpc, src/public, src/mcp) speak a transport. Code below them takes and returns domain values.";
+  }
+
+  return undefined;
+}
+
+/** Below the edge, effect/http serves outbound clients only. A deep import is judged by its module name. */
+function serverEdgeHttpViolation(
+  filename: string,
+  specifier: string,
+  importedNames: ReadonlyArray<string>
+): string | undefined {
+  const source = owner(filename);
+  const httpImport = /^effect\/http(?:\/(?<module>[^/]+))?$/u.exec(specifier);
+
+  if (
+    httpImport === null ||
+    source?.name !== "runtime-server" ||
+    !source.file.startsWith("src/") ||
+    serverEdge.test(source.file)
+  ) {
+    return undefined;
+  }
+
+  const module = httpImport.groups?.module;
+  const names = module === undefined ? importedNames : [module];
+
+  const serverName = names.find(
+    (name) => !/^(?:HttpClient|FetchHttpClient)/u.test(name)
+  );
+
+  if (serverName !== undefined) {
+    return `${serverName} serves requests, which only runtime-server's edge folders do. Below them, effect/http provides outbound clients.`;
+  }
+
+  return undefined;
+}
+
 /** The packages each workspace in packages/ and apps/ imports. An edge that is not listed here does not exist. */
 export const workspaceImports = new Map<string, ReadonlyArray<string>>(
   Object.entries({
@@ -246,17 +302,15 @@ export const workspaceImports = new Map<string, ReadonlyArray<string>>(
     "notifications-shared": ["kernel"],
     protocol: ["kernel", "domain"],
     deployment: ["db", "notifications-shared"],
-    "runtime-server": ["kernel", "domain", "db", "notifications-shared"],
-    "app-ui": ["kernel", "domain", "protocol", "ui"],
-    api: [
+    "runtime-server": [
       "kernel",
       "domain",
       "db",
       "notifications-shared",
       "protocol",
-      "runtime-server",
-      "deployment",
     ],
+    "app-ui": ["kernel", "domain", "protocol", "ui"],
+    api: ["notifications-shared", "runtime-server", "deployment"],
     notifications: ["kernel", "notifications-shared", "deployment"],
     web: ["app-ui", "deployment"],
     desktop: ["kernel", "app-ui", "deployment"],
@@ -377,6 +431,12 @@ export function importOwnershipViolation(
     return "Browser UI depends on browser-safe contracts, not server or host implementations.";
   }
 
+  const serverEdgeReason = serverEdgeViolation(source, target, specifier);
+
+  if (serverEdgeReason !== undefined) {
+    return serverEdgeReason;
+  }
+
   const appUiReason =
     appUiUtilsViolation(source, target) ?? appUiFolderViolation(source, target);
 
@@ -413,6 +473,25 @@ export const importOwnershipRule = defineRule({
     messages: { ownership: "{{reason}}" },
   },
   createOnce(context) {
+    function checkHttpNames(
+      source: ESTree.StringLiteral,
+      names: ReadonlyArray<string>
+    ): void {
+      const reason = serverEdgeHttpViolation(
+        context.filename,
+        source.value,
+        names
+      );
+
+      if (reason !== undefined) {
+        context.report({
+          node: source,
+          messageId: "ownership",
+          data: { reason },
+        });
+      }
+    }
+
     function check(node: ESTree.Node): void {
       if (node.type !== "Literal" || !Predicate.isString(node.value)) {
         return;
@@ -428,10 +507,33 @@ export const importOwnershipRule = defineRule({
     return {
       ImportDeclaration: (node) => {
         check(node.source);
+        checkHttpNames(
+          node.source,
+          node.specifiers.map((specifier) => {
+            if (
+              specifier.type === "ImportSpecifier" &&
+              specifier.imported.type === "Identifier"
+            ) {
+              return specifier.imported.name;
+            }
+
+            return specifier.local.name;
+          })
+        );
       },
       ExportNamedDeclaration: (node) => {
         if (node.source !== null) {
           check(node.source);
+          checkHttpNames(
+            node.source,
+            node.specifiers.map((specifier) => {
+              if (specifier.local.type === "Identifier") {
+                return specifier.local.name;
+              }
+
+              return specifier.local.value;
+            })
+          );
         }
       },
       ExportAllDeclaration: (node) => {
