@@ -15,7 +15,7 @@ import { makeUserActor } from "../fixtures/user-actor.ts";
 
 /**
  * An AppRpcs client over the production handlers and middleware, signed in as `user`. Only the
- * session middleware is replaced, so Workspace access, error mapping and the error boundary run
+ * session middleware is replaced, so Workspace access, returned domain errors and the error boundary run
  * as they do behind HTTP.
  */
 export const appRpcClientAs = (user: User) =>

@@ -7,17 +7,13 @@ import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware } from "./middleware.ts";
 
-const RpcUserPreferences = UserPreferences.annotate({
-  identifier: "RpcUserPreferences",
-});
-
 export class UserPreferencesRpcs extends RpcGroup.make(
   Rpc.make("user-preferences/get", {
     payload: Schema.Void,
-    success: RpcUserPreferences,
+    success: UserPreferences,
   }),
   Rpc.make("user-preferences/update", {
     payload: UserPreferencesPatch,
-    success: RpcUserPreferences,
+    success: UserPreferences,
   })
 ).middleware(SessionRpcMiddleware) {}

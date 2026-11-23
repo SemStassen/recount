@@ -8,7 +8,7 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 export const BillingView = Schema.Struct({
   settings: BillingSettings,
   hourlyRates: Schema.Array(HourlyRate),
-}).annotate({ identifier: "RpcBillingView" });
+});
 
 export type BillingView = typeof BillingView.Type;
 

@@ -1,9 +1,9 @@
+import { SupportMessage } from "@recount/domain/support";
 import { anyWorkspaceMember, TaggedCommand } from "@recount/kernel";
-import { Schema } from "effect";
 
 export const SendSupportMessageCommand = TaggedCommand(
   "support/SendSupportMessage",
-  { message: Schema.NonEmptyString },
+  { message: SupportMessage },
   { access: anyWorkspaceMember, rejects: [] }
 );
 

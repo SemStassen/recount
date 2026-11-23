@@ -5,17 +5,15 @@ import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const RpcClient = Client.annotate({ identifier: "RpcClient" });
-
 export class ClientRpcs extends RpcGroup.make(
   Rpc.make("client/get", {
     payload: Schema.Struct({ id: ClientId }),
-    success: RpcClient,
+    success: Client,
     error: ClientNotFoundError,
   }),
   Rpc.make("client/list", {
     payload: Schema.Void,
-    success: Schema.Array(RpcClient),
+    success: Schema.Array(Client),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

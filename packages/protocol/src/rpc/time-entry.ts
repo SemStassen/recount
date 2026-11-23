@@ -5,13 +5,11 @@ import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const RpcTimeEntry = TimeEntry.annotate({ identifier: "RpcTimeEntry" });
-
 export class TimeEntryRpcs extends RpcGroup.make(
   /** Lists the Time Entries that overlap [start, end). */
   Rpc.make("time-entry/list", {
     payload: TimeRange,
-    success: Schema.Array(RpcTimeEntry),
+    success: Schema.Array(TimeEntry),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

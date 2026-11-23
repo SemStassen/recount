@@ -242,6 +242,15 @@ function serverEdgeViolation(
   specifier: string
 ): string | undefined {
   if (
+    source.name === "runtime-server" &&
+    source.file.startsWith("src/rpc/") &&
+    !source.file.startsWith("src/rpc/middleware/") &&
+    /^effect\/http-api(?:\/|$)/u.test(specifier)
+  ) {
+    return "RPC handlers return domain errors unchanged. Only src/rpc/middleware/ and src/http/ use effect/http-api.";
+  }
+
+  if (
     source.name !== "runtime-server" ||
     !source.file.startsWith("src/") ||
     serverEdge.test(source.file)
@@ -420,6 +429,15 @@ export function importOwnershipViolation(
   }
 
   if (
+    source.name === "protocol" &&
+    source.file.startsWith("src/") &&
+    source.file !== "src/rpc/middleware.ts" &&
+    /^effect\/http-api(?:\/|$)/u.test(specifier)
+  ) {
+    return "RPC contracts declare domain and kernel errors. Only src/rpc/middleware.ts uses effect/http-api.";
+  }
+
+  if (
     (source.name === "app-ui" || source.name === "ui") &&
     (source.file.startsWith("src/") || source.file.startsWith("tests/")) &&
     (target?.name === "runtime-server" ||
@@ -465,6 +483,31 @@ export function importOwnershipViolation(
   return undefined;
 }
 
+function isEffectErrorSuperClass(
+  superClass: ESTree.Expression | null
+): boolean {
+  if (superClass?.type !== "CallExpression") {
+    return false;
+  }
+
+  const factory =
+    superClass.callee.type === "CallExpression"
+      ? superClass.callee.callee
+      : superClass.callee;
+
+  if (factory.type === "Identifier") {
+    return factory.name === "TaggedError";
+  }
+
+  return (
+    factory.type === "MemberExpression" &&
+    factory.object.type === "Identifier" &&
+    (factory.object.name === "Schema" || factory.object.name === "Data") &&
+    factory.property.type === "Identifier" &&
+    /^(?:TaggedError(?:Class)?|Error)$/u.test(factory.property.name)
+  );
+}
+
 export const importOwnershipRule = defineRule({
   meta: {
     type: "problem",
@@ -505,6 +548,24 @@ export const importOwnershipRule = defineRule({
     }
 
     return {
+      ClassDeclaration: (node) => {
+        const source = owner(context.filename);
+
+        if (
+          source?.name === "protocol" &&
+          source.file.startsWith("src/") &&
+          isEffectErrorSuperClass(node.superClass)
+        ) {
+          context.report({
+            node,
+            messageId: "ownership",
+            data: {
+              reason:
+                "Protocol defines no TaggedError. Define the error in the domain capability or kernel module that owns its meaning.",
+            },
+          });
+        }
+      },
       ImportDeclaration: (node) => {
         check(node.source);
         checkHttpNames(

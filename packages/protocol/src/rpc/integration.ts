@@ -13,7 +13,7 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 export const IntegrationSummary = Schema.Struct({
   id: IntegrationId,
   provider: IntegrationProvider.pick(["linear"]),
-}).annotate({ identifier: "RpcIntegrationSummary" });
+});
 
 export type IntegrationSummary = typeof IntegrationSummary.Type;
 

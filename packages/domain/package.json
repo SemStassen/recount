@@ -33,6 +33,7 @@
     "./project/ports": "./src/project/ports.ts",
     "./spend": "./src/spend/index.ts",
     "./spend/ports": "./src/spend/ports.ts",
+    "./support": "./src/support/index.ts",
     "./sync": "./src/sync/index.ts",
     "./time-entry": "./src/time-entry/index.ts",
     "./time-entry/ports": "./src/time-entry/ports.ts",

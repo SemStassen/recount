@@ -24,7 +24,7 @@ const WorkspaceMemberViewFields = Schema.Struct({
 export const ActiveWorkspaceMemberView = Schema.Struct({
   ...Struct.omit(ActiveWorkspaceMember.fields, ["avatarFileId"]),
   ...WorkspaceMemberViewFields.fields,
-}).annotate({ identifier: "RpcActiveWorkspaceMemberView" });
+});
 
 export type ActiveWorkspaceMemberView = typeof ActiveWorkspaceMemberView.Type;
 
@@ -32,7 +32,7 @@ export const InactiveWorkspaceMemberView = Schema.Struct({
   ...Struct.omit(InactiveWorkspaceMember.fields, ["avatarFileId"]),
   ...WorkspaceMemberViewFields.fields,
   emails: Schema.Array(EmailAddress),
-}).annotate({ identifier: "RpcInactiveWorkspaceMemberView" });
+});
 
 export type InactiveWorkspaceMemberView =
   typeof InactiveWorkspaceMemberView.Type;
@@ -40,7 +40,7 @@ export type InactiveWorkspaceMemberView =
 export const WorkspaceMemberView = Schema.Union([
   ActiveWorkspaceMemberView,
   InactiveWorkspaceMemberView,
-]).annotate({ identifier: "RpcWorkspaceMemberView" });
+]);
 
 export type WorkspaceMemberView = typeof WorkspaceMemberView.Type;
 

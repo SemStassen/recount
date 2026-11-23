@@ -5,17 +5,17 @@ import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const RpcSpendAllocation = Schema.Struct({
+const SpendAllocation = Schema.Struct({
   spend: Spend,
   shares: Schema.Array(
     Schema.Struct({ projectId: ProjectId, amount: Schema.BigDecimal })
   ),
-}).annotate({ identifier: "RpcSpendAllocation" });
+});
 
 export class SpendRpcs extends RpcGroup.make(
   Rpc.make("spend/list", {
     payload: Schema.Void,
-    success: Schema.Array(RpcSpendAllocation),
+    success: Schema.Array(SpendAllocation),
     error: AuthorizationError,
   })
 )

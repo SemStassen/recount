@@ -1,8 +1,12 @@
 import { describe, expect, it } from "@effect/vitest";
-import { TooManyRequestsError } from "@recount/kernel";
-import { Effect, Logger } from "effect";
+import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
+import { SupportMessage } from "@recount/domain/support";
+import { AuthorizationError, TooManyRequestsError } from "@recount/kernel";
+import { Effect, Layer, Logger, Redacted } from "effect";
+import { HttpClient, HttpClientResponse } from "effect/http";
 import { HttpApiError } from "effect/http-api";
 
+import { Encryption } from "#encryption";
 import { FileStorage } from "#file-storage";
 import { RateLimits } from "#rate-limits";
 
@@ -31,7 +35,7 @@ describe("errors on the wire", () => {
       const { client, options } = yield* ownerClient();
 
       const error = yield* client["support/send-message"](
-        { message: "Help" },
+        { message: SupportMessage.make("Help") },
         options
       ).pipe(Effect.flip);
 
@@ -44,6 +48,90 @@ describe("errors on the wire", () => {
       ),
       Effect.provide(pgliteRuntimeTestLayer)
     )
+  );
+
+  it.effect(
+    "returns AuthorizationError with its permission when a member's role lacks it",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const { user } = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const client = yield* appRpcClientAs(user);
+
+        const error = yield* client["billing/get"](
+          undefined,
+          inWorkspace(workspace.id)
+        ).pipe(Effect.flip);
+
+        expect(error).toStrictEqual(
+          new AuthorizationError({ permission: "viewRates" })
+        );
+      }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "returns ProviderCredentialsRejectedError on import/apply-integration when the stored Linear key is revoked",
+    () => {
+      let isRevoked = false;
+
+      return Effect.gen(function* () {
+        const { client, options } = yield* ownerClient();
+
+        const integration = yield* client["integration/connect"](
+          {
+            credentials: {
+              provider: "linear",
+              secrets: { apiKey: Redacted.make("linear-token") },
+            },
+          },
+          options
+        );
+
+        isRevoked = true;
+
+        const error = yield* client["import/apply-integration"](
+          { id: integration.id },
+          options
+        ).pipe(Effect.flip);
+
+        expect(error).toStrictEqual(
+          new ProviderCredentialsRejectedError({ provider: "linear" })
+        );
+      }).pipe(
+        Effect.scoped,
+        Effect.provide([
+          Encryption.layer({
+            key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
+          }),
+          Layer.succeed(
+            HttpClient.HttpClient,
+            HttpClient.make((request) =>
+              Effect.succeed(
+                HttpClientResponse.fromWeb(
+                  request,
+                  isRevoked
+                    ? new Response(null, { status: 401 })
+                    : Response.json({
+                        data: {
+                          organization: {
+                            id: "linear-org-1",
+                            projectStatuses: [],
+                          },
+                        },
+                      })
+                )
+              )
+            )
+          ),
+        ]),
+        Effect.provide(pgliteRuntimeTestLayer)
+      );
+    }
   );
 
   it.effect(

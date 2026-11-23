@@ -27,33 +27,23 @@ const toWorkspaceResponse = Effect.fnUntraced(function* (workspace: Workspace) {
 });
 
 export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
-  "workspace/create": Effect.fn("Rpc.Workspace.create")(
-    (payload) =>
-      Effect.gen(function* () {
-        const workspaceCreationOperations = yield* WorkspaceCreationOperations;
+  "workspace/create": Effect.fn("Rpc.Workspace.create")(function* (payload) {
+    const workspaceCreationOperations = yield* WorkspaceCreationOperations;
 
-        const command = CreateWorkspaceCommand.make(payload);
+    const command = CreateWorkspaceCommand.make(payload);
 
-        const workspace = yield* workspaceCreationOperations.create(command);
+    const workspace = yield* workspaceCreationOperations.create(command);
 
-        return yield* toWorkspaceResponse(workspace);
-      }),
-    withUserExecution
-  ),
-  "workspace/list": Effect.fn("Rpc.Workspace.list")(
-    () =>
-      Effect.gen(function* () {
-        const userActor = yield* UserActor;
-        const workspaceQueries = yield* WorkspaceQueries;
+    return yield* toWorkspaceResponse(workspace);
+  }, withUserExecution),
+  "workspace/list": Effect.fn("Rpc.Workspace.list")(function* () {
+    const userActor = yield* UserActor;
+    const workspaceQueries = yield* WorkspaceQueries;
 
-        const workspaces = yield* workspaceQueries.listForUser(
-          userActor.userId
-        );
+    const workspaces = yield* workspaceQueries.listForUser(userActor.userId);
 
-        return yield* Effect.forEach(workspaces, toWorkspaceResponse, {
-          concurrency: 1,
-        });
-      }),
-    withUserExecution
-  ),
+    return yield* Effect.forEach(workspaces, toWorkspaceResponse, {
+      concurrency: 1,
+    });
+  }, withUserExecution),
 });

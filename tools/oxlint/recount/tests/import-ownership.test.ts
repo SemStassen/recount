@@ -34,6 +34,14 @@ describe("import ownership", () => {
           code: `import { HttpRouter } from "effect/http";`,
           filename: "packages/runtime-server/src/http/routes/health.ts",
         },
+        {
+          code: `export class GoodError extends Schema.TaggedError<GoodError>()("project/GoodError", {}) {}`,
+          filename: "packages/domain/src/project/project-errors.ts",
+        },
+        {
+          code: `export class GoodError extends Schema.TaggedError<GoodError>()("project/GoodError", {}) {}`,
+          filename: "packages/protocol/tests/wire-contract.test.ts",
+        },
       ],
       invalid: [
         {
@@ -73,6 +81,16 @@ describe("import ownership", () => {
           errors: 1,
           filename:
             "packages/runtime-server/src/capabilities/connector/connector.ts",
+        },
+        {
+          code: `export class BadError extends Schema.TaggedError<BadError>()("rpc/BadError", {}) {}`,
+          errors: 1,
+          filename: "packages/protocol/src/rpc/project.ts",
+        },
+        {
+          code: `export class BadDataError extends Data.TaggedError("rpc/BadDataError")<{}> {}`,
+          errors: 1,
+          filename: "packages/protocol/src/rpc/project.ts",
         },
       ],
     }
@@ -115,6 +133,14 @@ describe("import ownership", () => {
     ["packages/runtime-server/src/rpc/project.ts", "@recount/protocol/rpc"],
     ["packages/runtime-server/src/rpc/project.ts", "effect/rpc"],
     [
+      "packages/runtime-server/src/rpc/middleware/workspace.ts",
+      "effect/http-api",
+    ],
+    [
+      "packages/runtime-server/src/http/server-http-layer.ts",
+      "effect/http-api",
+    ],
+    [
       "packages/runtime-server/src/http/server-http-layer.ts",
       "../rpc/app-rpc-handlers.ts",
     ],
@@ -124,6 +150,7 @@ describe("import ownership", () => {
     ["packages/domain/src/sync/sync-command.ts", "#project"],
     ["packages/protocol/src/rpc/sync.ts", "@recount/domain/sync"],
     ["packages/protocol/src/rpc/project.ts", "@recount/domain/project"],
+    ["packages/protocol/src/rpc/middleware.ts", "effect/http-api"],
     [
       "packages/app-ui/src/features/project/project-detail-page.tsx",
       "#features/spend/spends-table.tsx",
@@ -289,6 +316,12 @@ describe("import ownership", () => {
       "packages/runtime-server/src/execution/request-execution.ts",
       "../rpc/app-rpc-handlers.ts",
     ],
+    ["packages/runtime-server/src/rpc/project.ts", "effect/http-api"],
+    [
+      "packages/runtime-server/src/rpc/project.ts",
+      "effect/http-api/HttpApiError",
+    ],
+    ["packages/protocol/src/rpc/project.ts", "effect/http-api"],
   ])("rejects %s importing %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
