@@ -15,10 +15,9 @@ import { listClientsQuery } from "#atoms/client.ts";
 import { listExternalScopesMutation } from "#atoms/import.ts";
 import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import {
-  useWorkspaceAtomSet,
-  useWorkspaceAtomSuspense,
-} from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
+import { runEffect } from "#runtime/run-effect.ts";
 
 import { ImportAssistantCard } from "./import-assistant-card.tsx";
 import { ImportAssistantStep } from "./import-assistant-step.tsx";
@@ -55,11 +54,8 @@ function TogglCredentialsStep({
   onBack,
   onSourceRead,
 }: TogglCredentialsStepProps) {
+  const workspaceId = useWorkspaceId();
   const exitToast = useExitToast();
-
-  const listExternalScopes = useWorkspaceAtomSet(listExternalScopesMutation, {
-    mode: "promiseExit",
-  });
 
   const formId = "import-toggl-credentials";
 
@@ -80,7 +76,9 @@ function TogglCredentialsStep({
 
       const credentials = { provider: "toggl", secrets } as const;
 
-      const exit = await listExternalScopes({ credentials });
+      const exit = await runEffect(
+        listExternalScopesMutation(workspaceId, { credentials })
+      );
 
       exitToast(exit, {
         failure: "Couldn't read from Toggl",

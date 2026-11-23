@@ -6,7 +6,6 @@ import { capabilityNameRule } from "./rules/capability-name.ts";
 import { capabilityRolesRule } from "./rules/capability-roles.ts";
 import { commandTagMatchesBindingRule } from "./rules/command-tag-matches-binding.ts";
 import { componentPropsInterfaceRule } from "./rules/component-props-interface.ts";
-import { decodeFormOnceRule } from "./rules/decode-form-once.ts";
 import { directiveReasonRule } from "./rules/directive-reason.ts";
 import { effectDieRequiresErrorRule } from "./rules/effect-die-requires-error.ts";
 import { effectFnWrapperPipeableRule } from "./rules/effect-fn-wrapper-pipeable.ts";
@@ -36,7 +35,6 @@ import { operationTakesCommandRule } from "./rules/operation-takes-command.ts";
 import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
 import { preferRunMainRule } from "./rules/prefer-run-main.ts";
-import { promiseModeInFormsRule } from "./rules/promise-mode-in-forms.ts";
 import { repositoryVerbsRule } from "./rules/repository-verbs.ts";
 import { serviceBindingNameRule } from "./rules/service-binding-name.ts";
 import { serviceKeyRule } from "./rules/service-key.ts";
@@ -48,11 +46,9 @@ export default eslintCompatPlugin({
   meta: { name: "recount" },
   rules: {
     "atom-lifetime": atomLifetimeRule,
-    "decode-form-once": decodeFormOnceRule,
     "no-atom-in-component": noAtomInComponentRule,
     "no-exit-match-toast": noExitMatchToastRule,
     "no-pending-state": noPendingStateRule,
-    "promise-mode-in-forms": promiseModeInFormsRule,
     "boolean-naming": booleanNamingRule,
     "capability-name": capabilityNameRule,
     "capability-roles": capabilityRolesRule,

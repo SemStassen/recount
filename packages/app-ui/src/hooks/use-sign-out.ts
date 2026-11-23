@@ -2,9 +2,9 @@ import { getRouteApi } from "@tanstack/react-router";
 import { Effect, Exit } from "effect";
 
 import { BetterAuthClient } from "#runtime/better-auth-client.ts";
+import { runEffect } from "#runtime/run-effect.ts";
 
 import { useExitToast } from "./use-exit-toast.ts";
-import { useRunEffect } from "./use-run-effect.ts";
 
 const rootRoute = getRouteApi("__root__");
 
@@ -12,7 +12,6 @@ const rootRoute = getRouteApi("__root__");
 export function useSignOut() {
   const navigate = rootRoute.useNavigate();
   const exitToast = useExitToast();
-  const runEffect = useRunEffect();
 
   return async () => {
     const exit = await runEffect(

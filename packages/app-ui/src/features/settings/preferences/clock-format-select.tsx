@@ -15,7 +15,7 @@ import {
 } from "#atoms/user-preferences.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
-import { useRunEffect } from "#hooks/use-run-effect.ts";
+import { runEffect } from "#runtime/run-effect.ts";
 
 const clockFormatItems: ReadonlyArray<{ label: string; value: ClockFormat }> = [
   { label: "12-hour", value: "12h" },
@@ -23,7 +23,6 @@ const clockFormatItems: ReadonlyArray<{ label: string; value: ClockFormat }> = [
 ];
 
 export function ClockFormatSelect() {
-  const runEffect = useRunEffect();
   const exitToast = useExitToast();
   const { clockFormat } = useQuerySuspense(getUserPreferencesQuery);
 

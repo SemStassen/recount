@@ -1,8 +1,8 @@
 import type { AppRpcs } from "@recount/protocol/rpc";
-import { Duration } from "effect";
+import { Duration, Effect } from "effect";
 import type { Headers } from "effect/http";
-import { Atom } from "effect/reactivity";
-import type { Rpc, RpcGroup } from "effect/rpc";
+import { Atom, Reactivity } from "effect/reactivity";
+import type { Rpc, RpcClientError, RpcGroup } from "effect/rpc";
 
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
 
@@ -36,37 +36,37 @@ export const rpcQuery = <Tag extends Rpc.Tag<AppRpc>>(
     );
 };
 
-interface MutationInput<Payload> {
-  readonly payload: Payload;
-  readonly reactivityKeys?: ReadonlyArray<string> | undefined;
-  readonly headers?: Headers.Input | undefined;
-}
+type AppRpcOf<Tag extends Rpc.Tag<AppRpc>> = Rpc.ExtractTag<AppRpc, Tag>;
 
-export const rpcMutation = <Payload, Success, Failure>(
-  mutation: Atom.AtomResultFn<MutationInput<Payload>, Success, Failure>,
-  {
-    reactivityKeys,
-    headers,
-  }: {
-    readonly reactivityKeys: ReadonlyArray<string>;
-    readonly headers?: Headers.Input | undefined;
-  }
-): Atom.AtomResultFn<Payload, Success, Failure> =>
-  Atom.writable(
-    (get) => get(mutation),
-    (ctx, input: Payload | Atom.Reset | Atom.Interrupt) => {
-      if (input === Atom.Reset) {
-        ctx.set(mutation, Atom.Reset);
+type AppRpcRequest = <Tag extends Rpc.Tag<AppRpc>>(
+  tag: Tag,
+  payload: RpcPayload<Tag>,
+  options: { readonly headers?: Headers.Input }
+) => Effect.Effect<
+  Rpc.Success<AppRpcOf<Tag>>,
+  Rpc.Error<AppRpcOf<Tag>> | RpcClientError.RpcClientError
+>;
 
-        return;
-      }
+export const rpcRequest = Effect.fnUntraced(function* <
+  Tag extends Rpc.Tag<AppRpc>,
+>(
+  tag: Tag,
+  payload: RpcPayload<Tag>,
+  options: { readonly headers?: Headers.Input } = {}
+) {
+  // SAFETY: AppRpcRequest states the flat client's own result for one tag.
+  // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- TypeScript cannot resolve the flat client's result for a generic tag.
+  const appRpcClient = (yield* AppRpcClient) as AppRpcRequest;
 
-      if (input === Atom.Interrupt) {
-        ctx.set(mutation, Atom.Interrupt);
+  return yield* appRpcClient(tag, payload, options);
+});
 
-        return;
-      }
-
-      ctx.set(mutation, { payload: input, reactivityKeys, headers });
-    }
-  );
+export const rpcMutation = <Tag extends Rpc.Tag<AppRpc>>(
+  tag: Tag,
+  { reactivityKeys }: { readonly reactivityKeys: ReadonlyArray<string> }
+) =>
+  Effect.fn(tag)(function* (payload: RpcPayload<Tag>) {
+    return yield* rpcRequest(tag, payload).pipe(
+      Reactivity.mutation(reactivityKeys)
+    );
+  });

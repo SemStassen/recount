@@ -21,12 +21,12 @@ import { useState } from "react";
 import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useResumeNavigation } from "#hooks/use-resume-navigation.ts";
-import { useRunEffect } from "#hooks/use-run-effect.ts";
 import { sharedFailureMessage } from "#lib/failure-message.ts";
 import {
   BetterAuthClientError,
   BetterAuthClient,
 } from "#runtime/better-auth-client.ts";
+import { runEffect } from "#runtime/run-effect.ts";
 
 /**
  * Log in and sign up are one flow. Better Auth's email code sign-in creates the account
@@ -115,7 +115,6 @@ function EnterEmailStep({
 }: EnterEmailStepProps) {
   const { email } = authRoute.useSearch();
   const exitToast = useExitToast();
-  const runEffect = useRunEffect();
 
   const defaultValues: typeof SendVerificationOtpForm.Encoded = {
     email: email ?? "",
@@ -205,7 +204,6 @@ interface ConfirmEmailStepProps {
 function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
   const resumeNavigation = useResumeNavigation();
   const toastManager = useToastManager();
-  const runEffect = useRunEffect();
 
   const defaultValues: typeof CheckVerificationOtpForm.Encoded = {
     otp: "",

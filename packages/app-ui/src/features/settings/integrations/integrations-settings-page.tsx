@@ -20,8 +20,8 @@ import {
 } from "#features/settings/settings-group.tsx";
 import { SettingsSection } from "#features/settings/settings-section.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
+import { runEffect } from "#runtime/run-effect.ts";
 
 import {
   disconnectIntegration,
@@ -35,11 +35,8 @@ interface ConnectIntegrationFormProps {
 }
 
 function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
+  const workspaceId = useWorkspaceId();
   const exitToast = useExitToast();
-
-  const connectIntegration = useWorkspaceAtomSet(connectIntegrationMutation, {
-    mode: "promiseExit",
-  });
 
   const defaultValues: typeof ConnectIntegrationSecretsForm.Encoded = {
     apiKey: "",
@@ -55,9 +52,11 @@ function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
     onSubmit: async ({ value }) => {
       const secrets = decodeForm(ConnectIntegrationSecretsForm, value);
 
-      const exit = await connectIntegration({
-        credentials: { provider, secrets },
-      });
+      const exit = await runEffect(
+        connectIntegrationMutation(workspaceId, {
+          credentials: { provider, secrets },
+        })
+      );
 
       exitToast(exit, {
         success: `${providerLabels[provider]} connected`,

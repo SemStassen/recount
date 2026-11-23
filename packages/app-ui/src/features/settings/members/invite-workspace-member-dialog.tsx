@@ -19,8 +19,8 @@ import { Exit, Schema } from "effect";
 import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
 import { decodeForm, useAppForm } from "#components/app-form.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useRunEffect } from "#hooks/use-run-effect.ts";
 import { useWorkspaceId } from "#hooks/use-workspace-id.ts";
+import { runEffect } from "#runtime/run-effect.ts";
 import { track } from "#runtime/runtime.ts";
 
 const InviteWorkspaceMemberForm = Schema.Struct({
@@ -31,7 +31,6 @@ const inviteWorkspaceMemberDialogHandle = createDialogHandle();
 
 export function InviteWorkspaceMemberDialog() {
   const workspaceId = useWorkspaceId();
-  const runEffect = useRunEffect();
   const toastManager = useToastManager();
   const exitToast = useExitToast();
 
@@ -48,7 +47,7 @@ export function InviteWorkspaceMemberDialog() {
       const input = decodeForm(InviteWorkspaceMemberForm, value);
 
       const exit = await runEffect(
-        sendWorkspaceInvitationMutation(workspaceId, input.email)
+        sendWorkspaceInvitationMutation(workspaceId, { email: input.email })
       );
 
       exitToast(exit, {

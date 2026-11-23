@@ -1,8 +1,8 @@
 import { Activity, ActivityName } from "@recount/domain/activity";
 import { WorkspaceName } from "@recount/domain/workspace";
 import { ActivityId, generateUuid, Slug, WorkspaceId } from "@recount/kernel";
-import { DateTime, Duration, Effect, Layer } from "effect";
-import { AsyncResult, Atom, AtomRegistry, Reactivity } from "effect/reactivity";
+import { DateTime, Duration, Effect } from "effect";
+import { AsyncResult, Atom, Reactivity } from "effect/reactivity";
 import {
   afterEach,
   describe,
@@ -63,49 +63,45 @@ describe("unscoped RPC wrappers", () => {
     >().toEqualTypeOf<ReadonlyArray<Activity>>();
   });
 
-  it("returns mutation results and forwards headers", async () => {
+  it("returns the mutation result and invalidates its keys", async () => {
     const appRpcClient = fakeAppRpcClient({
       "workspace/create": () => Effect.succeed(workspace),
     });
 
-    const registry = AtomRegistry.make({
-      initialValues: [
-        Atom.initialValue(
-          AppRpcClient.runtime.layer,
-          Layer.mergeAll(appRpcClient.layer, Reactivity.layer)
-        ),
-      ],
-    });
+    const invalidated: Array<string> = [];
 
-    const mutation = rpcMutation(AppRpcClient.mutation("workspace/create"), {
+    const createWorkspace = rpcMutation("workspace/create", {
       reactivityKeys: ["workspaces"],
-      headers: { "x-test": "value" },
     });
 
-    try {
-      registry.mount(mutation);
-      registry.set(mutation, {
-        name: WorkspaceName.make("Design"),
-        slug: workspace.slug,
-        timeZone: workspace.timeZone,
-      });
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const reactivity = yield* Reactivity.Reactivity;
 
-      await expect(
-        Effect.runPromise(AtomRegistry.getResult(registry, mutation))
-      ).resolves.toStrictEqual(workspace);
-      expect(appRpcClient.calls).toStrictEqual([
-        {
-          tag: "workspace/create",
-          payload: {
-            name: "Design",
-            slug: workspace.slug,
-            timeZone: workspace.timeZone,
-          },
-          options: { headers: { "x-test": "value" } },
+        reactivity.registerUnsafe(["workspaces"], () => {
+          invalidated.push("workspaces");
+        });
+
+        return yield* createWorkspace({
+          name: WorkspaceName.make("Design"),
+          slug: workspace.slug,
+          timeZone: workspace.timeZone,
+        });
+      }).pipe(Effect.provide([appRpcClient.layer, Reactivity.layer]))
+    );
+
+    expect(result).toStrictEqual(workspace);
+    expect(invalidated).toStrictEqual(["workspaces"]);
+    expect(appRpcClient.calls).toStrictEqual([
+      {
+        tag: "workspace/create",
+        payload: {
+          name: "Design",
+          slug: workspace.slug,
+          timeZone: workspace.timeZone,
         },
-      ]);
-    } finally {
-      registry.dispose();
-    }
+        options: {},
+      },
+    ]);
   });
 });

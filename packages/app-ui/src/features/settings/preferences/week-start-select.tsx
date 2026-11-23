@@ -16,8 +16,8 @@ import {
 } from "#atoms/user-preferences.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import { useQuerySuspense } from "#hooks/use-query-suspense.ts";
-import { useRunEffect } from "#hooks/use-run-effect.ts";
 import { weekdayIndex } from "#lib/date-time.ts";
+import { runEffect } from "#runtime/run-effect.ts";
 
 const weekStartItems = Weekday.literals.map((weekday) => ({
   // 4 January 1970 was a Sunday.
@@ -29,7 +29,6 @@ const weekStartItems = Weekday.literals.map((weekday) => ({
 }));
 
 export function WeekStartSelect() {
-  const runEffect = useRunEffect();
   const exitToast = useExitToast();
   const { weekStartsOn } = useQuerySuspense(getUserPreferencesQuery);
 
