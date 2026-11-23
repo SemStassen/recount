@@ -23,7 +23,7 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 export const ExternalScope = Schema.Struct({
   externalScopeId: ExternalScopeId,
   name: Schema.String,
-});
+}).annotate({ identifier: "ExternalScope" });
 
 export type ExternalScope = typeof ExternalScope.Type;
 
@@ -43,7 +43,7 @@ export const ImportPreview = Schema.Struct({
       projectId: Schema.NullOr(ProjectId),
     })
   ),
-});
+}).annotate({ identifier: "ImportPreview" });
 
 export type ImportPreview = typeof ImportPreview.Type;
 

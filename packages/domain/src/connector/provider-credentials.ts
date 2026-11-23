@@ -8,7 +8,7 @@ export const LinearCredentials = Schema.Struct({
   secrets: Schema.Struct({
     apiKey: Schema.RedactedFromValue(Schema.NonEmptyString),
   }),
-});
+}).annotate({ identifier: "LinearCredentials" });
 
 export type LinearCredentials = typeof LinearCredentials.Type;
 
@@ -58,7 +58,10 @@ export const ImportSourceCredentials = Schema.Union([
   EarlyCredentials,
   TogglCredentials,
   HarvestCredentials,
-]).pipe(Schema.toTaggedUnion("provider")) satisfies {
+]).pipe(
+  Schema.annotate({ identifier: "ImportSourceCredentials" }),
+  Schema.toTaggedUnion("provider")
+) satisfies {
   cases: Record<ImportSource, Schema.Top>;
 };
 
@@ -80,6 +83,9 @@ export const UnscopedImportCredentials = Schema.Union([
     provider: HarvestCredentials.fields.provider,
     secrets: HarvestCredentials.fields.secrets,
   }),
-]).pipe(Schema.toTaggedUnion("provider"));
+]).pipe(
+  Schema.annotate({ identifier: "UnscopedImportCredentials" }),
+  Schema.toTaggedUnion("provider")
+);
 
 export type UnscopedImportCredentials = typeof UnscopedImportCredentials.Type;
