@@ -8,6 +8,7 @@ import type { RpcGroup } from "effect/rpc";
 
 import { BetterAuth, WorkspaceActorResolver } from "#auth";
 import type { BetterAuthOptions } from "#auth";
+import { LinearApiClient } from "#capabilities/connector/adapters";
 import { FileUrls } from "#capabilities/file";
 import { Encryption } from "#encryption";
 import type { EncryptionOptions } from "#encryption";
@@ -87,6 +88,7 @@ export const serverHttpLayer = (config: ServerHttpConfig) => {
     BetterAuth.layer(config.auth),
     Encryption.layer(config.encryption),
     FileUrls.layer({ baseUrl: uploadsUrl }),
+    LinearApiClient.layer,
     FetchHttpClient.layer
   );
 

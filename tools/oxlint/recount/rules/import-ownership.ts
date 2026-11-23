@@ -442,7 +442,7 @@ export function importOwnershipViolation(
     (source.file.startsWith("src/") || source.file.startsWith("tests/")) &&
     (target?.name === "runtime-server" ||
       target?.name === "db" ||
-      /^(?:node:|electron(?:\/|$)|alchemy(?:\/|$)|@alchemy\.run\/|pg$)/u.test(
+      /^(?:node:|electron(?:\/|$)|alchemy(?:\/|$)|@alchemy\.run\/|@linear\/sdk(?:\/|$)|pg$)/u.test(
         specifier
       ))
   ) {

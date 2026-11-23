@@ -3,9 +3,9 @@ import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
 import { SupportMessage } from "@recount/domain/support";
 import { AuthorizationError, TooManyRequestsError } from "@recount/kernel";
 import { Effect, Layer, Logger, Redacted, Schema } from "effect";
-import { HttpClient, HttpClientResponse } from "effect/http";
 import { HttpApiError } from "effect/http-api";
 
+import { LinearApiClient } from "#capabilities/connector/adapters";
 import { Encryption } from "#encryption";
 import { FileStorage } from "#file-storage";
 import { RateLimits } from "#rate-limits";
@@ -110,24 +110,19 @@ describe("errors on the wire", () => {
             key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
           }),
           Layer.succeed(
-            HttpClient.HttpClient,
-            HttpClient.make((request) =>
-              Effect.succeed(
-                HttpClientResponse.fromWeb(
-                  request,
-                  isRevoked
-                    ? new Response(null, { status: 401 })
-                    : Response.json({
-                        data: {
-                          organization: {
-                            id: "linear-org-1",
-                            projectStatuses: [],
-                          },
-                        },
-                      })
-                )
-              )
-            )
+            LinearApiClient,
+            LinearApiClient.of(() => ({
+              getOrganization: isRevoked
+                ? Effect.fail(
+                    new ProviderCredentialsRejectedError({ provider: "linear" })
+                  )
+                : Effect.succeed({ id: "linear-org-1" }),
+              listActiveProjects: isRevoked
+                ? Effect.fail(
+                    new ProviderCredentialsRejectedError({ provider: "linear" })
+                  )
+                : Effect.succeed([]),
+            }))
           ),
         ]),
         Effect.provide(pgliteRuntimeTestLayer)

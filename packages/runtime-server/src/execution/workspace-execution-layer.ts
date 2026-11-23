@@ -40,7 +40,6 @@ import {
   FloatConnector,
   HarvestApiClient,
   HarvestConnector,
-  LinearApiClient,
   LinearConnector,
   ProjectLinkRepository,
   TogglApiClient,
@@ -141,9 +140,7 @@ const serverOnlyOperationsLayer = Layer.mergeAll(
 ).pipe(Layer.provide(repositoriesLayer));
 
 const connectorLayer = Connectors.layer.pipe(
-  Layer.provide(
-    LinearConnector.layer.pipe(Layer.provide(LinearApiClient.layer))
-  ),
+  Layer.provide(LinearConnector.layer),
   Layer.provide(FloatConnector.layer.pipe(Layer.provide(FloatApiClient.layer))),
   Layer.provide(EarlyConnector.layer.pipe(Layer.provide(EarlyApiClient.layer))),
   Layer.provide(TogglConnector.layer.pipe(Layer.provide(TogglApiClient.layer))),
