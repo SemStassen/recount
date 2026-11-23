@@ -10,8 +10,8 @@
     "oxlint-tsgolint"
   ],
   "ignoreIssues": {
-    "alchemy.run.ts": ["exports"],
-    "stacks/github.ts": ["exports"],
+    "stacks/recount/alchemy.run.ts": ["exports"],
+    "stacks/github/alchemy.run.ts": ["exports"],
     "packages/db/drizzle-dev.config.ts": ["exports"],
     "packages/db/src/schema/**": ["exports"],
     "tools/oxlint/anti-slop/**": ["exports", "types"],
@@ -19,15 +19,13 @@
   },
   "workspaces": {
     ".": {
-      "entry": ["alchemy.run.ts!"],
       "project": ["*.ts!"]
     },
     "stacks": {
-      "entry": ["github.ts!"],
+      "entry": ["*/alchemy.run.ts!"],
       "project": ["**/*.ts!"]
     },
     "apps/api": {
-      "entry": ["src/worker.ts!"],
       "project": ["src/**/*.ts!", "*.ts", "tests/**/*.ts"]
     },
     "apps/desktop": {
@@ -40,15 +38,13 @@
       ]
     },
     "apps/landing": {
-      "entry": ["worker.ts!", "src/routes/**/*.tsx!"],
+      "entry": ["src/routes/**/*.tsx!"],
       "project": ["src/**/*.{ts,tsx}!", "*.ts"]
     },
     "apps/notifications": {
-      "entry": ["src/worker.ts!"],
-      "project": ["src/**/*.{ts,tsx}!", "*.ts", "tests/**/*.{ts,tsx}"]
+      "project": ["src/**/*.{ts,tsx}!", "tests/**/*.{ts,tsx}"]
     },
     "apps/web": {
-      "entry": ["worker.ts!"],
       "project": ["src/**/*.{ts,tsx}!", "*.ts"]
     },
     "packages/app-ui": {

@@ -9,7 +9,7 @@
   },
   "devDependencies": {
     "@effect/platform-bun": "catalog:effect",
-    "@recount/config": "workspace:*",
+    "@tools/tsconfig": "workspace:*",
     "effect": "catalog:effect",
     "sharp": "^0.35.5"
   }

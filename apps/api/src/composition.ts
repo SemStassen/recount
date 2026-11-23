@@ -1,5 +1,6 @@
 import type { DatabaseOptions } from "@recount/db";
 import { Database, transactionPgLayer, PgPool } from "@recount/db";
+import { localUploadsPath } from "@recount/deployment/domains";
 import { AppRpcs, DesktopVersion } from "@recount/protocol/rpc";
 import {
   BetterAuth,
@@ -17,7 +18,6 @@ import type { RpcGroup } from "effect/rpc";
 
 import { healthRouterLayer } from "#routes/health.ts";
 
-import { localUploadsPath } from "../deployment.ts";
 import { apiErrorReporterLayer } from "./error-reporter.ts";
 import { betterAuthRouterLayer } from "./routes/better-auth.ts";
 import { localUploadsRouterLayer } from "./routes/local-uploads.ts";

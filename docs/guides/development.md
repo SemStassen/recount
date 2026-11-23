@@ -25,7 +25,7 @@ Use the web URL that it prints. After you pull new migrations, run it again.
 
 `bun install` runs the `prepare` script. This script patches TypeScript and the Oxlint of Vite+ with `@effect/tsgo`. Keep their pinned versions compatible. After a dependency change, restart the language servers. Effect diagnostics at error level fail `vp check`. Warnings do not. Lint rules are in [the Oxlint config](../../tools/oxlint/config.ts). Formatting is in [the Oxfmt config](../../tools/oxfmt/config.ts).
 
-Each package owns its tsconfig. The tsconfig extends a [base](../../packages/config/src/base.tsconfig.json), [browser](../../packages/config/src/browser.tsconfig.json) or [server](../../packages/config/src/server.tsconfig.json) preset. Packages export source directly, without project references or declaration builds. Typings do not prove runtime portability, so shared code must not use host-specific dependencies.
+Each package owns its tsconfig. The tsconfig extends a [base](../../tools/tsconfig/src/base.tsconfig.json), [browser](../../tools/tsconfig/src/browser.tsconfig.json) or [server](../../tools/tsconfig/src/server.tsconfig.json) preset. Packages export source directly, without project references or declaration builds. Typings do not prove runtime portability, so shared code must not use host-specific dependencies.
 
 Zed's [project settings](../../.zed/settings.json) use the patched compiler. Install these extensions:
 

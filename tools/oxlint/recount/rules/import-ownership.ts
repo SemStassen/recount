@@ -236,19 +236,31 @@ function appUiFolderViolation(
   return undefined;
 }
 
-/** The packages each package imports. An edge that is not listed here does not exist. */
-export const packageImports = new Map<string, ReadonlyArray<string>>(
+/** The packages each workspace in packages/ and apps/ imports. An edge that is not listed here does not exist. */
+export const workspaceImports = new Map<string, ReadonlyArray<string>>(
   Object.entries({
-    config: [],
     kernel: [],
     ui: [],
     domain: ["kernel"],
     db: ["kernel"],
     "notifications-shared": ["kernel"],
     protocol: ["kernel", "domain"],
-    deployment: ["db"],
+    deployment: ["db", "notifications-shared"],
     "runtime-server": ["kernel", "domain", "db", "notifications-shared"],
     "app-ui": ["kernel", "domain", "protocol", "ui"],
+    api: [
+      "kernel",
+      "domain",
+      "db",
+      "notifications-shared",
+      "protocol",
+      "runtime-server",
+      "deployment",
+    ],
+    notifications: ["kernel", "notifications-shared", "deployment"],
+    web: ["app-ui", "deployment"],
+    desktop: ["kernel", "app-ui", "deployment"],
+    landing: ["kernel", "ui", "deployment"],
   })
 );
 
@@ -267,17 +279,32 @@ export function importOwnershipViolation(
   const targetPath = importedFile(filename, specifier);
   const target = owner(targetPath);
 
+  if (
+    specifier.startsWith(".") &&
+    target === undefined &&
+    /(?:^|\/)stacks(?:\/|$)/u.test(targetPath.replaceAll("\\", "/"))
+  ) {
+    return "Packages and apps do not import stacks. Stacks sit above apps and compose them.";
+  }
+
   if (source.kind === "packages" && target?.kind === "apps") {
     return "Packages depend on shared contracts, not application implementations.";
   }
 
   if (
-    source.kind === "packages" &&
+    source.kind === "apps" &&
+    target?.kind === "apps" &&
+    target.name !== source.name
+  ) {
+    return "Apps do not import each other. Declarations that several apps share, such as Worker tags, live in @recount/deployment.";
+  }
+
+  if (
     target?.kind === "packages" &&
     target.name !== source.name &&
-    packageImports.get(source.name)?.includes(target.name) !== true
+    workspaceImports.get(source.name)?.includes(target.name) !== true
   ) {
-    return `${source.name} does not import ${target.name}. The package edges are listed in packageImports in tools/oxlint/recount/rules/import-ownership.ts.`;
+    return `${source.name} does not import ${target.name}. The edges are listed in workspaceImports in tools/oxlint/recount/rules/import-ownership.ts.`;
   }
 
   const isTestSource = /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(
@@ -291,7 +318,7 @@ export function importOwnershipViolation(
     return "Production modules cannot import test support.";
   }
 
-  // The preview database seed in stacks/ is outside packages, so it is not checked here.
+  // The preview database seed in stacks/ is outside packages and apps, so it is not checked here.
   const seedOrFixture = /(?:^|\/)(?:seed|fixtures)\//u;
 
   if (
