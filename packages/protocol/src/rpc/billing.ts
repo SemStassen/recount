@@ -1,4 +1,5 @@
 import { BillingSettings, HourlyRate } from "@recount/domain/billing";
+import { AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -16,11 +17,7 @@ export class BillingRpcs extends RpcGroup.make(
   Rpc.make("billing/get", {
     payload: Schema.Void,
     success: BillingView,
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.Forbidden,
-      HttpApiError.InternalServerError,
-    ]),
+    error: Schema.Union([AuthorizationError, HttpApiError.InternalServerError]),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

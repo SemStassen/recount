@@ -66,11 +66,7 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
     withWorkspaceExecution,
     Effect.catchIf(SchemaIssue.isIssue, () =>
       Effect.fail(new HttpApiError.BadRequest())
-    ),
-    Effect.catchTags({
-      "authorization/AuthorizationError": () =>
-        Effect.fail(new HttpApiError.Forbidden()),
-    })
+    )
   ),
   "workspace-member/leave": Effect.fn("Rpc.WorkspaceMember.leave")(
     function* () {
@@ -97,10 +93,6 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
     withWorkspaceExecution,
     Effect.catchIf(SchemaIssue.isIssue, () =>
       Effect.fail(new HttpApiError.BadRequest())
-    ),
-    Effect.catchTags({
-      "authorization/AuthorizationError": () =>
-        Effect.fail(new HttpApiError.Forbidden()),
-    })
+    )
   ),
 });

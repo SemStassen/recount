@@ -26,8 +26,6 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
       Effect.fail(new HttpApiError.BadRequest())
     ),
     Effect.catchTags({
-      "authorization/AuthorizationError": () =>
-        Effect.fail(new HttpApiError.Forbidden()),
       "connector/ProviderCredentialsRejectedError": () =>
         Effect.fail(new HttpApiError.BadRequest()),
     })
@@ -45,22 +43,11 @@ export const integrationRpcHandlersLayer = IntegrationRpcs.toLayer({
     withWorkspaceExecution,
     Effect.catchIf(SchemaIssue.isIssue, () =>
       Effect.fail(new HttpApiError.BadRequest())
-    ),
-    Effect.catchTags({
-      "authorization/AuthorizationError": () =>
-        Effect.fail(new HttpApiError.Forbidden()),
-    })
+    )
   ),
-  "integration/list": Effect.fn("Rpc.Integration.list")(
-    function* () {
-      const integrationQueries = yield* IntegrationQueries;
+  "integration/list": Effect.fn("Rpc.Integration.list")(function* () {
+    const integrationQueries = yield* IntegrationQueries;
 
-      return yield* integrationQueries.list;
-    },
-    withWorkspaceExecution,
-    Effect.catchTags({
-      "authorization/AuthorizationError": () =>
-        Effect.fail(new HttpApiError.Forbidden()),
-    })
-  ),
+    return yield* integrationQueries.list;
+  }, withWorkspaceExecution),
 });

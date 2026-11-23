@@ -24,11 +24,7 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
     withWorkspaceExecution,
     Effect.catchIf(SchemaIssue.isIssue, () =>
       Effect.fail(new HttpApiError.BadRequest())
-    ),
-    Effect.catchTags({
-      "authorization/AuthorizationError": () =>
-        Effect.fail(new HttpApiError.Forbidden()),
-    })
+    )
   ),
   "import/list-external-scopes": Effect.fn("Rpc.Import.listExternalScopes")(
     function* (payload) {
@@ -38,8 +34,6 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
     },
     withWorkspaceExecution,
     Effect.catchTags({
-      "authorization/AuthorizationError": () =>
-        Effect.fail(new HttpApiError.Forbidden()),
       "connector/ProviderCredentialsRejectedError": () =>
         Effect.fail(new HttpApiError.BadRequest()),
     })
@@ -52,8 +46,6 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
     },
     withWorkspaceExecution,
     Effect.catchTags({
-      "authorization/AuthorizationError": () =>
-        Effect.fail(new HttpApiError.Forbidden()),
       "connector/ProviderCredentialsRejectedError": () =>
         Effect.fail(new HttpApiError.BadRequest()),
     })
@@ -71,8 +63,6 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
       Effect.fail(new HttpApiError.BadRequest())
     ),
     Effect.catchTags({
-      "authorization/AuthorizationError": () =>
-        Effect.fail(new HttpApiError.Forbidden()),
       "connector/ProviderCredentialsRejectedError": () =>
         Effect.fail(new HttpApiError.BadRequest()),
     })

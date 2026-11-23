@@ -14,17 +14,13 @@ export class ActivityRpcs extends RpcGroup.make(
     success: RpcActivity,
     error: Schema.Union([
       ActivityNotFoundError,
-      HttpApiError.BadRequest,
       HttpApiError.InternalServerError,
     ]),
   }),
   Rpc.make("activity/list", {
     payload: Schema.Void,
     success: Schema.Array(RpcActivity),
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      HttpApiError.InternalServerError,
-    ]),
+    error: HttpApiError.InternalServerError,
   })
 )
   .middleware(WorkspaceRpcMiddleware)

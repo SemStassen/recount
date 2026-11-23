@@ -15,19 +15,12 @@ export const workspaceInvitationManagementRpcHandlersLayer =
   WorkspaceInvitationManagementRpcs.toLayer({
     "workspace-invitation/list-pending": Effect.fn(
       "Rpc.WorkspaceInvitation.listPending"
-    )(
-      function* () {
-        const workspaceInvitationManagementQueries =
-          yield* WorkspaceInvitationManagementQueries;
+    )(function* () {
+      const workspaceInvitationManagementQueries =
+        yield* WorkspaceInvitationManagementQueries;
 
-        return yield* workspaceInvitationManagementQueries.listPending;
-      },
-      withWorkspaceExecution,
-      Effect.catchTags({
-        "authorization/AuthorizationError": () =>
-          Effect.fail(new HttpApiError.Forbidden()),
-      })
-    ),
+      return yield* workspaceInvitationManagementQueries.listPending;
+    }, withWorkspaceExecution),
     "workspace-invitation/send": Effect.fn("Rpc.WorkspaceInvitation.send")(
       function* (payload) {
         const workspaceInvitationManagementOperations =
@@ -42,11 +35,7 @@ export const workspaceInvitationManagementRpcHandlersLayer =
       withWorkspaceExecution,
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
-      ),
-      Effect.catchTags({
-        "authorization/AuthorizationError": () =>
-          Effect.fail(new HttpApiError.Forbidden()),
-      })
+      )
     ),
     "workspace-invitation/resend": Effect.fn("Rpc.WorkspaceInvitation.resend")(
       function* (payload) {
@@ -62,11 +51,7 @@ export const workspaceInvitationManagementRpcHandlersLayer =
       withWorkspaceExecution,
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
-      ),
-      Effect.catchTags({
-        "authorization/AuthorizationError": () =>
-          Effect.fail(new HttpApiError.Forbidden()),
-      })
+      )
     ),
     "workspace-invitation/revoke": Effect.fn("Rpc.WorkspaceInvitation.revoke")(
       function* (payload) {
@@ -82,10 +67,6 @@ export const workspaceInvitationManagementRpcHandlersLayer =
       withWorkspaceExecution,
       Effect.catchIf(SchemaIssue.isIssue, () =>
         Effect.fail(new HttpApiError.BadRequest())
-      ),
-      Effect.catchTags({
-        "authorization/AuthorizationError": () =>
-          Effect.fail(new HttpApiError.Forbidden()),
-      })
+      )
     ),
   });
