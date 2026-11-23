@@ -6,8 +6,8 @@ import {
   HttpServerResponse,
 } from "effect/http";
 
-import { BetterAuth } from "../../auth/index.ts";
-import { RateLimits } from "../../rate-limits/rate-limits.ts";
+import { BetterAuth } from "#auth";
+import { RateLimits } from "#rate-limits";
 
 export const betterAuthRouterLayer = HttpRouter.use((router) =>
   Effect.gen(function* () {

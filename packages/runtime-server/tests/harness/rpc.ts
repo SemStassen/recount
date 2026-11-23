@@ -7,9 +7,9 @@ import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Effect, Layer } from "effect";
 import { RpcTest } from "effect/rpc";
 
+import { WorkspaceActorResolver } from "#auth";
 import { FileUrls } from "#capabilities/file";
 
-import { WorkspaceActorResolver } from "../../src/auth/index.ts";
 import { appRpcHandlersLayer } from "../../src/rpc/app-rpc-handlers.ts";
 import { makeUserActor } from "../fixtures/user-actor.ts";
 

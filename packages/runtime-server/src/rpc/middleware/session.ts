@@ -3,7 +3,7 @@ import { SessionRpcMiddleware } from "@recount/protocol/rpc/middleware";
 import { Effect, Layer } from "effect";
 import { HttpApiError } from "effect/http-api";
 
-import { BetterAuth } from "../../auth/index.ts";
+import { BetterAuth } from "#auth";
 
 export const sessionRpcMiddlewareLayer = Layer.effect(
   SessionRpcMiddleware,
