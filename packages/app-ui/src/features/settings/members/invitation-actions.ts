@@ -19,7 +19,8 @@ const invitationFailureMessages = {
 
 const resendInvitation = defineAction<WorkspaceInvitationView>({
   id: "invitation.resend",
-  label: "Resend invitation",
+  label: "Resend",
+  commandLabel: "Resend invitation",
   icon: Icons.Rotate,
   isAvailable: (_, { self }) =>
     hasPermission(self.role, "manageWorkspaceMembers"),
@@ -41,7 +42,8 @@ const resendInvitation = defineAction<WorkspaceInvitationView>({
 
 const revokeInvitation = defineAction<WorkspaceInvitationView>({
   id: "invitation.revoke",
-  label: "Revoke invitation",
+  label: "Revoke",
+  commandLabel: "Revoke invitation",
   icon: Icons.Close,
   isAvailable: (_, { self }) =>
     hasPermission(self.role, "manageWorkspaceMembers"),

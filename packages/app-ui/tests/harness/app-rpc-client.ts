@@ -4,7 +4,7 @@ import { FetchHttpClient } from "effect/http";
 import type { Headers } from "effect/http";
 import type { Rpc, RpcClientError } from "effect/rpc";
 
-import type { AppRpc } from "../../src/atoms/rpc.ts";
+import type { AppRpc, AppRpcOf, RpcResult } from "../../src/atoms/rpc.ts";
 import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
 
 type AppRpcTag = Rpc.Tag<AppRpc>;
@@ -13,15 +13,10 @@ interface AppRpcCallOptions {
   readonly headers?: Headers.Input | undefined;
 }
 
-type AppRpcOf<Tag extends AppRpcTag> = Rpc.ExtractTag<AppRpc, Tag>;
-
 export type AppRpcHandler<Tag extends AppRpcTag> = (
   payload: Rpc.Payload<AppRpcOf<Tag>>,
   options: AppRpcCallOptions
-) => Effect.Effect<
-  Rpc.Success<AppRpcOf<Tag>>,
-  Rpc.Error<AppRpcOf<Tag>> | RpcClientError.RpcClientError
->;
+) => RpcResult<Tag>;
 
 export type AppRpcHandlers = {
   readonly [Tag in AppRpcTag]?: AppRpcHandler<Tag>;

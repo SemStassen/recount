@@ -51,7 +51,8 @@ export const leaveWorkspace = defineAction<ActiveWorkspaceMemberView>({
 
 const suspendMember = defineAction<ActiveWorkspaceMemberView>({
   id: "member.suspend",
-  label: "Suspend member",
+  label: "Suspend",
+  commandLabel: "Suspend member",
   icon: Icons.Close,
   isAvailable: (workspaceMember, { self }) =>
     canSuspendWorkspaceMember(self, workspaceMember),
