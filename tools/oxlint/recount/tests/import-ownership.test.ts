@@ -117,7 +117,10 @@ describe("import ownership", () => {
       "@recount/domain/fixtures/project",
     ],
     ["packages/domain/fixtures/project.ts", "#project"],
-    ["stacks/preview-database/seed.ts", "@recount/runtime-server/seed/project"],
+    [
+      "stacks/recount/preview-database/seed.ts",
+      "@recount/runtime-server/seed/project",
+    ],
   ])("allows %s to import %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)

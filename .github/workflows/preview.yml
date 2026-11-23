@@ -42,9 +42,9 @@ jobs:
           run-install: false
       - run: bun install --frozen-lockfile
       # Docker and Command serve local development only.
-      - run: vpx alchemy provider check-env --config stacks/alchemy.run.ts --provider Cloudflare --provider Planetscale --provider GitHub
+      - run: vpx alchemy provider check-env --config stacks/recount/alchemy.run.ts --provider Cloudflare --provider Planetscale --provider GitHub
       - name: Deploy preview
-        run: vpx alchemy deploy --config stacks/alchemy.run.ts --stage "$STAGE" --yes
+        run: vpx alchemy deploy --config stacks/recount/alchemy.run.ts --stage "$STAGE" --yes
         env:
           PULL_REQUEST: ${{ github.event.pull_request.number }}
           GITHUB_SHA: ${{ github.event.pull_request.head.sha }}
@@ -66,4 +66,4 @@ jobs:
           run-install: false
       - run: bun install --frozen-lockfile
       - name: Destroy preview
-        run: vpx alchemy destroy --config stacks/alchemy.run.ts --stage "$STAGE" --yes
+        run: vpx alchemy destroy --config stacks/recount/alchemy.run.ts --stage "$STAGE" --yes
