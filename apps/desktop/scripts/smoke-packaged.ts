@@ -358,7 +358,7 @@ const program = Effect.gen(function* () {
   );
 
   assert.equal(status.isCaptureEnabled, false);
-  assert.ok(CaptureStatus.guards.Stopped(status.capture));
+  assert.ok(CaptureStatus.isAnyOf(["Stopped"])(status.capture));
 
   // Closing the dashboard leaves the process, tray, and recording engine running.
   yield* send("Target.closeTarget", { targetId: dashboard.targetId });

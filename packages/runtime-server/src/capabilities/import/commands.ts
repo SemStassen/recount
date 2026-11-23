@@ -27,10 +27,10 @@ export const ApplyIntegrationImportCommand = TaggedCommand(
 export type ApplyIntegrationImportCommand =
   typeof ApplyIntegrationImportCommand.Type;
 
-export const ClientImport = Schema.Union([
-  Schema.TaggedStruct("Create", {}),
-  Schema.TaggedStruct("Link", { clientId: ClientId }),
-]).pipe(Schema.toTaggedUnion("_tag"));
+export const ClientImport = Schema.TaggedUnion({
+  Create: {},
+  Link: { clientId: ClientId },
+});
 
 export const ImportSelection = Schema.Struct({
   externalProjectIds: Schema.Array(ExternalProjectId),

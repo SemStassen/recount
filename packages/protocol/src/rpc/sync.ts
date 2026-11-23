@@ -8,14 +8,14 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const rejections = SyncCommand.members.flatMap(commandRejections);
 
-export const CommandOutcome = Schema.Union([
-  Schema.TaggedStruct("Applied", { commandId: CommandId }),
-  Schema.TaggedStruct("Duplicate", { commandId: CommandId }),
-  Schema.TaggedStruct("Rejected", {
+export const CommandOutcome = Schema.TaggedUnion({
+  Applied: { commandId: CommandId },
+  Duplicate: { commandId: CommandId },
+  Rejected: {
     commandId: CommandId,
     error: Schema.Union([...new Set(rejections)]),
-  }),
-]).pipe(Schema.toTaggedUnion("_tag"));
+  },
+});
 
 export type CommandOutcome = typeof CommandOutcome.Type;
 

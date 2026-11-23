@@ -102,10 +102,10 @@ const applicationServicesLayer = Layer.mergeAll(
   WorkspaceActorResolver.layer
 );
 
-export const UploadsHosting = Schema.Union([
-  Schema.TaggedStruct("Local", { apiUrl: Schema.String }),
-  Schema.TaggedStruct("Domain", { url: Schema.String }),
-]).pipe(Schema.toTaggedUnion("_tag"));
+export const UploadsHosting = Schema.TaggedUnion({
+  Local: { apiUrl: Schema.String },
+  Domain: { url: Schema.String },
+});
 
 export type UploadsHosting = typeof UploadsHosting.Type;
 
@@ -136,7 +136,7 @@ export const apiHttpLayer = (config: {
     FetchHttpClient.layer
   );
 
-  const routesLayer = UploadsHosting.guards.Local(config.uploads)
+  const routesLayer = UploadsHosting.isAnyOf(["Local"])(config.uploads)
     ? Layer.merge(httpRoutesLayer, localUploadsRouterLayer)
     : httpRoutesLayer;
 
