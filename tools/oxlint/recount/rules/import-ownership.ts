@@ -279,6 +279,14 @@ export function importOwnershipViolation(
   const targetPath = importedFile(filename, specifier);
   const target = owner(targetPath);
 
+  if (
+    specifier.startsWith(".") &&
+    target === undefined &&
+    /(?:^|\/)stacks(?:\/|$)/u.test(targetPath.replaceAll("\\", "/"))
+  ) {
+    return "Packages and apps do not import stacks. Stacks sit above apps and compose them.";
+  }
+
   if (source.kind === "packages" && target?.kind === "apps") {
     return "Packages depend on shared contracts, not application implementations.";
   }
@@ -310,7 +318,7 @@ export function importOwnershipViolation(
     return "Production modules cannot import test support.";
   }
 
-  // The preview database seed in stacks/ is outside packages, so it is not checked here.
+  // The preview database seed in stacks/ is outside packages and apps, so it is not checked here.
   const seedOrFixture = /(?:^|\/)(?:seed|fixtures)\//u;
 
   if (
