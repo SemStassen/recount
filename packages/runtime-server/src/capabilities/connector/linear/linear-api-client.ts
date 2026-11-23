@@ -1,97 +1,48 @@
-import {
-  AuthenticationLinearError,
-  GraphQLClientError,
-  LinearError,
-  LinearGraphQLClient,
-  LinearSdk,
-  parseLinearError,
-} from "@linear/sdk";
+import { LinearSdk } from "@linear/sdk";
 import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
 import type { LinearCredentials } from "@recount/domain/connector";
-import { Context, Effect, Layer, Predicate, Redacted } from "effect";
-import type { Cause } from "effect";
-import { HttpClient, HttpClientRequest } from "effect/http";
+import {
+  Cause,
+  Context,
+  Effect,
+  Exit,
+  Layer,
+  Option,
+  Redacted,
+  Schedule,
+  Schema,
+} from "effect";
+import type { HttpClientError } from "effect/http";
+import { HttpClient, HttpClientRequest, HttpClientResponse } from "effect/http";
 
-const linearApiUrl = "https://api.linear.app/graphql";
+const GraphqlErrorItem = Schema.Struct({
+  message: Schema.optional(Schema.String),
+  extensions: Schema.optional(
+    Schema.Struct({
+      code: Schema.optional(Schema.String),
+      type: Schema.optional(Schema.String),
+    })
+  ),
+});
 
-const requestByMethod: ReadonlyMap<
-  string,
-  (url: string) => HttpClientRequest.HttpClientRequest
-> = new Map([
-  ["GET", HttpClientRequest.get],
-  ["POST", HttpClientRequest.post],
-  ["PUT", HttpClientRequest.put],
-  ["PATCH", HttpClientRequest.patch],
-  ["DELETE", HttpClientRequest.delete],
-  ["HEAD", HttpClientRequest.head],
-  ["OPTIONS", HttpClientRequest.options],
-  ["TRACE", HttpClientRequest.trace],
-  ["QUERY", HttpClientRequest.query],
-]);
+const GraphqlResponse = Schema.Struct({
+  data: Schema.optional(Schema.Unknown),
+  errors: Schema.optional(Schema.Array(GraphqlErrorItem)),
+});
 
-function makeEffectFetch(
-  httpClient: HttpClient.HttpClient,
-  runPromise: <A, E>(effect: Effect.Effect<A, E>) => Promise<A>
-) {
-  return async (url: string, init: RequestInit): Promise<Response> => {
-    const headers = new Headers(init.headers);
+function isAuthGraphqlError(
+  errors: ReadonlyArray<typeof GraphqlErrorItem.Type> | undefined
+): boolean {
+  if (errors === undefined) {
+    return false;
+  }
 
-    const createRequest =
-      requestByMethod.get((init.method ?? "POST").toUpperCase()) ??
-      HttpClientRequest.post;
-
-    let request = createRequest(url).pipe(
-      HttpClientRequest.setHeaders(headers)
-    );
-
-    if (Predicate.isString(init.body)) {
-      request = HttpClientRequest.bodyText(
-        request,
-        init.body,
-        headers.get("content-type") ?? undefined
-      );
-    }
-
-    const { body, status, responseHeaders } = await runPromise(
-      httpClient.execute(request).pipe(
-        Effect.flatMap((response) =>
-          response.arrayBuffer.pipe(
-            Effect.map((bytes) => ({
-              body: bytes.byteLength === 0 ? null : bytes,
-              status: response.status,
-              responseHeaders: new Headers(Object.entries(response.headers)),
-            }))
-          )
-        )
-      )
-    );
-
-    return new Response(body, { status, headers: responseHeaders });
-  };
-}
-
-function makeLinearClient(
-  credentials: LinearCredentials,
-  fetch: (url: string, init: RequestInit) => Promise<Response>
-): LinearSdk {
-  const graphqlClient = new LinearGraphQLClient(linearApiUrl, {
-    headers: {
-      Authorization: Redacted.value(credentials.secrets.apiKey),
-    },
-    fetch,
-  });
-
-  return new LinearSdk(async (doc, vars) => {
-    try {
-      return await graphqlClient.request(doc, vars);
-    } catch (error) {
-      if (error instanceof GraphQLClientError || error instanceof LinearError) {
-        throw parseLinearError(error);
-      }
-
-      throw error;
-    }
-  });
+  return errors.some(
+    ({ extensions }) =>
+      extensions?.type === "authentication error" ||
+      extensions?.type === "forbidden" ||
+      extensions?.code === "AUTHENTICATION_ERROR"
+  );
 }
 
 /**
@@ -105,34 +56,132 @@ export class LinearApiClient extends Context.Service<LinearApiClient>()(
     make: Effect.gen(function* () {
       const httpClient = yield* HttpClient.HttpClient;
 
-      return (credentials: LinearCredentials) => ({
-        use: Effect.fn("LinearApi.use")(function* <A>(
-          fn: (client: LinearSdk) => Promise<A>
-        ): Effect.fn.Return<A, ProviderCredentialsRejectedError> {
-          const services = yield* Effect.context();
-
-          const linearClient = makeLinearClient(
-            credentials,
-            makeEffectFetch(httpClient, Effect.runPromiseWith(services))
-          );
-
-          return yield* Effect.tryPromise(
-            async () => await fn(linearClient)
-          ).pipe(
-            Effect.catchIf(
-              (error: Cause.UnknownError) =>
-                error.cause instanceof AuthenticationLinearError,
-              () =>
-                Effect.fail(
-                  new ProviderCredentialsRejectedError({
-                    provider: "linear",
-                  })
-                ),
-              Effect.die
+      return (credentials: LinearCredentials) => {
+        const linearHttpClient = httpClient.pipe(
+          HttpClient.mapRequest((request) =>
+            request.pipe(
+              HttpClientRequest.prependUrl("https://api.linear.app"),
+              HttpClientRequest.setHeader(
+                "Authorization",
+                Redacted.value(credentials.secrets.apiKey)
+              ),
+              HttpClientRequest.acceptJson
             )
-          );
-        }),
-      });
+          ),
+          HttpClient.filterStatusOk,
+          HttpClient.retryTransient({
+            schedule: Schedule.exponential("500 millis"),
+            times: 3,
+          }),
+          // Linear answers 401, 403, or 400 with an auth GraphQL error when credentials are rejected. Every other failure is a defect.
+          HttpClient.catch((error: HttpClientError.HttpClientError) => {
+            const { response } = error;
+
+            if (response?.status === 401 || response?.status === 403) {
+              return Effect.fail(
+                new ProviderCredentialsRejectedError({ provider: "linear" })
+              );
+            }
+
+            if (response?.status === 400) {
+              return HttpClientResponse.schemaBodyJson(GraphqlResponse)(
+                response
+              ).pipe(
+                Effect.option,
+                Effect.flatMap((maybeBody) => {
+                  if (
+                    Option.isSome(maybeBody) &&
+                    isAuthGraphqlError(maybeBody.value.errors)
+                  ) {
+                    return Effect.fail(
+                      new ProviderCredentialsRejectedError({
+                        provider: "linear",
+                      })
+                    );
+                  }
+
+                  return Effect.die(error);
+                })
+              );
+            }
+
+            return Effect.die(error);
+          })
+        );
+
+        return {
+          use: Effect.fn("LinearApi.use")(function* <A>(
+            fn: (client: LinearSdk) => Promise<A>
+          ): Effect.fn.Return<A, ProviderCredentialsRejectedError> {
+            const services = yield* Effect.context();
+            const runPromiseExit = Effect.runPromiseExitWith(services);
+
+            const linearClient = new LinearSdk(async (doc, variables) => {
+              const exit = await runPromiseExit(
+                Effect.gen(function* () {
+                  const request = yield* HttpClientRequest.post(
+                    "/graphql"
+                  ).pipe(
+                    HttpClientRequest.bodyJson({ query: doc, variables }),
+                    Effect.orDie
+                  );
+
+                  const response = yield* linearHttpClient.execute(request);
+
+                  const body = yield* HttpClientResponse.schemaBodyJson(
+                    GraphqlResponse
+                  )(response).pipe(Effect.orDie);
+
+                  if (isAuthGraphqlError(body.errors)) {
+                    return yield* new ProviderCredentialsRejectedError({
+                      provider: "linear",
+                    });
+                  }
+
+                  if (body.errors !== undefined && body.errors.length > 0) {
+                    return yield* Effect.die(
+                      new Error(
+                        body.errors[0]?.message ?? "Linear GraphQL error"
+                      )
+                    );
+                  }
+
+                  return body.data;
+                })
+              );
+
+              if (Exit.isFailure(exit)) {
+                const failure = Cause.squash(exit.cause);
+
+                throw failure instanceof Error
+                  ? failure
+                  : new Error("Linear GraphQL request failed", {
+                      cause: failure,
+                    });
+              }
+
+              // oxlint-disable-next-line typescript/no-unsafe-type-assertion -- SAFETY: LinearSdk expects the raw GraphQL data object matching its generated document; callers decode domain values via Schema.
+              return exit.value as never;
+            });
+
+            return yield* Effect.tryPromise(
+              async () => await fn(linearClient)
+            ).pipe(
+              Effect.catchIf(
+                (error: Cause.UnknownError) =>
+                  Schema.is(ProviderCredentialsRejectedError)(error.cause),
+                () =>
+                  Effect.fail(
+                    new ProviderCredentialsRejectedError({
+                      provider: "linear",
+                    })
+                  ),
+                Effect.die
+              )
+            );
+          }),
+        };
+      };
     }),
   }
 ) {
