@@ -30,7 +30,7 @@
     "@effect/sql-pglite": "catalog:effect",
     "@effect/vitest": "catalog:effect",
     "@electric-sql/pglite": "catalog:effect",
-    "@recount/config": "workspace:*",
+    "@tools/tsconfig": "workspace:*",
     "@types/emscripten": "^1.41.1",
     "@types/pg": "catalog:",
     "drizzle-kit": "catalog:"

@@ -13,7 +13,8 @@
     "./preview-comment": "./src/preview-comment.ts",
     "./preview-database": "./src/preview-database.ts",
     "./stage": "./src/stage.ts",
-    "./storage": "./src/storage.ts"
+    "./storage": "./src/storage.ts",
+    "./workers": "./src/workers.ts"
   },
   "dependencies": {
     "@alchemy.run/cloudflare": "catalog:alchemy",
@@ -21,10 +22,11 @@
     "@alchemy.run/github": "catalog:alchemy",
     "@alchemy.run/planetscale": "catalog:alchemy",
     "@recount/db": "workspace:*",
+    "@recount/notifications-shared": "workspace:*",
     "alchemy": "catalog:alchemy",
     "effect": "catalog:effect"
   },
   "devDependencies": {
-    "@recount/config": "workspace:*"
+    "@tools/tsconfig": "workspace:*"
   }
 }

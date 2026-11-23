@@ -1,4 +1,4 @@
-import { existsSync, readFileSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync } from "node:fs";
 
 import { describe, expect, it } from "@effect/vitest";
 import { Schema } from "effect";
@@ -7,7 +7,7 @@ import {
   appUiRpcSeam,
   importOwnershipViolation,
   importOwnershipRule,
-  packageImports,
+  workspaceImports,
 } from "../rules/import-ownership.ts";
 import { ruleTester } from "./rule-tester.ts";
 
@@ -81,8 +81,8 @@ describe("import ownership", () => {
       "@recount/db/tests/harness/pglite",
     ],
     ["packages/domain/src/project/project.test.ts", "@effect/vitest"],
-    ["apps/api/src/worker.ts", "../../notifications/deployment.ts"],
     ["apps/api/src/worker.ts", "@recount/deployment/database"],
+    ["apps/api/src/worker.ts", "./composition.ts"],
     ["packages/deployment/src/planetscale-database.ts", "@recount/db"],
     ["packages/deployment/src/database.ts", "./local-database.ts"],
     ["packages/domain/src/sync/sync-command.ts", "#project"],
@@ -117,7 +117,10 @@ describe("import ownership", () => {
       "@recount/domain/fixtures/project",
     ],
     ["packages/domain/fixtures/project.ts", "#project"],
-    ["stacks/preview-database/seed.ts", "@recount/runtime-server/seed/project"],
+    [
+      "stacks/recount/preview-database/seed.ts",
+      "@recount/runtime-server/seed/project",
+    ],
   ])("allows %s to import %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
@@ -174,6 +177,10 @@ describe("import ownership", () => {
     ],
     ["packages/deployment/src/stage.ts", "@recount/runtime-server/seed/user"],
     ["packages/deployment/src/stage.ts", "@recount/domain/project"],
+    ["apps/api/src/worker.ts", "../../web/deployment.ts"],
+    ["apps/web/worker.ts", "@recount/api/worker"],
+    ["apps/web/worker.ts", "@recount/runtime-server/auth"],
+    ["apps/landing/worker.ts", "@recount/db"],
     ["packages/domain/src/project/project-operations.ts", "#sync"],
     ["packages/domain/src/project/project-operations.ts", "../client/index.ts"],
     [
@@ -225,6 +232,12 @@ describe("import ownership", () => {
       "packages/runtime-server/src/capabilities/project/project-queries.ts",
       "../../../seed/project.ts",
     ],
+    ["apps/api/src/worker.ts", "../../../stacks/recount/desktop-dev.ts"],
+    [
+      "packages/deployment/src/storage.ts",
+      "../../../stacks/recount/preview-database/seed.ts",
+    ],
+    ["apps/web/worker.ts", "@recount/stacks"],
   ])("rejects %s importing %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
@@ -239,13 +252,33 @@ describe("import ownership", () => {
     ).toBe(true);
   });
 
-  // config is shared tooling configuration, not code a package imports.
-  it.each([...packageImports])(
+  it("lists every package and app", () => {
+    const workspaces = ["packages", "apps"].flatMap((kind) =>
+      readdirSync(new URL(`../../../../${kind}`, import.meta.url)).filter(
+        (name) =>
+          existsSync(
+            new URL(`../../../../${kind}/${name}/package.json`, import.meta.url)
+          )
+      )
+    );
+
+    expect([...workspaceImports.keys()].toSorted()).toStrictEqual(
+      workspaces.toSorted()
+    );
+  });
+
+  it.each([...workspaceImports])(
     "lists the same edges for %s as its package.json",
     (name, imports) => {
+      const kind = existsSync(
+        new URL(`../../../../packages/${name}/package.json`, import.meta.url)
+      )
+        ? "packages"
+        : "apps";
+
       const manifest = Schema.decodeSync(Manifest)(
         readFileSync(
-          new URL(`../../../../packages/${name}/package.json`, import.meta.url),
+          new URL(`../../../../${kind}/${name}/package.json`, import.meta.url),
           "utf-8"
         )
       );
@@ -255,8 +288,7 @@ describe("import ownership", () => {
         ...manifest.devDependencies,
       })
         .filter((dependency) => dependency.startsWith("@recount/"))
-        .map((dependency) => dependency.slice("@recount/".length))
-        .filter((dependency) => dependency !== "config");
+        .map((dependency) => dependency.slice("@recount/".length));
 
       expect(declared.toSorted()).toStrictEqual(imports.toSorted());
     }

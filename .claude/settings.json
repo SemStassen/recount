@@ -45,6 +45,8 @@
     "ask": [
       "Bash(vp run deploy:prod*)",
       "Bash(vp run @recount/db#db:reset*)",
+      "Bash(alchemy deploy *)",
+      "Bash(alchemy destroy *)",
       "Bash(vpx alchemy deploy *)",
       "Bash(vpx alchemy destroy *)"
     ]
