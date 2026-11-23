@@ -20,7 +20,7 @@ const notFoundMessages = {
   "client/ClientNotFoundError": "This client no longer exists.",
 } as const;
 
-export const createClient = defineAction({
+export const createClientAction = defineAction({
   id: "client.create",
   label: { short: "New client", full: "New client" },
   icon: Icons.Plus,
@@ -32,7 +32,7 @@ export const createClient = defineAction({
   },
 });
 
-const archiveClient = defineAction<Client>({
+const archiveClientAction = defineAction<Client>({
   id: "client.archive",
   label: { short: "Archive", full: "Archive client" },
   icon: Icons.Archive,
@@ -52,7 +52,7 @@ const archiveClient = defineAction<Client>({
   },
 });
 
-const unarchiveClient = defineAction<Client>({
+const unarchiveClientAction = defineAction<Client>({
   id: "client.unarchive",
   label: { short: "Unarchive", full: "Unarchive client" },
   icon: Icons.Unarchive,
@@ -72,7 +72,7 @@ const unarchiveClient = defineAction<Client>({
   },
 });
 
-const deleteClient = defineAction<Client>({
+const deleteClientAction = defineAction<Client>({
   id: "client.delete",
   label: { short: "Delete", full: "Delete client" },
   icon: Icons.Delete,
@@ -111,7 +111,7 @@ const deleteClient = defineAction<Client>({
 });
 
 export const clientActions: ReadonlyArray<Action<Client>> = [
-  archiveClient,
-  unarchiveClient,
-  deleteClient,
+  archiveClientAction,
+  unarchiveClientAction,
+  deleteClientAction,
 ];

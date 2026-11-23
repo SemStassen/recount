@@ -20,7 +20,7 @@ const notFoundMessages = {
   "activity/ActivityNotFoundError": "This activity no longer exists.",
 } as const;
 
-export const createActivity = defineAction({
+export const createActivityAction = defineAction({
   id: "activity.create",
   label: { short: "New activity", full: "New activity" },
   icon: Icons.Plus,
@@ -32,7 +32,7 @@ export const createActivity = defineAction({
   },
 });
 
-const archiveActivity = defineAction<Activity>({
+const archiveActivityAction = defineAction<Activity>({
   id: "activity.archive",
   label: { short: "Archive", full: "Archive activity" },
   icon: Icons.Archive,
@@ -54,7 +54,7 @@ const archiveActivity = defineAction<Activity>({
   },
 });
 
-const unarchiveActivity = defineAction<Activity>({
+const unarchiveActivityAction = defineAction<Activity>({
   id: "activity.unarchive",
   label: { short: "Unarchive", full: "Unarchive activity" },
   icon: Icons.Unarchive,
@@ -76,7 +76,7 @@ const unarchiveActivity = defineAction<Activity>({
   },
 });
 
-const deleteActivity = defineAction<Activity>({
+const deleteActivityAction = defineAction<Activity>({
   id: "activity.delete",
   label: { short: "Delete", full: "Delete activity" },
   icon: Icons.Delete,
@@ -115,7 +115,7 @@ const deleteActivity = defineAction<Activity>({
 });
 
 export const activityActions: ReadonlyArray<Action<Activity>> = [
-  archiveActivity,
-  unarchiveActivity,
-  deleteActivity,
+  archiveActivityAction,
+  unarchiveActivityAction,
+  deleteActivityAction,
 ];

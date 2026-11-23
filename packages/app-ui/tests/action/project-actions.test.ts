@@ -31,15 +31,15 @@ const project = {
   externalProject: null,
 };
 
-const deleteProject = Array.findFirst(
+const deleteProjectAction = Array.findFirst(
   projectActions,
   ({ id }) => id === "project.delete"
 ).pipe(Option.getOrThrow);
 
-describe("deleteProject", () => {
+describe("deleteProjectAction", () => {
   it("deletes the project and goes to the project list", async () => {
     const { pushed, toasts, visited, questions } = await runActionTest(
-      deleteProject.run(project, viewer)
+      deleteProjectAction.run(project, viewer)
     );
 
     expect(questions.map(({ confirmLabel }) => confirmLabel)).toStrictEqual([
@@ -57,7 +57,7 @@ describe("deleteProject", () => {
 
   it("writes nothing when the person cancels", async () => {
     const { pushed, visited } = await runActionTest(
-      deleteProject.run(project, viewer),
+      deleteProjectAction.run(project, viewer),
       { answer: "cancel" }
     );
 
@@ -68,12 +68,15 @@ describe("deleteProject", () => {
   it("keeps its Workspace when the person opens another one while the confirm dialog is up", async () => {
     const openWorkspace = { id: viewer.workspace.id };
 
-    const { calls } = await runActionTest(deleteProject.run(project, viewer), {
-      openWorkspace,
-      onConfirm: () => {
-        openWorkspace.id = WorkspaceId.make(generateUuid());
-      },
-    });
+    const { calls } = await runActionTest(
+      deleteProjectAction.run(project, viewer),
+      {
+        openWorkspace,
+        onConfirm: () => {
+          openWorkspace.id = WorkspaceId.make(generateUuid());
+        },
+      }
+    );
 
     expect(calls.map(({ tag, options }) => ({ tag, options }))).toStrictEqual([
       {
@@ -85,7 +88,7 @@ describe("deleteProject", () => {
 
   it("stays on the page and names the reason when the project is in use", async () => {
     const { toasts, visited } = await runActionTest(
-      deleteProject.run(project, viewer),
+      deleteProjectAction.run(project, viewer),
       {
         respond: (commands) =>
           commands.map(({ commandId }) =>

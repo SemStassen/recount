@@ -1,5 +1,6 @@
 import { eslintCompatPlugin } from "vite-plus/lint/plugins";
 
+import { actionIdMatchesBindingRule } from "./rules/action-id-matches-binding.ts";
 import { atomLifetimeRule } from "./rules/atom-lifetime.ts";
 import { booleanNamingRule } from "./rules/boolean-naming.ts";
 import { capabilityNameRule } from "./rules/capability-name.ts";
@@ -45,6 +46,7 @@ import { serviceStaticLayerRule } from "./rules/service-static-layer.ts";
 export default eslintCompatPlugin({
   meta: { name: "recount" },
   rules: {
+    "action-id-matches-binding": actionIdMatchesBindingRule,
     "atom-lifetime": atomLifetimeRule,
     "no-atom-in-component": noAtomInComponentRule,
     "no-exit-match-toast": noExitMatchToastRule,

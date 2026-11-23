@@ -17,7 +17,7 @@ const invitationFailureMessages = {
     "This invitation was already accepted or revoked.",
 } as const;
 
-const resendInvitation = defineAction<WorkspaceInvitationView>({
+const resendInvitationAction = defineAction<WorkspaceInvitationView>({
   id: "invitation.resend",
   label: { short: "Resend", full: "Resend invitation" },
   icon: Icons.Rotate,
@@ -36,7 +36,7 @@ const resendInvitation = defineAction<WorkspaceInvitationView>({
   },
 });
 
-const revokeInvitation = defineAction<WorkspaceInvitationView>({
+const revokeInvitationAction = defineAction<WorkspaceInvitationView>({
   id: "invitation.revoke",
   label: { short: "Revoke", full: "Revoke invitation" },
   icon: Icons.Close,
@@ -67,4 +67,4 @@ const revokeInvitation = defineAction<WorkspaceInvitationView>({
 });
 
 export const invitationActions: ReadonlyArray<Action<WorkspaceInvitationView>> =
-  [resendInvitation, revokeInvitation];
+  [resendInvitationAction, revokeInvitationAction];

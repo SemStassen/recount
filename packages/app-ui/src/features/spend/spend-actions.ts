@@ -15,7 +15,7 @@ import { pushCommands } from "#sync/command-outbox.ts";
 
 import { spendDialogHandle } from "./spend-dialog.tsx";
 
-export const addSpend = defineAction<SpendTarget | null>({
+export const addSpendAction = defineAction<SpendTarget | null>({
   id: "spend.add",
   label: { short: "Add spend", full: "Add spend" },
   icon: Icons.Plus,
@@ -27,7 +27,7 @@ export const addSpend = defineAction<SpendTarget | null>({
   },
 });
 
-const editSpend = defineAction<Spend>({
+const editSpendAction = defineAction<Spend>({
   id: "spend.edit",
   label: { short: "Edit", full: "Edit spend" },
   icon: Icons.Edit,
@@ -39,7 +39,7 @@ const editSpend = defineAction<Spend>({
   },
 });
 
-const deleteSpend = defineAction<Spend>({
+const deleteSpendAction = defineAction<Spend>({
   id: "spend.delete",
   label: { short: "Delete", full: "Delete spend" },
   icon: Icons.Delete,
@@ -70,6 +70,6 @@ const deleteSpend = defineAction<Spend>({
 });
 
 export const spendActions: ReadonlyArray<Action<Spend>> = [
-  editSpend,
-  deleteSpend,
+  editSpendAction,
+  deleteSpendAction,
 ];

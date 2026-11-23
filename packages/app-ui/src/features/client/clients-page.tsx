@@ -13,7 +13,7 @@ import {
 } from "#components/app-page.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
-import { createClient } from "./client-actions.ts";
+import { createClientAction } from "./client-actions.ts";
 import { ClientsTable } from "./clients-table.tsx";
 
 export function ClientsPage() {
@@ -26,7 +26,7 @@ export function ClientsPage() {
           <AppBreadcrumbs page="Clients" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <ActionButton action={createClient} subject={undefined} />
+          <ActionButton action={createClientAction} subject={undefined} />
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">

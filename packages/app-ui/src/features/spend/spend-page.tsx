@@ -13,7 +13,7 @@ import {
 } from "#components/app-page.tsx";
 import { useWorkspaceAtomSuspense } from "#hooks/use-workspace-atom.ts";
 
-import { addSpend } from "./spend-actions.ts";
+import { addSpendAction } from "./spend-actions.ts";
 import { SpendsTable } from "./spends-table.tsx";
 
 export function SpendPage() {
@@ -26,7 +26,7 @@ export function SpendPage() {
           <AppBreadcrumbs page="Spend" />
         </AppPageHeaderStart>
         <AppPageHeaderEnd>
-          <ActionButton action={addSpend} subject={null} />
+          <ActionButton action={addSpendAction} subject={null} />
         </AppPageHeaderEnd>
       </AppPageHeader>
       <AppPageContent width="full">
