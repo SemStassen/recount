@@ -1,9 +1,8 @@
 import { AuthenticationLinearError, LinearClient } from "@linear/sdk";
 import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
+import type { LinearCredentials } from "@recount/domain/connector";
 import { Context, Effect, Layer, Redacted } from "effect";
 import type { Cause } from "effect";
-
-import type { LinearCredentials } from "../provider-credentials.ts";
 
 /**
  * Authentication with a personal API key, and the SDK:

@@ -1,11 +1,8 @@
+import type { ExternalScopeListCredentials } from "@recount/domain/connector";
+import { HarvestCredentials } from "@recount/domain/connector";
 import { canAssignClient } from "@recount/domain/project";
 import type { ExternalClientId, ExternalProjectId } from "@recount/kernel";
-import type {
-  ImportPreview,
-  ImportSourceCredentials,
-  ExternalScope,
-} from "@recount/protocol/rpc";
-import { ExternalScopeListCredentials } from "@recount/protocol/rpc";
+import type { ImportPreview, ExternalScope } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Exit, Redacted, Schema } from "effect";
@@ -34,8 +31,7 @@ import {
   unimportedProjectIds,
 } from "./import-projects-step.tsx";
 
-const HarvestCredentialsForm =
-  ExternalScopeListCredentials.cases.harvest.fields.secrets;
+const HarvestCredentialsForm = HarvestCredentials.fields.secrets;
 
 interface HarvestSource {
   readonly credentials: Extract<
@@ -132,9 +128,7 @@ function HarvestCredentialsStep({
   );
 }
 
-type HarvestExternalScopePreview = ExternalScopePreview<
-  Extract<ImportSourceCredentials, { readonly provider: "harvest" }>
->;
+type HarvestExternalScopePreview = ExternalScopePreview<HarvestCredentials>;
 
 type HarvestStep =
   | {

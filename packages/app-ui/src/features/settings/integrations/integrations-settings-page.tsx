@@ -1,5 +1,5 @@
+import { LinearCredentials } from "@recount/domain/connector";
 import type { IntegrationSummary } from "@recount/protocol/rpc";
-import { IntegrationCredentials } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { revalidateLogic } from "@tanstack/react-form";
@@ -36,7 +36,7 @@ const providerLabels = {
   linear: "Linear",
 } satisfies Record<IntegrationSummary["provider"], string>;
 
-const ConnectIntegrationSecretsForm = IntegrationCredentials.fields.secrets;
+const ConnectIntegrationSecretsForm = LinearCredentials.fields.secrets;
 
 interface ConnectIntegrationFormProps {
   provider: IntegrationSummary["provider"];

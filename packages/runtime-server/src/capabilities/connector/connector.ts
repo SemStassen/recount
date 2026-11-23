@@ -1,15 +1,14 @@
 import { Client } from "@recount/domain/client";
-import type { ProviderCredentialsRejectedError } from "@recount/domain/connector";
+import type {
+  ProviderCredentialsRejectedError,
+  ExternalScopeListCredentials,
+  ProviderCredentials,
+} from "@recount/domain/connector";
 import { Project } from "@recount/domain/project";
 import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import type { ExternalScopeId } from "@recount/kernel";
 import type { Effect, Scope } from "effect";
 import { Schema } from "effect";
-
-import type {
-  ExternalScopeListCredentials,
-  ProviderCredentials,
-} from "./provider-credentials.ts";
 
 export const ExternalClient = Schema.Struct({
   externalId: ExternalClientId,
