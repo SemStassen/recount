@@ -9,7 +9,6 @@ import {
   AuthorizationError,
 } from "@recount/kernel";
 import { Schema } from "effect";
-import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
@@ -32,7 +31,6 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
     payload: Schema.Struct({ email: EmailAddress }),
     success: RpcWorkspaceInvitation,
     error: Schema.Union([
-      HttpApiError.BadRequest,
       WorkspaceInvitationAlreadyMemberError,
       AuthorizationError,
     ]),
@@ -41,7 +39,6 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
     payload: Schema.Struct({ id: WorkspaceInvitationId }),
     success: RpcWorkspaceInvitation,
     error: Schema.Union([
-      HttpApiError.BadRequest,
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,
       AuthorizationError,
@@ -51,7 +48,6 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
     payload: Schema.Struct({ id: WorkspaceInvitationId }),
     success: RpcWorkspaceInvitation,
     error: Schema.Union([
-      HttpApiError.BadRequest,
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,
       AuthorizationError,

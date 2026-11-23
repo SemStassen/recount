@@ -1,6 +1,5 @@
 import { ImportRpcs } from "@recount/protocol/rpc";
-import { Effect, SchemaIssue } from "effect";
-import { HttpApiError } from "effect/http-api";
+import { Effect } from "effect";
 
 import {
   ApplyImportCommand,
@@ -15,16 +14,13 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
     function* (payload) {
       const importOperations = yield* ImportOperations;
 
-      const command = yield* ApplyIntegrationImportCommand.makeEffect({
+      const command = ApplyIntegrationImportCommand.make({
         input: payload,
       });
 
       return yield* importOperations.applyIntegration(command);
     },
-    withWorkspaceExecution,
-    Effect.catchIf(SchemaIssue.isIssue, () =>
-      Effect.fail(new HttpApiError.BadRequest())
-    )
+    withWorkspaceExecution
   ),
   "import/list-external-scopes": Effect.fn("Rpc.Import.listExternalScopes")(
     function* (payload) {
@@ -39,17 +35,11 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
 
     return yield* importQueries.preview(payload.credentials);
   }, withWorkspaceExecution),
-  "import/apply": Effect.fn("Rpc.Import.apply")(
-    function* (payload) {
-      const importOperations = yield* ImportOperations;
+  "import/apply": Effect.fn("Rpc.Import.apply")(function* (payload) {
+    const importOperations = yield* ImportOperations;
 
-      const command = yield* ApplyImportCommand.makeEffect({ input: payload });
+    const command = ApplyImportCommand.make({ input: payload });
 
-      return yield* importOperations.apply(command);
-    },
-    withWorkspaceExecution,
-    Effect.catchIf(SchemaIssue.isIssue, () =>
-      Effect.fail(new HttpApiError.BadRequest())
-    )
-  ),
+    return yield* importOperations.apply(command);
+  }, withWorkspaceExecution),
 });

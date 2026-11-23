@@ -12,7 +12,6 @@ import {
   AuthorizationError,
 } from "@recount/kernel";
 import { Schema, Struct } from "effect";
-import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
@@ -61,7 +60,6 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
     }),
     success: Schema.Void,
     error: Schema.Union([
-      HttpApiError.BadRequest,
       WorkspaceMemberNotFoundError,
       LastWorkspaceOwnerError,
       AuthorizationError,
@@ -75,11 +73,7 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
   Rpc.make("workspace-member/suspend", {
     payload: Schema.Struct({ workspaceMemberId: WorkspaceMemberId }),
     success: Schema.Void,
-    error: Schema.Union([
-      HttpApiError.BadRequest,
-      WorkspaceMemberNotFoundError,
-      AuthorizationError,
-    ]),
+    error: Schema.Union([WorkspaceMemberNotFoundError, AuthorizationError]),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

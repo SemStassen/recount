@@ -1,6 +1,5 @@
 import { FileId, HttpUrlString } from "@recount/kernel";
 import { Schema } from "effect";
-import { HttpApiError } from "effect/http-api";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
@@ -11,7 +10,6 @@ export class FileRpcs extends RpcGroup.make(
       contentType: Schema.Literals(["image/png", "image/webp"]),
     }),
     success: Schema.Struct({ id: FileId, signedUploadUrl: HttpUrlString }),
-    error: HttpApiError.BadRequest,
   })
 )
   .middleware(WorkspaceRpcMiddleware)

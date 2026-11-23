@@ -1,8 +1,7 @@
 import type { Workspace } from "@recount/domain/workspace";
 import { UserActor } from "@recount/kernel";
 import { WorkspaceRpcs } from "@recount/protocol/rpc";
-import { Effect, SchemaIssue } from "effect";
-import { HttpApiError } from "effect/http-api";
+import { Effect } from "effect";
 
 import { FileUrls } from "#capabilities/file";
 import {
@@ -33,16 +32,13 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
       Effect.gen(function* () {
         const workspaceCreationOperations = yield* WorkspaceCreationOperations;
 
-        const command = yield* CreateWorkspaceCommand.makeEffect(payload);
+        const command = CreateWorkspaceCommand.make(payload);
 
         const workspace = yield* workspaceCreationOperations.create(command);
 
         return yield* toWorkspaceResponse(workspace);
       }),
-    withUserExecution,
-    Effect.catchIf(SchemaIssue.isIssue, () =>
-      Effect.fail(new HttpApiError.BadRequest())
-    )
+    withUserExecution
   ),
   "workspace/list": Effect.fn("Rpc.Workspace.list")(
     () =>
