@@ -20,8 +20,9 @@ The packages form two zones. The rule that matters is that nothing in the browse
 
  HOST EDGES (outside both zones)
  deployment      stages, domains, placement, database wiring and the Worker tags that apps use to bind to each
-                 other. Only Worker entry points, the desktop main process and build scripts import it; its
-                 database modules use db.
+                 other. Worker entry points, API runtime modules (local uploads and the Mailer Worker adapter),
+                 the desktop main process and build scripts import it. Its database modules use db. Its Worker
+                 tags import types from notifications-shared.
 ```
 
 Each package exists for one of four reasons:

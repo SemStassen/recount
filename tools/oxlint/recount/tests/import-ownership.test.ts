@@ -232,6 +232,12 @@ describe("import ownership", () => {
       "packages/runtime-server/src/capabilities/project/project-queries.ts",
       "../../../seed/project.ts",
     ],
+    ["apps/api/src/worker.ts", "../../../stacks/recount/desktop-dev.ts"],
+    [
+      "packages/deployment/src/storage.ts",
+      "../../../stacks/recount/preview-database/seed.ts",
+    ],
+    ["apps/web/worker.ts", "@recount/stacks"],
   ])("rejects %s importing %s", (filename, specifier) => {
     expect(
       importOwnershipViolation(`/repo/${filename}`, specifier)
@@ -265,7 +271,7 @@ describe("import ownership", () => {
     "lists the same edges for %s as its package.json",
     (name, imports) => {
       const kind = existsSync(
-        new URL(`../../../../packages/${name}`, import.meta.url)
+        new URL(`../../../../packages/${name}/package.json`, import.meta.url)
       )
         ? "packages"
         : "apps";

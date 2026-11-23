@@ -1,15 +1,9 @@
 import * as Cloudflare from "@alchemy.run/cloudflare";
 import * as Alchemy from "alchemy";
-import * as Output from "alchemy/Output";
 import { Effect } from "effect";
 
-import {
-  localUploadsPath,
-  uploadsDomainForStage,
-  webDomainForStage,
-} from "./domains.ts";
+import { uploadsDomainForStage, webDomainForStage } from "./domains.ts";
 import { productionStage } from "./stage.ts";
-import { ApiWorker } from "./workers.ts";
 
 /**
  * Holds every uploaded file, for each stage. Keys are
@@ -41,16 +35,3 @@ export const uploadsBucket = Cloudflare.R2.Bucket(
     } satisfies Cloudflare.R2.BucketProps;
   })
 );
-
-export const uploadsUrl = Effect.gen(function* () {
-  const stack = yield* Alchemy.Stack;
-  const domain = uploadsDomainForStage(stack.stage);
-
-  if (domain !== undefined) {
-    return Output.asOutput(`https://${domain}`);
-  }
-
-  const apiWorker = yield* ApiWorker;
-
-  return apiWorker.url.pipe(Output.map((url) => `${url}${localUploadsPath}`));
-});

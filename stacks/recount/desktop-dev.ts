@@ -1,8 +1,26 @@
 import { analyticsBuildEnv } from "@recount/app-ui/analytics-build-env";
-import { uploadsUrl } from "@recount/deployment/storage";
+import {
+  localUploadsPath,
+  uploadsDomainForStage,
+} from "@recount/deployment/domains";
 import { ApiWorker } from "@recount/deployment/workers";
+import * as Alchemy from "alchemy";
 import * as Command from "alchemy/Command";
+import * as Output from "alchemy/Output";
 import { Effect } from "effect";
+
+const uploadsUrl = Effect.gen(function* () {
+  const stack = yield* Alchemy.Stack;
+  const domain = uploadsDomainForStage(stack.stage);
+
+  if (domain !== undefined) {
+    return Output.asOutput(`https://${domain}`);
+  }
+
+  const apiWorker = yield* ApiWorker;
+
+  return apiWorker.url.pipe(Output.map((url) => `${url}${localUploadsPath}`));
+});
 
 export const desktopDev = Effect.gen(function* () {
   const apiWorker = yield* ApiWorker;
