@@ -24,6 +24,7 @@
     "./client": "./src/client/index.ts",
     "./client/ports": "./src/client/ports.ts",
     "./connector": "./src/connector/index.ts",
+    "./file": "./src/file/index.ts",
     "./identity": "./src/identity/index.ts",
     "./identity/ports": "./src/identity/ports.ts",
     "./import": "./src/import/index.ts",

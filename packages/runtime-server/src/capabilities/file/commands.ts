@@ -1,3 +1,4 @@
+import { File } from "@recount/domain/file";
 import {
   anyWorkspaceMember,
   FileId,
@@ -5,8 +6,6 @@ import {
   TaggedCommand,
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
-
-import { File } from "./file.ts";
 
 export const CreateFileCommand = TaggedCommand(
   "file/CreateFile",

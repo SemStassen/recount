@@ -3,6 +3,7 @@ import {
   ImportSourceCredentials,
   ProviderCredentialsRejectedError,
 } from "@recount/domain/connector";
+import { ImportSelection } from "@recount/domain/import";
 import { IntegrationNotFoundError } from "@recount/domain/integration";
 import {
   ClientId,
@@ -53,21 +54,6 @@ export const ImportPreview = Schema.Struct({
 }).annotate({ identifier: "RpcImportPreview" });
 
 export type ImportPreview = typeof ImportPreview.Type;
-
-export const ClientImport = Schema.TaggedUnion({
-  Create: {},
-  Link: { clientId: ClientId },
-});
-
-export type ClientImport = typeof ClientImport.Type;
-
-/** The external projects an Import copies, and how each of their external clients becomes a Client. */
-export const ImportSelection = Schema.Struct({
-  externalProjectIds: Schema.Array(ExternalProjectId),
-  clients: Schema.Record(ExternalClientId, ClientImport),
-});
-
-export type ImportSelection = typeof ImportSelection.Type;
 
 const ImportResult = Schema.Struct({
   imported: Schema.Int.check(Schema.isGreaterThanOrEqualTo(0)),

@@ -32,14 +32,7 @@ export { ClientRpcs } from "./client.ts";
 
 export { FileRpcs } from "./file.ts";
 
-export {
-  ClientImport,
-  ImportPreview,
-  ExternalScope,
-  ImportRpcs,
-} from "./import.ts";
-
-export type { ImportSelection } from "./import.ts";
+export { ImportPreview, ExternalScope, ImportRpcs } from "./import.ts";
 
 export { IntegrationRpcs, IntegrationSummary } from "./integration.ts";
 

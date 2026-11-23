@@ -26,6 +26,10 @@ describe("no-error-respelling", () => {
           code: `Effect.catchTag("workspace/WorkspaceSlugTakenError", () => Effect.fail(new WorkspaceSlugTakenError()));`,
           errors: 1,
         },
+        {
+          code: `Effect.catchTag("workspace/WorkspaceSlugTakenError", () => new WorkspaceSlugTakenError());`,
+          errors: 1,
+        },
       ],
     }
   );

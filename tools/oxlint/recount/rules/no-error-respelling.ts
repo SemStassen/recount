@@ -1,7 +1,7 @@
 import { defineRule } from "vite-plus/lint/plugins";
 import type { ESTree } from "vite-plus/lint/plugins";
 
-// The class name a handler constructs in `Effect.fail(new X(...))`, also for `new Ns.X(...)`.
+// The class name a handler constructs in `Effect.fail(new X(...))` or `new X(...)`, also for `new Ns.X(...)`.
 function failedClassName(handler: ESTree.Node): string | undefined {
   if (
     handler.type !== "ArrowFunctionExpression" &&
@@ -10,7 +10,7 @@ function failedClassName(handler: ESTree.Node): string | undefined {
     return undefined;
   }
 
-  let body: ESTree.Node | null = handler.body;
+  let body: ESTree.Node | null | undefined = handler.body;
 
   if (body?.type === "BlockStatement") {
     const [statement] = body.body;
@@ -23,21 +23,19 @@ function failedClassName(handler: ESTree.Node): string | undefined {
   }
 
   if (
-    body?.type !== "CallExpression" ||
-    body.callee.type !== "MemberExpression" ||
-    body.callee.property.type !== "Identifier" ||
-    body.callee.property.name !== "fail"
+    body?.type === "CallExpression" &&
+    body.callee.type === "MemberExpression" &&
+    body.callee.property.type === "Identifier" &&
+    body.callee.property.name === "fail"
   ) {
+    [body] = body.arguments;
+  }
+
+  if (body?.type !== "NewExpression") {
     return undefined;
   }
 
-  const [created] = body.arguments;
-
-  if (created?.type !== "NewExpression") {
-    return undefined;
-  }
-
-  const { callee } = created;
+  const { callee } = body;
 
   if (callee.type === "Identifier") {
     return callee.name;
