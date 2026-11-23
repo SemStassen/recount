@@ -2245,11 +2245,22 @@
                                   }
                                 ]
                               },
-                              "startedAt": {
-                                "type": "string"
-                              },
-                              "stoppedAt": {
-                                "type": "string"
+                              "interval": {
+                                "type": "object",
+                                "properties": {
+                                  "start": {
+                                    "type": "string"
+                                  },
+                                  "end": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "start",
+                                  "end"
+                                ],
+                                "additionalProperties": true,
+                                "description": "ISO 8601 UTC instants. The range includes start and excludes end; end must be at or after start."
                               },
                               "notes": {
                                 "type": "string"
@@ -2260,8 +2271,7 @@
                               "workspaceMemberId",
                               "projectId",
                               "activityId",
-                              "startedAt",
-                              "stoppedAt",
+                              "interval",
                               "notes"
                             ],
                             "additionalProperties": true
@@ -2323,11 +2333,22 @@
                                       }
                                     ]
                                   },
-                                  "startedAt": {
-                                    "type": "string"
-                                  },
-                                  "stoppedAt": {
-                                    "type": "string"
+                                  "interval": {
+                                    "type": "object",
+                                    "properties": {
+                                      "start": {
+                                        "type": "string"
+                                      },
+                                      "end": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "start",
+                                      "end"
+                                    ],
+                                    "additionalProperties": true,
+                                    "description": "ISO 8601 UTC instants. The range includes start and excludes end; end must be at or after start."
                                   },
                                   "notes": {
                                     "type": "string"
@@ -2595,9 +2616,6 @@
                             "$ref": "#/$defs/spend~1SpendNotFoundErrorEncoded"
                           },
                           {
-                            "$ref": "#/$defs/time-entry~1InvalidTimeEntryIntervalErrorEncoded"
-                          },
-                          {
                             "$ref": "#/$defs/time-entry~1ActivityNotAssignableErrorEncoded"
                           },
                           {
@@ -2672,7 +2690,8 @@
                 "start",
                 "end"
               ],
-              "additionalProperties": true
+              "additionalProperties": true,
+              "description": "ISO 8601 UTC instants. The range includes start and excludes end; end must be at or after start."
             },
             "success": {
               "type": "array",
@@ -4804,21 +4823,6 @@
         ],
         "additionalProperties": true
       },
-      "time-entry/InvalidTimeEntryIntervalErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "time-entry/InvalidTimeEntryIntervalError"
-            ]
-          }
-        },
-        "required": [
-          "_tag"
-        ],
-        "additionalProperties": true
-      },
       "time-entry/ActivityNotAssignableErrorEncoded": {
         "type": "object",
         "properties": {
@@ -4919,11 +4923,22 @@
               }
             ]
           },
-          "startedAt": {
-            "type": "string"
-          },
-          "stoppedAt": {
-            "type": "string"
+          "interval": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "string"
+              },
+              "end": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "additionalProperties": true,
+            "description": "ISO 8601 UTC instants. The range includes start and excludes end; end must be at or after start."
           },
           "notes": {
             "type": "string"
@@ -4934,8 +4949,7 @@
           "workspaceMemberId",
           "projectId",
           "activityId",
-          "startedAt",
-          "stoppedAt",
+          "interval",
           "notes"
         ],
         "additionalProperties": true
@@ -7637,11 +7651,22 @@
                                   }
                                 ]
                               },
-                              "startedAt": {
-                                "type": "string"
-                              },
-                              "stoppedAt": {
-                                "type": "string"
+                              "interval": {
+                                "type": "object",
+                                "properties": {
+                                  "start": {
+                                    "type": "string"
+                                  },
+                                  "end": {
+                                    "type": "string"
+                                  }
+                                },
+                                "required": [
+                                  "start",
+                                  "end"
+                                ],
+                                "additionalProperties": true,
+                                "description": "ISO 8601 UTC instants. The range includes start and excludes end; end must be at or after start."
                               },
                               "notes": {
                                 "type": "string",
@@ -7653,8 +7678,7 @@
                               "workspaceMemberId",
                               "projectId",
                               "activityId",
-                              "startedAt",
-                              "stoppedAt",
+                              "interval",
                               "notes"
                             ],
                             "additionalProperties": true
@@ -7716,11 +7740,22 @@
                                       }
                                     ]
                                   },
-                                  "startedAt": {
-                                    "type": "string"
-                                  },
-                                  "stoppedAt": {
-                                    "type": "string"
+                                  "interval": {
+                                    "type": "object",
+                                    "properties": {
+                                      "start": {
+                                        "type": "string"
+                                      },
+                                      "end": {
+                                        "type": "string"
+                                      }
+                                    },
+                                    "required": [
+                                      "start",
+                                      "end"
+                                    ],
+                                    "additionalProperties": true,
+                                    "description": "ISO 8601 UTC instants. The range includes start and excludes end; end must be at or after start."
                                   },
                                   "notes": {
                                     "type": "string",
@@ -7993,9 +8028,6 @@
                             "$ref": "#/$defs/spend~1SpendNotFoundErrorEncoded"
                           },
                           {
-                            "$ref": "#/$defs/time-entry~1InvalidTimeEntryIntervalErrorEncoded"
-                          },
-                          {
                             "$ref": "#/$defs/time-entry~1ActivityNotAssignableErrorEncoded"
                           },
                           {
@@ -8070,7 +8102,8 @@
                 "start",
                 "end"
               ],
-              "additionalProperties": true
+              "additionalProperties": true,
+              "description": "ISO 8601 UTC instants. The range includes start and excludes end; end must be at or after start."
             },
             "success": {
               "type": "array",
@@ -8912,7 +8945,9 @@
               "type": "object",
               "properties": {
                 "name": {
-                  "type": "string"
+                  "type": "string",
+                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                  "minLength": 1
                 },
                 "slug": {
                   "type": "string",
@@ -10232,21 +10267,6 @@
         ],
         "additionalProperties": true
       },
-      "time-entry/InvalidTimeEntryIntervalErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "time-entry/InvalidTimeEntryIntervalError"
-            ]
-          }
-        },
-        "required": [
-          "_tag"
-        ],
-        "additionalProperties": true
-      },
       "time-entry/ActivityNotAssignableErrorEncoded": {
         "type": "object",
         "properties": {
@@ -10347,11 +10367,22 @@
               }
             ]
           },
-          "startedAt": {
-            "type": "string"
-          },
-          "stoppedAt": {
-            "type": "string"
+          "interval": {
+            "type": "object",
+            "properties": {
+              "start": {
+                "type": "string"
+              },
+              "end": {
+                "type": "string"
+              }
+            },
+            "required": [
+              "start",
+              "end"
+            ],
+            "additionalProperties": true,
+            "description": "ISO 8601 UTC instants. The range includes start and excludes end; end must be at or after start."
           },
           "notes": {
             "type": "string",
@@ -10363,8 +10394,7 @@
           "workspaceMemberId",
           "projectId",
           "activityId",
-          "startedAt",
-          "stoppedAt",
+          "interval",
           "notes"
         ],
         "additionalProperties": true
