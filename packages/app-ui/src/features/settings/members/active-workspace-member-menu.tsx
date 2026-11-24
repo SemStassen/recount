@@ -3,7 +3,7 @@ import {
   canSuspendWorkspaceMember,
 } from "@recount/domain/workspace-member";
 import type { WorkspaceRole } from "@recount/kernel";
-import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc";
+import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc/workspace-member";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import {
@@ -25,7 +25,7 @@ import {
 import { leaveWorkspaceDialogHandle } from "#features/settings/leave-workspace-dialog.tsx";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
 import {
-  useWorkspaceAtomSet,
+  useWorkspaceAtom,
   useWorkspaceAtomSuspense,
 } from "#hooks/use-workspace-atom.ts";
 
@@ -52,12 +52,17 @@ export function ActiveWorkspaceMemberMenu({
 
   const exitToast = useExitToast();
 
-  const changeRole = useWorkspaceAtomSet(changeWorkspaceMemberRoleMutation, {
-    mode: "promiseExit",
-  });
+  const [changeRoleResult, changeRole] = useWorkspaceAtom(
+    changeWorkspaceMemberRoleMutation,
+    {
+      mode: "promiseExit",
+    }
+  );
+
+  const isPending = changeRoleResult.waiting;
 
   const handleChangeRole = async (role: WorkspaceRole) => {
-    if (role === workspaceMember.role) {
+    if (isPending || role === workspaceMember.role) {
       return;
     }
 
@@ -101,7 +106,9 @@ export function ActiveWorkspaceMemberMenu({
       <MenuContent align="end">
         {assignableRoles.some((role) => role !== workspaceMember.role) ? (
           <MenuSubmenu>
-            <MenuSubmenuTrigger>Change role</MenuSubmenuTrigger>
+            <MenuSubmenuTrigger disabled={isPending}>
+              Change role
+            </MenuSubmenuTrigger>
             <MenuSubmenuContent>
               <MenuRadioGroup
                 value={workspaceMember.role}
@@ -113,6 +120,7 @@ export function ActiveWorkspaceMemberMenu({
                   <MenuRadioItem
                     key={assignableRole}
                     value={assignableRole}
+                    disabled={isPending}
                     closeOnClick
                   >
                     {workspaceRoleLabels[assignableRole]}

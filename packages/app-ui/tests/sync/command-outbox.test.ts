@@ -11,14 +11,19 @@ import {
   generateUuid,
 } from "@recount/kernel";
 import type { CommandId } from "@recount/kernel";
-import { CommandOutcome } from "@recount/protocol/rpc";
+import { CommandOutcome } from "@recount/protocol/rpc/sync";
+import { workspaceIdHeader } from "@recount/protocol/workspace";
+import { CommandFailedError, UnknownRejection } from "@recount/sync/contract";
 import { Effect, Exit, Fiber, Latch, Layer, Option } from "effect";
+import { Headers } from "effect/http";
 import { HttpApiError } from "effect/http-api";
 import { AtomRegistry, Reactivity } from "effect/reactivity";
+import { RpcClientError } from "effect/rpc";
 import { TestClock } from "effect/testing";
 import { describe, expect, it, vi } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
+import { failureMessage } from "../../src/lib/failure-message.ts";
 import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
 import { isDesktopOutdatedAtom } from "../../src/runtime/is-desktop-outdated-atom.ts";
 import { CommandOutbox } from "../../src/sync/command-outbox.ts";
@@ -348,5 +353,125 @@ describe(CommandOutbox, () => {
 
     expect(server.requests).toHaveLength(1);
     expect(isDesktopOutdated).toBe(true);
+  });
+
+  it("lets another Workspace push while a push in the first Workspace is waiting", async () => {
+    const otherWorkspaceId = WorkspaceId.make(generateUuid());
+    const completed: Array<WorkspaceId> = [];
+
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const enteredFirst = yield* Latch.make();
+        const releaseFirst = yield* Latch.make();
+
+        const appRpcClient = fakePush(({ commands }, options) =>
+          Effect.gen(function* () {
+            const headers = Headers.fromInput(options.headers);
+            const headerWorkspaceId = headers[workspaceIdHeader];
+
+            if (headerWorkspaceId === workspaceId) {
+              yield* enteredFirst.open;
+              yield* releaseFirst.await;
+              completed.push(workspaceId);
+            } else {
+              completed.push(otherWorkspaceId);
+            }
+
+            return commands.flatMap(applied);
+          })
+        );
+
+        yield* Effect.gen(function* () {
+          const commandOutbox = yield* CommandOutbox;
+
+          const firstFiber = yield* Effect.forkChild(
+            commandOutbox.push(workspaceId, [command()])
+          );
+
+          yield* enteredFirst.await;
+
+          yield* commandOutbox.push(otherWorkspaceId, [command()]);
+          expect(completed).toStrictEqual([otherWorkspaceId]);
+
+          yield* releaseFirst.open;
+          yield* Fiber.join(firstFiber);
+          expect(completed).toStrictEqual([otherWorkspaceId, workspaceId]);
+        }).pipe(Effect.provide(outboxLayer(appRpcClient)));
+      })
+    );
+  });
+
+  it("does not retry a non-transport RpcClientError, UnknownRejection, or CommandFailedError", async () => {
+    const nonTransportError = new RpcClientError.RpcClientError({
+      reason: new RpcClientError.RpcClientDefect({
+        message: "Response decode failure",
+        cause: new Error("decode"),
+      }),
+    });
+
+    const decodeFailureClient = fakePush(() => Effect.fail(nonTransportError));
+
+    const decodeExit = await Effect.runPromiseExit(
+      push(command()).pipe(Effect.provide(outboxLayer(decodeFailureClient)))
+    );
+
+    expect(decodeFailureClient.calls).toHaveLength(1);
+    expect(Exit.isFailure(decodeExit)).toBe(true);
+
+    const unknownRejection = new UnknownRejection({
+      tag: "activity/FutureActivityError",
+    });
+
+    const unknownClient = fakePush(({ commands }) =>
+      Effect.succeed(
+        commands.map(({ commandId }) =>
+          CommandOutcome.cases.Rejected.make({
+            commandId,
+            error: unknownRejection,
+          })
+        )
+      )
+    );
+
+    const unknownExit = await Effect.runPromiseExit(
+      push(command()).pipe(Effect.provide(outboxLayer(unknownClient)))
+    );
+
+    expect(unknownClient.calls).toHaveLength(1);
+    expect(Exit.findErrorOption(unknownExit)).toStrictEqual(
+      Option.some(unknownRejection)
+    );
+    expect(
+      Exit.match(unknownExit, {
+        onSuccess: () => "",
+        onFailure: failureMessage,
+      })
+    ).toContain("newer version");
+
+    const failedClient = fakePush(({ commands }) =>
+      Effect.succeed(
+        commands.map(({ commandId }) =>
+          CommandOutcome.cases.Failed.make({
+            commandId,
+            reason: "internal",
+          })
+        )
+      )
+    );
+
+    const failedExit = await Effect.runPromiseExit(
+      push(command()).pipe(Effect.provide(outboxLayer(failedClient)))
+    );
+
+    expect(failedClient.calls).toHaveLength(1);
+    expect(Option.getOrThrow(Exit.findErrorOption(failedExit))).toBeInstanceOf(
+      CommandFailedError
+    );
+    expect(
+      Exit.match(failedExit, {
+        onSuccess: () => "",
+        onFailure: failureMessage,
+      })
+    ).toContain("having trouble");
   });
 });

@@ -1,19 +1,40 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
+  clientsTable,
+  commandLogTable,
+  Database,
+  workspaceMembersTable,
+} from "@recount/db";
+import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
+import {
   ClientName,
   ClientNotFoundError,
   CreateClientCommand,
   DeleteClientCommand,
 } from "@recount/domain/client";
+import { CreateProjectCommand, ProjectName } from "@recount/domain/project";
 import { SyncCommandEnvelope } from "@recount/domain/sync";
-import { ClientId, generateUuid } from "@recount/kernel";
-import { CommandOutcome } from "@recount/protocol/rpc";
-import { Effect } from "effect";
+import { CreateTimeEntryCommand } from "@recount/domain/time-entry";
+import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
+import {
+  AuthorizationError,
+  ClientId,
+  FileId,
+  generateUuid,
+  Transaction,
+} from "@recount/kernel";
+import { CommandOutcome } from "@recount/protocol/rpc/sync";
+import { eq } from "drizzle-orm";
+import { DateTime, Effect, Fiber, Latch, Predicate } from "effect";
+import { HttpApiError } from "effect/http-api";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { appRpcClientAs, inWorkspace } from "../harness/rpc.ts";
-import { pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  pgliteRuntimeTestLayer,
+  postgresRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 describe("sync/push", () => {
   it.effect(
@@ -57,7 +78,229 @@ describe("sync/push", () => {
             }),
           })
         );
-        expect(appliedOutcome?._tag).toBe("Applied");
+        expect(
+          appliedOutcome !== undefined &&
+            Predicate.isTagged(appliedOutcome, "Applied")
+        ).toBe(true);
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "isolates CommandId conflicts and unexpected defects into CommandOutcome.Failed without losing earlier Applied Commands",
+    () =>
+      Effect.gen(function* () {
+        const database = yield* Database;
+        const workspace = yield* seedWorkspace();
+
+        const { user } = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
+
+        const client = yield* appRpcClientAs(user);
+
+        const firstEnvelope = SyncCommandEnvelope.make({
+          command: CreateClientCommand.make({ name: ClientName.make("Acme") }),
+        });
+
+        const conflictingEnvelope = SyncCommandEnvelope.make({
+          commandId: firstEnvelope.commandId,
+          command: CreateClientCommand.make({
+            name: ClientName.make("Different Name"),
+          }),
+        });
+
+        const defectEnvelope = SyncCommandEnvelope.make({
+          command: UpdateWorkspaceCommand.make({
+            patch: { logoFileId: FileId.make(generateUuid()) },
+          }),
+        });
+
+        const outcomes = yield* client["sync/push"](
+          {
+            commands: [firstEnvelope, conflictingEnvelope, defectEnvelope],
+          },
+          inWorkspace(workspace.id)
+        );
+
+        expect(outcomes).toStrictEqual([
+          CommandOutcome.cases.Applied.make({
+            commandId: firstEnvelope.commandId,
+          }),
+          CommandOutcome.cases.Failed.make({
+            commandId: conflictingEnvelope.commandId,
+            reason: "conflict",
+          }),
+          CommandOutcome.cases.Failed.make({
+            commandId: defectEnvelope.commandId,
+            reason: "internal",
+          }),
+        ]);
+
+        const storedClients = yield* database.drizzle
+          .select()
+          .from(clientsTable)
+          .execute();
+
+        expect(storedClients.map((row) => row.name)).toStrictEqual(["Acme"]);
+      }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.live(
+    "returns Forbidden when a member is suspended after middleware resolves but before acquiring the Workspace lock",
+    () =>
+      Effect.gen(function* () {
+        const database = yield* Database;
+        const transaction = yield* Transaction;
+        const workspace = yield* seedWorkspace();
+
+        const targetAdmin = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "admin",
+        });
+
+        const adminClient = yield* appRpcClientAs(targetAdmin.user);
+        const lockHeld = yield* Latch.make();
+        const releaseLock = yield* Latch.make();
+
+        const lockHolder = yield* Effect.forkScoped(
+          transaction.withTransaction(workspace.id)(
+            Effect.gen(function* () {
+              yield* lockHeld.open;
+              yield* releaseLock.await;
+              yield* database.drizzle
+                .update(workspaceMembersTable)
+                .set({ status: "inactive", role: null })
+                .where(
+                  eq(
+                    workspaceMembersTable.id,
+                    targetAdmin.activeWorkspaceMember.id
+                  )
+                )
+                .execute()
+                .pipe(Effect.orDie);
+            })
+          )
+        );
+
+        yield* lockHeld.await;
+
+        const inFlightPush = yield* Effect.forkScoped(
+          adminClient["sync/push"](
+            {
+              commands: [
+                SyncCommandEnvelope.make({
+                  command: CreateClientCommand.make({
+                    name: ClientName.make("Blocked"),
+                  }),
+                }),
+              ],
+            },
+            inWorkspace(workspace.id)
+          )
+        );
+
+        yield* untilAdvisoryLockWaiters(1);
+        yield* releaseLock.open;
+        yield* Fiber.join(lockHolder);
+
+        const pushError = yield* Fiber.join(inFlightPush).pipe(Effect.flip);
+        expect(pushError).toBeInstanceOf(HttpApiError.Forbidden);
+
+        const logged = yield* database.drizzle
+          .select()
+          .from(commandLogTable)
+          .execute();
+
+        expect(logged).toStrictEqual([]);
+      }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
+  );
+
+  it.live(
+    "enforces a member's demoted role on both Command access and TimeEntry ownership after middleware already resolved admin",
+    () =>
+      Effect.gen(function* () {
+        const database = yield* Database;
+        const transaction = yield* Transaction;
+        const workspace = yield* seedWorkspace();
+
+        const owner = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
+
+        const demotedAdmin = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "admin",
+        });
+
+        const adminClient = yield* appRpcClientAs(demotedAdmin.user);
+        const lockHeld = yield* Latch.make();
+        const releaseLock = yield* Latch.make();
+
+        const lockHolder = yield* Effect.forkScoped(
+          transaction.withTransaction(workspace.id)(
+            Effect.gen(function* () {
+              yield* lockHeld.open;
+              yield* releaseLock.await;
+              yield* database.drizzle
+                .update(workspaceMembersTable)
+                .set({ role: "member" })
+                .where(
+                  eq(
+                    workspaceMembersTable.id,
+                    demotedAdmin.activeWorkspaceMember.id
+                  )
+                )
+                .execute()
+                .pipe(Effect.orDie);
+            })
+          )
+        );
+
+        yield* lockHeld.await;
+
+        const createProjectEnvelope = SyncCommandEnvelope.make({
+          command: CreateProjectCommand.make({
+            name: ProjectName.make("Unauthorized Project"),
+          }),
+        });
+
+        const start = DateTime.makeUnsafe("2026-10-01T09:00:00Z");
+        const end = DateTime.makeUnsafe("2026-10-01T10:00:00Z");
+
+        const foreignTimeEntryEnvelope = SyncCommandEnvelope.make({
+          command: CreateTimeEntryCommand.make({
+            workspaceMemberId: owner.activeWorkspaceMember.id,
+            interval: { start, end },
+          }),
+        });
+
+        const inFlightPush = yield* Effect.forkScoped(
+          adminClient["sync/push"](
+            {
+              commands: [createProjectEnvelope, foreignTimeEntryEnvelope],
+            },
+            inWorkspace(workspace.id)
+          )
+        );
+
+        yield* untilAdvisoryLockWaiters(1);
+        yield* releaseLock.open;
+        yield* Fiber.join(lockHolder);
+
+        const outcomes = yield* Fiber.join(inFlightPush);
+
+        expect(outcomes).toStrictEqual([
+          CommandOutcome.cases.Rejected.make({
+            commandId: createProjectEnvelope.commandId,
+            error: new AuthorizationError({ permission: "manageProjects" }),
+          }),
+          CommandOutcome.cases.Rejected.make({
+            commandId: foreignTimeEntryEnvelope.commandId,
+            error: new AuthorizationError({ permission: "manageTimeEntries" }),
+          }),
+        ]);
+      }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
 });

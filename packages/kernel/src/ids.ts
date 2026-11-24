@@ -52,6 +52,10 @@ export const IntegrationId = UuidV7.pipe(Schema.brand("IntegrationId"));
 
 export type IntegrationId = typeof IntegrationId.Type;
 
+export const ImportId = UuidV7.pipe(Schema.brand("ImportId"));
+
+export type ImportId = typeof ImportId.Type;
+
 export const ExternalScopeId = Schema.NonEmptyString.pipe(
   Schema.brand("ExternalScopeId")
 );

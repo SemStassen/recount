@@ -1,4 +1,4 @@
-import { FileRpcs } from "@recount/protocol/rpc";
+import { FileRpcs } from "@recount/protocol/rpc/file";
 import { Effect } from "effect";
 
 import { FileOperations } from "#capabilities/file";

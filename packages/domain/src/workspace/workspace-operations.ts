@@ -36,3 +36,9 @@ export class WorkspaceOperations extends Context.Service<
     })
   );
 }
+
+export const workspaceSyncCommandHandlers = (
+  workspaceOperations: WorkspaceOperations["Service"]
+) => ({
+  "workspace/UpdateWorkspace": workspaceOperations.update,
+});

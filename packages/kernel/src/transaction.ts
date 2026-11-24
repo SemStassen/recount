@@ -8,6 +8,7 @@ interface TransactionShape {
   readonly withTransaction: (
     workspaceId: WorkspaceId
   ) => <A, E, R>(effect: Effect.Effect<A, E, R>) => Effect.Effect<A, E, R>;
+  readonly afterCommit: (effect: Effect.Effect<void>) => Effect.Effect<void>;
 }
 
 /**

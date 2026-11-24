@@ -2,7 +2,7 @@ import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { ProjectLookupRepository } from "#project";
+import { ProjectLookupRepository } from "#project/operations";
 
 import { SetProjectBudgetCommand } from "./commands.ts";
 import { ProjectBudgetRepository } from "./project-budget-repository.ts";
@@ -24,7 +24,6 @@ export class BudgetOperations extends Context.Service<
     Effect.gen(function* () {
       const projectBudgetRepository = yield* ProjectBudgetRepository;
       const projectLookupRepository = yield* ProjectLookupRepository;
-
       const workspaceActor = yield* WorkspaceActor;
 
       return BudgetOperations.of({
@@ -52,3 +51,9 @@ export class BudgetOperations extends Context.Service<
     })
   );
 }
+
+export const budgetSyncCommandHandlers = (
+  budgetOperations: BudgetOperations["Service"]
+) => ({
+  "budget/SetProjectBudget": budgetOperations.setProjectBudget,
+});

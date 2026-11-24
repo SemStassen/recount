@@ -98,3 +98,13 @@ export class ActivityOperations extends Context.Service<
     })
   );
 }
+
+export const activitySyncCommandHandlers = (
+  activityOperations: ActivityOperations["Service"]
+) => ({
+  "activity/CreateActivity": activityOperations.create,
+  "activity/UpdateActivity": activityOperations.update,
+  "activity/ArchiveActivity": activityOperations.archive,
+  "activity/UnarchiveActivity": activityOperations.unarchive,
+  "activity/DeleteActivity": activityOperations.delete,
+});

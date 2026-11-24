@@ -92,3 +92,13 @@ export class ClientOperations extends Context.Service<
     })
   );
 }
+
+export const clientSyncCommandHandlers = (
+  clientOperations: ClientOperations["Service"]
+) => ({
+  "client/CreateClient": clientOperations.create,
+  "client/UpdateClient": clientOperations.update,
+  "client/ArchiveClient": clientOperations.archive,
+  "client/UnarchiveClient": clientOperations.unarchive,
+  "client/DeleteClient": clientOperations.delete,
+});

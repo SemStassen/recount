@@ -3,36 +3,56 @@ import { Schema } from "effect";
 
 import { AppRpcs } from "#rpc/index.ts";
 
-const rpcs = [...AppRpcs.requests.values()].toSorted((a, b) =>
-  a._tag.localeCompare(b._tag)
-);
+type RegisteredRpc =
+  typeof AppRpcs.requests extends ReadonlyMap<string, infer V> ? V : never;
 
-const WireContract = Schema.Struct(
-  Object.fromEntries(
-    rpcs.map((rpc) => [
-      rpc._tag,
-      Schema.Struct({
-        payload: rpc.payloadSchema,
-        success: rpc.successSchema,
-        // Middleware failures reach the client on the same channel as the RPC's own errors.
-        error: Schema.Union([
-          rpc.errorSchema,
-          ...[...rpc.middlewares].map((middleware) => middleware.error),
-        ]),
-      }),
-    ])
-  )
+const rpcs: ReadonlyArray<RegisteredRpc> = [
+  ...AppRpcs.requests.values(),
+].toSorted((a, b) => a._tag.localeCompare(b._tag));
+
+const rpcsByGroup = new Map<string, Array<RegisteredRpc>>();
+
+for (const rpc of rpcs) {
+  const group = rpc._tag.split("/")[0] ?? rpc._tag;
+  const existing = rpcsByGroup.get(group);
+
+  if (existing === undefined) {
+    rpcsByGroup.set(group, [rpc]);
+  } else {
+    existing.push(rpc);
+  }
+}
+
+const groups = [...rpcsByGroup.entries()].toSorted(([left], [right]) =>
+  left.localeCompare(right)
 );
 
 describe("wire contract", () => {
-  it("matches the committed snapshot", async () => {
+  it.each(groups)("matches committed snapshot for %s", async (group, items) => {
+    const GroupContract = Schema.Struct(
+      Object.fromEntries(
+        items.map((rpc) => [
+          rpc._tag,
+          Schema.Struct({
+            payload: rpc.payloadSchema,
+            success: rpc.successSchema,
+            // Middleware failures reach the client on the same channel as the RPC's own errors.
+            error: Schema.Union([
+              rpc.errorSchema,
+              ...[...rpc.middlewares].map((middleware) => middleware.error),
+            ]),
+          }),
+        ])
+      )
+    );
+
     const snapshot = {
-      wire: Schema.toJsonSchemaDocument(WireContract),
-      rules: Schema.toJsonSchemaDocument(Schema.toType(WireContract)),
+      wire: Schema.toJsonSchemaDocument(GroupContract),
+      rules: Schema.toJsonSchemaDocument(Schema.toType(GroupContract)),
     };
 
     await expect(`${JSON.stringify(snapshot, null, 2)}\n`).toMatchFileSnapshot(
-      "./wire-contract.snapshot.json"
+      `./snapshots/${group}.snapshot.json`
     );
   });
 });

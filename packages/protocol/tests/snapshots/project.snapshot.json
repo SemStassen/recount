@@ -1,0 +1,535 @@
+{
+  "wire": {
+    "dialect": "draft-2020-12",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "project/get": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": true
+            },
+            "success": {
+              "$ref": "#/$defs/ProjectView"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/project~1ProjectNotFoundErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        },
+        "project/list": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "null"
+            },
+            "success": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ProjectView"
+              }
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "not": {}
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "project/get",
+        "project/list"
+      ],
+      "additionalProperties": true
+    },
+    "definitions": {
+      "ProjectView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          },
+          "clientId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string"
+          },
+          "isBillable": {
+            "type": "boolean"
+          },
+          "color": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+          },
+          "summary": {
+            "type": "string"
+          },
+          "archivedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "externalProject": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "linear",
+                      "float",
+                      "early",
+                      "toggl",
+                      "harvest"
+                    ]
+                  }
+                },
+                "required": [
+                  "provider"
+                ],
+                "additionalProperties": true
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "clientId",
+          "name",
+          "isBillable",
+          "color",
+          "summary",
+          "archivedAt",
+          "externalProject"
+        ],
+        "additionalProperties": true
+      },
+      "project/ProjectNotFoundErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "project/ProjectNotFoundError"
+            ]
+          },
+          "projectId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "projectId"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/BadRequestEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "BadRequest"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/ForbiddenEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "Forbidden"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/UnauthorizedEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "Unauthorized"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/InternalServerErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "InternalServerError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      }
+    }
+  },
+  "rules": {
+    "dialect": "draft-2020-12",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "project/get": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object",
+              "properties": {
+                "id": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                }
+              },
+              "required": [
+                "id"
+              ],
+              "additionalProperties": true
+            },
+            "success": {
+              "$ref": "#/$defs/ProjectView"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/project~1ProjectNotFoundErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        },
+        "project/list": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "null"
+            },
+            "success": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/ProjectView"
+              }
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "not": {}
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "project/get",
+        "project/list"
+      ],
+      "additionalProperties": true
+    },
+    "definitions": {
+      "ProjectView": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          },
+          "clientId": {
+            "anyOf": [
+              {
+                "type": "string",
+                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                "format": "uuid"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "name": {
+            "type": "string",
+            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+            "minLength": 1
+          },
+          "isBillable": {
+            "type": "boolean"
+          },
+          "color": {
+            "type": "string",
+            "minLength": 1,
+            "pattern": "^#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6})$"
+          },
+          "summary": {
+            "type": "string",
+            "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$"
+          },
+          "archivedAt": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "externalProject": {
+            "anyOf": [
+              {
+                "type": "object",
+                "properties": {
+                  "provider": {
+                    "type": "string",
+                    "enum": [
+                      "linear",
+                      "float",
+                      "early",
+                      "toggl",
+                      "harvest"
+                    ]
+                  }
+                },
+                "required": [
+                  "provider"
+                ],
+                "additionalProperties": true
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "clientId",
+          "name",
+          "isBillable",
+          "color",
+          "summary",
+          "archivedAt",
+          "externalProject"
+        ],
+        "additionalProperties": true
+      },
+      "project/ProjectNotFoundErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "project/ProjectNotFoundError"
+            ]
+          },
+          "projectId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "projectId"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/BadRequestEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "BadRequest"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/ForbiddenEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "Forbidden"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/UnauthorizedEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "Unauthorized"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/InternalServerErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "InternalServerError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      }
+    }
+  }
+}

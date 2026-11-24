@@ -1,4 +1,4 @@
-import { BillingRpcs } from "@recount/protocol/rpc";
+import { BillingRpcs } from "@recount/protocol/rpc/billing";
 import { Effect } from "effect";
 
 import { BillingQueries } from "#capabilities/billing";

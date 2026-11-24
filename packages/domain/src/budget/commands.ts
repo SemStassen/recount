@@ -22,3 +22,5 @@ export const SetProjectBudgetCommand = WorkspaceCommand(
 );
 
 export type SetProjectBudgetCommand = typeof SetProjectBudgetCommand.Type;
+
+export const budgetSyncCommands = [SetProjectBudgetCommand] as const;

@@ -139,7 +139,7 @@ describe("client archival and project assignment", () => {
           asWorkspaceMember(ownerWorkspaceMember)
         );
 
-        const exit = yield* commandDispatcher
+        const error = yield* commandDispatcher
           .withTransaction(
             ApplyImportCommand,
             Effect.fnUntraced(function* (dispatch) {
@@ -159,9 +159,9 @@ describe("client archival and project assignment", () => {
               yield* dispatch(projectWithMissingClient);
             })
           )
-          .pipe(Effect.exit);
+          .pipe(Effect.flip);
 
-        expect(Exit.isFailure(exit) && Cause.hasDies(exit.cause)).toBe(true);
+        expect(error).toBeInstanceOf(ClientNotFoundError);
         expect(
           (yield* clientQueries.list).map((client) => client.id)
         ).toStrictEqual([workspaceClient.id]);

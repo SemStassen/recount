@@ -1,4 +1,4 @@
-import { ActivityRpcs } from "@recount/protocol/rpc";
+import { ActivityRpcs } from "@recount/protocol/rpc/activity";
 import { Effect } from "effect";
 
 import { ActivityQueries } from "#capabilities/activity";

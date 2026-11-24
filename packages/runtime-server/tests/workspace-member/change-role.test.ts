@@ -109,7 +109,9 @@ describe("changing a Workspace Member's role", () => {
           "member"
         ).pipe(Effect.flip);
 
-        expect(afterDemotion).toStrictEqual(new AuthorizationError());
+        expect(afterDemotion).toStrictEqual(
+          new AuthorizationError({ permission: "manageWorkspaceMembers" })
+        );
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 

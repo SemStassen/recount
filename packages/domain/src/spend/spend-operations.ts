@@ -2,8 +2,8 @@ import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { ProjectLookupRepository } from "#project";
-import { WorkspaceMemberLookupRepository } from "#workspace-member";
+import { ProjectLookupRepository } from "#project/operations";
+import { WorkspaceMemberLookupRepository } from "#workspace-member/operations";
 
 import {
   CreateSpendCommand,
@@ -88,3 +88,11 @@ export class SpendOperations extends Context.Service<
     })
   );
 }
+
+export const spendSyncCommandHandlers = (
+  spendOperations: SpendOperations["Service"]
+) => ({
+  "spend/CreateSpend": spendOperations.create,
+  "spend/UpdateSpend": spendOperations.update,
+  "spend/DeleteSpend": spendOperations.delete,
+});

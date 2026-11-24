@@ -1,6 +1,10 @@
 import { afterEach, describe, expect, it, vi } from "@effect/vitest";
-import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
-import { Effect, Redacted, Schema } from "effect";
+import {
+  ProviderCredentialsRejectedError,
+  ProviderUnavailableError,
+} from "@recount/domain/connector";
+import { Effect, Fiber, Redacted, Schema } from "effect";
+import { TestClock } from "effect/testing";
 
 import { LinearApiClient } from "#capabilities/connector/adapters";
 
@@ -107,6 +111,170 @@ describe("reading Linear", () => {
 
       expect(organization).toStrictEqual({ id: "org-1" });
       expect(requests).toHaveLength(2);
+    })
+  );
+
+  it.effect(
+    "retries only the failing page when page 2 hits a transient 429",
+    () =>
+      Effect.gen(function* () {
+        let page2Attempts = 0;
+
+        const requests = respondWith((variables) => {
+          if (variables.after === undefined) {
+            return {
+              status: 200,
+              body: {
+                data: {
+                  projects: {
+                    nodes: [
+                      {
+                        id: "p1",
+                        name: "Website",
+                        color: "#3b82f6",
+                        description: "",
+                      },
+                    ],
+                    pageInfo: { hasNextPage: true, endCursor: "cursor-1" },
+                  },
+                },
+              },
+            };
+          }
+
+          page2Attempts += 1;
+
+          if (page2Attempts === 1) {
+            return {
+              status: 429,
+              body: { errors: [{ message: "Rate limited" }] },
+            };
+          }
+
+          return {
+            status: 200,
+            body: {
+              data: {
+                projects: {
+                  nodes: [
+                    {
+                      id: "p2",
+                      name: "App",
+                      color: "#ef4444",
+                      description: "",
+                    },
+                  ],
+                  pageInfo: { hasNextPage: false, endCursor: "cursor-2" },
+                },
+              },
+            },
+          };
+        });
+
+        const fiber = yield* Effect.forkChild(
+          (yield* linearApi).listActiveProjects
+        );
+
+        yield* Effect.yieldNow;
+        yield* TestClock.adjust("5 seconds");
+
+        const projects = yield* Fiber.join(fiber);
+
+        expect(projects.map((project) => project.id)).toStrictEqual([
+          "p1",
+          "p2",
+        ]);
+        expect(requests).toMatchObject([
+          { first: 250, includeArchived: false },
+          { first: 250, includeArchived: false, after: "cursor-1" },
+          { first: 250, includeArchived: false, after: "cursor-1" },
+        ]);
+      })
+  );
+
+  it.effect("terminates when Linear repeats the same endCursor", () =>
+    Effect.gen(function* () {
+      const requests = respondWith(() => ({
+        status: 200,
+        body: {
+          data: {
+            projects: {
+              nodes: [
+                {
+                  id: "p1",
+                  name: "Website",
+                  color: "#3b82f6",
+                  description: "",
+                },
+              ],
+              pageInfo: { hasNextPage: true, endCursor: "stuck-cursor" },
+            },
+          },
+        },
+      }));
+
+      const projects = yield* (yield* linearApi).listActiveProjects;
+
+      expect(projects.map((project) => project.id)).toStrictEqual(["p1", "p1"]);
+      expect(requests).toHaveLength(2);
+    })
+  );
+
+  it.effect(
+    "fails with ProviderUnavailableError when transient 429 or 503 retries are exhausted",
+    () =>
+      Effect.gen(function* () {
+        const requests = respondWith(() => ({
+          status: 503,
+          body: { errors: [{ message: "Service unavailable" }] },
+        }));
+
+        const fiber = yield* Effect.forkChild(
+          (yield* linearApi).getOrganization.pipe(Effect.flip)
+        );
+
+        yield* Effect.yieldNow;
+        yield* TestClock.adjust("30 seconds");
+
+        const error = yield* Fiber.join(fiber);
+
+        expect(error).toStrictEqual(
+          new ProviderUnavailableError({ provider: "linear" })
+        );
+        expect(requests).toHaveLength(4);
+      })
+  );
+
+  it.effect("retries raw fetch TypeError network failures", () =>
+    Effect.gen(function* () {
+      let attempts = 0;
+
+      vi.stubGlobal("fetch", async () => {
+        await Promise.resolve();
+        attempts += 1;
+
+        if (attempts === 1) {
+          throw new TypeError("fetch failed");
+        }
+
+        return Response.json({
+          data: {
+            organization: {
+              id: "org-after-network-blip",
+              projectStatuses: [],
+            },
+          },
+        });
+      });
+
+      const fiber = yield* Effect.forkChild((yield* linearApi).getOrganization);
+      yield* Effect.yieldNow;
+      yield* TestClock.adjust("5 seconds");
+
+      const organization = yield* Fiber.join(fiber);
+
+      expect(organization).toStrictEqual({ id: "org-after-network-blip" });
+      expect(attempts).toBe(2);
     })
   );
 

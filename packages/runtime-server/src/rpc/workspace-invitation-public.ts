@@ -1,4 +1,4 @@
-import { WorkspaceInvitationPublicRpcs } from "@recount/protocol/rpc";
+import { WorkspaceInvitationPublicRpcs } from "@recount/protocol/rpc/workspace-invitation-public";
 import { Effect, Layer } from "effect";
 
 import { WorkspaceInvitationRecipientQueries } from "#capabilities/workspace-invitation";

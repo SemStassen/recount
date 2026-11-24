@@ -2,9 +2,9 @@ import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type { ActivityId, CommandOperation, ProjectId } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { ActivityLookupRepository } from "#activity";
-import { ProjectLookupRepository } from "#project";
-import { WorkspaceMemberLookupRepository } from "#workspace-member";
+import { ActivityLookupRepository } from "#activity/operations";
+import { ProjectLookupRepository } from "#project/operations";
+import { WorkspaceMemberLookupRepository } from "#workspace-member/operations";
 
 import {
   CreateTimeEntryCommand,
@@ -139,3 +139,11 @@ export class TimeEntryOperations extends Context.Service<
     })
   );
 }
+
+export const timeEntrySyncCommandHandlers = (
+  timeEntryOperations: TimeEntryOperations["Service"]
+) => ({
+  "time-entry/CreateTimeEntry": timeEntryOperations.create,
+  "time-entry/UpdateTimeEntry": timeEntryOperations.update,
+  "time-entry/DeleteTimeEntry": timeEntryOperations.delete,
+});

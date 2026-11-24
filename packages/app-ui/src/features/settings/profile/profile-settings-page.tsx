@@ -3,7 +3,7 @@ import {
   UpdateSelfWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
 import type { FileId } from "@recount/kernel";
-import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc";
+import type { ActiveWorkspaceMemberView } from "@recount/protocol/rpc/workspace-member";
 import { Button } from "@recount/ui/button";
 import { revalidateLogic } from "@tanstack/react-form";
 import { Cause, Schema } from "effect";

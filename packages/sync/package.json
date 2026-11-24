@@ -1,0 +1,25 @@
+{
+  "name": "@recount/sync",
+  "private": true,
+  "type": "module",
+  "sideEffects": false,
+  "imports": {
+    "#*": "./src/*"
+  },
+  "exports": {
+    "./client": "./src/client/index.ts",
+    "./contract": "./src/contract/index.ts",
+    "./server": "./src/server/index.ts"
+  },
+  "scripts": {
+    "test": "vp test run"
+  },
+  "dependencies": {
+    "@recount/kernel": "workspace:*",
+    "effect": "catalog:effect"
+  },
+  "devDependencies": {
+    "@effect/vitest": "catalog:effect",
+    "@tools/tsconfig": "workspace:*"
+  }
+}

@@ -31,3 +31,8 @@ export const UpdateBillingSettingsCommand = WorkspaceCommand(
 
 export type UpdateBillingSettingsCommand =
   typeof UpdateBillingSettingsCommand.Type;
+
+export const billingSyncCommands = [
+  SetHourlyRateCommand,
+  UpdateBillingSettingsCommand,
+] as const;

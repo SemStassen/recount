@@ -1,13 +1,31 @@
-import { Effect, Schema } from "effect";
+import { Effect, Option, Predicate, Schema } from "effect";
 
+import { VerifiedWorkspaceActor } from "./actors.ts";
 import type { WorkspaceActorShape } from "./actors.ts";
-import { CommandId } from "./ids.ts";
 import type { CommandAccess, WorkspacePermission } from "./permission.ts";
-import { generateUuid } from "./utils.ts";
 
 const WorkspaceCommandTypeId: unique symbol = Symbol.for(
   "@recount/kernel/WorkspaceCommand"
 );
+
+const commandMetadataKey = "@recount/kernel/CommandMetadata";
+
+export interface StoredCommandMetadata {
+  readonly tag: string;
+  readonly error: Schema.Top;
+  readonly access?: CommandAccess<
+    ReadonlyArray<WorkspacePermission>,
+    ReadonlyArray<Schema.Top>
+  >;
+  readonly rejects?: ReadonlyArray<Schema.Top>;
+}
+
+const withCommandMetadataAst = (
+  schema: Schema.Top,
+  metadata: StoredCommandMetadata
+) => ({
+  ast: schema.annotate({ [commandMetadataKey]: metadata }).ast,
+});
 
 /**
  * A Command is its tag and its own fields. The builders refuse a field named `_tag`, which would
@@ -43,13 +61,21 @@ export const WorkspaceCommand = <
   const rejections: ReadonlyArray<Access["rejects"][number] | Rejects[number]> =
     [...access.rejects, ...rejects];
 
-  return Object.assign(Schema.TaggedStruct(tag, fields), {
+  const metadata = {
     [WorkspaceCommandTypeId]: true as const,
     tag,
     access,
     rejects,
     error: Schema.Union(rejections),
-  });
+  };
+
+  const BaseCommand = Schema.TaggedStruct(tag, fields);
+
+  return Object.assign(
+    BaseCommand,
+    withCommandMetadataAst(BaseCommand, metadata),
+    metadata
+  );
 };
 
 /** A Command made by `WorkspaceCommand`; a hand-written object with `access` does not fit it. */
@@ -84,25 +110,47 @@ export const UserCommand = <
   tag: Tag,
   fields: Fields,
   { rejects }: { readonly rejects: Rejects }
-) =>
-  Object.assign(Schema.TaggedStruct(tag, fields), {
+) => {
+  const metadata = {
     tag,
     error: Schema.Union(rejects),
-  });
+  };
 
-/**
- * How Sync delivers a Command and the Command Log stores it. Whoever delivers the Command makes
- * the envelope once, so a retry carries the same `commandId` and the server applies it once.
- */
-export const commandEnvelope = <Command extends Schema.Top>(command: Command) =>
-  Schema.Struct({
-    commandId: CommandId.pipe(
-      Schema.withConstructorDefault(
-        Effect.sync(() => CommandId.make(generateUuid()))
-      )
-    ),
-    command,
-  });
+  const BaseCommand = Schema.TaggedStruct(tag, fields);
+
+  return Object.assign(
+    BaseCommand,
+    withCommandMetadataAst(BaseCommand, metadata),
+    metadata
+  );
+};
+
+const readMetadataFromAnnotations = (
+  annotations: Schema.Annotations.Annotations | undefined
+): StoredCommandMetadata | undefined => {
+  const candidate = annotations?.[commandMetadataKey];
+
+  if (
+    Predicate.isObject(candidate) &&
+    Predicate.hasProperty(candidate, "tag") &&
+    Predicate.isString(candidate.tag) &&
+    Predicate.hasProperty(candidate, "error") &&
+    Schema.isSchema(candidate.error)
+  ) {
+    return {
+      tag: candidate.tag,
+      error: candidate.error,
+    };
+  }
+
+  return undefined;
+};
+
+export const getCommandMetadata = (
+  schema: Schema.Top
+): StoredCommandMetadata | undefined =>
+  readMetadataFromAnnotations(Schema.resolveAnnotations(schema)) ??
+  readMetadataFromAnnotations(schema.ast.annotations);
 
 const CommandOperationTypeId: unique symbol = Symbol.for(
   "@recount/kernel/CommandOperation"
@@ -129,7 +177,9 @@ export const makeCommandOperation = <
 >(
   command: Command & CommandSchema<AccessRejects, Rejects>,
   actor: WorkspaceActorShape,
-  run: (command: Command["Type"]) => Effect.Effect<A, Rejects[number]["Type"]>
+  run: (
+    command: Command["Type"]
+  ) => Effect.Effect<A, AccessRejects[number]["Type"] | Rejects[number]["Type"]>
 ): CommandOperation<Command, A> =>
   Object.assign(
     (
@@ -137,6 +187,16 @@ export const makeCommandOperation = <
     ): Effect.Effect<
       A,
       AccessRejects[number]["Type"] | Rejects[number]["Type"]
-    > => command.access.authorize(actor).pipe(Effect.andThen(() => run(input))),
+    > =>
+      Effect.gen(function* () {
+        const effectiveActor = Option.getOrElse(
+          yield* VerifiedWorkspaceActor,
+          () => actor
+        );
+
+        yield* command.access.authorize(effectiveActor);
+
+        return yield* run(input);
+      }),
     { [CommandOperationTypeId]: command }
   );

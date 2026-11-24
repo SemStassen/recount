@@ -19,8 +19,7 @@ export {
 export { BillingSettings } from "./billing-settings.ts";
 
 export {
+  billingSyncCommands,
   SetHourlyRateCommand,
   UpdateBillingSettingsCommand,
 } from "./commands.ts";
-
-export { BillingOperations } from "./billing-operations.ts";

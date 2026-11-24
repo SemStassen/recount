@@ -2,12 +2,13 @@
   "name": "@recount/protocol",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "imports": {
     "#*": "./src/*"
   },
   "exports": {
     "./rpc": "./src/rpc/index.ts",
-    "./rpc/middleware": "./src/rpc/middleware.ts",
+    "./rpc/*": "./src/rpc/*.ts",
     "./workspace": "./src/workspace.ts"
   },
   "scripts": {
@@ -16,6 +17,7 @@
   "dependencies": {
     "@recount/domain": "workspace:*",
     "@recount/kernel": "workspace:*",
+    "@recount/sync": "workspace:*",
     "effect": "catalog:effect"
   },
   "devDependencies": {

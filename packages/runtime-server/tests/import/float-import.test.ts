@@ -384,6 +384,10 @@ describe("Float project import", () => {
           .toSorted()
       ).toStrictEqual([
         "client/CreateClient",
+        "connector/LinkClient",
+        "connector/LinkClient",
+        "connector/LinkProject",
+        "connector/LinkProject",
         "project/CreateProject",
         "project/CreateProject",
       ]);
@@ -441,7 +445,7 @@ describe("Float project import", () => {
 
       const laterResult = yield* laterImportOperations.apply(
         ApplyImportCommand.make({
-          ...command,
+          credentials: command.credentials,
           externalProjectIds: [
             ...preview.projects.map((project) => project.externalId),
             ExternalProjectId.make("105"),
@@ -591,7 +595,7 @@ describe("Float project import", () => {
 
         const laterResult = yield* laterImportOperations.apply(
           ApplyImportCommand.make({
-            ...command,
+            credentials: command.credentials,
             externalProjectIds: [ExternalProjectId.make("105")],
             clients: {
               [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),

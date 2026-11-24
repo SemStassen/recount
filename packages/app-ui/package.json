@@ -23,6 +23,7 @@
     "@recount/domain": "workspace:*",
     "@recount/kernel": "workspace:*",
     "@recount/protocol": "workspace:*",
+    "@recount/sync": "workspace:*",
     "@recount/ui": "workspace:*",
     "@stylexjs/stylex": "catalog:react",
     "@t3-oss/env-core": "catalog:",

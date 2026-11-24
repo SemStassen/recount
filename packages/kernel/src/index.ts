@@ -1,13 +1,13 @@
 export type { WorkspaceActorShape } from "./actors.ts";
 
-export { UserActor, WorkspaceActor } from "./actors.ts";
+export { UserActor, VerifiedWorkspaceActor, WorkspaceActor } from "./actors.ts";
 
 export { Transaction } from "./transaction.ts";
 
 export { TooManyRequestsError } from "./rate-limits.ts";
 
 export {
-  commandEnvelope,
+  getCommandMetadata,
   makeCommandOperation,
   WorkspaceCommand,
   UserCommand,
@@ -24,6 +24,7 @@ export {
   AuthorizationError,
   hasPermission,
   hasRoleAtLeast,
+  WorkspaceAccessDeniedError,
   workspaceMembersWith,
   requirePermission,
   WorkspacePermission,
@@ -51,4 +52,4 @@ export {
   timeRangesOverlap,
 } from "./time-range.ts";
 
-export { generateUuid, plural } from "./utils.ts";
+export { deriveUuid, generateUuid, plural } from "./utils.ts";

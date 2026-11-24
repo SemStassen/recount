@@ -1,9 +1,14 @@
-import { Database, integrationCredentialsTable } from "@recount/db";
+import {
+  Database,
+  integrationCredentialsTable,
+  integrationsTable,
+} from "@recount/db";
 import type { LinearCredentials } from "@recount/domain/connector";
+import { IntegrationProvider } from "@recount/domain/connector";
 import { IntegrationNotFoundError } from "@recount/domain/integration";
 import { IntegrationId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
-import { Context, Effect, Layer, Redacted, Schema } from "effect";
+import { Context, Effect, Layer, Option, Redacted, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 import { Encryption } from "#encryption";
@@ -13,11 +18,19 @@ import {
   LinearSecretsJson,
 } from "./integration-row.ts";
 
+const StoredIntegrationCredentialsRow = Schema.Struct({
+  ...IntegrationCredentialsRow.fields,
+  provider: IntegrationProvider.pick(["linear"]),
+});
+
 interface IntegrationLookupRepositoryShape {
   /** Reads a serialized credential payload only for server-side provider execution. */
   readonly getCredentials: (
     integrationId: IntegrationId
   ) => Effect.Effect<LinearCredentials, IntegrationNotFoundError>;
+  readonly getProvider: (
+    integrationId: IntegrationId
+  ) => Effect.Effect<"linear", IntegrationNotFoundError>;
 }
 
 export class IntegrationLookupRepository extends Context.Service<
@@ -33,11 +46,28 @@ export class IntegrationLookupRepository extends Context.Service<
 
       const findCredentialsByIntegrationId = SqlSchema.findOneOption({
         Request: IntegrationId,
-        Result: IntegrationCredentialsRow,
+        Result: StoredIntegrationCredentialsRow,
         execute: (integrationId) =>
           database.drizzle
-            .select()
+            .select({
+              integrationId: integrationCredentialsTable.integrationId,
+              credentials: integrationCredentialsTable.credentials,
+              provider: integrationsTable.provider,
+            })
             .from(integrationCredentialsTable)
+            .innerJoin(
+              integrationsTable,
+              and(
+                eq(
+                  integrationsTable.id,
+                  integrationCredentialsTable.integrationId
+                ),
+                eq(
+                  integrationsTable.workspaceId,
+                  integrationCredentialsTable.workspaceId
+                )
+              )
+            )
             .where(
               and(
                 eq(integrationCredentialsTable.integrationId, integrationId),
@@ -45,6 +75,25 @@ export class IntegrationLookupRepository extends Context.Service<
                   integrationCredentialsTable.workspaceId,
                   workspaceActor.workspaceId
                 )
+              )
+            )
+            .limit(1)
+            .execute(),
+      });
+
+      const findProviderByIntegrationId = SqlSchema.findOneOption({
+        Request: IntegrationId,
+        Result: Schema.Struct({
+          provider: IntegrationProvider.pick(["linear"]),
+        }),
+        execute: (integrationId) =>
+          database.drizzle
+            .select({ provider: integrationsTable.provider })
+            .from(integrationsTable)
+            .where(
+              and(
+                eq(integrationsTable.id, integrationId),
+                eq(integrationsTable.workspaceId, workspaceActor.workspaceId)
               )
             )
             .limit(1)
@@ -73,7 +122,20 @@ export class IntegrationLookupRepository extends Context.Service<
               plaintext
             ).pipe(Effect.orDie);
 
-            return { provider: "linear", secrets } as const;
+            return { provider: storedCredentials.provider, secrets } as const;
+          }
+        ),
+        getProvider: Effect.fn("IntegrationLookupRepository.getProvider")(
+          function* (integrationId) {
+            const maybeIntegration = yield* findProviderByIntegrationId(
+              integrationId
+            ).pipe(Effect.orDie);
+
+            if (Option.isNone(maybeIntegration)) {
+              return yield* new IntegrationNotFoundError({ integrationId });
+            }
+
+            return maybeIntegration.value.provider;
           }
         ),
       });

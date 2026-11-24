@@ -1,6 +1,7 @@
 import type { DatabaseOptions } from "@recount/db";
 import { Database, transactionPgLayer, PgPool } from "@recount/db";
-import { AppRpcs, DesktopVersion } from "@recount/protocol/rpc";
+import { AppRpcs } from "@recount/protocol/rpc";
+import { DesktopVersion } from "@recount/protocol/rpc/desktop-version";
 import { Layer, Schema } from "effect";
 import { FetchHttpClient, HttpMiddleware, HttpRouter } from "effect/http";
 import { RpcSerialization, RpcServer } from "effect/rpc";

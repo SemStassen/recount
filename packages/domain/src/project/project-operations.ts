@@ -2,7 +2,7 @@ import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type { ClientId, CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { ClientLookupRepository } from "#client";
+import { ClientLookupRepository } from "#client/operations";
 
 import {
   ArchiveProjectCommand,
@@ -128,3 +128,13 @@ export class ProjectOperations extends Context.Service<
     })
   );
 }
+
+export const projectSyncCommandHandlers = (
+  projectOperations: ProjectOperations["Service"]
+) => ({
+  "project/CreateProject": projectOperations.create,
+  "project/UpdateProject": projectOperations.update,
+  "project/ArchiveProject": projectOperations.archive,
+  "project/UnarchiveProject": projectOperations.unarchive,
+  "project/DeleteProject": projectOperations.delete,
+});

@@ -106,6 +106,7 @@ const pgliteTransactionLayer = Layer.effect(
             )
           );
         }),
+      afterCommit: transaction.afterCommit,
     });
   })
 ).pipe(Layer.provide(transactionPgLayer));

@@ -102,3 +102,11 @@ export const UnarchiveProjectCommand = WorkspaceCommand(
 );
 
 export type UnarchiveProjectCommand = typeof UnarchiveProjectCommand.Type;
+
+export const projectSyncCommands = [
+  CreateProjectCommand,
+  UpdateProjectCommand,
+  ArchiveProjectCommand,
+  UnarchiveProjectCommand,
+  DeleteProjectCommand,
+] as const;

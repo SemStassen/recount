@@ -66,3 +66,9 @@ export const DeleteSpendCommand = WorkspaceCommand(
 );
 
 export type DeleteSpendCommand = typeof DeleteSpendCommand.Type;
+
+export const spendSyncCommands = [
+  CreateSpendCommand,
+  UpdateSpendCommand,
+  DeleteSpendCommand,
+] as const;

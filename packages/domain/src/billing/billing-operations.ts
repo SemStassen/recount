@@ -2,8 +2,8 @@ import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer, Option } from "effect";
 
-import { ClientLookupRepository } from "#client";
-import { ProjectLookupRepository } from "#project";
+import { ClientLookupRepository } from "#client/operations";
+import { ProjectLookupRepository } from "#project/operations";
 
 import { BillingSettingsRepository } from "./billing-settings-repository.ts";
 import { BillingSettings } from "./billing-settings.ts";
@@ -83,3 +83,10 @@ export class BillingOperations extends Context.Service<
     })
   );
 }
+
+export const billingSyncCommandHandlers = (
+  billingOperations: BillingOperations["Service"]
+) => ({
+  "billing/SetHourlyRate": billingOperations.setHourlyRate,
+  "billing/UpdateBillingSettings": billingOperations.updateSettings,
+});

@@ -91,11 +91,18 @@ function crossesPrivateCapability(
   const sourceCapability = capability(source);
   const targetCapability = capability(target);
 
+  const isDomainOperationsCaller =
+    source.name === "domain" &&
+    (/\/(?:operations|.*-operations)\.ts$/u.test(source.file) ||
+      /(?:^|\/)tests\/|\.test\.[cm]?[jt]sx?$/u.test(source.file));
+
   const publicImport = specifier.startsWith("@recount/")
-    ? /^@recount\/(?:domain|runtime-server)\/[^/]+(?:\/(?:ports|adapters))?$/u.test(
+    ? /^@recount\/(?:domain|runtime-server)\/[^/]+(?:\/(?:operations|ports|adapters))?$/u.test(
         specifier
       )
     : /(?:^|\/)(?:index|ports|adapters)(?:\.ts)?$/u.test(target.file) ||
+      (isDomainOperationsCaller &&
+        /(?:^|\/)operations(?:\.ts)?$/u.test(target.file)) ||
       /^#capabilities\/[^/]+(?:\/adapters)?$/u.test(specifier);
 
   return (
@@ -305,20 +312,22 @@ function serverEdgeHttpViolation(
 export const workspaceImports = new Map<string, ReadonlyArray<string>>(
   Object.entries({
     kernel: [],
+    sync: ["kernel"],
     ui: [],
-    domain: ["kernel"],
+    domain: ["kernel", "sync"],
     db: ["kernel"],
     "notifications-shared": ["kernel"],
-    protocol: ["kernel", "domain"],
+    protocol: ["kernel", "sync", "domain"],
     deployment: ["db", "notifications-shared"],
     "runtime-server": [
       "kernel",
+      "sync",
       "domain",
       "db",
       "notifications-shared",
       "protocol",
     ],
-    "app-ui": ["kernel", "domain", "protocol", "ui"],
+    "app-ui": ["kernel", "sync", "domain", "protocol", "ui"],
     api: ["notifications-shared", "runtime-server", "deployment"],
     notifications: ["kernel", "notifications-shared", "deployment"],
     web: ["app-ui", "deployment"],
@@ -393,16 +402,35 @@ export function importOwnershipViolation(
     return "Only tests, seeds, and fixtures import seeds and fixtures.";
   }
 
-  if (source.name === "domain") {
+  if (source.name === "sync") {
     const allowed = target
       ? target.kind === "packages" &&
-        (target.name === "domain" || target.name === "kernel")
+        (target.name === "sync" || target.name === "kernel")
       : specifier === "effect" ||
         specifier.startsWith("effect/") ||
         (isTestSource && specifier === "@effect/vitest");
 
     if (!allowed) {
-      return "Domain modules depend only on domain, kernel, and Effect.";
+      return "Sync modules depend only on sync, kernel, and Effect.";
+    }
+
+    if (/^effect\/(?:rpc|http)/u.test(specifier)) {
+      return "Sync stays transport-free: RPC and HTTP belong to protocol and apps.";
+    }
+  }
+
+  if (source.name === "domain") {
+    const allowed = target
+      ? target.kind === "packages" &&
+        (target.name === "domain" ||
+          target.name === "kernel" ||
+          (target.name === "sync" && specifier === "@recount/sync/contract"))
+      : specifier === "effect" ||
+        specifier.startsWith("effect/") ||
+        (isTestSource && specifier === "@effect/vitest");
+
+    if (!allowed) {
+      return "Domain modules depend only on domain, kernel, @recount/sync/contract, and Effect.";
     }
 
     if (/^effect\/(?:rpc|http)/u.test(specifier)) {
@@ -425,7 +453,15 @@ export function importOwnershipViolation(
     target?.name === "domain" &&
     !/^@recount\/domain\/[^/]+$/u.test(specifier)
   ) {
-    return "Protocol builds its contracts from domain schemas through a capability's entry point, never its ports or fixtures.";
+    return "Protocol builds its contracts from domain schemas through a capability's entry point, never its operations, ports or fixtures.";
+  }
+
+  if (
+    source.name === "protocol" &&
+    target?.name === "sync" &&
+    specifier !== "@recount/sync/contract"
+  ) {
+    return "Protocol imports only @recount/sync/contract.";
   }
 
   if (
@@ -442,11 +478,14 @@ export function importOwnershipViolation(
     (source.file.startsWith("src/") || source.file.startsWith("tests/")) &&
     (target?.name === "runtime-server" ||
       target?.name === "db" ||
+      (target?.name === "sync" && specifier === "@recount/sync/server") ||
+      (target?.name === "domain" &&
+        !/^@recount\/domain\/(?:fixtures\/)?[^/]+$/u.test(specifier)) ||
       /^(?:node:|electron(?:\/|$)|alchemy(?:\/|$)|@alchemy\.run\/|@linear\/sdk(?:\/|$)|pg$)/u.test(
         specifier
       ))
   ) {
-    return "Browser UI depends on browser-safe contracts, not server or host implementations.";
+    return "Browser UI depends on browser-safe contracts, not server operations, ports or host implementations.";
   }
 
   const serverEdgeReason = serverEdgeViolation(source, target, specifier);

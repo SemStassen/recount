@@ -1,9 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
   UpdateUserPreferencesCommand,
-  UserPreferencesOperations,
   UserPreferencesPatch,
 } from "@recount/domain/identity";
+import { UserPreferencesOperations } from "@recount/domain/identity/operations";
 import { Effect } from "effect";
 
 import { UserPreferencesQueries } from "#capabilities/identity";

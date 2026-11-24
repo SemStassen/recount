@@ -84,3 +84,9 @@ export const DeleteTimeEntryCommand = WorkspaceCommand(
 );
 
 export type DeleteTimeEntryCommand = typeof DeleteTimeEntryCommand.Type;
+
+export const timeEntrySyncCommands = [
+  CreateTimeEntryCommand,
+  UpdateTimeEntryCommand,
+  DeleteTimeEntryCommand,
+] as const;

@@ -1,0 +1,4 @@
+{
+  "$schema": "https://raw.githubusercontent.com/Effect-TS/tsgo/main/schema.json",
+  "extends": "@tools/tsconfig/base.tsconfig.json"
+}

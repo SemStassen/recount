@@ -1,4 +1,4 @@
-import { desktopVersionHeader } from "@recount/protocol/rpc";
+import { desktopVersionHeader } from "@recount/protocol/rpc/desktop-version";
 import { Effect, Layer } from "effect";
 import { AtomRegistry } from "effect/reactivity";
 import { describe, expect, it, vi } from "vite-plus/test";

@@ -1,9 +1,10 @@
 import { Client } from "@recount/domain/client";
 import type {
   ExternalScope,
-  ProviderCredentialsRejectedError,
-  UnscopedImportCredentials,
   ProviderCredentials,
+  ProviderCredentialsRejectedError,
+  ProviderUnavailableError,
+  UnscopedImportCredentials,
 } from "@recount/domain/connector";
 import { Project } from "@recount/domain/project";
 import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
@@ -28,25 +29,26 @@ export const ExternalProject = Schema.Struct({
 
 export type ExternalProject = typeof ExternalProject.Type;
 
+type ConnectorFailure =
+  | ProviderCredentialsRejectedError
+  | ProviderUnavailableError;
+
 interface ConnectorApi {
   /** Reads the external scope of the records. Opening or reading the records checks the credentials. */
-  readonly getExternalScopeId: Effect.Effect<
-    ExternalScopeId,
-    ProviderCredentialsRejectedError
-  >;
+  readonly getExternalScopeId: Effect.Effect<ExternalScopeId, ConnectorFailure>;
   readonly listClients: Effect.Effect<
     ReadonlyArray<ExternalClient>,
-    ProviderCredentialsRejectedError
+    ConnectorFailure
   >;
   readonly listProjects: Effect.Effect<
     ReadonlyArray<ExternalProject>,
-    ProviderCredentialsRejectedError
+    ConnectorFailure
   >;
 }
 
 export type OpenConnector<Provider extends ProviderCredentials["provider"]> = (
   credentials: Extract<ProviderCredentials, { readonly provider: Provider }>
-) => Effect.Effect<ConnectorApi, ProviderCredentialsRejectedError, Scope.Scope>;
+) => Effect.Effect<ConnectorApi, ConnectorFailure, Scope.Scope>;
 
 export interface ConnectorShape<
   Provider extends ProviderCredentials["provider"],
@@ -62,10 +64,7 @@ export type ListExternalScopes<
     UnscopedImportCredentials,
     { readonly provider: Provider }
   >
-) => Effect.Effect<
-  ReadonlyArray<ExternalScope>,
-  ProviderCredentialsRejectedError
->;
+) => Effect.Effect<ReadonlyArray<ExternalScope>, ConnectorFailure>;
 
 export interface ExternalScopeConnectorShape<
   Provider extends UnscopedImportCredentials["provider"],

@@ -1,4 +1,4 @@
-import { SupportRpcs } from "@recount/protocol/rpc";
+import { SupportRpcs } from "@recount/protocol/rpc/support";
 import { Effect } from "effect";
 
 import { SupportOperations } from "#capabilities/support";

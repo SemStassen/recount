@@ -14,6 +14,10 @@ describe("command-tag-matches-binding", () => {
           filename: "packages/domain/src/client/commands.ts",
         },
         {
+          code: `export const CreateWorkspaceCommand = UserCommand("workspace/CreateWorkspace", {}, { rejects: [] });`,
+          filename: "packages/domain/src/workspace/commands.ts",
+        },
+        {
           code: `const Client = Schema.Struct({});`,
           filename: "packages/domain/src/client/commands.ts",
         },
@@ -21,6 +25,21 @@ describe("command-tag-matches-binding", () => {
       invalid: [
         {
           code: `export const CreateClientCommand = WorkspaceCommand("project/CreateClient", {}, { rejects: [] });`,
+          errors: 1,
+          filename: "packages/domain/src/client/commands.ts",
+        },
+        {
+          code: `export const CreateWorkspaceCommand = UserCommand("project/CreateWorkspace", {}, { rejects: [] });`,
+          errors: 1,
+          filename: "packages/domain/src/workspace/commands.ts",
+        },
+        {
+          code: `export const CreateClientCommand = Kernel.WorkspaceCommand("project/CreateClient", {}, { rejects: [] });`,
+          errors: 1,
+          filename: "packages/domain/src/client/commands.ts",
+        },
+        {
+          code: `import { WorkspaceCommand as makeCmd } from "@recount/kernel"; export const CreateClientCommand = makeCmd("project/CreateClient", {}, { rejects: [] });`,
           errors: 1,
           filename: "packages/domain/src/client/commands.ts",
         },

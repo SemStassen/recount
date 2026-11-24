@@ -1,4 +1,4 @@
-import { SpendRpcs } from "@recount/protocol/rpc";
+import { SpendRpcs } from "@recount/protocol/rpc/spend";
 import { Effect } from "effect";
 
 import { SpendQueries } from "#capabilities/spend";

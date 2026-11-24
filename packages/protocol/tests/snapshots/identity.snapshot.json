@@ -1,0 +1,284 @@
+{
+  "wire": {
+    "dialect": "draft-2020-12",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "identity/UpdateUserPreferences": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object",
+              "properties": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "identity/UpdateUserPreferences"
+                  ]
+                },
+                "patch": {
+                  "type": "object",
+                  "properties": {
+                    "weekStartsOn": {
+                      "type": "string",
+                      "enum": [
+                        "sunday",
+                        "monday",
+                        "tuesday",
+                        "wednesday",
+                        "thursday",
+                        "friday",
+                        "saturday"
+                      ]
+                    },
+                    "clockFormat": {
+                      "type": "string",
+                      "enum": [
+                        "12h",
+                        "24h"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "_tag",
+                "patch"
+              ],
+              "additionalProperties": true
+            },
+            "success": {
+              "$ref": "#/$defs/UserPreferences"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "not": {}
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "identity/UpdateUserPreferences"
+      ],
+      "additionalProperties": true
+    },
+    "definitions": {
+      "UserPreferences": {
+        "type": "object",
+        "properties": {
+          "weekStartsOn": {
+            "type": "string",
+            "enum": [
+              "sunday",
+              "monday",
+              "tuesday",
+              "wednesday",
+              "thursday",
+              "friday",
+              "saturday"
+            ]
+          },
+          "clockFormat": {
+            "type": "string",
+            "enum": [
+              "12h",
+              "24h"
+            ]
+          }
+        },
+        "required": [
+          "weekStartsOn",
+          "clockFormat"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/UnauthorizedEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "Unauthorized"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/InternalServerErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "InternalServerError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      }
+    }
+  },
+  "rules": {
+    "dialect": "draft-2020-12",
+    "schema": {
+      "type": "object",
+      "properties": {
+        "identity/UpdateUserPreferences": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object",
+              "properties": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "identity/UpdateUserPreferences"
+                  ]
+                },
+                "patch": {
+                  "type": "object",
+                  "properties": {
+                    "weekStartsOn": {
+                      "type": "string",
+                      "enum": [
+                        "sunday",
+                        "monday",
+                        "tuesday",
+                        "wednesday",
+                        "thursday",
+                        "friday",
+                        "saturday"
+                      ]
+                    },
+                    "clockFormat": {
+                      "type": "string",
+                      "enum": [
+                        "12h",
+                        "24h"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "_tag",
+                "patch"
+              ],
+              "additionalProperties": true
+            },
+            "success": {
+              "$ref": "#/$defs/UserPreferences"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "not": {}
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        }
+      },
+      "required": [
+        "identity/UpdateUserPreferences"
+      ],
+      "additionalProperties": true
+    },
+    "definitions": {
+      "UserPreferences": {
+        "type": "object",
+        "properties": {
+          "weekStartsOn": {
+            "type": "string",
+            "enum": [
+              "sunday",
+              "monday",
+              "tuesday",
+              "wednesday",
+              "thursday",
+              "friday",
+              "saturday"
+            ]
+          },
+          "clockFormat": {
+            "type": "string",
+            "enum": [
+              "12h",
+              "24h"
+            ]
+          }
+        },
+        "required": [
+          "weekStartsOn",
+          "clockFormat"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/UnauthorizedEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "Unauthorized"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      },
+      "effect/HttpApiError/InternalServerErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "InternalServerError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
+        ],
+        "additionalProperties": true
+      }
+    }
+  }
+}

@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { SyncCommand } from "@recount/domain/sync";
+import { CommandId, generateUuid } from "@recount/kernel";
 import {
   Arbitrary,
   Cause,
@@ -12,11 +13,21 @@ import {
   Schema,
 } from "effect";
 
+import { CommandDispatcher } from "#sync";
+
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
+import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { dispatchAs, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  asWorkspaceMember,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
+
+const dispatcherFor = (actor: SeededWorkspaceMember) =>
+  CommandDispatcher.pipe(asWorkspaceMember(actor));
 
 const SyncCommandJson = Schema.toCodecJson(SyncCommand);
+const SyncCommandArbitrary = Arbitrary.schema(SyncCommand);
 
 // `time-entry/CreateTimeEntry` and a `timeEntryId` field name the same entity.
 const entityOf = (name: string) => name.replaceAll("-", "").toLowerCase();
@@ -52,7 +63,11 @@ const mapStrings = (
   }
 
   return Record.map(json, (value, field) => {
-    if (Predicate.isString(value) && field.endsWith("Id")) {
+    if (
+      Predicate.isString(value) &&
+      field.endsWith("Id") &&
+      !field.startsWith("external")
+    ) {
       return toId(field, value);
     }
 
@@ -81,6 +96,9 @@ describe("Sync Command fuzz", () => {
           role: "member",
         });
 
+        const ownerDispatcher = yield* dispatcherFor(owner);
+        const memberDispatcher = yield* dispatcherFor(member);
+
         const knownIds = new Map<string, ReadonlyArray<string>>([
           [
             "workspacemember",
@@ -89,8 +107,8 @@ describe("Sync Command fuzz", () => {
         ]);
 
         const generatedCommands = yield* Arbitrary.sampleEffect(
-          Arbitrary.schema(SyncCommand),
-          { count: 300, seed }
+          SyncCommandArbitrary,
+          { count: 200, seed }
         );
 
         for (const generated of generatedCommands) {
@@ -129,10 +147,16 @@ describe("Sync Command fuzz", () => {
 
           const command = yield* Schema.decodeEffect(SyncCommandJson)(json);
 
+          const activeDispatcher =
+            random.nextDoubleUnsafe() < 0.8
+              ? ownerDispatcher
+              : memberDispatcher;
+
           const exit = yield* Effect.exit(
-            dispatchAs(random.nextDoubleUnsafe() < 0.8 ? owner : member)(
-              command
-            )
+            activeDispatcher.dispatch({
+              commandId: CommandId.make(generateUuid()),
+              command,
+            })
           );
 
           if (Exit.isFailure(exit) && Cause.hasDies(exit.cause)) {

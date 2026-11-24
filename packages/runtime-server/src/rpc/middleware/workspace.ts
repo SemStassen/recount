@@ -1,4 +1,9 @@
-import { UserActor, WorkspaceActor, WorkspaceId } from "@recount/kernel";
+import {
+  UserActor,
+  WorkspaceAccessDeniedError,
+  WorkspaceActor,
+  WorkspaceId,
+} from "@recount/kernel";
 import { WorkspaceRpcMiddleware } from "@recount/protocol/rpc/middleware";
 import { workspaceIdHeader } from "@recount/protocol/workspace";
 import { Effect, Layer, Schema } from "effect";
@@ -12,31 +17,35 @@ export const workspaceRpcMiddlewareLayer = Layer.effect(
     const workspaceActorResolver = yield* WorkspaceActorResolver;
 
     return WorkspaceRpcMiddleware.of(
-      Effect.fn("WorkspaceRpcMiddleware.provideWorkspaceActor")(
-        function* (effect, { headers }) {
-          const userActor = yield* UserActor;
+      Effect.fn("WorkspaceRpcMiddleware.provideWorkspaceActor")(function* (
+        effect,
+        { headers }
+      ) {
+        const userActor = yield* UserActor;
 
-          const workspaceId = yield* Schema.decodeUnknownEffect(WorkspaceId)(
-            headers[workspaceIdHeader]
-          ).pipe(Effect.mapError(() => new HttpApiError.BadRequest()));
+        const workspaceId = yield* Schema.decodeUnknownEffect(WorkspaceId)(
+          headers[workspaceIdHeader]
+        ).pipe(Effect.mapError(() => new HttpApiError.BadRequest()));
 
-          const resolvedWorkspaceActor = yield* workspaceActorResolver.resolve({
+        const resolvedWorkspaceActor = yield* workspaceActorResolver
+          .resolve({
             userId: userActor.userId,
             workspaceId,
-          });
+          })
+          .pipe(Effect.mapError(() => new HttpApiError.Forbidden()));
 
-          return yield* effect.pipe(
-            Effect.provideService(
-              WorkspaceActor,
-              WorkspaceActor.of(resolvedWorkspaceActor)
-            )
-          );
-        },
-        Effect.catchTags({
-          "auth/WorkspaceAccessDeniedError": () =>
-            Effect.fail(new HttpApiError.Forbidden()),
-        })
-      )
+        return yield* effect.pipe(
+          Effect.provideService(
+            WorkspaceActor,
+            WorkspaceActor.of(resolvedWorkspaceActor)
+          ),
+          Effect.catchDefect((defect) =>
+            Schema.is(WorkspaceAccessDeniedError)(defect)
+              ? Effect.fail(new HttpApiError.Forbidden())
+              : Effect.die(defect)
+          )
+        );
+      })
     );
   })
 );
