@@ -2,7 +2,12 @@ import { describe, expect, it } from "@effect/vitest";
 import { commandLogTable, Database } from "@recount/db";
 import { ArchiveClientCommand } from "@recount/domain/client";
 import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
-import { ClientImport } from "@recount/domain/import";
+import {
+  ApplyImportCommand,
+  ClientImport,
+  ImportClientChoiceMissingError,
+} from "@recount/domain/import";
+import { ClientNotAssignableError } from "@recount/domain/project";
 import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Cause, DateTime, Effect, Exit, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
@@ -13,7 +18,6 @@ import { seedClient } from "../../seed/client.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
-import { ApplyImportCommand } from "../../src/capabilities/import/commands.ts";
 import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
@@ -195,7 +199,7 @@ describe("Float project import", () => {
       );
 
       // The Acme client is created before the missing Globex choice fails the import.
-      const exit = yield* importOperations
+      const error = yield* importOperations
         .apply(
           ApplyImportCommand.make({
             input: {
@@ -215,9 +219,13 @@ describe("Float project import", () => {
             },
           })
         )
-        .pipe(Effect.exit);
+        .pipe(Effect.flip);
 
-      expect(Exit.isFailure(exit)).toBe(true);
+      expect(error).toStrictEqual(
+        new ImportClientChoiceMissingError({
+          externalClientId: ExternalClientId.make("2"),
+        })
+      );
       const clients = yield* clientQueries.list;
       expect(clients).toStrictEqual([]);
       const projects = yield* projectQueries.list;
@@ -466,6 +474,57 @@ describe("Float project import", () => {
           (project) => project.name === "Acme app"
         )?.clientId
       ).toBe(acme?.id);
+    }).pipe(
+      Effect.provide([
+        pgliteRuntimeTestLayer,
+        floatHttpClientLayer(floatProjectPages),
+        testEncryptionLayer,
+      ])
+    )
+  );
+  it.effect("refuses to link a client to an archived Client", () =>
+    Effect.gen(function* () {
+      const { workspace, ownerWorkspaceMember } = yield* setup;
+
+      const archivedClient = yield* seedClient({ workspace, name: "Acme" });
+
+      yield* dispatchAs(ownerWorkspaceMember)(
+        ArchiveClientCommand.make({
+          input: { id: archivedClient.id, archivedAt: yield* DateTime.now },
+        })
+      );
+
+      const importOperations = yield* ImportOperations.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
+
+      const projectQueries = yield* ProjectQueries.pipe(
+        asWorkspaceMember(ownerWorkspaceMember)
+      );
+
+      const error = yield* importOperations
+        .apply(
+          ApplyImportCommand.make({
+            input: {
+              credentials: {
+                provider: "float",
+                secrets: { apiKey: Redacted.make("float-token") },
+              },
+              externalProjectIds: [ExternalProjectId.make("101")],
+              clients: {
+                [ExternalClientId.make("1")]: ClientImport.cases.Link.make({
+                  clientId: archivedClient.id,
+                }),
+              },
+            },
+          })
+        )
+        .pipe(Effect.flip);
+
+      expect(error).toStrictEqual(
+        new ClientNotAssignableError({ clientId: archivedClient.id })
+      );
+      expect(yield* projectQueries.list).toStrictEqual([]);
     }).pipe(
       Effect.provide([
         pgliteRuntimeTestLayer,

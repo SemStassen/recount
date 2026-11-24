@@ -8,6 +8,8 @@
     "#billing": "./src/billing/index.ts",
     "#budget": "./src/budget/index.ts",
     "#client": "./src/client/index.ts",
+    "#connector": "./src/connector/index.ts",
+    "#integration": "./src/integration/index.ts",
     "#project": "./src/project/index.ts",
     "#spend": "./src/spend/index.ts",
     "#time-entry": "./src/time-entry/index.ts",

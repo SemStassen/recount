@@ -21,7 +21,7 @@ export class UserPreferencesOperations extends Context.Service<
 
       return UserPreferencesOperations.of({
         update: Effect.fn("UserPreferencesOperations.update")(function* ({
-          patch,
+          input: { patch },
         }) {
           return yield* userPreferencesRepository.upsert(patch);
         }),

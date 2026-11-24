@@ -1,3 +1,4 @@
+import { SendSupportMessageCommand } from "@recount/domain/support";
 import {
   makeCommandOperation,
   TooManyRequestsError,
@@ -9,8 +10,6 @@ import { Mailer } from "@recount/notifications-shared";
 import { Context, Effect, Layer } from "effect";
 
 import { RateLimits } from "#rate-limits";
-
-import { SendSupportMessageCommand } from "./commands.ts";
 
 interface SupportOperationsShape {
   readonly sendMessage: CommandOperation<

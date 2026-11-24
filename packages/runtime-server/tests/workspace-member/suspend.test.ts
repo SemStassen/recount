@@ -6,7 +6,12 @@ import {
   workspaceMemberLinksTable,
   workspaceMembersTable,
 } from "@recount/db";
-import { LastWorkspaceOwnerError } from "@recount/domain/workspace-member";
+import { SendWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
+import {
+  LastWorkspaceOwnerError,
+  LeaveWorkspaceCommand,
+  SuspendWorkspaceMemberCommand,
+} from "@recount/domain/workspace-member";
 import {
   AuthorizationError,
   EmailAddress,
@@ -26,13 +31,10 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
-  SendWorkspaceInvitationCommand,
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationRecipientOperations,
 } from "../../src/capabilities/workspace-invitation/index.ts";
 import {
-  LeaveWorkspaceCommand,
-  SuspendWorkspaceMemberCommand,
   WorkspaceMemberManagementOperations,
   WorkspaceMemberQueries,
 } from "../../src/capabilities/workspace-member/index.ts";
@@ -159,7 +161,7 @@ describe("suspending a Workspace Member", () => {
         Effect.flip
       );
 
-      expect(resolution._tag).toBe("runtime-server/WorkspaceAccessDeniedError");
+      expect(resolution._tag).toBe("auth/WorkspaceAccessDeniedError");
 
       const repeatedSuspensionEmails = yield* suspend(
         admin,
@@ -404,7 +406,7 @@ describe("suspending a Workspace Member", () => {
 
         yield* WorkspaceInvitationRecipientOperations.pipe(
           Effect.flatMap((operations) =>
-            operations.accept({ id: invitation.id })
+            operations.accept({ input: { id: invitation.id } })
           ),
           asUser(formerAdmin.user)
         );
@@ -423,7 +425,7 @@ describe("suspending a Workspace Member", () => {
 
         const reuse = yield* WorkspaceInvitationRecipientOperations.pipe(
           Effect.flatMap((operations) =>
-            operations.accept({ id: invitation.id })
+            operations.accept({ input: { id: invitation.id } })
           ),
           asUser(formerAdmin.user),
           Effect.flip

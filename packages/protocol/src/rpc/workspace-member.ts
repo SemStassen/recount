@@ -1,15 +1,14 @@
 import {
   ActiveWorkspaceMember,
+  ChangeWorkspaceMemberRoleCommand,
   InactiveWorkspaceMember,
-  LastWorkspaceOwnerError,
-  WorkspaceMemberNotFoundError,
+  LeaveWorkspaceCommand,
+  SuspendWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
 import {
+  commandRejections,
   EmailAddress,
   HttpUrlString,
-  WorkspaceMemberId,
-  WorkspaceRole,
-  AuthorizationError,
 } from "@recount/kernel";
 import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -57,26 +56,19 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
     success: Schema.Array(WorkspaceMemberView),
   }),
   Rpc.make("workspace-member/change-role", {
-    payload: Schema.Struct({
-      workspaceMemberId: WorkspaceMemberId,
-      role: WorkspaceRole,
-    }),
+    payload: ChangeWorkspaceMemberRoleCommand.fields.input,
     success: Schema.Void,
-    error: Schema.Union([
-      WorkspaceMemberNotFoundError,
-      LastWorkspaceOwnerError,
-      AuthorizationError,
-    ]),
+    error: Schema.Union(commandRejections(ChangeWorkspaceMemberRoleCommand)),
   }),
   Rpc.make("workspace-member/leave", {
-    payload: Schema.Void,
+    payload: LeaveWorkspaceCommand.fields.input,
     success: Schema.Void,
-    error: LastWorkspaceOwnerError,
+    error: Schema.Union(commandRejections(LeaveWorkspaceCommand)),
   }),
   Rpc.make("workspace-member/suspend", {
-    payload: Schema.Struct({ workspaceMemberId: WorkspaceMemberId }),
+    payload: SuspendWorkspaceMemberCommand.fields.input,
     success: Schema.Void,
-    error: Schema.Union([WorkspaceMemberNotFoundError, AuthorizationError]),
+    error: Schema.Union(commandRejections(SuspendWorkspaceMemberCommand)),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

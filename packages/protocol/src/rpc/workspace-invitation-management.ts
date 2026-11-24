@@ -1,15 +1,11 @@
 import {
+  ResendWorkspaceInvitationCommand,
+  RevokeWorkspaceInvitationCommand,
+  SendWorkspaceInvitationCommand,
   WorkspaceInvitation,
-  WorkspaceInvitationAlreadyMemberError,
-  WorkspaceInvitationNotFoundError,
-  WorkspaceInvitationNotPendingError,
 } from "@recount/domain/workspace-invitation";
-import {
-  EmailAddress,
-  WorkspaceInvitationId,
-  AuthorizationError,
-} from "@recount/kernel";
-import { Schema } from "effect";
+import { AuthorizationError, commandRejections } from "@recount/kernel";
+import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
@@ -28,30 +24,21 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
     error: AuthorizationError,
   }),
   Rpc.make("workspace-invitation/send", {
-    payload: Schema.Struct({ email: EmailAddress }),
+    payload: Schema.Struct(
+      Struct.omit(SendWorkspaceInvitationCommand.fields.input.fields, ["id"])
+    ),
     success: WorkspaceInvitation,
-    error: Schema.Union([
-      WorkspaceInvitationAlreadyMemberError,
-      AuthorizationError,
-    ]),
+    error: Schema.Union(commandRejections(SendWorkspaceInvitationCommand)),
   }),
   Rpc.make("workspace-invitation/resend", {
-    payload: Schema.Struct({ id: WorkspaceInvitationId }),
+    payload: ResendWorkspaceInvitationCommand.fields.input,
     success: WorkspaceInvitation,
-    error: Schema.Union([
-      WorkspaceInvitationNotFoundError,
-      WorkspaceInvitationNotPendingError,
-      AuthorizationError,
-    ]),
+    error: Schema.Union(commandRejections(ResendWorkspaceInvitationCommand)),
   }),
   Rpc.make("workspace-invitation/revoke", {
-    payload: Schema.Struct({ id: WorkspaceInvitationId }),
+    payload: RevokeWorkspaceInvitationCommand.fields.input,
     success: WorkspaceInvitation,
-    error: Schema.Union([
-      WorkspaceInvitationNotFoundError,
-      WorkspaceInvitationNotPendingError,
-      AuthorizationError,
-    ]),
+    error: Schema.Union(commandRejections(RevokeWorkspaceInvitationCommand)),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

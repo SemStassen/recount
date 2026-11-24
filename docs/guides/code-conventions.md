@@ -21,7 +21,7 @@ Read this guide before changing code. [Architecture](../architecture.md) owns mo
 - Put the unit in plain numeric names, such as `edgePixels` or `topPercent`. Use `Duration` for time spans where possible.
 - Name files in kebab-case.
 - Type from schemas, library runtime exports, or a `Record` over a literal union. Narrow with schemas or type predicates, not casts.
-- Define each type once. Import or derive it, for example with `typeof X.Type` or schema fields. Shared domain schemas (entities, value objects and errors) live in `@recount/domain/<capability>` or `@recount/kernel`, and both protocol contracts and server-only Commands import them.
+- Define each type once. Import or derive it, for example with `typeof X.Type` or schema fields. Shared domain schemas (entities, value objects, errors and Commands) live in `@recount/domain/<capability>` or `@recount/kernel`, and protocol contracts import them.
 - A domain function takes the whole entity when every caller has it. It takes `Pick<Entity, ...>` only when a caller reaches it with part of an entity, such as a row that selects a few columns or the actor's `role`. Inputs from different sources form a plain object type, such as `{ budget, spent }`.
 - Compute a derived value with one pure domain function that server and client both call, such as `isProjectBudgetOverspent` or `projectBudgetSpentRatio`. Do not send it on the wire, keep it in an atom, or compute it again in another file.
 - Store persisted and wire enums as names, such as `"monday"`, not numbers with conventional meanings.

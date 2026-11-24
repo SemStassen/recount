@@ -1,4 +1,8 @@
 import {
+  ConnectIntegrationCommand,
+  DisconnectIntegrationCommand,
+} from "@recount/domain/integration";
+import {
   makeCommandOperation,
   Transaction,
   WorkspaceActor,
@@ -8,10 +12,6 @@ import { Context, Effect, Layer } from "effect";
 
 import { Connectors } from "#capabilities/connector";
 
-import {
-  ConnectIntegrationCommand,
-  DisconnectIntegrationCommand,
-} from "./commands.ts";
 import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
 

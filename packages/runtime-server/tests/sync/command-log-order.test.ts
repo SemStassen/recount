@@ -2,13 +2,13 @@ import { describe, expect, it } from "@effect/vitest";
 import { commandLogTable, Database } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
 import { CreateClientCommand, ClientName } from "@recount/domain/client";
+import { ApplyImportCommand } from "@recount/domain/import";
 import { Effect, Fiber, Latch } from "effect";
 
 import { CommandDispatcher } from "#sync";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { ApplyImportCommand } from "../../src/capabilities/import/index.ts";
 import {
   asWorkspaceMember,
   dispatchAs,

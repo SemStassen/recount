@@ -1,10 +1,8 @@
+import { AcceptWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
 import { WorkspaceInvitationRecipientRpcs } from "@recount/protocol/rpc";
 import { Effect } from "effect";
 
-import {
-  AcceptWorkspaceInvitationCommand,
-  WorkspaceInvitationRecipientOperations,
-} from "#capabilities/workspace-invitation";
+import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-invitation";
 import { withUserExecution } from "#execution";
 
 export const workspaceInvitationRecipientRpcHandlersLayer =
@@ -14,7 +12,9 @@ export const workspaceInvitationRecipientRpcHandlersLayer =
         const workspaceInvitationRecipientOperations =
           yield* WorkspaceInvitationRecipientOperations;
 
-        const command = AcceptWorkspaceInvitationCommand.make(payload);
+        const command = AcceptWorkspaceInvitationCommand.make({
+          input: payload,
+        });
 
         return yield* workspaceInvitationRecipientOperations.accept(command);
       },

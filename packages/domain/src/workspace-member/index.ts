@@ -14,7 +14,12 @@ export {
 
 export * from "./workspace-member-errors.ts";
 
-export { UpdateSelfWorkspaceMemberCommand } from "./commands.ts";
+export {
+  ChangeWorkspaceMemberRoleCommand,
+  LeaveWorkspaceCommand,
+  SuspendWorkspaceMemberCommand,
+  UpdateSelfWorkspaceMemberCommand,
+} from "./commands.ts";
 
 export { WorkspaceMemberOperations } from "./workspace-member-operations.ts";
 

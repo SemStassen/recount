@@ -10,6 +10,7 @@ export {
   commandRejections,
   makeCommandOperation,
   TaggedCommand,
+  UserCommand,
 } from "./command.ts";
 
 export type {

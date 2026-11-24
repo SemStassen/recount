@@ -2,16 +2,27 @@ import {
   ClientLookupRepository,
   CreateClientCommand,
 } from "@recount/domain/client";
-import { ClientImport, planImport } from "@recount/domain/import";
+import {
+  ClientImport,
+  ImportClientChoiceMissingError,
+  planImport,
+  ApplyImportCommand,
+  ApplyIntegrationImportCommand,
+} from "@recount/domain/import";
 import type { ImportSelection } from "@recount/domain/import";
-import { CreateProjectCommand, projectDefaults } from "@recount/domain/project";
+import {
+  canAssignClient,
+  ClientNotAssignableError,
+  CreateProjectCommand,
+  projectDefaults,
+} from "@recount/domain/project";
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type {
   ClientId,
   CommandOperation,
   ExternalClientId,
 } from "@recount/kernel";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, SchemaIssue } from "effect";
 
 import {
   LinkClientCommand,
@@ -23,10 +34,6 @@ import { IntegrationLookupRepository } from "#capabilities/integration";
 import { CommandDispatcher } from "#sync";
 import type { DispatchWithin } from "#sync";
 
-import {
-  ApplyImportCommand,
-  ApplyIntegrationImportCommand,
-} from "./commands.ts";
 import { linkExternalRecords } from "./import-links.ts";
 import type { LinkedExternalProject } from "./import-links.ts";
 import { ImportReader } from "./import-reader.ts";
@@ -79,9 +86,10 @@ export class ImportOperations extends Context.Service<
         const linkedClients = yield* Effect.forEach(
           clientLinks,
           Effect.fnUntraced(function* (clientLink) {
-            const client = yield* clientLookupRepository.getById(
-              clientLink.clientId
-            );
+            // A Client Link references its Client by foreign key.
+            const client = yield* clientLookupRepository
+              .getById(clientLink.clientId)
+              .pipe(Effect.orDie);
 
             return { externalClientId: clientLink.externalClientId, client };
           }),
@@ -228,9 +236,16 @@ export class ImportOperations extends Context.Service<
                   yield* Effect.forEach(
                     plan.clients,
                     Effect.fnUntraced(function* (externalClient) {
-                      // The import assistant asks for a choice for each needed client. A missing one means the Import Source changed after the preview.
+                      // The Import Source gained a client since the preview, so the caller has not chosen for it.
                       const clientImport = yield* Effect.fromNullishOr(
                         input.clients[externalClient.externalId]
+                      ).pipe(
+                        Effect.mapError(
+                          () =>
+                            new ImportClientChoiceMissingError({
+                              externalClientId: externalClient.externalId,
+                            })
+                        )
                       );
 
                       const client = yield* ClientImport.match(clientImport, {
@@ -245,8 +260,18 @@ export class ImportOperations extends Context.Service<
 
                           return { id: command.input.id };
                         }),
-                        Link: ({ clientId }) =>
-                          clientLookupRepository.getById(clientId),
+                        Link: Effect.fnUntraced(function* ({ clientId }) {
+                          const linkedClient =
+                            yield* clientLookupRepository.getById(clientId);
+
+                          if (!canAssignClient(linkedClient)) {
+                            return yield* new ClientNotAssignableError({
+                              clientId,
+                            });
+                          }
+
+                          return linkedClient;
+                        }),
                       });
 
                       const linkCommand = yield* LinkClientCommand.makeEffect({
@@ -275,7 +300,11 @@ export class ImportOperations extends Context.Service<
                   return plan.projects.length;
                 })
               )
-              .pipe(Effect.orDie);
+              .pipe(
+                // The Import's access covers every Command it dispatches.
+                Effect.catchTag("authorization/AuthorizationError", Effect.die),
+                Effect.catchIf(SchemaIssue.isIssue, Effect.die)
+              );
 
             return { imported };
           })

@@ -11,7 +11,7 @@ import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
 class WorkspaceAccessDeniedError extends Schema.TaggedError<WorkspaceAccessDeniedError>()(
-  "runtime-server/WorkspaceAccessDeniedError",
+  "auth/WorkspaceAccessDeniedError",
   { workspaceId: WorkspaceId }
 ) {}
 

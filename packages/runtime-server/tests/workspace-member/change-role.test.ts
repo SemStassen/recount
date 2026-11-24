@@ -3,6 +3,8 @@ import { Database, workspaceMembersTable } from "@recount/db";
 import {
   LastWorkspaceOwnerError,
   WorkspaceMemberNotFoundError,
+  ChangeWorkspaceMemberRoleCommand,
+  LeaveWorkspaceCommand,
 } from "@recount/domain/workspace-member";
 import { AuthorizationError } from "@recount/kernel";
 import type { WorkspaceMemberId, WorkspaceRole } from "@recount/kernel";
@@ -15,11 +17,7 @@ import {
 } from "../../seed/workspace-member.ts";
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import {
-  ChangeWorkspaceMemberRoleCommand,
-  LeaveWorkspaceCommand,
-  WorkspaceMemberManagementOperations,
-} from "../../src/capabilities/workspace-member/index.ts";
+import { WorkspaceMemberManagementOperations } from "../../src/capabilities/workspace-member/index.ts";
 import {
   asWorkspaceMember,
   pgliteRuntimeTestLayer,

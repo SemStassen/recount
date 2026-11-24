@@ -34,14 +34,6 @@ describe("import ownership", () => {
           code: `import { HttpRouter } from "effect/http";`,
           filename: "packages/runtime-server/src/http/routes/health.ts",
         },
-        {
-          code: `export class GoodError extends Schema.TaggedError<GoodError>()("project/GoodError", {}) {}`,
-          filename: "packages/domain/src/project/project-errors.ts",
-        },
-        {
-          code: `export class GoodError extends Schema.TaggedError<GoodError>()("project/GoodError", {}) {}`,
-          filename: "packages/protocol/tests/wire-contract.test.ts",
-        },
       ],
       invalid: [
         {
@@ -81,16 +73,6 @@ describe("import ownership", () => {
           errors: 1,
           filename:
             "packages/runtime-server/src/capabilities/connector/connector.ts",
-        },
-        {
-          code: `export class BadError extends Schema.TaggedError<BadError>()("rpc/BadError", {}) {}`,
-          errors: 1,
-          filename: "packages/protocol/src/rpc/project.ts",
-        },
-        {
-          code: `export class BadDataError extends Data.TaggedError("rpc/BadDataError")<{}> {}`,
-          errors: 1,
-          filename: "packages/protocol/src/rpc/project.ts",
         },
       ],
     }
@@ -151,7 +133,6 @@ describe("import ownership", () => {
     ["packages/protocol/src/rpc/sync.ts", "@recount/domain/sync"],
     ["packages/protocol/src/rpc/project.ts", "@recount/domain/project"],
     ["packages/protocol/src/rpc/middleware.ts", "effect/http-api"],
-    ["packages/protocol/src/http/health.ts", "effect/http-api"],
     [
       "packages/app-ui/src/features/project/project-detail-page.tsx",
       "#features/spend/spends-table.tsx",

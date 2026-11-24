@@ -1,11 +1,14 @@
+import { IntegrationProvider } from "@recount/domain/connector";
 import {
-  IntegrationProvider,
-  LinearCredentials,
-  ProviderCredentialsRejectedError,
-} from "@recount/domain/connector";
-import { IntegrationNotFoundError } from "@recount/domain/integration";
-import { IntegrationId, AuthorizationError } from "@recount/kernel";
-import { Schema } from "effect";
+  ConnectIntegrationCommand,
+  DisconnectIntegrationCommand,
+} from "@recount/domain/integration";
+import {
+  AuthorizationError,
+  commandRejections,
+  IntegrationId,
+} from "@recount/kernel";
+import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
@@ -19,16 +22,16 @@ export type IntegrationSummary = typeof IntegrationSummary.Type;
 
 export class IntegrationRpcs extends RpcGroup.make(
   Rpc.make("integration/connect", {
-    payload: Schema.Struct({
-      credentials: LinearCredentials,
-    }),
+    payload: Schema.Struct(
+      Struct.omit(ConnectIntegrationCommand.fields.input.fields, ["id"])
+    ),
     success: IntegrationSummary,
-    error: Schema.Union([ProviderCredentialsRejectedError, AuthorizationError]),
+    error: Schema.Union(commandRejections(ConnectIntegrationCommand)),
   }),
   Rpc.make("integration/disconnect", {
-    payload: Schema.Struct({ id: IntegrationId }),
+    payload: DisconnectIntegrationCommand.fields.input,
     success: Schema.Void,
-    error: Schema.Union([IntegrationNotFoundError, AuthorizationError]),
+    error: Schema.Union(commandRejections(DisconnectIntegrationCommand)),
   }),
   Rpc.make("integration/list", {
     payload: Schema.Void,

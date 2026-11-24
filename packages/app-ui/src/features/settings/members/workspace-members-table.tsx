@@ -1,10 +1,10 @@
 import { useAtomValue } from "@effect/atom-react";
 import { workspaceInvitationStatusAt } from "@recount/domain/workspace-invitation";
+import { WorkspaceMemberView } from "@recount/protocol/rpc";
 import type {
   ActiveWorkspaceMemberView,
   InactiveWorkspaceMemberView,
   WorkspaceInvitationView,
-  WorkspaceMemberView,
 } from "@recount/protocol/rpc";
 import { Badge } from "@recount/ui/badge";
 import { $spacing } from "@recount/ui/tokens.stylex";
@@ -153,10 +153,17 @@ export function WorkspaceMembersTable({
 
   const data = useMemo<ReadonlyArray<WorkspaceMemberRow>>(
     () => [
-      ...workspaceMembers.map((workspaceMember) =>
-        workspaceMember.status === "active"
-          ? { kind: "active" as const, ...workspaceMember }
-          : { kind: "inactive" as const, ...workspaceMember }
+      ...workspaceMembers.map(
+        WorkspaceMemberView.match({
+          active: (workspaceMember) => ({
+            kind: "active" as const,
+            ...workspaceMember,
+          }),
+          inactive: (workspaceMember) => ({
+            kind: "inactive" as const,
+            ...workspaceMember,
+          }),
+        })
       ),
       ...invitations.map((invitation) => ({
         kind: "invitation" as const,

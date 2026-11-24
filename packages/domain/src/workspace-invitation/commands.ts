@@ -1,16 +1,22 @@
 import {
-  WorkspaceInvitationAlreadyMemberError,
-  WorkspaceInvitationNotFoundError,
-  WorkspaceInvitationNotPendingError,
-} from "@recount/domain/workspace-invitation";
-import {
   EmailAddress,
   generateUuid,
   workspaceMembersWith,
   TaggedCommand,
+  UserCommand,
   WorkspaceInvitationId,
+  AuthorizationError,
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
+
+import { WorkspaceNotFoundError } from "#workspace";
+
+import {
+  WorkspaceInvitationAlreadyMemberError,
+  WorkspaceInvitationExpiredError,
+  WorkspaceInvitationNotFoundError,
+  WorkspaceInvitationNotPendingError,
+} from "./workspace-invitation-errors.ts";
 
 export const SendWorkspaceInvitationCommand = TaggedCommand(
   "workspace-invitation/SendWorkspaceInvitation",
@@ -61,9 +67,18 @@ export const RevokeWorkspaceInvitationCommand = TaggedCommand(
 export type RevokeWorkspaceInvitationCommand =
   typeof RevokeWorkspaceInvitationCommand.Type;
 
-export const AcceptWorkspaceInvitationCommand = Schema.Struct({
-  id: WorkspaceInvitationId,
-});
+export const AcceptWorkspaceInvitationCommand = UserCommand(
+  { id: WorkspaceInvitationId },
+  {
+    rejects: [
+      AuthorizationError,
+      WorkspaceNotFoundError,
+      WorkspaceInvitationNotFoundError,
+      WorkspaceInvitationNotPendingError,
+      WorkspaceInvitationExpiredError,
+    ],
+  }
+);
 
 export type AcceptWorkspaceInvitationCommand =
   typeof AcceptWorkspaceInvitationCommand.Type;

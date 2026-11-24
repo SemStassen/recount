@@ -1,7 +1,8 @@
+import { CreateFileCommand } from "@recount/domain/file";
 import { FileRpcs } from "@recount/protocol/rpc";
 import { Effect } from "effect";
 
-import { CreateFileCommand, FileOperations } from "#capabilities/file";
+import { FileOperations } from "#capabilities/file";
 import { withWorkspaceExecution } from "#execution";
 
 export const fileRpcHandlersLayer = FileRpcs.toLayer({

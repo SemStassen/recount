@@ -4,6 +4,7 @@ import type {
   WorkspaceInvitationNotFoundError,
   WorkspaceInvitationNotPendingError,
   WorkspaceInvitationExpiredError,
+  AcceptWorkspaceInvitationCommand,
 } from "@recount/domain/workspace-invitation";
 import {
   markWorkspaceInvitationAccepted,
@@ -19,7 +20,6 @@ import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
 
-import type { AcceptWorkspaceInvitationCommand } from "./commands.ts";
 import { WorkspaceInvitationRecipientRepository } from "./workspace-invitation-recipient-repository.ts";
 
 interface WorkspaceInvitationRecipientOperationsShape {
@@ -60,7 +60,7 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
 
       return WorkspaceInvitationRecipientOperations.of({
         accept: Effect.fn("WorkspaceInvitationRecipientOperations.accept")(
-          function* ({ id }) {
+          function* ({ input: { id } }) {
             if (!userActor.emailVerified) {
               return yield* new AuthorizationError();
             }

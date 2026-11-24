@@ -1,14 +1,19 @@
 import {
-  ProviderCredentialsRejectedError,
-  ImportSourceCredentials,
-} from "@recount/domain/connector";
-import { ImportSelection } from "@recount/domain/import";
-import { IntegrationNotFoundError } from "@recount/domain/integration";
-import {
   IntegrationId,
   workspaceMembersWith,
   TaggedCommand,
 } from "@recount/kernel";
+
+import { ClientNotFoundError } from "#client";
+import {
+  ProviderCredentialsRejectedError,
+  ImportSourceCredentials,
+} from "#connector";
+import { IntegrationNotFoundError } from "#integration";
+import { ClientNotAssignableError } from "#project";
+
+import { ImportClientChoiceMissingError } from "./import-errors.ts";
+import { ImportSelection } from "./import-selection.ts";
 
 // Each Import also needs the permissions of the Commands it dispatches.
 export const ApplyIntegrationImportCommand = TaggedCommand(
@@ -32,7 +37,12 @@ export const ApplyImportCommand = TaggedCommand(
       "manageClients",
       "manageProjects"
     ),
-    rejects: [ProviderCredentialsRejectedError],
+    rejects: [
+      ProviderCredentialsRejectedError,
+      ImportClientChoiceMissingError,
+      ClientNotFoundError,
+      ClientNotAssignableError,
+    ],
   }
 );
 

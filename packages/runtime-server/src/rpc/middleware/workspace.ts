@@ -33,7 +33,7 @@ export const workspaceRpcMiddlewareLayer = Layer.effect(
           );
         },
         Effect.catchTags({
-          "runtime-server/WorkspaceAccessDeniedError": () =>
+          "auth/WorkspaceAccessDeniedError": () =>
             Effect.fail(new HttpApiError.Forbidden()),
         })
       )

@@ -31,7 +31,7 @@ export function ClockFormatSelect() {
   });
 
   const handleChange = async (value: ClockFormat) => {
-    const exit = await updatePreferences({ clockFormat: value });
+    const exit = await updatePreferences({ patch: { clockFormat: value } });
 
     exitToast(exit, { failure: "Couldn't change your time format" });
   };

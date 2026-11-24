@@ -1,10 +1,11 @@
-import { Schema } from "effect";
+import { UserCommand } from "@recount/kernel";
 
 import { UserPreferencesPatch } from "./user-preferences.ts";
 
-export const UpdateUserPreferencesCommand = Schema.Struct({
-  patch: UserPreferencesPatch,
-});
+export const UpdateUserPreferencesCommand = UserCommand(
+  { patch: UserPreferencesPatch },
+  { rejects: [] }
+);
 
 export type UpdateUserPreferencesCommand =
   typeof UpdateUserPreferencesCommand.Type;

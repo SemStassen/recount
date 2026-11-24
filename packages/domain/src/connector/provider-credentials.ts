@@ -1,5 +1,5 @@
 import { ExternalScopeId } from "@recount/kernel";
-import { Schema } from "effect";
+import { Schema, Struct } from "effect";
 
 import type {
   ImportSource,
@@ -86,14 +86,8 @@ export const ProviderCredentials = Schema.Union([
 export type ProviderCredentials = typeof ProviderCredentials.Type;
 
 export const UnscopedImportCredentials = Schema.Union([
-  Schema.Struct({
-    provider: TogglCredentials.fields.provider,
-    secrets: TogglCredentials.fields.secrets,
-  }),
-  Schema.Struct({
-    provider: HarvestCredentials.fields.provider,
-    secrets: HarvestCredentials.fields.secrets,
-  }),
+  Schema.Struct(Struct.omit(TogglCredentials.fields, ["externalScopeId"])),
+  Schema.Struct(Struct.omit(HarvestCredentials.fields, ["externalScopeId"])),
 ]).pipe(
   Schema.annotate({ identifier: "UnscopedImportCredentials" }),
   Schema.toTaggedUnion("provider")
