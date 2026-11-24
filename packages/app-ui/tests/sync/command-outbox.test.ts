@@ -2,8 +2,9 @@ import {
   ActivityNotFoundError,
   DeleteActivityCommand,
 } from "@recount/domain/activity";
+import { CreateFileCommand } from "@recount/domain/file";
 import { ProjectNotFoundError } from "@recount/domain/project";
-import type { SyncCommandEnvelope } from "@recount/domain/sync";
+import type { WorkspaceCommandEnvelope } from "@recount/domain/sync";
 import {
   ActivityId,
   ProjectId,
@@ -53,7 +54,7 @@ const command = () =>
   });
 
 const applied = ({ commandId }: { readonly commandId: CommandId }) => [
-  CommandOutcome.cases.Applied.make({ commandId }),
+  CommandOutcome.cases.Applied.make({ commandId, result: null }),
 ];
 
 const rejectedWith =
@@ -220,7 +221,7 @@ describe(CommandOutbox, () => {
       activityId: deleteOtherActivity.activityId,
     });
 
-    let pushed: ReadonlyArray<SyncCommandEnvelope> = [];
+    let pushed: ReadonlyArray<WorkspaceCommandEnvelope> = [];
 
     const appRpcClient = fakePush(({ commands }) =>
       Effect.sync(() => {
@@ -228,7 +229,7 @@ describe(CommandOutbox, () => {
 
         return commands.map(({ commandId }, index) =>
           index === 0
-            ? CommandOutcome.cases.Applied.make({ commandId })
+            ? CommandOutcome.cases.Applied.make({ commandId, result: null })
             : CommandOutcome.cases.Rejected.make({
                 commandId,
                 error: rejection,
@@ -298,6 +299,52 @@ describe(CommandOutbox, () => {
     expect(Exit.isFailure(exit)).toBe(true);
     expect(appRpcClient.calls).toHaveLength(4);
     expect(refreshes).toBe(1);
+  });
+
+  it("answers the result of a sent Command, sending the same Command id again after a send that hangs", async () => {
+    const handler = vi
+      .fn<AppRpcHandler<"sync/push">>()
+      .mockReturnValueOnce(Effect.never)
+      .mockImplementationOnce(({ commands }) =>
+        Effect.succeed(
+          commands.map(({ commandId }) =>
+            CommandOutcome.cases.Applied.make({
+              commandId,
+              result: { signedUploadUrl: "https://storage.test/upload" },
+            })
+          )
+        )
+      );
+
+    const result = await Effect.runPromise(
+      Effect.gen(function* () {
+        const commandOutbox = yield* CommandOutbox;
+
+        const send = yield* Effect.forkChild(
+          commandOutbox.send(
+            workspaceId,
+            CreateFileCommand,
+            CreateFileCommand.make({ contentType: "image/png" })
+          )
+        );
+
+        yield* Effect.yieldNow;
+        yield* TestClock.adjust("61 seconds");
+
+        return yield* Fiber.join(send);
+      }).pipe(
+        Effect.provide(
+          Layer.merge(outboxLayer(fakePush(handler)), TestClock.layer())
+        )
+      )
+    );
+
+    const [hung, resent] = handler.mock.calls.map(([{ commands }]) => commands);
+
+    expect(resent).toStrictEqual(hung);
+    expect(result).toStrictEqual({
+      signedUploadUrl: "https://storage.test/upload",
+    });
   });
 
   it("dies when the server rejects a Command with a failure the Command does not declare", async () => {

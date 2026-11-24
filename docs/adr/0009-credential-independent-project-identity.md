@@ -11,8 +11,8 @@ Within a Workspace, identity consists of the Provider, provider-defined External
 Pair Projects and external identities one-to-one within a Workspace. This preserves origin without requiring reconciliation between several upstream sources. Billing and time exports use separate downstream relationships.
 
 - Repeat imports skip linked identities and preserve local edits.
-- Project creation and relationship insertion share the import transaction. A failure rolls back the import.
+- Project creation and relationship insertion share the import transaction. A failure rolls back the import. A link is its own Sync Command (`LinkClient`, `LinkProject`), so the Command Log holds it and the app can link records by hand with the same Command.
 - Serialize imports for one Workspace and External Scope. Uniqueness alone cannot prevent duplicate Clients created before their Project links. A Client link can also move to another Client.
 - Disconnect preserves Projects and relationships. Project deletion removes its relationship, so a later import creates a new copy.
 
-The relationship records provenance, not synchronization. Selection, linking existing Projects and field sync remain deferred. Current execution lives in [Import Operations](../../packages/runtime-server/src/capabilities/import/import-operations.ts).
+The relationship records provenance, not synchronization. A screen for linking existing records, unlinking and field sync remain deferred. Current execution lives in [Import Operations](../../packages/runtime-server/src/capabilities/import/import-operations.ts).

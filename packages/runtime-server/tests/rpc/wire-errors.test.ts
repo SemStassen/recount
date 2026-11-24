@@ -1,7 +1,16 @@
 import { describe, expect, it } from "@effect/vitest";
 import { ProviderCredentialsRejectedError } from "@recount/domain/connector";
-import { SupportMessage } from "@recount/domain/support";
+import { CreateFileCommand } from "@recount/domain/file";
+import { ApplyIntegrationImportCommand } from "@recount/domain/import";
+import { ConnectIntegrationCommand } from "@recount/domain/integration";
+import {
+  SendSupportMessageCommand,
+  SupportMessage,
+} from "@recount/domain/support";
+import { WorkspaceCommandEnvelope } from "@recount/domain/sync";
+import type { WorkspaceCommand } from "@recount/domain/sync";
 import { AuthorizationError, TooManyRequestsError } from "@recount/kernel";
+import type { CommandOutcome } from "@recount/protocol/rpc";
 import { Effect, Layer, Logger, Redacted, Schema } from "effect";
 import { HttpApiError } from "effect/http-api";
 
@@ -16,7 +25,7 @@ import { serverErrorReporterLayer } from "../../src/http/error-reporter.ts";
 import { appRpcClientAs, inWorkspace } from "../harness/rpc.ts";
 import { pgliteRuntimeTestLayer } from "../harness/runtime.ts";
 
-const ownerClient = Effect.fnUntraced(function* () {
+const asOwner = Effect.fnUntraced(function* () {
   const workspace = yield* seedWorkspace();
 
   const { user } = yield* seedUserWithWorkspaceMembership({
@@ -24,21 +33,35 @@ const ownerClient = Effect.fnUntraced(function* () {
     role: "owner",
   });
 
+  const client = yield* appRpcClientAs(user);
+
   return {
-    client: yield* appRpcClientAs(user),
-    options: inWorkspace(workspace.id),
+    push: (command: WorkspaceCommand) =>
+      client["sync/push"](
+        { commands: [WorkspaceCommandEnvelope.make({ command })] },
+        inWorkspace(workspace.id)
+      ).pipe(Effect.map(([outcome]) => outcome)),
   };
+});
+
+const rejectionOf = Effect.fnUntraced(function* (
+  outcome: CommandOutcome | undefined
+) {
+  if (outcome?._tag !== "Rejected") {
+    return yield* Effect.die(new Error("The Command was not rejected"));
+  }
+
+  return outcome.error;
 });
 
 describe("errors on the wire", () => {
   it.effect("turns a refused rate limit into TooManyRequestsError", () =>
     Effect.gen(function* () {
-      const { client, options } = yield* ownerClient();
+      const { push } = yield* asOwner();
 
-      const error = yield* client["support/SendSupportMessage"](
-        { message: SupportMessage.make("Help") },
-        options
-      ).pipe(Effect.flip);
+      const error = yield* push(
+        SendSupportMessageCommand.make({ message: SupportMessage.make("Help") })
+      ).pipe(Effect.flatMap(rejectionOf));
 
       expect(error).toBeInstanceOf(TooManyRequestsError);
     }).pipe(
@@ -76,29 +99,29 @@ describe("errors on the wire", () => {
   );
 
   it.effect(
-    "returns ProviderCredentialsRejectedError on import/apply-integration when the stored Linear key is revoked",
+    "rejects an Integration Import with ProviderCredentialsRejectedError when the stored Linear key is revoked",
     () => {
       let isRevoked = false;
 
       return Effect.gen(function* () {
-        const { client, options } = yield* ownerClient();
+        const { push } = yield* asOwner();
 
-        const integration = yield* client["integration/ConnectIntegration"](
-          {
-            credentials: {
-              provider: "linear",
-              secrets: { apiKey: Redacted.make("linear-token") },
-            },
+        const connect = ConnectIntegrationCommand.make({
+          credentials: {
+            provider: "linear",
+            secrets: { apiKey: Redacted.make("linear-token") },
           },
-          options
-        );
+        });
+
+        yield* push(connect);
 
         isRevoked = true;
 
-        const error = yield* client["import/ApplyIntegrationImport"](
-          { integrationId: integration.id },
-          options
-        ).pipe(Effect.flip);
+        const error = yield* push(
+          ApplyIntegrationImportCommand.make({
+            integrationId: connect.integrationId,
+          })
+        ).pipe(Effect.flatMap(rejectionOf));
 
         expect(error).toStrictEqual(
           new ProviderCredentialsRejectedError({ provider: "linear" })
@@ -137,11 +160,10 @@ describe("errors on the wire", () => {
       const messages: Array<unknown> = [];
 
       return Effect.gen(function* () {
-        const { client, options } = yield* ownerClient();
+        const { push } = yield* asOwner();
 
-        const error = yield* client["file/CreateFile"](
-          { contentType: "image/png" },
-          options
+        const error = yield* push(
+          CreateFileCommand.make({ contentType: "image/png" })
         ).pipe(Effect.flip);
 
         expect(error).toBeInstanceOf(HttpApiError.InternalServerError);
@@ -187,7 +209,7 @@ describe("errors on the wire", () => {
         });
 
         const memberClient = yield* appRpcClientAs(member);
-        const { client: owner, options: ownerOptions } = yield* ownerClient();
+        const { push } = yield* asOwner();
 
         const authError = yield* memberClient["billing/get"](
           undefined,
@@ -196,18 +218,18 @@ describe("errors on the wire", () => {
 
         expect(authError).toBeInstanceOf(AuthorizationError);
 
-        const rateError = yield* owner["support/SendSupportMessage"](
-          { message: SupportMessage.make("Help") },
-          ownerOptions
-        ).pipe(Effect.flip);
+        const rateError = yield* push(
+          SendSupportMessageCommand.make({
+            message: SupportMessage.make("Help"),
+          })
+        ).pipe(Effect.flatMap(rejectionOf));
 
         expect(rateError).toBeInstanceOf(TooManyRequestsError);
 
         expect(errorMessages).toStrictEqual([]);
 
-        const rpcError = yield* owner["file/CreateFile"](
-          { contentType: "image/png" },
-          ownerOptions
+        const rpcError = yield* push(
+          CreateFileCommand.make({ contentType: "image/png" })
         ).pipe(Effect.flip);
 
         expect(rpcError).toBeInstanceOf(HttpApiError.InternalServerError);

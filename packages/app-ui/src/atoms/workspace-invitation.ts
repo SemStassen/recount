@@ -1,34 +1,36 @@
+import {
+  ResendWorkspaceInvitationCommand,
+  RevokeWorkspaceInvitationCommand,
+  SendWorkspaceInvitationCommand,
+} from "@recount/domain/workspace-invitation";
+
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
+import { commandMutation } from "#sync/command-mutation.ts";
 
 import {
   workspaceReactivityKeys,
   workspacesReactivityKeys,
 } from "./reactivity-keys.ts";
 import { rpcMutation, rpcQuery } from "./rpc.ts";
-import { workspaceMutation, workspaceQuery } from "./workspace-rpc.ts";
-
-const invitationsReactivityKeys = workspaceReactivityKeys("invitations");
+import { workspaceQuery } from "./workspace-rpc.ts";
 
 export const listPendingWorkspaceInvitationsQuery = workspaceQuery(
   "workspace-invitation/list-pending",
   {
-    reactivityKeys: invitationsReactivityKeys,
+    reactivityKeys: workspaceReactivityKeys("invitations"),
   }
 );
 
-export const sendWorkspaceInvitationMutation = workspaceMutation(
-  AppRpcClient.mutation("workspace-invitation/SendWorkspaceInvitation"),
-  { reactivityKeys: invitationsReactivityKeys }
+export const sendWorkspaceInvitationMutation = commandMutation(
+  SendWorkspaceInvitationCommand
 );
 
-export const resendWorkspaceInvitationMutation = workspaceMutation(
-  AppRpcClient.mutation("workspace-invitation/ResendWorkspaceInvitation"),
-  { reactivityKeys: invitationsReactivityKeys }
+export const resendWorkspaceInvitationMutation = commandMutation(
+  ResendWorkspaceInvitationCommand
 );
 
-export const revokeWorkspaceInvitationMutation = workspaceMutation(
-  AppRpcClient.mutation("workspace-invitation/RevokeWorkspaceInvitation"),
-  { reactivityKeys: invitationsReactivityKeys }
+export const revokeWorkspaceInvitationMutation = commandMutation(
+  RevokeWorkspaceInvitationCommand
 );
 
 export const getWorkspaceInvitationQuery = rpcQuery("workspace-invitation/get");

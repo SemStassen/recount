@@ -9,10 +9,7 @@ import { ProjectBudgetRepository } from "./project-budget-repository.ts";
 import { ProjectBudget } from "./project-budget.ts";
 
 interface BudgetOperationsShape {
-  readonly setProjectBudget: CommandOperation<
-    typeof SetProjectBudgetCommand,
-    ProjectBudget | null
-  >;
+  readonly setProjectBudget: CommandOperation<typeof SetProjectBudgetCommand>;
 }
 
 export class BudgetOperations extends Context.Service<
@@ -40,10 +37,10 @@ export class BudgetOperations extends Context.Service<
             if (amount === null) {
               yield* projectBudgetRepository.delete(projectId);
 
-              return null;
+              return;
             }
 
-            return yield* projectBudgetRepository.upsert(
+            yield* projectBudgetRepository.upsert(
               ProjectBudget.make({ projectId, amount })
             );
           })

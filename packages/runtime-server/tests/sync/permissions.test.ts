@@ -23,6 +23,10 @@ import {
   UpdateClientCommand,
 } from "@recount/domain/client";
 import {
+  LinkClientCommand,
+  LinkProjectCommand,
+} from "@recount/domain/connector";
+import {
   ArchiveProjectCommand,
   CreateProjectCommand,
   DeleteProjectCommand,
@@ -45,6 +49,9 @@ import {
   AuthorizationError,
   CalendarDate,
   ClientId,
+  ExternalClientId,
+  ExternalProjectId,
+  ExternalScopeId,
   generateUuid,
   ProjectId,
   SpendId,
@@ -80,6 +87,18 @@ const commandsMembersCannotPush = [
   ArchiveClientCommand.make({ clientId }),
   UnarchiveClientCommand.make({ clientId }),
   DeleteClientCommand.make({ clientId }),
+  LinkClientCommand.make({
+    clientId,
+    provider: "float",
+    externalScopeId: ExternalScopeId.make("float"),
+    externalClientId: ExternalClientId.make("1"),
+  }),
+  LinkProjectCommand.make({
+    projectId,
+    provider: "float",
+    externalScopeId: ExternalScopeId.make("float"),
+    externalProjectId: ExternalProjectId.make("1"),
+  }),
   CreateProjectCommand.make({
     name: ProjectName.make("Website"),
   }),
@@ -107,7 +126,7 @@ describe("Sync Command permissions", () => {
       commandsMembersCannotPush.map((command) => command._tag).toSorted()
     ).toStrictEqual(
       SyncCommand.members
-        .filter((command) => command.access.permissions.length > 0)
+        .filter((command) => command.access.length > 0)
         .map((command) => command.fields._tag.schema.literal)
         .toSorted()
     );
@@ -134,7 +153,7 @@ describe("Sync Command permissions", () => {
 
         expect(error).toStrictEqual(
           new AuthorizationError({
-            permission: SyncCommand.cases[command._tag].access.permissions[0],
+            permission: SyncCommand.cases[command._tag].access[0],
           })
         );
         expect(logged).toStrictEqual([]);

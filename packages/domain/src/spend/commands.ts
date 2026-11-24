@@ -1,9 +1,4 @@
-import {
-  generateUuid,
-  workspaceMembersWith,
-  SpendId,
-  WorkspaceCommand,
-} from "@recount/kernel";
+import { generateUuid, SpendId, WorkspaceCommand } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
 import { ProjectNotFoundError } from "#project";
@@ -29,7 +24,7 @@ export const CreateSpendCommand = WorkspaceCommand(
     ),
   },
   {
-    access: workspaceMembersWith("manageBilling"),
+    access: ["manageBilling"],
     rejects: [ProjectNotFoundError, WorkspaceMemberNotFoundError],
   }
 );
@@ -43,7 +38,7 @@ export const UpdateSpendCommand = WorkspaceCommand(
     patch: SpendPatch,
   },
   {
-    access: workspaceMembersWith("manageBilling"),
+    access: ["manageBilling"],
     rejects: [
       SpendNotFoundError,
       ProjectNotFoundError,
@@ -60,7 +55,7 @@ export const DeleteSpendCommand = WorkspaceCommand(
     spendId: SpendId,
   },
   {
-    access: workspaceMembersWith("manageBilling"),
+    access: ["manageBilling"],
     rejects: [SpendNotFoundError],
   }
 );

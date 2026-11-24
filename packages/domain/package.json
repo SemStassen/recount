@@ -9,11 +9,15 @@
     "#budget": "./src/budget/index.ts",
     "#client": "./src/client/index.ts",
     "#connector": "./src/connector/index.ts",
+    "#file": "./src/file/index.ts",
+    "#import": "./src/import/index.ts",
     "#integration": "./src/integration/index.ts",
     "#project": "./src/project/index.ts",
     "#spend": "./src/spend/index.ts",
+    "#support": "./src/support/index.ts",
     "#time-entry": "./src/time-entry/index.ts",
     "#workspace": "./src/workspace/index.ts",
+    "#workspace-invitation": "./src/workspace-invitation/index.ts",
     "#workspace-member": "./src/workspace-member/index.ts"
   },
   "exports": {
@@ -26,6 +30,7 @@
     "./client": "./src/client/index.ts",
     "./client/ports": "./src/client/ports.ts",
     "./connector": "./src/connector/index.ts",
+    "./connector/ports": "./src/connector/ports.ts",
     "./file": "./src/file/index.ts",
     "./identity": "./src/identity/index.ts",
     "./identity/ports": "./src/identity/ports.ts",

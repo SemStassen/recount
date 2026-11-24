@@ -8,7 +8,7 @@ export const clientRpcHandlersLayer = ClientRpcs.toLayer({
   "client/get": Effect.fn("Rpc.Client.get")(function* (payload) {
     const clientQueries = yield* ClientQueries;
 
-    return yield* clientQueries.getById(payload.id);
+    return yield* clientQueries.getById(payload.clientId);
   }, withWorkspaceExecution),
   "client/list": Effect.fn("Rpc.Client.list")(function* () {
     const clientQueries = yield* ClientQueries;

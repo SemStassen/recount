@@ -1,13 +1,16 @@
+import {
+  ApplyImportCommand,
+  ApplyIntegrationImportCommand,
+} from "@recount/domain/import";
+
 import { AppRpcClient } from "#runtime/app-rpc-client.ts";
+import { commandMutation } from "#sync/command-mutation.ts";
 
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceMutation } from "./workspace-rpc.ts";
 
-export const applyIntegrationImportMutation = workspaceMutation(
-  AppRpcClient.mutation("import/ApplyIntegrationImport"),
-  {
-    reactivityKeys: workspaceReactivityKeys("clients", "projects"),
-  }
+export const applyIntegrationImportMutation = commandMutation(
+  ApplyIntegrationImportCommand
 );
 
 export const listExternalScopesMutation = workspaceMutation(
@@ -22,9 +25,4 @@ export const previewImportMutation = workspaceMutation(
   { reactivityKeys: workspaceReactivityKeys() }
 );
 
-export const applyImportMutation = workspaceMutation(
-  AppRpcClient.mutation("import/ApplyImport"),
-  {
-    reactivityKeys: workspaceReactivityKeys("clients", "projects"),
-  }
-);
+export const applyImportMutation = commandMutation(ApplyImportCommand);

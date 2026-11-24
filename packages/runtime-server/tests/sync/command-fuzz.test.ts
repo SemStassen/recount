@@ -52,7 +52,12 @@ const mapStrings = (
   }
 
   return Record.map(json, (value, field) => {
-    if (Predicate.isString(value) && field.endsWith("Id")) {
+    // An external id names a record at a provider, not an entity here.
+    if (
+      Predicate.isString(value) &&
+      field.endsWith("Id") &&
+      !field.startsWith("external")
+    ) {
       return toId(field, value);
     }
 

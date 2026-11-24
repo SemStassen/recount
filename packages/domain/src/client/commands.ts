@@ -1,9 +1,4 @@
-import {
-  ClientId,
-  generateUuid,
-  workspaceMembersWith,
-  WorkspaceCommand,
-} from "@recount/kernel";
+import { ClientId, generateUuid, WorkspaceCommand } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
 import { ClientInUseError, ClientNotFoundError } from "./client-errors.ts";
@@ -19,7 +14,7 @@ export const CreateClientCommand = WorkspaceCommand(
     ),
     name: Client.fields.name,
   },
-  { access: workspaceMembersWith("manageClients"), rejects: [] }
+  { access: ["manageClients"], rejects: [] }
 );
 
 export type CreateClientCommand = typeof CreateClientCommand.Type;
@@ -31,7 +26,7 @@ export const UpdateClientCommand = WorkspaceCommand(
     patch: ClientPatch,
   },
   {
-    access: workspaceMembersWith("manageClients"),
+    access: ["manageClients"],
     rejects: [ClientNotFoundError],
   }
 );
@@ -44,7 +39,7 @@ export const DeleteClientCommand = WorkspaceCommand(
     clientId: ClientId,
   },
   {
-    access: workspaceMembersWith("manageClients"),
+    access: ["manageClients"],
     rejects: [ClientInUseError, ClientNotFoundError],
   }
 );
@@ -60,7 +55,7 @@ export const ArchiveClientCommand = WorkspaceCommand(
     ),
   },
   {
-    access: workspaceMembersWith("manageClients"),
+    access: ["manageClients"],
     rejects: [ClientNotFoundError],
   }
 );
@@ -73,7 +68,7 @@ export const UnarchiveClientCommand = WorkspaceCommand(
     clientId: ClientId,
   },
   {
-    access: workspaceMembersWith("manageClients"),
+    access: ["manageClients"],
     rejects: [ClientNotFoundError],
   }
 );

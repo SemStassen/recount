@@ -31,9 +31,7 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
   ) {
     const workspaceCreationOperations = yield* WorkspaceCreationOperations;
 
-    const workspace = yield* workspaceCreationOperations.create(command);
-
-    return yield* toWorkspaceResponse(workspace);
+    return yield* workspaceCreationOperations.create(command);
   }, withUserExecution),
   "workspace/list": Effect.fn("Rpc.Workspace.list")(function* () {
     const userActor = yield* UserActor;

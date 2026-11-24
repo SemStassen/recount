@@ -71,7 +71,7 @@ export function ProjectDetailPage() {
   const exitToast = useExitToast();
 
   const project = useWorkspaceAtomSuspense((workspaceId) =>
-    getProjectQuery(workspaceId, { id: projectId })
+    getProjectQuery(workspaceId, { projectId })
   );
 
   const manageableBilling = useWorkspaceAtomSuspense(getManageableBillingQuery);

@@ -5,12 +5,12 @@ export const noRawCommandDispatchRule = defineRule({
     type: "problem",
     docs: {
       description:
-        "Run several Commands through CommandDispatcher.withTransaction, not its raw dispatch.",
+        "Only the push handler dispatches a Command; an Operation dispatches its nested Commands through NestedDispatch.",
     },
     schema: [],
     messages: {
       rawDispatch:
-        "Use commandDispatcher.withTransaction(Command, (dispatch) => ...). It runs the Commands in one transaction and accepts only those the Command's permissions cover. Only the push handler applies a single pushed Command with dispatch.",
+        "Push the Command, or dispatch it inside an Operation with nestedDispatch.within(Command). That runs it in the Operation's transaction, logs it under the Operation's Command, and accepts only Commands the outer Command's permissions cover.",
     },
   },
   createOnce(context) {

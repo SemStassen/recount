@@ -2,11 +2,11 @@ import { describe, expect, it } from "@effect/vitest";
 import { commandLogTable, Database } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
 import { CreateClientCommand, ClientName } from "@recount/domain/client";
-import { ApplyImportCommand } from "@recount/domain/import";
-import { SyncCommandEnvelope } from "@recount/domain/sync";
+import { WorkspaceCommandEnvelope } from "@recount/domain/sync";
+import { Transaction } from "@recount/kernel";
 import { Effect, Fiber, Latch } from "effect";
 
-import { CommandDispatcher } from "#sync";
+import { CommandLog } from "#command-log";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -37,18 +37,20 @@ describe("Command Log order", () => {
       // The first Command is logged but not committed, so the second one must wait for it.
       const first = yield* Effect.forkScoped(
         Effect.gen(function* () {
-          const commandDispatcher = yield* CommandDispatcher;
+          const transaction = yield* Transaction;
+          const commandLog = yield* CommandLog;
 
-          return yield* commandDispatcher.withTransaction(
-            ApplyImportCommand,
-            Effect.fnUntraced(function* (dispatch) {
-              yield* dispatch(createClient("Acme"));
+          yield* transaction.withTransaction(workspace.id)(
+            Effect.gen(function* () {
+              yield* commandLog.append(
+                WorkspaceCommandEnvelope.make({ command: createClient("Acme") })
+              );
 
               yield* firstLogged.open;
               yield* commitFirst.await;
             })
           );
-        }).pipe(asWorkspaceMember(owner))
+        }).pipe(Effect.provide(CommandLog.layer), asWorkspaceMember(owner))
       );
 
       yield* firstLogged.await;
@@ -86,18 +88,18 @@ describe("Command Log order", () => {
         role: "owner",
       });
 
-      const envelope = SyncCommandEnvelope.make({
+      const envelope = WorkspaceCommandEnvelope.make({
         command: createClient("Acme"),
       });
 
-      const receipts = yield* Effect.all(
+      const results = yield* Effect.all(
         [deliverAs(owner)(envelope), deliverAs(owner)(envelope)],
         { concurrency: 2 }
       );
 
       const database = yield* Database;
 
-      expect(receipts.toSorted()).toStrictEqual(["Applied", "Duplicate"]);
+      expect(results).toStrictEqual([null, null]);
 
       const rows = yield* database.drizzle
         .select()

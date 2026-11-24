@@ -14,9 +14,9 @@ import { SpendRepository } from "./spend-repository.ts";
 import { Spend, SpendTarget } from "./spend.ts";
 
 interface SpendOperationsShape {
-  readonly create: CommandOperation<typeof CreateSpendCommand, Spend>;
-  readonly update: CommandOperation<typeof UpdateSpendCommand, Spend>;
-  readonly delete: CommandOperation<typeof DeleteSpendCommand, void>;
+  readonly create: CommandOperation<typeof CreateSpendCommand>;
+  readonly update: CommandOperation<typeof UpdateSpendCommand>;
+  readonly delete: CommandOperation<typeof DeleteSpendCommand>;
 }
 
 export class SpendOperations extends Context.Service<
@@ -55,7 +55,7 @@ export class SpendOperations extends Context.Service<
           }) {
             yield* checkSpendTarget(fields.target);
 
-            return yield* spendRepository.insert(
+            yield* spendRepository.insert(
               Spend.make({ ...fields, id: spendId })
             );
           })
@@ -70,9 +70,7 @@ export class SpendOperations extends Context.Service<
               yield* checkSpendTarget(patch.target);
             }
 
-            return yield* spendRepository.update(
-              Spend.make({ ...spend, ...patch })
-            );
+            yield* spendRepository.update(Spend.make({ ...spend, ...patch }));
           })
         ),
         delete: makeCommandOperation(
@@ -81,7 +79,7 @@ export class SpendOperations extends Context.Service<
           Effect.fn("SpendOperations.delete")(function* ({ spendId }) {
             const spend = yield* spendRepository.getById(spendId);
 
-            return yield* spendRepository.delete(spend);
+            yield* spendRepository.delete(spend);
           })
         ),
       });

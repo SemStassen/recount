@@ -1,15 +1,12 @@
 import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { postgresDatabaseLayer } from "@recount/db/tests/harness/postgres";
 import type { User } from "@recount/domain/identity";
-import type { SyncCommand } from "@recount/domain/sync";
-import {
-  CommandId,
-  generateUuid,
-  UserActor,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { WorkspaceCommandEnvelope } from "@recount/domain/sync";
+import type { WorkspaceCommand } from "@recount/domain/sync";
+import { UserActor, WorkspaceActor } from "@recount/kernel";
+import type { CommandEnvelope } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
-import { Effect, Layer } from "effect";
+import { Effect, Layer, Schema } from "effect";
 import { HttpClient } from "effect/http";
 
 import { LinearApiClient } from "#capabilities/connector/adapters";
@@ -119,21 +116,32 @@ export const asWorkspaceMember = ({ user, actor }: SeededWorkspaceMember) => {
     );
 };
 
-/** Delivers a Sync envelope as `sync/push` does. A retry delivers the same envelope again. */
+/**
+ * Delivers an envelope as `sync/push` does, and returns the encoded result. A retry delivers the
+ * same envelope again.
+ */
 export const deliverAs = (member: SeededWorkspaceMember) =>
-  Effect.fnUntraced(function* <Command extends SyncCommand>(envelope: {
-    readonly commandId: CommandId;
-    readonly command: Command;
-  }) {
+  Effect.fnUntraced(function* <Command extends WorkspaceCommand>(
+    envelope: CommandEnvelope<Command>
+  ) {
     const commandDispatcher = yield* CommandDispatcher;
 
     return yield* commandDispatcher.dispatch(envelope);
   }, asWorkspaceMember(member));
 
 export const dispatchAs =
-  (member: SeededWorkspaceMember) =>
-  <Command extends SyncCommand>(command: Command) =>
-    deliverAs(member)({ commandId: CommandId.make(generateUuid()), command });
+  (member: SeededWorkspaceMember) => (command: WorkspaceCommand) =>
+    deliverAs(member)(WorkspaceCommandEnvelope.make({ command }));
+
+/** Decodes a result that `dispatchAs` or `deliverAs` returned, with its Command's success. */
+export const decodeResult =
+  <Success extends Schema.Codec<unknown, unknown>>(command: {
+    readonly success: Success;
+  }) =>
+  (result: Schema.Json) =>
+    Schema.decodeEffect(Schema.toCodecJson(command.success))(result).pipe(
+      Effect.orDie
+    );
 
 /** Runs as a signed-in User with no Workspace authority. It builds into the test's scope, as `asWorkspaceMember` does. */
 export const asUser = (user: User) => {

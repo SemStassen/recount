@@ -8,23 +8,25 @@ export { TooManyRequestsError } from "./rate-limits.ts";
 
 export {
   commandEnvelope,
+  makeCommandEnvelope,
   makeCommandOperation,
+  makePreparedCommandOperation,
   WorkspaceCommand,
   UserCommand,
 } from "./command.ts";
 
 export type {
+  CommandEnvelope,
   CommandOperation,
-  CommandRejection,
-  CommandSchema,
+  UserCommandOperation,
+  UserCommandSchema,
+  WorkspaceCommandSchema,
 } from "./command.ts";
 
 export {
-  anyWorkspaceMember,
   AuthorizationError,
   hasPermission,
   hasRoleAtLeast,
-  workspaceMembersWith,
   requirePermission,
   WorkspacePermission,
 } from "./permission.ts";

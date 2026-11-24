@@ -1,20 +1,21 @@
-import { AppRpcClient } from "#runtime/app-rpc-client.ts";
+import {
+  ConnectIntegrationCommand,
+  DisconnectIntegrationCommand,
+} from "@recount/domain/integration";
+
+import { commandMutation } from "#sync/command-mutation.ts";
 
 import { workspaceReactivityKeys } from "./reactivity-keys.ts";
-import { workspaceQuery, workspaceMutation } from "./workspace-rpc.ts";
+import { workspaceQuery } from "./workspace-rpc.ts";
 
-const integrationsReactivityKeys = workspaceReactivityKeys("integrations");
-
-export const connectIntegrationMutation = workspaceMutation(
-  AppRpcClient.mutation("integration/ConnectIntegration"),
-  { reactivityKeys: integrationsReactivityKeys }
+export const connectIntegrationMutation = commandMutation(
+  ConnectIntegrationCommand
 );
 
-export const disconnectIntegrationMutation = workspaceMutation(
-  AppRpcClient.mutation("integration/DisconnectIntegration"),
-  { reactivityKeys: integrationsReactivityKeys }
+export const disconnectIntegrationMutation = commandMutation(
+  DisconnectIntegrationCommand
 );
 
 export const listIntegrationsQuery = workspaceQuery("integration/list", {
-  reactivityKeys: integrationsReactivityKeys,
+  reactivityKeys: workspaceReactivityKeys("integrations"),
 });

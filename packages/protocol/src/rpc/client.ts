@@ -7,7 +7,7 @@ import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export class ClientRpcs extends RpcGroup.make(
   Rpc.make("client/get", {
-    payload: Schema.Struct({ id: ClientId }),
+    payload: Schema.Struct({ clientId: ClientId }),
     success: Client,
     error: ClientNotFoundError,
   }),

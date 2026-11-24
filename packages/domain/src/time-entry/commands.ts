@@ -1,10 +1,4 @@
-import {
-  anyWorkspaceMember,
-  AuthorizationError,
-  generateUuid,
-  WorkspaceCommand,
-  TimeEntryId,
-} from "@recount/kernel";
+import { generateUuid, WorkspaceCommand, TimeEntryId } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
 import { ActivityNotFoundError } from "#activity";
@@ -41,9 +35,8 @@ export const CreateTimeEntryCommand = WorkspaceCommand(
     ),
   },
   {
-    access: anyWorkspaceMember,
+    access: [],
     rejects: [
-      AuthorizationError,
       WorkspaceMemberNotFoundError,
       ActivityNotFoundError,
       ActivityNotAssignableError,
@@ -62,7 +55,7 @@ export const UpdateTimeEntryCommand = WorkspaceCommand(
     patch: TimeEntryPatch,
   },
   {
-    access: anyWorkspaceMember,
+    access: [],
     rejects: [
       TimeEntryNotFoundError,
       ActivityNotFoundError,
@@ -80,7 +73,7 @@ export const DeleteTimeEntryCommand = WorkspaceCommand(
   {
     timeEntryId: TimeEntryId,
   },
-  { access: anyWorkspaceMember, rejects: [TimeEntryNotFoundError] }
+  { access: [], rejects: [TimeEntryNotFoundError] }
 );
 
 export type DeleteTimeEntryCommand = typeof DeleteTimeEntryCommand.Type;

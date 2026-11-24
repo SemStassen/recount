@@ -24,14 +24,10 @@ import { Array, Context, Effect, Layer, Option } from "effect";
 
 interface WorkspaceMemberManagementOperationsShape {
   readonly changeRole: CommandOperation<
-    typeof ChangeWorkspaceMemberRoleCommand,
-    void
+    typeof ChangeWorkspaceMemberRoleCommand
   >;
-  readonly leave: CommandOperation<typeof LeaveWorkspaceCommand, void>;
-  readonly suspend: CommandOperation<
-    typeof SuspendWorkspaceMemberCommand,
-    void
-  >;
+  readonly leave: CommandOperation<typeof LeaveWorkspaceCommand>;
+  readonly suspend: CommandOperation<typeof SuspendWorkspaceMemberCommand>;
 }
 
 export class WorkspaceMemberManagementOperations extends Context.Service<
@@ -52,10 +48,6 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
 
       const transaction = yield* Transaction;
       const mailer = yield* Mailer;
-
-      const withTransaction = transaction.withTransaction(
-        workspaceActor.workspaceId
-      );
 
       // The actor was resolved before the transaction, so its row read inside decides.
       const findActor = (
@@ -98,8 +90,7 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
               });
 
               yield* workspaceMemberRepository.update(changedWorkspaceMember);
-            },
-            withTransaction
+            }
           )
         ),
         leave: makeCommandOperation(
@@ -122,7 +113,7 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
             });
 
             yield* workspaceMemberRepository.update(inactiveWorkspaceMember);
-          }, withTransaction)
+          })
         ),
         suspend: makeCommandOperation(
           SuspendWorkspaceMemberCommand,
@@ -130,69 +121,56 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
           Effect.fn("WorkspaceMemberManagementOperations.suspend")(function* ({
             workspaceMemberId,
           }) {
-            const suspensionEmail = yield* withTransaction(
-              Effect.gen(function* () {
-                const activeWorkspaceMembers =
-                  yield* workspaceMemberRepository.listActive;
+            const activeWorkspaceMembers =
+              yield* workspaceMemberRepository.listActive;
 
-                const actor = findActor(activeWorkspaceMembers);
+            const workspaceMember =
+              yield* workspaceMemberRepository.getById(workspaceMemberId);
 
-                const workspaceMember =
-                  yield* workspaceMemberRepository.getById(workspaceMemberId);
-
-                if (!WorkspaceMember.isAnyOf(["active"])(workspaceMember)) {
-                  return Option.none();
-                }
-
-                if (Option.isNone(actor)) {
-                  return yield* new AuthorizationError();
-                }
-
-                const inactiveWorkspaceMember = yield* suspendWorkspaceMember(
-                  actor.value,
-                  workspaceMember
-                );
-
-                yield* workspaceMemberRepository.update(
-                  inactiveWorkspaceMember
-                );
-
-                const email =
-                  yield* workspaceMemberLookupRepository.findUserEmail(
-                    workspaceMemberId
-                  );
-
-                const workspace = yield* workspaceLookupRepository
-                  .getById(workspaceActor.workspaceId)
-                  .pipe(
-                    Effect.catchTag(
-                      "workspace/WorkspaceNotFoundError",
-                      Effect.die
-                    )
-                  );
-
-                return Option.map(email, (address) => ({
-                  email: address,
-                  workspace,
-                }));
-              })
-            );
-
-            if (Option.isNone(suspensionEmail)) {
+            if (!WorkspaceMember.isAnyOf(["active"])(workspaceMember)) {
               return;
             }
 
-            // Delivery is best-effort until durable email delivery is introduced.
-            yield* mailer
-              .sendWorkspaceMemberSuspended(suspensionEmail.value)
+            const actor = yield* findActor(activeWorkspaceMembers).pipe(
+              Effect.fromOption,
+              Effect.mapError(() => new AuthorizationError())
+            );
+
+            const inactiveWorkspaceMember = yield* suspendWorkspaceMember(
+              actor,
+              workspaceMember
+            );
+
+            yield* workspaceMemberRepository.update(inactiveWorkspaceMember);
+
+            const email =
+              yield* workspaceMemberLookupRepository.findUserEmail(
+                workspaceMemberId
+              );
+
+            if (Option.isNone(email)) {
+              return;
+            }
+
+            const workspace = yield* workspaceLookupRepository
+              .getById(workspaceActor.workspaceId)
               .pipe(
-                Effect.catchCause((cause) =>
-                  Effect.logError(
-                    "Workspace member suspension delivery failed",
-                    cause
+                Effect.catchTag("workspace/WorkspaceNotFoundError", Effect.die)
+              );
+
+            // Best-effort until durable email delivery is introduced.
+            yield* transaction.afterCommit(
+              mailer
+                .sendWorkspaceMemberSuspended({ email: email.value, workspace })
+                .pipe(
+                  Effect.catchCause((cause) =>
+                    Effect.logError(
+                      "Workspace member suspension delivery failed",
+                      cause
+                    )
                   )
                 )
-              );
+            );
           })
         ),
       });

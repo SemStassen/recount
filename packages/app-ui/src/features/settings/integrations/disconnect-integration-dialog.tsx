@@ -1,3 +1,4 @@
+import { DisconnectIntegrationCommand } from "@recount/domain/integration";
 import type { IntegrationId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import {
@@ -30,7 +31,9 @@ export function DisconnectIntegrationDialog() {
   );
 
   const handleDisconnectIntegration = async (id: IntegrationId) => {
-    const exit = await disconnectIntegration({ integrationId: id });
+    const exit = await disconnectIntegration(
+      DisconnectIntegrationCommand.make({ integrationId: id })
+    );
 
     exitToast(exit, {
       failure: "Couldn't disconnect integration",

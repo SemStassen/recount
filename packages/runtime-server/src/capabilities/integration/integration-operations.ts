@@ -4,7 +4,7 @@ import {
 } from "@recount/domain/integration";
 import {
   makeCommandOperation,
-  Transaction,
+  makePreparedCommandOperation,
   WorkspaceActor,
 } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
@@ -16,14 +16,8 @@ import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
 
 interface IntegrationOperationsShape {
-  readonly connect: CommandOperation<
-    typeof ConnectIntegrationCommand,
-    Integration
-  >;
-  readonly disconnect: CommandOperation<
-    typeof DisconnectIntegrationCommand,
-    void
-  >;
+  readonly connect: CommandOperation<typeof ConnectIntegrationCommand>;
+  readonly disconnect: CommandOperation<typeof DisconnectIntegrationCommand>;
 }
 
 export class IntegrationOperations extends Context.Service<
@@ -34,16 +28,11 @@ export class IntegrationOperations extends Context.Service<
     IntegrationOperations,
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
-      const transaction = yield* Transaction;
       const integrationRepository = yield* IntegrationRepository;
       const connectors = yield* Connectors;
 
-      const withTransaction = transaction.withTransaction(
-        workspaceActor.workspaceId
-      );
-
       return IntegrationOperations.of({
-        connect: makeCommandOperation(
+        connect: makePreparedCommandOperation(
           ConnectIntegrationCommand,
           workspaceActor,
           Effect.fn("IntegrationOperations.connect")(function* ({
@@ -58,26 +47,22 @@ export class IntegrationOperations extends Context.Service<
               })
             );
 
-            return yield* withTransaction(
+            return () =>
               Effect.gen(function* () {
-                const integration =
-                  yield* integrationRepository.insertIntegration(
-                    Integration.make({
-                      id: integrationId,
-                      provider: credentials.provider,
-                      createdByWorkspaceMemberId:
-                        workspaceActor.workspaceMemberId,
-                    })
-                  );
+                yield* integrationRepository.insertIntegration(
+                  Integration.make({
+                    id: integrationId,
+                    provider: credentials.provider,
+                    createdByWorkspaceMemberId:
+                      workspaceActor.workspaceMemberId,
+                  })
+                );
 
                 yield* integrationRepository.insertCredentials({
-                  integrationId: integration.id,
+                  integrationId,
                   credentials,
                 });
-
-                return integration;
-              })
-            );
+              });
           })
         ),
         disconnect: makeCommandOperation(
@@ -90,7 +75,7 @@ export class IntegrationOperations extends Context.Service<
               yield* integrationRepository.getById(integrationId);
 
             yield* integrationRepository.delete(integration);
-          }, withTransaction)
+          })
         ),
       });
     })

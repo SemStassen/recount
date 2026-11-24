@@ -45,7 +45,7 @@ export function AcceptWorkspaceInvitationPage() {
   const returnTo = useLocation({ select: (location) => location.href });
 
   const invitationResult = useAtomValue(
-    getWorkspaceInvitationQuery({ id: invitationId })
+    getWorkspaceInvitationQuery({ workspaceInvitationId: invitationId })
   );
 
   return (

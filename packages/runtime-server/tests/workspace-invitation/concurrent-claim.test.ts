@@ -9,12 +9,7 @@ import {
   AcceptWorkspaceInvitationCommand,
   SendWorkspaceInvitationCommand,
 } from "@recount/domain/workspace-invitation";
-import {
-  EmailAddress,
-  generateUuid,
-  Transaction,
-  WorkspaceInvitationId,
-} from "@recount/kernel";
+import { EmailAddress, generateUuid, Transaction } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { eq } from "drizzle-orm";
 import { Effect, Fiber, Latch } from "effect";
@@ -25,12 +20,9 @@ import {
   seedUserWithWorkspaceMembership,
 } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
+import { WorkspaceInvitationRecipientOperations } from "../../src/capabilities/workspace-invitation/index.ts";
 import {
-  WorkspaceInvitationManagementOperations,
-  WorkspaceInvitationRecipientOperations,
-} from "../../src/capabilities/workspace-invitation/index.ts";
-import {
-  asWorkspaceMember,
+  dispatchAs,
   asUser,
   postgresRuntimeTestLayer,
   unexpectedMailer,
@@ -75,21 +67,16 @@ describe("Concurrent invitation acceptance", () => {
             .execute()
         );
 
-        const workspaceInvitationManagementOperations =
-          yield* WorkspaceInvitationManagementOperations.pipe(
-            asWorkspaceMember(admin)
-          );
+        const invite = Effect.fnUntraced(function* (email: EmailAddress) {
+          const command = SendWorkspaceInvitationCommand.make({ email });
 
-        const invite = (email: EmailAddress) =>
-          workspaceInvitationManagementOperations.send(
-            SendWorkspaceInvitationCommand.make({
-              workspaceInvitationId: WorkspaceInvitationId.make(generateUuid()),
-              email,
-            })
-          );
+          yield* dispatchAs(admin)(command);
 
-        const firstInvitation = yield* invite(firstUser.email);
-        const secondInvitation = yield* invite(secondUser.email);
+          return command.workspaceInvitationId;
+        });
+
+        const firstInvitationId = yield* invite(firstUser.email);
+        const secondInvitationId = yield* invite(secondUser.email);
 
         const workspaceHeld = yield* Latch.make();
         const releaseWorkspace = yield* Latch.make();
@@ -112,7 +99,7 @@ describe("Concurrent invitation acceptance", () => {
                 Effect.flatMap((operations) =>
                   operations.accept(
                     AcceptWorkspaceInvitationCommand.make({
-                      workspaceInvitationId: firstInvitation.id,
+                      workspaceInvitationId: firstInvitationId,
                     })
                   )
                 ),
@@ -122,7 +109,7 @@ describe("Concurrent invitation acceptance", () => {
                 Effect.flatMap((operations) =>
                   operations.accept(
                     AcceptWorkspaceInvitationCommand.make({
-                      workspaceInvitationId: secondInvitation.id,
+                      workspaceInvitationId: secondInvitationId,
                     })
                   )
                 ),

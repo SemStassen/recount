@@ -3,6 +3,7 @@ import {
   Database,
   timeEntriesTable,
   usersTable,
+  workspaceInvitationsTable,
   workspaceMemberLinksTable,
   workspaceMembersTable,
 } from "@recount/db";
@@ -33,17 +34,12 @@ import { seedTimeEntry } from "../../seed/time-entry.ts";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import type { SeededWorkspaceMember } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import {
-  WorkspaceInvitationManagementOperations,
-  WorkspaceInvitationRecipientOperations,
-} from "../../src/capabilities/workspace-invitation/index.ts";
-import {
-  WorkspaceMemberManagementOperations,
-  WorkspaceMemberQueries,
-} from "../../src/capabilities/workspace-member/index.ts";
+import { WorkspaceInvitationRecipientOperations } from "../../src/capabilities/workspace-invitation/index.ts";
+import { WorkspaceMemberQueries } from "../../src/capabilities/workspace-member/index.ts";
 import {
   asWorkspaceMember,
   asUser,
+  dispatchAs,
   pgliteRuntimeTestLayer,
   unexpectedMailer,
 } from "../harness/runtime.ts";
@@ -55,13 +51,9 @@ const suspend = Effect.fnUntraced(function* (
 ) {
   const suspensionEmails = yield* Ref.make<ReadonlyArray<EmailAddress>>([]);
 
-  yield* WorkspaceMemberManagementOperations.pipe(
-    Effect.flatMap((operations) =>
-      operations.suspend(
-        SuspendWorkspaceMemberCommand.make({ workspaceMemberId })
-      )
-    ),
-    asWorkspaceMember(by),
+  yield* dispatchAs(by)(
+    SuspendWorkspaceMemberCommand.make({ workspaceMemberId })
+  ).pipe(
     Effect.provideService(
       Mailer,
       Mailer.of({
@@ -76,12 +68,33 @@ const suspend = Effect.fnUntraced(function* (
 });
 
 const leave = (member: SeededWorkspaceMember) =>
-  WorkspaceMemberManagementOperations.pipe(
-    Effect.flatMap((operations) =>
-      operations.leave(LeaveWorkspaceCommand.make({}))
-    ),
-    asWorkspaceMember(member)
-  );
+  dispatchAs(member)(LeaveWorkspaceCommand.make({}));
+
+/** Sends an invitation and returns it as stored. */
+const invite = Effect.fnUntraced(function* (
+  by: SeededWorkspaceMember,
+  email: EmailAddress
+) {
+  const database = yield* Database;
+
+  const command = SendWorkspaceInvitationCommand.make({
+    workspaceInvitationId: WorkspaceInvitationId.make(generateUuid()),
+    email,
+  });
+
+  yield* dispatchAs(by)(command);
+
+  const stored = yield* database.drizzle
+    .select({
+      inactiveWorkspaceMemberId:
+        workspaceInvitationsTable.inactiveWorkspaceMemberId,
+    })
+    .from(workspaceInvitationsTable)
+    .where(eq(workspaceInvitationsTable.id, command.workspaceInvitationId))
+    .execute();
+
+  return { id: command.workspaceInvitationId, stored };
+});
 
 const storedWorkspaceMember = Effect.fnUntraced(function* (
   workspaceMemberId: WorkspaceMemberId
@@ -235,20 +248,11 @@ describe("suspending a Workspace Member", () => {
         ).toMatchObject({ emails: [suspended.user.email] });
 
         // Only its own User claims a suspended Workspace Member, so its source email finds nobody.
-        const invitation = yield* WorkspaceInvitationManagementOperations.pipe(
-          Effect.flatMap((operations) =>
-            operations.send(
-              SendWorkspaceInvitationCommand.make({
-                workspaceInvitationId:
-                  WorkspaceInvitationId.make(generateUuid()),
-                email: sourceEmail,
-              })
-            )
-          ),
-          asWorkspaceMember(admin)
-        );
+        const invitation = yield* invite(admin, sourceEmail);
 
-        expect(invitation.inactiveWorkspaceMemberId).toBeNull();
+        expect(invitation.stored).toStrictEqual([
+          { inactiveWorkspaceMemberId: null },
+        ]);
       }).pipe(
         Effect.provideService(
           Mailer,
@@ -388,22 +392,11 @@ describe("suspending a Workspace Member", () => {
 
         yield* suspend(owner, formerAdmin.activeWorkspaceMember.id);
 
-        const invitation = yield* WorkspaceInvitationManagementOperations.pipe(
-          Effect.flatMap((operations) =>
-            operations.send(
-              SendWorkspaceInvitationCommand.make({
-                workspaceInvitationId:
-                  WorkspaceInvitationId.make(generateUuid()),
-                email: formerAdmin.user.email,
-              })
-            )
-          ),
-          asWorkspaceMember(owner)
-        );
+        const invitation = yield* invite(owner, formerAdmin.user.email);
 
-        expect(invitation.inactiveWorkspaceMemberId).toBe(
-          formerAdmin.activeWorkspaceMember.id
-        );
+        expect(invitation.stored).toStrictEqual([
+          { inactiveWorkspaceMemberId: formerAdmin.activeWorkspaceMember.id },
+        ]);
 
         yield* WorkspaceInvitationRecipientOperations.pipe(
           Effect.flatMap((operations) =>

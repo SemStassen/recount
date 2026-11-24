@@ -99,7 +99,7 @@ export function CreateWorkspacePage() {
         // Keep the form submitting until the new Workspace has loaded.
         await navigate({
           to: "/$workspaceSlug",
-          params: { workspaceSlug: exit.value.slug },
+          params: { workspaceSlug: input.slug },
         });
       }
     },

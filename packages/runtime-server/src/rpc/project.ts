@@ -8,7 +8,7 @@ export const projectRpcHandlersLayer = ProjectRpcs.toLayer({
   "project/get": Effect.fn("Rpc.Project.get")(function* (payload) {
     const projectQueries = yield* ProjectQueries;
 
-    return yield* projectQueries.getById(payload.id);
+    return yield* projectQueries.getById(payload.projectId);
   }, withWorkspaceExecution),
   "project/list": Effect.fn("Rpc.Project.list")(function* () {
     const projectQueries = yield* ProjectQueries;

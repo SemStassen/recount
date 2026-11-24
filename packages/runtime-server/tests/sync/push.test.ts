@@ -1,19 +1,29 @@
 import { describe, expect, it } from "@effect/vitest";
 import { commandLogTable, Database } from "@recount/db";
-import { CreateClientCommand, ClientName } from "@recount/domain/client";
+import {
+  ArchiveClientCommand,
+  CreateClientCommand,
+  ClientName,
+} from "@recount/domain/client";
+import { ConnectIntegrationCommand } from "@recount/domain/integration";
 import {
   DeleteProjectCommand,
   ProjectNotFoundError,
 } from "@recount/domain/project";
-import { SyncCommandEnvelope } from "@recount/domain/sync";
-import { generateUuid, ProjectId } from "@recount/kernel";
-import { Effect } from "effect";
+import { WorkspaceCommandEnvelope } from "@recount/domain/sync";
+import { ChangeWorkspaceMemberRoleCommand } from "@recount/domain/workspace-member";
+import { AuthorizationError, generateUuid, ProjectId } from "@recount/kernel";
+import { DateTime, Effect, Exit, Layer, Redacted } from "effect";
 
+import { ClientQueries } from "#capabilities/client";
+import { LinearApiClient } from "#capabilities/connector/adapters";
+import { Encryption } from "#encryption";
 import { CommandDispatcher } from "#sync";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
+  asWorkspaceMember,
   deliverAs,
   dispatchAs,
   pgliteRuntimeTestLayer,
@@ -39,15 +49,15 @@ describe(CommandDispatcher, () => {
         name: ClientName.make("Acme"),
       });
 
-      const envelope = SyncCommandEnvelope.make({ command });
+      const envelope = WorkspaceCommandEnvelope.make({ command });
 
       const [first, retry] = yield* Effect.all([
         deliverAs(owner)(envelope),
         deliverAs(owner)(envelope),
       ]);
 
-      expect(first).toBe("Applied");
-      expect(retry).toBe("Duplicate");
+      expect(first).toBeNull();
+      expect(retry).toBeNull();
 
       const logged = yield* loggedCommands();
 
@@ -74,21 +84,19 @@ describe(CommandDispatcher, () => {
         seedUserWithWorkspaceMembership({ workspace: second, role: "owner" }),
       ]);
 
-      const envelope = SyncCommandEnvelope.make({
+      const envelope = WorkspaceCommandEnvelope.make({
         command: CreateClientCommand.make({ name: ClientName.make("Acme") }),
       });
 
       // A client of the second Workspace sends a Command id that the first Workspace holds.
-      const reused = SyncCommandEnvelope.make({
+      const reused = WorkspaceCommandEnvelope.make({
         commandId: envelope.commandId,
         command: CreateClientCommand.make({ name: ClientName.make("Globex") }),
       });
 
       yield* deliverAs(firstOwner)(envelope);
 
-      const receipt = yield* deliverAs(secondOwner)(reused);
-
-      expect(receipt).toBe("Applied");
+      yield* deliverAs(secondOwner)(reused);
 
       const logged = yield* loggedCommands();
 
@@ -99,7 +107,96 @@ describe(CommandDispatcher, () => {
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 
-  it.effect("logs nothing for a rejected Command", () =>
+  it.effect(
+    "logs nothing for a Command refused for its access or by its rule",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const owner = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
+
+        const member = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const refusedAccess = yield* dispatchAs(member)(
+          ChangeWorkspaceMemberRoleCommand.make({
+            workspaceMemberId: member.activeWorkspaceMember.id,
+            role: "admin",
+          })
+        ).pipe(Effect.flip);
+
+        const refusedByRule = yield* dispatchAs(owner)(
+          DeleteProjectCommand.make({
+            projectId: ProjectId.make(generateUuid()),
+          })
+        ).pipe(Effect.flip);
+
+        expect(refusedAccess).toBeInstanceOf(AuthorizationError);
+        expect(refusedByRule).toBeInstanceOf(ProjectNotFoundError);
+        const logged = yield* loggedCommands();
+        expect(logged).toStrictEqual([]);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect(
+    "treats a Command id reused for another Command or by another Member as a defect and applies nothing",
+    () =>
+      Effect.gen(function* () {
+        const workspace = yield* seedWorkspace();
+
+        const owner = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
+
+        const admin = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "admin",
+        });
+
+        const create = CreateClientCommand.make({
+          name: ClientName.make("Acme"),
+        });
+
+        const envelope = WorkspaceCommandEnvelope.make({ command: create });
+
+        yield* deliverAs(owner)(envelope);
+
+        const anotherCommand = yield* deliverAs(owner)(
+          WorkspaceCommandEnvelope.make({
+            commandId: envelope.commandId,
+            command: ArchiveClientCommand.make({
+              clientId: create.clientId,
+              archivedAt: yield* DateTime.now,
+            }),
+          })
+        ).pipe(Effect.exit);
+
+        const anotherMember = yield* deliverAs(admin)(envelope).pipe(
+          Effect.exit
+        );
+
+        expect(Exit.hasDies(anotherCommand)).toBe(true);
+        expect(Exit.hasDies(anotherMember)).toBe(true);
+
+        const clients = yield* ClientQueries.pipe(
+          Effect.flatMap((clientQueries) => clientQueries.list),
+          asWorkspaceMember(owner)
+        );
+
+        expect(clients.map(({ archivedAt }) => archivedAt)).toStrictEqual([
+          null,
+        ]);
+        expect(yield* loggedCommands()).toHaveLength(1);
+      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+  );
+
+  it.effect("logs a secret as redacted and keeps the Command's shape", () =>
     Effect.gen(function* () {
       const workspace = yield* seedWorkspace();
 
@@ -108,13 +205,40 @@ describe(CommandDispatcher, () => {
         role: "owner",
       });
 
-      const error = yield* dispatchAs(owner)(
-        DeleteProjectCommand.make({ projectId: ProjectId.make(generateUuid()) })
-      ).pipe(Effect.flip);
+      yield* dispatchAs(owner)(
+        ConnectIntegrationCommand.make({
+          credentials: {
+            provider: "linear",
+            secrets: { apiKey: Redacted.make("linear-secret-key") },
+          },
+        })
+      );
 
-      expect(error).toBeInstanceOf(ProjectNotFoundError);
-      const logged = yield* loggedCommands();
-      expect(logged).toStrictEqual([]);
-    }).pipe(Effect.provide(pgliteRuntimeTestLayer))
+      const [logged] = yield* loggedCommands();
+
+      expect(JSON.stringify(logged?.command)).not.toContain(
+        "linear-secret-key"
+      );
+      expect(logged?.command).toMatchObject({
+        credentials: {
+          provider: "linear",
+          secrets: { apiKey: "<redacted>" },
+        },
+      });
+    }).pipe(
+      Effect.provide([
+        pgliteRuntimeTestLayer,
+        Encryption.layer({
+          key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
+        }),
+        Layer.succeed(
+          LinearApiClient,
+          LinearApiClient.of(() => ({
+            getOrganization: Effect.succeed({ id: "linear-org-1" }),
+            listActiveProjects: Effect.succeed([]),
+          }))
+        ),
+      ])
+    )
   );
 });

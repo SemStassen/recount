@@ -1,3 +1,7 @@
+import {
+  ResendWorkspaceInvitationCommand,
+  RevokeWorkspaceInvitationCommand,
+} from "@recount/domain/workspace-invitation";
 import type { WorkspaceInvitationView } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
@@ -44,9 +48,11 @@ export function WorkspaceInvitationMenu({
   );
 
   const handleResend = async () => {
-    const exit = await resendInvitation({
-      workspaceInvitationId: invitation.id,
-    });
+    const exit = await resendInvitation(
+      ResendWorkspaceInvitationCommand.make({
+        workspaceInvitationId: invitation.id,
+      })
+    );
 
     exitToast(exit, {
       failure: "Couldn't resend invitation",
@@ -63,9 +69,11 @@ export function WorkspaceInvitationMenu({
   };
 
   const handleRevoke = async () => {
-    const exit = await revokeInvitation({
-      workspaceInvitationId: invitation.id,
-    });
+    const exit = await revokeInvitation(
+      RevokeWorkspaceInvitationCommand.make({
+        workspaceInvitationId: invitation.id,
+      })
+    );
 
     exitToast(exit, {
       failure: "Couldn't revoke invitation",

@@ -63,7 +63,7 @@ export function ClientDetailPage() {
   const exitToast = useExitToast();
 
   const client = useWorkspaceAtomSuspense((workspaceId) =>
-    getClientQuery(workspaceId, { id: clientId })
+    getClientQuery(workspaceId, { clientId })
   );
 
   const manageableBilling = useWorkspaceAtomSuspense(getManageableBillingQuery);

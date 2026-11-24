@@ -1,10 +1,9 @@
 import { describe, expectTypeOf, it } from "@effect/vitest";
 import type { CreateClientCommand } from "@recount/domain/client";
 import type { CreateProjectCommand } from "@recount/domain/project";
-import type { CommandSchema } from "@recount/kernel";
-import { workspaceMembersWith } from "@recount/kernel";
+import type { WorkspaceCommandSchema } from "@recount/kernel";
 
-import type { DispatchWithin } from "../../src/sync/command-dispatcher.ts";
+import type { DispatchWithin } from "#command-log";
 
 describe("Dispatch within permissions", () => {
   it("accepts only the Sync Commands that the permissions cover", () => {
@@ -18,11 +17,13 @@ describe("Dispatch within permissions", () => {
 
   it("takes its permissions only from a Command made by WorkspaceCommand", () => {
     const handWritten = {
-      access: workspaceMembersWith("manageClients"),
+      access: ["manageClients"],
       rejects: [],
     };
 
-    expectTypeOf<typeof CreateClientCommand>().toExtend<CommandSchema>();
-    expectTypeOf(handWritten).not.toExtend<CommandSchema>();
+    expectTypeOf<
+      typeof CreateClientCommand
+    >().toExtend<WorkspaceCommandSchema>();
+    expectTypeOf(handWritten).not.toExtend<WorkspaceCommandSchema>();
   });
 });

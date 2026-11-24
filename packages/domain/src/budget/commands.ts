@@ -1,8 +1,4 @@
-import {
-  workspaceMembersWith,
-  ProjectId,
-  WorkspaceCommand,
-} from "@recount/kernel";
+import { ProjectId, WorkspaceCommand } from "@recount/kernel";
 import { Schema } from "effect";
 
 import { ProjectNotFoundError } from "#project";
@@ -16,7 +12,7 @@ export const SetProjectBudgetCommand = WorkspaceCommand(
     amount: Schema.NullOr(ProjectBudgetAmount),
   },
   {
-    access: workspaceMembersWith("manageBilling"),
+    access: ["manageBilling"],
     rejects: [ProjectNotFoundError],
   }
 );

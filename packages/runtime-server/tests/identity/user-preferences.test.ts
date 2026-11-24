@@ -17,18 +17,19 @@ describe("user preferences", () => {
       const actingUser = yield* seedUser();
       const otherUser = yield* seedUser();
 
+      const get = (user: typeof actingUser) =>
+        UserPreferencesQueries.pipe(
+          Effect.flatMap((queries) => queries.get),
+          asUser(user)
+        );
+
       const update = (patch: UserPreferencesPatch) =>
         UserPreferencesOperations.pipe(
           Effect.flatMap((operations) =>
             operations.update(UpdateUserPreferencesCommand.make({ patch }))
           ),
-          asUser(actingUser)
-        );
-
-      const get = (user: typeof actingUser) =>
-        UserPreferencesQueries.pipe(
-          Effect.flatMap((queries) => queries.get),
-          asUser(user)
+          asUser(actingUser),
+          Effect.andThen(get(actingUser))
         );
 
       const defaults = { weekStartsOn: "monday", clockFormat: "24h" };

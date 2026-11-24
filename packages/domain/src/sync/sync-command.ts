@@ -1,4 +1,3 @@
-import { commandEnvelope } from "@recount/kernel";
 import { Schema } from "effect";
 
 import {
@@ -17,6 +16,7 @@ import {
   UnarchiveClientCommand,
   UpdateClientCommand,
 } from "#client";
+import { LinkClientCommand, LinkProjectCommand } from "#connector";
 import {
   ArchiveProjectCommand,
   CreateProjectCommand,
@@ -38,8 +38,8 @@ import { UpdateWorkspaceCommand } from "#workspace";
 import { UpdateSelfWorkspaceMemberCommand } from "#workspace-member";
 
 /**
- * The Commands that a client pushes. Server-only Commands, such as invitations, imports and
- * Workspace creation, keep their own RPCs, because a client never applies them locally.
+ * The Workspace Commands a client may queue while offline and, later, apply locally. Every
+ * Workspace Command is logged; the others, such as invitations and imports, need the server.
  */
 export const SyncCommand = Schema.Union([
   CreateActivityCommand,
@@ -55,6 +55,8 @@ export const SyncCommand = Schema.Union([
   ArchiveClientCommand,
   UnarchiveClientCommand,
   DeleteClientCommand,
+  LinkClientCommand,
+  LinkProjectCommand,
   CreateProjectCommand,
   UpdateProjectCommand,
   ArchiveProjectCommand,
@@ -71,8 +73,3 @@ export const SyncCommand = Schema.Union([
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
 export type SyncCommand = typeof SyncCommand.Type;
-
-/** A Sync Command as Sync delivers it and the Command Log stores it. */
-export const SyncCommandEnvelope = commandEnvelope(SyncCommand);
-
-export type SyncCommandEnvelope = typeof SyncCommandEnvelope.Type;

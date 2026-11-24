@@ -21,7 +21,7 @@ export const Route = createFileRoute(
     const client = await appRuntime.runPromise(
       AtomRegistry.getResult(
         appAtomRegistry,
-        getClientQuery(workspaceId, { id: params.clientId })
+        getClientQuery(workspaceId, { clientId: params.clientId })
       ).pipe(
         Effect.catchTag("client/ClientNotFoundError", () =>
           Effect.succeed(null)

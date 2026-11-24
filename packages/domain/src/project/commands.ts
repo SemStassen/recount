@@ -1,9 +1,4 @@
-import {
-  generateUuid,
-  workspaceMembersWith,
-  ProjectId,
-  WorkspaceCommand,
-} from "@recount/kernel";
+import { generateUuid, ProjectId, WorkspaceCommand } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
 import { ClientNotFoundError } from "#client";
@@ -38,7 +33,7 @@ export const CreateProjectCommand = WorkspaceCommand(
     ),
   },
   {
-    access: workspaceMembersWith("manageProjects"),
+    access: ["manageProjects"],
     rejects: [ClientNotFoundError, ClientNotAssignableError],
   }
 );
@@ -52,7 +47,7 @@ export const UpdateProjectCommand = WorkspaceCommand(
     patch: ProjectPatch,
   },
   {
-    access: workspaceMembersWith("manageProjects"),
+    access: ["manageProjects"],
     rejects: [
       ClientNotFoundError,
       ClientNotAssignableError,
@@ -69,7 +64,7 @@ export const DeleteProjectCommand = WorkspaceCommand(
     projectId: ProjectId,
   },
   {
-    access: workspaceMembersWith("manageProjects"),
+    access: ["manageProjects"],
     rejects: [ProjectInUseError, ProjectNotFoundError],
   }
 );
@@ -85,7 +80,7 @@ export const ArchiveProjectCommand = WorkspaceCommand(
     ),
   },
   {
-    access: workspaceMembersWith("manageProjects"),
+    access: ["manageProjects"],
     rejects: [ProjectNotFoundError],
   }
 );
@@ -96,7 +91,7 @@ export const UnarchiveProjectCommand = WorkspaceCommand(
   "project/UnarchiveProject",
   { projectId: ProjectId },
   {
-    access: workspaceMembersWith("manageProjects"),
+    access: ["manageProjects"],
     rejects: [ProjectNotFoundError],
   }
 );

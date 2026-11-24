@@ -1,7 +1,7 @@
 import {
-  anyWorkspaceMember,
   FileId,
   generateUuid,
+  HttpUrlString,
   WorkspaceCommand,
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
@@ -18,7 +18,11 @@ export const CreateFileCommand = WorkspaceCommand(
     ),
     contentType: File.fields.contentType,
   },
-  { access: anyWorkspaceMember, rejects: [] }
+  {
+    access: [],
+    rejects: [],
+    success: Schema.Struct({ signedUploadUrl: HttpUrlString }),
+  }
 );
 
 export type CreateFileCommand = typeof CreateFileCommand.Type;

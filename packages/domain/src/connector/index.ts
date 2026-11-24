@@ -20,3 +20,7 @@ export { ProjectLink } from "./project/project-link.ts";
 export { ExternalScope } from "./external-scope.ts";
 
 export { ProviderExternalScope } from "./provider-external-scope.ts";
+
+export { LinkClientCommand, LinkProjectCommand } from "./commands.ts";
+
+export { LinkOperations } from "./link-operations.ts";

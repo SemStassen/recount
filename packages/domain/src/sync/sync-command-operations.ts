@@ -1,37 +1,25 @@
-import type { CommandOperation, CommandRejection } from "@recount/kernel";
+import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { ActivityOperations } from "#activity";
 import { BillingOperations } from "#billing";
 import { BudgetOperations } from "#budget";
 import { ClientOperations } from "#client";
+import { LinkOperations } from "#connector";
 import { ProjectOperations } from "#project";
 import { SpendOperations } from "#spend";
 import { TimeEntryOperations } from "#time-entry";
 import { WorkspaceOperations } from "#workspace";
 import { WorkspaceMemberOperations } from "#workspace-member";
 
-import { SyncCommand } from "./sync-command.ts";
+import type { SyncCommand } from "./sync-command.ts";
 
-export type SyncCommandRejection<Command extends SyncCommand> =
-  CommandRejection<(typeof SyncCommand.cases)[Command["_tag"]]>;
-
-/**
- * One Operation for each Sync Command. Each is a `CommandOperation`, so it checks the Command's
- * access and fails only with the rejections its Command declares.
- */
-type CommandHandlers = {
+/** One Operation for each Sync Command, so a Sync Command without one does not compile. */
+type SyncCommandOperationsShape = {
   readonly [Tag in SyncCommand["_tag"]]: CommandOperation<
-    (typeof SyncCommand.cases)[Tag],
-    unknown
+    (typeof SyncCommand.cases)[Tag]
   >;
 };
-
-interface SyncCommandOperationsShape {
-  readonly apply: <Command extends SyncCommand>(
-    command: Command
-  ) => Effect.Effect<unknown, SyncCommandRejection<Command>>;
-}
 
 export class SyncCommandOperations extends Context.Service<
   SyncCommandOperations,
@@ -44,13 +32,14 @@ export class SyncCommandOperations extends Context.Service<
       const billingOperations = yield* BillingOperations;
       const budgetOperations = yield* BudgetOperations;
       const clientOperations = yield* ClientOperations;
+      const linkOperations = yield* LinkOperations;
       const projectOperations = yield* ProjectOperations;
       const spendOperations = yield* SpendOperations;
       const timeEntryOperations = yield* TimeEntryOperations;
       const workspaceOperations = yield* WorkspaceOperations;
       const workspaceMemberOperations = yield* WorkspaceMemberOperations;
 
-      const handlers: CommandHandlers = {
+      return SyncCommandOperations.of({
         "activity/CreateActivity": activityOperations.create,
         "activity/UpdateActivity": activityOperations.update,
         "activity/ArchiveActivity": activityOperations.archive,
@@ -64,6 +53,8 @@ export class SyncCommandOperations extends Context.Service<
         "client/ArchiveClient": clientOperations.archive,
         "client/UnarchiveClient": clientOperations.unarchive,
         "client/DeleteClient": clientOperations.delete,
+        "connector/LinkClient": linkOperations.linkClient,
+        "connector/LinkProject": linkOperations.linkProject,
         "project/CreateProject": projectOperations.create,
         "project/UpdateProject": projectOperations.update,
         "project/ArchiveProject": projectOperations.archive,
@@ -78,10 +69,6 @@ export class SyncCommandOperations extends Context.Service<
         "workspace/UpdateWorkspace": workspaceOperations.update,
         "workspace-member/UpdateSelfWorkspaceMember":
           workspaceMemberOperations.updateSelf,
-      };
-
-      return SyncCommandOperations.of({
-        apply: (command) => SyncCommand.match(command, handlers),
       });
     })
   );

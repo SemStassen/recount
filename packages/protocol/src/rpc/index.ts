@@ -2,13 +2,11 @@ import { ActivityRpcs } from "./activity.ts";
 import { BillingRpcs } from "./billing.ts";
 import { BudgetRpcs } from "./budget.ts";
 import { ClientRpcs } from "./client.ts";
-import { FileRpcs } from "./file.ts";
 import { ImportRpcs } from "./import.ts";
 import { IntegrationRpcs } from "./integration.ts";
 import { RpcErrorBoundaryMiddleware } from "./middleware.ts";
 import { ProjectRpcs } from "./project.ts";
 import { SpendRpcs } from "./spend.ts";
-import { SupportRpcs } from "./support.ts";
 import { SyncRpcs } from "./sync.ts";
 import { TimeEntryRpcs } from "./time-entry.ts";
 import { UserPreferencesRpcs } from "./user-preferences.ts";
@@ -30,8 +28,6 @@ export {
 
 export { ClientRpcs } from "./client.ts";
 
-export { FileRpcs } from "./file.ts";
-
 export { ImportRpcs } from "./import.ts";
 
 export { IntegrationRpcs, IntegrationSummary } from "./integration.ts";
@@ -41,8 +37,6 @@ export { ProjectRpcs, ProjectView } from "./project.ts";
 export { BudgetRpcs } from "./budget.ts";
 
 export { SpendRpcs } from "./spend.ts";
-
-export { SupportRpcs } from "./support.ts";
 
 export { CommandOutcome, SyncRpcs } from "./sync.ts";
 
@@ -70,14 +64,12 @@ export { WorkspaceInvitationRecipientRpcs } from "./workspace-invitation-recipie
 
 export class AppRpcs extends ClientRpcs.merge(
   ActivityRpcs,
-  FileRpcs,
   BillingRpcs,
   ProjectRpcs,
   BudgetRpcs,
   SpendRpcs,
   ImportRpcs,
   IntegrationRpcs,
-  SupportRpcs,
   SyncRpcs,
   TimeEntryRpcs,
   UserPreferencesRpcs,

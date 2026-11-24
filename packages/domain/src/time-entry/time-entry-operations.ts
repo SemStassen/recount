@@ -23,9 +23,9 @@ import {
 } from "./time-entry.ts";
 
 interface TimeEntryOperationsShape {
-  readonly create: CommandOperation<typeof CreateTimeEntryCommand, TimeEntry>;
-  readonly update: CommandOperation<typeof UpdateTimeEntryCommand, TimeEntry>;
-  readonly delete: CommandOperation<typeof DeleteTimeEntryCommand, void>;
+  readonly create: CommandOperation<typeof CreateTimeEntryCommand>;
+  readonly update: CommandOperation<typeof UpdateTimeEntryCommand>;
+  readonly delete: CommandOperation<typeof DeleteTimeEntryCommand>;
 }
 
 export class TimeEntryOperations extends Context.Service<
@@ -94,7 +94,7 @@ export class TimeEntryOperations extends Context.Service<
               yield* checkActivityAssignment(timeEntry.activityId);
             }
 
-            return yield* timeEntryRepository.insert(timeEntry);
+            yield* timeEntryRepository.insert(timeEntry);
           })
         ),
         update: makeCommandOperation(
@@ -123,7 +123,7 @@ export class TimeEntryOperations extends Context.Service<
               yield* checkActivityAssignment(updated.activityId);
             }
 
-            return yield* timeEntryRepository.update(updated);
+            yield* timeEntryRepository.update(updated);
           })
         ),
         delete: makeCommandOperation(
@@ -132,7 +132,7 @@ export class TimeEntryOperations extends Context.Service<
           Effect.fn("TimeEntryOperations.delete")(function* ({ timeEntryId }) {
             const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
-            return yield* timeEntryRepository.delete(timeEntry);
+            yield* timeEntryRepository.delete(timeEntry);
           })
         ),
       });

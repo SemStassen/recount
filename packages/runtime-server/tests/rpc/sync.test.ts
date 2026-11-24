@@ -5,7 +5,7 @@ import {
   CreateClientCommand,
   DeleteClientCommand,
 } from "@recount/domain/client";
-import { SyncCommandEnvelope } from "@recount/domain/sync";
+import { WorkspaceCommandEnvelope } from "@recount/domain/sync";
 import { ClientId, generateUuid } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc";
 import { Effect } from "effect";
@@ -33,13 +33,15 @@ describe("sync/push", () => {
           clientId: ClientId.make(generateUuid()),
         });
 
-        const rejected = SyncCommandEnvelope.make({ command: rejectedCommand });
+        const rejected = WorkspaceCommandEnvelope.make({
+          command: rejectedCommand,
+        });
 
         const [rejectedOutcome, appliedOutcome] = yield* client["sync/push"](
           {
             commands: [
               rejected,
-              SyncCommandEnvelope.make({
+              WorkspaceCommandEnvelope.make({
                 command: CreateClientCommand.make({
                   name: ClientName.make("Acme"),
                 }),

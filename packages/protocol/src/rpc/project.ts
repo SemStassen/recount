@@ -19,7 +19,7 @@ export type ProjectView = typeof ProjectView.Type;
 
 export class ProjectRpcs extends RpcGroup.make(
   Rpc.make("project/get", {
-    payload: Schema.Struct({ id: ProjectId }),
+    payload: Schema.Struct({ projectId: ProjectId }),
     success: ProjectView,
     error: ProjectNotFoundError,
   }),

@@ -28,6 +28,8 @@ export const commandLogTable = pgTable(
     workspaceMemberId: uuid("workspace_member_id").notNull(),
     tag: text("tag").notNull(),
     command: jsonb("command").notNull(),
+    // The Command's encoded success, replayed to a retry; null for a Command that returns nothing.
+    result: jsonb("result"),
     appliedAt: timestamp("applied_at", { withTimezone: true, precision: 3 })
       .defaultNow()
       .notNull(),

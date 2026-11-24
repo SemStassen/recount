@@ -20,7 +20,9 @@ export const Route = createFileRoute("/invite/$invitationId/accept")({
     const invitation = await appRuntime.runPromise(
       AtomRegistry.getResult(
         appAtomRegistry,
-        getWorkspaceInvitationQuery({ id: params.invitationId }),
+        getWorkspaceInvitationQuery({
+          workspaceInvitationId: params.invitationId,
+        }),
         { suspendOnWaiting: true }
       ).pipe(
         // The page renders typed query failures from the same subscribed atom.

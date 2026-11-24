@@ -14,11 +14,11 @@ import { Encryption } from "#encryption";
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { ClientQueries } from "../../src/capabilities/client/client-queries.ts";
-import { ImportOperations } from "../../src/capabilities/import/import-operations.ts";
 import { ImportQueries } from "../../src/capabilities/import/import-queries.ts";
 import { ProjectQueries } from "../../src/capabilities/project/project-queries.ts";
 import {
   asWorkspaceMember,
+  dispatchAs,
   pgliteRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
@@ -71,10 +71,6 @@ describe("Toggl project import", () => {
     Effect.gen(function* () {
       const ownerWorkspaceMember = yield* setup;
 
-      const importOperations = yield* ImportOperations.pipe(
-        asWorkspaceMember(ownerWorkspaceMember)
-      );
-
       const projectQueries = yield* ProjectQueries.pipe(
         asWorkspaceMember(ownerWorkspaceMember)
       );
@@ -83,7 +79,7 @@ describe("Toggl project import", () => {
         asWorkspaceMember(ownerWorkspaceMember)
       );
 
-      const result = yield* importOperations.apply(
+      const result = yield* dispatchAs(ownerWorkspaceMember)(
         ApplyImportCommand.make({
           credentials: {
             provider: "toggl",

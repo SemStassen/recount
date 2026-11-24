@@ -1,4 +1,7 @@
-import { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
+import {
+  SendWorkspaceInvitationCommand,
+  WorkspaceInvitation,
+} from "@recount/domain/workspace-invitation";
 import { Button } from "@recount/ui/button";
 import {
   Dialog,
@@ -50,7 +53,9 @@ export function InviteWorkspaceMemberDialog() {
         Schema.decodeEffect(InviteWorkspaceMemberForm)(value)
       );
 
-      const exit = await sendInvitation(input);
+      const exit = await sendInvitation(
+        SendWorkspaceInvitationCommand.make(input)
+      );
 
       exitToast(exit, {
         failure: "Couldn't invite member",

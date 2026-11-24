@@ -7,7 +7,7 @@ import { WorkspaceRepository } from "./workspace-repository.ts";
 import { Workspace } from "./workspace.ts";
 
 interface WorkspaceOperationsShape {
-  readonly update: CommandOperation<typeof UpdateWorkspaceCommand, Workspace>;
+  readonly update: CommandOperation<typeof UpdateWorkspaceCommand>;
 }
 
 export class WorkspaceOperations extends Context.Service<
@@ -27,7 +27,7 @@ export class WorkspaceOperations extends Context.Service<
           Effect.fn("WorkspaceOperations.update")(function* ({ patch }) {
             const workspace = yield* workspaceRepository.getActorWorkspace;
 
-            return yield* workspaceRepository.update(
+            yield* workspaceRepository.update(
               Workspace.make({ ...workspace, ...patch })
             );
           })

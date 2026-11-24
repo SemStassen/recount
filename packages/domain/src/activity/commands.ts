@@ -1,9 +1,4 @@
-import {
-  ActivityId,
-  generateUuid,
-  workspaceMembersWith,
-  WorkspaceCommand,
-} from "@recount/kernel";
+import { ActivityId, generateUuid, WorkspaceCommand } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
 import {
@@ -22,7 +17,7 @@ export const CreateActivityCommand = WorkspaceCommand(
     ),
     name: Activity.fields.name,
   },
-  { access: workspaceMembersWith("manageActivities"), rejects: [] }
+  { access: ["manageActivities"], rejects: [] }
 );
 
 export type CreateActivityCommand = typeof CreateActivityCommand.Type;
@@ -34,7 +29,7 @@ export const UpdateActivityCommand = WorkspaceCommand(
     patch: ActivityPatch,
   },
   {
-    access: workspaceMembersWith("manageActivities"),
+    access: ["manageActivities"],
     rejects: [ActivityNotFoundError],
   }
 );
@@ -47,7 +42,7 @@ export const DeleteActivityCommand = WorkspaceCommand(
     activityId: ActivityId,
   },
   {
-    access: workspaceMembersWith("manageActivities"),
+    access: ["manageActivities"],
     rejects: [ActivityInUseError, ActivityNotFoundError],
   }
 );
@@ -63,7 +58,7 @@ export const ArchiveActivityCommand = WorkspaceCommand(
     ),
   },
   {
-    access: workspaceMembersWith("manageActivities"),
+    access: ["manageActivities"],
     rejects: [ActivityNotFoundError],
   }
 );
@@ -74,7 +69,7 @@ export const UnarchiveActivityCommand = WorkspaceCommand(
   "activity/UnarchiveActivity",
   { activityId: ActivityId },
   {
-    access: workspaceMembersWith("manageActivities"),
+    access: ["manageActivities"],
     rejects: [ActivityNotFoundError],
   }
 );

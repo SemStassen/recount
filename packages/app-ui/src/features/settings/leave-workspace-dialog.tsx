@@ -1,3 +1,4 @@
+import { LeaveWorkspaceCommand } from "@recount/domain/workspace-member";
 import { Button } from "@recount/ui/button";
 import {
   createDialogHandle,
@@ -31,7 +32,7 @@ export function LeaveWorkspaceDialog() {
   );
 
   const handleLeave = async () => {
-    const exit = await leaveWorkspace({});
+    const exit = await leaveWorkspace(LeaveWorkspaceCommand.make({}));
 
     exitToast(exit, {
       failure: "Couldn't leave workspace",

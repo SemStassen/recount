@@ -1,10 +1,7 @@
 import { WorkspaceInvitationManagementRpcs } from "@recount/protocol/rpc";
 import { Effect } from "effect";
 
-import {
-  WorkspaceInvitationManagementOperations,
-  WorkspaceInvitationManagementQueries,
-} from "#capabilities/workspace-invitation";
+import { WorkspaceInvitationManagementQueries } from "#capabilities/workspace-invitation";
 import { withWorkspaceExecution } from "#execution";
 
 export const workspaceInvitationManagementRpcHandlersLayer =
@@ -16,29 +13,5 @@ export const workspaceInvitationManagementRpcHandlersLayer =
         yield* WorkspaceInvitationManagementQueries;
 
       return yield* workspaceInvitationManagementQueries.listPending;
-    }, withWorkspaceExecution),
-    "workspace-invitation/SendWorkspaceInvitation": Effect.fn(
-      "Rpc.WorkspaceInvitation.send"
-    )(function* (command) {
-      const workspaceInvitationManagementOperations =
-        yield* WorkspaceInvitationManagementOperations;
-
-      return yield* workspaceInvitationManagementOperations.send(command);
-    }, withWorkspaceExecution),
-    "workspace-invitation/ResendWorkspaceInvitation": Effect.fn(
-      "Rpc.WorkspaceInvitation.resend"
-    )(function* (command) {
-      const workspaceInvitationManagementOperations =
-        yield* WorkspaceInvitationManagementOperations;
-
-      return yield* workspaceInvitationManagementOperations.resend(command);
-    }, withWorkspaceExecution),
-    "workspace-invitation/RevokeWorkspaceInvitation": Effect.fn(
-      "Rpc.WorkspaceInvitation.revoke"
-    )(function* (command) {
-      const workspaceInvitationManagementOperations =
-        yield* WorkspaceInvitationManagementOperations;
-
-      return yield* workspaceInvitationManagementOperations.revoke(command);
     }, withWorkspaceExecution),
   });

@@ -15,13 +15,9 @@ import { HourlyRateRepository } from "./hourly-rate-repository.ts";
 import { HourlyRate, HourlyRateTarget } from "./hourly-rate.ts";
 
 interface BillingOperationsShape {
-  readonly setHourlyRate: CommandOperation<
-    typeof SetHourlyRateCommand,
-    HourlyRate | null
-  >;
+  readonly setHourlyRate: CommandOperation<typeof SetHourlyRateCommand>;
   readonly updateSettings: CommandOperation<
-    typeof UpdateBillingSettingsCommand,
-    BillingSettings
+    typeof UpdateBillingSettingsCommand
   >;
 }
 
@@ -57,10 +53,10 @@ export class BillingOperations extends Context.Service<
             if (amount === null) {
               yield* hourlyRateRepository.delete(target);
 
-              return null;
+              return;
             }
 
-            return yield* hourlyRateRepository.upsert(
+            yield* hourlyRateRepository.upsert(
               HourlyRate.make({ target, amount })
             );
           })
@@ -74,7 +70,7 @@ export class BillingOperations extends Context.Service<
               Effect.map(Option.getOrElse(() => BillingSettings.make({})))
             );
 
-            return yield* billingSettingsRepository.upsert(
+            yield* billingSettingsRepository.upsert(
               BillingSettings.make({ ...billingSettings, ...patch })
             );
           })

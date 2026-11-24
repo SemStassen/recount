@@ -1,11 +1,5 @@
-import type { WorkspaceNotFoundError } from "@recount/domain/workspace";
 import { WorkspaceLookupRepository } from "@recount/domain/workspace";
-import type {
-  WorkspaceInvitationNotFoundError,
-  WorkspaceInvitationNotPendingError,
-  WorkspaceInvitationExpiredError,
-  AcceptWorkspaceInvitationCommand,
-} from "@recount/domain/workspace-invitation";
+import type { AcceptWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
 import {
   markWorkspaceInvitationAccepted,
   requirePendingWorkspaceInvitation,
@@ -14,8 +8,8 @@ import {
   SelfWorkspaceMemberLookupRepository,
   WorkspaceMember,
 } from "@recount/domain/workspace-member";
-import type { Slug, WorkspaceId } from "@recount/kernel";
 import { AuthorizationError, UserActor, Transaction } from "@recount/kernel";
+import type { UserCommandOperation } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Option } from "effect";
 
 import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-member";
@@ -23,15 +17,8 @@ import { WorkspaceMemberCreationOperations } from "#capabilities/workspace-membe
 import { WorkspaceInvitationRecipientRepository } from "./workspace-invitation-recipient-repository.ts";
 
 interface WorkspaceInvitationRecipientOperationsShape {
-  readonly accept: (
-    command: AcceptWorkspaceInvitationCommand
-  ) => Effect.Effect<
-    { readonly workspaceId: WorkspaceId; readonly workspaceSlug: Slug },
-    | AuthorizationError
-    | WorkspaceNotFoundError
-    | WorkspaceInvitationNotFoundError
-    | WorkspaceInvitationNotPendingError
-    | WorkspaceInvitationExpiredError
+  readonly accept: UserCommandOperation<
+    typeof AcceptWorkspaceInvitationCommand
   >;
 }
 

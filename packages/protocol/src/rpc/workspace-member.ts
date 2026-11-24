@@ -1,9 +1,6 @@
 import {
   ActiveWorkspaceMember,
-  ChangeWorkspaceMemberRoleCommand,
   InactiveWorkspaceMember,
-  LeaveWorkspaceCommand,
-  SuspendWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
 import { EmailAddress, HttpUrlString } from "@recount/kernel";
 import { Schema, Struct } from "effect";
@@ -50,21 +47,6 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
   Rpc.make("workspace-member/list", {
     payload: Schema.Void,
     success: Schema.Array(WorkspaceMemberView),
-  }),
-  Rpc.make(ChangeWorkspaceMemberRoleCommand.tag, {
-    payload: ChangeWorkspaceMemberRoleCommand,
-    success: Schema.Void,
-    error: ChangeWorkspaceMemberRoleCommand.error,
-  }),
-  Rpc.make(LeaveWorkspaceCommand.tag, {
-    payload: LeaveWorkspaceCommand,
-    success: Schema.Void,
-    error: LeaveWorkspaceCommand.error,
-  }),
-  Rpc.make(SuspendWorkspaceMemberCommand.tag, {
-    payload: SuspendWorkspaceMemberCommand,
-    success: Schema.Void,
-    error: SuspendWorkspaceMemberCommand.error,
   })
 )
   .middleware(WorkspaceRpcMiddleware)

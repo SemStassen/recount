@@ -3,6 +3,10 @@ import {
   CreateClientCommand,
 } from "@recount/domain/client";
 import {
+  LinkClientCommand,
+  LinkProjectCommand,
+} from "@recount/domain/connector";
+import {
   ClientImport,
   ImportClientChoiceMissingError,
   planImport,
@@ -16,23 +20,18 @@ import {
   CreateProjectCommand,
   projectDefaults,
 } from "@recount/domain/project";
-import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
+import { makePreparedCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type {
   ClientId,
   CommandOperation,
   ExternalClientId,
 } from "@recount/kernel";
-import { Context, Effect, Layer, SchemaIssue } from "effect";
+import { Context, Effect, Layer } from "effect";
 
-import {
-  LinkClientCommand,
-  LinkLookupRepository,
-  LinkOperations,
-  LinkProjectCommand,
-} from "#capabilities/connector";
+import { LinkLookupRepository } from "#capabilities/connector";
 import { IntegrationLookupRepository } from "#capabilities/integration";
-import { CommandDispatcher } from "#sync";
-import type { DispatchWithin } from "#sync";
+import { NestedDispatch } from "#command-log";
+import type { DispatchWithin } from "#command-log";
 
 import { linkExternalRecords } from "./import-links.ts";
 import type { LinkedExternalProject } from "./import-links.ts";
@@ -41,13 +40,9 @@ import type { ExternalRecords } from "./import-reader.ts";
 
 interface ImportOperationsShape {
   readonly applyIntegration: CommandOperation<
-    typeof ApplyIntegrationImportCommand,
-    { imported: number; skipped: number }
+    typeof ApplyIntegrationImportCommand
   >;
-  readonly apply: CommandOperation<
-    typeof ApplyImportCommand,
-    { imported: number }
-  >;
+  readonly apply: CommandOperation<typeof ApplyImportCommand>;
 }
 
 export class ImportOperations extends Context.Service<
@@ -59,13 +54,12 @@ export class ImportOperations extends Context.Service<
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
       const integrationLookupRepository = yield* IntegrationLookupRepository;
-      const commandDispatcher = yield* CommandDispatcher;
+      const nestedDispatch = yield* NestedDispatch;
       const linkLookupRepository = yield* LinkLookupRepository;
-      const linkOperations = yield* LinkOperations;
       const clientLookupRepository = yield* ClientLookupRepository;
       const importReader = yield* ImportReader;
 
-      // Runs inside `withTransaction`, after any other Import of the Workspace commits, so it plans against current links.
+      // Runs in the Import's transaction, after any other Import of the Workspace commits, so it plans against current links.
       const planImportFromLinks = Effect.fnUntraced(function* (
         externalRecords: ExternalRecords,
         externalProjectIds: ImportSelection["externalProjectIds"]
@@ -146,30 +140,128 @@ export class ImportOperations extends Context.Service<
               );
             }
 
+            // Made from records the reader already decoded, so an invalid one is a bug.
             const command = yield* CreateProjectCommand.makeEffect({
               clientId,
               name: externalProject.name,
               color: externalProject.color ?? projectDefaults.color,
               summary: externalProject.summary ?? projectDefaults.summary,
-            });
+            }).pipe(Effect.orDie);
 
             yield* dispatch(command);
 
-            const linkCommand = yield* LinkProjectCommand.makeEffect({
-              provider,
-              externalScopeId,
-              projectId: command.projectId,
-              externalProjectId: externalProject.externalId,
-            });
-
-            yield* linkOperations.linkProject(linkCommand);
+            yield* dispatch(
+              LinkProjectCommand.make({
+                provider,
+                externalScopeId,
+                projectId: command.projectId,
+                externalProjectId: externalProject.externalId,
+              })
+            );
           }),
           { concurrency: 1, discard: true }
         );
       });
 
+      const importEveryProject = Effect.fnUntraced(function* (
+        externalRecords: ExternalRecords
+      ) {
+        const { plan, clientIds } = yield* planImportFromLinks(
+          externalRecords,
+          externalRecords.projects.map((project) => project.externalId)
+        );
+
+        yield* importProjects(
+          externalRecords,
+          plan.projects,
+          clientIds,
+          nestedDispatch.within(ApplyIntegrationImportCommand)
+        );
+
+        return {
+          imported: plan.projects.length,
+          skipped: externalRecords.projects.length - plan.projects.length,
+        };
+      });
+
+      const importSelection = Effect.fnUntraced(function* (
+        externalRecords: ExternalRecords,
+        { externalProjectIds, clients }: ImportSelection
+      ) {
+        const dispatch = nestedDispatch.within(ApplyImportCommand);
+
+        const { provider, externalScopeId } = externalRecords;
+
+        const { plan, clientIds } = yield* planImportFromLinks(
+          externalRecords,
+          externalProjectIds
+        );
+
+        yield* Effect.forEach(
+          plan.clients,
+          Effect.fnUntraced(function* (externalClient) {
+            // The Import Source gained a client since the preview, so the caller has not chosen for it.
+            const clientImport = yield* Effect.fromNullishOr(
+              clients[externalClient.externalId]
+            ).pipe(
+              Effect.mapError(
+                () =>
+                  new ImportClientChoiceMissingError({
+                    externalClientId: externalClient.externalId,
+                  })
+              )
+            );
+
+            const client = yield* ClientImport.match(clientImport, {
+              Create: Effect.fnUntraced(function* () {
+                const command = yield* CreateClientCommand.makeEffect({
+                  name: externalClient.name,
+                }).pipe(Effect.orDie);
+
+                yield* dispatch(command);
+
+                return { id: command.clientId };
+              }),
+              Link: Effect.fnUntraced(function* ({ clientId }) {
+                const linkedClient =
+                  yield* clientLookupRepository.getById(clientId);
+
+                if (!canAssignClient(linkedClient)) {
+                  return yield* new ClientNotAssignableError({
+                    clientId,
+                  });
+                }
+
+                return linkedClient;
+              }),
+            });
+
+            yield* dispatch(
+              LinkClientCommand.make({
+                provider,
+                externalScopeId,
+                clientId: client.id,
+                externalClientId: externalClient.externalId,
+              })
+            );
+
+            clientIds.set(externalClient.externalId, client.id);
+          }),
+          { concurrency: 1, discard: true }
+        );
+
+        yield* importProjects(
+          externalRecords,
+          plan.projects,
+          clientIds,
+          dispatch
+        );
+
+        return { imported: plan.projects.length };
+      });
+
       return ImportOperations.of({
-        applyIntegration: makeCommandOperation(
+        applyIntegration: makePreparedCommandOperation(
           ApplyIntegrationImportCommand,
           workspaceActor,
           Effect.fn("ImportOperations.applyIntegration")(function* ({
@@ -181,129 +273,20 @@ export class ImportOperations extends Context.Service<
             const externalRecords =
               yield* importReader.readExternalRecords(credentials);
 
-            const imported = yield* commandDispatcher
-              .withTransaction(
-                ApplyIntegrationImportCommand,
-                Effect.fnUntraced(function* (dispatch) {
-                  const { plan, clientIds } = yield* planImportFromLinks(
-                    externalRecords,
-                    externalRecords.projects.map(
-                      (project) => project.externalId
-                    )
-                  );
-
-                  yield* importProjects(
-                    externalRecords,
-                    plan.projects,
-                    clientIds,
-                    dispatch
-                  );
-
-                  return plan.projects.length;
-                })
-              )
-              .pipe(Effect.orDie);
-
-            return {
-              imported,
-              skipped: externalRecords.projects.length - imported,
-            };
+            return () => importEveryProject(externalRecords);
           })
         ),
-        apply: makeCommandOperation(
+        apply: makePreparedCommandOperation(
           ApplyImportCommand,
           workspaceActor,
           Effect.fn("ImportOperations.apply")(function* ({
             credentials,
-            externalProjectIds,
-            clients,
+            ...selection
           }) {
             const externalRecords =
               yield* importReader.readExternalRecords(credentials);
 
-            const imported = yield* commandDispatcher
-              .withTransaction(
-                ApplyImportCommand,
-                Effect.fnUntraced(function* (dispatch) {
-                  const { provider, externalScopeId } = externalRecords;
-
-                  const { plan, clientIds } = yield* planImportFromLinks(
-                    externalRecords,
-                    externalProjectIds
-                  );
-
-                  yield* Effect.forEach(
-                    plan.clients,
-                    Effect.fnUntraced(function* (externalClient) {
-                      // The Import Source gained a client since the preview, so the caller has not chosen for it.
-                      const clientImport = yield* Effect.fromNullishOr(
-                        clients[externalClient.externalId]
-                      ).pipe(
-                        Effect.mapError(
-                          () =>
-                            new ImportClientChoiceMissingError({
-                              externalClientId: externalClient.externalId,
-                            })
-                        )
-                      );
-
-                      const client = yield* ClientImport.match(clientImport, {
-                        Create: Effect.fnUntraced(function* () {
-                          const command = yield* CreateClientCommand.makeEffect(
-                            {
-                              name: externalClient.name,
-                            }
-                          );
-
-                          yield* dispatch(command);
-
-                          return { id: command.clientId };
-                        }),
-                        Link: Effect.fnUntraced(function* ({ clientId }) {
-                          const linkedClient =
-                            yield* clientLookupRepository.getById(clientId);
-
-                          if (!canAssignClient(linkedClient)) {
-                            return yield* new ClientNotAssignableError({
-                              clientId,
-                            });
-                          }
-
-                          return linkedClient;
-                        }),
-                      });
-
-                      const linkCommand = yield* LinkClientCommand.makeEffect({
-                        provider,
-                        externalScopeId,
-                        clientId: client.id,
-                        externalClientId: externalClient.externalId,
-                      });
-
-                      yield* linkOperations.linkClient(linkCommand);
-
-                      clientIds.set(externalClient.externalId, client.id);
-                    }),
-                    { concurrency: 1, discard: true }
-                  );
-
-                  yield* importProjects(
-                    externalRecords,
-                    plan.projects,
-                    clientIds,
-                    dispatch
-                  );
-
-                  return plan.projects.length;
-                })
-              )
-              .pipe(
-                // The Import's access covers every Command it dispatches.
-                Effect.catchTag("authorization/AuthorizationError", Effect.die),
-                Effect.catchIf(SchemaIssue.isIssue, Effect.die)
-              );
-
-            return { imported };
+            return () => importSelection(externalRecords, selection);
           })
         ),
       });

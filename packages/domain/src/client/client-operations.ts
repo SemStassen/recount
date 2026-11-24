@@ -13,11 +13,11 @@ import {
 } from "./commands.ts";
 
 interface ClientOperationsShape {
-  readonly create: CommandOperation<typeof CreateClientCommand, Client>;
-  readonly update: CommandOperation<typeof UpdateClientCommand, Client>;
-  readonly archive: CommandOperation<typeof ArchiveClientCommand, Client>;
-  readonly unarchive: CommandOperation<typeof UnarchiveClientCommand, Client>;
-  readonly delete: CommandOperation<typeof DeleteClientCommand, void>;
+  readonly create: CommandOperation<typeof CreateClientCommand>;
+  readonly update: CommandOperation<typeof UpdateClientCommand>;
+  readonly archive: CommandOperation<typeof ArchiveClientCommand>;
+  readonly unarchive: CommandOperation<typeof UnarchiveClientCommand>;
+  readonly delete: CommandOperation<typeof DeleteClientCommand>;
 }
 
 export class ClientOperations extends Context.Service<
@@ -38,7 +38,7 @@ export class ClientOperations extends Context.Service<
             clientId,
             ...fields
           }) {
-            return yield* clientRepository.insert(
+            yield* clientRepository.insert(
               Client.make({ ...fields, id: clientId })
             );
           })
@@ -51,7 +51,7 @@ export class ClientOperations extends Context.Service<
 
             const updated = Client.make({ ...client, ...patch });
 
-            return yield* clientRepository.update(updated);
+            yield* clientRepository.update(updated);
           })
         ),
         archive: makeCommandOperation(
@@ -65,7 +65,7 @@ export class ClientOperations extends Context.Service<
 
             const archived = archiveClient(client, archivedAt);
 
-            return yield* clientRepository.update(archived);
+            yield* clientRepository.update(archived);
           })
         ),
         unarchive: makeCommandOperation(
@@ -76,7 +76,7 @@ export class ClientOperations extends Context.Service<
 
             const unarchived = unarchiveClient(client);
 
-            return yield* clientRepository.update(unarchived);
+            yield* clientRepository.update(unarchived);
           })
         ),
         delete: makeCommandOperation(
@@ -85,7 +85,7 @@ export class ClientOperations extends Context.Service<
           Effect.fn("ClientOperations.delete")(function* ({ clientId }) {
             const client = yield* clientRepository.getById(clientId);
 
-            return yield* clientRepository.delete(client);
+            yield* clientRepository.delete(client);
           })
         ),
       });

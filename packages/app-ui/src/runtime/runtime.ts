@@ -4,12 +4,11 @@ import { AtomRegistry, Reactivity } from "effect/reactivity";
 
 import { appAtomRegistry } from "#atoms/app-atom-registry.ts";
 import { env } from "#env.ts";
-import { CommandOutbox } from "#sync/command-outbox.ts";
+import { commandOutboxLayer } from "#sync/command-mutation.ts";
 
 import type { AnalyticsEvent } from "./analytics-event.ts";
 import { analyticsPosthogLayer } from "./analytics.posthog.ts";
 import { Analytics } from "./analytics.ts";
-import { AppRpcClient } from "./app-rpc-client.ts";
 import { appMemoMap } from "./atom-runtime.ts";
 import { BetterAuthClient } from "./better-auth-client.ts";
 
@@ -35,7 +34,7 @@ function analyticsLayer() {
 }
 
 const appRuntimeLayer = Layer.mergeAll(
-  CommandOutbox.layer.pipe(Layer.provideMerge(AppRpcClient.layer)),
+  commandOutboxLayer,
   BetterAuthClient.layer,
   analyticsLayer()
 ).pipe(

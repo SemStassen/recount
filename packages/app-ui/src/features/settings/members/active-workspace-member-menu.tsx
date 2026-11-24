@@ -1,4 +1,5 @@
 import {
+  ChangeWorkspaceMemberRoleCommand,
   assignableWorkspaceRoles,
   canSuspendWorkspaceMember,
 } from "@recount/domain/workspace-member";
@@ -61,10 +62,12 @@ export function ActiveWorkspaceMemberMenu({
       return;
     }
 
-    const exit = await changeRole({
-      workspaceMemberId: workspaceMember.id,
-      role,
-    });
+    const exit = await changeRole(
+      ChangeWorkspaceMemberRoleCommand.make({
+        workspaceMemberId: workspaceMember.id,
+        role,
+      })
+    );
 
     exitToast(exit, {
       failure: "Couldn't change role",

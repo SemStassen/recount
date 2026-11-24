@@ -4,12 +4,12 @@ status: accepted
 
 # Commands at every operation; decode at edges, make inside
 
-Every Operation takes one Command, including server-only Operations. A Workspace Command is a `WorkspaceCommand`; a Command that a User runs outside any Workspace, such as creating one, is a `UserCommand`, which has no access rule and never enters the Command Log. One calling convention lets future runtimes execute the same intent and supports one lint rule. Transport payloads and trusted values require different construction paths:
+Every Operation takes one Command. A Workspace Command is a `WorkspaceCommand`; a Command that a User runs outside any Workspace, such as creating one, is a `UserCommand`, which has no access rule and never enters the Command Log. One calling convention lets future runtimes execute the same intent and supports one lint rule. Transport payloads and trusted values require different construction paths:
 
 - Decode untrusted payloads and persisted rows with `decodeUnknown`.
 - Use `.make` for trusted canonical values. A construction failure is a defect.
 - Use `.makeEffect` once to materialize a Command from values nothing has decoded against its fields, such as provider records, and apply defaults. Decoding a materialized Command requires every field and never resamples defaults.
-- Whoever causes a Command makes it with `.make`, so its defaults (generated ids and times) run once, where it is made. An RPC carries the whole Command as its payload; the server decodes it and passes it to the Operation, and never makes it again (`recount/rpc-handler-takes-command`). A value the server decides is not in the Command: the Operation reads it, or returns it as the result.
+- Whoever causes a Command makes it with `.make`, so its defaults (generated ids and times) run once, where it is made. The client pushes the whole Command; the server decodes it and passes it to the Operation, and never makes it again. An Operation that causes a nested Command makes that one. A value the server decides is not in the Command: the Operation reads it, or returns it as the result.
 
 Brands do not exist at runtime. Pass derived strings through their branded schema constructor before using them as entity input.
 

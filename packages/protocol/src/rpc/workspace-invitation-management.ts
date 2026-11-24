@@ -1,9 +1,4 @@
-import {
-  ResendWorkspaceInvitationCommand,
-  RevokeWorkspaceInvitationCommand,
-  SendWorkspaceInvitationCommand,
-  WorkspaceInvitation,
-} from "@recount/domain/workspace-invitation";
+import { WorkspaceInvitation } from "@recount/domain/workspace-invitation";
 import { AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -22,21 +17,6 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
     payload: Schema.Void,
     success: Schema.Array(WorkspaceInvitationView),
     error: AuthorizationError,
-  }),
-  Rpc.make(SendWorkspaceInvitationCommand.tag, {
-    payload: SendWorkspaceInvitationCommand,
-    success: WorkspaceInvitation,
-    error: SendWorkspaceInvitationCommand.error,
-  }),
-  Rpc.make(ResendWorkspaceInvitationCommand.tag, {
-    payload: ResendWorkspaceInvitationCommand,
-    success: WorkspaceInvitation,
-    error: ResendWorkspaceInvitationCommand.error,
-  }),
-  Rpc.make(RevokeWorkspaceInvitationCommand.tag, {
-    payload: RevokeWorkspaceInvitationCommand,
-    success: WorkspaceInvitation,
-    error: RevokeWorkspaceInvitationCommand.error,
   })
 )
   .middleware(WorkspaceRpcMiddleware)

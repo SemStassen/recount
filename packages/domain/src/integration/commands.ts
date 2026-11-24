@@ -1,9 +1,4 @@
-import {
-  generateUuid,
-  IntegrationId,
-  workspaceMembersWith,
-  WorkspaceCommand,
-} from "@recount/kernel";
+import { generateUuid, IntegrationId, WorkspaceCommand } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
 import {
@@ -24,7 +19,7 @@ export const ConnectIntegrationCommand = WorkspaceCommand(
     credentials: LinearCredentials,
   },
   {
-    access: workspaceMembersWith("manageIntegrations"),
+    access: ["manageIntegrations"],
     rejects: [ProviderCredentialsRejectedError],
   }
 );
@@ -35,7 +30,7 @@ export const DisconnectIntegrationCommand = WorkspaceCommand(
   "integration/DisconnectIntegration",
   { integrationId: IntegrationId },
   {
-    access: workspaceMembersWith("manageIntegrations"),
+    access: ["manageIntegrations"],
     rejects: [IntegrationNotFoundError],
   }
 );

@@ -21,7 +21,7 @@ export const Route = createFileRoute(
     const activity = await appRuntime.runPromise(
       AtomRegistry.getResult(
         appAtomRegistry,
-        getActivityQuery(workspaceId, { id: params.activityId })
+        getActivityQuery(workspaceId, { activityId: params.activityId })
       ).pipe(
         Effect.catchTag("activity/ActivityNotFoundError", () =>
           Effect.succeed(null)

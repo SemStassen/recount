@@ -8,7 +8,7 @@ export const activityRpcHandlersLayer = ActivityRpcs.toLayer({
   "activity/get": Effect.fn("Rpc.Activity.get")(function* (payload) {
     const activityQueries = yield* ActivityQueries;
 
-    return yield* activityQueries.getById(payload.id);
+    return yield* activityQueries.getById(payload.activityId);
   }, withWorkspaceExecution),
   "activity/list": Effect.fn("Rpc.Activity.list")(function* () {
     const activityQueries = yield* ActivityQueries;

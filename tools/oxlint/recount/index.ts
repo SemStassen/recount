@@ -29,12 +29,10 @@ import { noServiceParamsRule } from "./rules/no-service-params.ts";
 import { noTaggedUnionGuardsRule } from "./rules/no-tagged-union-guards.ts";
 import { oneAwaitPerCallRule } from "./rules/one-await-per-call.ts";
 import { operationTagCaseRule } from "./rules/operation-tag-case.ts";
-import { operationTakesCommandRule } from "./rules/operation-takes-command.ts";
 import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
 import { preferRunMainRule } from "./rules/prefer-run-main.ts";
 import { repositoryVerbsRule } from "./rules/repository-verbs.ts";
-import { rpcHandlerTakesCommandRule } from "./rules/rpc-handler-takes-command.ts";
 import { serviceBindingNameRule } from "./rules/service-binding-name.ts";
 import { serviceKeyRule } from "./rules/service-key.ts";
 import { serviceLayerOfRule } from "./rules/service-layer-of.ts";
@@ -74,11 +72,9 @@ export default eslintCompatPlugin({
     "no-service-params": noServiceParamsRule,
     "no-tagged-union-guards": noTaggedUnionGuardsRule,
     "operation-tag-case": operationTagCaseRule,
-    "operation-takes-command": operationTakesCommandRule,
     "prefer-effect-fn": preferEffectFnRule,
     "prefer-effect-gen": preferEffectGenRule,
     "repository-verbs": repositoryVerbsRule,
-    "rpc-handler-takes-command": rpcHandlerTakesCommandRule,
     "service-binding-name": serviceBindingNameRule,
     "service-key": serviceKeyRule,
     "service-layer-of": serviceLayerOfRule,

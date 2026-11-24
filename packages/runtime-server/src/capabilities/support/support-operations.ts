@@ -1,6 +1,6 @@
 import { SendSupportMessageCommand } from "@recount/domain/support";
 import {
-  makeCommandOperation,
+  makePreparedCommandOperation,
   TooManyRequestsError,
   UserActor,
   WorkspaceActor,
@@ -12,10 +12,7 @@ import { Context, Effect, Layer } from "effect";
 import { RateLimits } from "#rate-limits";
 
 interface SupportOperationsShape {
-  readonly sendMessage: CommandOperation<
-    typeof SendSupportMessageCommand,
-    void
-  >;
+  readonly sendMessage: CommandOperation<typeof SendSupportMessageCommand>;
 }
 
 export class SupportOperations extends Context.Service<
@@ -32,7 +29,9 @@ export class SupportOperations extends Context.Service<
       const rateLimits = yield* RateLimits;
 
       return SupportOperations.of({
-        sendMessage: makeCommandOperation(
+        // The mail is the whole effect, so it goes before the commit: a crash between the two
+        // sends it twice rather than never.
+        sendMessage: makePreparedCommandOperation(
           SendSupportMessageCommand,
           workspaceActor,
           Effect.fn("SupportOperations.sendMessage")(function* ({ message }) {
@@ -42,7 +41,7 @@ export class SupportOperations extends Context.Service<
               return yield* new TooManyRequestsError();
             }
 
-            return yield* mailer.sendSupportMessage({
+            yield* mailer.sendSupportMessage({
               message,
               sender: {
                 id: userActor.userId,
@@ -51,6 +50,8 @@ export class SupportOperations extends Context.Service<
               },
               workspaceId: workspaceActor.workspaceId,
             });
+
+            return () => Effect.void;
           })
         ),
       });

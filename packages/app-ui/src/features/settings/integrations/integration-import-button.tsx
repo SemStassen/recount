@@ -1,3 +1,4 @@
+import { ApplyIntegrationImportCommand } from "@recount/domain/import";
 import { plural } from "@recount/kernel";
 import type { IntegrationId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
@@ -24,7 +25,9 @@ export function IntegrationImportButton({
   );
 
   const handleImport = async () => {
-    const exit = await importProjects({ integrationId });
+    const exit = await importProjects(
+      ApplyIntegrationImportCommand.make({ integrationId })
+    );
 
     Exit.match(exit, {
       onSuccess: (result) => {

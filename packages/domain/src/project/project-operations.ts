@@ -21,11 +21,11 @@ import {
 } from "./project.ts";
 
 interface ProjectOperationsShape {
-  readonly create: CommandOperation<typeof CreateProjectCommand, Project>;
-  readonly update: CommandOperation<typeof UpdateProjectCommand, Project>;
-  readonly archive: CommandOperation<typeof ArchiveProjectCommand, Project>;
-  readonly unarchive: CommandOperation<typeof UnarchiveProjectCommand, Project>;
-  readonly delete: CommandOperation<typeof DeleteProjectCommand, void>;
+  readonly create: CommandOperation<typeof CreateProjectCommand>;
+  readonly update: CommandOperation<typeof UpdateProjectCommand>;
+  readonly archive: CommandOperation<typeof ArchiveProjectCommand>;
+  readonly unarchive: CommandOperation<typeof UnarchiveProjectCommand>;
+  readonly delete: CommandOperation<typeof DeleteProjectCommand>;
 }
 
 export class ProjectOperations extends Context.Service<
@@ -65,7 +65,7 @@ export class ProjectOperations extends Context.Service<
               yield* checkClientAssignment(project.clientId);
             }
 
-            return yield* projectRepository.insert(project);
+            yield* projectRepository.insert(project);
           })
         ),
         update: makeCommandOperation(
@@ -87,7 +87,7 @@ export class ProjectOperations extends Context.Service<
               yield* checkClientAssignment(updated.clientId);
             }
 
-            return yield* projectRepository.update(updated);
+            yield* projectRepository.update(updated);
           })
         ),
         archive: makeCommandOperation(
@@ -101,7 +101,7 @@ export class ProjectOperations extends Context.Service<
 
             const archived = archiveProject(project, archivedAt);
 
-            return yield* projectRepository.update(archived);
+            yield* projectRepository.update(archived);
           })
         ),
         unarchive: makeCommandOperation(
@@ -112,7 +112,7 @@ export class ProjectOperations extends Context.Service<
 
             const unarchived = unarchiveProject(project);
 
-            return yield* projectRepository.update(unarchived);
+            yield* projectRepository.update(unarchived);
           })
         ),
         delete: makeCommandOperation(
@@ -121,7 +121,7 @@ export class ProjectOperations extends Context.Service<
           Effect.fn("ProjectOperations.delete")(function* ({ projectId }) {
             const project = yield* projectRepository.getById(projectId);
 
-            return yield* projectRepository.delete(project);
+            yield* projectRepository.delete(project);
           })
         ),
       });

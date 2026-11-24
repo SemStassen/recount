@@ -1,9 +1,5 @@
 import { CreateFileCommand } from "@recount/domain/file";
-import {
-  makeCommandOperation,
-  Transaction,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { makePreparedCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
@@ -13,10 +9,7 @@ import { FileRepository } from "./file-repository.ts";
 import { fileKey } from "./file.ts";
 
 interface FileOperationsShape {
-  readonly create: CommandOperation<
-    typeof CreateFileCommand,
-    { readonly signedUploadUrl: string }
-  >;
+  readonly create: CommandOperation<typeof CreateFileCommand>;
 }
 
 export class FileOperations extends Context.Service<
@@ -29,29 +22,25 @@ export class FileOperations extends Context.Service<
       const workspaceActor = yield* WorkspaceActor;
       const fileRepository = yield* FileRepository;
       const fileStorage = yield* FileStorage;
-      const transaction = yield* Transaction;
 
       return FileOperations.of({
-        create: makeCommandOperation(
+        create: makePreparedCommandOperation(
           CreateFileCommand,
           workspaceActor,
           Effect.fn("FileOperations.create")(function* ({
             fileId,
             contentType,
           }) {
-            const file = yield* fileRepository
-              .insert({ id: fileId, contentType })
-              .pipe(transaction.withTransaction(workspaceActor.workspaceId));
-
+            // Signed before the File exists, so a retry replays this URL instead of signing again.
             const signedUploadUrl = yield* fileStorage.createSignedUploadUrl({
-              key: fileKey({
-                workspaceId: workspaceActor.workspaceId,
-                fileId: file.id,
-              }),
-              contentType: file.contentType,
+              key: fileKey({ workspaceId: workspaceActor.workspaceId, fileId }),
+              contentType,
             });
 
-            return { signedUploadUrl };
+            return () =>
+              fileRepository
+                .insert({ id: fileId, contentType })
+                .pipe(Effect.as({ signedUploadUrl }));
           })
         ),
       });

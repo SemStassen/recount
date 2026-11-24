@@ -8,9 +8,7 @@ describe("no-raw-command-dispatch", () => {
     "rejects the raw dispatch outside the push handler",
     noRawCommandDispatchRule,
     {
-      valid: [
-        `commandDispatcher.withTransaction(ApplyImportCommand, (dispatch) => dispatch(command));`,
-      ],
+      valid: [`nestedDispatch.within(ApplyImportCommand)(command);`],
       invalid: [
         { code: `commandDispatcher.dispatch(command);`, errors: 1 },
         { code: `const { dispatch } = commandDispatcher;`, errors: 1 },

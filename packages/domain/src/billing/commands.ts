@@ -1,4 +1,4 @@
-import { workspaceMembersWith, WorkspaceCommand } from "@recount/kernel";
+import { WorkspaceCommand } from "@recount/kernel";
 import { Schema } from "effect";
 
 import { ClientNotFoundError } from "#client";
@@ -14,7 +14,7 @@ export const SetHourlyRateCommand = WorkspaceCommand(
     amount: Schema.NullOr(HourlyRateAmount),
   },
   {
-    access: workspaceMembersWith("manageBilling"),
+    access: ["manageBilling"],
     rejects: [ClientNotFoundError, ProjectNotFoundError],
   }
 );
@@ -26,7 +26,7 @@ export const UpdateBillingSettingsCommand = WorkspaceCommand(
   {
     patch: BillingSettingsPatch,
   },
-  { access: workspaceMembersWith("manageBilling"), rejects: [] }
+  { access: ["manageBilling"], rejects: [] }
 );
 
 export type UpdateBillingSettingsCommand =

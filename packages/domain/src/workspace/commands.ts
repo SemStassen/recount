@@ -3,7 +3,6 @@ import {
   WorkspaceCommand,
   UserCommand,
   WorkspaceId,
-  workspaceMembersWith,
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
@@ -15,7 +14,7 @@ export const UpdateWorkspaceCommand = WorkspaceCommand(
   {
     patch: WorkspacePatch,
   },
-  { access: workspaceMembersWith("manageWorkspace"), rejects: [] }
+  { access: ["manageWorkspace"], rejects: [] }
 );
 
 export type UpdateWorkspaceCommand = typeof UpdateWorkspaceCommand.Type;

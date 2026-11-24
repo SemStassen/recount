@@ -49,7 +49,7 @@ export function ActivityDetailPage() {
   const exitToast = useExitToast();
 
   const activity = useWorkspaceAtomSuspense((workspaceId) =>
-    getActivityQuery(workspaceId, { id: activityId })
+    getActivityQuery(workspaceId, { activityId })
   );
 
   const update = usePushCommands();

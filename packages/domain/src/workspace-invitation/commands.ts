@@ -1,7 +1,6 @@
 import {
   EmailAddress,
   generateUuid,
-  workspaceMembersWith,
   WorkspaceCommand,
   UserCommand,
   WorkspaceInvitationId,
@@ -9,7 +8,7 @@ import {
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
-import { WorkspaceNotFoundError } from "#workspace";
+import { Workspace, WorkspaceNotFoundError } from "#workspace";
 
 import {
   WorkspaceInvitationAlreadyMemberError,
@@ -29,7 +28,7 @@ export const SendWorkspaceInvitationCommand = WorkspaceCommand(
     email: EmailAddress,
   },
   {
-    access: workspaceMembersWith("manageWorkspaceMembers"),
+    access: ["manageWorkspaceMembers"],
     rejects: [WorkspaceInvitationAlreadyMemberError],
   }
 );
@@ -41,7 +40,7 @@ export const ResendWorkspaceInvitationCommand = WorkspaceCommand(
   "workspace-invitation/ResendWorkspaceInvitation",
   { workspaceInvitationId: WorkspaceInvitationId },
   {
-    access: workspaceMembersWith("manageWorkspaceMembers"),
+    access: ["manageWorkspaceMembers"],
     rejects: [
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,
@@ -56,7 +55,7 @@ export const RevokeWorkspaceInvitationCommand = WorkspaceCommand(
   "workspace-invitation/RevokeWorkspaceInvitation",
   { workspaceInvitationId: WorkspaceInvitationId },
   {
-    access: workspaceMembersWith("manageWorkspaceMembers"),
+    access: ["manageWorkspaceMembers"],
     rejects: [
       WorkspaceInvitationNotFoundError,
       WorkspaceInvitationNotPendingError,
@@ -78,6 +77,10 @@ export const AcceptWorkspaceInvitationCommand = UserCommand(
       WorkspaceInvitationNotPendingError,
       WorkspaceInvitationExpiredError,
     ],
+    success: Schema.Struct({
+      workspaceId: Workspace.fields.id,
+      workspaceSlug: Workspace.fields.slug,
+    }),
   }
 );
 

@@ -26,7 +26,7 @@ export const Route = createFileRoute(
       appRuntime.runPromise(
         AtomRegistry.getResult(
           appAtomRegistry,
-          getProjectQuery(workspaceId, { id: params.projectId })
+          getProjectQuery(workspaceId, { projectId: params.projectId })
         ).pipe(
           Effect.catchTag("project/ProjectNotFoundError", () =>
             Effect.succeed(null)

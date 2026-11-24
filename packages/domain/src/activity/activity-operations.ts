@@ -13,14 +13,11 @@ import {
 } from "./commands.ts";
 
 interface ActivityOperationsShape {
-  readonly create: CommandOperation<typeof CreateActivityCommand, Activity>;
-  readonly update: CommandOperation<typeof UpdateActivityCommand, Activity>;
-  readonly archive: CommandOperation<typeof ArchiveActivityCommand, Activity>;
-  readonly unarchive: CommandOperation<
-    typeof UnarchiveActivityCommand,
-    Activity
-  >;
-  readonly delete: CommandOperation<typeof DeleteActivityCommand, void>;
+  readonly create: CommandOperation<typeof CreateActivityCommand>;
+  readonly update: CommandOperation<typeof UpdateActivityCommand>;
+  readonly archive: CommandOperation<typeof ArchiveActivityCommand>;
+  readonly unarchive: CommandOperation<typeof UnarchiveActivityCommand>;
+  readonly delete: CommandOperation<typeof DeleteActivityCommand>;
 }
 
 export class ActivityOperations extends Context.Service<
@@ -41,7 +38,7 @@ export class ActivityOperations extends Context.Service<
             activityId,
             ...fields
           }) {
-            return yield* activityRepository.insert(
+            yield* activityRepository.insert(
               Activity.make({ ...fields, id: activityId })
             );
           })
@@ -57,7 +54,7 @@ export class ActivityOperations extends Context.Service<
 
             const updated = Activity.make({ ...activity, ...patch });
 
-            return yield* activityRepository.update(updated);
+            yield* activityRepository.update(updated);
           })
         ),
         archive: makeCommandOperation(
@@ -71,7 +68,7 @@ export class ActivityOperations extends Context.Service<
 
             const archived = archiveActivity(activity, archivedAt);
 
-            return yield* activityRepository.update(archived);
+            yield* activityRepository.update(archived);
           })
         ),
         unarchive: makeCommandOperation(
@@ -82,7 +79,7 @@ export class ActivityOperations extends Context.Service<
 
             const unarchived = unarchiveActivity(activity);
 
-            return yield* activityRepository.update(unarchived);
+            yield* activityRepository.update(unarchived);
           })
         ),
         delete: makeCommandOperation(
@@ -91,7 +88,7 @@ export class ActivityOperations extends Context.Service<
           Effect.fn("ActivityOperations.delete")(function* ({ activityId }) {
             const activity = yield* activityRepository.getById(activityId);
 
-            return yield* activityRepository.delete(activity);
+            yield* activityRepository.delete(activity);
           })
         ),
       });

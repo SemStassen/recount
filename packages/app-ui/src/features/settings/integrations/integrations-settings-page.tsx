@@ -1,4 +1,5 @@
 import { LinearCredentials } from "@recount/domain/connector";
+import { ConnectIntegrationCommand } from "@recount/domain/integration";
 import type { IntegrationSummary } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
@@ -65,9 +66,9 @@ function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
         Schema.decodeEffect(ConnectIntegrationSecretsForm)(value)
       );
 
-      const exit = await connectIntegration({
-        credentials: { provider, secrets },
-      });
+      const exit = await connectIntegration(
+        ConnectIntegrationCommand.make({ credentials: { provider, secrets } })
+      );
 
       exitToast(exit, {
         success: `${providerLabels[provider]} connected`,

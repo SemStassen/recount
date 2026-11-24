@@ -1,7 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import { Database, sessionsTable, workspaceMembersTable } from "@recount/db";
 import { ClientName, CreateClientCommand } from "@recount/domain/client";
-import { SyncCommandEnvelope } from "@recount/domain/sync";
+import { WorkspaceCommandEnvelope } from "@recount/domain/sync";
 import {
   CreateWorkspaceCommand,
   WorkspaceName,
@@ -38,7 +38,7 @@ const createClient = Effect.fn("test.createClient")(function* (name: string) {
     name: ClientName.make(name),
   });
 
-  yield* commandDispatcher.dispatch(SyncCommandEnvelope.make({ command }));
+  yield* commandDispatcher.dispatch(WorkspaceCommandEnvelope.make({ command }));
 
   return yield* clientQueries.getById(command.clientId);
 }, withWorkspaceExecution);

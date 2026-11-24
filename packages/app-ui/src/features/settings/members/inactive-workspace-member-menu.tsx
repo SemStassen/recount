@@ -1,3 +1,4 @@
+import { SendWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
 import type { EmailAddress } from "@recount/kernel";
 import type { InactiveWorkspaceMemberView } from "@recount/protocol/rpc";
 import { Button } from "@recount/ui/button";
@@ -26,7 +27,9 @@ export function InactiveWorkspaceMemberMenu({
   });
 
   const handleInvite = async (email: EmailAddress) => {
-    const exit = await sendInvitation({ email });
+    const exit = await sendInvitation(
+      SendWorkspaceInvitationCommand.make({ email })
+    );
 
     exitToast(exit, {
       failure: "Couldn't invite member",

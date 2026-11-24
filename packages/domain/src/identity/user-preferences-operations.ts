@@ -1,13 +1,11 @@
+import type { UserCommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import type { UpdateUserPreferencesCommand } from "./commands.ts";
 import { UserPreferencesRepository } from "./user-preferences-repository.ts";
-import type { UserPreferences } from "./user-preferences.ts";
 
 interface UserPreferencesOperationsShape {
-  readonly update: (
-    command: UpdateUserPreferencesCommand
-  ) => Effect.Effect<UserPreferences>;
+  readonly update: UserCommandOperation<typeof UpdateUserPreferencesCommand>;
 }
 
 export class UserPreferencesOperations extends Context.Service<
@@ -23,7 +21,7 @@ export class UserPreferencesOperations extends Context.Service<
         update: Effect.fn("UserPreferencesOperations.update")(function* ({
           patch,
         }) {
-          return yield* userPreferencesRepository.upsert(patch);
+          yield* userPreferencesRepository.upsert(patch);
         }),
       });
     })

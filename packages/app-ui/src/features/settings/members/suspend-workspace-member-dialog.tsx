@@ -1,3 +1,4 @@
+import { SuspendWorkspaceMemberCommand } from "@recount/domain/workspace-member";
 import type { WorkspaceMemberId } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
 import {
@@ -35,7 +36,9 @@ export function SuspendWorkspaceMemberDialog() {
   const handleSuspend = async ({
     workspaceMemberId,
   }: SuspendWorkspaceMemberPayload) => {
-    const exit = await suspendMember({ workspaceMemberId });
+    const exit = await suspendMember(
+      SuspendWorkspaceMemberCommand.make({ workspaceMemberId })
+    );
 
     exitToast(exit, {
       failure: "Couldn't suspend member",

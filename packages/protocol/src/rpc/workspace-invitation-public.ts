@@ -14,7 +14,7 @@ const PublicWorkspaceInvitationView = Schema.Struct({
 
 export class WorkspaceInvitationPublicRpcs extends RpcGroup.make(
   Rpc.make("workspace-invitation/get", {
-    payload: Schema.Struct({ id: WorkspaceInvitationId }),
+    payload: Schema.Struct({ workspaceInvitationId: WorkspaceInvitationId }),
     success: PublicWorkspaceInvitationView,
     error: WorkspaceInvitationNotFoundError,
   })

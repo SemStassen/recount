@@ -1,4 +1,7 @@
-import { SupportMessage } from "@recount/domain/support";
+import {
+  SendSupportMessageCommand,
+  SupportMessage,
+} from "@recount/domain/support";
 import { Button } from "@recount/ui/button";
 import {
   Dialog,
@@ -45,7 +48,9 @@ export function SupportDialog() {
         Schema.decodeEffect(SupportMessageForm)(value)
       );
 
-      const exit = await sendSupportMessage(input);
+      const exit = await sendSupportMessage(
+        SendSupportMessageCommand.make(input)
+      );
 
       exitToast(exit, {
         success: "Message sent",

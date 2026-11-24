@@ -1,5 +1,5 @@
 import type { ImportSourceCredentials } from "@recount/domain/connector";
-import { ClientImport } from "@recount/domain/import";
+import { ApplyImportCommand, ClientImport } from "@recount/domain/import";
 import type { ImportSelection } from "@recount/domain/import";
 import { plural } from "@recount/kernel";
 import { Button } from "@recount/ui/button";
@@ -33,7 +33,9 @@ export function ImportConfirmStep({
   );
 
   const handleImport = async () => {
-    const exit = await applyImport({ credentials, ...selection });
+    const exit = await applyImport(
+      ApplyImportCommand.make({ credentials, ...selection })
+    );
 
     Exit.match(exit, {
       onSuccess: (result) => {

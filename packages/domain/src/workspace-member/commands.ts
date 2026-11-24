@@ -1,7 +1,4 @@
 import {
-  anyWorkspaceMember,
-  AuthorizationError,
-  workspaceMembersWith,
   WorkspaceCommand,
   WorkspaceMemberId,
   WorkspaceRole,
@@ -18,17 +15,17 @@ export const UpdateSelfWorkspaceMemberCommand = WorkspaceCommand(
   {
     patch: WorkspaceMemberPatch,
   },
-  { access: anyWorkspaceMember, rejects: [] }
+  { access: [], rejects: [] }
 );
 
 export type UpdateSelfWorkspaceMemberCommand =
   typeof UpdateSelfWorkspaceMemberCommand.Type;
 
-/** Every Workspace Member may leave. Server-only, like an invitation: access changes never replay from a device. */
+/** Only the server applies it, like an invitation: access changes never replay from a device. */
 export const LeaveWorkspaceCommand = WorkspaceCommand(
   "workspace-member/LeaveWorkspace",
   {},
-  { access: anyWorkspaceMember, rejects: [LastWorkspaceOwnerError] }
+  { access: [], rejects: [LastWorkspaceOwnerError] }
 );
 
 export type LeaveWorkspaceCommand = typeof LeaveWorkspaceCommand.Type;
@@ -37,8 +34,8 @@ export const SuspendWorkspaceMemberCommand = WorkspaceCommand(
   "workspace-member/SuspendWorkspaceMember",
   { workspaceMemberId: WorkspaceMemberId },
   {
-    access: workspaceMembersWith("manageWorkspaceMembers"),
-    rejects: [AuthorizationError, WorkspaceMemberNotFoundError],
+    access: ["manageWorkspaceMembers"],
+    rejects: [WorkspaceMemberNotFoundError],
   }
 );
 
@@ -49,12 +46,8 @@ export const ChangeWorkspaceMemberRoleCommand = WorkspaceCommand(
   "workspace-member/ChangeWorkspaceMemberRole",
   { workspaceMemberId: WorkspaceMemberId, role: WorkspaceRole },
   {
-    access: workspaceMembersWith("manageWorkspaceMembers"),
-    rejects: [
-      AuthorizationError,
-      WorkspaceMemberNotFoundError,
-      LastWorkspaceOwnerError,
-    ],
+    access: ["manageWorkspaceMembers"],
+    rejects: [WorkspaceMemberNotFoundError, LastWorkspaceOwnerError],
   }
 );
 

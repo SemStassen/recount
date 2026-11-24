@@ -1,6 +1,7 @@
 import type { CreateWorkspaceCommand } from "@recount/domain/workspace";
 import { Workspace, WorkspaceSlugTakenError } from "@recount/domain/workspace";
 import { UserActor, Transaction } from "@recount/kernel";
+import type { UserCommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { SessionOperations } from "#capabilities/identity";
@@ -17,9 +18,7 @@ const reservedWorkspaceSlugs = new Set([
 ]);
 
 interface WorkspaceCreationOperationsShape {
-  readonly create: (
-    command: CreateWorkspaceCommand
-  ) => Effect.Effect<Workspace, WorkspaceSlugTakenError>;
+  readonly create: UserCommandOperation<typeof CreateWorkspaceCommand>;
 }
 
 export class WorkspaceCreationOperations extends Context.Service<
@@ -71,8 +70,6 @@ export class WorkspaceCreationOperations extends Context.Service<
               yield* sessionOperations.setLastActiveWorkspace({
                 workspaceId: createdWorkspace.id,
               });
-
-              return createdWorkspace;
             })
           );
         }),

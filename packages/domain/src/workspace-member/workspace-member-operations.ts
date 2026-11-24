@@ -8,8 +8,7 @@ import { ActiveWorkspaceMember } from "./workspace-member.ts";
 
 interface WorkspaceMemberOperationsShape {
   readonly updateSelf: CommandOperation<
-    typeof UpdateSelfWorkspaceMemberCommand,
-    ActiveWorkspaceMember
+    typeof UpdateSelfWorkspaceMemberCommand
   >;
 }
 
@@ -33,7 +32,7 @@ export class WorkspaceMemberOperations extends Context.Service<
             const activeWorkspaceMember =
               yield* workspaceMemberRepository.getSelf;
 
-            return yield* workspaceMemberRepository.update(
+            yield* workspaceMemberRepository.update(
               ActiveWorkspaceMember.make({ ...activeWorkspaceMember, ...patch })
             );
           })

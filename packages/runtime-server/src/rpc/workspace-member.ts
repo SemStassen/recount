@@ -4,10 +4,7 @@ import { WorkspaceMemberRpcs } from "@recount/protocol/rpc";
 import { Effect } from "effect";
 
 import { FileUrls } from "#capabilities/file";
-import {
-  WorkspaceMemberManagementOperations,
-  WorkspaceMemberQueries,
-} from "#capabilities/workspace-member";
+import { WorkspaceMemberQueries } from "#capabilities/workspace-member";
 import { withWorkspaceExecution } from "#execution";
 
 const toWorkspaceMemberResponse = Effect.fnUntraced(function* <
@@ -47,30 +44,5 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
     return yield* Effect.forEach(members, toWorkspaceMemberResponse, {
       concurrency: 1,
     });
-  }, withWorkspaceExecution),
-  "workspace-member/ChangeWorkspaceMemberRole": Effect.fn(
-    "Rpc.WorkspaceMember.changeRole"
-  )(function* (command) {
-    const workspaceMemberManagementOperations =
-      yield* WorkspaceMemberManagementOperations;
-
-    return yield* workspaceMemberManagementOperations.changeRole(command);
-  }, withWorkspaceExecution),
-  "workspace-member/LeaveWorkspace": Effect.fn("Rpc.WorkspaceMember.leave")(
-    function* (command) {
-      const workspaceMemberManagementOperations =
-        yield* WorkspaceMemberManagementOperations;
-
-      return yield* workspaceMemberManagementOperations.leave(command);
-    },
-    withWorkspaceExecution
-  ),
-  "workspace-member/SuspendWorkspaceMember": Effect.fn(
-    "Rpc.WorkspaceMember.suspend"
-  )(function* (command) {
-    const workspaceMemberManagementOperations =
-      yield* WorkspaceMemberManagementOperations;
-
-    return yield* workspaceMemberManagementOperations.suspend(command);
   }, withWorkspaceExecution),
 });

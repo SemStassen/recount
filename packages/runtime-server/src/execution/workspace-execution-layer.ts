@@ -2,6 +2,7 @@ import { ActivityOperations } from "@recount/domain/activity";
 import { BillingOperations } from "@recount/domain/billing";
 import { BudgetOperations } from "@recount/domain/budget";
 import { ClientOperations } from "@recount/domain/client";
+import { LinkOperations } from "@recount/domain/connector";
 import { ProjectOperations } from "@recount/domain/project";
 import { SpendOperations } from "@recount/domain/spend";
 import { SyncCommandOperations } from "@recount/domain/sync";
@@ -27,13 +28,9 @@ import {
   clientLookupRepositoryPgLayer,
   clientRepositoryPgLayer,
 } from "#capabilities/client/adapters";
+import { Connectors, LinkLookupRepository } from "#capabilities/connector";
 import {
-  Connectors,
-  LinkLookupRepository,
-  LinkOperations,
-} from "#capabilities/connector";
-import {
-  ClientLinkRepository,
+  clientLinkRepositoryPgLayer,
   EarlyApiClient,
   EarlyConnector,
   FloatApiClient,
@@ -41,7 +38,7 @@ import {
   HarvestApiClient,
   HarvestConnector,
   LinearConnector,
-  ProjectLinkRepository,
+  projectLinkRepositoryPgLayer,
   TogglApiClient,
   TogglConnector,
 } from "#capabilities/connector/adapters";
@@ -85,7 +82,8 @@ import {
   workspaceLookupRepositoryPgLayer,
   workspaceRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
-import { CommandDispatcher } from "#sync";
+import { CommandLog, NestedDispatch } from "#command-log";
+import { CommandDispatcher, CommandOperations } from "#sync";
 
 import { userExecutionLayer } from "./user-execution-layer.ts";
 
@@ -97,6 +95,8 @@ const repositoriesLayer = Layer.mergeAll(
   projectBudgetRepositoryPgLayer,
   clientRepositoryPgLayer,
   clientLookupRepositoryPgLayer,
+  clientLinkRepositoryPgLayer,
+  projectLinkRepositoryPgLayer,
   FileRepository.layer,
   projectRepositoryPgLayer,
   projectLookupRepositoryPgLayer,
@@ -109,36 +109,6 @@ const repositoriesLayer = Layer.mergeAll(
   workspaceMemberLookupRepositoryPgLayer
 );
 
-// Only the dispatcher reaches the Operations of synced data, so every change to it is in the
-// Command Log.
-const syncLayer = CommandDispatcher.layer.pipe(
-  Layer.provide(
-    SyncCommandOperations.layer.pipe(
-      Layer.provide(
-        Layer.mergeAll(
-          ActivityOperations.layer,
-          BillingOperations.layer,
-          BudgetOperations.layer,
-          ClientOperations.layer,
-          ProjectOperations.layer,
-          SpendOperations.layer,
-          TimeEntryOperations.layer,
-          WorkspaceOperations.layer,
-          WorkspaceMemberOperations.layer
-        )
-      )
-    )
-  ),
-  Layer.provide(repositoriesLayer)
-);
-
-const serverOnlyOperationsLayer = Layer.mergeAll(
-  WorkspaceInvitationManagementOperations.layer,
-  WorkspaceMemberManagementOperations.layer,
-  SupportOperations.layer,
-  FileOperations.layer
-).pipe(Layer.provide(repositoriesLayer));
-
 const connectorLayer = Connectors.layer.pipe(
   Layer.provide(LinearConnector.layer),
   Layer.provide(FloatConnector.layer.pipe(Layer.provide(FloatApiClient.layer))),
@@ -149,54 +119,80 @@ const connectorLayer = Connectors.layer.pipe(
   )
 );
 
-const integrationsLayer = Layer.mergeAll(
-  IntegrationOperations.layer.pipe(Layer.provide(IntegrationRepository.layer)),
-  IntegrationQueries.layer
-).pipe(Layer.provide(connectorLayer));
+const syncCommandOperationsLayer = SyncCommandOperations.layer.pipe(
+  Layer.provide(
+    Layer.mergeAll(
+      ActivityOperations.layer,
+      BillingOperations.layer,
+      LinkOperations.layer,
+      BudgetOperations.layer,
+      ClientOperations.layer,
+      ProjectOperations.layer,
+      SpendOperations.layer,
+      TimeEntryOperations.layer,
+      WorkspaceOperations.layer,
+      WorkspaceMemberOperations.layer
+    )
+  )
+);
 
-const importsLayer = Layer.mergeAll(
-  ImportOperations.layer.pipe(
-    Layer.provide(
-      Layer.mergeAll(
-        IntegrationLookupRepository.layer,
-        LinkLookupRepository.layer,
-        LinkOperations.layer.pipe(
-          Layer.provide(
-            Layer.mergeAll(
-              ClientLinkRepository.layer,
-              ProjectLinkRepository.layer
-            )
-          )
+const importOperationsLayer = ImportOperations.layer.pipe(
+  Layer.provide(
+    Layer.mergeAll(
+      IntegrationLookupRepository.layer,
+      LinkLookupRepository.layer,
+      NestedDispatch.layer.pipe(Layer.provide(syncCommandOperationsLayer))
+    )
+  )
+);
+
+// Only the dispatcher reaches the Operations, so every change to Workspace data is in the
+// Command Log.
+const commandDispatcherLayer = CommandDispatcher.layer.pipe(
+  Layer.provide(
+    CommandOperations.layer.pipe(
+      Layer.provide(
+        Layer.mergeAll(
+          syncCommandOperationsLayer,
+          importOperationsLayer,
+          FileOperations.layer,
+          IntegrationOperations.layer.pipe(
+            Layer.provide(IntegrationRepository.layer)
+          ),
+          SupportOperations.layer,
+          WorkspaceInvitationManagementOperations.layer,
+          WorkspaceMemberManagementOperations.layer
         )
       )
     )
   ),
-  ImportQueries.layer
-).pipe(
+  Layer.provide(CommandLog.layer),
   Layer.provide(ImportReader.layer),
-  Layer.provide(syncLayer),
-  Layer.provide(clientLookupRepositoryPgLayer),
-  Layer.provide(connectorLayer)
+  Layer.provide(connectorLayer),
+  Layer.provide(repositoriesLayer)
 );
+
+const queriesLayer = Layer.mergeAll(
+  ActivityQueries.layer,
+  BudgetQueries.layer,
+  ClientQueries.layer,
+  ImportQueries.layer.pipe(Layer.provide(ImportReader.layer)),
+  IntegrationQueries.layer,
+  ProjectQueries.layer,
+  SpendQueries.layer,
+  TimeEntryQueries.layer,
+  WorkspaceMemberQueries.layer,
+  WorkspaceInvitationManagementQueries.layer
+).pipe(Layer.provide(connectorLayer), Layer.provide(repositoriesLayer));
 
 /**
  * Request-scoped capability graph. Repositories capture the trusted
  * WorkspaceActor from the environment. Global infrastructure stays outside it.
  */
 export const workspaceExecutionLayer = Layer.mergeAll(
-  importsLayer,
-  integrationsLayer,
-  syncLayer,
-  ActivityQueries.layer,
-  BudgetQueries.layer,
-  ClientQueries.layer,
-  ProjectQueries.layer,
-  SpendQueries.layer,
-  TimeEntryQueries.layer,
-  WorkspaceMemberQueries.layer,
-  WorkspaceInvitationManagementQueries.layer
+  commandDispatcherLayer,
+  queriesLayer
 ).pipe(
   Layer.provideMerge(BillingQueries.layer),
-  Layer.provideMerge(serverOnlyOperationsLayer),
   Layer.provideMerge(userExecutionLayer)
 );
