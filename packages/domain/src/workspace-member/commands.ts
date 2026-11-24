@@ -2,7 +2,7 @@ import {
   anyWorkspaceMember,
   AuthorizationError,
   workspaceMembersWith,
-  TaggedCommand,
+  WorkspaceCommand,
   WorkspaceMemberId,
   WorkspaceRole,
 } from "@recount/kernel";
@@ -13,7 +13,7 @@ import {
 } from "./workspace-member-errors.ts";
 import { WorkspaceMemberPatch } from "./workspace-member.ts";
 
-export const UpdateSelfWorkspaceMemberCommand = TaggedCommand(
+export const UpdateSelfWorkspaceMemberCommand = WorkspaceCommand(
   "workspace-member/UpdateSelfWorkspaceMember",
   {
     patch: WorkspaceMemberPatch,
@@ -25,7 +25,7 @@ export type UpdateSelfWorkspaceMemberCommand =
   typeof UpdateSelfWorkspaceMemberCommand.Type;
 
 /** Every Workspace Member may leave. Server-only, like an invitation: access changes never replay from a device. */
-export const LeaveWorkspaceCommand = TaggedCommand(
+export const LeaveWorkspaceCommand = WorkspaceCommand(
   "workspace-member/LeaveWorkspace",
   {},
   { access: anyWorkspaceMember, rejects: [LastWorkspaceOwnerError] }
@@ -33,7 +33,7 @@ export const LeaveWorkspaceCommand = TaggedCommand(
 
 export type LeaveWorkspaceCommand = typeof LeaveWorkspaceCommand.Type;
 
-export const SuspendWorkspaceMemberCommand = TaggedCommand(
+export const SuspendWorkspaceMemberCommand = WorkspaceCommand(
   "workspace-member/SuspendWorkspaceMember",
   { workspaceMemberId: WorkspaceMemberId },
   {
@@ -45,7 +45,7 @@ export const SuspendWorkspaceMemberCommand = TaggedCommand(
 export type SuspendWorkspaceMemberCommand =
   typeof SuspendWorkspaceMemberCommand.Type;
 
-export const ChangeWorkspaceMemberRoleCommand = TaggedCommand(
+export const ChangeWorkspaceMemberRoleCommand = WorkspaceCommand(
   "workspace-member/ChangeWorkspaceMemberRole",
   { workspaceMemberId: WorkspaceMemberId, role: WorkspaceRole },
   {

@@ -10,7 +10,7 @@ describe("command-tag-matches-binding", () => {
     {
       valid: [
         {
-          code: `export const CreateClientCommand = TaggedCommand("client/CreateClient", {}, { rejects: [] });`,
+          code: `export const CreateClientCommand = WorkspaceCommand("client/CreateClient", {}, { rejects: [] });`,
           filename: "packages/domain/src/client/commands.ts",
         },
         {
@@ -20,22 +20,22 @@ describe("command-tag-matches-binding", () => {
       ],
       invalid: [
         {
-          code: `export const CreateClientCommand = TaggedCommand("project/CreateClient", {}, { rejects: [] });`,
+          code: `export const CreateClientCommand = WorkspaceCommand("project/CreateClient", {}, { rejects: [] });`,
           errors: 1,
           filename: "packages/domain/src/client/commands.ts",
         },
         {
-          code: `export const NewClientCommand = TaggedCommand("client/CreateClient", {}, { rejects: [] });`,
+          code: `export const NewClientCommand = WorkspaceCommand("client/CreateClient", {}, { rejects: [] });`,
           errors: 1,
           filename: "packages/domain/src/client/commands.ts",
         },
         {
-          code: `export const CreateClientCommand = TaggedCommand("CreateClient", {}, { rejects: [] });`,
+          code: `export const CreateClientCommand = WorkspaceCommand("CreateClient", {}, { rejects: [] });`,
           errors: 1,
           filename: "packages/domain/src/client/commands.ts",
         },
         {
-          code: `export const CreateClientCommand = TaggedCommand(tag, {}, { rejects: [] });`,
+          code: `export const CreateClientCommand = WorkspaceCommand(tag, {}, { rejects: [] });`,
           errors: 1,
           filename: "packages/domain/src/client/commands.ts",
         },

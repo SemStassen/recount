@@ -15,6 +15,6 @@ export class UserPreferencesRpcs extends RpcGroup.make(
   Rpc.make("user-preferences/update", {
     payload: UpdateUserPreferencesCommand.fields.input,
     success: UserPreferences,
-    error: Schema.Union(UpdateUserPreferencesCommand.rejects),
+    error: Schema.Union(UpdateUserPreferencesCommand.rejections),
   })
 ).middleware(SessionRpcMiddleware) {}

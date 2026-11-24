@@ -5,8 +5,8 @@ import { CommandId } from "./ids.ts";
 import type { CommandAccess, WorkspacePermission } from "./permission.ts";
 import { generateUuid } from "./utils.ts";
 
-const TaggedCommandTypeId: unique symbol = Symbol.for(
-  "@recount/kernel/TaggedCommand"
+const WorkspaceCommandTypeId: unique symbol = Symbol.for(
+  "@recount/kernel/WorkspaceCommand"
 );
 
 /**
@@ -14,9 +14,10 @@ const TaggedCommandTypeId: unique symbol = Symbol.for(
  * client; server-only Commands are made by their RPC handler. The tag names the Command on the
  * wire and in the Command Log, so it never changes after a release. The maker sets the
  * `commandId`, so a retry is deduplicated. `access` says who may run the Command; `rejects` lists
- * every error the owning Operation can refuse it with. Together they are the Command's rejections.
+ * every error the owning Operation can refuse it with. `rejections` holds both, so an RPC declares
+ * exactly these.
  */
-export const TaggedCommand = <
+export const WorkspaceCommand = <
   const Tag extends string,
   const Fields extends Schema.Struct.Fields,
   const Access extends CommandAccess<
@@ -28,8 +29,11 @@ export const TaggedCommand = <
   tag: Tag,
   fields: Fields,
   { access, rejects }: { readonly access: Access; readonly rejects: Rejects }
-) =>
-  Object.assign(
+) => {
+  const rejections: ReadonlyArray<Access["rejects"][number] | Rejects[number]> =
+    [...access.rejects, ...rejects];
+
+  return Object.assign(
     Schema.TaggedStruct(tag, {
       commandId: CommandId.pipe(
         Schema.withConstructorDefault(
@@ -38,15 +42,16 @@ export const TaggedCommand = <
       ),
       input: Schema.Struct(fields),
     }),
-    { [TaggedCommandTypeId]: true as const, access, rejects }
+    { [WorkspaceCommandTypeId]: true as const, access, rejects, rejections }
   );
+};
 
-/** A Command made by `TaggedCommand`; a hand-written object with `access` does not fit it. */
+/** A Command made by `WorkspaceCommand`; a hand-written object with `access` does not fit it. */
 export interface CommandSchema<
   AccessRejects extends ReadonlyArray<Schema.Top> = ReadonlyArray<Schema.Top>,
   Rejects extends ReadonlyArray<Schema.Top> = ReadonlyArray<Schema.Top>,
 > {
-  readonly [TaggedCommandTypeId]: true;
+  readonly [WorkspaceCommandTypeId]: true;
   readonly Type: { readonly _tag: string };
   readonly access: CommandAccess<
     ReadonlyArray<WorkspacePermission>,
@@ -62,7 +67,7 @@ export type CommandRejection<Command extends CommandSchema> =
 
 /**
  * A Command a User runs outside any Workspace, such as creating one. It has no access rule and
- * never enters the Command Log; `rejects` lists every error its Operation can refuse it with.
+ * never enters the Command Log; `rejections` lists every error its Operation can refuse it with.
  */
 export const UserCommand = <
   const Fields extends Schema.Struct.Fields,
@@ -71,13 +76,9 @@ export const UserCommand = <
   fields: Fields,
   { rejects }: { readonly rejects: Rejects }
 ) =>
-  Object.assign(Schema.Struct({ input: Schema.Struct(fields) }), { rejects });
-
-export const commandRejections = <Command extends CommandSchema>(
-  command: Command
-): ReadonlyArray<
-  Command["access"]["rejects"][number] | Command["rejects"][number]
-> => [...command.access.rejects, ...command.rejects];
+  Object.assign(Schema.Struct({ input: Schema.Struct(fields) }), {
+    rejections: rejects,
+  });
 
 const CommandOperationTypeId: unique symbol = Symbol.for(
   "@recount/kernel/CommandOperation"

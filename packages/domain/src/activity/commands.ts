@@ -2,7 +2,7 @@ import {
   ActivityId,
   generateUuid,
   workspaceMembersWith,
-  TaggedCommand,
+  WorkspaceCommand,
 } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
@@ -12,7 +12,7 @@ import {
 } from "./activity-errors.ts";
 import { Activity, ActivityPatch } from "./activity.ts";
 
-export const CreateActivityCommand = TaggedCommand(
+export const CreateActivityCommand = WorkspaceCommand(
   "activity/CreateActivity",
   {
     id: ActivityId.pipe(
@@ -27,7 +27,7 @@ export const CreateActivityCommand = TaggedCommand(
 
 export type CreateActivityCommand = typeof CreateActivityCommand.Type;
 
-export const UpdateActivityCommand = TaggedCommand(
+export const UpdateActivityCommand = WorkspaceCommand(
   "activity/UpdateActivity",
   {
     id: ActivityId,
@@ -41,7 +41,7 @@ export const UpdateActivityCommand = TaggedCommand(
 
 export type UpdateActivityCommand = typeof UpdateActivityCommand.Type;
 
-export const DeleteActivityCommand = TaggedCommand(
+export const DeleteActivityCommand = WorkspaceCommand(
   "activity/DeleteActivity",
   {
     id: ActivityId,
@@ -54,7 +54,7 @@ export const DeleteActivityCommand = TaggedCommand(
 
 export type DeleteActivityCommand = typeof DeleteActivityCommand.Type;
 
-export const ArchiveActivityCommand = TaggedCommand(
+export const ArchiveActivityCommand = WorkspaceCommand(
   "activity/ArchiveActivity",
   {
     id: ActivityId,
@@ -70,7 +70,7 @@ export const ArchiveActivityCommand = TaggedCommand(
 
 export type ArchiveActivityCommand = typeof ArchiveActivityCommand.Type;
 
-export const UnarchiveActivityCommand = TaggedCommand(
+export const UnarchiveActivityCommand = WorkspaceCommand(
   "activity/UnarchiveActivity",
   { id: ActivityId },
   {

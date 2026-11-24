@@ -4,7 +4,7 @@ import {
   SendWorkspaceInvitationCommand,
   WorkspaceInvitation,
 } from "@recount/domain/workspace-invitation";
-import { AuthorizationError, commandRejections } from "@recount/kernel";
+import { AuthorizationError } from "@recount/kernel";
 import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
@@ -28,17 +28,17 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
       Struct.omit(SendWorkspaceInvitationCommand.fields.input.fields, ["id"])
     ),
     success: WorkspaceInvitation,
-    error: Schema.Union(commandRejections(SendWorkspaceInvitationCommand)),
+    error: Schema.Union(SendWorkspaceInvitationCommand.rejections),
   }),
   Rpc.make("workspace-invitation/resend", {
     payload: ResendWorkspaceInvitationCommand.fields.input,
     success: WorkspaceInvitation,
-    error: Schema.Union(commandRejections(ResendWorkspaceInvitationCommand)),
+    error: Schema.Union(ResendWorkspaceInvitationCommand.rejections),
   }),
   Rpc.make("workspace-invitation/revoke", {
     payload: RevokeWorkspaceInvitationCommand.fields.input,
     success: WorkspaceInvitation,
-    error: Schema.Union(commandRejections(RevokeWorkspaceInvitationCommand)),
+    error: Schema.Union(RevokeWorkspaceInvitationCommand.rejections),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

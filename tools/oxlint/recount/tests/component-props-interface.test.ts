@@ -17,7 +17,7 @@ export const Button = ({ label }: ButtonProps) => <button>{label}</button>;`,
 export function RouteError({ error }: ErrorComponentProps) { return <p>{String(error)}</p>; }`,
         `export function Row(props: React.ComponentProps<"tr">) { return <tr {...props} />; }`,
         `function formatLabel({ label }: { label: string }) { return label; }`,
-        `export const TaggedCommand = <Tag extends string>(tag: Tag, fields: Fields) => Schema.TaggedStruct(tag, fields);`,
+        `export const WorkspaceCommand = <Tag extends string>(tag: Tag, fields: Fields) => Schema.TaggedStruct(tag, fields);`,
       ],
       invalid: [
         {

@@ -1,6 +1,5 @@
 import { SyncCommand } from "@recount/domain/sync";
 import type { SyncCommandRejection } from "@recount/domain/sync";
-import { commandRejections } from "@recount/kernel";
 import type { WorkspaceId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc";
 import type { AppRpcs } from "@recount/protocol/rpc";
@@ -95,9 +94,9 @@ export class CommandOutbox extends Context.Service<
         // Any rejection outside the ones this Command declares is a server bug.
         if (
           command === undefined ||
-          !Schema.is(
-            Schema.Union(commandRejections(SyncCommand.cases[command._tag]))
-          )(rejected.error)
+          !Schema.is(Schema.Union(SyncCommand.cases[command._tag].rejections))(
+            rejected.error
+          )
         ) {
           return yield* Effect.die(rejected.error);
         }

@@ -1,8 +1,8 @@
 import { ClientLink, ProjectLink } from "@recount/domain/connector";
-import { workspaceMembersWith, TaggedCommand } from "@recount/kernel";
+import { workspaceMembersWith, WorkspaceCommand } from "@recount/kernel";
 
 /** Links a Client to an external client. A later link for the same external client replaces it. */
-export const LinkClientCommand = TaggedCommand(
+export const LinkClientCommand = WorkspaceCommand(
   "connector/LinkClient",
   ClientLink.fields,
   {
@@ -13,7 +13,7 @@ export const LinkClientCommand = TaggedCommand(
 
 export type LinkClientCommand = typeof LinkClientCommand.Type;
 
-export const LinkProjectCommand = TaggedCommand(
+export const LinkProjectCommand = WorkspaceCommand(
   "connector/LinkProject",
   ProjectLink.fields,
   {

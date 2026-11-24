@@ -2,13 +2,13 @@ import {
   anyWorkspaceMember,
   FileId,
   generateUuid,
-  TaggedCommand,
+  WorkspaceCommand,
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
 import { File } from "./file.ts";
 
-export const CreateFileCommand = TaggedCommand(
+export const CreateFileCommand = WorkspaceCommand(
   "file/CreateFile",
   {
     id: FileId.pipe(

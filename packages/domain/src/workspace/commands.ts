@@ -1,6 +1,6 @@
 import {
   generateUuid,
-  TaggedCommand,
+  WorkspaceCommand,
   UserCommand,
   WorkspaceId,
   workspaceMembersWith,
@@ -10,7 +10,7 @@ import { Effect, Schema } from "effect";
 import { WorkspaceSlugTakenError } from "./workspace-errors.ts";
 import { Workspace, WorkspacePatch } from "./workspace.ts";
 
-export const UpdateWorkspaceCommand = TaggedCommand(
+export const UpdateWorkspaceCommand = WorkspaceCommand(
   "workspace/UpdateWorkspace",
   {
     patch: WorkspacePatch,

@@ -9,7 +9,7 @@ import {
   ApplyIntegrationImportCommand,
   ImportPreview,
 } from "@recount/domain/import";
-import { AuthorizationError, commandRejections } from "@recount/kernel";
+import { AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
@@ -28,7 +28,7 @@ export class ImportRpcs extends RpcGroup.make(
   Rpc.make("import/apply-integration", {
     payload: ApplyIntegrationImportCommand.fields.input,
     success: IntegrationImportResult,
-    error: Schema.Union(commandRejections(ApplyIntegrationImportCommand)),
+    error: Schema.Union(ApplyIntegrationImportCommand.rejections),
   }),
   Rpc.make("import/list-external-scopes", {
     payload: Schema.Struct({
@@ -47,7 +47,7 @@ export class ImportRpcs extends RpcGroup.make(
   Rpc.make("import/apply", {
     payload: ApplyImportCommand.fields.input,
     success: ImportResult,
-    error: Schema.Union(commandRejections(ApplyImportCommand)),
+    error: Schema.Union(ApplyImportCommand.rejections),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

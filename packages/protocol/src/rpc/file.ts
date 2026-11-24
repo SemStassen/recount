@@ -1,5 +1,5 @@
 import { CreateFileCommand } from "@recount/domain/file";
-import { commandRejections, FileId, HttpUrlString } from "@recount/kernel";
+import { FileId, HttpUrlString } from "@recount/kernel";
 import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
@@ -11,7 +11,7 @@ export class FileRpcs extends RpcGroup.make(
       Struct.omit(CreateFileCommand.fields.input.fields, ["id"])
     ),
     success: Schema.Struct({ id: FileId, signedUploadUrl: HttpUrlString }),
-    error: Schema.Union(commandRejections(CreateFileCommand)),
+    error: Schema.Union(CreateFileCommand.rejections),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

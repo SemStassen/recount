@@ -2,7 +2,7 @@ import {
   generateUuid,
   workspaceMembersWith,
   ProjectId,
-  TaggedCommand,
+  WorkspaceCommand,
 } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
@@ -15,7 +15,7 @@ import {
 } from "./project-errors.ts";
 import { Project, projectDefaults, ProjectPatch } from "./project.ts";
 
-export const CreateProjectCommand = TaggedCommand(
+export const CreateProjectCommand = WorkspaceCommand(
   "project/CreateProject",
   {
     id: ProjectId.pipe(
@@ -45,7 +45,7 @@ export const CreateProjectCommand = TaggedCommand(
 
 export type CreateProjectCommand = typeof CreateProjectCommand.Type;
 
-export const UpdateProjectCommand = TaggedCommand(
+export const UpdateProjectCommand = WorkspaceCommand(
   "project/UpdateProject",
   {
     id: ProjectId,
@@ -63,7 +63,7 @@ export const UpdateProjectCommand = TaggedCommand(
 
 export type UpdateProjectCommand = typeof UpdateProjectCommand.Type;
 
-export const DeleteProjectCommand = TaggedCommand(
+export const DeleteProjectCommand = WorkspaceCommand(
   "project/DeleteProject",
   {
     id: ProjectId,
@@ -76,7 +76,7 @@ export const DeleteProjectCommand = TaggedCommand(
 
 export type DeleteProjectCommand = typeof DeleteProjectCommand.Type;
 
-export const ArchiveProjectCommand = TaggedCommand(
+export const ArchiveProjectCommand = WorkspaceCommand(
   "project/ArchiveProject",
   {
     id: ProjectId,
@@ -92,7 +92,7 @@ export const ArchiveProjectCommand = TaggedCommand(
 
 export type ArchiveProjectCommand = typeof ArchiveProjectCommand.Type;
 
-export const UnarchiveProjectCommand = TaggedCommand(
+export const UnarchiveProjectCommand = WorkspaceCommand(
   "project/UnarchiveProject",
   { id: ProjectId },
   {

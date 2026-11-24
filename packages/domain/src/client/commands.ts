@@ -2,14 +2,14 @@ import {
   ClientId,
   generateUuid,
   workspaceMembersWith,
-  TaggedCommand,
+  WorkspaceCommand,
 } from "@recount/kernel";
 import { DateTime, Effect, Schema } from "effect";
 
 import { ClientInUseError, ClientNotFoundError } from "./client-errors.ts";
 import { Client, ClientPatch } from "./client.ts";
 
-export const CreateClientCommand = TaggedCommand(
+export const CreateClientCommand = WorkspaceCommand(
   "client/CreateClient",
   {
     id: ClientId.pipe(
@@ -24,7 +24,7 @@ export const CreateClientCommand = TaggedCommand(
 
 export type CreateClientCommand = typeof CreateClientCommand.Type;
 
-export const UpdateClientCommand = TaggedCommand(
+export const UpdateClientCommand = WorkspaceCommand(
   "client/UpdateClient",
   {
     id: ClientId,
@@ -38,7 +38,7 @@ export const UpdateClientCommand = TaggedCommand(
 
 export type UpdateClientCommand = typeof UpdateClientCommand.Type;
 
-export const DeleteClientCommand = TaggedCommand(
+export const DeleteClientCommand = WorkspaceCommand(
   "client/DeleteClient",
   {
     id: ClientId,
@@ -51,7 +51,7 @@ export const DeleteClientCommand = TaggedCommand(
 
 export type DeleteClientCommand = typeof DeleteClientCommand.Type;
 
-export const ArchiveClientCommand = TaggedCommand(
+export const ArchiveClientCommand = WorkspaceCommand(
   "client/ArchiveClient",
   {
     id: ClientId,
@@ -67,7 +67,7 @@ export const ArchiveClientCommand = TaggedCommand(
 
 export type ArchiveClientCommand = typeof ArchiveClientCommand.Type;
 
-export const UnarchiveClientCommand = TaggedCommand(
+export const UnarchiveClientCommand = WorkspaceCommand(
   "client/UnarchiveClient",
   {
     id: ClientId,
