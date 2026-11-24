@@ -59,13 +59,11 @@ describe("Time Entry project assignment", () => {
         for (const projectId of [missingProjectId, otherWorkspaceProject.id]) {
           const error = yield* dispatch(
             CreateTimeEntryCommand.make({
-              input: {
-                id: TimeEntryId.make(generateUuid()),
-                workspaceMemberId: member.activeWorkspaceMember.id,
-                projectId,
-                activityId: null,
-                interval: { start: startedAt, end: stoppedAt },
-              },
+              id: TimeEntryId.make(generateUuid()),
+              workspaceMemberId: member.activeWorkspaceMember.id,
+              projectId,
+              activityId: null,
+              interval: { start: startedAt, end: stoppedAt },
             })
           ).pipe(Effect.flip);
 
@@ -81,13 +79,11 @@ describe("Time Entry project assignment", () => {
 
         for (const projectId of [workspaceProject.id, null]) {
           const command = CreateTimeEntryCommand.make({
-            input: {
-              id: TimeEntryId.make(generateUuid()),
-              workspaceMemberId: member.activeWorkspaceMember.id,
-              projectId,
-              activityId: null,
-              interval: { start: startedAt, end: stoppedAt },
-            },
+            id: TimeEntryId.make(generateUuid()),
+            workspaceMemberId: member.activeWorkspaceMember.id,
+            projectId,
+            activityId: null,
+            interval: { start: startedAt, end: stoppedAt },
           });
 
           yield* dispatch(command);
@@ -95,7 +91,7 @@ describe("Time Entry project assignment", () => {
           const timeEntries = yield* timeEntryQueries.list(range);
 
           expect(
-            timeEntries.find(({ id }) => id === command.input.id)?.projectId
+            timeEntries.find(({ id }) => id === command.id)?.projectId
           ).toBe(projectId);
         }
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -120,23 +116,19 @@ describe("Time Entry project assignment", () => {
 
         yield* dispatch(
           CreateTimeEntryCommand.make({
-            input: {
-              id: entryId,
-              workspaceMemberId: member.activeWorkspaceMember.id,
-              projectId: null,
-              activityId: null,
-              interval: { start: startedAt, end: stoppedAt },
-            },
+            id: entryId,
+            workspaceMemberId: member.activeWorkspaceMember.id,
+            projectId: null,
+            activityId: null,
+            interval: { start: startedAt, end: stoppedAt },
           })
         );
 
         for (const projectId of [missingProjectId, otherWorkspaceProject.id]) {
           const error = yield* dispatch(
             UpdateTimeEntryCommand.make({
-              input: {
-                id: entryId,
-                patch: { projectId },
-              },
+              id: entryId,
+              patch: { projectId },
             })
           ).pipe(Effect.flip);
 
@@ -152,11 +144,9 @@ describe("Time Entry project assignment", () => {
 
         yield* dispatch(
           UpdateTimeEntryCommand.make({
-            input: {
-              id: entryId,
-              patch: {
-                projectId: workspaceProject.id,
-              },
+            id: entryId,
+            patch: {
+              projectId: workspaceProject.id,
             },
           })
         );
@@ -167,10 +157,8 @@ describe("Time Entry project assignment", () => {
 
         yield* dispatch(
           UpdateTimeEntryCommand.make({
-            input: {
-              id: entryId,
-              patch: {},
-            },
+            id: entryId,
+            patch: {},
           })
         );
 
@@ -179,11 +167,9 @@ describe("Time Entry project assignment", () => {
 
         yield* dispatch(
           UpdateTimeEntryCommand.make({
-            input: {
-              id: entryId,
-              patch: {
-                projectId: null,
-              },
+            id: entryId,
+            patch: {
+              projectId: null,
             },
           })
         );

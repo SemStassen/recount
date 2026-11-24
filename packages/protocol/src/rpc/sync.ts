@@ -1,12 +1,12 @@
-import { SyncCommand } from "@recount/domain/sync";
+import { SyncCommand, SyncCommandEnvelope } from "@recount/domain/sync";
 import { CommandId } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const syncCommandRejections = SyncCommand.members.flatMap(({ rejections }) => [
-  ...rejections,
+const syncCommandRejections = SyncCommand.members.flatMap(({ error }) => [
+  ...error.members,
 ]);
 
 export const CommandOutcome = Schema.TaggedUnion({
@@ -26,7 +26,7 @@ export type CommandOutcome = typeof CommandOutcome.Type;
  */
 export class SyncRpcs extends RpcGroup.make(
   Rpc.make("sync/push", {
-    payload: Schema.Struct({ commands: Schema.Array(SyncCommand) }),
+    payload: Schema.Struct({ commands: Schema.Array(SyncCommandEnvelope) }),
     success: Schema.Array(CommandOutcome),
   })
 )

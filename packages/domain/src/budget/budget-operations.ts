@@ -32,7 +32,8 @@ export class BudgetOperations extends Context.Service<
           SetProjectBudgetCommand,
           workspaceActor,
           Effect.fn("BudgetOperations.setProjectBudget")(function* ({
-            input: { projectId, amount },
+            projectId,
+            amount,
           }) {
             yield* projectLookupRepository.getById(projectId);
 

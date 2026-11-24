@@ -37,15 +37,16 @@ export class ActivityOperations extends Context.Service<
         create: makeCommandOperation(
           CreateActivityCommand,
           workspaceActor,
-          Effect.fn("ActivityOperations.create")(function* ({ input }) {
-            return yield* activityRepository.insert(Activity.make(input));
+          Effect.fn("ActivityOperations.create")(function* (command) {
+            return yield* activityRepository.insert(Activity.make(command));
           })
         ),
         update: makeCommandOperation(
           UpdateActivityCommand,
           workspaceActor,
           Effect.fn("ActivityOperations.update")(function* ({
-            input: { id: activityId, patch },
+            id: activityId,
+            patch,
           }) {
             const activity = yield* activityRepository.getById(activityId);
 
@@ -58,7 +59,8 @@ export class ActivityOperations extends Context.Service<
           ArchiveActivityCommand,
           workspaceActor,
           Effect.fn("ActivityOperations.archive")(function* ({
-            input: { id: activityId, archivedAt },
+            id: activityId,
+            archivedAt,
           }) {
             const activity = yield* activityRepository.getById(activityId);
 
@@ -71,7 +73,7 @@ export class ActivityOperations extends Context.Service<
           UnarchiveActivityCommand,
           workspaceActor,
           Effect.fn("ActivityOperations.unarchive")(function* ({
-            input: { id: activityId },
+            id: activityId,
           }) {
             const activity = yield* activityRepository.getById(activityId);
 
@@ -84,7 +86,7 @@ export class ActivityOperations extends Context.Service<
           DeleteActivityCommand,
           workspaceActor,
           Effect.fn("ActivityOperations.delete")(function* ({
-            input: { id: activityId },
+            id: activityId,
           }) {
             const activity = yield* activityRepository.getById(activityId);
 

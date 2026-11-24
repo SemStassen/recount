@@ -129,19 +129,21 @@ export function ProjectDetailPage() {
       const commands = [
         ...(Object.keys(patch).length === 0
           ? []
-          : [UpdateProjectCommand.make({ input: { id: project.id, patch } })]),
+          : [UpdateProjectCommand.make({ id: project.id, patch })]),
         ...(hourlyRate === undefined
           ? []
           : [
               SetHourlyRateCommand.make({
-                input: { target: rateTarget, amount: hourlyRate },
+                target: rateTarget,
+                amount: hourlyRate,
               }),
             ]),
         ...(budget === undefined
           ? []
           : [
               SetProjectBudgetCommand.make({
-                input: { projectId: project.id, amount: budget },
+                projectId: project.id,
+                amount: budget,
               }),
             ]),
       ];

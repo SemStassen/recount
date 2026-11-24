@@ -29,7 +29,7 @@ export function AcceptWorkspaceInvitationButton({
       return;
     }
 
-    const exit = await acceptInvitation({ input: { id: invitationId } });
+    const exit = await acceptInvitation({ id: invitationId });
 
     exitToast(exit, {
       failure: "Couldn't accept invitation",

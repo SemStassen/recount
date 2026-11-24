@@ -30,4 +30,4 @@ We rejected role checks at each call site. They spread one product rule over ser
 ## Consequences
 
 - Owner currently has the same permissions as Admin. Owner-only permissions come with their first use.
-- The Command Log holds the input of every Command, including rates. A future log reader must hide Commands whose data the reader's role cannot see.
+- The Command Log holds every Command, including rates. A future log reader must hide Commands whose data the reader's role cannot see.

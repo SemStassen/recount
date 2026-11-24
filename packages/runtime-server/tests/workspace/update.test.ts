@@ -28,7 +28,7 @@ describe("renaming a Workspace", () => {
 
         for (const patch of [{ name: WorkspaceName.make("Renamed") }, {}]) {
           yield* dispatchAs(selfWorkspaceMember)(
-            UpdateWorkspaceCommand.make({ input: { patch } })
+            UpdateWorkspaceCommand.make({ patch })
           );
         }
 
@@ -65,7 +65,7 @@ describe("renaming a Workspace", () => {
 
       const error = yield* dispatchAs(member)(
         UpdateWorkspaceCommand.make({
-          input: { patch: { name: WorkspaceName.make("Renamed") } },
+          patch: { name: WorkspaceName.make("Renamed") },
         })
       ).pipe(Effect.flip);
 

@@ -38,11 +38,9 @@ describe("creating a Workspace", () => {
           Effect.flatMap((workspaceCreationOperations) =>
             workspaceCreationOperations.create(
               CreateWorkspaceCommand.make({
-                input: {
-                  name: WorkspaceName.make("New workspace"),
-                  slug,
-                  timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
-                },
+                name: WorkspaceName.make("New workspace"),
+                slug,
+                timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
               })
             )
           ),

@@ -33,7 +33,7 @@ describe("creating a File", () => {
       });
 
       const command = CreateFileCommand.make({
-        input: { contentType: "image/webp" },
+        contentType: "image/webp",
       });
 
       const { signedUploadUrl } = yield* FileOperations.pipe(
@@ -42,12 +42,12 @@ describe("creating a File", () => {
       );
 
       expect(signedUploadUrl).toBe(
-        `https://uploads.test/${workspace.id}/${command.input.id}`
+        `https://uploads.test/${workspace.id}/${command.id}`
       );
       const rows = yield* database.drizzle.select().from(filesTable).execute();
       expect(rows).toMatchObject([
         {
-          id: command.input.id,
+          id: command.id,
           workspaceId: workspace.id,
           contentType: "image/webp",
         },
@@ -74,7 +74,7 @@ describe("creating a File", () => {
       });
 
       const command = CreateFileCommand.make({
-        input: { contentType: "image/png" },
+        contentType: "image/png",
       });
 
       yield* FileOperations.pipe(
@@ -84,7 +84,7 @@ describe("creating a File", () => {
 
       const exit = yield* dispatchAs(otherWorkspaceMember)(
         UpdateWorkspaceCommand.make({
-          input: { patch: { logoFileId: command.input.id } },
+          patch: { logoFileId: command.id },
         })
       ).pipe(Effect.exit);
 

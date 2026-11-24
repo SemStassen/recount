@@ -71,7 +71,7 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
           ChangeWorkspaceMemberRoleCommand,
           workspaceActor,
           Effect.fn("WorkspaceMemberManagementOperations.changeRole")(
-            function* ({ input: { workspaceMemberId, role } }) {
+            function* ({ workspaceMemberId, role }) {
               const activeWorkspaceMembers =
                 yield* workspaceMemberRepository.listActive;
 
@@ -128,7 +128,7 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
           SuspendWorkspaceMemberCommand,
           workspaceActor,
           Effect.fn("WorkspaceMemberManagementOperations.suspend")(function* ({
-            input: { workspaceMemberId },
+            workspaceMemberId,
           }) {
             const suspensionEmail = yield* withTransaction(
               Effect.gen(function* () {

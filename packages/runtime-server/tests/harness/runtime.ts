@@ -2,7 +2,12 @@ import { pgliteDatabaseLayer } from "@recount/db/tests/harness/pglite";
 import { postgresDatabaseLayer } from "@recount/db/tests/harness/postgres";
 import type { User } from "@recount/domain/identity";
 import type { SyncCommand } from "@recount/domain/sync";
-import { UserActor, WorkspaceActor } from "@recount/kernel";
+import {
+  CommandId,
+  generateUuid,
+  UserActor,
+  WorkspaceActor,
+} from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Effect, Layer } from "effect";
 import { HttpClient } from "effect/http";
@@ -114,12 +119,21 @@ export const asWorkspaceMember = ({ user, actor }: SeededWorkspaceMember) => {
     );
 };
 
-export const dispatchAs = (member: SeededWorkspaceMember) =>
-  Effect.fnUntraced(function* <Command extends SyncCommand>(command: Command) {
+/** Delivers a Sync envelope as `sync/push` does. A retry delivers the same envelope again. */
+export const deliverAs = (member: SeededWorkspaceMember) =>
+  Effect.fnUntraced(function* <Command extends SyncCommand>(envelope: {
+    readonly commandId: CommandId;
+    readonly command: Command;
+  }) {
     const commandDispatcher = yield* CommandDispatcher;
 
-    return yield* commandDispatcher.dispatch(command);
+    return yield* commandDispatcher.dispatch(envelope);
   }, asWorkspaceMember(member));
+
+export const dispatchAs =
+  (member: SeededWorkspaceMember) =>
+  <Command extends SyncCommand>(command: Command) =>
+    deliverAs(member)({ commandId: CommandId.make(generateUuid()), command });
 
 /** Runs as a signed-in User with no Workspace authority. It builds into the test's scope, as `asWorkspaceMember` does. */
 export const asUser = (user: User) => {

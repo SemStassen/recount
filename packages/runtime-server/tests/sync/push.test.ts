@@ -5,6 +5,7 @@ import {
   DeleteProjectCommand,
   ProjectNotFoundError,
 } from "@recount/domain/project";
+import { SyncCommandEnvelope } from "@recount/domain/sync";
 import { generateUuid, ProjectId } from "@recount/kernel";
 import { Effect } from "effect";
 
@@ -12,7 +13,11 @@ import { CommandDispatcher } from "#sync";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import { dispatchAs, pgliteRuntimeTestLayer } from "../harness/runtime.ts";
+import {
+  deliverAs,
+  dispatchAs,
+  pgliteRuntimeTestLayer,
+} from "../harness/runtime.ts";
 
 const loggedCommands = Effect.fnUntraced(function* () {
   const database = yield* Database;
@@ -31,14 +36,14 @@ describe(CommandDispatcher, () => {
       });
 
       const command = CreateClientCommand.make({
-        input: {
-          name: ClientName.make("Acme"),
-        },
+        name: ClientName.make("Acme"),
       });
 
+      const envelope = SyncCommandEnvelope.make({ command });
+
       const [first, retry] = yield* Effect.all([
-        dispatchAs(owner)(command),
-        dispatchAs(owner)(command),
+        deliverAs(owner)(envelope),
+        deliverAs(owner)(envelope),
       ]);
 
       expect(first).toBe("Applied");
@@ -50,9 +55,9 @@ describe(CommandDispatcher, () => {
       expect(logged[0]).toMatchObject({
         workspaceId: workspace.id,
         workspaceMemberId: owner.activeWorkspaceMember.id,
-        commandId: command.commandId,
+        commandId: envelope.commandId,
         tag: "client/CreateClient",
-        input: { id: command.input.id, name: "Acme" },
+        command: { id: command.id, name: "Acme" },
       });
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
@@ -69,19 +74,19 @@ describe(CommandDispatcher, () => {
         seedUserWithWorkspaceMembership({ workspace: second, role: "owner" }),
       ]);
 
-      const command = CreateClientCommand.make({
-        input: { name: ClientName.make("Acme") },
+      const envelope = SyncCommandEnvelope.make({
+        command: CreateClientCommand.make({ name: ClientName.make("Acme") }),
       });
 
       // A client of the second Workspace sends a Command id that the first Workspace holds.
-      const reused = CreateClientCommand.make({
-        commandId: command.commandId,
-        input: { name: ClientName.make("Globex") },
+      const reused = SyncCommandEnvelope.make({
+        commandId: envelope.commandId,
+        command: CreateClientCommand.make({ name: ClientName.make("Globex") }),
       });
 
-      yield* dispatchAs(firstOwner)(command);
+      yield* deliverAs(firstOwner)(envelope);
 
-      const receipt = yield* dispatchAs(secondOwner)(reused);
+      const receipt = yield* deliverAs(secondOwner)(reused);
 
       expect(receipt).toBe("Applied");
 
@@ -104,9 +109,7 @@ describe(CommandDispatcher, () => {
       });
 
       const error = yield* dispatchAs(owner)(
-        DeleteProjectCommand.make({
-          input: { id: ProjectId.make(generateUuid()) },
-        })
+        DeleteProjectCommand.make({ id: ProjectId.make(generateUuid()) })
       ).pipe(Effect.flip);
 
       expect(error).toBeInstanceOf(ProjectNotFoundError);

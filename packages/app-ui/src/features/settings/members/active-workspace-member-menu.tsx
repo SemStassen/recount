@@ -62,7 +62,8 @@ export function ActiveWorkspaceMemberMenu({
     }
 
     const exit = await changeRole({
-      input: { workspaceMemberId: workspaceMember.id, role },
+      workspaceMemberId: workspaceMember.id,
+      role,
     });
 
     exitToast(exit, {

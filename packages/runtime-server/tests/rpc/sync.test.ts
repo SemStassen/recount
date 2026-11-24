@@ -5,6 +5,7 @@ import {
   CreateClientCommand,
   DeleteClientCommand,
 } from "@recount/domain/client";
+import { SyncCommandEnvelope } from "@recount/domain/sync";
 import { ClientId, generateUuid } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc";
 import { Effect } from "effect";
@@ -29,30 +30,34 @@ describe("sync/push", () => {
         const client = yield* appRpcClientAs(user);
 
         const rejectedCommand = DeleteClientCommand.make({
-          input: { id: ClientId.make(generateUuid()) },
+          id: ClientId.make(generateUuid()),
         });
 
-        const [rejected, applied] = yield* client["sync/push"](
+        const rejected = SyncCommandEnvelope.make({ command: rejectedCommand });
+
+        const [rejectedOutcome, appliedOutcome] = yield* client["sync/push"](
           {
             commands: [
-              rejectedCommand,
-              CreateClientCommand.make({
-                input: { name: ClientName.make("Acme") },
+              rejected,
+              SyncCommandEnvelope.make({
+                command: CreateClientCommand.make({
+                  name: ClientName.make("Acme"),
+                }),
               }),
             ],
           },
           inWorkspace(workspace.id)
         );
 
-        expect(rejected).toStrictEqual(
+        expect(rejectedOutcome).toStrictEqual(
           CommandOutcome.cases.Rejected.make({
-            commandId: rejectedCommand.commandId,
+            commandId: rejected.commandId,
             error: new ClientNotFoundError({
-              clientId: rejectedCommand.input.id,
+              clientId: rejectedCommand.id,
             }),
           })
         );
-        expect(applied?._tag).toBe("Applied");
+        expect(appliedOutcome?._tag).toBe("Applied");
       }).pipe(Effect.scoped, Effect.provide(pgliteRuntimeTestLayer))
   );
 });

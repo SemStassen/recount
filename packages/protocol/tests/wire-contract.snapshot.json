@@ -263,38 +263,23 @@
                     "file/CreateFile"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    },
-                    "contentType": {
-                      "type": "string",
-                      "enum": [
-                        "image/png",
-                        "image/webp"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "contentType"
-                  ],
-                  "additionalProperties": true
+                "contentType": {
+                  "type": "string",
+                  "enum": [
+                    "image/png",
+                    "image/webp"
+                  ]
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id",
+                "contentType"
               ],
               "additionalProperties": true
             },
@@ -349,50 +334,35 @@
                     "identity/UpdateUserPreferences"
                   ]
                 },
-                "commandId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "input": {
+                "patch": {
                   "type": "object",
                   "properties": {
-                    "patch": {
-                      "type": "object",
-                      "properties": {
-                        "weekStartsOn": {
-                          "type": "string",
-                          "enum": [
-                            "sunday",
-                            "monday",
-                            "tuesday",
-                            "wednesday",
-                            "thursday",
-                            "friday",
-                            "saturday"
-                          ]
-                        },
-                        "clockFormat": {
-                          "type": "string",
-                          "enum": [
-                            "12h",
-                            "24h"
-                          ]
-                        }
-                      },
-                      "additionalProperties": true
+                    "weekStartsOn": {
+                      "type": "string",
+                      "enum": [
+                        "sunday",
+                        "monday",
+                        "tuesday",
+                        "wednesday",
+                        "thursday",
+                        "friday",
+                        "saturday"
+                      ]
+                    },
+                    "clockFormat": {
+                      "type": "string",
+                      "enum": [
+                        "12h",
+                        "24h"
+                      ]
                     }
                   },
-                  "required": [
-                    "patch"
-                  ],
                   "additionalProperties": true
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "patch"
               ],
               "additionalProperties": true
             },
@@ -432,41 +402,26 @@
                     "import/ApplyImport"
                   ]
                 },
-                "commandId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
+                "credentials": {
+                  "$ref": "#/$defs/ImportSourceCredentials"
                 },
-                "input": {
+                "externalProjectIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "clients": {
                   "type": "object",
-                  "properties": {
-                    "credentials": {
-                      "$ref": "#/$defs/ImportSourceCredentials"
-                    },
-                    "externalProjectIds": {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "minLength": 1
-                      }
-                    },
-                    "clients": {
-                      "type": "object",
-                      "additionalProperties": true
-                    }
-                  },
-                  "required": [
-                    "credentials",
-                    "externalProjectIds",
-                    "clients"
-                  ],
                   "additionalProperties": true
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "credentials",
+                "externalProjectIds",
+                "clients"
               ],
               "additionalProperties": true
             },
@@ -535,30 +490,15 @@
                     "import/ApplyIntegrationImport"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
-                },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
-                  "additionalProperties": true
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id"
               ],
               "additionalProperties": true
             },
@@ -726,34 +666,19 @@
                     "integration/ConnectIntegration"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    },
-                    "credentials": {
-                      "$ref": "#/$defs/LinearCredentials"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "credentials"
-                  ],
-                  "additionalProperties": true
+                "credentials": {
+                  "$ref": "#/$defs/LinearCredentials"
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id",
+                "credentials"
               ],
               "additionalProperties": true
             },
@@ -802,30 +727,15 @@
                     "integration/DisconnectIntegration"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
-                },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
-                  "additionalProperties": true
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id"
               ],
               "additionalProperties": true
             },
@@ -1038,28 +948,13 @@
                     "support/SendSupportMessage"
                   ]
                 },
-                "commandId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "additionalProperties": true
+                "message": {
+                  "type": "string"
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "message"
               ],
               "additionalProperties": true
             },
@@ -1102,24 +997,24 @@
                 "commands": {
                   "type": "array",
                   "items": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "activity/CreateActivity"
-                            ]
-                          },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                    "type": "object",
+                    "properties": {
+                      "commandId": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      "command": {
+                        "anyOf": [
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "activity/CreateActivity"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -1130,36 +1025,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "name"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "activity/UpdateActivity"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "activity/UpdateActivity"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -1176,36 +1056,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "patch"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "activity/ArchiveActivity"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "activity/ArchiveActivity"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -1216,36 +1081,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "archivedAt"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "activity/UnarchiveActivity"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "activity/UnarchiveActivity"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -1253,35 +1103,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "activity/DeleteActivity"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "activity/DeleteActivity"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -1289,35 +1124,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "billing/SetHourlyRate"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "billing/SetHourlyRate"
+                                ]
+                              },
                               "target": {
                                 "anyOf": [
                                   {
@@ -1391,36 +1211,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "target",
                               "amount"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "billing/UpdateBillingSettings"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "billing/UpdateBillingSettings"
+                                ]
+                              },
                               "patch": {
                                 "type": "object",
                                 "properties": {
@@ -1433,35 +1238,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "patch"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "budget/SetProjectBudget"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "budget/SetProjectBudget"
+                                ]
+                              },
                               "projectId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -1479,36 +1269,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "projectId",
                               "amount"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "client/CreateClient"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "client/CreateClient"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -1519,36 +1294,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "name"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "client/UpdateClient"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "client/UpdateClient"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -1565,36 +1325,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "patch"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "client/ArchiveClient"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "client/ArchiveClient"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -1605,36 +1350,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "archivedAt"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "client/UnarchiveClient"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "client/UnarchiveClient"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -1642,35 +1372,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "client/DeleteClient"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "client/DeleteClient"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -1678,35 +1393,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "project/CreateProject"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "project/CreateProject"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -1740,6 +1440,7 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "clientId",
                               "name",
@@ -1748,32 +1449,16 @@
                               "summary"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "project/UpdateProject"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "project/UpdateProject"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -1813,36 +1498,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "patch"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "project/ArchiveProject"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "project/ArchiveProject"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -1853,36 +1523,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "archivedAt"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "project/UnarchiveProject"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "project/UnarchiveProject"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -1890,35 +1545,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "project/DeleteProject"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "project/DeleteProject"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -1926,35 +1566,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "spend/CreateSpend"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "spend/CreateSpend"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -2035,6 +1660,7 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "target",
                               "period",
@@ -2043,32 +1669,16 @@
                               "notes"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "spend/UpdateSpend"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "spend/UpdateSpend"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -2155,36 +1765,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "patch"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "spend/DeleteSpend"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "spend/DeleteSpend"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -2192,35 +1787,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "time-entry/CreateTimeEntry"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "time-entry/CreateTimeEntry"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -2277,6 +1857,7 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "workspaceMemberId",
                               "projectId",
@@ -2285,32 +1866,16 @@
                               "notes"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "time-entry/UpdateTimeEntry"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "time-entry/UpdateTimeEntry"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -2368,36 +1933,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "patch"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "time-entry/DeleteTimeEntry"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "time-entry/DeleteTimeEntry"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -2405,35 +1955,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "workspace/UpdateWorkspace"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "workspace/UpdateWorkspace"
+                                ]
+                              },
                               "patch": {
                                 "type": "object",
                                 "properties": {
@@ -2460,35 +1995,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "patch"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "workspace-member/UpdateSelfWorkspaceMember"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "workspace-member/UpdateSelfWorkspaceMember"
+                                ]
+                              },
                               "patch": {
                                 "type": "object",
                                 "properties": {
@@ -2512,19 +2032,19 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "patch"
                             ],
                             "additionalProperties": true
                           }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
+                        ]
                       }
-                    ]
+                    },
+                    "required": [
+                      "commandId",
+                      "command"
+                    ],
+                    "additionalProperties": true
                   }
                 }
               },
@@ -2769,30 +2289,15 @@
                     "workspace-invitation/AcceptWorkspaceInvitation"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
-                },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
-                  "additionalProperties": true
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id"
               ],
               "additionalProperties": true
             },
@@ -2938,30 +2443,15 @@
                     "workspace-invitation/ResendWorkspaceInvitation"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
-                },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
-                  "additionalProperties": true
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id"
               ],
               "additionalProperties": true
             },
@@ -3013,30 +2503,15 @@
                     "workspace-invitation/RevokeWorkspaceInvitation"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
-                },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
-                  "additionalProperties": true
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id"
               ],
               "additionalProperties": true
             },
@@ -3088,34 +2563,19 @@
                     "workspace-invitation/SendWorkspaceInvitation"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    },
-                    "email": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "email"
-                  ],
-                  "additionalProperties": true
+                "email": {
+                  "type": "string"
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id",
+                "email"
               ],
               "additionalProperties": true
             },
@@ -3164,39 +2624,24 @@
                     "workspace-member/ChangeWorkspaceMemberRole"
                   ]
                 },
-                "commandId": {
+                "workspaceMemberId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "workspaceMemberId": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    },
-                    "role": {
-                      "type": "string",
-                      "enum": [
-                        "owner",
-                        "admin",
-                        "member"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "workspaceMemberId",
-                    "role"
-                  ],
-                  "additionalProperties": true
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "admin",
+                    "member"
+                  ]
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "workspaceMemberId",
+                "role"
               ],
               "additionalProperties": true
             },
@@ -3286,22 +2731,10 @@
                   "enum": [
                     "workspace-member/LeaveWorkspace"
                   ]
-                },
-                "commandId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "input": {
-                  "not": {
-                    "type": "null"
-                  }
                 }
               },
               "required": [
-                "_tag",
-                "commandId",
-                "input"
+                "_tag"
               ],
               "additionalProperties": true
             },
@@ -3386,30 +2819,15 @@
                     "workspace-member/SuspendWorkspaceMember"
                   ]
                 },
-                "commandId": {
+                "workspaceMemberId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
-                },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "workspaceMemberId": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": [
-                    "workspaceMemberId"
-                  ],
-                  "additionalProperties": true
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "workspaceMemberId"
               ],
               "additionalProperties": true
             },
@@ -3461,44 +2879,29 @@
                     "workspace/CreateWorkspace"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    },
-                    "name": {
-                      "type": "string"
-                    },
-                    "slug": {
-                      "type": "string",
-                      "minLength": 1,
-                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-                    },
-                    "timeZone": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "name",
-                    "slug",
-                    "timeZone"
-                  ],
-                  "additionalProperties": true
+                "name": {
+                  "type": "string"
+                },
+                "slug": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "timeZone": {
+                  "type": "string"
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id",
+                "name",
+                "slug",
+                "timeZone"
               ],
               "additionalProperties": true
             },
@@ -5714,38 +5117,23 @@
                     "file/CreateFile"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    },
-                    "contentType": {
-                      "type": "string",
-                      "enum": [
-                        "image/png",
-                        "image/webp"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "contentType"
-                  ],
-                  "additionalProperties": true
+                "contentType": {
+                  "type": "string",
+                  "enum": [
+                    "image/png",
+                    "image/webp"
+                  ]
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id",
+                "contentType"
               ],
               "additionalProperties": true
             },
@@ -5800,50 +5188,35 @@
                     "identity/UpdateUserPreferences"
                   ]
                 },
-                "commandId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "input": {
+                "patch": {
                   "type": "object",
                   "properties": {
-                    "patch": {
-                      "type": "object",
-                      "properties": {
-                        "weekStartsOn": {
-                          "type": "string",
-                          "enum": [
-                            "sunday",
-                            "monday",
-                            "tuesday",
-                            "wednesday",
-                            "thursday",
-                            "friday",
-                            "saturday"
-                          ]
-                        },
-                        "clockFormat": {
-                          "type": "string",
-                          "enum": [
-                            "12h",
-                            "24h"
-                          ]
-                        }
-                      },
-                      "additionalProperties": true
+                    "weekStartsOn": {
+                      "type": "string",
+                      "enum": [
+                        "sunday",
+                        "monday",
+                        "tuesday",
+                        "wednesday",
+                        "thursday",
+                        "friday",
+                        "saturday"
+                      ]
+                    },
+                    "clockFormat": {
+                      "type": "string",
+                      "enum": [
+                        "12h",
+                        "24h"
+                      ]
                     }
                   },
-                  "required": [
-                    "patch"
-                  ],
                   "additionalProperties": true
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "patch"
               ],
               "additionalProperties": true
             },
@@ -5883,41 +5256,26 @@
                     "import/ApplyImport"
                   ]
                 },
-                "commandId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
+                "credentials": {
+                  "$ref": "#/$defs/ImportSourceCredentials"
                 },
-                "input": {
+                "externalProjectIds": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "minLength": 1
+                  }
+                },
+                "clients": {
                   "type": "object",
-                  "properties": {
-                    "credentials": {
-                      "$ref": "#/$defs/ImportSourceCredentials"
-                    },
-                    "externalProjectIds": {
-                      "type": "array",
-                      "items": {
-                        "type": "string",
-                        "minLength": 1
-                      }
-                    },
-                    "clients": {
-                      "type": "object",
-                      "additionalProperties": true
-                    }
-                  },
-                  "required": [
-                    "credentials",
-                    "externalProjectIds",
-                    "clients"
-                  ],
                   "additionalProperties": true
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "credentials",
+                "externalProjectIds",
+                "clients"
               ],
               "additionalProperties": true
             },
@@ -5986,30 +5344,15 @@
                     "import/ApplyIntegrationImport"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
-                },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
-                  "additionalProperties": true
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id"
               ],
               "additionalProperties": true
             },
@@ -6177,34 +5520,19 @@
                     "integration/ConnectIntegration"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    },
-                    "credentials": {
-                      "$ref": "#/$defs/LinearCredentials"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "credentials"
-                  ],
-                  "additionalProperties": true
+                "credentials": {
+                  "$ref": "#/$defs/LinearCredentials"
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id",
+                "credentials"
               ],
               "additionalProperties": true
             },
@@ -6253,30 +5581,15 @@
                     "integration/DisconnectIntegration"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
-                },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
-                  "additionalProperties": true
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id"
               ],
               "additionalProperties": true
             },
@@ -6489,30 +5802,15 @@
                     "support/SendSupportMessage"
                   ]
                 },
-                "commandId": {
+                "message": {
                   "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "message": {
-                      "type": "string",
-                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-                      "minLength": 1
-                    }
-                  },
-                  "required": [
-                    "message"
-                  ],
-                  "additionalProperties": true
+                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                  "minLength": 1
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "message"
               ],
               "additionalProperties": true
             },
@@ -6555,24 +5853,24 @@
                 "commands": {
                   "type": "array",
                   "items": {
-                    "anyOf": [
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "activity/CreateActivity"
-                            ]
-                          },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                    "type": "object",
+                    "properties": {
+                      "commandId": {
+                        "type": "string",
+                        "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                        "format": "uuid"
+                      },
+                      "command": {
+                        "anyOf": [
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "activity/CreateActivity"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -6585,36 +5883,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "name"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "activity/UpdateActivity"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "activity/UpdateActivity"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -6633,36 +5916,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "patch"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "activity/ArchiveActivity"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "activity/ArchiveActivity"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -6673,36 +5941,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "archivedAt"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "activity/UnarchiveActivity"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "activity/UnarchiveActivity"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -6710,35 +5963,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "activity/DeleteActivity"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "activity/DeleteActivity"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -6746,35 +5984,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "billing/SetHourlyRate"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "billing/SetHourlyRate"
+                                ]
+                              },
                               "target": {
                                 "anyOf": [
                                   {
@@ -6848,36 +6071,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "target",
                               "amount"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "billing/UpdateBillingSettings"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "billing/UpdateBillingSettings"
+                                ]
+                              },
                               "patch": {
                                 "type": "object",
                                 "properties": {
@@ -6890,35 +6098,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "patch"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "budget/SetProjectBudget"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "budget/SetProjectBudget"
+                                ]
+                              },
                               "projectId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -6936,36 +6129,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "projectId",
                               "amount"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "client/CreateClient"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "client/CreateClient"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -6978,36 +6156,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "name"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "client/UpdateClient"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "client/UpdateClient"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -7026,36 +6189,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "patch"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "client/ArchiveClient"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "client/ArchiveClient"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -7066,36 +6214,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "archivedAt"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "client/UnarchiveClient"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "client/UnarchiveClient"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -7103,35 +6236,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "client/DeleteClient"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "client/DeleteClient"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -7139,35 +6257,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "project/CreateProject"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "project/CreateProject"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -7204,6 +6307,7 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "clientId",
                               "name",
@@ -7212,32 +6316,16 @@
                               "summary"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "project/UpdateProject"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "project/UpdateProject"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -7280,36 +6368,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "patch"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "project/ArchiveProject"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "project/ArchiveProject"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -7320,36 +6393,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "archivedAt"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "project/UnarchiveProject"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "project/UnarchiveProject"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -7357,35 +6415,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "project/DeleteProject"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "project/DeleteProject"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -7393,35 +6436,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "spend/CreateSpend"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "spend/CreateSpend"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -7505,6 +6533,7 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "target",
                               "period",
@@ -7513,32 +6542,16 @@
                               "notes"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "spend/UpdateSpend"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "spend/UpdateSpend"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -7628,36 +6641,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "patch"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "spend/DeleteSpend"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "spend/DeleteSpend"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -7665,35 +6663,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "time-entry/CreateTimeEntry"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "time-entry/CreateTimeEntry"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -7751,6 +6734,7 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "workspaceMemberId",
                               "projectId",
@@ -7759,32 +6743,16 @@
                               "notes"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "time-entry/UpdateTimeEntry"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "time-entry/UpdateTimeEntry"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -7843,36 +6811,21 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id",
                               "patch"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "time-entry/DeleteTimeEntry"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "time-entry/DeleteTimeEntry"
+                                ]
+                              },
                               "id": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
@@ -7880,35 +6833,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "id"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "workspace/UpdateWorkspace"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "workspace/UpdateWorkspace"
+                                ]
+                              },
                               "patch": {
                                 "type": "object",
                                 "properties": {
@@ -7937,35 +6875,20 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "patch"
                             ],
                             "additionalProperties": true
-                          }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
-                      },
-                      {
-                        "type": "object",
-                        "properties": {
-                          "_tag": {
-                            "type": "string",
-                            "enum": [
-                              "workspace-member/UpdateSelfWorkspaceMember"
-                            ]
                           },
-                          "commandId": {
-                            "type": "string",
-                            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                            "format": "uuid"
-                          },
-                          "input": {
+                          {
                             "type": "object",
                             "properties": {
+                              "_tag": {
+                                "type": "string",
+                                "enum": [
+                                  "workspace-member/UpdateSelfWorkspaceMember"
+                                ]
+                              },
                               "patch": {
                                 "type": "object",
                                 "properties": {
@@ -7991,19 +6914,19 @@
                               }
                             },
                             "required": [
+                              "_tag",
                               "patch"
                             ],
                             "additionalProperties": true
                           }
-                        },
-                        "required": [
-                          "_tag",
-                          "commandId",
-                          "input"
-                        ],
-                        "additionalProperties": true
+                        ]
                       }
-                    ]
+                    },
+                    "required": [
+                      "commandId",
+                      "command"
+                    ],
+                    "additionalProperties": true
                   }
                 }
               },
@@ -8248,30 +7171,15 @@
                     "workspace-invitation/AcceptWorkspaceInvitation"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
-                },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
-                  "additionalProperties": true
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id"
               ],
               "additionalProperties": true
             },
@@ -8417,30 +7325,15 @@
                     "workspace-invitation/ResendWorkspaceInvitation"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
-                },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
-                  "additionalProperties": true
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id"
               ],
               "additionalProperties": true
             },
@@ -8492,30 +7385,15 @@
                     "workspace-invitation/RevokeWorkspaceInvitation"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
-                },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": [
-                    "id"
-                  ],
-                  "additionalProperties": true
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id"
               ],
               "additionalProperties": true
             },
@@ -8567,43 +7445,28 @@
                     "workspace-invitation/SendWorkspaceInvitation"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
+                "email": {
+                  "type": "string",
+                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                  "allOf": [
+                    {
+                      "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
                     },
-                    "email": {
-                      "type": "string",
-                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-                      "allOf": [
-                        {
-                          "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
-                        },
-                        {
-                          "pattern": "^[^A-Z]*$"
-                        }
-                      ]
+                    {
+                      "pattern": "^[^A-Z]*$"
                     }
-                  },
-                  "required": [
-                    "id",
-                    "email"
-                  ],
-                  "additionalProperties": true
+                  ]
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id",
+                "email"
               ],
               "additionalProperties": true
             },
@@ -8652,39 +7515,24 @@
                     "workspace-member/ChangeWorkspaceMemberRole"
                   ]
                 },
-                "commandId": {
+                "workspaceMemberId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "workspaceMemberId": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    },
-                    "role": {
-                      "type": "string",
-                      "enum": [
-                        "owner",
-                        "admin",
-                        "member"
-                      ]
-                    }
-                  },
-                  "required": [
-                    "workspaceMemberId",
-                    "role"
-                  ],
-                  "additionalProperties": true
+                "role": {
+                  "type": "string",
+                  "enum": [
+                    "owner",
+                    "admin",
+                    "member"
+                  ]
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "workspaceMemberId",
+                "role"
               ],
               "additionalProperties": true
             },
@@ -8774,22 +7622,10 @@
                   "enum": [
                     "workspace-member/LeaveWorkspace"
                   ]
-                },
-                "commandId": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
-                "input": {
-                  "not": {
-                    "type": "null"
-                  }
                 }
               },
               "required": [
-                "_tag",
-                "commandId",
-                "input"
+                "_tag"
               ],
               "additionalProperties": true
             },
@@ -8874,30 +7710,15 @@
                     "workspace-member/SuspendWorkspaceMember"
                   ]
                 },
-                "commandId": {
+                "workspaceMemberId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
-                },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "workspaceMemberId": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    }
-                  },
-                  "required": [
-                    "workspaceMemberId"
-                  ],
-                  "additionalProperties": true
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "workspaceMemberId"
               ],
               "additionalProperties": true
             },
@@ -8949,46 +7770,31 @@
                     "workspace/CreateWorkspace"
                   ]
                 },
-                "commandId": {
+                "id": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "input": {
-                  "type": "object",
-                  "properties": {
-                    "id": {
-                      "type": "string",
-                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                      "format": "uuid"
-                    },
-                    "name": {
-                      "type": "string",
-                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-                      "minLength": 1
-                    },
-                    "slug": {
-                      "type": "string",
-                      "minLength": 1,
-                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
-                    },
-                    "timeZone": {
-                      "type": "string"
-                    }
-                  },
-                  "required": [
-                    "id",
-                    "name",
-                    "slug",
-                    "timeZone"
-                  ],
-                  "additionalProperties": true
+                "name": {
+                  "type": "string",
+                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                  "minLength": 1
+                },
+                "slug": {
+                  "type": "string",
+                  "minLength": 1,
+                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                },
+                "timeZone": {
+                  "type": "string"
                 }
               },
               "required": [
                 "_tag",
-                "commandId",
-                "input"
+                "id",
+                "name",
+                "slug",
+                "timeZone"
               ],
               "additionalProperties": true
             },

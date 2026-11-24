@@ -3,12 +3,14 @@ import {
   DeleteActivityCommand,
 } from "@recount/domain/activity";
 import { ProjectNotFoundError } from "@recount/domain/project";
+import type { SyncCommandEnvelope } from "@recount/domain/sync";
 import {
   ActivityId,
   ProjectId,
   WorkspaceId,
   generateUuid,
 } from "@recount/kernel";
+import type { CommandId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc";
 import { Effect, Exit, Fiber, Latch, Layer, Option } from "effect";
 import { HttpApiError } from "effect/http-api";
@@ -47,12 +49,17 @@ const push = Effect.fnUntraced(function* (command: DeleteActivityCommand) {
 
 const command = () =>
   DeleteActivityCommand.make({
-    input: { id: ActivityId.make(generateUuid()) },
+    id: ActivityId.make(generateUuid()),
   });
 
-const applied = ({ commandId }: Pick<DeleteActivityCommand, "commandId">) => [
+const applied = ({ commandId }: { readonly commandId: CommandId }) => [
   CommandOutcome.cases.Applied.make({ commandId }),
 ];
+
+const rejectedWith =
+  (error: Extract<CommandOutcome, { _tag: "Rejected" }>["error"]) =>
+  ({ commandId }: { readonly commandId: CommandId }) =>
+    CommandOutcome.cases.Rejected.make({ commandId, error });
 
 const countRefreshes = Effect.fnUntraced(function* <A, E, R>(
   effect: Effect.Effect<A, E, R>
@@ -129,7 +136,7 @@ describe(CommandOutbox, () => {
     );
   });
 
-  it("sends a Command again after a push that hangs, before the next Command", async () => {
+  it("sends the same Command again after a push that hangs, before the next Command", async () => {
     const sent: Array<string> = [];
 
     const handler = vi
@@ -169,6 +176,12 @@ describe(CommandOutbox, () => {
         yield* Fiber.join(secondPush);
 
         expect(sent).toStrictEqual(["first", "first again", "second"]);
+
+        const [hung, resent] = handler.mock.calls.map(
+          ([{ commands }]) => commands
+        );
+
+        expect(resent).toStrictEqual(hung);
       }).pipe(
         Effect.provide(
           Layer.merge(outboxLayer(fakePush(handler)), TestClock.layer())
@@ -181,16 +194,11 @@ describe(CommandOutbox, () => {
     const deleteActivity = command();
 
     const rejection = new ActivityNotFoundError({
-      activityId: deleteActivity.input.id,
+      activityId: deleteActivity.id,
     });
 
-    const appRpcClient = fakePush(() =>
-      Effect.succeed([
-        CommandOutcome.cases.Rejected.make({
-          commandId: deleteActivity.commandId,
-          error: rejection,
-        }),
-      ])
+    const appRpcClient = fakePush(({ commands }) =>
+      Effect.succeed(commands.map(rejectedWith(rejection)))
     );
 
     const { exit, refreshes } = await Effect.runPromise(
@@ -209,17 +217,24 @@ describe(CommandOutbox, () => {
     const deleteOtherActivity = command();
 
     const rejection = new ActivityNotFoundError({
-      activityId: deleteOtherActivity.input.id,
+      activityId: deleteOtherActivity.id,
     });
 
-    const appRpcClient = fakePush(() =>
-      Effect.succeed([
-        ...applied(deleteActivity),
-        CommandOutcome.cases.Rejected.make({
-          commandId: deleteOtherActivity.commandId,
-          error: rejection,
-        }),
-      ])
+    let pushed: ReadonlyArray<SyncCommandEnvelope> = [];
+
+    const appRpcClient = fakePush(({ commands }) =>
+      Effect.sync(() => {
+        pushed = commands;
+
+        return commands.map(({ commandId }, index) =>
+          index === 0
+            ? CommandOutcome.cases.Applied.make({ commandId })
+            : CommandOutcome.cases.Rejected.make({
+                commandId,
+                error: rejection,
+              })
+        );
+      })
     );
 
     const { exit, refreshes } = await Effect.runPromise(
@@ -237,9 +252,10 @@ describe(CommandOutbox, () => {
 
     expect(Exit.findErrorOption(exit)).toStrictEqual(Option.some(rejection));
     expect(appRpcClient.calls).toHaveLength(1);
-    expect(appRpcClient.calls[0]?.payload).toStrictEqual({
-      commands: [deleteActivity, deleteOtherActivity],
-    });
+    expect(pushed.map((envelope) => envelope.command)).toStrictEqual([
+      deleteActivity,
+      deleteOtherActivity,
+    ]);
     expect(refreshes).toBe(1);
   });
 
@@ -287,15 +303,16 @@ describe(CommandOutbox, () => {
   it("dies when the server rejects a Command with a failure the Command does not declare", async () => {
     const deleteActivity = command();
 
-    const appRpcClient = fakePush(() =>
-      Effect.succeed([
-        CommandOutcome.cases.Rejected.make({
-          commandId: deleteActivity.commandId,
-          error: new ProjectNotFoundError({
-            projectId: ProjectId.make(generateUuid()),
-          }),
-        }),
-      ])
+    const appRpcClient = fakePush(({ commands }) =>
+      Effect.succeed(
+        commands.map(
+          rejectedWith(
+            new ProjectNotFoundError({
+              projectId: ProjectId.make(generateUuid()),
+            })
+          )
+        )
+      )
     );
 
     const exit = await Effect.runPromiseExit(

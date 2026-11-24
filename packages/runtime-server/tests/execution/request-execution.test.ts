@@ -1,6 +1,7 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import { Database, sessionsTable, workspaceMembersTable } from "@recount/db";
 import { ClientName, CreateClientCommand } from "@recount/domain/client";
+import { SyncCommandEnvelope } from "@recount/domain/sync";
 import {
   CreateWorkspaceCommand,
   WorkspaceName,
@@ -34,14 +35,12 @@ const createClient = Effect.fn("test.createClient")(function* (name: string) {
   const clientQueries = yield* ClientQueries;
 
   const command = yield* CreateClientCommand.makeEffect({
-    input: {
-      name: ClientName.make(name),
-    },
+    name: ClientName.make(name),
   });
 
-  yield* commandDispatcher.dispatch(command);
+  yield* commandDispatcher.dispatch(SyncCommandEnvelope.make({ command }));
 
-  return yield* clientQueries.getById(command.input.id);
+  return yield* clientQueries.getById(command.id);
 }, withWorkspaceExecution);
 
 const listClients = Effect.fn("test.listClients")(function* (prefix: string) {
@@ -146,19 +145,15 @@ describe(withUserExecution, () => {
         const secondSessionId = SessionId.make(generateUuid());
 
         const firstWorkspace = CreateWorkspaceCommand.make({
-          input: {
-            name: WorkspaceName.make("First workspace"),
-            slug: Slug.make("first-workspace"),
-            timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
-          },
+          name: WorkspaceName.make("First workspace"),
+          slug: Slug.make("first-workspace"),
+          timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
         });
 
         const secondWorkspace = CreateWorkspaceCommand.make({
-          input: {
-            name: WorkspaceName.make("Second workspace"),
-            slug: Slug.make("second-workspace"),
-            timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
-          },
+          name: WorkspaceName.make("Second workspace"),
+          slug: Slug.make("second-workspace"),
+          timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
         });
 
         const database = yield* Database;
@@ -199,13 +194,13 @@ describe(withUserExecution, () => {
         expect(members).toStrictEqual(
           expect.arrayContaining([
             expect.objectContaining({
-              workspaceId: firstWorkspace.input.id,
+              workspaceId: firstWorkspace.id,
               userId: firstCreator.id,
               username: "Alice",
               role: "owner",
             }),
             expect.objectContaining({
-              workspaceId: secondWorkspace.input.id,
+              workspaceId: secondWorkspace.id,
               userId: secondCreator.id,
               username: "Bob",
               role: "owner",
@@ -222,11 +217,11 @@ describe(withUserExecution, () => {
           expect.arrayContaining([
             expect.objectContaining({
               id: firstSessionId,
-              lastActiveWorkspaceId: firstWorkspace.input.id,
+              lastActiveWorkspaceId: firstWorkspace.id,
             }),
             expect.objectContaining({
               id: secondSessionId,
-              lastActiveWorkspaceId: secondWorkspace.input.id,
+              lastActiveWorkspaceId: secondWorkspace.id,
             }),
           ])
         );

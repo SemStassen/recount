@@ -1,10 +1,10 @@
-import { SyncCommand } from "@recount/domain/sync";
+import { SyncCommand, SyncCommandEnvelope } from "@recount/domain/sync";
 import type { SyncCommandRejection } from "@recount/domain/sync";
 import type { WorkspaceId } from "@recount/kernel";
 import { CommandOutcome } from "@recount/protocol/rpc";
 import type { AppRpcs } from "@recount/protocol/rpc";
-import type { Array } from "effect";
 import {
+  Array,
   Cause,
   Context,
   Duration,
@@ -69,11 +69,11 @@ export class CommandOutbox extends Context.Service<
 
       const send = Effect.fnUntraced(function* (
         workspaceId: WorkspaceId,
-        commands: Array.NonEmptyReadonlyArray<SyncCommand>
+        envelopes: Array.NonEmptyReadonlyArray<SyncCommandEnvelope>
       ) {
         const outcomes = yield* appRpcClient(
           "sync/push",
-          { commands },
+          { commands: envelopes },
           { headers: workspaceHeaders(workspaceId) }
         );
 
@@ -87,16 +87,14 @@ export class CommandOutbox extends Context.Service<
           return yield* Effect.void;
         }
 
-        const command = commands.find(
+        const command = envelopes.find(
           ({ commandId }) => commandId === rejected.commandId
-        );
+        )?.command;
 
         // Any rejection outside the ones this Command declares is a server bug.
         if (
           command === undefined ||
-          !Schema.is(Schema.Union(SyncCommand.cases[command._tag].rejections))(
-            rejected.error
-          )
+          !Schema.is(SyncCommand.cases[command._tag].error)(rejected.error)
         ) {
           return yield* Effect.die(rejected.error);
         }
@@ -104,36 +102,49 @@ export class CommandOutbox extends Context.Service<
         return yield* rejected.error;
       });
 
+      const sendUntilKnown = Effect.fnUntraced(
+        function* (
+          workspaceId: WorkspaceId,
+          envelopes: Array.NonEmptyReadonlyArray<SyncCommandEnvelope>
+        ) {
+          return yield* send(workspaceId, envelopes);
+        },
+        Effect.timeout(pushTimeout),
+        Effect.retry({
+          schedule: Schedule.exponential(Duration.seconds(1)),
+          times: 3,
+          // Only the same Command tells whether it applied: the server applies a Command id once.
+          while: (error) =>
+            isUnknownOutcome(error) && !atomRegistry.get(isDesktopOutdatedAtom),
+        }),
+        // The Command may have applied after all, so the screens read the server again.
+        (effect, workspaceId) =>
+          Effect.tapError(effect, (error) =>
+            isUnknownOutcome(error)
+              ? reactivity.invalidate(allWorkspaceReactivityKeys(workspaceId))
+              : Effect.void
+          ),
+        (effect, _workspaceId, envelopes) =>
+          Effect.tapDefect(effect, (defect) =>
+            Effect.logError("Command push failed unexpectedly", defect).pipe(
+              Effect.annotateLogs({
+                commandTags: envelopes.map(({ command }) => command._tag),
+                commandIds: envelopes.map(({ commandId }) => commandId),
+              })
+            )
+          )
+      );
+
       return CommandOutbox.of({
         push: Effect.fn("CommandOutbox.push")(
           function* (workspaceId, commands) {
-            return yield* send(workspaceId, commands);
+            // Made once, outside the retries, so every resend carries the same Command ids.
+            const envelopes = Array.map(commands, (command) =>
+              SyncCommandEnvelope.make({ command })
+            );
+
+            return yield* sendUntilKnown(workspaceId, envelopes);
           },
-          Effect.timeout(pushTimeout),
-          Effect.retry({
-            schedule: Schedule.exponential(Duration.seconds(1)),
-            times: 3,
-            // Only the same Command tells whether it applied: the server applies a Command id once.
-            while: (error) =>
-              isUnknownOutcome(error) &&
-              !atomRegistry.get(isDesktopOutdatedAtom),
-          }),
-          // The Command may have applied after all, so the screens read the server again.
-          (effect, workspaceId) =>
-            Effect.tapError(effect, (error) =>
-              isUnknownOutcome(error)
-                ? reactivity.invalidate(allWorkspaceReactivityKeys(workspaceId))
-                : Effect.void
-            ),
-          (effect, _workspaceId, commands) =>
-            Effect.tapDefect(effect, (defect) =>
-              Effect.logError("Command push failed unexpectedly", defect).pipe(
-                Effect.annotateLogs({
-                  commandTags: commands.map(({ _tag }) => _tag),
-                  commandIds: commands.map(({ commandId }) => commandId),
-                })
-              )
-            ),
           (effect) => pushLock.withPermit(effect)
         ),
       });

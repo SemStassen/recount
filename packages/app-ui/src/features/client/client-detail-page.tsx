@@ -106,12 +106,13 @@ export function ClientDetailPage() {
       const commands = [
         ...(Object.keys(patch).length === 0
           ? []
-          : [UpdateClientCommand.make({ input: { id: client.id, patch } })]),
+          : [UpdateClientCommand.make({ id: client.id, patch })]),
         ...(hourlyRate === undefined
           ? []
           : [
               SetHourlyRateCommand.make({
-                input: { target: rateTarget, amount: hourlyRate },
+                target: rateTarget,
+                amount: hourlyRate,
               }),
             ]),
       ];

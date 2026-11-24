@@ -66,16 +66,16 @@ const mutations = vi.hoisted(() => ({
 async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
   if (Schema.is(CreateTimeEntryCommand)(command)) {
     return await mutations.create(
-      Struct.pick(command.input, ["interval", "projectId", "activityId"])
+      Struct.pick(command, ["interval", "projectId", "activityId"])
     );
   }
 
   if (Schema.is(UpdateTimeEntryCommand)(command)) {
-    return await mutations.update(command.input);
+    return await mutations.update(Struct.pick(command, ["id", "patch"]));
   }
 
   if (Schema.is(DeleteTimeEntryCommand)(command)) {
-    return await mutations.delete(command.input);
+    return await mutations.delete(Struct.pick(command, ["id"]));
   }
 
   throw new Error(`The editor does not push ${command._tag}`);

@@ -32,7 +32,8 @@ const changeRole = (
     Effect.flatMap((operations) =>
       operations.changeRole(
         ChangeWorkspaceMemberRoleCommand.make({
-          input: { workspaceMemberId, role },
+          workspaceMemberId,
+          role,
         })
       )
     ),
@@ -172,7 +173,7 @@ describe("changing a Workspace Member's role", () => {
 
         yield* WorkspaceMemberManagementOperations.pipe(
           Effect.flatMap((operations) =>
-            operations.leave(LeaveWorkspaceCommand.make({ input: {} }))
+            operations.leave(LeaveWorkspaceCommand.make({}))
           ),
           asWorkspaceMember(owner)
         );

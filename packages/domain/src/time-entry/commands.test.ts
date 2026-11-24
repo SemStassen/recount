@@ -16,12 +16,14 @@ const timeEntryId = TimeEntryId.make(generateUuid());
 const commandsTake = (interval: TimeRange) => ({
   create: Option.isSome(
     CreateTimeEntryCommand.makeOption({
-      input: { workspaceMemberId, interval },
+      workspaceMemberId,
+      interval,
     })
   ),
   update: Option.isSome(
     UpdateTimeEntryCommand.makeOption({
-      input: { id: timeEntryId, patch: { interval } },
+      id: timeEntryId,
+      patch: { interval },
     })
   ),
 });

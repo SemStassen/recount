@@ -24,7 +24,7 @@ export function IntegrationImportButton({
   );
 
   const handleImport = async () => {
-    const exit = await importProjects({ input: { id: integrationId } });
+    const exit = await importProjects({ id: integrationId });
 
     Exit.match(exit, {
       onSuccess: (result) => {

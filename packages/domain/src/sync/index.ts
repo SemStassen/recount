@@ -1,4 +1,4 @@
-export { SyncCommand } from "./sync-command.ts";
+export { SyncCommand, SyncCommandEnvelope } from "./sync-command.ts";
 
 export { SyncCommandOperations } from "./sync-command-operations.ts";
 

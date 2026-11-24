@@ -16,9 +16,7 @@ export function useActivityArchive() {
   const { pushCommands, isPending } = usePushCommands();
 
   const archive = async (id: ActivityId) => {
-    const exit = await pushCommands([
-      ArchiveActivityCommand.make({ input: { id } }),
-    ]);
+    const exit = await pushCommands([ArchiveActivityCommand.make({ id })]);
 
     exitToast(exit, {
       success: "Activity archived",
@@ -28,9 +26,7 @@ export function useActivityArchive() {
   };
 
   const unarchive = async (id: ActivityId) => {
-    const exit = await pushCommands([
-      UnarchiveActivityCommand.make({ input: { id } }),
-    ]);
+    const exit = await pushCommands([UnarchiveActivityCommand.make({ id })]);
 
     exitToast(exit, {
       success: "Activity unarchived",

@@ -5,7 +5,6 @@ import {
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
-import { commandRpc } from "./command-rpc.ts";
 import { SessionRpcMiddleware } from "./middleware.ts";
 
 export class UserPreferencesRpcs extends RpcGroup.make(
@@ -13,5 +12,9 @@ export class UserPreferencesRpcs extends RpcGroup.make(
     payload: Schema.Void,
     success: UserPreferences,
   }),
-  commandRpc(UpdateUserPreferencesCommand, UserPreferences)
+  Rpc.make(UpdateUserPreferencesCommand.tag, {
+    payload: UpdateUserPreferencesCommand,
+    success: UserPreferences,
+    error: UpdateUserPreferencesCommand.error,
+  })
 ).middleware(SessionRpcMiddleware) {}

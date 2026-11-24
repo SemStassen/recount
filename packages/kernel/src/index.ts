@@ -7,6 +7,7 @@ export { Transaction } from "./transaction.ts";
 export { TooManyRequestsError } from "./rate-limits.ts";
 
 export {
+  commandEnvelope,
   makeCommandOperation,
   WorkspaceCommand,
   UserCommand,

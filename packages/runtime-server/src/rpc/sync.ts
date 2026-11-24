@@ -10,12 +10,12 @@ export const syncRpcHandlersLayer = SyncRpcs.toLayer({
 
     return yield* Effect.forEach(
       commands,
-      Effect.fnUntraced(function* (command) {
-        const { commandId } = command;
+      Effect.fnUntraced(function* (envelope) {
+        const { commandId } = envelope;
 
         const result = yield* Effect.result(
           // oxlint-disable-next-line recount/no-raw-command-dispatch -- The push handler applies each pushed Command on its own.
-          commandDispatcher.dispatch(command)
+          commandDispatcher.dispatch(envelope)
         );
 
         return Result.match(result, {
