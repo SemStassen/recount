@@ -57,7 +57,7 @@ export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
           Effect.provideService(HttpClient.TracerPropagationEnabled, false)
         );
 
-      return command.id;
+      return command.fileId;
     }, Effect.provide(FetchHttpClient.layer))
   )
 );

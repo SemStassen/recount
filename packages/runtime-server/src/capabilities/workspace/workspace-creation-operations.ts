@@ -40,37 +40,42 @@ export class WorkspaceCreationOperations extends Context.Service<
       const sessionOperations = yield* SessionOperations;
 
       return WorkspaceCreationOperations.of({
-        create: Effect.fn("WorkspaceCreationOperations.create")(
-          function* (command) {
-            const workspace = Workspace.make({ ...command, logoFileId: null });
+        create: Effect.fn("WorkspaceCreationOperations.create")(function* ({
+          workspaceId,
+          ...fields
+        }) {
+          const workspace = Workspace.make({
+            ...fields,
+            id: workspaceId,
+            logoFileId: null,
+          });
 
-            if (reservedWorkspaceSlugs.has(workspace.slug)) {
-              return yield* new WorkspaceSlugTakenError({
-                slug: workspace.slug,
-              });
-            }
-
-            return yield* transaction.withTransaction(workspace.id)(
-              Effect.gen(function* () {
-                const createdWorkspace =
-                  yield* workspaceCreationRepository.insert(workspace);
-
-                yield* workspaceMemberCreationOperations.create({
-                  workspaceId: createdWorkspace.id,
-                  userId: userActor.userId,
-                  fullName: userActor.fullName,
-                  role: "owner",
-                });
-
-                yield* sessionOperations.setLastActiveWorkspace({
-                  workspaceId: createdWorkspace.id,
-                });
-
-                return createdWorkspace;
-              })
-            );
+          if (reservedWorkspaceSlugs.has(workspace.slug)) {
+            return yield* new WorkspaceSlugTakenError({
+              slug: workspace.slug,
+            });
           }
-        ),
+
+          return yield* transaction.withTransaction(workspace.id)(
+            Effect.gen(function* () {
+              const createdWorkspace =
+                yield* workspaceCreationRepository.insert(workspace);
+
+              yield* workspaceMemberCreationOperations.create({
+                workspaceId: createdWorkspace.id,
+                userId: userActor.userId,
+                fullName: userActor.fullName,
+                role: "owner",
+              });
+
+              yield* sessionOperations.setLastActiveWorkspace({
+                workspaceId: createdWorkspace.id,
+              });
+
+              return createdWorkspace;
+            })
+          );
+        }),
       });
     })
   );

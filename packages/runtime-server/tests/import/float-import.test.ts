@@ -476,7 +476,7 @@ describe("Float project import", () => {
 
       yield* dispatchAs(ownerWorkspaceMember)(
         ArchiveClientCommand.make({
-          id: archivedClient.id,
+          clientId: archivedClient.id,
           archivedAt: yield* DateTime.now,
         })
       );
@@ -568,7 +568,7 @@ describe("Float project import", () => {
 
         yield* dispatch(
           ArchiveClientCommand.make({
-            id: acmeGroup.id,
+            clientId: acmeGroup.id,
             archivedAt: yield* DateTime.now,
           })
         );

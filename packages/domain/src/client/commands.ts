@@ -12,7 +12,7 @@ import { Client, ClientPatch } from "./client.ts";
 export const CreateClientCommand = WorkspaceCommand(
   "client/CreateClient",
   {
-    id: ClientId.pipe(
+    clientId: ClientId.pipe(
       Schema.withConstructorDefault(
         Effect.sync(() => ClientId.make(generateUuid()))
       )
@@ -27,7 +27,7 @@ export type CreateClientCommand = typeof CreateClientCommand.Type;
 export const UpdateClientCommand = WorkspaceCommand(
   "client/UpdateClient",
   {
-    id: ClientId,
+    clientId: ClientId,
     patch: ClientPatch,
   },
   {
@@ -41,7 +41,7 @@ export type UpdateClientCommand = typeof UpdateClientCommand.Type;
 export const DeleteClientCommand = WorkspaceCommand(
   "client/DeleteClient",
   {
-    id: ClientId,
+    clientId: ClientId,
   },
   {
     access: workspaceMembersWith("manageClients"),
@@ -54,7 +54,7 @@ export type DeleteClientCommand = typeof DeleteClientCommand.Type;
 export const ArchiveClientCommand = WorkspaceCommand(
   "client/ArchiveClient",
   {
-    id: ClientId,
+    clientId: ClientId,
     archivedAt: Schema.DateTimeUtc.pipe(
       Schema.withConstructorDefault(DateTime.now)
     ),
@@ -70,7 +70,7 @@ export type ArchiveClientCommand = typeof ArchiveClientCommand.Type;
 export const UnarchiveClientCommand = WorkspaceCommand(
   "client/UnarchiveClient",
   {
-    id: ClientId,
+    clientId: ClientId,
   },
   {
     access: workspaceMembersWith("manageClients"),

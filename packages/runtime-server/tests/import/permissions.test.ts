@@ -99,7 +99,7 @@ describe("Import and Integration permissions", () => {
           Effect.flatMap((importOperations) =>
             importOperations.applyIntegration(
               ApplyIntegrationImportCommand.make({
-                id: integrationId,
+                integrationId,
               })
             )
           )
@@ -138,7 +138,7 @@ describe("Import and Integration permissions", () => {
           Effect.flatMap((integrationOperations) =>
             integrationOperations.disconnect(
               DisconnectIntegrationCommand.make({
-                id: integrationId,
+                integrationId,
               })
             )
           )

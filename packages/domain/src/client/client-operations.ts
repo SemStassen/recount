@@ -34,17 +34,19 @@ export class ClientOperations extends Context.Service<
         create: makeCommandOperation(
           CreateClientCommand,
           workspaceActor,
-          Effect.fn("ClientOperations.create")(function* (command) {
-            return yield* clientRepository.insert(Client.make(command));
+          Effect.fn("ClientOperations.create")(function* ({
+            clientId,
+            ...fields
+          }) {
+            return yield* clientRepository.insert(
+              Client.make({ ...fields, id: clientId })
+            );
           })
         ),
         update: makeCommandOperation(
           UpdateClientCommand,
           workspaceActor,
-          Effect.fn("ClientOperations.update")(function* ({
-            id: clientId,
-            patch,
-          }) {
+          Effect.fn("ClientOperations.update")(function* ({ clientId, patch }) {
             const client = yield* clientRepository.getById(clientId);
 
             const updated = Client.make({ ...client, ...patch });
@@ -56,7 +58,7 @@ export class ClientOperations extends Context.Service<
           ArchiveClientCommand,
           workspaceActor,
           Effect.fn("ClientOperations.archive")(function* ({
-            id: clientId,
+            clientId,
             archivedAt,
           }) {
             const client = yield* clientRepository.getById(clientId);
@@ -69,7 +71,7 @@ export class ClientOperations extends Context.Service<
         unarchive: makeCommandOperation(
           UnarchiveClientCommand,
           workspaceActor,
-          Effect.fn("ClientOperations.unarchive")(function* ({ id: clientId }) {
+          Effect.fn("ClientOperations.unarchive")(function* ({ clientId }) {
             const client = yield* clientRepository.getById(clientId);
 
             const unarchived = unarchiveClient(client);
@@ -80,7 +82,7 @@ export class ClientOperations extends Context.Service<
         delete: makeCommandOperation(
           DeleteClientCommand,
           workspaceActor,
-          Effect.fn("ClientOperations.delete")(function* ({ id: clientId }) {
+          Effect.fn("ClientOperations.delete")(function* ({ clientId }) {
             const client = yield* clientRepository.getById(clientId);
 
             return yield* clientRepository.delete(client);

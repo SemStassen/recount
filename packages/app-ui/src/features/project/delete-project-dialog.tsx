@@ -28,7 +28,7 @@ export function DeleteProjectDialog() {
   const handleDeleteProject = async (id: ProjectId) => {
     const exit = await pushCommands([
       DeleteProjectCommand.make({
-        id,
+        projectId: id,
       }),
     ]);
 

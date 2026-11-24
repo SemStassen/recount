@@ -44,7 +44,9 @@ export function WorkspaceInvitationMenu({
   );
 
   const handleResend = async () => {
-    const exit = await resendInvitation({ id: invitation.id });
+    const exit = await resendInvitation({
+      workspaceInvitationId: invitation.id,
+    });
 
     exitToast(exit, {
       failure: "Couldn't resend invitation",
@@ -61,7 +63,9 @@ export function WorkspaceInvitationMenu({
   };
 
   const handleRevoke = async () => {
-    const exit = await revokeInvitation({ id: invitation.id });
+    const exit = await revokeInvitation({
+      workspaceInvitationId: invitation.id,
+    });
 
     exitToast(exit, {
       failure: "Couldn't revoke invitation",

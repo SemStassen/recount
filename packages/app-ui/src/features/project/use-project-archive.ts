@@ -16,7 +16,9 @@ export function useProjectArchive() {
   const { pushCommands, isPending } = usePushCommands();
 
   const archive = async (id: ProjectId) => {
-    const exit = await pushCommands([ArchiveProjectCommand.make({ id })]);
+    const exit = await pushCommands([
+      ArchiveProjectCommand.make({ projectId: id }),
+    ]);
 
     exitToast(exit, {
       success: "Project archived",
@@ -26,7 +28,9 @@ export function useProjectArchive() {
   };
 
   const unarchive = async (id: ProjectId) => {
-    const exit = await pushCommands([UnarchiveProjectCommand.make({ id })]);
+    const exit = await pushCommands([
+      UnarchiveProjectCommand.make({ projectId: id }),
+    ]);
 
     exitToast(exit, {
       success: "Project unarchived",

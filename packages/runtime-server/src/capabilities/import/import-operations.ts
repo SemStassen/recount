@@ -158,7 +158,7 @@ export class ImportOperations extends Context.Service<
             const linkCommand = yield* LinkProjectCommand.makeEffect({
               provider,
               externalScopeId,
-              projectId: command.id,
+              projectId: command.projectId,
               externalProjectId: externalProject.externalId,
             });
 
@@ -172,9 +172,11 @@ export class ImportOperations extends Context.Service<
         applyIntegration: makeCommandOperation(
           ApplyIntegrationImportCommand,
           workspaceActor,
-          Effect.fn("ImportOperations.applyIntegration")(function* ({ id }) {
+          Effect.fn("ImportOperations.applyIntegration")(function* ({
+            integrationId,
+          }) {
             const credentials =
-              yield* integrationLookupRepository.getCredentials(id);
+              yield* integrationLookupRepository.getCredentials(integrationId);
 
             const externalRecords =
               yield* importReader.readExternalRecords(credentials);
@@ -255,7 +257,7 @@ export class ImportOperations extends Context.Service<
 
                           yield* dispatch(command);
 
-                          return { id: command.id };
+                          return { id: command.clientId };
                         }),
                         Link: Effect.fnUntraced(function* ({ clientId }) {
                           const linkedClient =

@@ -51,7 +51,7 @@ it.effect("a member cannot archive another Workspace's Activity", () =>
     });
 
     const error = yield* dispatchAs(selfWorkspaceMember)(
-      ArchiveActivityCommand.make({ id: otherWorkspaceActivity.id })
+      ArchiveActivityCommand.make({ activityId: otherWorkspaceActivity.id })
     ).pipe(Effect.flip);
 
     expect(error).toStrictEqual(

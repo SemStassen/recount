@@ -27,7 +27,7 @@ const GeneratedTimeEntryId = TimeEntryId.pipe(
 export const CreateTimeEntryCommand = WorkspaceCommand(
   "time-entry/CreateTimeEntry",
   {
-    id: GeneratedTimeEntryId,
+    timeEntryId: GeneratedTimeEntryId,
     workspaceMemberId: TimeEntry.fields.workspaceMemberId,
     projectId: TimeEntry.fields.projectId.pipe(
       Schema.withConstructorDefault(Effect.succeed(null))
@@ -58,7 +58,7 @@ export type CreateTimeEntryCommand = typeof CreateTimeEntryCommand.Type;
 export const UpdateTimeEntryCommand = WorkspaceCommand(
   "time-entry/UpdateTimeEntry",
   {
-    id: TimeEntryId,
+    timeEntryId: TimeEntryId,
     patch: TimeEntryPatch,
   },
   {
@@ -78,7 +78,7 @@ export type UpdateTimeEntryCommand = typeof UpdateTimeEntryCommand.Type;
 export const DeleteTimeEntryCommand = WorkspaceCommand(
   "time-entry/DeleteTimeEntry",
   {
-    id: TimeEntryId,
+    timeEntryId: TimeEntryId,
   },
   { access: anyWorkspaceMember, rejects: [TimeEntryNotFoundError] }
 );

@@ -263,7 +263,7 @@
                     "file/CreateFile"
                   ]
                 },
-                "id": {
+                "fileId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -278,7 +278,7 @@
               },
               "required": [
                 "_tag",
-                "id",
+                "fileId",
                 "contentType"
               ],
               "additionalProperties": true
@@ -490,7 +490,7 @@
                     "import/ApplyIntegrationImport"
                   ]
                 },
-                "id": {
+                "integrationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -498,7 +498,7 @@
               },
               "required": [
                 "_tag",
-                "id"
+                "integrationId"
               ],
               "additionalProperties": true
             },
@@ -666,7 +666,7 @@
                     "integration/ConnectIntegration"
                   ]
                 },
-                "id": {
+                "integrationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -677,7 +677,7 @@
               },
               "required": [
                 "_tag",
-                "id",
+                "integrationId",
                 "credentials"
               ],
               "additionalProperties": true
@@ -727,7 +727,7 @@
                     "integration/DisconnectIntegration"
                   ]
                 },
-                "id": {
+                "integrationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -735,7 +735,7 @@
               },
               "required": [
                 "_tag",
-                "id"
+                "integrationId"
               ],
               "additionalProperties": true
             },
@@ -1015,7 +1015,7 @@
                                   "activity/CreateActivity"
                                 ]
                               },
-                              "id": {
+                              "activityId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1026,7 +1026,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "activityId",
                               "name"
                             ],
                             "additionalProperties": true
@@ -1040,7 +1040,7 @@
                                   "activity/UpdateActivity"
                                 ]
                               },
-                              "id": {
+                              "activityId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1057,7 +1057,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "activityId",
                               "patch"
                             ],
                             "additionalProperties": true
@@ -1071,7 +1071,7 @@
                                   "activity/ArchiveActivity"
                                 ]
                               },
-                              "id": {
+                              "activityId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1082,7 +1082,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "activityId",
                               "archivedAt"
                             ],
                             "additionalProperties": true
@@ -1096,7 +1096,7 @@
                                   "activity/UnarchiveActivity"
                                 ]
                               },
-                              "id": {
+                              "activityId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1104,7 +1104,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id"
+                              "activityId"
                             ],
                             "additionalProperties": true
                           },
@@ -1117,7 +1117,7 @@
                                   "activity/DeleteActivity"
                                 ]
                               },
-                              "id": {
+                              "activityId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1125,7 +1125,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id"
+                              "activityId"
                             ],
                             "additionalProperties": true
                           },
@@ -1284,7 +1284,7 @@
                                   "client/CreateClient"
                                 ]
                               },
-                              "id": {
+                              "clientId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1295,7 +1295,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "clientId",
                               "name"
                             ],
                             "additionalProperties": true
@@ -1309,7 +1309,7 @@
                                   "client/UpdateClient"
                                 ]
                               },
-                              "id": {
+                              "clientId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1326,7 +1326,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "clientId",
                               "patch"
                             ],
                             "additionalProperties": true
@@ -1340,7 +1340,7 @@
                                   "client/ArchiveClient"
                                 ]
                               },
-                              "id": {
+                              "clientId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1351,7 +1351,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "clientId",
                               "archivedAt"
                             ],
                             "additionalProperties": true
@@ -1365,7 +1365,7 @@
                                   "client/UnarchiveClient"
                                 ]
                               },
-                              "id": {
+                              "clientId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1373,7 +1373,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id"
+                              "clientId"
                             ],
                             "additionalProperties": true
                           },
@@ -1386,7 +1386,7 @@
                                   "client/DeleteClient"
                                 ]
                               },
-                              "id": {
+                              "clientId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1394,7 +1394,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id"
+                              "clientId"
                             ],
                             "additionalProperties": true
                           },
@@ -1407,7 +1407,7 @@
                                   "project/CreateProject"
                                 ]
                               },
-                              "id": {
+                              "projectId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1441,7 +1441,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "projectId",
                               "clientId",
                               "name",
                               "isBillable",
@@ -1459,7 +1459,7 @@
                                   "project/UpdateProject"
                                 ]
                               },
-                              "id": {
+                              "projectId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1499,7 +1499,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "projectId",
                               "patch"
                             ],
                             "additionalProperties": true
@@ -1513,7 +1513,7 @@
                                   "project/ArchiveProject"
                                 ]
                               },
-                              "id": {
+                              "projectId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1524,7 +1524,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "projectId",
                               "archivedAt"
                             ],
                             "additionalProperties": true
@@ -1538,7 +1538,7 @@
                                   "project/UnarchiveProject"
                                 ]
                               },
-                              "id": {
+                              "projectId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1546,7 +1546,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id"
+                              "projectId"
                             ],
                             "additionalProperties": true
                           },
@@ -1559,7 +1559,7 @@
                                   "project/DeleteProject"
                                 ]
                               },
-                              "id": {
+                              "projectId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1567,7 +1567,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id"
+                              "projectId"
                             ],
                             "additionalProperties": true
                           },
@@ -1580,7 +1580,7 @@
                                   "spend/CreateSpend"
                                 ]
                               },
-                              "id": {
+                              "spendId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1661,7 +1661,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "spendId",
                               "target",
                               "period",
                               "amount",
@@ -1679,7 +1679,7 @@
                                   "spend/UpdateSpend"
                                 ]
                               },
-                              "id": {
+                              "spendId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1766,7 +1766,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "spendId",
                               "patch"
                             ],
                             "additionalProperties": true
@@ -1780,7 +1780,7 @@
                                   "spend/DeleteSpend"
                                 ]
                               },
-                              "id": {
+                              "spendId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1788,7 +1788,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id"
+                              "spendId"
                             ],
                             "additionalProperties": true
                           },
@@ -1801,7 +1801,7 @@
                                   "time-entry/CreateTimeEntry"
                                 ]
                               },
-                              "id": {
+                              "timeEntryId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1858,7 +1858,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "timeEntryId",
                               "workspaceMemberId",
                               "projectId",
                               "activityId",
@@ -1876,7 +1876,7 @@
                                   "time-entry/UpdateTimeEntry"
                                 ]
                               },
-                              "id": {
+                              "timeEntryId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1934,7 +1934,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "timeEntryId",
                               "patch"
                             ],
                             "additionalProperties": true
@@ -1948,7 +1948,7 @@
                                   "time-entry/DeleteTimeEntry"
                                 ]
                               },
-                              "id": {
+                              "timeEntryId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -1956,7 +1956,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id"
+                              "timeEntryId"
                             ],
                             "additionalProperties": true
                           },
@@ -2289,7 +2289,7 @@
                     "workspace-invitation/AcceptWorkspaceInvitation"
                   ]
                 },
-                "id": {
+                "workspaceInvitationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -2297,7 +2297,7 @@
               },
               "required": [
                 "_tag",
-                "id"
+                "workspaceInvitationId"
               ],
               "additionalProperties": true
             },
@@ -2443,7 +2443,7 @@
                     "workspace-invitation/ResendWorkspaceInvitation"
                   ]
                 },
-                "id": {
+                "workspaceInvitationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -2451,7 +2451,7 @@
               },
               "required": [
                 "_tag",
-                "id"
+                "workspaceInvitationId"
               ],
               "additionalProperties": true
             },
@@ -2503,7 +2503,7 @@
                     "workspace-invitation/RevokeWorkspaceInvitation"
                   ]
                 },
-                "id": {
+                "workspaceInvitationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -2511,7 +2511,7 @@
               },
               "required": [
                 "_tag",
-                "id"
+                "workspaceInvitationId"
               ],
               "additionalProperties": true
             },
@@ -2563,7 +2563,7 @@
                     "workspace-invitation/SendWorkspaceInvitation"
                   ]
                 },
-                "id": {
+                "workspaceInvitationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -2574,7 +2574,7 @@
               },
               "required": [
                 "_tag",
-                "id",
+                "workspaceInvitationId",
                 "email"
               ],
               "additionalProperties": true
@@ -2879,7 +2879,7 @@
                     "workspace/CreateWorkspace"
                   ]
                 },
-                "id": {
+                "workspaceId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -2898,7 +2898,7 @@
               },
               "required": [
                 "_tag",
-                "id",
+                "workspaceId",
                 "name",
                 "slug",
                 "timeZone"
@@ -5117,7 +5117,7 @@
                     "file/CreateFile"
                   ]
                 },
-                "id": {
+                "fileId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -5132,7 +5132,7 @@
               },
               "required": [
                 "_tag",
-                "id",
+                "fileId",
                 "contentType"
               ],
               "additionalProperties": true
@@ -5344,7 +5344,7 @@
                     "import/ApplyIntegrationImport"
                   ]
                 },
-                "id": {
+                "integrationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -5352,7 +5352,7 @@
               },
               "required": [
                 "_tag",
-                "id"
+                "integrationId"
               ],
               "additionalProperties": true
             },
@@ -5520,7 +5520,7 @@
                     "integration/ConnectIntegration"
                   ]
                 },
-                "id": {
+                "integrationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -5531,7 +5531,7 @@
               },
               "required": [
                 "_tag",
-                "id",
+                "integrationId",
                 "credentials"
               ],
               "additionalProperties": true
@@ -5581,7 +5581,7 @@
                     "integration/DisconnectIntegration"
                   ]
                 },
-                "id": {
+                "integrationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -5589,7 +5589,7 @@
               },
               "required": [
                 "_tag",
-                "id"
+                "integrationId"
               ],
               "additionalProperties": true
             },
@@ -5871,7 +5871,7 @@
                                   "activity/CreateActivity"
                                 ]
                               },
-                              "id": {
+                              "activityId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -5884,7 +5884,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "activityId",
                               "name"
                             ],
                             "additionalProperties": true
@@ -5898,7 +5898,7 @@
                                   "activity/UpdateActivity"
                                 ]
                               },
-                              "id": {
+                              "activityId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -5917,7 +5917,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "activityId",
                               "patch"
                             ],
                             "additionalProperties": true
@@ -5931,7 +5931,7 @@
                                   "activity/ArchiveActivity"
                                 ]
                               },
-                              "id": {
+                              "activityId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -5942,7 +5942,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "activityId",
                               "archivedAt"
                             ],
                             "additionalProperties": true
@@ -5956,7 +5956,7 @@
                                   "activity/UnarchiveActivity"
                                 ]
                               },
-                              "id": {
+                              "activityId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -5964,7 +5964,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id"
+                              "activityId"
                             ],
                             "additionalProperties": true
                           },
@@ -5977,7 +5977,7 @@
                                   "activity/DeleteActivity"
                                 ]
                               },
-                              "id": {
+                              "activityId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -5985,7 +5985,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id"
+                              "activityId"
                             ],
                             "additionalProperties": true
                           },
@@ -6144,7 +6144,7 @@
                                   "client/CreateClient"
                                 ]
                               },
-                              "id": {
+                              "clientId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -6157,7 +6157,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "clientId",
                               "name"
                             ],
                             "additionalProperties": true
@@ -6171,7 +6171,7 @@
                                   "client/UpdateClient"
                                 ]
                               },
-                              "id": {
+                              "clientId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -6190,7 +6190,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "clientId",
                               "patch"
                             ],
                             "additionalProperties": true
@@ -6204,7 +6204,7 @@
                                   "client/ArchiveClient"
                                 ]
                               },
-                              "id": {
+                              "clientId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -6215,7 +6215,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "clientId",
                               "archivedAt"
                             ],
                             "additionalProperties": true
@@ -6229,7 +6229,7 @@
                                   "client/UnarchiveClient"
                                 ]
                               },
-                              "id": {
+                              "clientId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -6237,7 +6237,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id"
+                              "clientId"
                             ],
                             "additionalProperties": true
                           },
@@ -6250,7 +6250,7 @@
                                   "client/DeleteClient"
                                 ]
                               },
-                              "id": {
+                              "clientId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -6258,7 +6258,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id"
+                              "clientId"
                             ],
                             "additionalProperties": true
                           },
@@ -6271,7 +6271,7 @@
                                   "project/CreateProject"
                                 ]
                               },
-                              "id": {
+                              "projectId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -6308,7 +6308,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "projectId",
                               "clientId",
                               "name",
                               "isBillable",
@@ -6326,7 +6326,7 @@
                                   "project/UpdateProject"
                                 ]
                               },
-                              "id": {
+                              "projectId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -6369,7 +6369,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "projectId",
                               "patch"
                             ],
                             "additionalProperties": true
@@ -6383,7 +6383,7 @@
                                   "project/ArchiveProject"
                                 ]
                               },
-                              "id": {
+                              "projectId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -6394,7 +6394,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "projectId",
                               "archivedAt"
                             ],
                             "additionalProperties": true
@@ -6408,7 +6408,7 @@
                                   "project/UnarchiveProject"
                                 ]
                               },
-                              "id": {
+                              "projectId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -6416,7 +6416,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id"
+                              "projectId"
                             ],
                             "additionalProperties": true
                           },
@@ -6429,7 +6429,7 @@
                                   "project/DeleteProject"
                                 ]
                               },
-                              "id": {
+                              "projectId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -6437,7 +6437,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id"
+                              "projectId"
                             ],
                             "additionalProperties": true
                           },
@@ -6450,7 +6450,7 @@
                                   "spend/CreateSpend"
                                 ]
                               },
-                              "id": {
+                              "spendId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -6534,7 +6534,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "spendId",
                               "target",
                               "period",
                               "amount",
@@ -6552,7 +6552,7 @@
                                   "spend/UpdateSpend"
                                 ]
                               },
-                              "id": {
+                              "spendId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -6642,7 +6642,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "spendId",
                               "patch"
                             ],
                             "additionalProperties": true
@@ -6656,7 +6656,7 @@
                                   "spend/DeleteSpend"
                                 ]
                               },
-                              "id": {
+                              "spendId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -6664,7 +6664,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id"
+                              "spendId"
                             ],
                             "additionalProperties": true
                           },
@@ -6677,7 +6677,7 @@
                                   "time-entry/CreateTimeEntry"
                                 ]
                               },
-                              "id": {
+                              "timeEntryId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -6735,7 +6735,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "timeEntryId",
                               "workspaceMemberId",
                               "projectId",
                               "activityId",
@@ -6753,7 +6753,7 @@
                                   "time-entry/UpdateTimeEntry"
                                 ]
                               },
-                              "id": {
+                              "timeEntryId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -6812,7 +6812,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id",
+                              "timeEntryId",
                               "patch"
                             ],
                             "additionalProperties": true
@@ -6826,7 +6826,7 @@
                                   "time-entry/DeleteTimeEntry"
                                 ]
                               },
-                              "id": {
+                              "timeEntryId": {
                                 "type": "string",
                                 "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                                 "format": "uuid"
@@ -6834,7 +6834,7 @@
                             },
                             "required": [
                               "_tag",
-                              "id"
+                              "timeEntryId"
                             ],
                             "additionalProperties": true
                           },
@@ -7171,7 +7171,7 @@
                     "workspace-invitation/AcceptWorkspaceInvitation"
                   ]
                 },
-                "id": {
+                "workspaceInvitationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -7179,7 +7179,7 @@
               },
               "required": [
                 "_tag",
-                "id"
+                "workspaceInvitationId"
               ],
               "additionalProperties": true
             },
@@ -7325,7 +7325,7 @@
                     "workspace-invitation/ResendWorkspaceInvitation"
                   ]
                 },
-                "id": {
+                "workspaceInvitationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -7333,7 +7333,7 @@
               },
               "required": [
                 "_tag",
-                "id"
+                "workspaceInvitationId"
               ],
               "additionalProperties": true
             },
@@ -7385,7 +7385,7 @@
                     "workspace-invitation/RevokeWorkspaceInvitation"
                   ]
                 },
-                "id": {
+                "workspaceInvitationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -7393,7 +7393,7 @@
               },
               "required": [
                 "_tag",
-                "id"
+                "workspaceInvitationId"
               ],
               "additionalProperties": true
             },
@@ -7445,7 +7445,7 @@
                     "workspace-invitation/SendWorkspaceInvitation"
                   ]
                 },
-                "id": {
+                "workspaceInvitationId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -7465,7 +7465,7 @@
               },
               "required": [
                 "_tag",
-                "id",
+                "workspaceInvitationId",
                 "email"
               ],
               "additionalProperties": true
@@ -7770,7 +7770,7 @@
                     "workspace/CreateWorkspace"
                   ]
                 },
-                "id": {
+                "workspaceId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
@@ -7791,7 +7791,7 @@
               },
               "required": [
                 "_tag",
-                "id",
+                "workspaceId",
                 "name",
                 "slug",
                 "timeZone"

@@ -129,7 +129,7 @@ export function ProjectDetailPage() {
       const commands = [
         ...(Object.keys(patch).length === 0
           ? []
-          : [UpdateProjectCommand.make({ id: project.id, patch })]),
+          : [UpdateProjectCommand.make({ projectId: project.id, patch })]),
         ...(hourlyRate === undefined
           ? []
           : [

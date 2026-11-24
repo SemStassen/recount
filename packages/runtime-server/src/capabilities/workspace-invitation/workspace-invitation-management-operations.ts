@@ -134,7 +134,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
 
                   return yield* workspaceInvitationRepository.insert(
                     PendingWorkspaceInvitation.make({
-                      id: command.id,
+                      id: command.workspaceInvitationId,
                       workspaceId: workspaceActor.workspaceId,
                       email: command.email,
                       inactiveWorkspaceMemberId: workspaceMember.pipe(
@@ -159,11 +159,13 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
           ResendWorkspaceInvitationCommand,
           workspaceActor,
           Effect.fn("WorkspaceInvitationManagementOperations.resend")(
-            function* ({ id }) {
+            function* ({ workspaceInvitationId }) {
               const invitation = yield* withTransaction(
                 Effect.gen(function* () {
                   const storedInvitation =
-                    yield* workspaceInvitationRepository.getById(id);
+                    yield* workspaceInvitationRepository.getById(
+                      workspaceInvitationId
+                    );
 
                   const pendingInvitation =
                     yield* requirePendingWorkspaceInvitation(storedInvitation);
@@ -189,9 +191,10 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
           RevokeWorkspaceInvitationCommand,
           workspaceActor,
           Effect.fn("WorkspaceInvitationManagementOperations.revoke")(
-            function* ({ id }) {
-              const invitation =
-                yield* workspaceInvitationRepository.getById(id);
+            function* ({ workspaceInvitationId }) {
+              const invitation = yield* workspaceInvitationRepository.getById(
+                workspaceInvitationId
+              );
 
               const pendingInvitation =
                 yield* requirePendingWorkspaceInvitation(invitation);

@@ -96,7 +96,7 @@ describe("errors on the wire", () => {
         isRevoked = true;
 
         const error = yield* client["import/ApplyIntegrationImport"](
-          { id: integration.id },
+          { integrationId: integration.id },
           options
         ).pipe(Effect.flip);
 

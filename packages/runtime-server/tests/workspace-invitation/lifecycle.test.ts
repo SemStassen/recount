@@ -91,7 +91,10 @@ const invite = (email: EmailAddress) =>
   WorkspaceInvitationManagementOperations.pipe(
     Effect.flatMap((workspaceInvitationManagementOperations) =>
       workspaceInvitationManagementOperations.send(
-        SendWorkspaceInvitationCommand.make({ id: newId(), email })
+        SendWorkspaceInvitationCommand.make({
+          workspaceInvitationId: newId(),
+          email,
+        })
       )
     )
   );
@@ -100,7 +103,7 @@ const revoke = (id: WorkspaceInvitationId) =>
   WorkspaceInvitationManagementOperations.pipe(
     Effect.flatMap((workspaceInvitationManagementOperations) =>
       workspaceInvitationManagementOperations.revoke(
-        RevokeWorkspaceInvitationCommand.make({ id })
+        RevokeWorkspaceInvitationCommand.make({ workspaceInvitationId: id })
       )
     )
   );
@@ -109,7 +112,7 @@ const resend = (id: WorkspaceInvitationId) =>
   WorkspaceInvitationManagementOperations.pipe(
     Effect.flatMap((workspaceInvitationManagementOperations) =>
       workspaceInvitationManagementOperations.resend(
-        ResendWorkspaceInvitationCommand.make({ id })
+        ResendWorkspaceInvitationCommand.make({ workspaceInvitationId: id })
       )
     )
   );
@@ -118,7 +121,7 @@ const accept = (id: WorkspaceInvitationId) =>
   WorkspaceInvitationRecipientOperations.pipe(
     Effect.flatMap((workspaceInvitationRecipientOperations) =>
       workspaceInvitationRecipientOperations.accept(
-        AcceptWorkspaceInvitationCommand.make({ id })
+        AcceptWorkspaceInvitationCommand.make({ workspaceInvitationId: id })
       )
     )
   );
@@ -438,7 +441,7 @@ describe("workspace invitation lifecycle", () => {
 
           return yield* workspaceInvitationManagementOperations.send(
             SendWorkspaceInvitationCommand.make({
-              id: newId(),
+              workspaceInvitationId: newId(),
               email,
             })
           );

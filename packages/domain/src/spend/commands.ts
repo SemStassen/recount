@@ -15,7 +15,7 @@ import { Spend, SpendPatch } from "./spend.ts";
 export const CreateSpendCommand = WorkspaceCommand(
   "spend/CreateSpend",
   {
-    id: SpendId.pipe(
+    spendId: SpendId.pipe(
       Schema.withConstructorDefault(
         Effect.sync(() => SpendId.make(generateUuid()))
       )
@@ -39,7 +39,7 @@ export type CreateSpendCommand = typeof CreateSpendCommand.Type;
 export const UpdateSpendCommand = WorkspaceCommand(
   "spend/UpdateSpend",
   {
-    id: SpendId,
+    spendId: SpendId,
     patch: SpendPatch,
   },
   {
@@ -57,7 +57,7 @@ export type UpdateSpendCommand = typeof UpdateSpendCommand.Type;
 export const DeleteSpendCommand = WorkspaceCommand(
   "spend/DeleteSpend",
   {
-    id: SpendId,
+    spendId: SpendId,
   },
   {
     access: workspaceMembersWith("manageBilling"),

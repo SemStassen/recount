@@ -21,7 +21,7 @@ import {
 export const SendWorkspaceInvitationCommand = WorkspaceCommand(
   "workspace-invitation/SendWorkspaceInvitation",
   {
-    id: WorkspaceInvitationId.pipe(
+    workspaceInvitationId: WorkspaceInvitationId.pipe(
       Schema.withConstructorDefault(
         Effect.sync(() => WorkspaceInvitationId.make(generateUuid()))
       )
@@ -39,7 +39,7 @@ export type SendWorkspaceInvitationCommand =
 
 export const ResendWorkspaceInvitationCommand = WorkspaceCommand(
   "workspace-invitation/ResendWorkspaceInvitation",
-  { id: WorkspaceInvitationId },
+  { workspaceInvitationId: WorkspaceInvitationId },
   {
     access: workspaceMembersWith("manageWorkspaceMembers"),
     rejects: [
@@ -54,7 +54,7 @@ export type ResendWorkspaceInvitationCommand =
 
 export const RevokeWorkspaceInvitationCommand = WorkspaceCommand(
   "workspace-invitation/RevokeWorkspaceInvitation",
-  { id: WorkspaceInvitationId },
+  { workspaceInvitationId: WorkspaceInvitationId },
   {
     access: workspaceMembersWith("manageWorkspaceMembers"),
     rejects: [
@@ -69,7 +69,7 @@ export type RevokeWorkspaceInvitationCommand =
 
 export const AcceptWorkspaceInvitationCommand = UserCommand(
   "workspace-invitation/AcceptWorkspaceInvitation",
-  { id: WorkspaceInvitationId },
+  { workspaceInvitationId: WorkspaceInvitationId },
   {
     rejects: [
       AuthorizationError,

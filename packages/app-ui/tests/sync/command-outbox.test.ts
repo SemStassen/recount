@@ -49,7 +49,7 @@ const push = Effect.fnUntraced(function* (command: DeleteActivityCommand) {
 
 const command = () =>
   DeleteActivityCommand.make({
-    id: ActivityId.make(generateUuid()),
+    activityId: ActivityId.make(generateUuid()),
   });
 
 const applied = ({ commandId }: { readonly commandId: CommandId }) => [
@@ -194,7 +194,7 @@ describe(CommandOutbox, () => {
     const deleteActivity = command();
 
     const rejection = new ActivityNotFoundError({
-      activityId: deleteActivity.id,
+      activityId: deleteActivity.activityId,
     });
 
     const appRpcClient = fakePush(({ commands }) =>
@@ -217,7 +217,7 @@ describe(CommandOutbox, () => {
     const deleteOtherActivity = command();
 
     const rejection = new ActivityNotFoundError({
-      activityId: deleteOtherActivity.id,
+      activityId: deleteOtherActivity.activityId,
     });
 
     let pushed: ReadonlyArray<SyncCommandEnvelope> = [];

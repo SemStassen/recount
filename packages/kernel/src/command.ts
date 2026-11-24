@@ -10,10 +10,14 @@ const WorkspaceCommandTypeId: unique symbol = Symbol.for(
 );
 
 /**
- * A Command is its tag and its own fields. A field named `_tag` would collide with the tag, so the
- * builders refuse one.
+ * A Command is its tag and its own fields. The builders refuse a field named `_tag`, which would
+ * collide with the tag, and one named `id`: a Command names each id for its entity, such as
+ * `activityId`, so it is never read as the Command's own id.
  */
-type CommandFields = Schema.Struct.Fields & { readonly _tag?: never };
+type CommandFields = Schema.Struct.Fields & {
+  readonly _tag?: never;
+  readonly id?: never;
+};
 
 /**
  * A Command run in a Workspace. Whoever causes it makes it, so generated ids are set once and the

@@ -70,7 +70,7 @@ describe("Time Entry ownership in one Workspace", () => {
 
           const updateError = yield* dispatch(
             UpdateTimeEntryCommand.make({
-              id: entry.id,
+              timeEntryId: entry.id,
               patch: { interval: zeroLength },
             })
           ).pipe(Effect.flip);
@@ -78,7 +78,7 @@ describe("Time Entry ownership in one Workspace", () => {
           expect(updateError).toBeInstanceOf(TimeEntryNotFoundError);
 
           const deleteError = yield* dispatch(
-            DeleteTimeEntryCommand.make({ id: entry.id })
+            DeleteTimeEntryCommand.make({ timeEntryId: entry.id })
           ).pipe(Effect.flip);
 
           expect(deleteError).toBeInstanceOf(TimeEntryNotFoundError);
@@ -103,7 +103,7 @@ describe("Time Entry ownership in one Workspace", () => {
 
           yield* dispatch(
             UpdateTimeEntryCommand.make({
-              id: entry.id,
+              timeEntryId: entry.id,
               patch: { interval: zeroLength },
             })
           );
@@ -113,7 +113,9 @@ describe("Time Entry ownership in one Workspace", () => {
           expect(entriesAfterUpdate).toStrictEqual([
             { ...entry, interval: zeroLength },
           ]);
-          yield* dispatch(DeleteTimeEntryCommand.make({ id: entry.id }));
+          yield* dispatch(
+            DeleteTimeEntryCommand.make({ timeEntryId: entry.id })
+          );
 
           const entriesAfterDelete = yield* timeEntryQueries.list(day);
 
@@ -156,7 +158,7 @@ describe("Time Entry ownership in one Workspace", () => {
 
           yield* dispatch(
             UpdateTimeEntryCommand.make({
-              id: memberEntry.id,
+              timeEntryId: memberEntry.id,
               patch: { interval: zeroLength },
             })
           );
@@ -167,11 +169,13 @@ describe("Time Entry ownership in one Workspace", () => {
             { ...memberEntry, interval: zeroLength },
           ]);
 
-          yield* dispatch(DeleteTimeEntryCommand.make({ id: memberEntry.id }));
+          yield* dispatch(
+            DeleteTimeEntryCommand.make({ timeEntryId: memberEntry.id })
+          );
 
           yield* dispatch(
             CreateTimeEntryCommand.make({
-              id: createdId,
+              timeEntryId: createdId,
               workspaceMemberId: member.activeWorkspaceMember.id,
               interval: { start: startedAt, end: stoppedAt },
             })

@@ -22,7 +22,7 @@ const commandsTake = (interval: TimeRange) => ({
   ),
   update: Option.isSome(
     UpdateTimeEntryCommand.makeOption({
-      id: timeEntryId,
+      timeEntryId,
       patch: { interval },
     })
   ),

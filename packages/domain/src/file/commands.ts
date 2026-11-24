@@ -11,7 +11,7 @@ import { File } from "./file.ts";
 export const CreateFileCommand = WorkspaceCommand(
   "file/CreateFile",
   {
-    id: FileId.pipe(
+    fileId: FileId.pipe(
       Schema.withConstructorDefault(
         Effect.sync(() => FileId.make(generateUuid()))
       )

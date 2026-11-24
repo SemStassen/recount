@@ -15,7 +15,7 @@ import { Activity, ActivityPatch } from "./activity.ts";
 export const CreateActivityCommand = WorkspaceCommand(
   "activity/CreateActivity",
   {
-    id: ActivityId.pipe(
+    activityId: ActivityId.pipe(
       Schema.withConstructorDefault(
         Effect.sync(() => ActivityId.make(generateUuid()))
       )
@@ -30,7 +30,7 @@ export type CreateActivityCommand = typeof CreateActivityCommand.Type;
 export const UpdateActivityCommand = WorkspaceCommand(
   "activity/UpdateActivity",
   {
-    id: ActivityId,
+    activityId: ActivityId,
     patch: ActivityPatch,
   },
   {
@@ -44,7 +44,7 @@ export type UpdateActivityCommand = typeof UpdateActivityCommand.Type;
 export const DeleteActivityCommand = WorkspaceCommand(
   "activity/DeleteActivity",
   {
-    id: ActivityId,
+    activityId: ActivityId,
   },
   {
     access: workspaceMembersWith("manageActivities"),
@@ -57,7 +57,7 @@ export type DeleteActivityCommand = typeof DeleteActivityCommand.Type;
 export const ArchiveActivityCommand = WorkspaceCommand(
   "activity/ArchiveActivity",
   {
-    id: ActivityId,
+    activityId: ActivityId,
     archivedAt: Schema.DateTimeUtc.pipe(
       Schema.withConstructorDefault(DateTime.now)
     ),
@@ -72,7 +72,7 @@ export type ArchiveActivityCommand = typeof ArchiveActivityCommand.Type;
 
 export const UnarchiveActivityCommand = WorkspaceCommand(
   "activity/UnarchiveActivity",
-  { id: ActivityId },
+  { activityId: ActivityId },
   {
     access: workspaceMembersWith("manageActivities"),
     rejects: [ActivityNotFoundError],

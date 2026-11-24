@@ -49,19 +49,21 @@ export class SpendOperations extends Context.Service<
         create: makeCommandOperation(
           CreateSpendCommand,
           workspaceActor,
-          Effect.fn("SpendOperations.create")(function* (command) {
-            yield* checkSpendTarget(command.target);
+          Effect.fn("SpendOperations.create")(function* ({
+            spendId,
+            ...fields
+          }) {
+            yield* checkSpendTarget(fields.target);
 
-            return yield* spendRepository.insert(Spend.make(command));
+            return yield* spendRepository.insert(
+              Spend.make({ ...fields, id: spendId })
+            );
           })
         ),
         update: makeCommandOperation(
           UpdateSpendCommand,
           workspaceActor,
-          Effect.fn("SpendOperations.update")(function* ({
-            id: spendId,
-            patch,
-          }) {
+          Effect.fn("SpendOperations.update")(function* ({ spendId, patch }) {
             const spend = yield* spendRepository.getById(spendId);
 
             if (patch.target !== undefined) {
@@ -76,7 +78,7 @@ export class SpendOperations extends Context.Service<
         delete: makeCommandOperation(
           DeleteSpendCommand,
           workspaceActor,
-          Effect.fn("SpendOperations.delete")(function* ({ id: spendId }) {
+          Effect.fn("SpendOperations.delete")(function* ({ spendId }) {
             const spend = yield* spendRepository.getById(spendId);
 
             return yield* spendRepository.delete(spend);
