@@ -60,7 +60,7 @@ export function CreateClientDialog() {
         void navigate({
           to: "/$workspaceSlug/clients/$clientId",
           params: {
-            clientId: command.id,
+            clientId: command.clientId,
           },
         });
       }

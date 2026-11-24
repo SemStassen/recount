@@ -57,7 +57,7 @@ describe(CommandDispatcher, () => {
         workspaceMemberId: owner.activeWorkspaceMember.id,
         commandId: envelope.commandId,
         tag: "client/CreateClient",
-        command: { id: command.id, name: "Acme" },
+        command: { clientId: command.clientId, name: "Acme" },
       });
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
@@ -109,7 +109,7 @@ describe(CommandDispatcher, () => {
       });
 
       const error = yield* dispatchAs(owner)(
-        DeleteProjectCommand.make({ id: ProjectId.make(generateUuid()) })
+        DeleteProjectCommand.make({ projectId: ProjectId.make(generateUuid()) })
       ).pipe(Effect.flip);
 
       expect(error).toBeInstanceOf(ProjectNotFoundError);

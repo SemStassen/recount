@@ -60,18 +60,22 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
 
       return WorkspaceInvitationRecipientOperations.of({
         accept: Effect.fn("WorkspaceInvitationRecipientOperations.accept")(
-          function* ({ id }) {
+          function* ({ workspaceInvitationId }) {
             if (!userActor.emailVerified) {
               return yield* new AuthorizationError();
             }
 
             const { workspaceId } =
-              yield* workspaceInvitationRecipientRepository.getById(id);
+              yield* workspaceInvitationRecipientRepository.getById(
+                workspaceInvitationId
+              );
 
             return yield* transaction.withTransaction(workspaceId)(
               Effect.gen(function* () {
                 const invitation =
-                  yield* workspaceInvitationRecipientRepository.getById(id);
+                  yield* workspaceInvitationRecipientRepository.getById(
+                    workspaceInvitationId
+                  );
 
                 if (userActor.email !== invitation.email) {
                   return yield* new AuthorizationError();

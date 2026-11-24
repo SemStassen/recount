@@ -18,7 +18,7 @@ import { ImportSelection } from "./import-selection.ts";
 // Each Import also needs the permissions of the Commands it dispatches.
 export const ApplyIntegrationImportCommand = WorkspaceCommand(
   "import/ApplyIntegrationImport",
-  { id: IntegrationId },
+  { integrationId: IntegrationId },
   {
     access: workspaceMembersWith("manageImports", "manageProjects"),
     rejects: [IntegrationNotFoundError, ProviderCredentialsRejectedError],

@@ -71,7 +71,7 @@ export function CreateProjectDialog() {
         void navigate({
           to: "/$workspaceSlug/projects/$projectId",
           params: {
-            projectId: command.id,
+            projectId: command.projectId,
           },
         });
       }

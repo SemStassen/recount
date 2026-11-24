@@ -157,7 +157,7 @@ function SpendDialogForm({ payload }: SpendDialogFormProps) {
       const command =
         payload.kind === "edit"
           ? UpdateSpendCommand.make({
-              id: payload.spend.id,
+              spendId: payload.spend.id,
               patch: input,
             })
           : CreateSpendCommand.make(input);

@@ -30,7 +30,7 @@ describe("sync/push", () => {
         const client = yield* appRpcClientAs(user);
 
         const rejectedCommand = DeleteClientCommand.make({
-          id: ClientId.make(generateUuid()),
+          clientId: ClientId.make(generateUuid()),
         });
 
         const rejected = SyncCommandEnvelope.make({ command: rejectedCommand });
@@ -53,7 +53,7 @@ describe("sync/push", () => {
           CommandOutcome.cases.Rejected.make({
             commandId: rejected.commandId,
             error: new ClientNotFoundError({
-              clientId: rejectedCommand.id,
+              clientId: rejectedCommand.clientId,
             }),
           })
         );

@@ -71,11 +71,14 @@ async function send([command]: Array.NonEmptyReadonlyArray<SyncCommand>) {
   }
 
   if (Schema.is(UpdateTimeEntryCommand)(command)) {
-    return await mutations.update(Struct.pick(command, ["id", "patch"]));
+    return await mutations.update({
+      id: command.timeEntryId,
+      patch: command.patch,
+    });
   }
 
   if (Schema.is(DeleteTimeEntryCommand)(command)) {
-    return await mutations.delete(Struct.pick(command, ["id"]));
+    return await mutations.delete({ id: command.timeEntryId });
   }
 
   throw new Error(`The editor does not push ${command._tag}`);

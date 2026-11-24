@@ -23,7 +23,7 @@ export function DeleteSpendDialog() {
   const { pushCommands, isPending } = usePushCommands();
 
   const handleDelete = async (id: SpendId) => {
-    const exit = await pushCommands([DeleteSpendCommand.make({ id })]);
+    const exit = await pushCommands([DeleteSpendCommand.make({ spendId: id })]);
 
     exitToast(exit, {
       failure: "Couldn't delete spend",

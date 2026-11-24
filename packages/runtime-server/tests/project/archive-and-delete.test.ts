@@ -75,7 +75,7 @@ describe("project archive and delete", () => {
         projectId: typeof project.id
       ) {
         const command = CreateTimeEntryCommand.make({
-          id: TimeEntryId.make(generateUuid()),
+          timeEntryId: TimeEntryId.make(generateUuid()),
           workspaceMemberId: member.activeWorkspaceMember.id,
           projectId,
           activityId: null,
@@ -86,12 +86,12 @@ describe("project archive and delete", () => {
 
         const timeEntries = yield* timeEntryQueries.list(range);
 
-        return timeEntries.find(({ id }) => id === command.id);
+        return timeEntries.find(({ id }) => id === command.timeEntryId);
       });
 
       yield* dispatch(
         ArchiveProjectCommand.make({
-          id: project.id,
+          projectId: project.id,
           archivedAt: archiveTime,
         })
       );
@@ -106,7 +106,7 @@ describe("project archive and delete", () => {
 
       yield* dispatch(
         ArchiveClientCommand.make({
-          id: client.id,
+          clientId: client.id,
           archivedAt: archiveTime,
         })
       );
@@ -115,7 +115,7 @@ describe("project archive and delete", () => {
         clientProject.id
       );
 
-      yield* dispatch(UnarchiveProjectCommand.make({ id: project.id }));
+      yield* dispatch(UnarchiveProjectCommand.make({ projectId: project.id }));
 
       expect((yield* createEntry(project.id))?.projectId).toBe(project.id);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
@@ -141,7 +141,7 @@ describe("project archive and delete", () => {
 
         yield* dispatch(
           ArchiveProjectCommand.make({
-            id: project.id,
+            projectId: project.id,
             archivedAt: archiveTime,
           })
         );
@@ -153,7 +153,7 @@ describe("project archive and delete", () => {
 
         yield* dispatch(
           UpdateTimeEntryCommand.make({
-            id: entry.id,
+            timeEntryId: entry.id,
             patch: { interval: updatedInterval },
           })
         );
@@ -181,14 +181,16 @@ describe("project archive and delete", () => {
       });
 
       const deleteError = yield* dispatch(
-        DeleteProjectCommand.make({ id: project.id })
+        DeleteProjectCommand.make({ projectId: project.id })
       ).pipe(Effect.flip);
 
       expect(deleteError).toStrictEqual(
         new ProjectInUseError({ projectId: project.id })
       );
 
-      yield* dispatch(DeleteProjectCommand.make({ id: clientProject.id }));
+      yield* dispatch(
+        DeleteProjectCommand.make({ projectId: clientProject.id })
+      );
 
       expect(
         (yield* database.drizzle.select().from(projectsTable).execute()).map(

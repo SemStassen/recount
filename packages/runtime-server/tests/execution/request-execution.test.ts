@@ -40,7 +40,7 @@ const createClient = Effect.fn("test.createClient")(function* (name: string) {
 
   yield* commandDispatcher.dispatch(SyncCommandEnvelope.make({ command }));
 
-  return yield* clientQueries.getById(command.id);
+  return yield* clientQueries.getById(command.clientId);
 }, withWorkspaceExecution);
 
 const listClients = Effect.fn("test.listClients")(function* (prefix: string) {
@@ -194,13 +194,13 @@ describe(withUserExecution, () => {
         expect(members).toStrictEqual(
           expect.arrayContaining([
             expect.objectContaining({
-              workspaceId: firstWorkspace.id,
+              workspaceId: firstWorkspace.workspaceId,
               userId: firstCreator.id,
               username: "Alice",
               role: "owner",
             }),
             expect.objectContaining({
-              workspaceId: secondWorkspace.id,
+              workspaceId: secondWorkspace.workspaceId,
               userId: secondCreator.id,
               username: "Bob",
               role: "owner",
@@ -217,11 +217,11 @@ describe(withUserExecution, () => {
           expect.arrayContaining([
             expect.objectContaining({
               id: firstSessionId,
-              lastActiveWorkspaceId: firstWorkspace.id,
+              lastActiveWorkspaceId: firstWorkspace.workspaceId,
             }),
             expect.objectContaining({
               id: secondSessionId,
-              lastActiveWorkspaceId: secondWorkspace.id,
+              lastActiveWorkspaceId: secondWorkspace.workspaceId,
             }),
           ])
         );

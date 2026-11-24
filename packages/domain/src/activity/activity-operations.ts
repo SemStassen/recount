@@ -37,15 +37,20 @@ export class ActivityOperations extends Context.Service<
         create: makeCommandOperation(
           CreateActivityCommand,
           workspaceActor,
-          Effect.fn("ActivityOperations.create")(function* (command) {
-            return yield* activityRepository.insert(Activity.make(command));
+          Effect.fn("ActivityOperations.create")(function* ({
+            activityId,
+            ...fields
+          }) {
+            return yield* activityRepository.insert(
+              Activity.make({ ...fields, id: activityId })
+            );
           })
         ),
         update: makeCommandOperation(
           UpdateActivityCommand,
           workspaceActor,
           Effect.fn("ActivityOperations.update")(function* ({
-            id: activityId,
+            activityId,
             patch,
           }) {
             const activity = yield* activityRepository.getById(activityId);
@@ -59,7 +64,7 @@ export class ActivityOperations extends Context.Service<
           ArchiveActivityCommand,
           workspaceActor,
           Effect.fn("ActivityOperations.archive")(function* ({
-            id: activityId,
+            activityId,
             archivedAt,
           }) {
             const activity = yield* activityRepository.getById(activityId);
@@ -72,9 +77,7 @@ export class ActivityOperations extends Context.Service<
         unarchive: makeCommandOperation(
           UnarchiveActivityCommand,
           workspaceActor,
-          Effect.fn("ActivityOperations.unarchive")(function* ({
-            id: activityId,
-          }) {
+          Effect.fn("ActivityOperations.unarchive")(function* ({ activityId }) {
             const activity = yield* activityRepository.getById(activityId);
 
             const unarchived = unarchiveActivity(activity);
@@ -85,9 +88,7 @@ export class ActivityOperations extends Context.Service<
         delete: makeCommandOperation(
           DeleteActivityCommand,
           workspaceActor,
-          Effect.fn("ActivityOperations.delete")(function* ({
-            id: activityId,
-          }) {
+          Effect.fn("ActivityOperations.delete")(function* ({ activityId }) {
             const activity = yield* activityRepository.getById(activityId);
 
             return yield* activityRepository.delete(activity);

@@ -83,7 +83,7 @@ describe("Concurrent invitation acceptance", () => {
         const invite = (email: EmailAddress) =>
           workspaceInvitationManagementOperations.send(
             SendWorkspaceInvitationCommand.make({
-              id: WorkspaceInvitationId.make(generateUuid()),
+              workspaceInvitationId: WorkspaceInvitationId.make(generateUuid()),
               email,
             })
           );
@@ -112,7 +112,7 @@ describe("Concurrent invitation acceptance", () => {
                 Effect.flatMap((operations) =>
                   operations.accept(
                     AcceptWorkspaceInvitationCommand.make({
-                      id: firstInvitation.id,
+                      workspaceInvitationId: firstInvitation.id,
                     })
                   )
                 ),
@@ -122,7 +122,7 @@ describe("Concurrent invitation acceptance", () => {
                 Effect.flatMap((operations) =>
                   operations.accept(
                     AcceptWorkspaceInvitationCommand.make({
-                      id: secondInvitation.id,
+                      workspaceInvitationId: secondInvitation.id,
                     })
                   )
                 ),

@@ -60,7 +60,7 @@ export function useTimeEntryWrites() {
 
   async function update(id: TimeEntryId, patch: Partial<TimeEntryForm>) {
     const exit = await pushCommands([
-      UpdateTimeEntryCommand.make({ id, patch }),
+      UpdateTimeEntryCommand.make({ timeEntryId: id, patch }),
     ]);
 
     exitToast(exit, {
@@ -75,7 +75,9 @@ export function useTimeEntryWrites() {
   }
 
   async function remove(id: TimeEntryId) {
-    const exit = await pushCommands([DeleteTimeEntryCommand.make({ id })]);
+    const exit = await pushCommands([
+      DeleteTimeEntryCommand.make({ timeEntryId: id }),
+    ]);
 
     exitToast(exit, {
       failure: "Couldn't delete time entry",

@@ -106,7 +106,7 @@ export function ClientDetailPage() {
       const commands = [
         ...(Object.keys(patch).length === 0
           ? []
-          : [UpdateClientCommand.make({ id: client.id, patch })]),
+          : [UpdateClientCommand.make({ clientId: client.id, patch })]),
         ...(hourlyRate === undefined
           ? []
           : [

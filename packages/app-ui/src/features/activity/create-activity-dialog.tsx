@@ -60,7 +60,7 @@ export function CreateActivityDialog() {
         void navigate({
           to: "/$workspaceSlug/activities/$activityId",
           params: {
-            activityId: command.id,
+            activityId: command.activityId,
           },
         });
       }

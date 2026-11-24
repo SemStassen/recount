@@ -55,8 +55,11 @@ export class ProjectOperations extends Context.Service<
         create: makeCommandOperation(
           CreateProjectCommand,
           workspaceActor,
-          Effect.fn("ProjectOperations.create")(function* (command) {
-            const project = Project.make(command);
+          Effect.fn("ProjectOperations.create")(function* ({
+            projectId,
+            ...fields
+          }) {
+            const project = Project.make({ ...fields, id: projectId });
 
             if (project.clientId !== null) {
               yield* checkClientAssignment(project.clientId);
@@ -69,7 +72,7 @@ export class ProjectOperations extends Context.Service<
           UpdateProjectCommand,
           workspaceActor,
           Effect.fn("ProjectOperations.update")(function* ({
-            id: projectId,
+            projectId,
             patch,
           }) {
             const project = yield* projectRepository.getById(projectId);
@@ -91,7 +94,7 @@ export class ProjectOperations extends Context.Service<
           ArchiveProjectCommand,
           workspaceActor,
           Effect.fn("ProjectOperations.archive")(function* ({
-            id: projectId,
+            projectId,
             archivedAt,
           }) {
             const project = yield* projectRepository.getById(projectId);
@@ -104,9 +107,7 @@ export class ProjectOperations extends Context.Service<
         unarchive: makeCommandOperation(
           UnarchiveProjectCommand,
           workspaceActor,
-          Effect.fn("ProjectOperations.unarchive")(function* ({
-            id: projectId,
-          }) {
+          Effect.fn("ProjectOperations.unarchive")(function* ({ projectId }) {
             const project = yield* projectRepository.getById(projectId);
 
             const unarchived = unarchiveProject(project);
@@ -117,7 +118,7 @@ export class ProjectOperations extends Context.Service<
         delete: makeCommandOperation(
           DeleteProjectCommand,
           workspaceActor,
-          Effect.fn("ProjectOperations.delete")(function* ({ id: projectId }) {
+          Effect.fn("ProjectOperations.delete")(function* ({ projectId }) {
             const project = yield* projectRepository.getById(projectId);
 
             return yield* projectRepository.delete(project);

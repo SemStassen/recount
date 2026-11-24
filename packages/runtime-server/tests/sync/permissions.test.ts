@@ -65,10 +65,10 @@ const commandsMembersCannotPush = [
   CreateActivityCommand.make({
     name: ActivityName.make("Design"),
   }),
-  UpdateActivityCommand.make({ id: activityId, patch: {} }),
-  ArchiveActivityCommand.make({ id: activityId }),
-  UnarchiveActivityCommand.make({ id: activityId }),
-  DeleteActivityCommand.make({ id: activityId }),
+  UpdateActivityCommand.make({ activityId, patch: {} }),
+  ArchiveActivityCommand.make({ activityId }),
+  UnarchiveActivityCommand.make({ activityId }),
+  DeleteActivityCommand.make({ activityId }),
   SetHourlyRateCommand.make({
     target: HourlyRateTarget.cases.Workspace.make({}),
     amount: null,
@@ -76,17 +76,17 @@ const commandsMembersCannotPush = [
   SetProjectBudgetCommand.make({ projectId, amount: null }),
   UpdateBillingSettingsCommand.make({ patch: {} }),
   CreateClientCommand.make({ name: ClientName.make("Acme") }),
-  UpdateClientCommand.make({ id: clientId, patch: {} }),
-  ArchiveClientCommand.make({ id: clientId }),
-  UnarchiveClientCommand.make({ id: clientId }),
-  DeleteClientCommand.make({ id: clientId }),
+  UpdateClientCommand.make({ clientId, patch: {} }),
+  ArchiveClientCommand.make({ clientId }),
+  UnarchiveClientCommand.make({ clientId }),
+  DeleteClientCommand.make({ clientId }),
   CreateProjectCommand.make({
     name: ProjectName.make("Website"),
   }),
-  UpdateProjectCommand.make({ id: projectId, patch: {} }),
-  ArchiveProjectCommand.make({ id: projectId }),
-  UnarchiveProjectCommand.make({ id: projectId }),
-  DeleteProjectCommand.make({ id: projectId }),
+  UpdateProjectCommand.make({ projectId, patch: {} }),
+  ArchiveProjectCommand.make({ projectId }),
+  UnarchiveProjectCommand.make({ projectId }),
+  DeleteProjectCommand.make({ projectId }),
   CreateSpendCommand.make({
     target: SpendTarget.cases.Project.make({ projectId }),
     period: {
@@ -96,8 +96,8 @@ const commandsMembersCannotPush = [
     amount: Schema.decodeSync(SpendAmountFromString)("40"),
     vendor: SpendVendor.make("Anthropic"),
   }),
-  UpdateSpendCommand.make({ id: spendId, patch: {} }),
-  DeleteSpendCommand.make({ id: spendId }),
+  UpdateSpendCommand.make({ spendId, patch: {} }),
+  DeleteSpendCommand.make({ spendId }),
   UpdateWorkspaceCommand.make({ patch: {} }),
 ];
 

@@ -52,7 +52,7 @@ const mapStrings = (
   }
 
   return Record.map(json, (value, field) => {
-    if (Predicate.isString(value) && /(?:^i|I)d$/u.test(field)) {
+    if (Predicate.isString(value) && field.endsWith("Id")) {
       return toId(field, value);
     }
 
@@ -101,21 +101,24 @@ describe("Sync Command fuzz", () => {
           const generatedJson =
             yield* Schema.encodeEffect(SyncCommandJson)(generated);
 
+          let createdId: string | undefined;
+
           const json = mapStrings(generatedJson, (field, id) => {
             // A File id that does not exist dies on its foreign key.
             if (field.endsWith("FileId")) {
               return null;
             }
 
+            const fieldEntity = entityOf(field.slice(0, -2));
+
             // A new entity keeps its new id: an id that is in use dies on the primary key.
-            if (field === "id" && makesEntity) {
+            if (makesEntity && fieldEntity === entity) {
+              createdId = id;
+
               return id;
             }
 
-            const ids =
-              knownIds.get(
-                field === "id" ? entity : entityOf(field.slice(0, -2))
-              ) ?? [];
+            const ids = knownIds.get(fieldEntity) ?? [];
 
             // One reference in six keeps its generated id, which points at nothing.
             return (
@@ -138,8 +141,8 @@ describe("Sync Command fuzz", () => {
             );
           }
 
-          if (Exit.isSuccess(exit) && makesEntity && "id" in command) {
-            knownIds.set(entity, [...(knownIds.get(entity) ?? []), command.id]);
+          if (Exit.isSuccess(exit) && createdId !== undefined) {
+            knownIds.set(entity, [...(knownIds.get(entity) ?? []), createdId]);
           }
         }
       }).pipe(Random.withSeed(seed), Effect.provide(pgliteRuntimeTestLayer));

@@ -160,7 +160,7 @@ describe("hourly rates", () => {
           amount: amount("50"),
         })
       );
-      yield* dispatch(DeleteClientCommand.make({ id: client.id }));
+      yield* dispatch(DeleteClientCommand.make({ clientId: client.id }));
 
       const rows = yield* database.drizzle
         .select()
@@ -192,7 +192,7 @@ describe("hourly rates", () => {
           amount: amount("50"),
         })
       );
-      yield* dispatch(DeleteProjectCommand.make({ id: project.id }));
+      yield* dispatch(DeleteProjectCommand.make({ projectId: project.id }));
 
       const rows = yield* database.drizzle
         .select()

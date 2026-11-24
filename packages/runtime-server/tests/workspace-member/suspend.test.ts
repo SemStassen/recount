@@ -239,7 +239,8 @@ describe("suspending a Workspace Member", () => {
           Effect.flatMap((operations) =>
             operations.send(
               SendWorkspaceInvitationCommand.make({
-                id: WorkspaceInvitationId.make(generateUuid()),
+                workspaceInvitationId:
+                  WorkspaceInvitationId.make(generateUuid()),
                 email: sourceEmail,
               })
             )
@@ -391,7 +392,8 @@ describe("suspending a Workspace Member", () => {
           Effect.flatMap((operations) =>
             operations.send(
               SendWorkspaceInvitationCommand.make({
-                id: WorkspaceInvitationId.make(generateUuid()),
+                workspaceInvitationId:
+                  WorkspaceInvitationId.make(generateUuid()),
                 email: formerAdmin.user.email,
               })
             )
@@ -407,7 +409,7 @@ describe("suspending a Workspace Member", () => {
           Effect.flatMap((operations) =>
             operations.accept(
               AcceptWorkspaceInvitationCommand.make({
-                id: invitation.id,
+                workspaceInvitationId: invitation.id,
               })
             )
           ),
@@ -430,7 +432,7 @@ describe("suspending a Workspace Member", () => {
           Effect.flatMap((operations) =>
             operations.accept(
               AcceptWorkspaceInvitationCommand.make({
-                id: invitation.id,
+                workspaceInvitationId: invitation.id,
               })
             )
           ),

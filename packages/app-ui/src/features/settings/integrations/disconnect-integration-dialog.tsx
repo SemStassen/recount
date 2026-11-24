@@ -30,7 +30,7 @@ export function DisconnectIntegrationDialog() {
   );
 
   const handleDisconnectIntegration = async (id: IntegrationId) => {
-    const exit = await disconnectIntegration({ id });
+    const exit = await disconnectIntegration({ integrationId: id });
 
     exitToast(exit, {
       failure: "Couldn't disconnect integration",

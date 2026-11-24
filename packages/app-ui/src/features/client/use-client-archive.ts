@@ -16,7 +16,9 @@ export function useClientArchive() {
   const { pushCommands, isPending } = usePushCommands();
 
   const archive = async (id: ClientId) => {
-    const exit = await pushCommands([ArchiveClientCommand.make({ id })]);
+    const exit = await pushCommands([
+      ArchiveClientCommand.make({ clientId: id }),
+    ]);
 
     exitToast(exit, {
       success: "Client archived",
@@ -26,7 +28,9 @@ export function useClientArchive() {
   };
 
   const unarchive = async (id: ClientId) => {
-    const exit = await pushCommands([UnarchiveClientCommand.make({ id })]);
+    const exit = await pushCommands([
+      UnarchiveClientCommand.make({ clientId: id }),
+    ]);
 
     exitToast(exit, {
       success: "Client unarchived",

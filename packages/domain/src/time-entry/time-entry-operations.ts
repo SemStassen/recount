@@ -76,8 +76,11 @@ export class TimeEntryOperations extends Context.Service<
         create: makeCommandOperation(
           CreateTimeEntryCommand,
           workspaceActor,
-          Effect.fn("TimeEntryOperations.create")(function* (command) {
-            const timeEntry = TimeEntry.make(command);
+          Effect.fn("TimeEntryOperations.create")(function* ({
+            timeEntryId,
+            ...fields
+          }) {
+            const timeEntry = TimeEntry.make({ ...fields, id: timeEntryId });
 
             yield* workspaceMemberLookupRepository.getById(
               timeEntry.workspaceMemberId
@@ -98,7 +101,7 @@ export class TimeEntryOperations extends Context.Service<
           UpdateTimeEntryCommand,
           workspaceActor,
           Effect.fn("TimeEntryOperations.update")(function* ({
-            id: timeEntryId,
+            timeEntryId,
             patch,
           }) {
             const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
@@ -126,9 +129,7 @@ export class TimeEntryOperations extends Context.Service<
         delete: makeCommandOperation(
           DeleteTimeEntryCommand,
           workspaceActor,
-          Effect.fn("TimeEntryOperations.delete")(function* ({
-            id: timeEntryId,
-          }) {
+          Effect.fn("TimeEntryOperations.delete")(function* ({ timeEntryId }) {
             const timeEntry = yield* timeEntryRepository.getById(timeEntryId);
 
             return yield* timeEntryRepository.delete(timeEntry);

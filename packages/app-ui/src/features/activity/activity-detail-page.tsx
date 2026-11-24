@@ -79,7 +79,7 @@ export function ActivityDetailPage() {
       }
 
       const exit = await update.pushCommands([
-        UpdateActivityCommand.make({ id: activity.id, patch }),
+        UpdateActivityCommand.make({ activityId: activity.id, patch }),
       ]);
 
       exitToast(exit, {

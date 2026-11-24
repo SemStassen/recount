@@ -66,12 +66,12 @@ describe("spend", () => {
         notes: "October invoice",
       });
 
-      const spendId = create.id;
+      const { spendId } = create;
 
       yield* dispatch(create);
       yield* dispatch(
         UpdateSpendCommand.make({
-          id: spendId,
+          spendId,
           patch: { amount: amount("99.5") },
         })
       );
@@ -81,10 +81,10 @@ describe("spend", () => {
         asWorkspaceMember(owner)
       );
 
-      yield* dispatch(DeleteSpendCommand.make({ id: spendId }));
+      yield* dispatch(DeleteSpendCommand.make({ spendId }));
 
       const deleteAgain = yield* dispatch(
-        DeleteSpendCommand.make({ id: spendId })
+        DeleteSpendCommand.make({ spendId })
       ).pipe(Effect.flip);
 
       expect(updated).toStrictEqual([
@@ -247,7 +247,7 @@ describe("spend", () => {
 
       const error = yield* dispatch(
         UpdateSpendCommand.make({
-          id: create.id,
+          spendId: create.spendId,
           patch: {
             target: SpendTarget.cases.Project.make({
               projectId: otherProject.id,
@@ -275,7 +275,7 @@ describe("spend", () => {
       );
 
       const error = yield* dispatch(
-        DeleteProjectCommand.make({ id: project.id })
+        DeleteProjectCommand.make({ projectId: project.id })
       ).pipe(Effect.flip);
 
       expect(error).toStrictEqual(

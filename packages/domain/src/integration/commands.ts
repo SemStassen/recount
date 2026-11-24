@@ -16,7 +16,7 @@ import { IntegrationNotFoundError } from "./integration-errors.ts";
 export const ConnectIntegrationCommand = WorkspaceCommand(
   "integration/ConnectIntegration",
   {
-    id: IntegrationId.pipe(
+    integrationId: IntegrationId.pipe(
       Schema.withConstructorDefault(
         Effect.sync(() => IntegrationId.make(generateUuid()))
       )
@@ -33,7 +33,7 @@ export type ConnectIntegrationCommand = typeof ConnectIntegrationCommand.Type;
 
 export const DisconnectIntegrationCommand = WorkspaceCommand(
   "integration/DisconnectIntegration",
-  { id: IntegrationId },
+  { integrationId: IntegrationId },
   {
     access: workspaceMembersWith("manageIntegrations"),
     rejects: [IntegrationNotFoundError],

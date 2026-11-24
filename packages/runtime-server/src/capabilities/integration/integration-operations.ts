@@ -47,7 +47,7 @@ export class IntegrationOperations extends Context.Service<
           ConnectIntegrationCommand,
           workspaceActor,
           Effect.fn("IntegrationOperations.connect")(function* ({
-            id,
+            integrationId,
             credentials,
           }) {
             yield* Effect.scoped(
@@ -63,7 +63,7 @@ export class IntegrationOperations extends Context.Service<
                 const integration =
                   yield* integrationRepository.insertIntegration(
                     Integration.make({
-                      id,
+                      id: integrationId,
                       provider: credentials.provider,
                       createdByWorkspaceMemberId:
                         workspaceActor.workspaceMemberId,
@@ -83,8 +83,11 @@ export class IntegrationOperations extends Context.Service<
         disconnect: makeCommandOperation(
           DisconnectIntegrationCommand,
           workspaceActor,
-          Effect.fn("IntegrationOperations.disconnect")(function* ({ id }) {
-            const integration = yield* integrationRepository.getById(id);
+          Effect.fn("IntegrationOperations.disconnect")(function* ({
+            integrationId,
+          }) {
+            const integration =
+              yield* integrationRepository.getById(integrationId);
 
             yield* integrationRepository.delete(integration);
           }, withTransaction)
