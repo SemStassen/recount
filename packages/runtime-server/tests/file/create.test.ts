@@ -32,21 +32,25 @@ describe("creating a File", () => {
         role: "member",
       });
 
-      const file = yield* FileOperations.pipe(
-        Effect.flatMap((fileOperations) =>
-          fileOperations.create(
-            CreateFileCommand.make({ input: { contentType: "image/webp" } })
-          )
-        ),
+      const command = CreateFileCommand.make({
+        input: { contentType: "image/webp" },
+      });
+
+      const { signedUploadUrl } = yield* FileOperations.pipe(
+        Effect.flatMap((fileOperations) => fileOperations.create(command)),
         asWorkspaceMember(member)
       );
 
-      expect(file.signedUploadUrl).toBe(
-        `https://uploads.test/${workspace.id}/${file.id}`
+      expect(signedUploadUrl).toBe(
+        `https://uploads.test/${workspace.id}/${command.input.id}`
       );
       const rows = yield* database.drizzle.select().from(filesTable).execute();
       expect(rows).toMatchObject([
-        { id: file.id, workspaceId: workspace.id, contentType: "image/webp" },
+        {
+          id: command.input.id,
+          workspaceId: workspace.id,
+          contentType: "image/webp",
+        },
       ]);
     }).pipe(
       Effect.provideService(FileStorage, fileStorage),
@@ -69,18 +73,18 @@ describe("creating a File", () => {
         role: "owner",
       });
 
-      const file = yield* FileOperations.pipe(
-        Effect.flatMap((fileOperations) =>
-          fileOperations.create(
-            CreateFileCommand.make({ input: { contentType: "image/png" } })
-          )
-        ),
+      const command = CreateFileCommand.make({
+        input: { contentType: "image/png" },
+      });
+
+      yield* FileOperations.pipe(
+        Effect.flatMap((fileOperations) => fileOperations.create(command)),
         asWorkspaceMember(member)
       );
 
       const exit = yield* dispatchAs(otherWorkspaceMember)(
         UpdateWorkspaceCommand.make({
-          input: { patch: { logoFileId: file.id } },
+          input: { patch: { logoFileId: command.input.id } },
         })
       ).pipe(Effect.exit);
 

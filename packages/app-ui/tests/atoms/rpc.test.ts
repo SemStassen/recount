@@ -65,7 +65,7 @@ describe("unscoped RPC wrappers", () => {
 
   it("returns mutation results and forwards headers", async () => {
     const appRpcClient = fakeAppRpcClient({
-      "workspace/create": () => Effect.succeed(workspace),
+      "workspace/CreateWorkspace": () => Effect.succeed(workspace),
     });
 
     const registry = AtomRegistry.make({
@@ -77,17 +77,22 @@ describe("unscoped RPC wrappers", () => {
       ],
     });
 
-    const mutation = rpcMutation(AppRpcClient.mutation("workspace/create"), {
-      reactivityKeys: ["workspaces"],
-      headers: { "x-test": "value" },
-    });
+    const mutation = rpcMutation(
+      AppRpcClient.mutation("workspace/CreateWorkspace"),
+      {
+        reactivityKeys: ["workspaces"],
+        headers: { "x-test": "value" },
+      }
+    );
 
     try {
       registry.mount(mutation);
       registry.set(mutation, {
-        name: WorkspaceName.make("Design"),
-        slug: workspace.slug,
-        timeZone: workspace.timeZone,
+        input: {
+          name: WorkspaceName.make("Design"),
+          slug: workspace.slug,
+          timeZone: workspace.timeZone,
+        },
       });
 
       await expect(
@@ -95,11 +100,13 @@ describe("unscoped RPC wrappers", () => {
       ).resolves.toStrictEqual(workspace);
       expect(appRpcClient.calls).toStrictEqual([
         {
-          tag: "workspace/create",
+          tag: "workspace/CreateWorkspace",
           payload: {
-            name: "Design",
-            slug: workspace.slug,
-            timeZone: workspace.timeZone,
+            input: {
+              name: "Design",
+              slug: workspace.slug,
+              timeZone: workspace.timeZone,
+            },
           },
           options: { headers: { "x-test": "value" } },
         },

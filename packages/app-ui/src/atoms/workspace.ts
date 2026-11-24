@@ -8,7 +8,7 @@ export const listWorkspacesQuery = rpcQuery("workspace/list", {
 })();
 
 export const createWorkspaceMutation = rpcMutation(
-  AppRpcClient.mutation("workspace/create"),
+  AppRpcClient.mutation("workspace/CreateWorkspace"),
   {
     reactivityKeys: workspacesReactivityKeys(),
   }

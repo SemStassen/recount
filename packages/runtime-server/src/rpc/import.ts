@@ -1,7 +1,3 @@
-import {
-  ApplyImportCommand,
-  ApplyIntegrationImportCommand,
-} from "@recount/domain/import";
 import { ImportRpcs } from "@recount/protocol/rpc";
 import { Effect } from "effect";
 
@@ -9,13 +5,9 @@ import { ImportOperations, ImportQueries } from "#capabilities/import";
 import { withWorkspaceExecution } from "#execution";
 
 export const importRpcHandlersLayer = ImportRpcs.toLayer({
-  "import/apply-integration": Effect.fn("Rpc.Import.applyIntegration")(
-    function* (payload) {
+  "import/ApplyIntegrationImport": Effect.fn("Rpc.Import.applyIntegration")(
+    function* (command) {
       const importOperations = yield* ImportOperations;
-
-      const command = ApplyIntegrationImportCommand.make({
-        input: payload,
-      });
 
       return yield* importOperations.applyIntegration(command);
     },
@@ -34,10 +26,8 @@ export const importRpcHandlersLayer = ImportRpcs.toLayer({
 
     return yield* importQueries.preview(payload.credentials);
   }, withWorkspaceExecution),
-  "import/apply": Effect.fn("Rpc.Import.apply")(function* (payload) {
+  "import/ApplyImport": Effect.fn("Rpc.Import.apply")(function* (command) {
     const importOperations = yield* ImportOperations;
-
-    const command = ApplyImportCommand.make({ input: payload });
 
     return yield* importOperations.apply(command);
   }, withWorkspaceExecution),

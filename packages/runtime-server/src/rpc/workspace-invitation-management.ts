@@ -1,8 +1,3 @@
-import {
-  SendWorkspaceInvitationCommand,
-  ResendWorkspaceInvitationCommand,
-  RevokeWorkspaceInvitationCommand,
-} from "@recount/domain/workspace-invitation";
 import { WorkspaceInvitationManagementRpcs } from "@recount/protocol/rpc";
 import { Effect } from "effect";
 
@@ -22,43 +17,28 @@ export const workspaceInvitationManagementRpcHandlersLayer =
 
       return yield* workspaceInvitationManagementQueries.listPending;
     }, withWorkspaceExecution),
-    "workspace-invitation/send": Effect.fn("Rpc.WorkspaceInvitation.send")(
-      function* (payload) {
-        const workspaceInvitationManagementOperations =
-          yield* WorkspaceInvitationManagementOperations;
+    "workspace-invitation/SendWorkspaceInvitation": Effect.fn(
+      "Rpc.WorkspaceInvitation.send"
+    )(function* (command) {
+      const workspaceInvitationManagementOperations =
+        yield* WorkspaceInvitationManagementOperations;
 
-        const command = SendWorkspaceInvitationCommand.make({
-          input: payload,
-        });
+      return yield* workspaceInvitationManagementOperations.send(command);
+    }, withWorkspaceExecution),
+    "workspace-invitation/ResendWorkspaceInvitation": Effect.fn(
+      "Rpc.WorkspaceInvitation.resend"
+    )(function* (command) {
+      const workspaceInvitationManagementOperations =
+        yield* WorkspaceInvitationManagementOperations;
 
-        return yield* workspaceInvitationManagementOperations.send(command);
-      },
-      withWorkspaceExecution
-    ),
-    "workspace-invitation/resend": Effect.fn("Rpc.WorkspaceInvitation.resend")(
-      function* (payload) {
-        const workspaceInvitationManagementOperations =
-          yield* WorkspaceInvitationManagementOperations;
+      return yield* workspaceInvitationManagementOperations.resend(command);
+    }, withWorkspaceExecution),
+    "workspace-invitation/RevokeWorkspaceInvitation": Effect.fn(
+      "Rpc.WorkspaceInvitation.revoke"
+    )(function* (command) {
+      const workspaceInvitationManagementOperations =
+        yield* WorkspaceInvitationManagementOperations;
 
-        const command = ResendWorkspaceInvitationCommand.make({
-          input: payload,
-        });
-
-        return yield* workspaceInvitationManagementOperations.resend(command);
-      },
-      withWorkspaceExecution
-    ),
-    "workspace-invitation/revoke": Effect.fn("Rpc.WorkspaceInvitation.revoke")(
-      function* (payload) {
-        const workspaceInvitationManagementOperations =
-          yield* WorkspaceInvitationManagementOperations;
-
-        const command = RevokeWorkspaceInvitationCommand.make({
-          input: payload,
-        });
-
-        return yield* workspaceInvitationManagementOperations.revoke(command);
-      },
-      withWorkspaceExecution
-    ),
+      return yield* workspaceInvitationManagementOperations.revoke(command);
+    }, withWorkspaceExecution),
   });

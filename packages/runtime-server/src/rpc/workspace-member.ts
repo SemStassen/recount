@@ -1,8 +1,3 @@
-import {
-  ChangeWorkspaceMemberRoleCommand,
-  LeaveWorkspaceCommand,
-  SuspendWorkspaceMemberCommand,
-} from "@recount/domain/workspace-member";
 import type { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
 import { WorkspaceMemberRpcs } from "@recount/protocol/rpc";
@@ -53,40 +48,29 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
       concurrency: 1,
     });
   }, withWorkspaceExecution),
-  "workspace-member/change-role": Effect.fn("Rpc.WorkspaceMember.changeRole")(
-    function* (payload) {
-      const workspaceMemberManagementOperations =
-        yield* WorkspaceMemberManagementOperations;
-
-      const command = ChangeWorkspaceMemberRoleCommand.make({
-        input: payload,
-      });
-
-      return yield* workspaceMemberManagementOperations.changeRole(command);
-    },
-    withWorkspaceExecution
-  ),
-  "workspace-member/leave": Effect.fn("Rpc.WorkspaceMember.leave")(function* (
-    payload
-  ) {
+  "workspace-member/ChangeWorkspaceMemberRole": Effect.fn(
+    "Rpc.WorkspaceMember.changeRole"
+  )(function* (command) {
     const workspaceMemberManagementOperations =
       yield* WorkspaceMemberManagementOperations;
 
-    return yield* workspaceMemberManagementOperations.leave(
-      LeaveWorkspaceCommand.make({ input: payload })
-    );
+    return yield* workspaceMemberManagementOperations.changeRole(command);
   }, withWorkspaceExecution),
-  "workspace-member/suspend": Effect.fn("Rpc.WorkspaceMember.suspend")(
-    function* (payload) {
+  "workspace-member/LeaveWorkspace": Effect.fn("Rpc.WorkspaceMember.leave")(
+    function* (command) {
       const workspaceMemberManagementOperations =
         yield* WorkspaceMemberManagementOperations;
 
-      const command = SuspendWorkspaceMemberCommand.make({
-        input: payload,
-      });
-
-      return yield* workspaceMemberManagementOperations.suspend(command);
+      return yield* workspaceMemberManagementOperations.leave(command);
     },
     withWorkspaceExecution
   ),
+  "workspace-member/SuspendWorkspaceMember": Effect.fn(
+    "Rpc.WorkspaceMember.suspend"
+  )(function* (command) {
+    const workspaceMemberManagementOperations =
+      yield* WorkspaceMemberManagementOperations;
+
+    return yield* workspaceMemberManagementOperations.suspend(command);
+  }, withWorkspaceExecution),
 });

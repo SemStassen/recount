@@ -5,9 +5,10 @@ import {
   WorkspaceInvitation,
 } from "@recount/domain/workspace-invitation";
 import { AuthorizationError } from "@recount/kernel";
-import { Schema, Struct } from "effect";
+import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
+import { commandRpc } from "./command-rpc.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export const WorkspaceInvitationView = Schema.Struct({
@@ -23,23 +24,9 @@ export class WorkspaceInvitationManagementRpcs extends RpcGroup.make(
     success: Schema.Array(WorkspaceInvitationView),
     error: AuthorizationError,
   }),
-  Rpc.make("workspace-invitation/send", {
-    payload: Schema.Struct(
-      Struct.omit(SendWorkspaceInvitationCommand.fields.input.fields, ["id"])
-    ),
-    success: WorkspaceInvitation,
-    error: Schema.Union(SendWorkspaceInvitationCommand.rejections),
-  }),
-  Rpc.make("workspace-invitation/resend", {
-    payload: ResendWorkspaceInvitationCommand.fields.input,
-    success: WorkspaceInvitation,
-    error: Schema.Union(ResendWorkspaceInvitationCommand.rejections),
-  }),
-  Rpc.make("workspace-invitation/revoke", {
-    payload: RevokeWorkspaceInvitationCommand.fields.input,
-    success: WorkspaceInvitation,
-    error: Schema.Union(RevokeWorkspaceInvitationCommand.rejections),
-  })
+  commandRpc(SendWorkspaceInvitationCommand, WorkspaceInvitation),
+  commandRpc(ResendWorkspaceInvitationCommand, WorkspaceInvitation),
+  commandRpc(RevokeWorkspaceInvitationCommand, WorkspaceInvitation)
 )
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}

@@ -4,7 +4,7 @@ import { workspaceReactivityKeys } from "./reactivity-keys.ts";
 import { workspaceMutation } from "./workspace-rpc.ts";
 
 export const applyIntegrationImportMutation = workspaceMutation(
-  AppRpcClient.mutation("import/apply-integration"),
+  AppRpcClient.mutation("import/ApplyIntegrationImport"),
   {
     reactivityKeys: workspaceReactivityKeys("clients", "projects"),
   }
@@ -23,7 +23,7 @@ export const previewImportMutation = workspaceMutation(
 );
 
 export const applyImportMutation = workspaceMutation(
-  AppRpcClient.mutation("import/apply"),
+  AppRpcClient.mutation("import/ApplyImport"),
   {
     reactivityKeys: workspaceReactivityKeys("clients", "projects"),
   }

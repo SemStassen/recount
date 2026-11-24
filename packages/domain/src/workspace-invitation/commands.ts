@@ -68,6 +68,7 @@ export type RevokeWorkspaceInvitationCommand =
   typeof RevokeWorkspaceInvitationCommand.Type;
 
 export const AcceptWorkspaceInvitationCommand = UserCommand(
+  "workspace-invitation/AcceptWorkspaceInvitation",
   { id: WorkspaceInvitationId },
   {
     rejects: [

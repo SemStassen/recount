@@ -9,12 +9,29 @@ const WorkspaceCommandTypeId: unique symbol = Symbol.for(
   "@recount/kernel/WorkspaceCommand"
 );
 
+// Defaults run where the Command is made: on the client, or in the coordinator that dispatches it.
+const commandEnvelope = <
+  const Tag extends string,
+  const Fields extends Schema.Struct.Fields,
+>(
+  tag: Tag,
+  fields: Fields
+) =>
+  Schema.TaggedStruct(tag, {
+    commandId: CommandId.pipe(
+      Schema.withConstructorDefault(
+        Effect.sync(() => CommandId.make(generateUuid()))
+      )
+    ),
+    input: Schema.Struct(fields),
+  });
+
 /**
- * A Command run in a Workspace: an envelope around an `input`. Sync Commands are pushed by a
- * client; server-only Commands are made by their RPC handler. The tag names the Command on the
- * wire and in the Command Log, so it never changes after a release. The maker sets the
- * `commandId`, so a retry is deduplicated. `access` says who may run the Command; `rejects` lists
- * every error the owning Operation can refuse it with. `rejections` holds both, so an RPC declares
+ * A Command run in a Workspace: an envelope around an `input`. Whoever causes it makes it, so
+ * generated ids and the `commandId` are set once and a retry is deduplicated; the server only
+ * decodes it. The tag names the Command on the wire, as its RPC and in the Command Log, so it
+ * never changes after a release. `access` says who may run the Command; `rejects` lists every
+ * error the owning Operation can refuse it with. `rejections` holds both, so an RPC declares
  * exactly these.
  */
 export const WorkspaceCommand = <
@@ -33,17 +50,13 @@ export const WorkspaceCommand = <
   const rejections: ReadonlyArray<Access["rejects"][number] | Rejects[number]> =
     [...access.rejects, ...rejects];
 
-  return Object.assign(
-    Schema.TaggedStruct(tag, {
-      commandId: CommandId.pipe(
-        Schema.withConstructorDefault(
-          Effect.sync(() => CommandId.make(generateUuid()))
-        )
-      ),
-      input: Schema.Struct(fields),
-    }),
-    { [WorkspaceCommandTypeId]: true as const, access, rejects, rejections }
-  );
+  return Object.assign(commandEnvelope(tag, fields), {
+    [WorkspaceCommandTypeId]: true as const,
+    tag,
+    access,
+    rejects,
+    rejections,
+  });
 };
 
 /** A Command made by `WorkspaceCommand`; a hand-written object with `access` does not fit it. */
@@ -66,19 +79,19 @@ export type CommandRejection<Command extends CommandSchema> =
   | Command["rejects"][number]["Type"];
 
 /**
- * A Command a User runs outside any Workspace, such as creating one. It has no access rule and
- * never enters the Command Log; `rejections` lists every error its Operation can refuse it with.
+ * A Command a User runs outside any Workspace, such as creating one. It has the same envelope as
+ * a `WorkspaceCommand`, but no access rule, and never enters the Command Log; `rejections` lists
+ * every error its Operation can refuse it with.
  */
 export const UserCommand = <
+  const Tag extends string,
   const Fields extends Schema.Struct.Fields,
   const Rejects extends ReadonlyArray<Schema.Top>,
 >(
+  tag: Tag,
   fields: Fields,
   { rejects }: { readonly rejects: Rejects }
-) =>
-  Object.assign(Schema.Struct({ input: Schema.Struct(fields) }), {
-    rejections: rejects,
-  });
+) => Object.assign(commandEnvelope(tag, fields), { tag, rejections: rejects });
 
 const CommandOperationTypeId: unique symbol = Symbol.for(
   "@recount/kernel/CommandOperation"

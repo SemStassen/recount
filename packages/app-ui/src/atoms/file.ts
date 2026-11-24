@@ -1,3 +1,4 @@
+import { CreateFileCommand } from "@recount/domain/file";
 import type { WorkspaceId } from "@recount/kernel";
 import { Effect } from "effect";
 import { FetchHttpClient, HttpClient, HttpClientRequest } from "effect/http";
@@ -26,9 +27,13 @@ export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
         height: 256,
       });
 
-      const { id, signedUploadUrl } = yield* appRpcClient(
-        "file/create",
-        { contentType: avatar.contentType },
+      const command = CreateFileCommand.make({
+        input: { contentType: avatar.contentType },
+      });
+
+      const { signedUploadUrl } = yield* appRpcClient(
+        "file/CreateFile",
+        command,
         { headers: workspaceHeaders(workspaceId) }
       );
 
@@ -52,7 +57,7 @@ export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
           Effect.provideService(HttpClient.TracerPropagationEnabled, false)
         );
 
-      return id;
+      return command.input.id;
     }, Effect.provide(FetchHttpClient.layer))
   )
 );

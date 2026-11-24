@@ -26,7 +26,7 @@ export function InactiveWorkspaceMemberMenu({
   });
 
   const handleInvite = async (email: EmailAddress) => {
-    const exit = await sendInvitation({ email });
+    const exit = await sendInvitation({ input: { email } });
 
     exitToast(exit, {
       failure: "Couldn't invite member",

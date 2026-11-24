@@ -17,17 +17,17 @@ export const listWorkspaceMembersQuery = workspaceQuery(
 );
 
 export const suspendWorkspaceMemberMutation = workspaceMutation(
-  AppRpcClient.mutation("workspace-member/suspend"),
+  AppRpcClient.mutation("workspace-member/SuspendWorkspaceMember"),
   { reactivityKeys: membersReactivityKeys }
 );
 
 export const changeWorkspaceMemberRoleMutation = workspaceMutation(
-  AppRpcClient.mutation("workspace-member/change-role"),
+  AppRpcClient.mutation("workspace-member/ChangeWorkspaceMemberRole"),
   { reactivityKeys: membersReactivityKeys }
 );
 
 export const leaveWorkspaceMutation = workspaceMutation(
-  AppRpcClient.mutation("workspace-member/leave"),
+  AppRpcClient.mutation("workspace-member/LeaveWorkspace"),
   { reactivityKeys: membersReactivityKeys }
 );
 

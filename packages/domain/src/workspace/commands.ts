@@ -21,6 +21,7 @@ export const UpdateWorkspaceCommand = WorkspaceCommand(
 export type UpdateWorkspaceCommand = typeof UpdateWorkspaceCommand.Type;
 
 export const CreateWorkspaceCommand = UserCommand(
+  "workspace/CreateWorkspace",
   {
     id: WorkspaceId.pipe(
       Schema.withConstructorDefault(

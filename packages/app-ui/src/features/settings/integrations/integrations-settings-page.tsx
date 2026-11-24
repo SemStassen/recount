@@ -66,7 +66,7 @@ function ConnectIntegrationForm({ provider }: ConnectIntegrationFormProps) {
       );
 
       const exit = await connectIntegration({
-        credentials: { provider, secrets },
+        input: { credentials: { provider, secrets } },
       });
 
       exitToast(exit, {

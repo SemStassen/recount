@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import {
+  UpdateUserPreferencesCommand,
   UserPreferencesOperations,
   UserPreferencesPatch,
 } from "@recount/domain/identity";
@@ -19,7 +20,9 @@ describe("user preferences", () => {
       const update = (patch: UserPreferencesPatch) =>
         UserPreferencesOperations.pipe(
           Effect.flatMap((operations) =>
-            operations.update({ input: { patch } })
+            operations.update(
+              UpdateUserPreferencesCommand.make({ input: { patch } })
+            )
           ),
           asUser(actingUser)
         );
