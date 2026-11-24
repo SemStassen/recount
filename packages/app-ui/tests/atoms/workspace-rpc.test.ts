@@ -119,7 +119,7 @@ describe("workspace RPC context", () => {
 
       for (const workspaceId of workspaceIds) {
         registry.mount(mutation(workspaceId));
-        registry.set(mutation(workspaceId), { input: { id: integrationId } });
+        registry.set(mutation(workspaceId), { id: integrationId });
       }
 
       await Effect.runPromise(
@@ -131,7 +131,7 @@ describe("workspace RPC context", () => {
       expect(appRpcClient.calls).toStrictEqual(
         workspaceIds.map((workspaceId) => ({
           tag: "integration/DisconnectIntegration",
-          payload: { input: { id: integrationId } },
+          payload: { id: integrationId },
           options: { headers: { [workspaceIdHeader]: workspaceId } },
         }))
       );

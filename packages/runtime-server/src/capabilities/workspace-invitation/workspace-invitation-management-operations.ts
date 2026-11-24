@@ -94,72 +94,72 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
         send: makeCommandOperation(
           SendWorkspaceInvitationCommand,
           workspaceActor,
-          Effect.fn("WorkspaceInvitationManagementOperations.send")(function* ({
-            input,
-          }) {
-            const invitation = yield* withTransaction(
-              Effect.gen(function* () {
-                const matchingWorkspaceMembers =
-                  yield* workspaceMemberLookupRepository.listByEmail(
-                    input.email
+          Effect.fn("WorkspaceInvitationManagementOperations.send")(
+            function* (command) {
+              const invitation = yield* withTransaction(
+                Effect.gen(function* () {
+                  const matchingWorkspaceMembers =
+                    yield* workspaceMemberLookupRepository.listByEmail(
+                      command.email
+                    );
+
+                  const workspaceMember = findWorkspaceMemberForEmail(
+                    matchingWorkspaceMembers
                   );
 
-                const workspaceMember = findWorkspaceMemberForEmail(
-                  matchingWorkspaceMembers
-                );
+                  if (
+                    Option.exists(
+                      workspaceMember,
+                      WorkspaceMember.isAnyOf(["active"])
+                    )
+                  ) {
+                    return yield* new WorkspaceInvitationAlreadyMemberError();
+                  }
 
-                if (
-                  Option.exists(
-                    workspaceMember,
-                    WorkspaceMember.isAnyOf(["active"])
-                  )
-                ) {
-                  return yield* new WorkspaceInvitationAlreadyMemberError();
-                }
+                  const pendingInvitations =
+                    yield* workspaceInvitationRepository.listPending({
+                      email: command.email,
+                    });
 
-                const pendingInvitations =
-                  yield* workspaceInvitationRepository.listPending({
-                    email: input.email,
-                  });
+                  yield* Effect.forEach(
+                    pendingInvitations,
+                    (pendingInvitation) =>
+                      workspaceInvitationRepository.update(
+                        markWorkspaceInvitationRevoked(pendingInvitation)
+                      ),
+                    { concurrency: 1, discard: true }
+                  );
 
-                yield* Effect.forEach(
-                  pendingInvitations,
-                  (pendingInvitation) =>
-                    workspaceInvitationRepository.update(
-                      markWorkspaceInvitationRevoked(pendingInvitation)
-                    ),
-                  { concurrency: 1, discard: true }
-                );
+                  const now = yield* DateTime.now;
 
-                const now = yield* DateTime.now;
+                  return yield* workspaceInvitationRepository.insert(
+                    PendingWorkspaceInvitation.make({
+                      id: command.id,
+                      workspaceId: workspaceActor.workspaceId,
+                      email: command.email,
+                      inactiveWorkspaceMemberId: workspaceMember.pipe(
+                        Option.filter(WorkspaceMember.isAnyOf(["inactive"])),
+                        Option.map(({ id }) => id),
+                        Option.getOrNull
+                      ),
+                      status: "pending",
+                      expiresAt: workspaceInvitationExpiresAt(now),
+                    })
+                  );
+                })
+              );
 
-                return yield* workspaceInvitationRepository.insert(
-                  PendingWorkspaceInvitation.make({
-                    id: input.id,
-                    workspaceId: workspaceActor.workspaceId,
-                    email: input.email,
-                    inactiveWorkspaceMemberId: workspaceMember.pipe(
-                      Option.filter(WorkspaceMember.isAnyOf(["inactive"])),
-                      Option.map(({ id }) => id),
-                      Option.getOrNull
-                    ),
-                    status: "pending",
-                    expiresAt: workspaceInvitationExpiresAt(now),
-                  })
-                );
-              })
-            );
+              yield* sendInvitationEmail(invitation);
 
-            yield* sendInvitationEmail(invitation);
-
-            return invitation;
-          })
+              return invitation;
+            }
+          )
         ),
         resend: makeCommandOperation(
           ResendWorkspaceInvitationCommand,
           workspaceActor,
           Effect.fn("WorkspaceInvitationManagementOperations.resend")(
-            function* ({ input: { id } }) {
+            function* ({ id }) {
               const invitation = yield* withTransaction(
                 Effect.gen(function* () {
                   const storedInvitation =
@@ -189,7 +189,7 @@ export class WorkspaceInvitationManagementOperations extends Context.Service<
           RevokeWorkspaceInvitationCommand,
           workspaceActor,
           Effect.fn("WorkspaceInvitationManagementOperations.revoke")(
-            function* ({ input: { id } }) {
+            function* ({ id }) {
               const invitation =
                 yield* workspaceInvitationRepository.getById(id);
 

@@ -9,34 +9,22 @@ const WorkspaceCommandTypeId: unique symbol = Symbol.for(
   "@recount/kernel/WorkspaceCommand"
 );
 
-// Defaults run where the Command is made: on the client, or in the coordinator that dispatches it.
-const commandEnvelope = <
-  const Tag extends string,
-  const Fields extends Schema.Struct.Fields,
->(
-  tag: Tag,
-  fields: Fields
-) =>
-  Schema.TaggedStruct(tag, {
-    commandId: CommandId.pipe(
-      Schema.withConstructorDefault(
-        Effect.sync(() => CommandId.make(generateUuid()))
-      )
-    ),
-    input: Schema.Struct(fields),
-  });
+/**
+ * A Command is its tag and its own fields. A field named `_tag` would collide with the tag, so the
+ * builders refuse one.
+ */
+type CommandFields = Schema.Struct.Fields & { readonly _tag?: never };
 
 /**
- * A Command run in a Workspace: an envelope around an `input`. Whoever causes it makes it, so
- * generated ids and the `commandId` are set once and a retry is deduplicated; the server only
- * decodes it. The tag names the Command on the wire, as its RPC and in the Command Log, so it
- * never changes after a release. `access` says who may run the Command; `rejects` lists every
- * error the owning Operation can refuse it with. `rejections` holds both, so an RPC declares
+ * A Command run in a Workspace. Whoever causes it makes it, so generated ids are set once and the
+ * server only decodes it. The tag names the Command on the wire, as its RPC and in the Command
+ * Log, so it never changes after a release. `access` says who may run the Command; `rejects`
+ * lists every error the owning Operation can refuse it with. `error` is both, so an RPC declares
  * exactly these.
  */
 export const WorkspaceCommand = <
   const Tag extends string,
-  const Fields extends Schema.Struct.Fields,
+  const Fields extends CommandFields,
   const Access extends CommandAccess<
     ReadonlyArray<WorkspacePermission>,
     ReadonlyArray<Schema.Top>
@@ -47,15 +35,16 @@ export const WorkspaceCommand = <
   fields: Fields,
   { access, rejects }: { readonly access: Access; readonly rejects: Rejects }
 ) => {
+  // Spreading the two lists would widen them to `Schema.Top`, so the union of both is named.
   const rejections: ReadonlyArray<Access["rejects"][number] | Rejects[number]> =
     [...access.rejects, ...rejects];
 
-  return Object.assign(commandEnvelope(tag, fields), {
+  return Object.assign(Schema.TaggedStruct(tag, fields), {
     [WorkspaceCommandTypeId]: true as const,
     tag,
     access,
     rejects,
-    rejections,
+    error: Schema.Union(rejections),
   });
 };
 
@@ -79,19 +68,37 @@ export type CommandRejection<Command extends CommandSchema> =
   | Command["rejects"][number]["Type"];
 
 /**
- * A Command a User runs outside any Workspace, such as creating one. It has the same envelope as
- * a `WorkspaceCommand`, but no access rule, and never enters the Command Log; `rejections` lists
- * every error its Operation can refuse it with.
+ * A Command a User runs outside any Workspace, such as creating one. It has no access rule, because
+ * the User is the authority, and never enters the Command Log; `error` lists every error its
+ * Operation can refuse it with.
  */
 export const UserCommand = <
   const Tag extends string,
-  const Fields extends Schema.Struct.Fields,
+  const Fields extends CommandFields,
   const Rejects extends ReadonlyArray<Schema.Top>,
 >(
   tag: Tag,
   fields: Fields,
   { rejects }: { readonly rejects: Rejects }
-) => Object.assign(commandEnvelope(tag, fields), { tag, rejections: rejects });
+) =>
+  Object.assign(Schema.TaggedStruct(tag, fields), {
+    tag,
+    error: Schema.Union(rejects),
+  });
+
+/**
+ * How Sync delivers a Command and the Command Log stores it. Whoever delivers the Command makes
+ * the envelope once, so a retry carries the same `commandId` and the server applies it once.
+ */
+export const commandEnvelope = <Command extends Schema.Top>(command: Command) =>
+  Schema.Struct({
+    commandId: CommandId.pipe(
+      Schema.withConstructorDefault(
+        Effect.sync(() => CommandId.make(generateUuid()))
+      )
+    ),
+    command,
+  });
 
 const CommandOperationTypeId: unique symbol = Symbol.for(
   "@recount/kernel/CommandOperation"

@@ -51,7 +51,8 @@ describe("hourly rates", () => {
       const setHourlyRate = (target: HourlyRateTarget, value: string | null) =>
         dispatchAs(owner)(
           SetHourlyRateCommand.make({
-            input: { target, amount: value === null ? null : amount(value) },
+            target,
+            amount: value === null ? null : amount(value),
           })
         );
 
@@ -103,12 +104,10 @@ describe("hourly rates", () => {
 
       const error = yield* dispatchAs(owner)(
         SetHourlyRateCommand.make({
-          input: {
-            target: HourlyRateTarget.cases.Project.make({
-              projectId: otherProject.id,
-            }),
-            amount: amount("50"),
-          },
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: otherProject.id,
+          }),
+          amount: amount("50"),
         })
       ).pipe(Effect.flip);
 
@@ -131,12 +130,10 @@ describe("hourly rates", () => {
 
       const error = yield* dispatchAs(owner)(
         SetHourlyRateCommand.make({
-          input: {
-            target: HourlyRateTarget.cases.Client.make({
-              clientId: otherClient.id,
-            }),
-            amount: amount("50"),
-          },
+          target: HourlyRateTarget.cases.Client.make({
+            clientId: otherClient.id,
+          }),
+          amount: amount("50"),
         })
       ).pipe(Effect.flip);
 
@@ -159,13 +156,11 @@ describe("hourly rates", () => {
 
       yield* dispatch(
         SetHourlyRateCommand.make({
-          input: {
-            target: HourlyRateTarget.cases.Client.make({ clientId: client.id }),
-            amount: amount("50"),
-          },
+          target: HourlyRateTarget.cases.Client.make({ clientId: client.id }),
+          amount: amount("50"),
         })
       );
-      yield* dispatch(DeleteClientCommand.make({ input: { id: client.id } }));
+      yield* dispatch(DeleteClientCommand.make({ id: client.id }));
 
       const rows = yield* database.drizzle
         .select()
@@ -191,15 +186,13 @@ describe("hourly rates", () => {
 
       yield* dispatch(
         SetHourlyRateCommand.make({
-          input: {
-            target: HourlyRateTarget.cases.Project.make({
-              projectId: project.id,
-            }),
-            amount: amount("50"),
-          },
+          target: HourlyRateTarget.cases.Project.make({
+            projectId: project.id,
+          }),
+          amount: amount("50"),
         })
       );
-      yield* dispatch(DeleteProjectCommand.make({ input: { id: project.id } }));
+      yield* dispatch(DeleteProjectCommand.make({ id: project.id }));
 
       const rows = yield* database.drizzle
         .select()
@@ -229,12 +222,13 @@ describe("billing reads", () => {
 
       yield* dispatchAs(otherOwner)(
         SetHourlyRateCommand.make({
-          input: { target: workspaceTarget, amount: amount("90") },
+          target: workspaceTarget,
+          amount: amount("90"),
         })
       );
       yield* dispatchAs(otherOwner)(
         UpdateBillingSettingsCommand.make({
-          input: { patch: { currency: CurrencyCode.make("USD") } },
+          patch: { currency: CurrencyCode.make("USD") },
         })
       );
 
@@ -272,7 +266,7 @@ describe("billing settings", () => {
 
       yield* dispatchAs(owner)(
         UpdateBillingSettingsCommand.make({
-          input: { patch: { currency: CurrencyCode.make("USD") } },
+          patch: { currency: CurrencyCode.make("USD") },
         })
       );
 

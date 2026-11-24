@@ -29,9 +29,7 @@ export function DeleteClientDialog() {
   const handleDeleteClient = async (id: ClientId) => {
     const exit = await pushCommands([
       DeleteClientCommand.make({
-        input: {
-          id,
-        },
+        id,
       }),
     ]);
 

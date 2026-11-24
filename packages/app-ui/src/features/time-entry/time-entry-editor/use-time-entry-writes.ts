@@ -41,7 +41,8 @@ export function useTimeEntryWrites() {
   async function create(input: TimeEntryForm) {
     const exit = await pushCommands([
       CreateTimeEntryCommand.make({
-        input: { ...input, workspaceMemberId: selfWorkspaceMember.id },
+        ...input,
+        workspaceMemberId: selfWorkspaceMember.id,
       }),
     ]);
 
@@ -59,7 +60,7 @@ export function useTimeEntryWrites() {
 
   async function update(id: TimeEntryId, patch: Partial<TimeEntryForm>) {
     const exit = await pushCommands([
-      UpdateTimeEntryCommand.make({ input: { id, patch } }),
+      UpdateTimeEntryCommand.make({ id, patch }),
     ]);
 
     exitToast(exit, {
@@ -74,9 +75,7 @@ export function useTimeEntryWrites() {
   }
 
   async function remove(id: TimeEntryId) {
-    const exit = await pushCommands([
-      DeleteTimeEntryCommand.make({ input: { id } }),
-    ]);
+    const exit = await pushCommands([DeleteTimeEntryCommand.make({ id })]);
 
     exitToast(exit, {
       failure: "Couldn't delete time entry",

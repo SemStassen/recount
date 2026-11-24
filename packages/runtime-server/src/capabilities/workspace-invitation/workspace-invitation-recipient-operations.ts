@@ -60,7 +60,7 @@ export class WorkspaceInvitationRecipientOperations extends Context.Service<
 
       return WorkspaceInvitationRecipientOperations.of({
         accept: Effect.fn("WorkspaceInvitationRecipientOperations.accept")(
-          function* ({ input: { id } }) {
+          function* ({ id }) {
             if (!userActor.emailVerified) {
               return yield* new AuthorizationError();
             }

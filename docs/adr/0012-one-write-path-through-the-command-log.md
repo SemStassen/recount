@@ -6,14 +6,14 @@ status: accepted
 
 Clients change Workspace data only through `sync/push`. Apply each Command and append its log row in one transaction. Server-only coordinators dispatch owner Commands too, so no synced write escapes the log. This replaces per-action write RPCs and duplicate protocol Command schemas.
 
-The log records intent, not previous state. It is neither the current-data source of truth nor sufficient for undo or field history. The log holds every Command's input, including data some roles must not see, such as rates. A reader of the log shows each entry only to roles that may see its data ([ADR-0013](0013-workspace-permissions.md)).
+The log records intent, not previous state. It is neither the current-data source of truth nor sufficient for undo or field history. The log holds every Command, including data some roles must not see, such as rates. A reader of the log shows each entry only to roles that may see its data ([ADR-0013](0013-workspace-permissions.md)).
 
 ## Command identity and execution
 
 - Keep Commands, Operations and repository ports runtime-agnostic. Future client adapters must preserve lookup, ownership, atomicity and rollback guarantees. The server stays authoritative.
 - Generate `commandId` and all entity IDs and times on the client before sending. A complete Command gives retries and future optimistic execution the same input. Never regenerate these values during server application.
 - Name targets by entity ID, not a mutable query such as “the latest entry”.
-- Keep the envelope (`_tag`, `commandId`) separate from domain `input`, so entity tags cannot collide with protocol metadata.
+- A Command is its tag and its fields. The envelope (`commandId`, later `deviceId` and `deviceSeq`) wraps a Command and is made by whoever delivers it: the client's outbox, or the dispatcher for a Command another Command runs. Delivery metadata therefore never collides with a Command's fields, and a Command that is not delivered through Sync carries none.
 - Commands declare their possible rejections, including authorization when policy can refuse the action. The dispatcher must not introduce undeclared rejections.
 - Keep caller, role and Workspace authority outside the Command ([ADR-0005](0005-request-scoped-workspace-execution.md)). Server-only actions retain their own RPCs because clients never execute them locally.
 
@@ -43,7 +43,7 @@ The [wire contract snapshot](../../packages/protocol/tests/wire-contract.test.ts
 
 ## Commands that run Commands
 
-A Command may run other Commands when its intent has a rule that spans owners. A form save has no such rule, so it pushes its Commands one by one. The Imports are the first such Commands. Each runs the Commands it dispatches in one transaction. The log holds those Commands, not the Import, because the row feed and the history of each record read them. An Import's input also holds Import Source credentials, which the log must not store. A pure planner that returns the Commands can come when such a Command must run on the client. Only Sync Commands are dispatched, so these Commands do not nest.
+A Command may run other Commands when its intent has a rule that spans owners. A form save has no such rule, so it pushes its Commands one by one. The Imports are the first such Commands. Each runs the Commands it dispatches in one transaction. The log holds those Commands, not the Import, because the row feed and the history of each record read them. An Import also holds Import Source credentials, which the log must not store. A pure planner that returns the Commands can come when such a Command must run on the client. Only Sync Commands are dispatched, so these Commands do not nest.
 
 ## Deferred work
 

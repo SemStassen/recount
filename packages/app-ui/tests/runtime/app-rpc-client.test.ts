@@ -27,7 +27,7 @@ describe(AppRpcClient, () => {
 
         yield* Effect.exit(
           appRpcClient("identity/UpdateUserPreferences", {
-            input: { patch: {} },
+            patch: {},
           })
         );
 

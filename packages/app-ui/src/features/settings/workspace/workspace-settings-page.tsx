@@ -38,7 +38,7 @@ export function WorkspaceSettingsPage() {
 
   const handleLogoChange = async (logoFileId: FileId | null) => {
     const exit = await pushCommands([
-      UpdateWorkspaceCommand.make({ input: { patch: { logoFileId } } }),
+      UpdateWorkspaceCommand.make({ patch: { logoFileId } }),
     ]);
 
     exitToast(exit, { failure: "Couldn't update logo" });
@@ -69,9 +69,7 @@ export function WorkspaceSettingsPage() {
         return;
       }
 
-      const exit = await pushCommands([
-        UpdateWorkspaceCommand.make({ input: { patch } }),
-      ]);
+      const exit = await pushCommands([UpdateWorkspaceCommand.make({ patch })]);
 
       exitToast(exit, {
         success: "Workspace updated",

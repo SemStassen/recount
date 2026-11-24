@@ -26,15 +26,15 @@ export class LinkOperations extends Context.Service<
         linkClient: makeCommandOperation(
           LinkClientCommand,
           workspaceActor,
-          Effect.fn("LinkOperations.linkClient")(function* ({ input }) {
-            yield* clientLinkRepository.upsert(input);
+          Effect.fn("LinkOperations.linkClient")(function* (command) {
+            yield* clientLinkRepository.upsert(command);
           })
         ),
         linkProject: makeCommandOperation(
           LinkProjectCommand,
           workspaceActor,
-          Effect.fn("LinkOperations.linkProject")(function* ({ input }) {
-            yield* projectLinkRepository.insert(input);
+          Effect.fn("LinkOperations.linkProject")(function* (command) {
+            yield* projectLinkRepository.insert(command);
           })
         ),
       });

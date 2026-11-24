@@ -58,7 +58,7 @@ const suspend = Effect.fnUntraced(function* (
   yield* WorkspaceMemberManagementOperations.pipe(
     Effect.flatMap((operations) =>
       operations.suspend(
-        SuspendWorkspaceMemberCommand.make({ input: { workspaceMemberId } })
+        SuspendWorkspaceMemberCommand.make({ workspaceMemberId })
       )
     ),
     asWorkspaceMember(by),
@@ -78,7 +78,7 @@ const suspend = Effect.fnUntraced(function* (
 const leave = (member: SeededWorkspaceMember) =>
   WorkspaceMemberManagementOperations.pipe(
     Effect.flatMap((operations) =>
-      operations.leave(LeaveWorkspaceCommand.make({ input: {} }))
+      operations.leave(LeaveWorkspaceCommand.make({}))
     ),
     asWorkspaceMember(member)
   );
@@ -239,10 +239,8 @@ describe("suspending a Workspace Member", () => {
           Effect.flatMap((operations) =>
             operations.send(
               SendWorkspaceInvitationCommand.make({
-                input: {
-                  id: WorkspaceInvitationId.make(generateUuid()),
-                  email: sourceEmail,
-                },
+                id: WorkspaceInvitationId.make(generateUuid()),
+                email: sourceEmail,
               })
             )
           ),
@@ -393,10 +391,8 @@ describe("suspending a Workspace Member", () => {
           Effect.flatMap((operations) =>
             operations.send(
               SendWorkspaceInvitationCommand.make({
-                input: {
-                  id: WorkspaceInvitationId.make(generateUuid()),
-                  email: formerAdmin.user.email,
-                },
+                id: WorkspaceInvitationId.make(generateUuid()),
+                email: formerAdmin.user.email,
               })
             )
           ),
@@ -411,7 +407,7 @@ describe("suspending a Workspace Member", () => {
           Effect.flatMap((operations) =>
             operations.accept(
               AcceptWorkspaceInvitationCommand.make({
-                input: { id: invitation.id },
+                id: invitation.id,
               })
             )
           ),
@@ -434,7 +430,7 @@ describe("suspending a Workspace Member", () => {
           Effect.flatMap((operations) =>
             operations.accept(
               AcceptWorkspaceInvitationCommand.make({
-                input: { id: invitation.id },
+                id: invitation.id,
               })
             )
           ),

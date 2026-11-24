@@ -62,12 +62,10 @@ describe("updating one's own Workspace membership", () => {
 
       yield* dispatch(
         UpdateSelfWorkspaceMemberCommand.make({
-          input: {
-            patch: {
-              username: yield* Schema.decodeEffect(WorkspaceMemberUsername)(
-                "  Renamed  "
-              ),
-            },
+          patch: {
+            username: yield* Schema.decodeEffect(WorkspaceMemberUsername)(
+              "  Renamed  "
+            ),
           },
         })
       );
@@ -100,9 +98,7 @@ describe("updating one's own Workspace membership", () => {
       );
       yield* dispatch(
         UpdateSelfWorkspaceMemberCommand.make({
-          input: {
-            patch: {},
-          },
+          patch: {},
         })
       );
 

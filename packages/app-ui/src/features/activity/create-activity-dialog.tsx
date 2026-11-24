@@ -48,7 +48,7 @@ export function CreateActivityDialog() {
         Schema.decodeEffect(CreateActivityForm)(value)
       );
 
-      const command = CreateActivityCommand.make({ input });
+      const command = CreateActivityCommand.make(input);
       const exit = await pushCommands([command]);
 
       exitToast(exit, {
@@ -60,7 +60,7 @@ export function CreateActivityDialog() {
         void navigate({
           to: "/$workspaceSlug/activities/$activityId",
           params: {
-            activityId: command.input.id,
+            activityId: command.id,
           },
         });
       }

@@ -88,11 +88,9 @@ describe("unscoped RPC wrappers", () => {
     try {
       registry.mount(mutation);
       registry.set(mutation, {
-        input: {
-          name: WorkspaceName.make("Design"),
-          slug: workspace.slug,
-          timeZone: workspace.timeZone,
-        },
+        name: WorkspaceName.make("Design"),
+        slug: workspace.slug,
+        timeZone: workspace.timeZone,
       });
 
       await expect(
@@ -102,11 +100,9 @@ describe("unscoped RPC wrappers", () => {
         {
           tag: "workspace/CreateWorkspace",
           payload: {
-            input: {
-              name: "Design",
-              slug: workspace.slug,
-              timeZone: workspace.timeZone,
-            },
+            name: "Design",
+            slug: workspace.slug,
+            timeZone: workspace.timeZone,
           },
           options: { headers: { "x-test": "value" } },
         },

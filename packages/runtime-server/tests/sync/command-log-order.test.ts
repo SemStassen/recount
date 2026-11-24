@@ -3,6 +3,7 @@ import { commandLogTable, Database } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
 import { CreateClientCommand, ClientName } from "@recount/domain/client";
 import { ApplyImportCommand } from "@recount/domain/import";
+import { SyncCommandEnvelope } from "@recount/domain/sync";
 import { Effect, Fiber, Latch } from "effect";
 
 import { CommandDispatcher } from "#sync";
@@ -11,12 +12,13 @@ import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts"
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
   asWorkspaceMember,
+  deliverAs,
   dispatchAs,
   postgresRuntimeTestLayer,
 } from "../harness/runtime.ts";
 
 const createClient = (name: string) =>
-  CreateClientCommand.make({ input: { name: ClientName.make(name) } });
+  CreateClientCommand.make({ name: ClientName.make(name) });
 
 describe("Command Log order", () => {
   // Live clock: the lock check below polls Postgres on a real schedule.
@@ -65,14 +67,14 @@ describe("Command Log order", () => {
       const database = yield* Database;
 
       const logged = yield* database.drizzle
-        .select({ input: commandLogTable.input })
+        .select({ command: commandLogTable.command })
         .from(commandLogTable)
         .orderBy(commandLogTable.seq)
         .execute();
 
       expect(logged).toMatchObject([
-        { input: { name: "Acme" } },
-        { input: { name: "Globex" } },
+        { command: { name: "Acme" } },
+        { command: { name: "Globex" } },
       ]);
     }).pipe(Effect.scoped, Effect.provide(postgresRuntimeTestLayer))
   );
@@ -84,10 +86,12 @@ describe("Command Log order", () => {
         role: "owner",
       });
 
-      const command = createClient("Acme");
+      const envelope = SyncCommandEnvelope.make({
+        command: createClient("Acme"),
+      });
 
       const receipts = yield* Effect.all(
-        [dispatchAs(owner)(command), dispatchAs(owner)(command)],
+        [deliverAs(owner)(envelope), deliverAs(owner)(envelope)],
         { concurrency: 2 }
       );
 

@@ -20,9 +20,7 @@ describe("user preferences", () => {
       const update = (patch: UserPreferencesPatch) =>
         UserPreferencesOperations.pipe(
           Effect.flatMap((operations) =>
-            operations.update(
-              UpdateUserPreferencesCommand.make({ input: { patch } })
-            )
+            operations.update(UpdateUserPreferencesCommand.make({ patch }))
           ),
           asUser(actingUser)
         );

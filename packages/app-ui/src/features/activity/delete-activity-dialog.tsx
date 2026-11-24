@@ -29,9 +29,7 @@ export function DeleteActivityDialog() {
   const handleDeleteActivity = async (id: ActivityId) => {
     const exit = await pushCommands([
       DeleteActivityCommand.make({
-        input: {
-          id,
-        },
+        id,
       }),
     ]);
 

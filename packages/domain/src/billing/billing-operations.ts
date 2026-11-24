@@ -43,7 +43,8 @@ export class BillingOperations extends Context.Service<
           SetHourlyRateCommand,
           workspaceActor,
           Effect.fn("BillingOperations.setHourlyRate")(function* ({
-            input: { target, amount },
+            target,
+            amount,
           }) {
             yield* HourlyRateTarget.match(target, {
               Workspace: () => Effect.void,
@@ -67,9 +68,7 @@ export class BillingOperations extends Context.Service<
         updateSettings: makeCommandOperation(
           UpdateBillingSettingsCommand,
           workspaceActor,
-          Effect.fn("BillingOperations.updateSettings")(function* ({
-            input: { patch },
-          }) {
+          Effect.fn("BillingOperations.updateSettings")(function* ({ patch }) {
             // A Workspace that never changed its Billing Settings has no stored row yet.
             const billingSettings = yield* billingSettingsRepository.find.pipe(
               Effect.map(Option.getOrElse(() => BillingSettings.make({})))

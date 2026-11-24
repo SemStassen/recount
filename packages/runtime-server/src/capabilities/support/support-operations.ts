@@ -35,9 +35,7 @@ export class SupportOperations extends Context.Service<
         sendMessage: makeCommandOperation(
           SendSupportMessageCommand,
           workspaceActor,
-          Effect.fn("SupportOperations.sendMessage")(function* ({
-            input: { message },
-          }) {
+          Effect.fn("SupportOperations.sendMessage")(function* ({ message }) {
             if (
               !(yield* rateLimits.allows("supportMessage", userActor.userId))
             ) {

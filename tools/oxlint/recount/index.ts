@@ -34,7 +34,7 @@ import { preferEffectFnRule } from "./rules/prefer-effect-fn.ts";
 import { preferEffectGenRule } from "./rules/prefer-effect-gen.ts";
 import { preferRunMainRule } from "./rules/prefer-run-main.ts";
 import { repositoryVerbsRule } from "./rules/repository-verbs.ts";
-import { rpcTakesWholeCommandRule } from "./rules/rpc-takes-whole-command.ts";
+import { rpcHandlerTakesCommandRule } from "./rules/rpc-handler-takes-command.ts";
 import { serviceBindingNameRule } from "./rules/service-binding-name.ts";
 import { serviceKeyRule } from "./rules/service-key.ts";
 import { serviceLayerOfRule } from "./rules/service-layer-of.ts";
@@ -78,7 +78,7 @@ export default eslintCompatPlugin({
     "prefer-effect-fn": preferEffectFnRule,
     "prefer-effect-gen": preferEffectGenRule,
     "repository-verbs": repositoryVerbsRule,
-    "rpc-takes-whole-command": rpcTakesWholeCommandRule,
+    "rpc-handler-takes-command": rpcHandlerTakesCommandRule,
     "service-binding-name": serviceBindingNameRule,
     "service-key": serviceKeyRule,
     "service-layer-of": serviceLayerOfRule,

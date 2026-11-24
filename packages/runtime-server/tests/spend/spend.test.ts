@@ -59,24 +59,20 @@ describe("spend", () => {
       const target = SpendTarget.cases.Project.make({ projectId: project.id });
 
       const create = CreateSpendCommand.make({
-        input: {
-          target,
-          period: october,
-          amount: amount("120"),
-          vendor: SpendVendor.make("Review tool"),
-          notes: "October invoice",
-        },
+        target,
+        period: october,
+        amount: amount("120"),
+        vendor: SpendVendor.make("Review tool"),
+        notes: "October invoice",
       });
 
-      const spendId = create.input.id;
+      const spendId = create.id;
 
       yield* dispatch(create);
       yield* dispatch(
         UpdateSpendCommand.make({
-          input: {
-            id: spendId,
-            patch: { amount: amount("99.5") },
-          },
+          id: spendId,
+          patch: { amount: amount("99.5") },
         })
       );
 
@@ -85,10 +81,10 @@ describe("spend", () => {
         asWorkspaceMember(owner)
       );
 
-      yield* dispatch(DeleteSpendCommand.make({ input: { id: spendId } }));
+      yield* dispatch(DeleteSpendCommand.make({ id: spendId }));
 
       const deleteAgain = yield* dispatch(
-        DeleteSpendCommand.make({ input: { id: spendId } })
+        DeleteSpendCommand.make({ id: spendId })
       ).pipe(Effect.flip);
 
       expect(updated).toStrictEqual([
@@ -116,12 +112,10 @@ describe("spend", () => {
 
       yield* dispatchAs(owner)(
         CreateSpendCommand.make({
-          input: {
-            target: SpendTarget.cases.Project.make({ projectId: project.id }),
-            period,
-            amount: amount("1"),
-            vendor: SpendVendor.make("Review tool"),
-          },
+          target: SpendTarget.cases.Project.make({ projectId: project.id }),
+          period,
+          amount: amount("1"),
+          vendor: SpendVendor.make("Review tool"),
         })
       );
 
@@ -177,14 +171,12 @@ describe("spend", () => {
 
         yield* dispatchAs(owner)(
           CreateSpendCommand.make({
-            input: {
-              target: SpendTarget.cases.WorkspaceMember.make({
-                workspaceMemberId: spender.activeWorkspaceMember.id,
-              }),
-              period: october,
-              amount: amount("40"),
-              vendor: SpendVendor.make("Agent seat"),
-            },
+            target: SpendTarget.cases.WorkspaceMember.make({
+              workspaceMemberId: spender.activeWorkspaceMember.id,
+            }),
+            period: october,
+            amount: amount("40"),
+            vendor: SpendVendor.make("Agent seat"),
           })
         );
 
@@ -224,12 +216,10 @@ describe("spend", () => {
 
       const error = yield* dispatchAs(owner)(
         CreateSpendCommand.make({
-          input: {
-            target,
-            period: october,
-            amount: amount("40"),
-            vendor: SpendVendor.make("Agent seat"),
-          },
+          target,
+          period: october,
+          amount: amount("40"),
+          vendor: SpendVendor.make("Agent seat"),
         })
       ).pipe(Effect.flip);
 
@@ -247,25 +237,21 @@ describe("spend", () => {
       });
 
       const create = CreateSpendCommand.make({
-        input: {
-          target: SpendTarget.cases.Project.make({ projectId: project.id }),
-          period: october,
-          amount: amount("40"),
-          vendor: SpendVendor.make("Review tool"),
-        },
+        target: SpendTarget.cases.Project.make({ projectId: project.id }),
+        period: october,
+        amount: amount("40"),
+        vendor: SpendVendor.make("Review tool"),
       });
 
       yield* dispatch(create);
 
       const error = yield* dispatch(
         UpdateSpendCommand.make({
-          input: {
-            id: create.input.id,
-            patch: {
-              target: SpendTarget.cases.Project.make({
-                projectId: otherProject.id,
-              }),
-            },
+          id: create.id,
+          patch: {
+            target: SpendTarget.cases.Project.make({
+              projectId: otherProject.id,
+            }),
           },
         })
       ).pipe(Effect.flip);
@@ -281,17 +267,15 @@ describe("spend", () => {
 
       yield* dispatch(
         CreateSpendCommand.make({
-          input: {
-            target: SpendTarget.cases.Project.make({ projectId: project.id }),
-            period: october,
-            amount: amount("120"),
-            vendor: SpendVendor.make("Review tool"),
-          },
+          target: SpendTarget.cases.Project.make({ projectId: project.id }),
+          period: october,
+          amount: amount("120"),
+          vendor: SpendVendor.make("Review tool"),
         })
       );
 
       const error = yield* dispatch(
-        DeleteProjectCommand.make({ input: { id: project.id } })
+        DeleteProjectCommand.make({ id: project.id })
       ).pipe(Effect.flip);
 
       expect(error).toStrictEqual(

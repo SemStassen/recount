@@ -75,15 +75,13 @@ describe("Import and Integration permissions", () => {
           Effect.flatMap((importOperations) =>
             importOperations.apply(
               ApplyImportCommand.make({
-                input: {
-                  credentials: {
-                    provider: "toggl",
-                    secrets: { apiKey: Redacted.make("toggl-token") },
-                    externalScopeId: ExternalScopeId.make("42"),
-                  },
-                  externalProjectIds: [],
-                  clients: {},
+                credentials: {
+                  provider: "toggl",
+                  secrets: { apiKey: Redacted.make("toggl-token") },
+                  externalScopeId: ExternalScopeId.make("42"),
                 },
+                externalProjectIds: [],
+                clients: {},
               })
             )
           )
@@ -101,7 +99,7 @@ describe("Import and Integration permissions", () => {
           Effect.flatMap((importOperations) =>
             importOperations.applyIntegration(
               ApplyIntegrationImportCommand.make({
-                input: { id: integrationId },
+                id: integrationId,
               })
             )
           )
@@ -119,11 +117,9 @@ describe("Import and Integration permissions", () => {
           Effect.flatMap((integrationOperations) =>
             integrationOperations.connect(
               ConnectIntegrationCommand.make({
-                input: {
-                  credentials: {
-                    provider: "linear",
-                    secrets: { apiKey: Redacted.make("linear-token") },
-                  },
+                credentials: {
+                  provider: "linear",
+                  secrets: { apiKey: Redacted.make("linear-token") },
                 },
               })
             )
@@ -142,7 +138,7 @@ describe("Import and Integration permissions", () => {
           Effect.flatMap((integrationOperations) =>
             integrationOperations.disconnect(
               DisconnectIntegrationCommand.make({
-                input: { id: integrationId },
+                id: integrationId,
               })
             )
           )

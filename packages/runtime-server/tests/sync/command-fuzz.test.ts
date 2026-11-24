@@ -138,11 +138,8 @@ describe("Sync Command fuzz", () => {
             );
           }
 
-          if (Exit.isSuccess(exit) && makesEntity && "id" in command.input) {
-            knownIds.set(entity, [
-              ...(knownIds.get(entity) ?? []),
-              command.input.id,
-            ]);
+          if (Exit.isSuccess(exit) && makesEntity && "id" in command) {
+            knownIds.set(entity, [...(knownIds.get(entity) ?? []), command.id]);
           }
         }
       }).pipe(Random.withSeed(seed), Effect.provide(pgliteRuntimeTestLayer));

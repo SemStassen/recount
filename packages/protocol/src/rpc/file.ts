@@ -1,16 +1,16 @@
 import { CreateFileCommand } from "@recount/domain/file";
 import { HttpUrlString } from "@recount/kernel";
 import { Schema } from "effect";
-import { RpcGroup } from "effect/rpc";
+import { Rpc, RpcGroup } from "effect/rpc";
 
-import { commandRpc } from "./command-rpc.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export class FileRpcs extends RpcGroup.make(
-  commandRpc(
-    CreateFileCommand,
-    Schema.Struct({ signedUploadUrl: HttpUrlString })
-  )
+  Rpc.make(CreateFileCommand.tag, {
+    payload: CreateFileCommand,
+    success: Schema.Struct({ signedUploadUrl: HttpUrlString }),
+    error: CreateFileCommand.error,
+  })
 )
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}

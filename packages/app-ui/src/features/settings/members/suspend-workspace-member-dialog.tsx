@@ -35,7 +35,7 @@ export function SuspendWorkspaceMemberDialog() {
   const handleSuspend = async ({
     workspaceMemberId,
   }: SuspendWorkspaceMemberPayload) => {
-    const exit = await suspendMember({ input: { workspaceMemberId } });
+    const exit = await suspendMember({ workspaceMemberId });
 
     exitToast(exit, {
       failure: "Couldn't suspend member",

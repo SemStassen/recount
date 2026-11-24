@@ -1,3 +1,4 @@
+import { commandEnvelope } from "@recount/kernel";
 import { Schema } from "effect";
 
 import {
@@ -70,3 +71,8 @@ export const SyncCommand = Schema.Union([
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
 export type SyncCommand = typeof SyncCommand.Type;
+
+/** A Sync Command as Sync delivers it and the Command Log stores it. */
+export const SyncCommandEnvelope = commandEnvelope(SyncCommand);
+
+export type SyncCommandEnvelope = typeof SyncCommandEnvelope.Type;

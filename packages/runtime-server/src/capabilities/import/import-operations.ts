@@ -147,23 +147,19 @@ export class ImportOperations extends Context.Service<
             }
 
             const command = yield* CreateProjectCommand.makeEffect({
-              input: {
-                clientId,
-                name: externalProject.name,
-                color: externalProject.color ?? projectDefaults.color,
-                summary: externalProject.summary ?? projectDefaults.summary,
-              },
+              clientId,
+              name: externalProject.name,
+              color: externalProject.color ?? projectDefaults.color,
+              summary: externalProject.summary ?? projectDefaults.summary,
             });
 
             yield* dispatch(command);
 
             const linkCommand = yield* LinkProjectCommand.makeEffect({
-              input: {
-                provider,
-                externalScopeId,
-                projectId: command.input.id,
-                externalProjectId: externalProject.externalId,
-              },
+              provider,
+              externalScopeId,
+              projectId: command.id,
+              externalProjectId: externalProject.externalId,
             });
 
             yield* linkOperations.linkProject(linkCommand);
@@ -176,9 +172,7 @@ export class ImportOperations extends Context.Service<
         applyIntegration: makeCommandOperation(
           ApplyIntegrationImportCommand,
           workspaceActor,
-          Effect.fn("ImportOperations.applyIntegration")(function* ({
-            input: { id },
-          }) {
+          Effect.fn("ImportOperations.applyIntegration")(function* ({ id }) {
             const credentials =
               yield* integrationLookupRepository.getCredentials(id);
 
@@ -217,10 +211,13 @@ export class ImportOperations extends Context.Service<
         apply: makeCommandOperation(
           ApplyImportCommand,
           workspaceActor,
-          Effect.fn("ImportOperations.apply")(function* ({ input }) {
-            const externalRecords = yield* importReader.readExternalRecords(
-              input.credentials
-            );
+          Effect.fn("ImportOperations.apply")(function* ({
+            credentials,
+            externalProjectIds,
+            clients,
+          }) {
+            const externalRecords =
+              yield* importReader.readExternalRecords(credentials);
 
             const imported = yield* commandDispatcher
               .withTransaction(
@@ -230,7 +227,7 @@ export class ImportOperations extends Context.Service<
 
                   const { plan, clientIds } = yield* planImportFromLinks(
                     externalRecords,
-                    input.externalProjectIds
+                    externalProjectIds
                   );
 
                   yield* Effect.forEach(
@@ -238,7 +235,7 @@ export class ImportOperations extends Context.Service<
                     Effect.fnUntraced(function* (externalClient) {
                       // The Import Source gained a client since the preview, so the caller has not chosen for it.
                       const clientImport = yield* Effect.fromNullishOr(
-                        input.clients[externalClient.externalId]
+                        clients[externalClient.externalId]
                       ).pipe(
                         Effect.mapError(
                           () =>
@@ -252,13 +249,13 @@ export class ImportOperations extends Context.Service<
                         Create: Effect.fnUntraced(function* () {
                           const command = yield* CreateClientCommand.makeEffect(
                             {
-                              input: { name: externalClient.name },
+                              name: externalClient.name,
                             }
                           );
 
                           yield* dispatch(command);
 
-                          return { id: command.input.id };
+                          return { id: command.id };
                         }),
                         Link: Effect.fnUntraced(function* ({ clientId }) {
                           const linkedClient =
@@ -275,12 +272,10 @@ export class ImportOperations extends Context.Service<
                       });
 
                       const linkCommand = yield* LinkClientCommand.makeEffect({
-                        input: {
-                          provider,
-                          externalScopeId,
-                          clientId: client.id,
-                          externalClientId: externalClient.externalId,
-                        },
+                        provider,
+                        externalScopeId,
+                        clientId: client.id,
+                        externalClientId: externalClient.externalId,
                       });
 
                       yield* linkOperations.linkClient(linkCommand);

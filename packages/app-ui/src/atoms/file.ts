@@ -28,7 +28,7 @@ export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
       });
 
       const command = CreateFileCommand.make({
-        input: { contentType: avatar.contentType },
+        contentType: avatar.contentType,
       });
 
       const { signedUploadUrl } = yield* appRpcClient(
@@ -57,7 +57,7 @@ export const uploadAvatarMutation = Atom.family((workspaceId: WorkspaceId) =>
           Effect.provideService(HttpClient.TracerPropagationEnabled, false)
         );
 
-      return command.input.id;
+      return command.id;
     }, Effect.provide(FetchHttpClient.layer))
   )
 );

@@ -45,7 +45,7 @@ function UpdateSelfWorkspaceMemberForm({
   const handleAvatarChange = async (avatarFileId: FileId | null) => {
     const exit = await pushCommands([
       UpdateSelfWorkspaceMemberCommand.make({
-        input: { patch: { avatarFileId } },
+        patch: { avatarFileId },
       }),
     ]);
 
@@ -75,7 +75,7 @@ function UpdateSelfWorkspaceMemberForm({
       }
 
       const exit = await pushCommands([
-        UpdateSelfWorkspaceMemberCommand.make({ input: { patch } }),
+        UpdateSelfWorkspaceMemberCommand.make({ patch }),
       ]);
 
       exitToast(exit, {

@@ -27,7 +27,7 @@ export const commandLogTable = pgTable(
     commandId: uuid("command_id").notNull(),
     workspaceMemberId: uuid("workspace_member_id").notNull(),
     tag: text("tag").notNull(),
-    input: jsonb("input").notNull(),
+    command: jsonb("command").notNull(),
     appliedAt: timestamp("applied_at", { withTimezone: true, precision: 3 })
       .defaultNow()
       .notNull(),

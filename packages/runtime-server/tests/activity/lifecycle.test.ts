@@ -63,10 +63,8 @@ describe("activity lifecycle and workspace isolation", () => {
 
         yield* dispatch(
           ArchiveActivityCommand.make({
-            input: {
-              id: workspaceActivity.id,
-              archivedAt: firstArchivedAt,
-            },
+            id: workspaceActivity.id,
+            archivedAt: firstArchivedAt,
           })
         );
 
@@ -76,10 +74,8 @@ describe("activity lifecycle and workspace isolation", () => {
 
         yield* dispatch(
           ArchiveActivityCommand.make({
-            input: {
-              id: workspaceActivity.id,
-              archivedAt: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
-            },
+            id: workspaceActivity.id,
+            archivedAt: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
           })
         );
 
@@ -92,9 +88,7 @@ describe("activity lifecycle and workspace isolation", () => {
 
         yield* dispatch(
           UnarchiveActivityCommand.make({
-            input: {
-              id: workspaceActivity.id,
-            },
+            id: workspaceActivity.id,
           })
         );
 
@@ -104,7 +98,7 @@ describe("activity lifecycle and workspace isolation", () => {
 
         yield* dispatch(
           UnarchiveActivityCommand.make({
-            input: { id: workspaceActivity.id },
+            id: workspaceActivity.id,
           })
         );
 
@@ -127,12 +121,10 @@ describe("activity lifecycle and workspace isolation", () => {
         );
 
         const command = yield* CreateActivityCommand.makeEffect({
-          input: {
-            name: ActivityName.make("Research"),
-          },
+          name: ActivityName.make("Research"),
         });
 
-        const createdId = command.input.id;
+        const createdId = command.id;
 
         yield* dispatch(command);
 
@@ -142,11 +134,9 @@ describe("activity lifecycle and workspace isolation", () => {
 
         yield* dispatch(
           UpdateActivityCommand.make({
-            input: {
-              id: createdId,
-              patch: {
-                name: ActivityName.make("Development"),
-              },
+            id: createdId,
+            patch: {
+              name: ActivityName.make("Development"),
             },
           })
         );
@@ -156,15 +146,13 @@ describe("activity lifecycle and workspace isolation", () => {
         expect(renamed).toStrictEqual({ ...created, name: "Development" });
 
         yield* dispatch(
-          UpdateActivityCommand.make({ input: { id: createdId, patch: {} } })
+          UpdateActivityCommand.make({ id: createdId, patch: {} })
         );
 
         const activity = yield* activityQueries.getById(createdId);
         expect(activity).toStrictEqual(renamed);
 
-        yield* dispatch(
-          DeleteActivityCommand.make({ input: { id: createdId } })
-        );
+        yield* dispatch(DeleteActivityCommand.make({ id: createdId }));
         expect(
           (yield* activityQueries.list).map((entry) => entry.id)
         ).toStrictEqual([workspaceActivity.id]);
@@ -212,10 +200,8 @@ describe("activity lifecycle and workspace isolation", () => {
 
           const updateError = yield* dispatch(
             UpdateActivityCommand.make({
-              input: {
-                id,
-                patch: { name: ActivityName.make("Changed") },
-              },
+              id,
+              patch: { name: ActivityName.make("Changed") },
             })
           ).pipe(Effect.flip);
 
@@ -223,23 +209,21 @@ describe("activity lifecycle and workspace isolation", () => {
 
           const archiveError = yield* dispatch(
             ArchiveActivityCommand.make({
-              input: {
-                id,
-                archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
-              },
+              id,
+              archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
             })
           ).pipe(Effect.flip);
 
           expect(archiveError).toStrictEqual(expected);
 
           const unarchiveError = yield* dispatch(
-            UnarchiveActivityCommand.make({ input: { id } })
+            UnarchiveActivityCommand.make({ id })
           ).pipe(Effect.flip);
 
           expect(unarchiveError).toStrictEqual(expected);
 
           const deleteError = yield* dispatch(
-            DeleteActivityCommand.make({ input: { id } })
+            DeleteActivityCommand.make({ id })
           ).pipe(Effect.flip);
 
           expect(deleteError).toStrictEqual(expected);
@@ -285,16 +269,14 @@ describe("activity lifecycle and workspace isolation", () => {
       });
 
       const deleteError = yield* dispatch(
-        DeleteActivityCommand.make({ input: { id: workspaceActivity.id } })
+        DeleteActivityCommand.make({ id: workspaceActivity.id })
       ).pipe(Effect.flip);
 
       expect(deleteError).toStrictEqual(
         new ActivityInUseError({ activityId: workspaceActivity.id })
       );
 
-      yield* dispatch(
-        DeleteActivityCommand.make({ input: { id: unusedActivity.id } })
-      );
+      yield* dispatch(DeleteActivityCommand.make({ id: unusedActivity.id }));
 
       expect(
         (yield* activityQueries.list).map((activity) => activity.id)
@@ -310,22 +292,18 @@ describe("activity lifecycle and workspace isolation", () => {
 
       yield* dispatch(
         ArchiveActivityCommand.make({
-          input: {
-            id: workspaceActivity.id,
-            archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
-          },
+          id: workspaceActivity.id,
+          archivedAt: DateTime.makeUnsafe("2026-10-01T09:00:00Z"),
         })
       );
 
       const createError = yield* dispatch(
         CreateTimeEntryCommand.make({
-          input: {
-            workspaceMemberId: ownerWorkspaceMember.activeWorkspaceMember.id,
-            activityId: workspaceActivity.id,
-            interval: {
-              start: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
-              end: DateTime.makeUnsafe("2026-10-02T10:00:00Z"),
-            },
+          workspaceMemberId: ownerWorkspaceMember.activeWorkspaceMember.id,
+          activityId: workspaceActivity.id,
+          interval: {
+            start: DateTime.makeUnsafe("2026-10-02T09:00:00Z"),
+            end: DateTime.makeUnsafe("2026-10-02T10:00:00Z"),
           },
         })
       ).pipe(Effect.flip);

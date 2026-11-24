@@ -84,14 +84,15 @@ export function BillingSettingsPage() {
           ? []
           : [
               UpdateBillingSettingsCommand.make({
-                input: { patch: { currency } },
+                patch: { currency },
               }),
             ]),
         ...(defaultHourlyRate === undefined
           ? []
           : [
               SetHourlyRateCommand.make({
-                input: { target: workspaceTarget, amount: defaultHourlyRate },
+                target: workspaceTarget,
+                amount: defaultHourlyRate,
               }),
             ]),
       ];

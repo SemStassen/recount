@@ -24,9 +24,7 @@ export class WorkspaceOperations extends Context.Service<
         update: makeCommandOperation(
           UpdateWorkspaceCommand,
           workspaceActor,
-          Effect.fn("WorkspaceOperations.update")(function* ({
-            input: { patch },
-          }) {
+          Effect.fn("WorkspaceOperations.update")(function* ({ patch }) {
             const workspace = yield* workspaceRepository.getActorWorkspace;
 
             return yield* workspaceRepository.update(

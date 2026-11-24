@@ -120,18 +120,16 @@ describe("Float project import", () => {
       );
 
       const command = yield* ApplyImportCommand.makeEffect({
-        input: {
-          credentials: {
-            provider: "float",
-            secrets: { apiKey: Redacted.make("float-token") },
-          },
-          externalProjectIds: ["101", "102", "103"].map((id) =>
-            ExternalProjectId.make(id)
-          ),
-          clients: {
-            [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
-            [ExternalClientId.make("2")]: ClientImport.cases.Create.make({}),
-          },
+        credentials: {
+          provider: "float",
+          secrets: { apiKey: Redacted.make("float-token") },
+        },
+        externalProjectIds: ["101", "102", "103"].map((id) =>
+          ExternalProjectId.make(id)
+        ),
+        clients: {
+          [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
+          [ExternalClientId.make("2")]: ClientImport.cases.Create.make({}),
         },
       });
 
@@ -202,20 +200,16 @@ describe("Float project import", () => {
       const error = yield* importOperations
         .apply(
           ApplyImportCommand.make({
-            input: {
-              credentials: {
-                provider: "float",
-                secrets: { apiKey: Redacted.make("float-token") },
-              },
-              externalProjectIds: [
-                ExternalProjectId.make("101"),
-                ExternalProjectId.make("102"),
-              ],
-              clients: {
-                [ExternalClientId.make("1")]: ClientImport.cases.Create.make(
-                  {}
-                ),
-              },
+            credentials: {
+              provider: "float",
+              secrets: { apiKey: Redacted.make("float-token") },
+            },
+            externalProjectIds: [
+              ExternalProjectId.make("101"),
+              ExternalProjectId.make("102"),
+            ],
+            clients: {
+              [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
             },
           })
         )
@@ -255,14 +249,12 @@ describe("Float project import", () => {
 
         const result = yield* importOperations.apply(
           ApplyImportCommand.make({
-            input: {
-              credentials: {
-                provider: "float",
-                secrets: { apiKey: Redacted.make("float-token") },
-              },
-              externalProjectIds: [ExternalProjectId.make("106")],
-              clients: {},
+            credentials: {
+              provider: "float",
+              secrets: { apiKey: Redacted.make("float-token") },
             },
+            externalProjectIds: [ExternalProjectId.make("106")],
+            clients: {},
           })
         );
 
@@ -315,14 +307,12 @@ describe("Float project import", () => {
         const importOperations = yield* ImportOperations;
 
         const command = yield* ApplyImportCommand.makeEffect({
-          input: {
-            credentials: {
-              provider: "float",
-              secrets: { apiKey: Redacted.make("float-token") },
-            },
-            externalProjectIds: [],
-            clients: {},
+          credentials: {
+            provider: "float",
+            secrets: { apiKey: Redacted.make("float-token") },
           },
+          externalProjectIds: [],
+          clients: {},
         });
 
         return yield* importOperations.apply(command);
@@ -365,21 +355,19 @@ describe("Float project import", () => {
       );
 
       const command = yield* ApplyImportCommand.makeEffect({
-        input: {
-          credentials: {
-            provider: "float",
-            secrets: { apiKey: Redacted.make("float-token") },
-          },
-          externalProjectIds: [
-            ExternalProjectId.make("101"),
-            ExternalProjectId.make("102"),
-          ],
-          clients: {
-            [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
-            [ExternalClientId.make("2")]: ClientImport.cases.Link.make({
-              clientId: globex.id,
-            }),
-          },
+        credentials: {
+          provider: "float",
+          secrets: { apiKey: Redacted.make("float-token") },
+        },
+        externalProjectIds: [
+          ExternalProjectId.make("101"),
+          ExternalProjectId.make("102"),
+        ],
+        clients: {
+          [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
+          [ExternalClientId.make("2")]: ClientImport.cases.Link.make({
+            clientId: globex.id,
+          }),
         },
       });
 
@@ -418,7 +406,7 @@ describe("Float project import", () => {
         { name: "Globex app", clientId: globex.id },
       ]);
 
-      const preview = yield* importQueries.preview(command.input.credentials);
+      const preview = yield* importQueries.preview(command.credentials);
 
       expect(
         preview.clients.map(({ externalId, clientId }) => ({
@@ -453,14 +441,12 @@ describe("Float project import", () => {
 
       const laterResult = yield* laterImportOperations.apply(
         ApplyImportCommand.make({
-          input: {
-            ...command.input,
-            externalProjectIds: [
-              ...preview.projects.map((project) => project.externalId),
-              ExternalProjectId.make("105"),
-            ],
-            clients: {},
-          },
+          ...command,
+          externalProjectIds: [
+            ...preview.projects.map((project) => project.externalId),
+            ExternalProjectId.make("105"),
+          ],
+          clients: {},
         })
       );
 
@@ -490,7 +476,8 @@ describe("Float project import", () => {
 
       yield* dispatchAs(ownerWorkspaceMember)(
         ArchiveClientCommand.make({
-          input: { id: archivedClient.id, archivedAt: yield* DateTime.now },
+          id: archivedClient.id,
+          archivedAt: yield* DateTime.now,
         })
       );
 
@@ -505,17 +492,15 @@ describe("Float project import", () => {
       const error = yield* importOperations
         .apply(
           ApplyImportCommand.make({
-            input: {
-              credentials: {
-                provider: "float",
-                secrets: { apiKey: Redacted.make("float-token") },
-              },
-              externalProjectIds: [ExternalProjectId.make("101")],
-              clients: {
-                [ExternalClientId.make("1")]: ClientImport.cases.Link.make({
-                  clientId: archivedClient.id,
-                }),
-              },
+            credentials: {
+              provider: "float",
+              secrets: { apiKey: Redacted.make("float-token") },
+            },
+            externalProjectIds: [ExternalProjectId.make("101")],
+            clients: {
+              [ExternalClientId.make("1")]: ClientImport.cases.Link.make({
+                clientId: archivedClient.id,
+              }),
             },
           })
         )
@@ -556,23 +541,21 @@ describe("Float project import", () => {
         );
 
         const command = yield* ApplyImportCommand.makeEffect({
-          input: {
-            credentials: {
-              provider: "float",
-              secrets: { apiKey: Redacted.make("float-token") },
-            },
-            externalProjectIds: [
-              ExternalProjectId.make("101"),
-              ExternalProjectId.make("102"),
-            ],
-            clients: {
-              [ExternalClientId.make("1")]: ClientImport.cases.Link.make({
-                clientId: acmeGroup.id,
-              }),
-              [ExternalClientId.make("2")]: ClientImport.cases.Link.make({
-                clientId: acmeGroup.id,
-              }),
-            },
+          credentials: {
+            provider: "float",
+            secrets: { apiKey: Redacted.make("float-token") },
+          },
+          externalProjectIds: [
+            ExternalProjectId.make("101"),
+            ExternalProjectId.make("102"),
+          ],
+          clients: {
+            [ExternalClientId.make("1")]: ClientImport.cases.Link.make({
+              clientId: acmeGroup.id,
+            }),
+            [ExternalClientId.make("2")]: ClientImport.cases.Link.make({
+              clientId: acmeGroup.id,
+            }),
           },
         });
 
@@ -585,15 +568,13 @@ describe("Float project import", () => {
 
         yield* dispatch(
           ArchiveClientCommand.make({
-            input: {
-              id: acmeGroup.id,
-              archivedAt: yield* DateTime.now,
-            },
+            id: acmeGroup.id,
+            archivedAt: yield* DateTime.now,
           })
         );
 
         expect(
-          (yield* importQueries.preview(command.input.credentials)).clients.map(
+          (yield* importQueries.preview(command.credentials)).clients.map(
             (client) => client.clientId
           )
         ).toStrictEqual([null, null]);
@@ -610,14 +591,10 @@ describe("Float project import", () => {
 
         const laterResult = yield* laterImportOperations.apply(
           ApplyImportCommand.make({
-            input: {
-              ...command.input,
-              externalProjectIds: [ExternalProjectId.make("105")],
-              clients: {
-                [ExternalClientId.make("1")]: ClientImport.cases.Create.make(
-                  {}
-                ),
-              },
+            ...command,
+            externalProjectIds: [ExternalProjectId.make("105")],
+            clients: {
+              [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
             },
           })
         );
