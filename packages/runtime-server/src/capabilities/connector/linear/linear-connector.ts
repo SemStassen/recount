@@ -19,25 +19,25 @@ export class LinearConnector extends Context.Service<
           const linear = linearApiClient(credentials);
 
           return Effect.succeed({
-            getExternalScopeId: linear.getOrganization.pipe(
-              Effect.map(({ id }) => ExternalScopeId.make(id)),
-              Effect.withSpan("LinearConnector.getExternalScopeId")
-            ),
+            getExternalScopeId: Effect.gen(function* () {
+              const organization = yield* linear.getOrganization;
+
+              return ExternalScopeId.make(organization.id);
+            }).pipe(Effect.withSpan("LinearConnector.getExternalScopeId")),
             listClients: Effect.succeed([]),
-            listProjects: linear.listActiveProjects.pipe(
-              Effect.flatMap((projects) =>
-                Schema.decodeEffect(Schema.Array(ExternalProject))(
-                  projects.map(({ id, name, color, description }) => ({
-                    externalId: id,
-                    name,
-                    color,
-                    summary: description,
-                    externalClientId: null,
-                  }))
-                ).pipe(Effect.orDie)
-              ),
-              Effect.withSpan("LinearConnector.listProjects")
-            ),
+            listProjects: Effect.gen(function* () {
+              const projects = yield* linear.listActiveProjects;
+
+              return yield* Schema.decodeEffect(Schema.Array(ExternalProject))(
+                projects.map(({ id, name, color, description }) => ({
+                  externalId: id,
+                  name,
+                  color,
+                  summary: description,
+                  externalClientId: null,
+                }))
+              ).pipe(Effect.orDie);
+            }).pipe(Effect.withSpan("LinearConnector.listProjects")),
           });
         },
       });
