@@ -82,8 +82,7 @@ export function CreateWorkspacePage() {
       );
 
       const exit = await createWorkspace({
-        ...input,
-        timeZone: DateTime.zoneMakeLocal(),
+        input: { ...input, timeZone: DateTime.zoneMakeLocal() },
       });
 
       exitToast(exit, {

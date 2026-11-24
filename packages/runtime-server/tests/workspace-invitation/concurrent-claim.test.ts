@@ -5,7 +5,10 @@ import {
   workspaceMembersTable,
 } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
-import { SendWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
+import {
+  AcceptWorkspaceInvitationCommand,
+  SendWorkspaceInvitationCommand,
+} from "@recount/domain/workspace-invitation";
 import {
   EmailAddress,
   generateUuid,
@@ -106,13 +109,21 @@ describe("Concurrent invitation acceptance", () => {
             [
               WorkspaceInvitationRecipientOperations.pipe(
                 Effect.flatMap((operations) =>
-                  operations.accept({ input: { id: firstInvitation.id } })
+                  operations.accept(
+                    AcceptWorkspaceInvitationCommand.make({
+                      input: { id: firstInvitation.id },
+                    })
+                  )
                 ),
                 asUser(firstUser)
               ),
               WorkspaceInvitationRecipientOperations.pipe(
                 Effect.flatMap((operations) =>
-                  operations.accept({ input: { id: secondInvitation.id } })
+                  operations.accept(
+                    AcceptWorkspaceInvitationCommand.make({
+                      input: { id: secondInvitation.id },
+                    })
+                  )
                 ),
                 asUser(secondUser)
               ),

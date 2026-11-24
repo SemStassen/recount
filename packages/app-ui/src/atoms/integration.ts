@@ -6,12 +6,12 @@ import { workspaceQuery, workspaceMutation } from "./workspace-rpc.ts";
 const integrationsReactivityKeys = workspaceReactivityKeys("integrations");
 
 export const connectIntegrationMutation = workspaceMutation(
-  AppRpcClient.mutation("integration/connect"),
+  AppRpcClient.mutation("integration/ConnectIntegration"),
   { reactivityKeys: integrationsReactivityKeys }
 );
 
 export const disconnectIntegrationMutation = workspaceMutation(
-  AppRpcClient.mutation("integration/disconnect"),
+  AppRpcClient.mutation("integration/DisconnectIntegration"),
   { reactivityKeys: integrationsReactivityKeys }
 );
 

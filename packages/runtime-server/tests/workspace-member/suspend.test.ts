@@ -6,7 +6,10 @@ import {
   workspaceMemberLinksTable,
   workspaceMembersTable,
 } from "@recount/db";
-import { SendWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
+import {
+  AcceptWorkspaceInvitationCommand,
+  SendWorkspaceInvitationCommand,
+} from "@recount/domain/workspace-invitation";
 import {
   LastWorkspaceOwnerError,
   LeaveWorkspaceCommand,
@@ -406,7 +409,11 @@ describe("suspending a Workspace Member", () => {
 
         yield* WorkspaceInvitationRecipientOperations.pipe(
           Effect.flatMap((operations) =>
-            operations.accept({ input: { id: invitation.id } })
+            operations.accept(
+              AcceptWorkspaceInvitationCommand.make({
+                input: { id: invitation.id },
+              })
+            )
           ),
           asUser(formerAdmin.user)
         );
@@ -425,7 +432,11 @@ describe("suspending a Workspace Member", () => {
 
         const reuse = yield* WorkspaceInvitationRecipientOperations.pipe(
           Effect.flatMap((operations) =>
-            operations.accept({ input: { id: invitation.id } })
+            operations.accept(
+              AcceptWorkspaceInvitationCommand.make({
+                input: { id: invitation.id },
+              })
+            )
           ),
           asUser(formerAdmin.user),
           Effect.flip

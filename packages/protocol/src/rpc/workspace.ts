@@ -3,6 +3,7 @@ import { HttpUrlString } from "@recount/kernel";
 import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
+import { commandRpc } from "./command-rpc.ts";
 import { SessionRpcMiddleware } from "./middleware.ts";
 
 export const WorkspaceView = Schema.Struct({
@@ -13,13 +14,7 @@ export const WorkspaceView = Schema.Struct({
 export type WorkspaceView = typeof WorkspaceView.Type;
 
 export class WorkspaceRpcs extends RpcGroup.make(
-  Rpc.make("workspace/create", {
-    payload: Schema.Struct(
-      Struct.omit(CreateWorkspaceCommand.fields.input.fields, ["id"])
-    ),
-    success: WorkspaceView,
-    error: Schema.Union(CreateWorkspaceCommand.rejections),
-  }),
+  commandRpc(CreateWorkspaceCommand, WorkspaceView),
   Rpc.make("workspace/list", {
     payload: Schema.Void,
     success: Schema.Array(WorkspaceView),

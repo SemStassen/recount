@@ -1,7 +1,4 @@
-import {
-  UpdateUserPreferencesCommand,
-  UserPreferencesOperations,
-} from "@recount/domain/identity";
+import { UserPreferencesOperations } from "@recount/domain/identity";
 import { UserPreferencesRpcs } from "@recount/protocol/rpc";
 import { Effect } from "effect";
 
@@ -14,13 +11,12 @@ export const userPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
 
     return yield* userPreferencesQueries.get;
   }, withUserExecution),
-  "user-preferences/update": Effect.fn("Rpc.UserPreferences.update")(function* (
-    payload
-  ) {
-    const userPreferencesOperations = yield* UserPreferencesOperations;
+  "identity/UpdateUserPreferences": Effect.fn("Rpc.UserPreferences.update")(
+    function* (command) {
+      const userPreferencesOperations = yield* UserPreferencesOperations;
 
-    const command = UpdateUserPreferencesCommand.make({ input: payload });
-
-    return yield* userPreferencesOperations.update(command);
-  }, withUserExecution),
+      return yield* userPreferencesOperations.update(command);
+    },
+    withUserExecution
+  ),
 });

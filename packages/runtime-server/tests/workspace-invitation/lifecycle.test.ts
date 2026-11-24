@@ -6,6 +6,7 @@ import {
   workspaceMembersTable,
 } from "@recount/db";
 import {
+  AcceptWorkspaceInvitationCommand,
   WorkspaceInvitationNotFoundError,
   WorkspaceInvitationNotPendingError,
   SendWorkspaceInvitationCommand,
@@ -116,7 +117,9 @@ const resend = (id: WorkspaceInvitationId) =>
 const accept = (id: WorkspaceInvitationId) =>
   WorkspaceInvitationRecipientOperations.pipe(
     Effect.flatMap((workspaceInvitationRecipientOperations) =>
-      workspaceInvitationRecipientOperations.accept({ input: { id } })
+      workspaceInvitationRecipientOperations.accept(
+        AcceptWorkspaceInvitationCommand.make({ input: { id } })
+      )
     )
   );
 

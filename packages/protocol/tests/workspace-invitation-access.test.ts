@@ -14,9 +14,12 @@ const accessKeys = new Set<string>([
 describe("invitation RPC access", () => {
   it.each([
     ["workspace-invitation/get", []],
-    ["workspace-invitation/accept", [SessionRpcMiddleware.key]],
     [
-      "workspace-invitation/revoke",
+      "workspace-invitation/AcceptWorkspaceInvitation",
+      [SessionRpcMiddleware.key],
+    ],
+    [
+      "workspace-invitation/RevokeWorkspaceInvitation",
       [SessionRpcMiddleware.key, WorkspaceRpcMiddleware.key],
     ],
   ] as const)("guards %s with exactly this access", (tag, keys) => {

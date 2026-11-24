@@ -92,7 +92,7 @@ describe("workspace RPC context", () => {
 
   it("binds each Workspace's mutation to its headers", async () => {
     const appRpcClient = fakeAppRpcClient({
-      "integration/disconnect": () => Effect.void,
+      "integration/DisconnectIntegration": () => Effect.void,
     });
 
     const registry = AtomRegistry.make({
@@ -105,7 +105,7 @@ describe("workspace RPC context", () => {
     });
 
     const mutation = workspaceMutation(
-      AppRpcClient.mutation("integration/disconnect"),
+      AppRpcClient.mutation("integration/DisconnectIntegration"),
       {
         reactivityKeys: workspaceReactivityKeys("integrations"),
       }
@@ -119,7 +119,7 @@ describe("workspace RPC context", () => {
 
       for (const workspaceId of workspaceIds) {
         registry.mount(mutation(workspaceId));
-        registry.set(mutation(workspaceId), { id: integrationId });
+        registry.set(mutation(workspaceId), { input: { id: integrationId } });
       }
 
       await Effect.runPromise(
@@ -130,8 +130,8 @@ describe("workspace RPC context", () => {
 
       expect(appRpcClient.calls).toStrictEqual(
         workspaceIds.map((workspaceId) => ({
-          tag: "integration/disconnect",
-          payload: { id: integrationId },
+          tag: "integration/DisconnectIntegration",
+          payload: { input: { id: integrationId } },
           options: { headers: { [workspaceIdHeader]: workspaceId } },
         }))
       );

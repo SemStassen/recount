@@ -35,8 +35,8 @@ describe("errors on the wire", () => {
     Effect.gen(function* () {
       const { client, options } = yield* ownerClient();
 
-      const error = yield* client["support/send-message"](
-        { message: SupportMessage.make("Help") },
+      const error = yield* client["support/SendSupportMessage"](
+        { input: { message: SupportMessage.make("Help") } },
         options
       ).pipe(Effect.flip);
 
@@ -83,11 +83,13 @@ describe("errors on the wire", () => {
       return Effect.gen(function* () {
         const { client, options } = yield* ownerClient();
 
-        const integration = yield* client["integration/connect"](
+        const integration = yield* client["integration/ConnectIntegration"](
           {
-            credentials: {
-              provider: "linear",
-              secrets: { apiKey: Redacted.make("linear-token") },
+            input: {
+              credentials: {
+                provider: "linear",
+                secrets: { apiKey: Redacted.make("linear-token") },
+              },
             },
           },
           options
@@ -95,8 +97,8 @@ describe("errors on the wire", () => {
 
         isRevoked = true;
 
-        const error = yield* client["import/apply-integration"](
-          { id: integration.id },
+        const error = yield* client["import/ApplyIntegrationImport"](
+          { input: { id: integration.id } },
           options
         ).pipe(Effect.flip);
 
@@ -139,8 +141,8 @@ describe("errors on the wire", () => {
       return Effect.gen(function* () {
         const { client, options } = yield* ownerClient();
 
-        const error = yield* client["file/create"](
-          { contentType: "image/png" },
+        const error = yield* client["file/CreateFile"](
+          { input: { contentType: "image/png" } },
           options
         ).pipe(Effect.flip);
 
@@ -196,8 +198,8 @@ describe("errors on the wire", () => {
 
         expect(authError).toBeInstanceOf(AuthorizationError);
 
-        const rateError = yield* owner["support/send-message"](
-          { message: SupportMessage.make("Help") },
+        const rateError = yield* owner["support/SendSupportMessage"](
+          { input: { message: SupportMessage.make("Help") } },
           ownerOptions
         ).pipe(Effect.flip);
 
@@ -205,8 +207,8 @@ describe("errors on the wire", () => {
 
         expect(errorMessages).toStrictEqual([]);
 
-        const rpcError = yield* owner["file/create"](
-          { contentType: "image/png" },
+        const rpcError = yield* owner["file/CreateFile"](
+          { input: { contentType: "image/png" } },
           ownerOptions
         ).pipe(Effect.flip);
 

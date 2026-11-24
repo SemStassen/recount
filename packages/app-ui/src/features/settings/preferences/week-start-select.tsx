@@ -37,7 +37,9 @@ export function WeekStartSelect() {
   });
 
   const handleChange = async (value: Weekday) => {
-    const exit = await updatePreferences({ patch: { weekStartsOn: value } });
+    const exit = await updatePreferences({
+      input: { patch: { weekStartsOn: value } },
+    });
 
     exitToast(exit, { failure: "Couldn't change your week start" });
   };

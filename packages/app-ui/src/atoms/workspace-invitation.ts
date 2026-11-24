@@ -17,24 +17,24 @@ export const listPendingWorkspaceInvitationsQuery = workspaceQuery(
 );
 
 export const sendWorkspaceInvitationMutation = workspaceMutation(
-  AppRpcClient.mutation("workspace-invitation/send"),
+  AppRpcClient.mutation("workspace-invitation/SendWorkspaceInvitation"),
   { reactivityKeys: invitationsReactivityKeys }
 );
 
 export const resendWorkspaceInvitationMutation = workspaceMutation(
-  AppRpcClient.mutation("workspace-invitation/resend"),
+  AppRpcClient.mutation("workspace-invitation/ResendWorkspaceInvitation"),
   { reactivityKeys: invitationsReactivityKeys }
 );
 
 export const revokeWorkspaceInvitationMutation = workspaceMutation(
-  AppRpcClient.mutation("workspace-invitation/revoke"),
+  AppRpcClient.mutation("workspace-invitation/RevokeWorkspaceInvitation"),
   { reactivityKeys: invitationsReactivityKeys }
 );
 
 export const getWorkspaceInvitationQuery = rpcQuery("workspace-invitation/get");
 
 export const acceptWorkspaceInvitationMutation = rpcMutation(
-  AppRpcClient.mutation("workspace-invitation/accept"),
+  AppRpcClient.mutation("workspace-invitation/AcceptWorkspaceInvitation"),
   {
     reactivityKeys: workspacesReactivityKeys(),
   }

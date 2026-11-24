@@ -9,7 +9,7 @@ Every Operation takes one Command, including server-only Operations. A Workspace
 - Decode untrusted payloads and persisted rows with `decodeUnknown`.
 - Use `.make` for trusted canonical values. A construction failure is a defect.
 - Use `.makeEffect` once to materialize a Command from values nothing has decoded against its input, such as provider records, and apply defaults. Decoding a materialized Command requires every field and never resamples defaults.
-- An RPC handler materializes its Command with `.make({ input: payload })`. The RPC takes its payload from the Command's `input` schema, so the boundary already decoded the same fields and `.make` cannot fail.
+- Whoever causes a Command makes it with `.make`, so its defaults (generated ids, `commandId`) run once, where it is made. An RPC carries the whole Command as its payload; the server decodes it and passes it to the Operation, and never makes it again (`recount/rpc-takes-whole-command`). A value the server decides is not in the Command: the Operation reads it, or returns it as the result.
 
 Brands do not exist at runtime. Pass derived strings through their branded schema constructor before using them as entity input.
 

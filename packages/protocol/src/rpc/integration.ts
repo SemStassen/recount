@@ -4,9 +4,10 @@ import {
   DisconnectIntegrationCommand,
 } from "@recount/domain/integration";
 import { AuthorizationError, IntegrationId } from "@recount/kernel";
-import { Schema, Struct } from "effect";
+import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
+import { commandRpc } from "./command-rpc.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export const IntegrationSummary = Schema.Struct({
@@ -17,18 +18,8 @@ export const IntegrationSummary = Schema.Struct({
 export type IntegrationSummary = typeof IntegrationSummary.Type;
 
 export class IntegrationRpcs extends RpcGroup.make(
-  Rpc.make("integration/connect", {
-    payload: Schema.Struct(
-      Struct.omit(ConnectIntegrationCommand.fields.input.fields, ["id"])
-    ),
-    success: IntegrationSummary,
-    error: Schema.Union(ConnectIntegrationCommand.rejections),
-  }),
-  Rpc.make("integration/disconnect", {
-    payload: DisconnectIntegrationCommand.fields.input,
-    success: Schema.Void,
-    error: Schema.Union(DisconnectIntegrationCommand.rejections),
-  }),
+  commandRpc(ConnectIntegrationCommand, IntegrationSummary),
+  commandRpc(DisconnectIntegrationCommand, Schema.Void),
   Rpc.make("integration/list", {
     payload: Schema.Void,
     success: Schema.Array(IntegrationSummary),

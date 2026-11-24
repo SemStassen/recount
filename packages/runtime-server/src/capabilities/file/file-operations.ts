@@ -4,7 +4,7 @@ import {
   Transaction,
   WorkspaceActor,
 } from "@recount/kernel";
-import type { CommandOperation, FileId } from "@recount/kernel";
+import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { FileStorage } from "#file-storage";
@@ -15,7 +15,7 @@ import { fileKey } from "./file.ts";
 interface FileOperationsShape {
   readonly create: CommandOperation<
     typeof CreateFileCommand,
-    { id: FileId; signedUploadUrl: string }
+    { readonly signedUploadUrl: string }
   >;
 }
 
@@ -48,7 +48,7 @@ export class FileOperations extends Context.Service<
               contentType: file.contentType,
             });
 
-            return { id: file.id, signedUploadUrl };
+            return { signedUploadUrl };
           })
         ),
       });

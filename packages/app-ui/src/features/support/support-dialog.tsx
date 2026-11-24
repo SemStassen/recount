@@ -45,7 +45,7 @@ export function SupportDialog() {
         Schema.decodeEffect(SupportMessageForm)(value)
       );
 
-      const exit = await sendSupportMessage(input);
+      const exit = await sendSupportMessage({ input });
 
       exitToast(exit, {
         success: "Message sent",

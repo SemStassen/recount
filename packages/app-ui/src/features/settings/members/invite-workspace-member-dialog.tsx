@@ -50,7 +50,7 @@ export function InviteWorkspaceMemberDialog() {
         Schema.decodeEffect(InviteWorkspaceMemberForm)(value)
       );
 
-      const exit = await sendInvitation(input);
+      const exit = await sendInvitation({ input });
 
       exitToast(exit, {
         failure: "Couldn't invite member",

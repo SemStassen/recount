@@ -251,39 +251,61 @@
           ],
           "additionalProperties": true
         },
-        "file/create": {
+        "file/CreateFile": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "contentType": {
+                "_tag": {
                   "type": "string",
                   "enum": [
-                    "image/png",
-                    "image/webp"
+                    "file/CreateFile"
                   ]
+                },
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "contentType": {
+                      "type": "string",
+                      "enum": [
+                        "image/png",
+                        "image/webp"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "contentType"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "contentType"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
             "success": {
               "type": "object",
               "properties": {
-                "id": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
                 "signedUploadUrl": {
                   "type": "string"
                 }
               },
               "required": [
-                "id",
                 "signedUploadUrl"
               ],
               "additionalProperties": true
@@ -315,31 +337,136 @@
           ],
           "additionalProperties": true
         },
-        "import/apply": {
+        "identity/UpdateUserPreferences": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "credentials": {
-                  "$ref": "#/$defs/ImportSourceCredentials"
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "identity/UpdateUserPreferences"
+                  ]
                 },
-                "externalProjectIds": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1
-                  }
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
                 },
-                "clients": {
+                "input": {
                   "type": "object",
+                  "properties": {
+                    "patch": {
+                      "type": "object",
+                      "properties": {
+                        "weekStartsOn": {
+                          "type": "string",
+                          "enum": [
+                            "sunday",
+                            "monday",
+                            "tuesday",
+                            "wednesday",
+                            "thursday",
+                            "friday",
+                            "saturday"
+                          ]
+                        },
+                        "clockFormat": {
+                          "type": "string",
+                          "enum": [
+                            "12h",
+                            "24h"
+                          ]
+                        }
+                      },
+                      "additionalProperties": true
+                    }
+                  },
+                  "required": [
+                    "patch"
+                  ],
                   "additionalProperties": true
                 }
               },
               "required": [
-                "credentials",
-                "externalProjectIds",
-                "clients"
+                "_tag",
+                "commandId",
+                "input"
+              ],
+              "additionalProperties": true
+            },
+            "success": {
+              "$ref": "#/$defs/UserPreferences"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "not": {}
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        },
+        "import/ApplyImport": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object",
+              "properties": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "import/ApplyImport"
+                  ]
+                },
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "credentials": {
+                      "$ref": "#/$defs/ImportSourceCredentials"
+                    },
+                    "externalProjectIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "clients": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "required": [
+                    "credentials",
+                    "externalProjectIds",
+                    "clients"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -396,20 +523,42 @@
           ],
           "additionalProperties": true
         },
-        "import/apply-integration": {
+        "import/ApplyIntegrationImport": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "id": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "import/ApplyIntegrationImport"
+                  ]
+                },
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "id"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -565,18 +714,46 @@
           ],
           "additionalProperties": true
         },
-        "integration/connect": {
+        "integration/ConnectIntegration": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "credentials": {
-                  "$ref": "#/$defs/LinearCredentials"
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "integration/ConnectIntegration"
+                  ]
+                },
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "credentials": {
+                      "$ref": "#/$defs/LinearCredentials"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "credentials"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "credentials"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -613,20 +790,42 @@
           ],
           "additionalProperties": true
         },
-        "integration/disconnect": {
+        "integration/DisconnectIntegration": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "id": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "integration/DisconnectIntegration"
+                  ]
+                },
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "id"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -827,18 +1026,40 @@
           ],
           "additionalProperties": true
         },
-        "support/send-message": {
+        "support/SendSupportMessage": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "message": {
-                  "type": "string"
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "support/SendSupportMessage"
+                  ]
+                },
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "message"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -2536,81 +2757,42 @@
           ],
           "additionalProperties": true
         },
-        "user-preferences/update": {
+        "workspace-invitation/AcceptWorkspaceInvitation": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "patch": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "workspace-invitation/AcceptWorkspaceInvitation"
+                  ]
+                },
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "input": {
                   "type": "object",
                   "properties": {
-                    "weekStartsOn": {
+                    "id": {
                       "type": "string",
-                      "enum": [
-                        "sunday",
-                        "monday",
-                        "tuesday",
-                        "wednesday",
-                        "thursday",
-                        "friday",
-                        "saturday"
-                      ]
-                    },
-                    "clockFormat": {
-                      "type": "string",
-                      "enum": [
-                        "12h",
-                        "24h"
-                      ]
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
                     }
                   },
+                  "required": [
+                    "id"
+                  ],
                   "additionalProperties": true
                 }
               },
               "required": [
-                "patch"
-              ],
-              "additionalProperties": true
-            },
-            "success": {
-              "$ref": "#/$defs/UserPreferences"
-            },
-            "error": {
-              "anyOf": [
-                {
-                  "not": {}
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                }
-              ]
-            }
-          },
-          "required": [
-            "payload",
-            "success",
-            "error"
-          ],
-          "additionalProperties": true
-        },
-        "workspace-invitation/accept": {
-          "type": "object",
-          "properties": {
-            "payload": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                }
-              },
-              "required": [
-                "id"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -2744,20 +2926,42 @@
           ],
           "additionalProperties": true
         },
-        "workspace-invitation/resend": {
+        "workspace-invitation/ResendWorkspaceInvitation": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "id": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "workspace-invitation/ResendWorkspaceInvitation"
+                  ]
+                },
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "id"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -2797,20 +3001,42 @@
           ],
           "additionalProperties": true
         },
-        "workspace-invitation/revoke": {
+        "workspace-invitation/RevokeWorkspaceInvitation": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "id": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "workspace-invitation/RevokeWorkspaceInvitation"
+                  ]
+                },
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "id"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -2850,18 +3076,46 @@
           ],
           "additionalProperties": true
         },
-        "workspace-invitation/send": {
+        "workspace-invitation/SendWorkspaceInvitation": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "email": {
-                  "type": "string"
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "workspace-invitation/SendWorkspaceInvitation"
+                  ]
+                },
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "email": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "email"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "email"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -2898,29 +3152,51 @@
           ],
           "additionalProperties": true
         },
-        "workspace-member/change-role": {
+        "workspace-member/ChangeWorkspaceMemberRole": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "workspaceMemberId": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "workspace-member/ChangeWorkspaceMemberRole"
+                  ]
+                },
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "role": {
-                  "type": "string",
-                  "enum": [
-                    "owner",
-                    "admin",
-                    "member"
-                  ]
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "workspaceMemberId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "owner",
+                        "admin",
+                        "member"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "workspaceMemberId",
+                    "role"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "workspaceMemberId",
-                "role"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -2999,13 +3275,35 @@
           ],
           "additionalProperties": true
         },
-        "workspace-member/leave": {
+        "workspace-member/LeaveWorkspace": {
           "type": "object",
           "properties": {
             "payload": {
-              "not": {
-                "type": "null"
-              }
+              "type": "object",
+              "properties": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "workspace-member/LeaveWorkspace"
+                  ]
+                },
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "input": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              },
+              "required": [
+                "_tag",
+                "commandId",
+                "input"
+              ],
+              "additionalProperties": true
             },
             "success": {
               "type": "null"
@@ -3076,20 +3374,42 @@
           ],
           "additionalProperties": true
         },
-        "workspace-member/suspend": {
+        "workspace-member/SuspendWorkspaceMember": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "workspaceMemberId": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "workspace-member/SuspendWorkspaceMember"
+                  ]
+                },
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "workspaceMemberId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "workspaceMemberId"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "workspaceMemberId"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -3129,28 +3449,56 @@
           ],
           "additionalProperties": true
         },
-        "workspace/create": {
+        "workspace/CreateWorkspace": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "name": {
-                  "type": "string"
-                },
-                "slug": {
+                "_tag": {
                   "type": "string",
-                  "minLength": 1,
-                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                  "enum": [
+                    "workspace/CreateWorkspace"
+                  ]
                 },
-                "timeZone": {
-                  "type": "string"
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string"
+                    },
+                    "slug": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                    },
+                    "timeZone": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "slug",
+                    "timeZone"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "name",
-                "slug",
-                "timeZone"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -3219,34 +3567,34 @@
         "budget/list-project-burns",
         "client/get",
         "client/list",
-        "file/create",
-        "import/apply",
-        "import/apply-integration",
+        "file/CreateFile",
+        "identity/UpdateUserPreferences",
+        "import/ApplyImport",
+        "import/ApplyIntegrationImport",
         "import/list-external-scopes",
         "import/preview",
-        "integration/connect",
-        "integration/disconnect",
+        "integration/ConnectIntegration",
+        "integration/DisconnectIntegration",
         "integration/list",
         "project/get",
         "project/list",
         "spend/list",
-        "support/send-message",
+        "support/SendSupportMessage",
         "sync/push",
         "time-entry/list",
         "user-preferences/get",
-        "user-preferences/update",
-        "workspace-invitation/accept",
+        "workspace-invitation/AcceptWorkspaceInvitation",
         "workspace-invitation/get",
         "workspace-invitation/list-pending",
-        "workspace-invitation/resend",
-        "workspace-invitation/revoke",
-        "workspace-invitation/send",
-        "workspace-member/change-role",
+        "workspace-invitation/ResendWorkspaceInvitation",
+        "workspace-invitation/RevokeWorkspaceInvitation",
+        "workspace-invitation/SendWorkspaceInvitation",
+        "workspace-member/ChangeWorkspaceMemberRole",
         "workspace-member/get-self",
-        "workspace-member/leave",
+        "workspace-member/LeaveWorkspace",
         "workspace-member/list",
-        "workspace-member/suspend",
-        "workspace/create",
+        "workspace-member/SuspendWorkspaceMember",
+        "workspace/CreateWorkspace",
         "workspace/list"
       ],
       "additionalProperties": true
@@ -3676,6 +4024,35 @@
         "required": [
           "_tag",
           "clientId"
+        ],
+        "additionalProperties": true
+      },
+      "UserPreferences": {
+        "type": "object",
+        "properties": {
+          "weekStartsOn": {
+            "type": "string",
+            "enum": [
+              "sunday",
+              "monday",
+              "tuesday",
+              "wednesday",
+              "thursday",
+              "friday",
+              "saturday"
+            ]
+          },
+          "clockFormat": {
+            "type": "string",
+            "enum": [
+              "12h",
+              "24h"
+            ]
+          }
+        },
+        "required": [
+          "weekStartsOn",
+          "clockFormat"
         ],
         "additionalProperties": true
       },
@@ -4596,35 +4973,6 @@
         ],
         "additionalProperties": true
       },
-      "UserPreferences": {
-        "type": "object",
-        "properties": {
-          "weekStartsOn": {
-            "type": "string",
-            "enum": [
-              "sunday",
-              "monday",
-              "tuesday",
-              "wednesday",
-              "thursday",
-              "friday",
-              "saturday"
-            ]
-          },
-          "clockFormat": {
-            "type": "string",
-            "enum": [
-              "12h",
-              "24h"
-            ]
-          }
-        },
-        "required": [
-          "weekStartsOn",
-          "clockFormat"
-        ],
-        "additionalProperties": true
-      },
       "workspace/WorkspaceNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
@@ -5354,39 +5702,61 @@
           ],
           "additionalProperties": true
         },
-        "file/create": {
+        "file/CreateFile": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "contentType": {
+                "_tag": {
                   "type": "string",
                   "enum": [
-                    "image/png",
-                    "image/webp"
+                    "file/CreateFile"
                   ]
+                },
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "contentType": {
+                      "type": "string",
+                      "enum": [
+                        "image/png",
+                        "image/webp"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "contentType"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "contentType"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
             "success": {
               "type": "object",
               "properties": {
-                "id": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                },
                 "signedUploadUrl": {
                   "type": "string"
                 }
               },
               "required": [
-                "id",
                 "signedUploadUrl"
               ],
               "additionalProperties": true
@@ -5418,31 +5788,136 @@
           ],
           "additionalProperties": true
         },
-        "import/apply": {
+        "identity/UpdateUserPreferences": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "credentials": {
-                  "$ref": "#/$defs/ImportSourceCredentials"
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "identity/UpdateUserPreferences"
+                  ]
                 },
-                "externalProjectIds": {
-                  "type": "array",
-                  "items": {
-                    "type": "string",
-                    "minLength": 1
-                  }
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
                 },
-                "clients": {
+                "input": {
                   "type": "object",
+                  "properties": {
+                    "patch": {
+                      "type": "object",
+                      "properties": {
+                        "weekStartsOn": {
+                          "type": "string",
+                          "enum": [
+                            "sunday",
+                            "monday",
+                            "tuesday",
+                            "wednesday",
+                            "thursday",
+                            "friday",
+                            "saturday"
+                          ]
+                        },
+                        "clockFormat": {
+                          "type": "string",
+                          "enum": [
+                            "12h",
+                            "24h"
+                          ]
+                        }
+                      },
+                      "additionalProperties": true
+                    }
+                  },
+                  "required": [
+                    "patch"
+                  ],
                   "additionalProperties": true
                 }
               },
               "required": [
-                "credentials",
-                "externalProjectIds",
-                "clients"
+                "_tag",
+                "commandId",
+                "input"
+              ],
+              "additionalProperties": true
+            },
+            "success": {
+              "$ref": "#/$defs/UserPreferences"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "not": {}
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        },
+        "import/ApplyImport": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object",
+              "properties": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "import/ApplyImport"
+                  ]
+                },
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "credentials": {
+                      "$ref": "#/$defs/ImportSourceCredentials"
+                    },
+                    "externalProjectIds": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "minLength": 1
+                      }
+                    },
+                    "clients": {
+                      "type": "object",
+                      "additionalProperties": true
+                    }
+                  },
+                  "required": [
+                    "credentials",
+                    "externalProjectIds",
+                    "clients"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -5499,20 +5974,42 @@
           ],
           "additionalProperties": true
         },
-        "import/apply-integration": {
+        "import/ApplyIntegrationImport": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "id": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "import/ApplyIntegrationImport"
+                  ]
+                },
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "id"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -5668,18 +6165,46 @@
           ],
           "additionalProperties": true
         },
-        "integration/connect": {
+        "integration/ConnectIntegration": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "credentials": {
-                  "$ref": "#/$defs/LinearCredentials"
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "integration/ConnectIntegration"
+                  ]
+                },
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "credentials": {
+                      "$ref": "#/$defs/LinearCredentials"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "credentials"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "credentials"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -5716,20 +6241,42 @@
           ],
           "additionalProperties": true
         },
-        "integration/disconnect": {
+        "integration/DisconnectIntegration": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "id": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "integration/DisconnectIntegration"
+                  ]
+                },
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "id"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -5930,20 +6477,42 @@
           ],
           "additionalProperties": true
         },
-        "support/send-message": {
+        "support/SendSupportMessage": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "message": {
+                "_tag": {
                   "type": "string",
-                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-                  "minLength": 1
+                  "enum": [
+                    "support/SendSupportMessage"
+                  ]
+                },
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "message": {
+                      "type": "string",
+                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                      "minLength": 1
+                    }
+                  },
+                  "required": [
+                    "message"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "message"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -7667,81 +8236,42 @@
           ],
           "additionalProperties": true
         },
-        "user-preferences/update": {
+        "workspace-invitation/AcceptWorkspaceInvitation": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "patch": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "workspace-invitation/AcceptWorkspaceInvitation"
+                  ]
+                },
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "input": {
                   "type": "object",
                   "properties": {
-                    "weekStartsOn": {
+                    "id": {
                       "type": "string",
-                      "enum": [
-                        "sunday",
-                        "monday",
-                        "tuesday",
-                        "wednesday",
-                        "thursday",
-                        "friday",
-                        "saturday"
-                      ]
-                    },
-                    "clockFormat": {
-                      "type": "string",
-                      "enum": [
-                        "12h",
-                        "24h"
-                      ]
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
                     }
                   },
+                  "required": [
+                    "id"
+                  ],
                   "additionalProperties": true
                 }
               },
               "required": [
-                "patch"
-              ],
-              "additionalProperties": true
-            },
-            "success": {
-              "$ref": "#/$defs/UserPreferences"
-            },
-            "error": {
-              "anyOf": [
-                {
-                  "not": {}
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                }
-              ]
-            }
-          },
-          "required": [
-            "payload",
-            "success",
-            "error"
-          ],
-          "additionalProperties": true
-        },
-        "workspace-invitation/accept": {
-          "type": "object",
-          "properties": {
-            "payload": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                }
-              },
-              "required": [
-                "id"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -7875,133 +8405,205 @@
           ],
           "additionalProperties": true
         },
-        "workspace-invitation/resend": {
+        "workspace-invitation/ResendWorkspaceInvitation": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "id": {
+                "_tag": {
                   "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                }
-              },
-              "required": [
-                "id"
-              ],
-              "additionalProperties": true
-            },
-            "success": {
-              "$ref": "#/$defs/WorkspaceInvitation"
-            },
-            "error": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                }
-              ]
-            }
-          },
-          "required": [
-            "payload",
-            "success",
-            "error"
-          ],
-          "additionalProperties": true
-        },
-        "workspace-invitation/revoke": {
-          "type": "object",
-          "properties": {
-            "payload": {
-              "type": "object",
-              "properties": {
-                "id": {
-                  "type": "string",
-                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                  "format": "uuid"
-                }
-              },
-              "required": [
-                "id"
-              ],
-              "additionalProperties": true
-            },
-            "success": {
-              "$ref": "#/$defs/WorkspaceInvitation"
-            },
-            "error": {
-              "anyOf": [
-                {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
-                },
-                {
-                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
-                }
-              ]
-            }
-          },
-          "required": [
-            "payload",
-            "success",
-            "error"
-          ],
-          "additionalProperties": true
-        },
-        "workspace-invitation/send": {
-          "type": "object",
-          "properties": {
-            "payload": {
-              "type": "object",
-              "properties": {
-                "email": {
-                  "type": "string",
-                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-                  "allOf": [
-                    {
-                      "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
-                    },
-                    {
-                      "pattern": "^[^A-Z]*$"
-                    }
+                  "enum": [
+                    "workspace-invitation/ResendWorkspaceInvitation"
                   ]
+                },
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "email"
+                "_tag",
+                "commandId",
+                "input"
+              ],
+              "additionalProperties": true
+            },
+            "success": {
+              "$ref": "#/$defs/WorkspaceInvitation"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        },
+        "workspace-invitation/RevokeWorkspaceInvitation": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object",
+              "properties": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "workspace-invitation/RevokeWorkspaceInvitation"
+                  ]
+                },
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "id"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "_tag",
+                "commandId",
+                "input"
+              ],
+              "additionalProperties": true
+            },
+            "success": {
+              "$ref": "#/$defs/WorkspaceInvitation"
+            },
+            "error": {
+              "anyOf": [
+                {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
+                },
+                {
+                  "$ref": "#/$defs/effect~1HttpApiError~1InternalServerErrorEncoded"
+                }
+              ]
+            }
+          },
+          "required": [
+            "payload",
+            "success",
+            "error"
+          ],
+          "additionalProperties": true
+        },
+        "workspace-invitation/SendWorkspaceInvitation": {
+          "type": "object",
+          "properties": {
+            "payload": {
+              "type": "object",
+              "properties": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "workspace-invitation/SendWorkspaceInvitation"
+                  ]
+                },
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "email": {
+                      "type": "string",
+                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                      "allOf": [
+                        {
+                          "pattern": "^[a-z0-9._%+-]+@[a-z0-9.-]+\\.[a-z]{2,}$"
+                        },
+                        {
+                          "pattern": "^[^A-Z]*$"
+                        }
+                      ]
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "email"
+                  ],
+                  "additionalProperties": true
+                }
+              },
+              "required": [
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -8038,29 +8640,51 @@
           ],
           "additionalProperties": true
         },
-        "workspace-member/change-role": {
+        "workspace-member/ChangeWorkspaceMemberRole": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "workspaceMemberId": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "workspace-member/ChangeWorkspaceMemberRole"
+                  ]
+                },
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
                 },
-                "role": {
-                  "type": "string",
-                  "enum": [
-                    "owner",
-                    "admin",
-                    "member"
-                  ]
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "workspaceMemberId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "role": {
+                      "type": "string",
+                      "enum": [
+                        "owner",
+                        "admin",
+                        "member"
+                      ]
+                    }
+                  },
+                  "required": [
+                    "workspaceMemberId",
+                    "role"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "workspaceMemberId",
-                "role"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -8139,13 +8763,35 @@
           ],
           "additionalProperties": true
         },
-        "workspace-member/leave": {
+        "workspace-member/LeaveWorkspace": {
           "type": "object",
           "properties": {
             "payload": {
-              "not": {
-                "type": "null"
-              }
+              "type": "object",
+              "properties": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "workspace-member/LeaveWorkspace"
+                  ]
+                },
+                "commandId": {
+                  "type": "string",
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
+                },
+                "input": {
+                  "not": {
+                    "type": "null"
+                  }
+                }
+              },
+              "required": [
+                "_tag",
+                "commandId",
+                "input"
+              ],
+              "additionalProperties": true
             },
             "success": {
               "type": "null"
@@ -8216,20 +8862,42 @@
           ],
           "additionalProperties": true
         },
-        "workspace-member/suspend": {
+        "workspace-member/SuspendWorkspaceMember": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "workspaceMemberId": {
+                "_tag": {
+                  "type": "string",
+                  "enum": [
+                    "workspace-member/SuspendWorkspaceMember"
+                  ]
+                },
+                "commandId": {
                   "type": "string",
                   "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
                   "format": "uuid"
+                },
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "workspaceMemberId": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    }
+                  },
+                  "required": [
+                    "workspaceMemberId"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "workspaceMemberId"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -8269,30 +8937,58 @@
           ],
           "additionalProperties": true
         },
-        "workspace/create": {
+        "workspace/CreateWorkspace": {
           "type": "object",
           "properties": {
             "payload": {
               "type": "object",
               "properties": {
-                "name": {
+                "_tag": {
                   "type": "string",
-                  "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
-                  "minLength": 1
+                  "enum": [
+                    "workspace/CreateWorkspace"
+                  ]
                 },
-                "slug": {
+                "commandId": {
                   "type": "string",
-                  "minLength": 1,
-                  "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                  "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                  "format": "uuid"
                 },
-                "timeZone": {
-                  "type": "string"
+                "input": {
+                  "type": "object",
+                  "properties": {
+                    "id": {
+                      "type": "string",
+                      "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+                      "format": "uuid"
+                    },
+                    "name": {
+                      "type": "string",
+                      "pattern": "^\\S[\\s\\S]*\\S$|^\\S$|^$",
+                      "minLength": 1
+                    },
+                    "slug": {
+                      "type": "string",
+                      "minLength": 1,
+                      "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$"
+                    },
+                    "timeZone": {
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "name",
+                    "slug",
+                    "timeZone"
+                  ],
+                  "additionalProperties": true
                 }
               },
               "required": [
-                "name",
-                "slug",
-                "timeZone"
+                "_tag",
+                "commandId",
+                "input"
               ],
               "additionalProperties": true
             },
@@ -8361,34 +9057,34 @@
         "budget/list-project-burns",
         "client/get",
         "client/list",
-        "file/create",
-        "import/apply",
-        "import/apply-integration",
+        "file/CreateFile",
+        "identity/UpdateUserPreferences",
+        "import/ApplyImport",
+        "import/ApplyIntegrationImport",
         "import/list-external-scopes",
         "import/preview",
-        "integration/connect",
-        "integration/disconnect",
+        "integration/ConnectIntegration",
+        "integration/DisconnectIntegration",
         "integration/list",
         "project/get",
         "project/list",
         "spend/list",
-        "support/send-message",
+        "support/SendSupportMessage",
         "sync/push",
         "time-entry/list",
         "user-preferences/get",
-        "user-preferences/update",
-        "workspace-invitation/accept",
+        "workspace-invitation/AcceptWorkspaceInvitation",
         "workspace-invitation/get",
         "workspace-invitation/list-pending",
-        "workspace-invitation/resend",
-        "workspace-invitation/revoke",
-        "workspace-invitation/send",
-        "workspace-member/change-role",
+        "workspace-invitation/ResendWorkspaceInvitation",
+        "workspace-invitation/RevokeWorkspaceInvitation",
+        "workspace-invitation/SendWorkspaceInvitation",
+        "workspace-member/ChangeWorkspaceMemberRole",
         "workspace-member/get-self",
-        "workspace-member/leave",
+        "workspace-member/LeaveWorkspace",
         "workspace-member/list",
-        "workspace-member/suspend",
-        "workspace/create",
+        "workspace-member/SuspendWorkspaceMember",
+        "workspace/CreateWorkspace",
         "workspace/list"
       ],
       "additionalProperties": true
@@ -8822,6 +9518,35 @@
         "required": [
           "_tag",
           "clientId"
+        ],
+        "additionalProperties": true
+      },
+      "UserPreferences": {
+        "type": "object",
+        "properties": {
+          "weekStartsOn": {
+            "type": "string",
+            "enum": [
+              "sunday",
+              "monday",
+              "tuesday",
+              "wednesday",
+              "thursday",
+              "friday",
+              "saturday"
+            ]
+          },
+          "clockFormat": {
+            "type": "string",
+            "enum": [
+              "12h",
+              "24h"
+            ]
+          }
+        },
+        "required": [
+          "weekStartsOn",
+          "clockFormat"
         ],
         "additionalProperties": true
       },
@@ -9762,35 +10487,6 @@
           "activityId",
           "interval",
           "notes"
-        ],
-        "additionalProperties": true
-      },
-      "UserPreferences": {
-        "type": "object",
-        "properties": {
-          "weekStartsOn": {
-            "type": "string",
-            "enum": [
-              "sunday",
-              "monday",
-              "tuesday",
-              "wednesday",
-              "thursday",
-              "friday",
-              "saturday"
-            ]
-          },
-          "clockFormat": {
-            "type": "string",
-            "enum": [
-              "12h",
-              "24h"
-            ]
-          }
-        },
-        "required": [
-          "weekStartsOn",
-          "clockFormat"
         ],
         "additionalProperties": true
       },

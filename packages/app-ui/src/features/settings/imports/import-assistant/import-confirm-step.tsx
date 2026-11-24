@@ -33,7 +33,7 @@ export function ImportConfirmStep({
   );
 
   const handleImport = async () => {
-    const exit = await applyImport({ credentials, ...selection });
+    const exit = await applyImport({ input: { credentials, ...selection } });
 
     Exit.match(exit, {
       onSuccess: (result) => {
