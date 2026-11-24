@@ -1,5 +1,5 @@
 import { useAtomSet } from "@effect/atom-react";
-import type { WorkspaceView } from "@recount/protocol/rpc";
+import type { WorkspaceView } from "@recount/protocol/rpc/workspace";
 import { useNavigate } from "@tanstack/react-router";
 import { Effect, Exit } from "effect";
 import { useEffect, useEffectEvent } from "react";

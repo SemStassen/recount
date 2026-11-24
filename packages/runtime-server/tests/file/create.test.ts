@@ -1,6 +1,9 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, filesTable } from "@recount/db";
-import { CreateFileCommand } from "@recount/domain/file";
+import {
+  CreateFileCommand,
+  FileAlreadyExistsError,
+} from "@recount/domain/file";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Effect, Exit } from "effect";
 
@@ -56,6 +59,79 @@ describe("creating a File", () => {
       Effect.provideService(FileStorage, fileStorage),
       Effect.provide(pgliteRuntimeTestLayer)
     )
+  );
+
+  it.effect(
+    "mints a fresh upload URL on a same-Workspace retry and refuses mismatched or cross-Workspace fileId reuse",
+    () =>
+      Effect.gen(function* () {
+        const database = yield* Database;
+        const workspace = yield* seedWorkspace();
+        const otherWorkspace = yield* seedWorkspace();
+
+        const member = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "member",
+        });
+
+        const otherMember = yield* seedUserWithWorkspaceMembership({
+          workspace: otherWorkspace,
+          role: "member",
+        });
+
+        const command = CreateFileCommand.make({
+          contentType: "image/png",
+        });
+
+        const first = yield* FileOperations.pipe(
+          Effect.flatMap((fileOperations) => fileOperations.create(command)),
+          asWorkspaceMember(member)
+        );
+
+        const retry = yield* FileOperations.pipe(
+          Effect.flatMap((fileOperations) => fileOperations.create(command)),
+          asWorkspaceMember(member)
+        );
+
+        expect(retry.signedUploadUrl).toBe(first.signedUploadUrl);
+
+        const rows = yield* database.drizzle
+          .select()
+          .from(filesTable)
+          .execute();
+
+        expect(rows).toHaveLength(1);
+
+        const differentContentType = yield* FileOperations.pipe(
+          Effect.flatMap((fileOperations) =>
+            fileOperations.create(
+              CreateFileCommand.make({
+                fileId: command.fileId,
+                contentType: "image/webp",
+              })
+            )
+          ),
+          asWorkspaceMember(member),
+          Effect.flip
+        );
+
+        expect(differentContentType).toStrictEqual(
+          new FileAlreadyExistsError({ fileId: command.fileId })
+        );
+
+        const crossWorkspace = yield* FileOperations.pipe(
+          Effect.flatMap((fileOperations) => fileOperations.create(command)),
+          asWorkspaceMember(otherMember),
+          Effect.flip
+        );
+
+        expect(crossWorkspace).toStrictEqual(
+          new FileAlreadyExistsError({ fileId: command.fileId })
+        );
+      }).pipe(
+        Effect.provideService(FileStorage, fileStorage),
+        Effect.provide(pgliteRuntimeTestLayer)
+      )
   );
 
   it.effect("cannot be used as another Workspace's logo", () =>

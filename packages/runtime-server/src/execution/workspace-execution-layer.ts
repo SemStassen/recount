@@ -1,13 +1,14 @@
-import { ActivityOperations } from "@recount/domain/activity";
-import { BillingOperations } from "@recount/domain/billing";
-import { BudgetOperations } from "@recount/domain/budget";
-import { ClientOperations } from "@recount/domain/client";
-import { ProjectOperations } from "@recount/domain/project";
-import { SpendOperations } from "@recount/domain/spend";
-import { SyncCommandOperations } from "@recount/domain/sync";
-import { TimeEntryOperations } from "@recount/domain/time-entry";
-import { WorkspaceOperations } from "@recount/domain/workspace";
-import { WorkspaceMemberOperations } from "@recount/domain/workspace-member";
+import { ActivityOperations } from "@recount/domain/activity/operations";
+import { BillingOperations } from "@recount/domain/billing/operations";
+import { BudgetOperations } from "@recount/domain/budget/operations";
+import { ClientOperations } from "@recount/domain/client/operations";
+import { LinkOperations } from "@recount/domain/connector/operations";
+import { ProjectOperations } from "@recount/domain/project/operations";
+import { SpendOperations } from "@recount/domain/spend/operations";
+import { SyncCommandOperations } from "@recount/domain/sync/operations";
+import { TimeEntryOperations } from "@recount/domain/time-entry/operations";
+import { WorkspaceMemberOperations } from "@recount/domain/workspace-member/operations";
+import { WorkspaceOperations } from "@recount/domain/workspace/operations";
 import { Layer } from "effect";
 
 import { ActivityQueries } from "#capabilities/activity";
@@ -27,13 +28,9 @@ import {
   clientLookupRepositoryPgLayer,
   clientRepositoryPgLayer,
 } from "#capabilities/client/adapters";
+import { Connectors, LinkLookupRepository } from "#capabilities/connector";
 import {
-  Connectors,
-  LinkLookupRepository,
-  LinkOperations,
-} from "#capabilities/connector";
-import {
-  ClientLinkRepository,
+  clientLinkRepositoryPgLayer,
   EarlyApiClient,
   EarlyConnector,
   FloatApiClient,
@@ -41,7 +38,7 @@ import {
   HarvestApiClient,
   HarvestConnector,
   LinearConnector,
-  ProjectLinkRepository,
+  projectLinkRepositoryPgLayer,
   TogglApiClient,
   TogglConnector,
 } from "#capabilities/connector/adapters";
@@ -85,7 +82,11 @@ import {
   workspaceLookupRepositoryPgLayer,
   workspaceRepositoryPgLayer,
 } from "#capabilities/workspace/adapters";
-import { CommandDispatcher } from "#sync";
+import {
+  CommandDispatcher,
+  commandLogPgLayer,
+  workspaceActorVerifierPgLayer,
+} from "#sync";
 
 import { userExecutionLayer } from "./user-execution-layer.ts";
 
@@ -97,6 +98,8 @@ const repositoriesLayer = Layer.mergeAll(
   projectBudgetRepositoryPgLayer,
   clientRepositoryPgLayer,
   clientLookupRepositoryPgLayer,
+  clientLinkRepositoryPgLayer,
+  projectLinkRepositoryPgLayer,
   FileRepository.layer,
   projectRepositoryPgLayer,
   projectLookupRepositoryPgLayer,
@@ -113,18 +116,23 @@ const repositoriesLayer = Layer.mergeAll(
 // Command Log.
 const syncLayer = CommandDispatcher.layer.pipe(
   Layer.provide(
-    SyncCommandOperations.layer.pipe(
-      Layer.provide(
-        Layer.mergeAll(
-          ActivityOperations.layer,
-          BillingOperations.layer,
-          BudgetOperations.layer,
-          ClientOperations.layer,
-          ProjectOperations.layer,
-          SpendOperations.layer,
-          TimeEntryOperations.layer,
-          WorkspaceOperations.layer,
-          WorkspaceMemberOperations.layer
+    Layer.mergeAll(
+      commandLogPgLayer,
+      workspaceActorVerifierPgLayer,
+      SyncCommandOperations.layer.pipe(
+        Layer.provide(
+          Layer.mergeAll(
+            ActivityOperations.layer,
+            BillingOperations.layer,
+            BudgetOperations.layer,
+            ClientOperations.layer,
+            LinkOperations.layer,
+            ProjectOperations.layer,
+            SpendOperations.layer,
+            TimeEntryOperations.layer,
+            WorkspaceOperations.layer,
+            WorkspaceMemberOperations.layer
+          )
         )
       )
     )
@@ -137,7 +145,10 @@ const serverOnlyOperationsLayer = Layer.mergeAll(
   WorkspaceMemberManagementOperations.layer,
   SupportOperations.layer,
   FileOperations.layer
-).pipe(Layer.provide(repositoriesLayer));
+).pipe(
+  Layer.provide(repositoriesLayer),
+  Layer.provide(workspaceActorVerifierPgLayer)
+);
 
 const connectorLayer = Connectors.layer.pipe(
   Layer.provide(LinearConnector.layer),
@@ -150,7 +161,10 @@ const connectorLayer = Connectors.layer.pipe(
 );
 
 const integrationsLayer = Layer.mergeAll(
-  IntegrationOperations.layer.pipe(Layer.provide(IntegrationRepository.layer)),
+  IntegrationOperations.layer.pipe(
+    Layer.provide(IntegrationRepository.layer),
+    Layer.provide(workspaceActorVerifierPgLayer)
+  ),
   IntegrationQueries.layer
 ).pipe(Layer.provide(connectorLayer));
 
@@ -159,15 +173,7 @@ const importsLayer = Layer.mergeAll(
     Layer.provide(
       Layer.mergeAll(
         IntegrationLookupRepository.layer,
-        LinkLookupRepository.layer,
-        LinkOperations.layer.pipe(
-          Layer.provide(
-            Layer.mergeAll(
-              ClientLinkRepository.layer,
-              ProjectLinkRepository.layer
-            )
-          )
-        )
+        LinkLookupRepository.layer
       )
     )
   ),

@@ -1,8 +1,6 @@
 import { Database, projectsTable } from "@recount/db";
-import {
-  ProjectLookupRepository,
-  ProjectNotFoundError,
-} from "@recount/domain/project";
+import { ProjectNotFoundError } from "@recount/domain/project";
+import { ProjectLookupRepository } from "@recount/domain/project/operations";
 import { ProjectId, WorkspaceActor } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Effect, Layer } from "effect";

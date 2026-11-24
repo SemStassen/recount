@@ -23,6 +23,10 @@ import {
   UpdateClientCommand,
 } from "@recount/domain/client";
 import {
+  LinkClientCommand,
+  LinkProjectCommand,
+} from "@recount/domain/connector";
+import {
   ArchiveProjectCommand,
   CreateProjectCommand,
   DeleteProjectCommand,
@@ -45,6 +49,9 @@ import {
   AuthorizationError,
   CalendarDate,
   ClientId,
+  ExternalClientId,
+  ExternalProjectId,
+  ExternalScopeId,
   generateUuid,
   ProjectId,
   SpendId,
@@ -59,6 +66,7 @@ const activityId = ActivityId.make(generateUuid());
 const clientId = ClientId.make(generateUuid());
 const projectId = ProjectId.make(generateUuid());
 const spendId = SpendId.make(generateUuid());
+const externalScopeId = ExternalScopeId.make("scope-1");
 
 // One Command for each Sync Command that needs a permission. Members have none of them.
 const commandsMembersCannotPush = [
@@ -80,6 +88,18 @@ const commandsMembersCannotPush = [
   ArchiveClientCommand.make({ clientId }),
   UnarchiveClientCommand.make({ clientId }),
   DeleteClientCommand.make({ clientId }),
+  LinkClientCommand.make({
+    provider: "float",
+    externalScopeId,
+    clientId,
+    externalClientId: ExternalClientId.make("ext-client-1"),
+  }),
+  LinkProjectCommand.make({
+    provider: "float",
+    externalScopeId,
+    projectId,
+    externalProjectId: ExternalProjectId.make("ext-project-1"),
+  }),
   CreateProjectCommand.make({
     name: ProjectName.make("Website"),
   }),

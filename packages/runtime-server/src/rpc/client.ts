@@ -1,4 +1,4 @@
-import { ClientRpcs } from "@recount/protocol/rpc";
+import { ClientRpcs } from "@recount/protocol/rpc/client";
 import { Effect } from "effect";
 
 import { ClientQueries } from "#capabilities/client";

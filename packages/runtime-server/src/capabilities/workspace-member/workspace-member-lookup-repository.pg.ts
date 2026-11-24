@@ -6,9 +6,9 @@ import {
 } from "@recount/db";
 import {
   WorkspaceMember,
-  WorkspaceMemberLookupRepository,
   WorkspaceMemberNotFoundError,
 } from "@recount/domain/workspace-member";
+import { WorkspaceMemberLookupRepository } from "@recount/domain/workspace-member/operations";
 import {
   EmailAddress,
   WorkspaceActor,

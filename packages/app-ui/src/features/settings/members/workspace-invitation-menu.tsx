@@ -1,4 +1,4 @@
-import type { WorkspaceInvitationView } from "@recount/protocol/rpc";
+import type { WorkspaceInvitationView } from "@recount/protocol/rpc/workspace-invitation-management";
 import { Button } from "@recount/ui/button";
 import { Icons } from "@recount/ui/icons";
 import { Menu, MenuContent, MenuItem, MenuTrigger } from "@recount/ui/menu";
@@ -10,7 +10,7 @@ import {
   revokeWorkspaceInvitationMutation,
 } from "#atoms/workspace-invitation.ts";
 import { useExitToast } from "#hooks/use-exit-toast.ts";
-import { useWorkspaceAtomSet } from "#hooks/use-workspace-atom.ts";
+import { useWorkspaceAtom } from "#hooks/use-workspace-atom.ts";
 
 interface WorkspaceInvitationMenuProps {
   invitation: WorkspaceInvitationView;
@@ -29,21 +29,27 @@ export function WorkspaceInvitationMenu({
   const toastManager = useToastManager();
   const exitToast = useExitToast();
 
-  const resendInvitation = useWorkspaceAtomSet(
+  const [resendResult, resendInvitation] = useWorkspaceAtom(
     resendWorkspaceInvitationMutation,
     {
       mode: "promiseExit",
     }
   );
 
-  const revokeInvitation = useWorkspaceAtomSet(
+  const [revokeResult, revokeInvitation] = useWorkspaceAtom(
     revokeWorkspaceInvitationMutation,
     {
       mode: "promiseExit",
     }
   );
 
+  const isPending = resendResult.waiting || revokeResult.waiting;
+
   const handleResend = async () => {
+    if (isPending) {
+      return;
+    }
+
     const exit = await resendInvitation({
       workspaceInvitationId: invitation.id,
     });
@@ -63,6 +69,10 @@ export function WorkspaceInvitationMenu({
   };
 
   const handleRevoke = async () => {
+    if (isPending) {
+      return;
+    }
+
     const exit = await revokeInvitation({
       workspaceInvitationId: invitation.id,
     });
@@ -97,6 +107,7 @@ export function WorkspaceInvitationMenu({
       />
       <MenuContent align="end">
         <MenuItem
+          disabled={isPending}
           onClick={() => {
             void handleResend();
           }}
@@ -104,6 +115,7 @@ export function WorkspaceInvitationMenu({
           Resend invitation
         </MenuItem>
         <MenuItem
+          disabled={isPending}
           onClick={() => {
             void handleRevoke();
           }}

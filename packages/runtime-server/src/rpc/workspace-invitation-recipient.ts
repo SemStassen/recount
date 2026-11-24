@@ -1,4 +1,4 @@
-import { WorkspaceInvitationRecipientRpcs } from "@recount/protocol/rpc";
+import { WorkspaceInvitationRecipientRpcs } from "@recount/protocol/rpc/workspace-invitation-recipient";
 import { Effect } from "effect";
 
 import { WorkspaceInvitationRecipientOperations } from "#capabilities/workspace-invitation";

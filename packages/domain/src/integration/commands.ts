@@ -7,8 +7,9 @@ import {
 import { Effect, Schema } from "effect";
 
 import {
-  ProviderCredentialsRejectedError,
   LinearCredentials,
+  ProviderCredentialsRejectedError,
+  ProviderUnavailableError,
 } from "#connector";
 
 import { IntegrationNotFoundError } from "./integration-errors.ts";
@@ -25,7 +26,7 @@ export const ConnectIntegrationCommand = WorkspaceCommand(
   },
   {
     access: workspaceMembersWith("manageIntegrations"),
-    rejects: [ProviderCredentialsRejectedError],
+    rejects: [ProviderCredentialsRejectedError, ProviderUnavailableError],
   }
 );
 

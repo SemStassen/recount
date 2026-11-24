@@ -80,3 +80,11 @@ export const UnarchiveActivityCommand = WorkspaceCommand(
 );
 
 export type UnarchiveActivityCommand = typeof UnarchiveActivityCommand.Type;
+
+export const activitySyncCommands = [
+  CreateActivityCommand,
+  UpdateActivityCommand,
+  ArchiveActivityCommand,
+  UnarchiveActivityCommand,
+  DeleteActivityCommand,
+] as const;

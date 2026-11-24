@@ -1,5 +1,4 @@
 import type { WorkspaceNotFoundError } from "@recount/domain/workspace";
-import { WorkspaceLookupRepository } from "@recount/domain/workspace";
 import type {
   WorkspaceInvitationNotFoundError,
   WorkspaceInvitationNotPendingError,
@@ -10,10 +9,9 @@ import {
   markWorkspaceInvitationAccepted,
   requirePendingWorkspaceInvitation,
 } from "@recount/domain/workspace-invitation";
-import {
-  SelfWorkspaceMemberLookupRepository,
-  WorkspaceMember,
-} from "@recount/domain/workspace-member";
+import { WorkspaceMember } from "@recount/domain/workspace-member";
+import { SelfWorkspaceMemberLookupRepository } from "@recount/domain/workspace-member/operations";
+import { WorkspaceLookupRepository } from "@recount/domain/workspace/operations";
 import type { Slug, WorkspaceId } from "@recount/kernel";
 import { AuthorizationError, UserActor, Transaction } from "@recount/kernel";
 import { Context, DateTime, Effect, Layer, Option } from "effect";

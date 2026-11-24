@@ -1,4 +1,4 @@
-import { ImportRpcs } from "@recount/protocol/rpc";
+import { ImportRpcs } from "@recount/protocol/rpc/import";
 import { Effect } from "effect";
 
 import { ImportOperations, ImportQueries } from "#capabilities/import";

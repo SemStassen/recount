@@ -1,11 +1,14 @@
-import { CreateFileCommand } from "@recount/domain/file";
+import {
+  CreateFileCommand,
+  FileAlreadyExistsError,
+} from "@recount/domain/file";
 import {
   makeCommandOperation,
   Transaction,
   WorkspaceActor,
 } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
-import { Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer, Option } from "effect";
 
 import { FileStorage } from "#file-storage";
 
@@ -31,6 +34,10 @@ export class FileOperations extends Context.Service<
       const fileStorage = yield* FileStorage;
       const transaction = yield* Transaction;
 
+      const withTransaction = transaction.withTransaction(
+        workspaceActor.workspaceId
+      );
+
       return FileOperations.of({
         create: makeCommandOperation(
           CreateFileCommand,
@@ -39,16 +46,41 @@ export class FileOperations extends Context.Service<
             fileId,
             contentType,
           }) {
-            const file = yield* fileRepository
-              .insert({ id: fileId, contentType })
-              .pipe(transaction.withTransaction(workspaceActor.workspaceId));
+            yield* withTransaction(
+              Effect.gen(function* () {
+                const inserted = yield* fileRepository.insertIfAbsent({
+                  id: fileId,
+                  contentType,
+                });
+
+                if (!inserted) {
+                  const maybeOwner =
+                    yield* fileRepository.findOwnerById(fileId);
+
+                  if (Option.isNone(maybeOwner)) {
+                    return yield* new FileAlreadyExistsError({ fileId });
+                  }
+
+                  const owner = maybeOwner.value;
+
+                  if (
+                    owner.workspaceId !== workspaceActor.workspaceId ||
+                    owner.contentType !== contentType
+                  ) {
+                    return yield* new FileAlreadyExistsError({ fileId });
+                  }
+                }
+
+                return yield* Effect.void;
+              })
+            );
 
             const signedUploadUrl = yield* fileStorage.createSignedUploadUrl({
               key: fileKey({
                 workspaceId: workspaceActor.workspaceId,
-                fileId: file.id,
+                fileId,
               }),
-              contentType: file.contentType,
+              contentType,
             });
 
             return { signedUploadUrl };

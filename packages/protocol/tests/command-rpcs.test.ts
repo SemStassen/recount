@@ -1,16 +1,16 @@
 import { describe, expect, it } from "@effect/vitest";
+import { getCommandMetadata } from "@recount/kernel";
 
 import { AppRpcs } from "#rpc/index.ts";
 
-// A Command carries its `tag` and `error`, so an RPC whose payload has both submits a Command.
 const commandRpcs = [...AppRpcs.requests.values()].flatMap((rpc) => {
-  const command = rpc.payloadSchema;
+  const metadata = getCommandMetadata(rpc.payloadSchema);
 
-  if (!("tag" in command) || !("error" in command)) {
+  if (metadata === undefined) {
     return [];
   }
 
-  return [{ rpc, command }];
+  return [{ rpc, metadata }];
 });
 
 describe("Command RPCs", () => {
@@ -18,11 +18,11 @@ describe("Command RPCs", () => {
     expect(commandRpcs.length).toBeGreaterThan(0);
   });
 
-  it.each(commandRpcs.map(({ rpc, command }) => [rpc._tag, rpc, command]))(
+  it.each(commandRpcs.map(({ rpc, metadata }) => [rpc._tag, rpc, metadata]))(
     "%s is named by its Command and declares exactly its errors",
-    (_tag, rpc, command) => {
-      expect(rpc._tag).toBe(command.tag);
-      expect(rpc.errorSchema).toBe(command.error);
+    (_tag, rpc, metadata) => {
+      expect(rpc._tag).toBe(metadata.tag);
+      expect(rpc.errorSchema).toBe(metadata.error);
     }
   );
 });

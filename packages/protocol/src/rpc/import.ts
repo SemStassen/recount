@@ -2,6 +2,7 @@ import {
   ExternalScope,
   ImportSourceCredentials,
   ProviderCredentialsRejectedError,
+  ProviderUnavailableError,
   UnscopedImportCredentials,
 } from "@recount/domain/connector";
 import {
@@ -35,14 +36,22 @@ export class ImportRpcs extends RpcGroup.make(
       credentials: UnscopedImportCredentials,
     }),
     success: Schema.Array(ExternalScope),
-    error: Schema.Union([ProviderCredentialsRejectedError, AuthorizationError]),
+    error: Schema.Union([
+      ProviderCredentialsRejectedError,
+      ProviderUnavailableError,
+      AuthorizationError,
+    ]),
   }),
   Rpc.make("import/preview", {
     payload: Schema.Struct({
       credentials: ImportSourceCredentials,
     }),
     success: ImportPreview,
-    error: Schema.Union([ProviderCredentialsRejectedError, AuthorizationError]),
+    error: Schema.Union([
+      ProviderCredentialsRejectedError,
+      ProviderUnavailableError,
+      AuthorizationError,
+    ]),
   }),
   Rpc.make(ApplyImportCommand.tag, {
     payload: ApplyImportCommand,

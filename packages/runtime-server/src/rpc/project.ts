@@ -1,4 +1,4 @@
-import { ProjectRpcs } from "@recount/protocol/rpc";
+import { ProjectRpcs } from "@recount/protocol/rpc/project";
 import { Effect } from "effect";
 
 import { ProjectQueries } from "#capabilities/project";

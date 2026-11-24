@@ -1,11 +1,11 @@
 import { useAtomValue } from "@effect/atom-react";
 import { workspaceInvitationStatusAt } from "@recount/domain/workspace-invitation";
-import { WorkspaceMemberView } from "@recount/protocol/rpc";
+import type { WorkspaceInvitationView } from "@recount/protocol/rpc/workspace-invitation-management";
+import { WorkspaceMemberView } from "@recount/protocol/rpc/workspace-member";
 import type {
   ActiveWorkspaceMemberView,
   InactiveWorkspaceMemberView,
-  WorkspaceInvitationView,
-} from "@recount/protocol/rpc";
+} from "@recount/protocol/rpc/workspace-member";
 import { Badge } from "@recount/ui/badge";
 import { $spacing } from "@recount/ui/tokens.stylex";
 import * as stylex from "@stylexjs/stylex";

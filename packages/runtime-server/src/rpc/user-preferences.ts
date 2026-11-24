@@ -1,5 +1,5 @@
-import { UserPreferencesOperations } from "@recount/domain/identity";
-import { UserPreferencesRpcs } from "@recount/protocol/rpc";
+import { UserPreferencesOperations } from "@recount/domain/identity/operations";
+import { UserPreferencesRpcs } from "@recount/protocol/rpc/user-preferences";
 import { Effect } from "effect";
 
 import { UserPreferencesQueries } from "#capabilities/identity";

@@ -42,3 +42,10 @@ export class WorkspaceMemberOperations extends Context.Service<
     })
   );
 }
+
+export const workspaceMemberSyncCommandHandlers = (
+  workspaceMemberOperations: WorkspaceMemberOperations["Service"]
+) => ({
+  "workspace-member/UpdateSelfWorkspaceMember":
+    workspaceMemberOperations.updateSelf,
+});

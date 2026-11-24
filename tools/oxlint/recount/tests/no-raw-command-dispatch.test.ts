@@ -14,6 +14,14 @@ describe("no-raw-command-dispatch", () => {
       invalid: [
         { code: `commandDispatcher.dispatch(command);`, errors: 1 },
         { code: `const { dispatch } = commandDispatcher;`, errors: 1 },
+        {
+          code: `function* run() { const dispatcher = yield* CommandDispatcher; yield* dispatcher.dispatch(command); }`,
+          errors: 1,
+        },
+        {
+          code: `function* run() { const { dispatch } = yield* CommandDispatcher; yield* dispatch(command); }`,
+          errors: 1,
+        },
       ],
     }
   );

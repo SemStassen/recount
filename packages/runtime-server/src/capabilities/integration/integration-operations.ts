@@ -3,11 +3,13 @@ import {
   DisconnectIntegrationCommand,
 } from "@recount/domain/integration";
 import {
+  AuthorizationError,
   makeCommandOperation,
   Transaction,
   WorkspaceActor,
 } from "@recount/kernel";
 import type { CommandOperation } from "@recount/kernel";
+import { WorkspaceActorVerifier } from "@recount/sync/server";
 import { Context, Effect, Layer } from "effect";
 
 import { Connectors } from "#capabilities/connector";
@@ -34,6 +36,7 @@ export class IntegrationOperations extends Context.Service<
     IntegrationOperations,
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
+      const workspaceActorVerifier = yield* WorkspaceActorVerifier;
       const transaction = yield* Transaction;
       const integrationRepository = yield* IntegrationRepository;
       const connectors = yield* Connectors;
@@ -60,13 +63,22 @@ export class IntegrationOperations extends Context.Service<
 
             return yield* withTransaction(
               Effect.gen(function* () {
+                const verifiedActor =
+                  yield* workspaceActorVerifier.verifyActiveActor.pipe(
+                    Effect.mapError(() => new AuthorizationError())
+                  );
+
+                yield* ConnectIntegrationCommand.access.authorize(
+                  verifiedActor
+                );
+
                 const integration =
                   yield* integrationRepository.insertIntegration(
                     Integration.make({
                       id: integrationId,
                       provider: credentials.provider,
                       createdByWorkspaceMemberId:
-                        workspaceActor.workspaceMemberId,
+                        verifiedActor.workspaceMemberId,
                     })
                   );
 
@@ -86,6 +98,13 @@ export class IntegrationOperations extends Context.Service<
           Effect.fn("IntegrationOperations.disconnect")(function* ({
             integrationId,
           }) {
+            const verifiedActor =
+              yield* workspaceActorVerifier.verifyActiveActor.pipe(
+                Effect.mapError(() => new AuthorizationError())
+              );
+
+            yield* DisconnectIntegrationCommand.access.authorize(verifiedActor);
+
             const integration =
               yield* integrationRepository.getById(integrationId);
 

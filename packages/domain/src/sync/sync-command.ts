@@ -1,76 +1,45 @@
-import { commandEnvelope } from "@recount/kernel";
+import type { CommandRejection } from "@recount/kernel";
+import { commandEnvelope } from "@recount/sync/contract";
 import { Schema } from "effect";
 
-import {
-  ArchiveActivityCommand,
-  CreateActivityCommand,
-  DeleteActivityCommand,
-  UnarchiveActivityCommand,
-  UpdateActivityCommand,
-} from "#activity";
-import { SetHourlyRateCommand, UpdateBillingSettingsCommand } from "#billing";
-import { SetProjectBudgetCommand } from "#budget";
-import {
-  ArchiveClientCommand,
-  CreateClientCommand,
-  DeleteClientCommand,
-  UnarchiveClientCommand,
-  UpdateClientCommand,
-} from "#client";
-import {
-  ArchiveProjectCommand,
-  CreateProjectCommand,
-  DeleteProjectCommand,
-  UnarchiveProjectCommand,
-  UpdateProjectCommand,
-} from "#project";
-import {
-  CreateSpendCommand,
-  DeleteSpendCommand,
-  UpdateSpendCommand,
-} from "#spend";
-import {
-  CreateTimeEntryCommand,
-  DeleteTimeEntryCommand,
-  UpdateTimeEntryCommand,
-} from "#time-entry";
-import { UpdateWorkspaceCommand } from "#workspace";
-import { UpdateSelfWorkspaceMemberCommand } from "#workspace-member";
+import { activitySyncCommands } from "#activity";
+import { billingSyncCommands } from "#billing";
+import { budgetSyncCommands } from "#budget";
+import { clientSyncCommands } from "#client";
+import { connectorSyncCommands } from "#connector";
+import { projectSyncCommands } from "#project";
+import { spendSyncCommands } from "#spend";
+import { timeEntrySyncCommands } from "#time-entry";
+import { workspaceSyncCommands } from "#workspace";
+import { workspaceMemberSyncCommands } from "#workspace-member";
 
 /**
- * The Commands that a client pushes. Server-only Commands, such as invitations, imports and
- * Workspace creation, keep their own RPCs, because a client never applies them locally.
+ * The Commands that a client pushes. Server-only Commands, such as invitations, imports, files and
+ * Workspace creation, keep their own RPCs, because a client never queues them offline.
  */
 export const SyncCommand = Schema.Union([
-  CreateActivityCommand,
-  UpdateActivityCommand,
-  ArchiveActivityCommand,
-  UnarchiveActivityCommand,
-  DeleteActivityCommand,
-  SetHourlyRateCommand,
-  UpdateBillingSettingsCommand,
-  SetProjectBudgetCommand,
-  CreateClientCommand,
-  UpdateClientCommand,
-  ArchiveClientCommand,
-  UnarchiveClientCommand,
-  DeleteClientCommand,
-  CreateProjectCommand,
-  UpdateProjectCommand,
-  ArchiveProjectCommand,
-  UnarchiveProjectCommand,
-  DeleteProjectCommand,
-  CreateSpendCommand,
-  UpdateSpendCommand,
-  DeleteSpendCommand,
-  CreateTimeEntryCommand,
-  UpdateTimeEntryCommand,
-  DeleteTimeEntryCommand,
-  UpdateWorkspaceCommand,
-  UpdateSelfWorkspaceMemberCommand,
+  ...activitySyncCommands,
+  ...billingSyncCommands,
+  ...budgetSyncCommands,
+  ...clientSyncCommands,
+  ...connectorSyncCommands,
+  ...projectSyncCommands,
+  ...spendSyncCommands,
+  ...timeEntrySyncCommands,
+  ...workspaceSyncCommands,
+  ...workspaceMemberSyncCommands,
 ]).pipe(Schema.toTaggedUnion("_tag"));
 
 export type SyncCommand = typeof SyncCommand.Type;
+
+export type SyncCommandRejectionByTag = {
+  readonly [Tag in keyof typeof SyncCommand.cases]: CommandRejection<
+    (typeof SyncCommand.cases)[Tag]
+  >;
+};
+
+export type SyncCommandRejection<Command extends SyncCommand> =
+  SyncCommandRejectionByTag[Command["_tag"]];
 
 /** A Sync Command as Sync delivers it and the Command Log stores it. */
 export const SyncCommandEnvelope = commandEnvelope(SyncCommand);

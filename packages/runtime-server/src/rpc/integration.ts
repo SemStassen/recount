@@ -1,4 +1,4 @@
-import { IntegrationRpcs } from "@recount/protocol/rpc";
+import { IntegrationRpcs } from "@recount/protocol/rpc/integration";
 import { Effect } from "effect";
 
 import {

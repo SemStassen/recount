@@ -1,8 +1,27 @@
 import { defineRule } from "vite-plus/lint/plugins";
+import type { ESTree } from "vite-plus/lint/plugins";
 
 import { capability, owner } from "./import-ownership.ts";
 
 const tagPattern = /^(?<capability>[a-z][a-z-]*)\/(?<name>[A-Z][A-Za-z]*)$/u;
+const commandBuilders = new Set(["WorkspaceCommand", "UserCommand"]);
+
+function isCommandBuilderCall(
+  callee: ESTree.Expression,
+  localCommandBuilders: ReadonlySet<string>
+): boolean {
+  if (callee.type === "Identifier") {
+    return (
+      commandBuilders.has(callee.name) || localCommandBuilders.has(callee.name)
+    );
+  }
+
+  return (
+    callee.type === "MemberExpression" &&
+    callee.property.type === "Identifier" &&
+    commandBuilders.has(callee.property.name)
+  );
+}
 
 export const commandTagMatchesBindingRule = defineRule({
   meta: {
@@ -22,16 +41,27 @@ export const commandTagMatchesBindingRule = defineRule({
     },
   },
   createOnce(context) {
+    const localCommandBuilders = new Set<string>();
+
     return {
+      Program() {
+        localCommandBuilders.clear();
+      },
+      ImportSpecifier(node) {
+        if (
+          node.imported.type === "Identifier" &&
+          commandBuilders.has(node.imported.name)
+        ) {
+          localCommandBuilders.add(node.local.name);
+        }
+      },
       VariableDeclarator(node) {
         const { id, init } = node;
 
         if (
           id.type !== "Identifier" ||
           init?.type !== "CallExpression" ||
-          init.callee.type !== "Identifier" ||
-          (init.callee.name !== "WorkspaceCommand" &&
-            init.callee.name !== "UserCommand")
+          !isCommandBuilderCall(init.callee, localCommandBuilders)
         ) {
           return;
         }

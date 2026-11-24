@@ -6,9 +6,10 @@ import {
 } from "@recount/db";
 import type {
   ExternalScope,
-  UnscopedImportCredentials,
   ImportSourceCredentials,
   ProviderCredentialsRejectedError,
+  ProviderUnavailableError,
+  UnscopedImportCredentials,
 } from "@recount/domain/connector";
 import {
   ClientLink,
@@ -33,13 +34,17 @@ interface ImportQueriesShape {
     credentials: UnscopedImportCredentials
   ) => Effect.Effect<
     ReadonlyArray<ExternalScope>,
-    AuthorizationError | ProviderCredentialsRejectedError
+    | AuthorizationError
+    | ProviderCredentialsRejectedError
+    | ProviderUnavailableError
   >;
   readonly preview: (
     credentials: ImportSourceCredentials
   ) => Effect.Effect<
     ImportPreview,
-    AuthorizationError | ProviderCredentialsRejectedError
+    | AuthorizationError
+    | ProviderCredentialsRejectedError
+    | ProviderUnavailableError
   >;
 }
 

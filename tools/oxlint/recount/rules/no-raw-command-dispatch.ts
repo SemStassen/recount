@@ -1,4 +1,26 @@
 import { defineRule } from "vite-plus/lint/plugins";
+import type { ESTree } from "vite-plus/lint/plugins";
+
+function isCommandDispatcherYield(
+  init: ESTree.Expression | null,
+  dispatcherServiceNames: ReadonlySet<string>
+): boolean {
+  if (init?.type !== "YieldExpression" || !init.delegate) {
+    return false;
+  }
+
+  const { argument } = init;
+
+  if (argument?.type === "Identifier") {
+    return dispatcherServiceNames.has(argument.name);
+  }
+
+  return (
+    argument?.type === "MemberExpression" &&
+    argument.property.type === "Identifier" &&
+    argument.property.name === "CommandDispatcher"
+  );
+}
 
 export const noRawCommandDispatchRule = defineRule({
   meta: {
@@ -14,28 +36,53 @@ export const noRawCommandDispatchRule = defineRule({
     },
   },
   createOnce(context) {
+    const dispatcherServiceNames = new Set<string>(["CommandDispatcher"]);
+    const dispatcherBindings = new Set<string>(["commandDispatcher"]);
+
     return {
-      MemberExpression(node) {
+      Program() {
+        dispatcherServiceNames.clear();
+        dispatcherServiceNames.add("CommandDispatcher");
+        dispatcherBindings.clear();
+        dispatcherBindings.add("commandDispatcher");
+      },
+      ImportSpecifier(node) {
         if (
-          node.object.type === "Identifier" &&
-          node.object.name === "commandDispatcher" &&
-          node.property.type === "Identifier" &&
-          node.property.name === "dispatch"
+          node.imported.type === "Identifier" &&
+          node.imported.name === "CommandDispatcher"
         ) {
-          context.report({ node, messageId: "rawDispatch" });
+          dispatcherServiceNames.add(node.local.name);
         }
       },
       VariableDeclarator(node) {
         if (
+          node.id.type === "Identifier" &&
+          isCommandDispatcherYield(node.init, dispatcherServiceNames)
+        ) {
+          dispatcherBindings.add(node.id.name);
+        }
+
+        if (
           node.id.type === "ObjectPattern" &&
-          node.init?.type === "Identifier" &&
-          node.init.name === "commandDispatcher" &&
+          ((node.init?.type === "Identifier" &&
+            dispatcherBindings.has(node.init.name)) ||
+            isCommandDispatcherYield(node.init, dispatcherServiceNames)) &&
           node.id.properties.some(
             (property) =>
               property.type === "Property" &&
               property.key.type === "Identifier" &&
               property.key.name === "dispatch"
           )
+        ) {
+          context.report({ node, messageId: "rawDispatch" });
+        }
+      },
+      MemberExpression(node) {
+        if (
+          node.object.type === "Identifier" &&
+          dispatcherBindings.has(node.object.name) &&
+          node.property.type === "Identifier" &&
+          node.property.name === "dispatch"
         ) {
           context.report({ node, messageId: "rawDispatch" });
         }

@@ -79,3 +79,11 @@ export const UnarchiveClientCommand = WorkspaceCommand(
 );
 
 export type UnarchiveClientCommand = typeof UnarchiveClientCommand.Type;
+
+export const clientSyncCommands = [
+  CreateClientCommand,
+  UpdateClientCommand,
+  ArchiveClientCommand,
+  UnarchiveClientCommand,
+  DeleteClientCommand,
+] as const;

@@ -250,6 +250,7 @@ export const lintConfig = {
       // Package entry points are barrels by design.
       files: [
         "packages/*/src/**/index.ts",
+        "packages/*/src/**/operations.ts",
         "packages/*/src/**/ports.ts",
         "packages/*/src/**/adapters.ts",
       ],

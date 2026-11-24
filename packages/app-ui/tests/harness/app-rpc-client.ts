@@ -1,4 +1,4 @@
-import { outdatedDesktopStatus } from "@recount/protocol/rpc";
+import { outdatedDesktopStatus } from "@recount/protocol/rpc/desktop-version";
 import { Effect, Layer } from "effect";
 import { FetchHttpClient } from "effect/http";
 import type { Headers } from "effect/http";

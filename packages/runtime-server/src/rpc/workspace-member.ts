@@ -1,6 +1,6 @@
 import type { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
-import { WorkspaceMemberRpcs } from "@recount/protocol/rpc";
+import { WorkspaceMemberRpcs } from "@recount/protocol/rpc/workspace-member";
 import { Effect } from "effect";
 
 import { FileUrls } from "#capabilities/file";

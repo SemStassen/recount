@@ -60,3 +60,7 @@ export const ChangeWorkspaceMemberRoleCommand = WorkspaceCommand(
 
 export type ChangeWorkspaceMemberRoleCommand =
   typeof ChangeWorkspaceMemberRoleCommand.Type;
+
+export const workspaceMemberSyncCommands = [
+  UpdateSelfWorkspaceMemberCommand,
+] as const;

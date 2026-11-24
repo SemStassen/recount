@@ -1,4 +1,4 @@
-import { UserPreferencesOperations } from "@recount/domain/identity";
+import { UserPreferencesOperations } from "@recount/domain/identity/operations";
 import { Layer } from "effect";
 
 import {
@@ -33,7 +33,8 @@ const operationsLayer = Layer.mergeAll(
     Layer.provide(
       SessionOperations.layer.pipe(Layer.provide(SessionRepository.layer))
     ),
-    Layer.provide(WorkspaceCreationRepository.layer)
+    Layer.provide(WorkspaceCreationRepository.layer),
+    Layer.provide(selfWorkspaceMemberLookupRepositoryPgLayer)
   ),
   WorkspaceInvitationRecipientOperations.layer.pipe(
     Layer.provide(WorkspaceInvitationRecipientRepository.layer),

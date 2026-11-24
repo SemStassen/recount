@@ -19,7 +19,6 @@ export * from "./spend-errors.ts";
 export {
   CreateSpendCommand,
   DeleteSpendCommand,
+  spendSyncCommands,
   UpdateSpendCommand,
 } from "./commands.ts";
-
-export { SpendOperations } from "./spend-operations.ts";

@@ -5,7 +5,7 @@ import { ruleTester } from "./rule-tester.ts";
 
 describe("protocol errors", () => {
   ruleTester.run(
-    "refuses error classes in protocol source",
+    "refuses error classes and error schemas in protocol source",
     noProtocolErrorsRule,
     {
       valid: [
@@ -25,6 +25,21 @@ describe("protocol errors", () => {
       invalid: [
         {
           code: `export class BadError extends Schema.TaggedError<BadError>()("rpc/BadError", {}) {}`,
+          errors: 1,
+          filename: "packages/protocol/src/rpc/project.ts",
+        },
+        {
+          code: `export class BadError extends Schema.TaggedErrorClass<BadError>()("rpc/BadError", {}) {}`,
+          errors: 1,
+          filename: "packages/protocol/src/rpc/project.ts",
+        },
+        {
+          code: `import { TaggedError as makeErr } from "effect/Schema"; export class BadError extends makeErr<BadError>()("rpc/BadError", {}) {}`,
+          errors: 1,
+          filename: "packages/protocol/src/rpc/project.ts",
+        },
+        {
+          code: `export const BadError = Schema.TaggedStruct("rpc/BadError", {});`,
           errors: 1,
           filename: "packages/protocol/src/rpc/project.ts",
         },

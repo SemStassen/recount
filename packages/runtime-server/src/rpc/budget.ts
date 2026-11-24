@@ -1,4 +1,4 @@
-import { BudgetRpcs } from "@recount/protocol/rpc";
+import { BudgetRpcs } from "@recount/protocol/rpc/budget";
 import { Effect } from "effect";
 
 import { BudgetQueries } from "#capabilities/budget";

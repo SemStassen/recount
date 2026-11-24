@@ -3,11 +3,17 @@ import { RpcClientError } from "effect/rpc";
 
 import { reportUnexpectedFailure } from "#runtime/runtime.ts";
 
+import { isTransportFailure } from "./is-transport-failure.ts";
+
 const sharedMessages = {
   offline: "Can't reach Recount. Check your connection and try again.",
   signedOut: "Your session has ended. Sign in again to continue.",
   forbidden: "You don't have access to this.",
   unavailable: "Recount is having trouble right now. Try again in a moment.",
+  providerUnavailable:
+    "The provider is having trouble right now. Try again in a moment.",
+  outdatedClient:
+    "A newer version of Recount is required for this action. Refresh or update the app.",
   tooManyRequests: "Too many requests. Wait a minute and try again.",
   unexpected: "Something went wrong. Try again.",
 };
@@ -26,10 +32,6 @@ const failureTag = (cause: Cause.Cause<unknown>): string | undefined => {
   return undefined;
 };
 
-const isTransportFailure = (error: RpcClientError.RpcClientError) =>
-  Predicate.isTagged(error.reason, "HttpError") &&
-  error.reason.kind === "TransportError";
-
 const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["Unauthorized", sharedMessages.signedOut],
   ["Forbidden", sharedMessages.forbidden],
@@ -38,6 +40,9 @@ const sharedMessagesByTag: ReadonlyMap<string, string> = new Map([
   ["TimeoutError", sharedMessages.offline],
   ["BetterAuthTransportError", sharedMessages.offline],
   ["rate-limits/TooManyRequestsError", sharedMessages.tooManyRequests],
+  ["connector/ProviderUnavailableError", sharedMessages.providerUnavailable],
+  ["sync/UnknownRejection", sharedMessages.outdatedClient],
+  ["sync/CommandFailedError", sharedMessages.unavailable],
 ]);
 
 // A failure that only gets the generic text was not expected, so it is also reported.

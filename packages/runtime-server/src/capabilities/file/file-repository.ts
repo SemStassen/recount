@@ -1,11 +1,23 @@
 import { Database, filesTable } from "@recount/db";
 import { File } from "@recount/domain/file";
-import { WorkspaceActor } from "@recount/kernel";
-import { Context, Effect, Layer } from "effect";
+import { FileId, WorkspaceActor, WorkspaceId } from "@recount/kernel";
+import { eq } from "drizzle-orm";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
+const StoredFileOwner = Schema.Struct({
+  workspaceId: WorkspaceId,
+  contentType: File.fields.contentType,
+});
+
 interface FileRepositoryShape {
-  readonly insert: (file: File) => Effect.Effect<File>;
+  readonly insertIfAbsent: (file: File) => Effect.Effect<boolean>;
+  readonly findOwnerById: (fileId: FileId) => Effect.Effect<
+    Option.Option<{
+      readonly workspaceId: WorkspaceId;
+      readonly contentType: File["contentType"];
+    }>
+  >;
 }
 
 export class FileRepository extends Context.Service<
@@ -18,7 +30,7 @@ export class FileRepository extends Context.Service<
       const database = yield* Database;
       const workspaceActor = yield* WorkspaceActor;
 
-      const insertFile = SqlSchema.findOne({
+      const insertFile = SqlSchema.findOneOption({
         Request: File,
         Result: File,
         execute: (file) =>
@@ -28,14 +40,39 @@ export class FileRepository extends Context.Service<
               ...file,
               workspaceId: workspaceActor.workspaceId,
             })
+            .onConflictDoNothing({ target: filesTable.id })
             .returning()
             .execute(),
       });
 
+      const findFileOwner = SqlSchema.findOneOption({
+        Request: FileId,
+        Result: StoredFileOwner,
+        execute: (fileId) =>
+          database.drizzle
+            .select({
+              workspaceId: filesTable.workspaceId,
+              contentType: filesTable.contentType,
+            })
+            .from(filesTable)
+            .where(eq(filesTable.id, fileId))
+            .limit(1)
+            .execute(),
+      });
+
       return FileRepository.of({
-        insert: Effect.fn("FileRepository.insert")(function* (file) {
-          return yield* insertFile(file).pipe(Effect.orDie);
-        }),
+        insertIfAbsent: Effect.fn("FileRepository.insertIfAbsent")(
+          function* (file) {
+            const inserted = yield* insertFile(file).pipe(Effect.orDie);
+
+            return Option.isSome(inserted);
+          }
+        ),
+        findOwnerById: Effect.fn("FileRepository.findOwnerById")(
+          function* (fileId) {
+            return yield* findFileOwner(fileId).pipe(Effect.orDie);
+          }
+        ),
       });
     })
   );

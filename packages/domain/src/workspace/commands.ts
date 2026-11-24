@@ -36,3 +36,5 @@ export const CreateWorkspaceCommand = UserCommand(
 );
 
 export type CreateWorkspaceCommand = typeof CreateWorkspaceCommand.Type;
+
+export const workspaceSyncCommands = [UpdateWorkspaceCommand] as const;

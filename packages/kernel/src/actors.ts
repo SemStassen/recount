@@ -1,4 +1,4 @@
-import { Context } from "effect";
+import { Context, Option } from "effect";
 
 import type {
   SessionId,
@@ -30,3 +30,10 @@ export class WorkspaceActor extends Context.Service<
   WorkspaceActor,
   WorkspaceActorShape
 >()("@recount/kernel/WorkspaceActor") {}
+
+/** Carries the Workspace actor re-verified inside the current transaction so captured services observe role changes. */
+export const VerifiedWorkspaceActor = Context.Reference<
+  Option.Option<WorkspaceActorShape>
+>("@recount/kernel/VerifiedWorkspaceActor", {
+  defaultValue: () => Option.none(),
+});

@@ -18,56 +18,6 @@ import { WorkspaceInvitationRecipientRpcs } from "./workspace-invitation-recipie
 import { WorkspaceMemberRpcs } from "./workspace-member.ts";
 import { WorkspaceRpcs } from "./workspace.ts";
 
-export { ActivityRpcs } from "./activity.ts";
-
-export { BillingRpcs, BillingView } from "./billing.ts";
-
-export {
-  DesktopVersion,
-  desktopVersionHeader,
-  outdatedDesktopStatus,
-} from "./desktop-version.ts";
-
-export { ClientRpcs } from "./client.ts";
-
-export { FileRpcs } from "./file.ts";
-
-export { ImportRpcs } from "./import.ts";
-
-export { IntegrationRpcs, IntegrationSummary } from "./integration.ts";
-
-export { ProjectRpcs, ProjectView } from "./project.ts";
-
-export { BudgetRpcs } from "./budget.ts";
-
-export { SpendRpcs } from "./spend.ts";
-
-export { SupportRpcs } from "./support.ts";
-
-export { CommandOutcome, SyncRpcs } from "./sync.ts";
-
-export { TimeEntryRpcs } from "./time-entry.ts";
-
-export { UserPreferencesRpcs } from "./user-preferences.ts";
-
-export { WorkspaceRpcs, WorkspaceView } from "./workspace.ts";
-
-export {
-  ActiveWorkspaceMemberView,
-  InactiveWorkspaceMemberView,
-  WorkspaceMemberRpcs,
-  WorkspaceMemberView,
-} from "./workspace-member.ts";
-
-export {
-  WorkspaceInvitationManagementRpcs,
-  WorkspaceInvitationView,
-} from "./workspace-invitation-management.ts";
-
-export { WorkspaceInvitationPublicRpcs } from "./workspace-invitation-public.ts";
-
-export { WorkspaceInvitationRecipientRpcs } from "./workspace-invitation-recipient.ts";
-
 export class AppRpcs extends ClientRpcs.merge(
   ActivityRpcs,
   FileRpcs,
