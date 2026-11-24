@@ -1,2 +1,0 @@
-CREATE INDEX "command_log_workspace_id_seq_idx" ON "command_log" ("workspace_id","seq");--> statement-breakpoint
-CREATE INDEX "command_log_workspace_member_id_workspace_id_idx" ON "command_log" ("workspace_member_id","workspace_id");
