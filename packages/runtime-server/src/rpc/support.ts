@@ -1,10 +1,8 @@
+import { SendSupportMessageCommand } from "@recount/domain/support";
 import { SupportRpcs } from "@recount/protocol/rpc";
 import { Effect } from "effect";
 
-import {
-  SendSupportMessageCommand,
-  SupportOperations,
-} from "#capabilities/support";
+import { SupportOperations } from "#capabilities/support";
 import { withWorkspaceExecution } from "#execution";
 
 export const supportRpcHandlersLayer = SupportRpcs.toLayer({

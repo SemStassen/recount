@@ -1,6 +1,14 @@
-import { workspaceMembersWith, TaggedCommand } from "@recount/kernel";
+import {
+  generateUuid,
+  TaggedCommand,
+  UserCommand,
+  WorkspaceId,
+  workspaceMembersWith,
+} from "@recount/kernel";
+import { Effect, Schema } from "effect";
 
-import { WorkspacePatch } from "./workspace.ts";
+import { WorkspaceSlugTakenError } from "./workspace-errors.ts";
+import { Workspace, WorkspacePatch } from "./workspace.ts";
 
 export const UpdateWorkspaceCommand = TaggedCommand(
   "workspace/UpdateWorkspace",
@@ -11,3 +19,19 @@ export const UpdateWorkspaceCommand = TaggedCommand(
 );
 
 export type UpdateWorkspaceCommand = typeof UpdateWorkspaceCommand.Type;
+
+export const CreateWorkspaceCommand = UserCommand(
+  {
+    id: WorkspaceId.pipe(
+      Schema.withConstructorDefault(
+        Effect.sync(() => WorkspaceId.make(generateUuid()))
+      )
+    ),
+    name: Workspace.fields.name,
+    slug: Workspace.fields.slug,
+    timeZone: Workspace.fields.timeZone,
+  },
+  { rejects: [WorkspaceSlugTakenError] }
+);
+
+export type CreateWorkspaceCommand = typeof CreateWorkspaceCommand.Type;

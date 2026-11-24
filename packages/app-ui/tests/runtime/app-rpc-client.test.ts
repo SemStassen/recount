@@ -25,7 +25,9 @@ describe(AppRpcClient, () => {
         const appRpcClient = yield* AppRpcClient;
         const atomRegistry = yield* AtomRegistry.AtomRegistry;
 
-        yield* Effect.exit(appRpcClient("user-preferences/update", {}));
+        yield* Effect.exit(
+          appRpcClient("user-preferences/update", { patch: {} })
+        );
 
         return atomRegistry.get(isDesktopOutdatedAtom);
       }).pipe(

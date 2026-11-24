@@ -1,3 +1,4 @@
+import { CreateWorkspaceCommand } from "@recount/domain/workspace";
 import type { Workspace } from "@recount/domain/workspace";
 import { UserActor } from "@recount/kernel";
 import { WorkspaceRpcs } from "@recount/protocol/rpc";
@@ -5,7 +6,6 @@ import { Effect } from "effect";
 
 import { FileUrls } from "#capabilities/file";
 import {
-  CreateWorkspaceCommand,
   WorkspaceCreationOperations,
   WorkspaceQueries,
 } from "#capabilities/workspace";
@@ -30,7 +30,7 @@ export const workspaceRpcHandlersLayer = WorkspaceRpcs.toLayer({
   "workspace/create": Effect.fn("Rpc.Workspace.create")(function* (payload) {
     const workspaceCreationOperations = yield* WorkspaceCreationOperations;
 
-    const command = CreateWorkspaceCommand.make(payload);
+    const command = CreateWorkspaceCommand.make({ input: payload });
 
     const workspace = yield* workspaceCreationOperations.create(command);
 

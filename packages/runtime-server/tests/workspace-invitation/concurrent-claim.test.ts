@@ -5,6 +5,7 @@ import {
   workspaceMembersTable,
 } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
+import { SendWorkspaceInvitationCommand } from "@recount/domain/workspace-invitation";
 import {
   EmailAddress,
   generateUuid,
@@ -22,7 +23,6 @@ import {
 } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
 import {
-  SendWorkspaceInvitationCommand,
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationRecipientOperations,
 } from "../../src/capabilities/workspace-invitation/index.ts";
@@ -106,13 +106,13 @@ describe("Concurrent invitation acceptance", () => {
             [
               WorkspaceInvitationRecipientOperations.pipe(
                 Effect.flatMap((operations) =>
-                  operations.accept({ id: firstInvitation.id })
+                  operations.accept({ input: { id: firstInvitation.id } })
                 ),
                 asUser(firstUser)
               ),
               WorkspaceInvitationRecipientOperations.pipe(
                 Effect.flatMap((operations) =>
-                  operations.accept({ id: secondInvitation.id })
+                  operations.accept({ input: { id: secondInvitation.id } })
                 ),
                 asUser(secondUser)
               ),

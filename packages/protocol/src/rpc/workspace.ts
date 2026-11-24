@@ -1,4 +1,4 @@
-import { Workspace, WorkspaceSlugTakenError } from "@recount/domain/workspace";
+import { CreateWorkspaceCommand, Workspace } from "@recount/domain/workspace";
 import { HttpUrlString } from "@recount/kernel";
 import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -14,13 +14,11 @@ export type WorkspaceView = typeof WorkspaceView.Type;
 
 export class WorkspaceRpcs extends RpcGroup.make(
   Rpc.make("workspace/create", {
-    payload: Schema.Struct({
-      name: Workspace.fields.name,
-      slug: Workspace.fields.slug,
-      timeZone: Workspace.fields.timeZone,
-    }),
+    payload: Schema.Struct(
+      Struct.omit(CreateWorkspaceCommand.fields.input.fields, ["id"])
+    ),
     success: WorkspaceView,
-    error: WorkspaceSlugTakenError,
+    error: Schema.Union(CreateWorkspaceCommand.rejects),
   }),
   Rpc.make("workspace/list", {
     payload: Schema.Void,

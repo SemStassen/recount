@@ -1,15 +1,17 @@
 import {
-  ProviderCredentialsRejectedError,
-  LinearCredentials,
-} from "@recount/domain/connector";
-import { IntegrationNotFoundError } from "@recount/domain/integration";
-import {
   generateUuid,
   IntegrationId,
   workspaceMembersWith,
   TaggedCommand,
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
+
+import {
+  ProviderCredentialsRejectedError,
+  LinearCredentials,
+} from "#connector";
+
+import { IntegrationNotFoundError } from "./integration-errors.ts";
 
 export const ConnectIntegrationCommand = TaggedCommand(
   "integration/ConnectIntegration",

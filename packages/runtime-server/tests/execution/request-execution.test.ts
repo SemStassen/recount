@@ -1,14 +1,16 @@
 import { describe, expect, expectTypeOf, it } from "@effect/vitest";
 import { Database, sessionsTable, workspaceMembersTable } from "@recount/db";
 import { ClientName, CreateClientCommand } from "@recount/domain/client";
-import { Workspace, WorkspaceName } from "@recount/domain/workspace";
+import {
+  CreateWorkspaceCommand,
+  WorkspaceName,
+} from "@recount/domain/workspace";
 import {
   generateUuid,
   SessionId,
   Slug,
   UserActor,
   WorkspaceActor,
-  WorkspaceId,
 } from "@recount/kernel";
 import { Context, DateTime, Effect } from "effect";
 
@@ -128,11 +130,11 @@ describe(withWorkspaceExecution, () => {
 });
 
 const createWorkspace = Effect.fn("test.createWorkspace")(function* (
-  workspace: Workspace
+  command: CreateWorkspaceCommand
 ) {
   const workspaceCreationOperations = yield* WorkspaceCreationOperations;
 
-  return yield* workspaceCreationOperations.create(workspace);
+  return yield* workspaceCreationOperations.create(command);
 }, withUserExecution);
 
 describe(withUserExecution, () => {
@@ -143,20 +145,20 @@ describe(withUserExecution, () => {
         const firstSessionId = SessionId.make(generateUuid());
         const secondSessionId = SessionId.make(generateUuid());
 
-        const firstWorkspace = Workspace.make({
-          logoFileId: null,
-          id: WorkspaceId.make(generateUuid()),
-          name: WorkspaceName.make("First workspace"),
-          slug: Slug.make("first-workspace"),
-          timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
+        const firstWorkspace = CreateWorkspaceCommand.make({
+          input: {
+            name: WorkspaceName.make("First workspace"),
+            slug: Slug.make("first-workspace"),
+            timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
+          },
         });
 
-        const secondWorkspace = Workspace.make({
-          logoFileId: null,
-          id: WorkspaceId.make(generateUuid()),
-          name: WorkspaceName.make("Second workspace"),
-          slug: Slug.make("second-workspace"),
-          timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
+        const secondWorkspace = CreateWorkspaceCommand.make({
+          input: {
+            name: WorkspaceName.make("Second workspace"),
+            slug: Slug.make("second-workspace"),
+            timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
+          },
         });
 
         const database = yield* Database;
@@ -197,13 +199,13 @@ describe(withUserExecution, () => {
         expect(members).toStrictEqual(
           expect.arrayContaining([
             expect.objectContaining({
-              workspaceId: firstWorkspace.id,
+              workspaceId: firstWorkspace.input.id,
               userId: firstCreator.id,
               username: "Alice",
               role: "owner",
             }),
             expect.objectContaining({
-              workspaceId: secondWorkspace.id,
+              workspaceId: secondWorkspace.input.id,
               userId: secondCreator.id,
               username: "Bob",
               role: "owner",
@@ -220,11 +222,11 @@ describe(withUserExecution, () => {
           expect.arrayContaining([
             expect.objectContaining({
               id: firstSessionId,
-              lastActiveWorkspaceId: firstWorkspace.id,
+              lastActiveWorkspaceId: firstWorkspace.input.id,
             }),
             expect.objectContaining({
               id: secondSessionId,
-              lastActiveWorkspaceId: secondWorkspace.id,
+              lastActiveWorkspaceId: secondWorkspace.input.id,
             }),
           ])
         );

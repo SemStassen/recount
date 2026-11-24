@@ -1,3 +1,8 @@
+import {
+  ChangeWorkspaceMemberRoleCommand,
+  LeaveWorkspaceCommand,
+  SuspendWorkspaceMemberCommand,
+} from "@recount/domain/workspace-member";
 import type { WorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceActor } from "@recount/kernel";
 import { WorkspaceMemberRpcs } from "@recount/protocol/rpc";
@@ -5,9 +10,6 @@ import { Effect } from "effect";
 
 import { FileUrls } from "#capabilities/file";
 import {
-  ChangeWorkspaceMemberRoleCommand,
-  LeaveWorkspaceCommand,
-  SuspendWorkspaceMemberCommand,
   WorkspaceMemberManagementOperations,
   WorkspaceMemberQueries,
 } from "#capabilities/workspace-member";
@@ -64,17 +66,16 @@ export const workspaceMemberRpcHandlersLayer = WorkspaceMemberRpcs.toLayer({
     },
     withWorkspaceExecution
   ),
-  "workspace-member/leave": Effect.fn("Rpc.WorkspaceMember.leave")(
-    function* () {
-      const workspaceMemberManagementOperations =
-        yield* WorkspaceMemberManagementOperations;
+  "workspace-member/leave": Effect.fn("Rpc.WorkspaceMember.leave")(function* (
+    payload
+  ) {
+    const workspaceMemberManagementOperations =
+      yield* WorkspaceMemberManagementOperations;
 
-      return yield* workspaceMemberManagementOperations.leave(
-        LeaveWorkspaceCommand.make({ input: {} })
-      );
-    },
-    withWorkspaceExecution
-  ),
+    return yield* workspaceMemberManagementOperations.leave(
+      LeaveWorkspaceCommand.make({ input: payload })
+    );
+  }, withWorkspaceExecution),
   "workspace-member/suspend": Effect.fn("Rpc.WorkspaceMember.suspend")(
     function* (payload) {
       const workspaceMemberManagementOperations =

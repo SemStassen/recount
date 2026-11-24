@@ -360,10 +360,19 @@
             "error": {
               "anyOf": [
                 {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                  "$ref": "#/$defs/import~1ImportClientChoiceMissingErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/client~1ClientNotFoundErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/project~1ClientNotAssignableErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -427,13 +436,13 @@
             "error": {
               "anyOf": [
                 {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/integration~1IntegrationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -577,10 +586,10 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -627,10 +636,10 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/integration~1IntegrationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                  "$ref": "#/$defs/integration~1IntegrationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -2533,26 +2542,35 @@
             "payload": {
               "type": "object",
               "properties": {
-                "weekStartsOn": {
-                  "type": "string",
-                  "enum": [
-                    "sunday",
-                    "monday",
-                    "tuesday",
-                    "wednesday",
-                    "thursday",
-                    "friday",
-                    "saturday"
-                  ]
-                },
-                "clockFormat": {
-                  "type": "string",
-                  "enum": [
-                    "12h",
-                    "24h"
-                  ]
+                "patch": {
+                  "type": "object",
+                  "properties": {
+                    "weekStartsOn": {
+                      "type": "string",
+                      "enum": [
+                        "sunday",
+                        "monday",
+                        "tuesday",
+                        "wednesday",
+                        "thursday",
+                        "friday",
+                        "saturday"
+                      ]
+                    },
+                    "clockFormat": {
+                      "type": "string",
+                      "enum": [
+                        "12h",
+                        "24h"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true
                 }
               },
+              "required": [
+                "patch"
+              ],
               "additionalProperties": true
             },
             "success": {
@@ -2749,13 +2767,13 @@
             "error": {
               "anyOf": [
                 {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -2802,13 +2820,13 @@
             "error": {
               "anyOf": [
                 {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -2853,10 +2871,10 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationAlreadyMemberErrorEncoded"
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationAlreadyMemberErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -2912,13 +2930,16 @@
             "error": {
               "anyOf": [
                 {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/workspace-member~1WorkspaceMemberNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/workspace-member~1LastWorkspaceOwnerErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -2982,7 +3003,9 @@
           "type": "object",
           "properties": {
             "payload": {
-              "type": "null"
+              "not": {
+                "type": "null"
+              }
             },
             "success": {
               "type": "null"
@@ -3076,10 +3099,13 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/workspace-member~1WorkspaceMemberNotFoundErrorEncoded"
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace-member~1WorkspaceMemberNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -3809,6 +3835,47 @@
         ],
         "additionalProperties": true
       },
+      "import/ImportClientChoiceMissingErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "import/ImportClientChoiceMissingError"
+            ]
+          },
+          "externalClientId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "_tag",
+          "externalClientId"
+        ],
+        "additionalProperties": true
+      },
+      "project/ClientNotAssignableErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "project/ClientNotAssignableError"
+            ]
+          },
+          "clientId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "clientId"
+        ],
+        "additionalProperties": true
+      },
       "integration/IntegrationNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
@@ -4321,27 +4388,6 @@
             "type": "string",
             "enum": [
               "client/ClientInUseError"
-            ]
-          },
-          "clientId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "_tag",
-          "clientId"
-        ],
-        "additionalProperties": true
-      },
-      "project/ClientNotAssignableErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "project/ClientNotAssignableError"
             ]
           },
           "clientId": {
@@ -5417,10 +5463,19 @@
             "error": {
               "anyOf": [
                 {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                  "$ref": "#/$defs/import~1ImportClientChoiceMissingErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/client~1ClientNotFoundErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/project~1ClientNotAssignableErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -5484,13 +5539,13 @@
             "error": {
               "anyOf": [
                 {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/integration~1IntegrationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -5634,10 +5689,10 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                  "$ref": "#/$defs/connector~1ProviderCredentialsRejectedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -5684,10 +5739,10 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/integration~1IntegrationNotFoundErrorEncoded"
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                  "$ref": "#/$defs/integration~1IntegrationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -7618,26 +7673,35 @@
             "payload": {
               "type": "object",
               "properties": {
-                "weekStartsOn": {
-                  "type": "string",
-                  "enum": [
-                    "sunday",
-                    "monday",
-                    "tuesday",
-                    "wednesday",
-                    "thursday",
-                    "friday",
-                    "saturday"
-                  ]
-                },
-                "clockFormat": {
-                  "type": "string",
-                  "enum": [
-                    "12h",
-                    "24h"
-                  ]
+                "patch": {
+                  "type": "object",
+                  "properties": {
+                    "weekStartsOn": {
+                      "type": "string",
+                      "enum": [
+                        "sunday",
+                        "monday",
+                        "tuesday",
+                        "wednesday",
+                        "thursday",
+                        "friday",
+                        "saturday"
+                      ]
+                    },
+                    "clockFormat": {
+                      "type": "string",
+                      "enum": [
+                        "12h",
+                        "24h"
+                      ]
+                    }
+                  },
+                  "additionalProperties": true
                 }
               },
+              "required": [
+                "patch"
+              ],
               "additionalProperties": true
             },
             "success": {
@@ -7834,13 +7898,13 @@
             "error": {
               "anyOf": [
                 {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -7887,13 +7951,13 @@
             "error": {
               "anyOf": [
                 {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -7947,10 +8011,10 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationAlreadyMemberErrorEncoded"
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                  "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationAlreadyMemberErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -8006,13 +8070,16 @@
             "error": {
               "anyOf": [
                 {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/workspace-member~1WorkspaceMemberNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/workspace-member~1LastWorkspaceOwnerErrorEncoded"
-                },
-                {
-                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -8076,7 +8143,9 @@
           "type": "object",
           "properties": {
             "payload": {
-              "type": "null"
+              "not": {
+                "type": "null"
+              }
             },
             "success": {
               "type": "null"
@@ -8170,10 +8239,13 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/workspace-member~1WorkspaceMemberNotFoundErrorEncoded"
+                  "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/authorization~1AuthorizationErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace-member~1WorkspaceMemberNotFoundErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -8919,6 +8991,47 @@
         ],
         "additionalProperties": true
       },
+      "import/ImportClientChoiceMissingErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "import/ImportClientChoiceMissingError"
+            ]
+          },
+          "externalClientId": {
+            "type": "string",
+            "minLength": 1
+          }
+        },
+        "required": [
+          "_tag",
+          "externalClientId"
+        ],
+        "additionalProperties": true
+      },
+      "project/ClientNotAssignableErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "project/ClientNotAssignableError"
+            ]
+          },
+          "clientId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "clientId"
+        ],
+        "additionalProperties": true
+      },
       "integration/IntegrationNotFoundErrorEncoded": {
         "type": "object",
         "properties": {
@@ -9443,27 +9556,6 @@
             "type": "string",
             "enum": [
               "client/ClientInUseError"
-            ]
-          },
-          "clientId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "_tag",
-          "clientId"
-        ],
-        "additionalProperties": true
-      },
-      "project/ClientNotAssignableErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "project/ClientNotAssignableError"
             ]
           },
           "clientId": {

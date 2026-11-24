@@ -19,9 +19,7 @@ export const userPreferencesRpcHandlersLayer = UserPreferencesRpcs.toLayer({
   ) {
     const userPreferencesOperations = yield* UserPreferencesOperations;
 
-    const command = UpdateUserPreferencesCommand.make({
-      patch: payload,
-    });
+    const command = UpdateUserPreferencesCommand.make({ input: payload });
 
     return yield* userPreferencesOperations.update(command);
   }, withUserExecution),

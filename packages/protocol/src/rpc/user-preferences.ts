@@ -1,6 +1,6 @@
 import {
+  UpdateUserPreferencesCommand,
   UserPreferences,
-  UserPreferencesPatch,
 } from "@recount/domain/identity";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
@@ -13,7 +13,8 @@ export class UserPreferencesRpcs extends RpcGroup.make(
     success: UserPreferences,
   }),
   Rpc.make("user-preferences/update", {
-    payload: UserPreferencesPatch,
+    payload: UpdateUserPreferencesCommand.fields.input,
     success: UserPreferences,
+    error: Schema.Union(UpdateUserPreferencesCommand.rejects),
   })
 ).middleware(SessionRpcMiddleware) {}

@@ -1,3 +1,4 @@
+import { CreateFileCommand } from "@recount/domain/file";
 import {
   makeCommandOperation,
   Transaction,
@@ -8,7 +9,6 @@ import { Context, Effect, Layer } from "effect";
 
 import { FileStorage } from "#file-storage";
 
-import { CreateFileCommand } from "./commands.ts";
 import { FileRepository } from "./file-repository.ts";
 import { fileKey } from "./file.ts";
 

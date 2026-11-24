@@ -1,5 +1,6 @@
 import { describe, expect, it } from "@effect/vitest";
 import { Database, filesTable } from "@recount/db";
+import { CreateFileCommand } from "@recount/domain/file";
 import { UpdateWorkspaceCommand } from "@recount/domain/workspace";
 import { Effect, Exit } from "effect";
 
@@ -7,10 +8,7 @@ import { FileStorage } from "#file-storage";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
-import {
-  CreateFileCommand,
-  FileOperations,
-} from "../../src/capabilities/file/index.ts";
+import { FileOperations } from "../../src/capabilities/file/index.ts";
 import {
   asWorkspaceMember,
   dispatchAs,

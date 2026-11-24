@@ -23,6 +23,7 @@ import { noInlineServiceYieldRule } from "./rules/no-inline-service-yield.ts";
 import { noManualEffectRuntimeInTestsRule } from "./rules/no-manual-effect-runtime-in-tests.ts";
 import { noMapErrorPassthroughRule } from "./rules/no-map-error-passthrough.ts";
 import { noModuleLevelMutableStateRule } from "./rules/no-module-level-mutable-state.ts";
+import { noProtocolErrorsRule } from "./rules/no-protocol-errors.ts";
 import { noRawCommandDispatchRule } from "./rules/no-raw-command-dispatch.ts";
 import { noServiceParamsRule } from "./rules/no-service-params.ts";
 import { noTaggedUnionGuardsRule } from "./rules/no-tagged-union-guards.ts";
@@ -61,6 +62,7 @@ export default eslintCompatPlugin({
     "one-await-per-call": oneAwaitPerCallRule,
     "no-manual-effect-runtime-in-tests": noManualEffectRuntimeInTestsRule,
     "no-module-level-mutable-state": noModuleLevelMutableStateRule,
+    "no-protocol-errors": noProtocolErrorsRule,
     "no-raw-command-dispatch": noRawCommandDispatchRule,
     "prefer-run-main": preferRunMainRule,
     "no-dynamic-import": noDynamicImportRule,

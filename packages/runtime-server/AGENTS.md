@@ -1,6 +1,6 @@
 # Server runtime
 
-Concrete server execution: SQL repositories (`*.pg.ts`), caller-facing queries, server-only operations, external providers, authentication (`src/auth`), execution roots (`src/execution`) and the transport edge. Capabilities are in `src/capabilities`. `index.ts` exposes Commands, operations and queries. `adapters.ts` exposes the Layers for assembly.
+Concrete server execution: SQL repositories (`*.pg.ts`), caller-facing queries, server-only operations, external providers, authentication (`src/auth`), execution roots (`src/execution`) and the transport edge. Capabilities are in `src/capabilities`. `index.ts` exposes operations, queries and the Commands that only the server dispatches. Commands that a client causes live in domain. `adapters.ts` exposes the Layers for assembly.
 
 - The edge folders are the only code that speaks a transport. [`src/rpc`](src/rpc) holds the AppRpcs handlers and middleware; each handler wraps one invocation in `withUserExecution` or `withWorkspaceExecution`, builds its Command with `.make`, and returns domain errors unchanged. [`src/http`](src/http) holds routes and [`serverHttpLayer`](src/http/server-http-layer.ts), the whole server that a host builds. Code below the edge never imports protocol, `effect/rpc` or `effect/http-api`, and takes only outbound clients from `effect/http`.
 - A host imports `./http` and implements `./ports` (file storage, rate limits). Nothing else is exported, apart from seeds for the preview database.

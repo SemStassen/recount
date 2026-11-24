@@ -8,6 +8,9 @@ import {
 import {
   WorkspaceInvitationNotFoundError,
   WorkspaceInvitationNotPendingError,
+  SendWorkspaceInvitationCommand,
+  ResendWorkspaceInvitationCommand,
+  RevokeWorkspaceInvitationCommand,
 } from "@recount/domain/workspace-invitation";
 import type { UserId } from "@recount/kernel";
 import {
@@ -29,9 +32,6 @@ import {
 import { seedWorkspace } from "../../seed/workspace.ts";
 import { WorkspaceInvitationRecipientRepository } from "../../src/capabilities/workspace-invitation/adapters.ts";
 import {
-  SendWorkspaceInvitationCommand,
-  ResendWorkspaceInvitationCommand,
-  RevokeWorkspaceInvitationCommand,
   WorkspaceInvitationManagementOperations,
   WorkspaceInvitationRecipientOperations,
   WorkspaceInvitationManagementQueries,
@@ -116,7 +116,7 @@ const resend = (id: WorkspaceInvitationId) =>
 const accept = (id: WorkspaceInvitationId) =>
   WorkspaceInvitationRecipientOperations.pipe(
     Effect.flatMap((workspaceInvitationRecipientOperations) =>
-      workspaceInvitationRecipientOperations.accept({ id })
+      workspaceInvitationRecipientOperations.accept({ input: { id } })
     )
   );
 

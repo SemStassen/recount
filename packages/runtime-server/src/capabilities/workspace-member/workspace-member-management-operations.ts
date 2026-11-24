@@ -6,6 +6,9 @@ import {
   WorkspaceMember,
   WorkspaceMemberLookupRepository,
   WorkspaceMemberNotFoundError,
+  ChangeWorkspaceMemberRoleCommand,
+  LeaveWorkspaceCommand,
+  SuspendWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
 import type { ActiveWorkspaceMember } from "@recount/domain/workspace-member";
 import { WorkspaceMemberRepository } from "@recount/domain/workspace-member/ports";
@@ -18,12 +21,6 @@ import {
 import type { CommandOperation } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Array, Context, Effect, Layer, Option } from "effect";
-
-import {
-  ChangeWorkspaceMemberRoleCommand,
-  LeaveWorkspaceCommand,
-  SuspendWorkspaceMemberCommand,
-} from "./commands.ts";
 
 interface WorkspaceMemberManagementOperationsShape {
   readonly changeRole: CommandOperation<

@@ -31,7 +31,7 @@ export function LeaveWorkspaceDialog() {
   );
 
   const handleLeave = async () => {
-    const exit = await leaveWorkspace();
+    const exit = await leaveWorkspace({});
 
     exitToast(exit, {
       failure: "Couldn't leave workspace",

@@ -60,6 +60,19 @@ export type CommandRejection<Command extends CommandSchema> =
   | Command["access"]["rejects"][number]["Type"]
   | Command["rejects"][number]["Type"];
 
+/**
+ * A Command a User runs outside any Workspace, such as creating one. It has no access rule and
+ * never enters the Command Log; `rejects` lists every error its Operation can refuse it with.
+ */
+export const UserCommand = <
+  const Fields extends Schema.Struct.Fields,
+  const Rejects extends ReadonlyArray<Schema.Top>,
+>(
+  fields: Fields,
+  { rejects }: { readonly rejects: Rejects }
+) =>
+  Object.assign(Schema.Struct({ input: Schema.Struct(fields) }), { rejects });
+
 export const commandRejections = <Command extends CommandSchema>(
   command: Command
 ): ReadonlyArray<
