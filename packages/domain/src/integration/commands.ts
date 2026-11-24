@@ -2,7 +2,7 @@ import {
   generateUuid,
   IntegrationId,
   workspaceMembersWith,
-  TaggedCommand,
+  WorkspaceCommand,
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
@@ -13,7 +13,7 @@ import {
 
 import { IntegrationNotFoundError } from "./integration-errors.ts";
 
-export const ConnectIntegrationCommand = TaggedCommand(
+export const ConnectIntegrationCommand = WorkspaceCommand(
   "integration/ConnectIntegration",
   {
     id: IntegrationId.pipe(
@@ -31,7 +31,7 @@ export const ConnectIntegrationCommand = TaggedCommand(
 
 export type ConnectIntegrationCommand = typeof ConnectIntegrationCommand.Type;
 
-export const DisconnectIntegrationCommand = TaggedCommand(
+export const DisconnectIntegrationCommand = WorkspaceCommand(
   "integration/DisconnectIntegration",
   { id: IntegrationId },
   {

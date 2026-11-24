@@ -16,7 +16,7 @@ describe("Dispatch within permissions", () => {
     expectTypeOf<CreateClientCommand>().not.toExtend<Dispatched>();
   });
 
-  it("takes its permissions only from a Command made by TaggedCommand", () => {
+  it("takes its permissions only from a Command made by WorkspaceCommand", () => {
     const handWritten = {
       access: workspaceMembersWith("manageClients"),
       rejects: [],

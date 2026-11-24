@@ -1,7 +1,7 @@
 import {
   IntegrationId,
   workspaceMembersWith,
-  TaggedCommand,
+  WorkspaceCommand,
 } from "@recount/kernel";
 
 import { ClientNotFoundError } from "#client";
@@ -16,7 +16,7 @@ import { ImportClientChoiceMissingError } from "./import-errors.ts";
 import { ImportSelection } from "./import-selection.ts";
 
 // Each Import also needs the permissions of the Commands it dispatches.
-export const ApplyIntegrationImportCommand = TaggedCommand(
+export const ApplyIntegrationImportCommand = WorkspaceCommand(
   "import/ApplyIntegrationImport",
   { id: IntegrationId },
   {
@@ -28,7 +28,7 @@ export const ApplyIntegrationImportCommand = TaggedCommand(
 export type ApplyIntegrationImportCommand =
   typeof ApplyIntegrationImportCommand.Type;
 
-export const ApplyImportCommand = TaggedCommand(
+export const ApplyImportCommand = WorkspaceCommand(
   "import/ApplyImport",
   { credentials: ImportSourceCredentials, ...ImportSelection.fields },
   {

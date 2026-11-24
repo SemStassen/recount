@@ -1,7 +1,7 @@
 import {
   workspaceMembersWith,
   ProjectId,
-  TaggedCommand,
+  WorkspaceCommand,
 } from "@recount/kernel";
 import { Schema } from "effect";
 
@@ -9,7 +9,7 @@ import { ProjectNotFoundError } from "#project";
 
 import { ProjectBudgetAmount } from "./project-budget.ts";
 
-export const SetProjectBudgetCommand = TaggedCommand(
+export const SetProjectBudgetCommand = WorkspaceCommand(
   "budget/SetProjectBudget",
   {
     projectId: ProjectId,

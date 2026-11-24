@@ -2,7 +2,7 @@ import {
   anyWorkspaceMember,
   AuthorizationError,
   generateUuid,
-  TaggedCommand,
+  WorkspaceCommand,
   TimeEntryId,
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
@@ -24,7 +24,7 @@ const GeneratedTimeEntryId = TimeEntryId.pipe(
   )
 );
 
-export const CreateTimeEntryCommand = TaggedCommand(
+export const CreateTimeEntryCommand = WorkspaceCommand(
   "time-entry/CreateTimeEntry",
   {
     id: GeneratedTimeEntryId,
@@ -55,7 +55,7 @@ export const CreateTimeEntryCommand = TaggedCommand(
 
 export type CreateTimeEntryCommand = typeof CreateTimeEntryCommand.Type;
 
-export const UpdateTimeEntryCommand = TaggedCommand(
+export const UpdateTimeEntryCommand = WorkspaceCommand(
   "time-entry/UpdateTimeEntry",
   {
     id: TimeEntryId,
@@ -75,7 +75,7 @@ export const UpdateTimeEntryCommand = TaggedCommand(
 
 export type UpdateTimeEntryCommand = typeof UpdateTimeEntryCommand.Type;
 
-export const DeleteTimeEntryCommand = TaggedCommand(
+export const DeleteTimeEntryCommand = WorkspaceCommand(
   "time-entry/DeleteTimeEntry",
   {
     id: TimeEntryId,

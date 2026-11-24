@@ -5,11 +5,7 @@ import {
   LeaveWorkspaceCommand,
   SuspendWorkspaceMemberCommand,
 } from "@recount/domain/workspace-member";
-import {
-  commandRejections,
-  EmailAddress,
-  HttpUrlString,
-} from "@recount/kernel";
+import { EmailAddress, HttpUrlString } from "@recount/kernel";
 import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
@@ -58,17 +54,17 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
   Rpc.make("workspace-member/change-role", {
     payload: ChangeWorkspaceMemberRoleCommand.fields.input,
     success: Schema.Void,
-    error: Schema.Union(commandRejections(ChangeWorkspaceMemberRoleCommand)),
+    error: Schema.Union(ChangeWorkspaceMemberRoleCommand.rejections),
   }),
   Rpc.make("workspace-member/leave", {
     payload: LeaveWorkspaceCommand.fields.input,
     success: Schema.Void,
-    error: Schema.Union(commandRejections(LeaveWorkspaceCommand)),
+    error: Schema.Union(LeaveWorkspaceCommand.rejections),
   }),
   Rpc.make("workspace-member/suspend", {
     payload: SuspendWorkspaceMemberCommand.fields.input,
     success: Schema.Void,
-    error: Schema.Union(commandRejections(SuspendWorkspaceMemberCommand)),
+    error: Schema.Union(SuspendWorkspaceMemberCommand.rejections),
   })
 )
   .middleware(WorkspaceRpcMiddleware)

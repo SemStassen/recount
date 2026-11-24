@@ -18,7 +18,7 @@ export class WorkspaceRpcs extends RpcGroup.make(
       Struct.omit(CreateWorkspaceCommand.fields.input.fields, ["id"])
     ),
     success: WorkspaceView,
-    error: Schema.Union(CreateWorkspaceCommand.rejects),
+    error: Schema.Union(CreateWorkspaceCommand.rejections),
   }),
   Rpc.make("workspace/list", {
     payload: Schema.Void,

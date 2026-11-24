@@ -9,7 +9,7 @@ export const commandTagMatchesBindingRule = defineRule({
     type: "problem",
     docs: {
       description:
-        "Name a TaggedCommand `<capability>/<Name>` after its capability folder, and bind it to `<Name>Command`.",
+        "Name a WorkspaceCommand `<capability>/<Name>` after its capability folder, and bind it to `<Name>Command`.",
     },
     schema: [],
     messages: {
@@ -30,7 +30,7 @@ export const commandTagMatchesBindingRule = defineRule({
           id.type !== "Identifier" ||
           init?.type !== "CallExpression" ||
           init.callee.type !== "Identifier" ||
-          init.callee.name !== "TaggedCommand"
+          init.callee.name !== "WorkspaceCommand"
         ) {
           return;
         }

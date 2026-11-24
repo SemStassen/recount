@@ -12,6 +12,6 @@ export class WorkspaceInvitationRecipientRpcs extends RpcGroup.make(
       workspaceId: Workspace.fields.id,
       workspaceSlug: Workspace.fields.slug,
     }),
-    error: Schema.Union(AcceptWorkspaceInvitationCommand.rejects),
+    error: Schema.Union(AcceptWorkspaceInvitationCommand.rejections),
   })
 ).middleware(SessionRpcMiddleware) {}

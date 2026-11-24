@@ -1,18 +1,20 @@
 import { SyncCommand } from "@recount/domain/sync";
-import { CommandId, commandRejections } from "@recount/kernel";
+import { CommandId } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
-const rejections = SyncCommand.members.flatMap(commandRejections);
+const syncCommandRejections = SyncCommand.members.flatMap(({ rejections }) => [
+  ...rejections,
+]);
 
 export const CommandOutcome = Schema.TaggedUnion({
   Applied: { commandId: CommandId },
   Duplicate: { commandId: CommandId },
   Rejected: {
     commandId: CommandId,
-    error: Schema.Union([...new Set(rejections)]),
+    error: Schema.Union([...new Set(syncCommandRejections)]),
   },
 });
 

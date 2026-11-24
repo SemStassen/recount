@@ -2,7 +2,7 @@ import {
   generateUuid,
   workspaceMembersWith,
   SpendId,
-  TaggedCommand,
+  WorkspaceCommand,
 } from "@recount/kernel";
 import { Effect, Schema } from "effect";
 
@@ -12,7 +12,7 @@ import { WorkspaceMemberNotFoundError } from "#workspace-member";
 import { SpendNotFoundError } from "./spend-errors.ts";
 import { Spend, SpendPatch } from "./spend.ts";
 
-export const CreateSpendCommand = TaggedCommand(
+export const CreateSpendCommand = WorkspaceCommand(
   "spend/CreateSpend",
   {
     id: SpendId.pipe(
@@ -36,7 +36,7 @@ export const CreateSpendCommand = TaggedCommand(
 
 export type CreateSpendCommand = typeof CreateSpendCommand.Type;
 
-export const UpdateSpendCommand = TaggedCommand(
+export const UpdateSpendCommand = WorkspaceCommand(
   "spend/UpdateSpend",
   {
     id: SpendId,
@@ -54,7 +54,7 @@ export const UpdateSpendCommand = TaggedCommand(
 
 export type UpdateSpendCommand = typeof UpdateSpendCommand.Type;
 
-export const DeleteSpendCommand = TaggedCommand(
+export const DeleteSpendCommand = WorkspaceCommand(
   "spend/DeleteSpend",
   {
     id: SpendId,

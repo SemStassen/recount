@@ -3,11 +3,7 @@ import {
   ConnectIntegrationCommand,
   DisconnectIntegrationCommand,
 } from "@recount/domain/integration";
-import {
-  AuthorizationError,
-  commandRejections,
-  IntegrationId,
-} from "@recount/kernel";
+import { AuthorizationError, IntegrationId } from "@recount/kernel";
 import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
@@ -26,12 +22,12 @@ export class IntegrationRpcs extends RpcGroup.make(
       Struct.omit(ConnectIntegrationCommand.fields.input.fields, ["id"])
     ),
     success: IntegrationSummary,
-    error: Schema.Union(commandRejections(ConnectIntegrationCommand)),
+    error: Schema.Union(ConnectIntegrationCommand.rejections),
   }),
   Rpc.make("integration/disconnect", {
     payload: DisconnectIntegrationCommand.fields.input,
     success: Schema.Void,
-    error: Schema.Union(commandRejections(DisconnectIntegrationCommand)),
+    error: Schema.Union(DisconnectIntegrationCommand.rejections),
   }),
   Rpc.make("integration/list", {
     payload: Schema.Void,

@@ -2,7 +2,7 @@ import {
   EmailAddress,
   generateUuid,
   workspaceMembersWith,
-  TaggedCommand,
+  WorkspaceCommand,
   UserCommand,
   WorkspaceInvitationId,
   AuthorizationError,
@@ -18,7 +18,7 @@ import {
   WorkspaceInvitationNotPendingError,
 } from "./workspace-invitation-errors.ts";
 
-export const SendWorkspaceInvitationCommand = TaggedCommand(
+export const SendWorkspaceInvitationCommand = WorkspaceCommand(
   "workspace-invitation/SendWorkspaceInvitation",
   {
     id: WorkspaceInvitationId.pipe(
@@ -37,7 +37,7 @@ export const SendWorkspaceInvitationCommand = TaggedCommand(
 export type SendWorkspaceInvitationCommand =
   typeof SendWorkspaceInvitationCommand.Type;
 
-export const ResendWorkspaceInvitationCommand = TaggedCommand(
+export const ResendWorkspaceInvitationCommand = WorkspaceCommand(
   "workspace-invitation/ResendWorkspaceInvitation",
   { id: WorkspaceInvitationId },
   {
@@ -52,7 +52,7 @@ export const ResendWorkspaceInvitationCommand = TaggedCommand(
 export type ResendWorkspaceInvitationCommand =
   typeof ResendWorkspaceInvitationCommand.Type;
 
-export const RevokeWorkspaceInvitationCommand = TaggedCommand(
+export const RevokeWorkspaceInvitationCommand = WorkspaceCommand(
   "workspace-invitation/RevokeWorkspaceInvitation",
   { id: WorkspaceInvitationId },
   {
