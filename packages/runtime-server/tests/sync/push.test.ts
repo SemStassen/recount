@@ -1,31 +1,12 @@
 import { describe, expect, it } from "@effect/vitest";
 import { commandLogTable, Database } from "@recount/db";
+import { ClientName, CreateClientCommand } from "@recount/domain/client";
 import {
-  ClientName,
-  ClientNotFoundError,
-  CreateClientCommand,
-} from "@recount/domain/client";
-import {
-  ExternalProjectAlreadyLinkedError,
-  LinkClientCommand,
-  LinkProjectCommand,
-  ProjectAlreadyLinkedError,
-} from "@recount/domain/connector";
-import {
-  CreateProjectCommand,
   DeleteProjectCommand,
-  ProjectName,
   ProjectNotFoundError,
 } from "@recount/domain/project";
 import { SyncCommandEnvelope } from "@recount/domain/sync";
-import {
-  ClientId,
-  ExternalClientId,
-  ExternalProjectId,
-  ExternalScopeId,
-  generateUuid,
-  ProjectId,
-} from "@recount/kernel";
+import { generateUuid, ProjectId } from "@recount/kernel";
 import { Effect } from "effect";
 
 import { CommandDispatcher } from "#sync";
@@ -135,95 +116,5 @@ describe(CommandDispatcher, () => {
       const logged = yield* loggedCommands();
       expect(logged).toStrictEqual([]);
     }).pipe(Effect.provide(pgliteRuntimeTestLayer))
-  );
-
-  it.effect(
-    "applies LinkClient and LinkProject through the Command Log and enforces link uniqueness",
-    () =>
-      Effect.gen(function* () {
-        const workspace = yield* seedWorkspace();
-
-        const owner = yield* seedUserWithWorkspaceMembership({
-          workspace,
-          role: "owner",
-        });
-
-        const externalScopeId = ExternalScopeId.make("scope-1");
-
-        const missingClientError = yield* dispatchAs(owner)(
-          LinkClientCommand.make({
-            provider: "float",
-            externalScopeId,
-            clientId: ClientId.make(generateUuid()),
-            externalClientId: ExternalClientId.make("ext-c1"),
-          })
-        ).pipe(Effect.flip);
-
-        expect(missingClientError).toBeInstanceOf(ClientNotFoundError);
-
-        const createClient = CreateClientCommand.make({
-          name: ClientName.make("Acme"),
-        });
-
-        yield* dispatchAs(owner)(createClient);
-
-        yield* dispatchAs(owner)(
-          LinkClientCommand.make({
-            provider: "float",
-            externalScopeId,
-            clientId: createClient.clientId,
-            externalClientId: ExternalClientId.make("ext-c1"),
-          })
-        );
-
-        const firstProject = CreateProjectCommand.make({
-          name: ProjectName.make("Website"),
-        });
-
-        const secondProject = CreateProjectCommand.make({
-          name: ProjectName.make("Mobile"),
-        });
-
-        yield* dispatchAs(owner)(firstProject);
-        yield* dispatchAs(owner)(secondProject);
-
-        const linkFirst = LinkProjectCommand.make({
-          provider: "float",
-          externalScopeId,
-          projectId: firstProject.projectId,
-          externalProjectId: ExternalProjectId.make("ext-p1"),
-        });
-
-        yield* dispatchAs(owner)(linkFirst);
-        yield* dispatchAs(owner)(linkFirst);
-
-        const projectAlreadyLinked = yield* dispatchAs(owner)(
-          LinkProjectCommand.make({
-            provider: "float",
-            externalScopeId,
-            projectId: firstProject.projectId,
-            externalProjectId: ExternalProjectId.make("ext-p2"),
-          })
-        ).pipe(Effect.flip);
-
-        expect(projectAlreadyLinked).toStrictEqual(
-          new ProjectAlreadyLinkedError({ projectId: firstProject.projectId })
-        );
-
-        const externalAlreadyLinked = yield* dispatchAs(owner)(
-          LinkProjectCommand.make({
-            provider: "float",
-            externalScopeId,
-            projectId: secondProject.projectId,
-            externalProjectId: ExternalProjectId.make("ext-p1"),
-          })
-        ).pipe(Effect.flip);
-
-        expect(externalAlreadyLinked).toStrictEqual(
-          new ExternalProjectAlreadyLinkedError({
-            projectId: firstProject.projectId,
-          })
-        );
-      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

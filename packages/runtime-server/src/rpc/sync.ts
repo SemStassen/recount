@@ -3,10 +3,10 @@ import {
   WorkspaceBusyError,
 } from "@recount/kernel";
 import { CommandOutcome, SyncRpcs } from "@recount/protocol/rpc/sync";
-import { Cause, Effect, ErrorReporter, Exit, Option, Schema } from "effect";
+import { Effect, Result, Schema } from "effect";
 
 import { withWorkspaceExecution } from "#execution";
-import { CommandConflictError, CommandDispatcher } from "#sync";
+import { CommandDispatcher } from "#sync";
 
 export const syncRpcHandlersLayer = SyncRpcs.toLayer({
   "sync/push": Effect.fn("Rpc.Sync.push")(function* ({ commands }) {
@@ -17,54 +17,42 @@ export const syncRpcHandlersLayer = SyncRpcs.toLayer({
       Effect.fnUntraced(function* (envelope) {
         const { commandId } = envelope;
 
-        const exit = yield* Effect.exit(commandDispatcher.dispatch(envelope));
+        const result = yield* Effect.result(
+          commandDispatcher.dispatch(envelope)
+        );
 
-        if (Exit.isSuccess(exit)) {
-          return exit.value === "Applied"
+        if (Result.isSuccess(result)) {
+          if (result.success === "Conflict") {
+            yield* Effect.logWarning(
+              "Sync Command id conflicted with a previously logged Command"
+            ).pipe(
+              Effect.annotateLogs({
+                commandId,
+                commandTag: envelope.command._tag,
+              })
+            );
+
+            return CommandOutcome.cases.Conflict.make({ commandId });
+          }
+
+          return result.success === "Applied"
             ? CommandOutcome.cases.Applied.make({ commandId })
             : CommandOutcome.cases.Duplicate.make({ commandId });
         }
 
-        const maybeError = Cause.findErrorOption(exit.cause);
-
-        if (Option.isNone(maybeError)) {
-          yield* ErrorReporter.report(exit.cause);
-          yield* Effect.logError(
-            "Sync Command failed unexpectedly",
-            exit.cause
-          ).pipe(
-            Effect.annotateLogs({
-              commandId,
-              commandTag: envelope.command._tag,
-            })
-          );
-
-          return CommandOutcome.cases.Failed.make({ commandId });
-        }
-
-        const error = maybeError.value;
+        const { failure } = result;
 
         if (
-          Schema.is(WorkspaceAccessDeniedError)(error) ||
-          Schema.is(WorkspaceBusyError)(error)
+          Schema.is(WorkspaceAccessDeniedError)(failure) ||
+          Schema.is(WorkspaceBusyError)(failure)
         ) {
-          return yield* error;
+          return yield* failure;
         }
 
-        if (Schema.is(CommandConflictError)(error)) {
-          yield* Effect.logWarning(
-            "Sync Command id conflicted with a previously logged Command"
-          ).pipe(
-            Effect.annotateLogs({
-              commandId,
-              commandTag: envelope.command._tag,
-            })
-          );
-
-          return CommandOutcome.cases.Failed.make({ commandId });
-        }
-
-        return CommandOutcome.cases.Rejected.make({ commandId, error });
+        return CommandOutcome.cases.Rejected.make({
+          commandId,
+          error: failure,
+        });
       }),
       { concurrency: 1 }
     );

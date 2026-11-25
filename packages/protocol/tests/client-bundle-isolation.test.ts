@@ -16,7 +16,6 @@ import * as timeEntry from "@recount/domain/time-entry";
 import * as workspace from "@recount/domain/workspace";
 import * as workspaceInvitation from "@recount/domain/workspace-invitation";
 import * as workspaceMember from "@recount/domain/workspace-member";
-import * as syncContract from "@recount/sync/contract";
 
 const clientSafeExports: ReadonlyArray<
   readonly [string, ReadonlyArray<string>]
@@ -38,7 +37,6 @@ const clientSafeExports: ReadonlyArray<
   ["@recount/domain/workspace", Object.keys(workspace)],
   ["@recount/domain/workspace-invitation", Object.keys(workspaceInvitation)],
   ["@recount/domain/workspace-member", Object.keys(workspaceMember)],
-  ["@recount/sync/contract", Object.keys(syncContract)],
 ];
 
 describe("client bundle module isolation", () => {

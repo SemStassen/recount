@@ -3,15 +3,12 @@ import {
   DisconnectIntegrationCommand,
 } from "@recount/domain/integration";
 import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
-import type {
-  CommandOperation,
-  WorkspaceAccessDeniedError,
-  WorkspaceBusyError,
-} from "@recount/kernel";
+import type { CommandOperation } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
 import { Connectors } from "#capabilities/connector";
 import { WorkspaceTransaction } from "#sync";
+import type { WorkspaceTransactionError } from "#sync";
 
 import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
@@ -20,12 +17,12 @@ interface IntegrationOperationsShape {
   readonly connect: CommandOperation<
     typeof ConnectIntegrationCommand,
     Integration,
-    WorkspaceAccessDeniedError | WorkspaceBusyError
+    WorkspaceTransactionError
   >;
   readonly disconnect: CommandOperation<
     typeof DisconnectIntegrationCommand,
     void,
-    WorkspaceAccessDeniedError | WorkspaceBusyError
+    WorkspaceTransactionError
   >;
 }
 
@@ -58,7 +55,6 @@ export class IntegrationOperations extends Context.Service<
             );
 
             return yield* workspaceTransaction.run(
-              ConnectIntegrationCommand,
               Effect.gen(function* () {
                 const integration =
                   yield* integrationRepository.insertIntegration(
@@ -87,7 +83,6 @@ export class IntegrationOperations extends Context.Service<
             integrationId,
           }) {
             yield* workspaceTransaction.run(
-              DisconnectIntegrationCommand,
               Effect.gen(function* () {
                 const integration =
                   yield* integrationRepository.getById(integrationId);

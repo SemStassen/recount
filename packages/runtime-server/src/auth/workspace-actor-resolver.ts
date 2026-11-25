@@ -74,13 +74,7 @@ export class WorkspaceActorResolver extends Context.Service<
             return yield* new WorkspaceAccessDeniedError({ workspaceId });
           }
 
-          const resolved = maybeResolved.value;
-
-          return {
-            workspaceId: resolved.workspaceId,
-            workspaceMemberId: resolved.workspaceMemberId,
-            role: resolved.role,
-          };
+          return maybeResolved.value;
         }),
       });
     })

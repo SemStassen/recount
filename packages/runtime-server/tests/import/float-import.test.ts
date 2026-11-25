@@ -384,10 +384,6 @@ describe("Float project import", () => {
           .toSorted()
       ).toStrictEqual([
         "client/CreateClient",
-        "connector/LinkClient",
-        "connector/LinkClient",
-        "connector/LinkProject",
-        "connector/LinkProject",
         "project/CreateProject",
         "project/CreateProject",
       ]);

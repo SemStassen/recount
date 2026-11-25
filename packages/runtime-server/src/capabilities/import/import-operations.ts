@@ -4,10 +4,6 @@ import {
 } from "@recount/domain/client";
 import { ClientLookupRepository } from "@recount/domain/client/operations";
 import {
-  LinkClientCommand,
-  LinkProjectCommand,
-} from "@recount/domain/connector";
-import {
   ApplyImportCommand,
   ApplyIntegrationImportCommand,
   ClientImport,
@@ -26,15 +22,18 @@ import type {
   ClientId,
   CommandOperation,
   ExternalClientId,
-  WorkspaceAccessDeniedError,
-  WorkspaceBusyError,
 } from "@recount/kernel";
 import { Context, Effect, Layer } from "effect";
 
-import { LinkLookupRepository } from "#capabilities/connector";
+import {
+  LinkClientCommand,
+  LinkLookupRepository,
+  LinkOperations,
+  LinkProjectCommand,
+} from "#capabilities/connector";
 import { IntegrationLookupRepository } from "#capabilities/integration";
 import { NestedCommandDispatcher } from "#sync";
-import type { DispatchWithin } from "#sync";
+import type { DispatchWithin, WorkspaceTransactionError } from "#sync";
 
 import { linkExternalRecords } from "./import-links.ts";
 import type { LinkedExternalProject } from "./import-links.ts";
@@ -45,12 +44,12 @@ interface ImportOperationsShape {
   readonly applyIntegration: CommandOperation<
     typeof ApplyIntegrationImportCommand,
     { imported: number; skipped: number },
-    WorkspaceAccessDeniedError | WorkspaceBusyError
+    WorkspaceTransactionError
   >;
   readonly apply: CommandOperation<
     typeof ApplyImportCommand,
     { imported: number },
-    WorkspaceAccessDeniedError | WorkspaceBusyError
+    WorkspaceTransactionError
   >;
 }
 
@@ -65,6 +64,7 @@ export class ImportOperations extends Context.Service<
       const integrationLookupRepository = yield* IntegrationLookupRepository;
       const nestedCommandDispatcher = yield* NestedCommandDispatcher;
       const linkLookupRepository = yield* LinkLookupRepository;
+      const linkOperations = yield* LinkOperations;
       const clientLookupRepository = yield* ClientLookupRepository;
       const importReader = yield* ImportReader;
 
@@ -174,14 +174,16 @@ export class ImportOperations extends Context.Service<
 
             yield* dispatch(createProjectCommand);
 
-            yield* dispatch(
-              LinkProjectCommand.make({
-                provider,
-                externalScopeId,
-                projectId: createProjectCommand.projectId,
-                externalProjectId: externalProject.externalId,
-              })
-            );
+            yield* linkOperations
+              .linkProject(
+                LinkProjectCommand.make({
+                  provider,
+                  externalScopeId,
+                  projectId: createProjectCommand.projectId,
+                  externalProjectId: externalProject.externalId,
+                })
+              )
+              .pipe(Effect.orDie);
           }),
           { concurrency: 1, discard: true }
         );
@@ -195,7 +197,7 @@ export class ImportOperations extends Context.Service<
         }>,
         choices: ImportSelection["clients"],
         clientIds: Map<ExternalClientId, ClientId>,
-        dispatch: DispatchWithin<"manageClients" | "manageProjects">
+        dispatch: DispatchWithin<"manageClients">
       ) {
         const resolvedChoices = yield* Effect.forEach(
           unlinkedClients,
@@ -257,14 +259,16 @@ export class ImportOperations extends Context.Service<
                 Effect.succeed(targetClientId),
             });
 
-            yield* dispatch(
-              LinkClientCommand.make({
-                provider,
-                externalScopeId,
-                clientId: resolvedClientId,
-                externalClientId: externalClient.externalId,
-              })
-            );
+            yield* linkOperations
+              .linkClient(
+                LinkClientCommand.make({
+                  provider,
+                  externalScopeId,
+                  clientId: resolvedClientId,
+                  externalClientId: externalClient.externalId,
+                })
+              )
+              .pipe(Effect.orDie);
 
             clientIds.set(externalClient.externalId, resolvedClientId);
           }),

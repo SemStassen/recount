@@ -30,11 +30,24 @@ export const isConstraintError = (error: Cause.YieldableError) => {
   );
 };
 
-export const isLockTimeoutError = (error: Cause.YieldableError) => {
-  const sqlError = unwrapSqlError(error);
+export const hasLockTimeout = <E>(cause: Cause.Cause<E>): boolean => {
+  const squashed = Cause.squash(cause);
 
-  return (
-    sqlError !== undefined &&
-    Predicate.isTagged(sqlError.reason, "LockTimeoutError")
-  );
+  if (SqlError.isSqlError(squashed)) {
+    return Predicate.isTagged(squashed.reason, "LockTimeoutError");
+  }
+
+  if (
+    Schema.is(EffectDrizzleQueryError)(squashed) &&
+    Cause.isCause(squashed.cause)
+  ) {
+    const inner = Cause.squash(squashed.cause);
+
+    return (
+      SqlError.isSqlError(inner) &&
+      Predicate.isTagged(inner.reason, "LockTimeoutError")
+    );
+  }
+
+  return false;
 };

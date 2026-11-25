@@ -312,12 +312,11 @@ function serverEdgeHttpViolation(
 export const workspaceImports = new Map<string, ReadonlyArray<string>>(
   Object.entries({
     kernel: [],
-    sync: ["kernel"],
     ui: [],
-    domain: ["kernel", "sync"],
+    domain: ["kernel"],
     db: ["kernel"],
     "notifications-shared": ["kernel"],
-    protocol: ["kernel", "sync", "domain"],
+    protocol: ["kernel", "domain"],
     deployment: ["db", "notifications-shared"],
     "runtime-server": [
       "kernel",
@@ -326,7 +325,7 @@ export const workspaceImports = new Map<string, ReadonlyArray<string>>(
       "notifications-shared",
       "protocol",
     ],
-    "app-ui": ["kernel", "sync", "domain", "protocol", "ui"],
+    "app-ui": ["kernel", "domain", "protocol", "ui"],
     api: ["notifications-shared", "runtime-server", "deployment"],
     notifications: ["kernel", "notifications-shared", "deployment"],
     web: ["app-ui", "deployment"],
@@ -401,35 +400,16 @@ export function importOwnershipViolation(
     return "Only tests, seeds, and fixtures import seeds and fixtures.";
   }
 
-  if (source.name === "sync") {
-    const allowed = target
-      ? target.kind === "packages" &&
-        (target.name === "sync" || target.name === "kernel")
-      : specifier === "effect" ||
-        specifier.startsWith("effect/") ||
-        (isTestSource && specifier === "@effect/vitest");
-
-    if (!allowed) {
-      return "Sync modules depend only on sync, kernel, and Effect.";
-    }
-
-    if (/^effect\/(?:rpc|http)/u.test(specifier)) {
-      return "Sync stays transport-free: RPC and HTTP belong to protocol and apps.";
-    }
-  }
-
   if (source.name === "domain") {
     const allowed = target
       ? target.kind === "packages" &&
-        (target.name === "domain" ||
-          target.name === "kernel" ||
-          (target.name === "sync" && specifier === "@recount/sync/contract"))
+        (target.name === "domain" || target.name === "kernel")
       : specifier === "effect" ||
         specifier.startsWith("effect/") ||
         (isTestSource && specifier === "@effect/vitest");
 
     if (!allowed) {
-      return "Domain modules depend only on domain, kernel, @recount/sync/contract, and Effect.";
+      return "Domain modules depend only on domain, kernel, and Effect.";
     }
 
     if (/^effect\/(?:rpc|http)/u.test(specifier)) {
@@ -457,14 +437,6 @@ export function importOwnershipViolation(
 
   if (
     source.name === "protocol" &&
-    target?.name === "sync" &&
-    specifier !== "@recount/sync/contract"
-  ) {
-    return "Protocol imports only @recount/sync/contract.";
-  }
-
-  if (
-    source.name === "protocol" &&
     source.file.startsWith("src/rpc/") &&
     source.file !== "src/rpc/middleware.ts" &&
     /^effect\/http-api(?:\/|$)/u.test(specifier)
@@ -477,7 +449,6 @@ export function importOwnershipViolation(
     (source.file.startsWith("src/") || source.file.startsWith("tests/")) &&
     (target?.name === "runtime-server" ||
       target?.name === "db" ||
-      (target?.name === "sync" && specifier === "@recount/sync/server") ||
       (target?.name === "domain" &&
         !/^@recount\/domain\/(?:fixtures\/)?[^/]+$/u.test(specifier)) ||
       /^(?:node:|electron(?:\/|$)|alchemy(?:\/|$)|@alchemy\.run\/|@linear\/sdk(?:\/|$)|pg$)/u.test(

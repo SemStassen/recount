@@ -1,7 +1,6 @@
+import { IntegrationProvider } from "@recount/domain/connector";
 import { ExternalProjectId, ExternalScopeId, ProjectId } from "@recount/kernel";
 import { Schema } from "effect";
-
-import { IntegrationProvider } from "../integration-provider.ts";
 
 export const ProjectLink = Schema.Struct({
   projectId: ProjectId,

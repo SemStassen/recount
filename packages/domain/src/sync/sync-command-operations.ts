@@ -18,10 +18,6 @@ import {
   clientSyncCommandHandlers,
 } from "#client/operations";
 import {
-  connectorSyncCommandHandlers,
-  LinkOperations,
-} from "#connector/operations";
-import {
   ProjectOperations,
   projectSyncCommandHandlers,
 } from "#project/operations";
@@ -76,7 +72,6 @@ export class SyncCommandOperations extends Context.Service<
       const billingOperations = yield* BillingOperations;
       const budgetOperations = yield* BudgetOperations;
       const clientOperations = yield* ClientOperations;
-      const linkOperations = yield* LinkOperations;
       const projectOperations = yield* ProjectOperations;
       const spendOperations = yield* SpendOperations;
       const timeEntryOperations = yield* TimeEntryOperations;
@@ -88,7 +83,6 @@ export class SyncCommandOperations extends Context.Service<
         ...billingSyncCommandHandlers(billingOperations),
         ...budgetSyncCommandHandlers(budgetOperations),
         ...clientSyncCommandHandlers(clientOperations),
-        ...connectorSyncCommandHandlers(linkOperations),
         ...projectSyncCommandHandlers(projectOperations),
         ...spendSyncCommandHandlers(spendOperations),
         ...timeEntrySyncCommandHandlers(timeEntryOperations),

@@ -56,7 +56,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -119,7 +119,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -158,7 +158,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -371,21 +371,6 @@
         ],
         "additionalProperties": true
       },
-      "effect/HttpApiError/ForbiddenEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "Forbidden"
-            ]
-          }
-        },
-        "required": [
-          "_tag"
-        ],
-        "additionalProperties": true
-      },
       "effect/HttpApiError/UnauthorizedEncoded": {
         "type": "object",
         "properties": {
@@ -496,7 +481,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -559,7 +544,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -598,7 +583,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -805,21 +790,6 @@
             "type": "string",
             "enum": [
               "BadRequest"
-            ]
-          }
-        },
-        "required": [
-          "_tag"
-        ],
-        "additionalProperties": true
-      },
-      "effect/HttpApiError/ForbiddenEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "Forbidden"
             ]
           }
         },

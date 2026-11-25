@@ -17,27 +17,28 @@ import {
   WorkspaceAccessDeniedError,
   WorkspaceActor,
 } from "@recount/kernel";
-import type { CommandOperation, WorkspaceBusyError } from "@recount/kernel";
+import type { CommandOperation } from "@recount/kernel";
 import { Mailer } from "@recount/notifications-shared";
 import { Array, Context, Effect, Layer, Option } from "effect";
 
 import { WorkspaceTransaction } from "#sync";
+import type { WorkspaceTransactionError } from "#sync";
 
 interface WorkspaceMemberManagementOperationsShape {
   readonly changeRole: CommandOperation<
     typeof ChangeWorkspaceMemberRoleCommand,
     void,
-    WorkspaceAccessDeniedError | WorkspaceBusyError
+    WorkspaceTransactionError
   >;
   readonly leave: CommandOperation<
     typeof LeaveWorkspaceCommand,
     void,
-    WorkspaceAccessDeniedError | WorkspaceBusyError
+    WorkspaceTransactionError
   >;
   readonly suspend: CommandOperation<
     typeof SuspendWorkspaceMemberCommand,
     void,
-    WorkspaceAccessDeniedError | WorkspaceBusyError
+    WorkspaceTransactionError
   >;
 }
 
@@ -82,7 +83,6 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
           Effect.fn("WorkspaceMemberManagementOperations.changeRole")(
             function* ({ workspaceMemberId, role }) {
               yield* workspaceTransaction.run(
-                ChangeWorkspaceMemberRoleCommand,
                 Effect.gen(function* () {
                   const activeWorkspaceMembers =
                     yield* workspaceMemberRepository.listActive;
@@ -121,7 +121,6 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
           workspaceActor,
           Effect.fn("WorkspaceMemberManagementOperations.leave")(function* () {
             yield* workspaceTransaction.run(
-              LeaveWorkspaceCommand,
               Effect.gen(function* () {
                 const activeWorkspaceMembers =
                   yield* workspaceMemberRepository.listActive;
@@ -147,7 +146,6 @@ export class WorkspaceMemberManagementOperations extends Context.Service<
             workspaceMemberId,
           }) {
             const suspendedEmail = yield* workspaceTransaction.run(
-              SuspendWorkspaceMemberCommand,
               Effect.gen(function* () {
                 const activeWorkspaceMembers =
                   yield* workspaceMemberRepository.listActive;

@@ -420,90 +420,6 @@
                               "_tag": {
                                 "type": "string",
                                 "enum": [
-                                  "connector/LinkClient"
-                                ]
-                              },
-                              "clientId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              },
-                              "provider": {
-                                "type": "string",
-                                "enum": [
-                                  "linear",
-                                  "float",
-                                  "early",
-                                  "toggl",
-                                  "harvest"
-                                ]
-                              },
-                              "externalScopeId": {
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "externalClientId": {
-                                "type": "string",
-                                "minLength": 1
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "clientId",
-                              "provider",
-                              "externalScopeId",
-                              "externalClientId"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "connector/LinkProject"
-                                ]
-                              },
-                              "projectId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              },
-                              "provider": {
-                                "type": "string",
-                                "enum": [
-                                  "linear",
-                                  "float",
-                                  "early",
-                                  "toggl",
-                                  "harvest"
-                                ]
-                              },
-                              "externalScopeId": {
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "externalProjectId": {
-                                "type": "string",
-                                "minLength": 1
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "projectId",
-                              "provider",
-                              "externalScopeId",
-                              "externalProjectId"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
                                   "project/CreateProject"
                                 ]
                               },
@@ -1235,12 +1151,6 @@
                             "$ref": "#/$defs/client~1ClientInUseErrorEncoded"
                           },
                           {
-                            "$ref": "#/$defs/connector~1ProjectAlreadyLinkedErrorEncoded"
-                          },
-                          {
-                            "$ref": "#/$defs/connector~1ExternalProjectAlreadyLinkedErrorEncoded"
-                          },
-                          {
                             "$ref": "#/$defs/project~1ClientNotAssignableErrorEncoded"
                           },
                           {
@@ -1280,7 +1190,7 @@
                       "_tag": {
                         "type": "string",
                         "enum": [
-                          "Failed"
+                          "Conflict"
                         ]
                       },
                       "commandId": {
@@ -1310,7 +1220,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -1467,48 +1377,6 @@
         "required": [
           "_tag",
           "clientId"
-        ],
-        "additionalProperties": true
-      },
-      "connector/ProjectAlreadyLinkedErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "connector/ProjectAlreadyLinkedError"
-            ]
-          },
-          "projectId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "_tag",
-          "projectId"
-        ],
-        "additionalProperties": true
-      },
-      "connector/ExternalProjectAlreadyLinkedErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "connector/ExternalProjectAlreadyLinkedError"
-            ]
-          },
-          "projectId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "_tag",
-          "projectId"
         ],
         "additionalProperties": true
       },
@@ -1719,21 +1587,6 @@
             "type": "string",
             "enum": [
               "BadRequest"
-            ]
-          }
-        },
-        "required": [
-          "_tag"
-        ],
-        "additionalProperties": true
-      },
-      "effect/HttpApiError/ForbiddenEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "Forbidden"
             ]
           }
         },
@@ -2203,90 +2056,6 @@
                               "_tag": {
                                 "type": "string",
                                 "enum": [
-                                  "connector/LinkClient"
-                                ]
-                              },
-                              "clientId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              },
-                              "provider": {
-                                "type": "string",
-                                "enum": [
-                                  "linear",
-                                  "float",
-                                  "early",
-                                  "toggl",
-                                  "harvest"
-                                ]
-                              },
-                              "externalScopeId": {
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "externalClientId": {
-                                "type": "string",
-                                "minLength": 1
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "clientId",
-                              "provider",
-                              "externalScopeId",
-                              "externalClientId"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
-                                  "connector/LinkProject"
-                                ]
-                              },
-                              "projectId": {
-                                "type": "string",
-                                "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-                                "format": "uuid"
-                              },
-                              "provider": {
-                                "type": "string",
-                                "enum": [
-                                  "linear",
-                                  "float",
-                                  "early",
-                                  "toggl",
-                                  "harvest"
-                                ]
-                              },
-                              "externalScopeId": {
-                                "type": "string",
-                                "minLength": 1
-                              },
-                              "externalProjectId": {
-                                "type": "string",
-                                "minLength": 1
-                              }
-                            },
-                            "required": [
-                              "_tag",
-                              "projectId",
-                              "provider",
-                              "externalScopeId",
-                              "externalProjectId"
-                            ],
-                            "additionalProperties": true
-                          },
-                          {
-                            "type": "object",
-                            "properties": {
-                              "_tag": {
-                                "type": "string",
-                                "enum": [
                                   "project/CreateProject"
                                 ]
                               },
@@ -3036,12 +2805,6 @@
                             "$ref": "#/$defs/client~1ClientInUseErrorEncoded"
                           },
                           {
-                            "$ref": "#/$defs/connector~1ProjectAlreadyLinkedErrorEncoded"
-                          },
-                          {
-                            "$ref": "#/$defs/connector~1ExternalProjectAlreadyLinkedErrorEncoded"
-                          },
-                          {
                             "$ref": "#/$defs/project~1ClientNotAssignableErrorEncoded"
                           },
                           {
@@ -3081,7 +2844,7 @@
                       "_tag": {
                         "type": "string",
                         "enum": [
-                          "Failed"
+                          "Conflict"
                         ]
                       },
                       "commandId": {
@@ -3111,7 +2874,7 @@
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
-                  "$ref": "#/$defs/effect~1HttpApiError~1ForbiddenEncoded"
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -3268,48 +3031,6 @@
         "required": [
           "_tag",
           "clientId"
-        ],
-        "additionalProperties": true
-      },
-      "connector/ProjectAlreadyLinkedErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "connector/ProjectAlreadyLinkedError"
-            ]
-          },
-          "projectId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "_tag",
-          "projectId"
-        ],
-        "additionalProperties": true
-      },
-      "connector/ExternalProjectAlreadyLinkedErrorEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "connector/ExternalProjectAlreadyLinkedError"
-            ]
-          },
-          "projectId": {
-            "type": "string",
-            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
-            "format": "uuid"
-          }
-        },
-        "required": [
-          "_tag",
-          "projectId"
         ],
         "additionalProperties": true
       },
@@ -3522,21 +3243,6 @@
             "type": "string",
             "enum": [
               "BadRequest"
-            ]
-          }
-        },
-        "required": [
-          "_tag"
-        ],
-        "additionalProperties": true
-      },
-      "effect/HttpApiError/ForbiddenEncoded": {
-        "type": "object",
-        "properties": {
-          "_tag": {
-            "type": "string",
-            "enum": [
-              "Forbidden"
             ]
           }
         },

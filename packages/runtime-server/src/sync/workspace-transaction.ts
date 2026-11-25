@@ -5,10 +5,14 @@ import {
   WorkspaceActor,
   WorkspaceRole,
 } from "@recount/kernel";
-import type { CommandSchema, WorkspaceBusyError } from "@recount/kernel";
+import type { WorkspaceBusyError } from "@recount/kernel";
 import { and, eq } from "drizzle-orm";
 import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
+
+export type WorkspaceTransactionError =
+  | WorkspaceAccessDeniedError
+  | WorkspaceBusyError;
 
 const ActiveMemberRoleRow = Schema.Struct({
   role: WorkspaceRole,
@@ -19,30 +23,9 @@ interface WorkspaceTransactionShape {
    * Opens a locked Workspace transaction, verifies the caller's membership and role still match
    * the resolved `WorkspaceActor`, and runs `work`.
    */
-  readonly runVerified: <A, E, R>(
+  readonly run: <A, E, R>(
     work: Effect.Effect<A, E, R>
-  ) => Effect.Effect<A, E | WorkspaceAccessDeniedError | WorkspaceBusyError, R>;
-  /**
-   * Opens a locked Workspace transaction, verifies the caller's membership and role still match
-   * the resolved `WorkspaceActor`, authorizes `command`, and runs `work`.
-   */
-  readonly run: <
-    AccessRejects extends ReadonlyArray<Schema.Top>,
-    Rejects extends ReadonlyArray<Schema.Top>,
-    A,
-    E,
-    R,
-  >(
-    command: CommandSchema<AccessRejects, Rejects>,
-    work: Effect.Effect<A, E, R>
-  ) => Effect.Effect<
-    A,
-    | E
-    | AccessRejects[number]["Type"]
-    | WorkspaceAccessDeniedError
-    | WorkspaceBusyError,
-    R
-  >;
+  ) => Effect.Effect<A, E | WorkspaceTransactionError, R>;
 }
 
 /** The one way to open a Workspace transaction on both Sync and Action lanes. */
@@ -95,15 +78,8 @@ export class WorkspaceTransaction extends Context.Service<
 
       const withLock = transaction.withTransaction(workspaceActor.workspaceId);
 
-      const runVerified = <A, E, R>(work: Effect.Effect<A, E, R>) =>
-        withLock(verifyActorMatches.pipe(Effect.andThen(work)));
-
       return WorkspaceTransaction.of({
-        runVerified,
-        run: (command, work) =>
-          runVerified(
-            command.access.authorize(workspaceActor).pipe(Effect.andThen(work))
-          ),
+        run: (work) => withLock(verifyActorMatches.pipe(Effect.andThen(work))),
       });
     })
   );
