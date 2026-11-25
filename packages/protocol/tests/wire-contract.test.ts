@@ -27,7 +27,19 @@ const groups = [...rpcsByGroup.entries()].toSorted(([left], [right]) =>
   left.localeCompare(right)
 );
 
+const committedSnapshots = Object.keys(
+  import.meta.glob("./snapshots/*.snapshot.json")
+).toSorted();
+
 describe("wire contract", () => {
+  it("has no stale snapshot files for removed or renamed RPC groups", () => {
+    const expectedFiles = groups
+      .map(([group]) => `./snapshots/${group}.snapshot.json`)
+      .toSorted();
+
+    expect(committedSnapshots).toStrictEqual(expectedFiles);
+  });
+
   it.each(groups)("matches committed snapshot for %s", async (group, items) => {
     const GroupContract = Schema.Struct(
       Object.fromEntries(

@@ -7,6 +7,7 @@ import type { SyncCommandEnvelope } from "@recount/domain/sync";
 import {
   ActivityId,
   ProjectId,
+  WorkspaceBusyError,
   WorkspaceId,
   generateUuid,
 } from "@recount/kernel";
@@ -451,10 +452,7 @@ describe(CommandOutbox, () => {
     const failedClient = fakePush(({ commands }) =>
       Effect.succeed(
         commands.map(({ commandId }) =>
-          CommandOutcome.cases.Failed.make({
-            commandId,
-            reason: "internal",
-          })
+          CommandOutcome.cases.Failed.make({ commandId })
         )
       )
     );
@@ -473,5 +471,68 @@ describe(CommandOutbox, () => {
         onFailure: failureMessage,
       })
     ).toContain("having trouble");
+  });
+
+  it("retries WorkspaceBusyError with the same CommandId and succeeds once the lock frees", async () => {
+    const sentCommandIds: Array<CommandId> = [];
+
+    const appRpcClient = fakePush(({ commands }) => {
+      sentCommandIds.push(...commands.map(({ commandId }) => commandId));
+
+      if (sentCommandIds.length === 1) {
+        return Effect.fail(new WorkspaceBusyError());
+      }
+
+      return Effect.succeed(commands.flatMap(applied));
+    });
+
+    await Effect.runPromise(
+      Effect.gen(function* () {
+        const fiber = yield* Effect.forkChild(push(command()));
+
+        yield* Effect.yieldNow;
+        yield* TestClock.adjust("5 seconds");
+        yield* Fiber.join(fiber);
+      }).pipe(Effect.provide([outboxLayer(appRpcClient), TestClock.layer()]))
+    );
+
+    expect(sentCommandIds).toHaveLength(2);
+    expect(sentCommandIds[0]).toBe(sentCommandIds[1]);
+  });
+
+  it("reports an earlier Rejected outcome instead of a later Failed outcome in the same batch", async () => {
+    const firstActivityId = ActivityId.make(generateUuid());
+    const secondActivityId = ActivityId.make(generateUuid());
+
+    const appRpcClient = fakePush(({ commands }) =>
+      Effect.succeed(
+        commands.map(({ commandId }, index) =>
+          index === 0
+            ? CommandOutcome.cases.Rejected.make({
+                commandId,
+                error: new ActivityNotFoundError({
+                  activityId: firstActivityId,
+                }),
+              })
+            : CommandOutcome.cases.Failed.make({ commandId })
+        )
+      )
+    );
+
+    const exit = await Effect.runPromiseExit(
+      CommandOutbox.pipe(
+        Effect.flatMap((outbox) =>
+          outbox.push(workspaceId, [
+            DeleteActivityCommand.make({ activityId: firstActivityId }),
+            DeleteActivityCommand.make({ activityId: secondActivityId }),
+          ])
+        ),
+        Effect.provide(outboxLayer(appRpcClient))
+      )
+    );
+
+    expect(Option.getOrThrow(Exit.findErrorOption(exit))).toStrictEqual(
+      new ActivityNotFoundError({ activityId: firstActivityId })
+    );
   });
 });

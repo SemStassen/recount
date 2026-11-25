@@ -6,16 +6,9 @@ export class UnknownRejection extends Schema.TaggedError<UnknownRejection>()(
   { tag: Schema.String }
 ) {}
 
-export const CommandFailureReason = Schema.Literals(["conflict", "internal"]);
-
-export type CommandFailureReason = typeof CommandFailureReason.Type;
-
 export class CommandFailedError extends Schema.TaggedError<CommandFailedError>()(
   "sync/CommandFailedError",
-  {
-    commandId: CommandId,
-    reason: CommandFailureReason,
-  }
+  { commandId: CommandId }
 ) {}
 
 type TaggedErrorSchema = Schema.Top & {
@@ -93,9 +86,6 @@ export const makeCommandOutcome = <
       commandId: CommandId,
       error: Schema.Union([KnownRejections, UnrecognizedRejection]),
     },
-    Failed: {
-      commandId: CommandId,
-      reason: CommandFailureReason,
-    },
+    Failed: { commandId: CommandId },
   });
 };

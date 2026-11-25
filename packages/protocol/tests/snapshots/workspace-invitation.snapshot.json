@@ -66,6 +66,9 @@
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationExpiredErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
                 },
                 {
@@ -197,6 +200,12 @@
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -255,6 +264,12 @@
                 },
                 {
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -316,6 +331,12 @@
                 },
                 {
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationAlreadyMemberErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -470,6 +491,21 @@
         "required": [
           "_tag",
           "workspaceInvitationId"
+        ],
+        "additionalProperties": true
+      },
+      "workspace/WorkspaceBusyErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "workspace/WorkspaceBusyError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
         ],
         "additionalProperties": true
       },
@@ -691,6 +727,27 @@
         ],
         "additionalProperties": true
       },
+      "auth/WorkspaceAccessDeniedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "auth/WorkspaceAccessDeniedError"
+            ]
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "workspaceId"
+        ],
+        "additionalProperties": true
+      },
       "workspace-invitation/WorkspaceInvitationAlreadyMemberErrorEncoded": {
         "type": "object",
         "properties": {
@@ -773,6 +830,9 @@
                 },
                 {
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationExpiredErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1UnauthorizedEncoded"
@@ -906,6 +966,12 @@
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
                 },
                 {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
+                },
+                {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
                 },
                 {
@@ -964,6 +1030,12 @@
                 },
                 {
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationNotPendingErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -1034,6 +1106,12 @@
                 },
                 {
                   "$ref": "#/$defs/workspace-invitation~1WorkspaceInvitationAlreadyMemberErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -1188,6 +1266,21 @@
         "required": [
           "_tag",
           "workspaceInvitationId"
+        ],
+        "additionalProperties": true
+      },
+      "workspace/WorkspaceBusyErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "workspace/WorkspaceBusyError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
         ],
         "additionalProperties": true
       },
@@ -1435,6 +1528,27 @@
           "inactiveWorkspaceMemberId",
           "status",
           "expiresAt"
+        ],
+        "additionalProperties": true
+      },
+      "auth/WorkspaceAccessDeniedErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "auth/WorkspaceAccessDeniedError"
+            ]
+          },
+          "workspaceId": {
+            "type": "string",
+            "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
+            "format": "uuid"
+          }
+        },
+        "required": [
+          "_tag",
+          "workspaceId"
         ],
         "additionalProperties": true
       },

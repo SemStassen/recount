@@ -6,7 +6,7 @@ import {
 } from "@recount/domain/workspace";
 import { Slug } from "@recount/kernel";
 import { eq } from "drizzle-orm";
-import { DateTime, Effect, Exit } from "effect";
+import { DateTime, Effect } from "effect";
 
 import { WorkspaceCreationOperations } from "#capabilities/workspace";
 
@@ -64,58 +64,6 @@ describe("creating a Workspace", () => {
           .execute();
 
         expect(memberships).toStrictEqual([]);
-      }).pipe(Effect.provide(pgliteRuntimeTestLayer))
-  );
-
-  it.effect(
-    "returns the existing Workspace when the creator retries the same CreateWorkspaceCommand",
-    () =>
-      Effect.gen(function* () {
-        const database = yield* Database;
-        const creator = yield* seedUser();
-        const otherUser = yield* seedUser();
-
-        const command = CreateWorkspaceCommand.make({
-          name: WorkspaceName.make("Acme Studio"),
-          slug: Slug.make("acme-studio"),
-          timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
-        });
-
-        const createAs = (
-          user: typeof creator,
-          input: CreateWorkspaceCommand
-        ) =>
-          WorkspaceCreationOperations.pipe(
-            Effect.flatMap((operations) => operations.create(input)),
-            asUser(user)
-          );
-
-        const first = yield* createAs(creator, command);
-        const retry = yield* createAs(creator, command);
-
-        expect(retry).toStrictEqual(first);
-
-        const memberships = yield* database.drizzle
-          .select()
-          .from(workspaceMembersTable)
-          .where(eq(workspaceMembersTable.workspaceId, first.id))
-          .execute();
-
-        expect(memberships).toHaveLength(1);
-
-        const crossUserExit = yield* Effect.exit(
-          createAs(
-            otherUser,
-            CreateWorkspaceCommand.make({
-              workspaceId: command.workspaceId,
-              name: WorkspaceName.make("Hijack"),
-              slug: Slug.make("hijack-studio"),
-              timeZone: DateTime.zoneMakeNamedUnsafe("UTC"),
-            })
-          )
-        );
-
-        expect(Exit.hasDies(crossUserExit)).toBe(true);
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
 });

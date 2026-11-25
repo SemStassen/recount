@@ -41,7 +41,7 @@ export type SyncCommandRejectionByTag = {
 export type SyncCommandRejection<Command extends SyncCommand> =
   SyncCommandRejectionByTag[Command["_tag"]];
 
-/** A Sync Command as Sync delivers it and the Command Log stores it. */
+/** Wraps a Sync Command with its `commandId` for delivery; the Command Log stores `command` with `commandId` as a column. */
 export const SyncCommandEnvelope = commandEnvelope(SyncCommand);
 
 export type SyncCommandEnvelope = typeof SyncCommandEnvelope.Type;

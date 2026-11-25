@@ -51,7 +51,13 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/file~1FileAlreadyExistsErrorEncoded"
+                  "not": {}
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -82,16 +88,16 @@
       "additionalProperties": true
     },
     "definitions": {
-      "file/FileAlreadyExistsErrorEncoded": {
+      "auth/WorkspaceAccessDeniedErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "file/FileAlreadyExistsError"
+              "auth/WorkspaceAccessDeniedError"
             ]
           },
-          "fileId": {
+          "workspaceId": {
             "type": "string",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
             "format": "uuid"
@@ -99,7 +105,22 @@
         },
         "required": [
           "_tag",
-          "fileId"
+          "workspaceId"
+        ],
+        "additionalProperties": true
+      },
+      "workspace/WorkspaceBusyErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "workspace/WorkspaceBusyError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
         ],
         "additionalProperties": true
       },
@@ -217,7 +238,13 @@
             "error": {
               "anyOf": [
                 {
-                  "$ref": "#/$defs/file~1FileAlreadyExistsErrorEncoded"
+                  "not": {}
+                },
+                {
+                  "$ref": "#/$defs/auth~1WorkspaceAccessDeniedErrorEncoded"
+                },
+                {
+                  "$ref": "#/$defs/workspace~1WorkspaceBusyErrorEncoded"
                 },
                 {
                   "$ref": "#/$defs/effect~1HttpApiError~1BadRequestEncoded"
@@ -248,16 +275,16 @@
       "additionalProperties": true
     },
     "definitions": {
-      "file/FileAlreadyExistsErrorEncoded": {
+      "auth/WorkspaceAccessDeniedErrorEncoded": {
         "type": "object",
         "properties": {
           "_tag": {
             "type": "string",
             "enum": [
-              "file/FileAlreadyExistsError"
+              "auth/WorkspaceAccessDeniedError"
             ]
           },
-          "fileId": {
+          "workspaceId": {
             "type": "string",
             "pattern": "^([0-9a-fA-F]{8}-[0-9a-fA-F]{4}-7[0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12})$",
             "format": "uuid"
@@ -265,7 +292,22 @@
         },
         "required": [
           "_tag",
-          "fileId"
+          "workspaceId"
+        ],
+        "additionalProperties": true
+      },
+      "workspace/WorkspaceBusyErrorEncoded": {
+        "type": "object",
+        "properties": {
+          "_tag": {
+            "type": "string",
+            "enum": [
+              "workspace/WorkspaceBusyError"
+            ]
+          }
+        },
+        "required": [
+          "_tag"
         ],
         "additionalProperties": true
       },

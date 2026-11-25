@@ -1,15 +1,12 @@
 import { SendSupportMessageCommand } from "@recount/domain/support";
 import { Schema } from "effect";
-import { Rpc, RpcGroup } from "effect/rpc";
+import { RpcGroup } from "effect/rpc";
 
+import { commandRpc } from "./command-rpc.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 export class SupportRpcs extends RpcGroup.make(
-  Rpc.make(SendSupportMessageCommand.tag, {
-    payload: SendSupportMessageCommand,
-    success: Schema.Void,
-    error: SendSupportMessageCommand.error,
-  })
+  commandRpc(SendSupportMessageCommand, Schema.Void)
 )
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}

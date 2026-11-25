@@ -1,34 +1,29 @@
 import { SyncCommand } from "@recount/domain/sync";
-import type {
-  SyncCommandRejection,
-  SyncCommandRejectionByTag,
-} from "@recount/domain/sync";
+import type { SyncCommandRejection } from "@recount/domain/sync";
 import { SyncCommandOperations } from "@recount/domain/sync/operations";
-import { Transaction, WorkspaceActor } from "@recount/kernel";
+import { CommandId, generateUuid, WorkspaceActor } from "@recount/kernel";
 import type {
-  CommandId,
   CommandSchema,
   WorkspaceAccessDeniedError,
+  WorkspaceBusyError,
   WorkspacePermission,
 } from "@recount/kernel";
-import {
-  CommandLog,
-  makeCommandDispatcher,
-  WorkspaceActorVerifier,
-} from "@recount/sync/server";
-import type {
-  CommandConflictError,
-  CommandReceipt,
-} from "@recount/sync/server";
 import { Context, Effect, Layer, Schema } from "effect";
+
+import { CommandLog } from "./command-log.pg.ts";
+import { WorkspaceTransaction } from "./workspace-transaction.ts";
+
+type CommandReceipt = "Applied" | "Duplicate";
+
+export class CommandConflictError extends Schema.TaggedError<CommandConflictError>()(
+  "sync/CommandConflictError",
+  { commandId: CommandId }
+) {}
 
 const SyncCommandJson = Schema.toCodecJson(SyncCommand);
 
 interface CommandDispatcherShape {
-  /**
-   * Applies a pushed Sync Command and appends it to the Command Log in one transaction, after
-   * re-checking Workspace membership and permissions inside the Workspace's write order.
-   */
+  /** Applies a pushed Sync Command and appends it to the Command Log in one locked transaction. */
   readonly dispatch: <Command extends SyncCommand>(envelope: {
     readonly commandId: CommandId;
     readonly command: Command;
@@ -37,78 +32,19 @@ interface CommandDispatcherShape {
     | SyncCommandRejection<Command>
     | CommandConflictError
     | WorkspaceAccessDeniedError
-  >;
-  /**
-   * Runs a workflow that dispatches Sync Commands in one transaction, checking the caller's active
-   * Workspace membership and permissions inside the lock.
-   */
-  readonly withTransaction: <
-    AccessRejects extends ReadonlyArray<Schema.Top>,
-    Rejects extends ReadonlyArray<Schema.Top>,
-    Command extends CommandSchema<AccessRejects, Rejects>,
-    A,
-    E,
-    R,
-  >(
-    command: Command & CommandSchema<AccessRejects, Rejects>,
-    work: (
-      dispatch: DispatchWithin<Command["access"]["permissions"][number]>
-    ) => Effect.Effect<A, E, R>,
-    options?: { readonly namespaceUuid?: string }
-  ) => Effect.Effect<
-    A,
-    E | WorkspaceAccessDeniedError | AccessRejects[number]["Type"],
-    R
+    | WorkspaceBusyError
   >;
 }
 
-/** Logs and applies each Sync Command in the Workspace's write order. */
-export class CommandDispatcher extends Context.Service<
-  CommandDispatcher,
-  CommandDispatcherShape
->()("@recount/runtime-server/CommandDispatcher") {
-  static readonly layer = Layer.effect(
-    CommandDispatcher,
-    Effect.gen(function* () {
-      const transaction = yield* Transaction;
-      const workspaceActor = yield* WorkspaceActor;
-      const commandLog = yield* CommandLog;
-      const workspaceActorVerifier = yield* WorkspaceActorVerifier;
-      const syncCommandOperations = yield* SyncCommandOperations;
-
-      const engine = makeCommandDispatcher<
-        SyncCommand,
-        SyncCommandRejectionByTag
-      >({
-        withWorkspaceTransaction: transaction.withTransaction(
-          workspaceActor.workspaceId
-        ),
-        commandLog,
-        workspaceActorVerifier,
-        encodeCommand: (command) =>
-          Schema.encodeEffect(SyncCommandJson)(command).pipe(Effect.orDie),
-        applyCommand: (command) => syncCommandOperations.apply(command),
-      });
-
-      return CommandDispatcher.of({
-        dispatch: (envelope) => engine.dispatch(envelope),
-        withTransaction: (command, work, options) =>
-          engine.withTransaction(command, work, options),
-      });
-    })
-  );
-}
-
-/** Dispatches only the Sync Commands that these permissions cover. */
+/**
+ * Dispatches only the Sync Commands that these permissions cover. A nested rejection is a defect
+ * so a coordinator cannot catch it and commit a logged-but-unapplied Command.
+ */
 export type DispatchWithin<Permission extends WorkspacePermission> = <
   Command extends PermittedSyncCommand<Permission>,
 >(
-  command: Command,
-  stepKey?: string
-) => Effect.Effect<
-  CommandReceipt,
-  SyncCommandRejection<Command> | CommandConflictError
->;
+  command: Command
+) => Effect.Effect<void>;
 
 type PermittedSyncCommand<Permission extends WorkspacePermission> = {
   [
@@ -117,3 +53,115 @@ type PermittedSyncCommand<Permission extends WorkspacePermission> = {
     ? (typeof SyncCommand.cases)[Tag]["Type"]
     : never;
 }[keyof typeof SyncCommand.cases];
+
+interface NestedCommandDispatcherShape {
+  /** Runs an all-or-nothing coordinator workflow inside a verified, locked Workspace transaction. */
+  readonly withTransaction: <
+    AccessRejects extends ReadonlyArray<Schema.Top>,
+    Rejects extends ReadonlyArray<Schema.Top>,
+    A,
+    E,
+    R,
+  >(
+    command: CommandSchema<AccessRejects, Rejects>,
+    work: (
+      dispatch: DispatchWithin<
+        CommandSchema<AccessRejects, Rejects>["access"]["permissions"][number]
+      >
+    ) => Effect.Effect<A, E, R>
+  ) => Effect.Effect<
+    A,
+    | E
+    | AccessRejects[number]["Type"]
+    | WorkspaceAccessDeniedError
+    | WorkspaceBusyError,
+    R
+  >;
+}
+
+const makeLogAndApply = Effect.gen(function* () {
+  const workspaceActor = yield* WorkspaceActor;
+  const commandLog = yield* CommandLog;
+  const syncCommandOperations = yield* SyncCommandOperations;
+
+  return Effect.fn("CommandDispatcher.logAndApply")(function* <
+    Command extends SyncCommand,
+  >(envelope: {
+    readonly commandId: CommandId;
+    readonly command: Command;
+  }): Effect.fn.Return<
+    CommandReceipt,
+    SyncCommandRejection<Command> | CommandConflictError
+  > {
+    const encodedCommand = yield* Schema.encodeEffect(SyncCommandJson)(
+      envelope.command
+    ).pipe(Effect.orDie);
+
+    const status = yield* commandLog.append({
+      commandId: envelope.commandId,
+      workspaceMemberId: workspaceActor.workspaceMemberId,
+      tag: envelope.command._tag,
+      command: encodedCommand,
+    });
+
+    if (status === "conflict") {
+      return yield* new CommandConflictError({
+        commandId: envelope.commandId,
+      });
+    }
+
+    if (status === "duplicate") {
+      return "Duplicate";
+    }
+
+    yield* syncCommandOperations.apply(envelope.command);
+
+    return "Applied";
+  });
+});
+
+/** Pushes single Sync Commands into the Command Log. Used only by `sync/push` and test harnesses. */
+export class CommandDispatcher extends Context.Service<
+  CommandDispatcher,
+  CommandDispatcherShape
+>()("@recount/runtime-server/CommandDispatcher") {
+  static readonly layer = Layer.effect(
+    CommandDispatcher,
+    Effect.gen(function* () {
+      const workspaceTransaction = yield* WorkspaceTransaction;
+      const logAndApply = yield* makeLogAndApply;
+
+      return CommandDispatcher.of({
+        dispatch: (envelope) =>
+          workspaceTransaction.runVerified(logAndApply(envelope)),
+      });
+    })
+  );
+}
+
+/** Dispatches nested Sync Commands inside a coordinator's locked Workspace transaction. */
+export class NestedCommandDispatcher extends Context.Service<
+  NestedCommandDispatcher,
+  NestedCommandDispatcherShape
+>()("@recount/runtime-server/NestedCommandDispatcher") {
+  static readonly layer = Layer.effect(
+    NestedCommandDispatcher,
+    Effect.gen(function* () {
+      const workspaceTransaction = yield* WorkspaceTransaction;
+      const logAndApply = yield* makeLogAndApply;
+
+      return NestedCommandDispatcher.of({
+        withTransaction: (command, work) =>
+          workspaceTransaction.run(
+            command,
+            work((nestedCommand) =>
+              logAndApply({
+                commandId: CommandId.make(generateUuid()),
+                command: nestedCommand,
+              }).pipe(Effect.orDie, Effect.asVoid)
+            )
+          ),
+      });
+    })
+  );
+}

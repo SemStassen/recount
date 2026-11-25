@@ -9,6 +9,7 @@ import { EmailAddress, HttpUrlString } from "@recount/kernel";
 import { Schema, Struct } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
+import { workspaceActionRpc } from "./command-rpc.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const WorkspaceMemberViewFields = Schema.Struct({
@@ -51,21 +52,9 @@ export class WorkspaceMemberRpcs extends RpcGroup.make(
     payload: Schema.Void,
     success: Schema.Array(WorkspaceMemberView),
   }),
-  Rpc.make(ChangeWorkspaceMemberRoleCommand.tag, {
-    payload: ChangeWorkspaceMemberRoleCommand,
-    success: Schema.Void,
-    error: ChangeWorkspaceMemberRoleCommand.error,
-  }),
-  Rpc.make(LeaveWorkspaceCommand.tag, {
-    payload: LeaveWorkspaceCommand,
-    success: Schema.Void,
-    error: LeaveWorkspaceCommand.error,
-  }),
-  Rpc.make(SuspendWorkspaceMemberCommand.tag, {
-    payload: SuspendWorkspaceMemberCommand,
-    success: Schema.Void,
-    error: SuspendWorkspaceMemberCommand.error,
-  })
+  workspaceActionRpc(ChangeWorkspaceMemberRoleCommand, Schema.Void),
+  workspaceActionRpc(LeaveWorkspaceCommand, Schema.Void),
+  workspaceActionRpc(SuspendWorkspaceMemberCommand, Schema.Void)
 )
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}

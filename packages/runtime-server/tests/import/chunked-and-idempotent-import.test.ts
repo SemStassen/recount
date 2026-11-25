@@ -1,4 +1,5 @@
 import { describe, expect, it } from "@effect/vitest";
+import { commandLogTable, Database } from "@recount/db";
 import { untilAdvisoryLockWaiters } from "@recount/db/tests/harness/postgres";
 import {
   ApplyImportCommand,
@@ -56,9 +57,9 @@ const testEncryptionLayer = Encryption.layer({
   key: Redacted.make("AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA="),
 });
 
-describe("Chunked and idempotent imports", () => {
+describe("Atomic and idempotent imports", () => {
   it.effect(
-    "commits more than 100 imported Projects across chunks and is idempotent when retried with the same importId",
+    "commits more than 100 imported Projects atomically and is idempotent when retried",
     () =>
       Effect.gen(function* () {
         const workspace = yield* seedWorkspace();
@@ -190,5 +191,76 @@ describe("Chunked and idempotent imports", () => {
           ])
         );
       })
+  );
+
+  it.live(
+    "leaves no orphan Projects or unapplied Command Log entries when two >100-project Imports run concurrently",
+    () =>
+      Effect.gen(function* () {
+        const database = yield* Database;
+        const workspace = yield* seedWorkspace();
+
+        const owner = yield* seedUserWithWorkspaceMembership({
+          workspace,
+          role: "owner",
+        });
+
+        const firstImportOperations = yield* ImportOperations.pipe(
+          asWorkspaceMember(owner)
+        );
+
+        const secondImportOperations = yield* ImportOperations.pipe(
+          asWorkspaceMember(owner)
+        );
+
+        const projectQueries = yield* ProjectQueries.pipe(
+          asWorkspaceMember(owner)
+        );
+
+        const makeCommand = () =>
+          ApplyImportCommand.make({
+            credentials: {
+              provider: "float",
+              secrets: { apiKey: Redacted.make("float-token") },
+            },
+            externalProjectIds: Array.from(
+              { length: projectCount },
+              (_, index) => ExternalProjectId.make(String(1000 + index))
+            ),
+            clients: {
+              [ExternalClientId.make("1")]: ClientImport.cases.Create.make({}),
+            },
+          });
+
+        const [firstResult, secondResult] = yield* Effect.all(
+          [
+            firstImportOperations.apply(makeCommand()),
+            secondImportOperations.apply(makeCommand()),
+          ],
+          { concurrency: 2 }
+        );
+
+        expect(firstResult.imported + secondResult.imported).toBe(projectCount);
+        expect(yield* projectQueries.list).toHaveLength(projectCount);
+
+        const loggedCommands = yield* database.drizzle
+          .select()
+          .from(commandLogTable)
+          .execute();
+
+        const createProjectLogs = loggedCommands.filter(
+          (row) => row.tag === "project/CreateProject"
+        );
+
+        const linkProjectLogs = loggedCommands.filter(
+          (row) => row.tag === "connector/LinkProject"
+        );
+
+        expect(createProjectLogs).toHaveLength(projectCount);
+        expect(linkProjectLogs).toHaveLength(projectCount);
+      }).pipe(
+        Effect.scoped,
+        Effect.provide([postgresRuntimeTestLayer, largeFloatHttpClientLayer])
+      )
   );
 });

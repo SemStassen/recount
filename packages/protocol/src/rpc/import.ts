@@ -14,6 +14,7 @@ import { AuthorizationError } from "@recount/kernel";
 import { Schema } from "effect";
 import { Rpc, RpcGroup } from "effect/rpc";
 
+import { workspaceActionRpc } from "./command-rpc.ts";
 import { SessionRpcMiddleware, WorkspaceRpcMiddleware } from "./middleware.ts";
 
 const ImportResult = Schema.Struct({
@@ -26,11 +27,7 @@ const IntegrationImportResult = Schema.Struct({
 });
 
 export class ImportRpcs extends RpcGroup.make(
-  Rpc.make(ApplyIntegrationImportCommand.tag, {
-    payload: ApplyIntegrationImportCommand,
-    success: IntegrationImportResult,
-    error: ApplyIntegrationImportCommand.error,
-  }),
+  workspaceActionRpc(ApplyIntegrationImportCommand, IntegrationImportResult),
   Rpc.make("import/list-external-scopes", {
     payload: Schema.Struct({
       credentials: UnscopedImportCredentials,
@@ -53,11 +50,7 @@ export class ImportRpcs extends RpcGroup.make(
       AuthorizationError,
     ]),
   }),
-  Rpc.make(ApplyImportCommand.tag, {
-    payload: ApplyImportCommand,
-    success: ImportResult,
-    error: ApplyImportCommand.error,
-  })
+  workspaceActionRpc(ApplyImportCommand, ImportResult)
 )
   .middleware(WorkspaceRpcMiddleware)
   .middleware(SessionRpcMiddleware) {}

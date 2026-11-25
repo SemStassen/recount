@@ -1,77 +1,93 @@
 import { commandLogTable, Database } from "@recount/db";
 import { CommandId, WorkspaceActor, WorkspaceMemberId } from "@recount/kernel";
-import { CommandLog } from "@recount/sync/server";
-import { and, eq } from "drizzle-orm";
-import { Effect, Layer, Option, Schema } from "effect";
+import { and, eq, sql } from "drizzle-orm";
+import { Context, Effect, Layer, Option, Schema } from "effect";
 import { SqlSchema } from "effect/sql";
 
-const LoggedRow = Schema.Struct({
-  workspaceMemberId: WorkspaceMemberId,
-  tag: Schema.String,
-  command: Schema.Json,
-});
+type CommandLogAppendResult = "inserted" | "duplicate" | "conflict";
 
-const InsertEntry = Schema.Struct({
+interface CommandLogEntry {
+  readonly commandId: CommandId;
+  readonly workspaceMemberId: WorkspaceMemberId;
+  readonly tag: string;
+  readonly command: Schema.Json;
+}
+
+interface CommandLogShape {
+  readonly append: (
+    entry: CommandLogEntry
+  ) => Effect.Effect<CommandLogAppendResult>;
+}
+
+const EntrySchema = Schema.Struct({
   commandId: CommandId,
   workspaceMemberId: WorkspaceMemberId,
   tag: Schema.String,
   command: Schema.Json,
 });
 
-export const commandLogPgLayer = Layer.effect(
-  CommandLog,
-  Effect.gen(function* () {
-    const database = yield* Database;
-    const workspaceActor = yield* WorkspaceActor;
+export class CommandLog extends Context.Service<CommandLog, CommandLogShape>()(
+  "@recount/runtime-server/CommandLog"
+) {
+  static readonly layer = Layer.effect(
+    CommandLog,
+    Effect.gen(function* () {
+      const database = yield* Database;
+      const workspaceActor = yield* WorkspaceActor;
 
-    const findLoggedCommand = SqlSchema.findOneOption({
-      Request: CommandId,
-      Result: LoggedRow,
-      execute: (commandId) =>
-        database.drizzle
-          .select({
-            workspaceMemberId: commandLogTable.workspaceMemberId,
-            tag: commandLogTable.tag,
-            command: commandLogTable.command,
-          })
-          .from(commandLogTable)
-          .where(
-            and(
-              eq(commandLogTable.workspaceId, workspaceActor.workspaceId),
-              eq(commandLogTable.commandId, commandId)
+      const insertEntry = SqlSchema.findOneOption({
+        Request: EntrySchema,
+        Result: Schema.Struct({ seq: Schema.Int }),
+        execute: ({ commandId, workspaceMemberId, tag, command }) =>
+          database.drizzle
+            .insert(commandLogTable)
+            .values({
+              workspaceId: workspaceActor.workspaceId,
+              workspaceMemberId,
+              commandId,
+              tag,
+              command,
+            })
+            .onConflictDoNothing({
+              target: [commandLogTable.workspaceId, commandLogTable.commandId],
+            })
+            .returning({ seq: commandLogTable.seq })
+            .execute(),
+      });
+
+      const findMatchingReplay = SqlSchema.findOneOption({
+        Request: EntrySchema,
+        Result: Schema.Struct({ seq: Schema.Int }),
+        execute: ({ commandId, workspaceMemberId, tag, command }) =>
+          database.drizzle
+            .select({ seq: commandLogTable.seq })
+            .from(commandLogTable)
+            .where(
+              and(
+                eq(commandLogTable.workspaceId, workspaceActor.workspaceId),
+                eq(commandLogTable.commandId, commandId),
+                eq(commandLogTable.workspaceMemberId, workspaceMemberId),
+                eq(commandLogTable.tag, tag),
+                sql`${commandLogTable.command} = ${JSON.stringify(command)}::jsonb`
+              )
             )
-          )
-          .limit(1)
-          .execute(),
-    });
+            .limit(1)
+            .execute(),
+      });
 
-    const insertLoggedCommand = SqlSchema.findOneOption({
-      Request: InsertEntry,
-      Result: Schema.Struct({ seq: Schema.Int }),
-      execute: ({ commandId, workspaceMemberId, tag, command }) =>
-        database.drizzle
-          .insert(commandLogTable)
-          .values({
-            workspaceId: workspaceActor.workspaceId,
-            workspaceMemberId,
-            commandId,
-            tag,
-            command,
-          })
-          .onConflictDoNothing({
-            target: [commandLogTable.workspaceId, commandLogTable.commandId],
-          })
-          .returning({ seq: commandLogTable.seq })
-          .execute(),
-    });
+      return CommandLog.of({
+        append: Effect.fn("CommandLog.append")(function* (entry) {
+          const inserted = yield* insertEntry(entry);
 
-    return CommandLog.of({
-      find: (commandId) => findLoggedCommand(commandId).pipe(Effect.orDie),
-      append: (entry) =>
-        insertLoggedCommand(entry).pipe(
-          Effect.orDie,
-          Effect.map(Option.isSome)
-        ),
-    });
-  })
-);
+          if (Option.isSome(inserted)) {
+            return "inserted";
+          }
+
+          const matched = yield* findMatchingReplay(entry);
+
+          return Option.isSome(matched) ? "duplicate" : "conflict";
+        }, Effect.orDie),
+      });
+    })
+  );
+}

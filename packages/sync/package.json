@@ -7,9 +7,7 @@
     "#*": "./src/*"
   },
   "exports": {
-    "./client": "./src/client/index.ts",
-    "./contract": "./src/contract/index.ts",
-    "./server": "./src/server/index.ts"
+    "./contract": "./src/contract/index.ts"
   },
   "scripts": {
     "test": "vp test run"

@@ -103,6 +103,7 @@ export class SyncCommandOperations extends Context.Service<
               (result): Effect.Effect<unknown, SyncCommandRejection<Command>> =>
                 Result.match(result, {
                   onSuccess: Effect.succeed,
+                  // SyncCommand.match widens the failure channel across all cases; narrow back without a cast.
                   onFailure: (error) =>
                     isDeclaredSyncCommandRejection(command, error)
                       ? Effect.fail(error)

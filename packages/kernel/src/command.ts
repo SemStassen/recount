@@ -1,31 +1,11 @@
-import { Effect, Option, Predicate, Schema } from "effect";
+import { Effect, Schema } from "effect";
 
-import { VerifiedWorkspaceActor } from "./actors.ts";
 import type { WorkspaceActorShape } from "./actors.ts";
 import type { CommandAccess, WorkspacePermission } from "./permission.ts";
 
 const WorkspaceCommandTypeId: unique symbol = Symbol.for(
   "@recount/kernel/WorkspaceCommand"
 );
-
-const commandMetadataKey = "@recount/kernel/CommandMetadata";
-
-export interface StoredCommandMetadata {
-  readonly tag: string;
-  readonly error: Schema.Top;
-  readonly access?: CommandAccess<
-    ReadonlyArray<WorkspacePermission>,
-    ReadonlyArray<Schema.Top>
-  >;
-  readonly rejects?: ReadonlyArray<Schema.Top>;
-}
-
-const withCommandMetadataAst = (
-  schema: Schema.Top,
-  metadata: StoredCommandMetadata
-) => ({
-  ast: schema.annotate({ [commandMetadataKey]: metadata }).ast,
-});
 
 /**
  * A Command is its tag and its own fields. The builders refuse a field named `_tag`, which would
@@ -61,21 +41,13 @@ export const WorkspaceCommand = <
   const rejections: ReadonlyArray<Access["rejects"][number] | Rejects[number]> =
     [...access.rejects, ...rejects];
 
-  const metadata = {
+  return Object.assign(Schema.TaggedStruct(tag, fields), {
     [WorkspaceCommandTypeId]: true as const,
     tag,
     access,
     rejects,
     error: Schema.Union(rejections),
-  };
-
-  const BaseCommand = Schema.TaggedStruct(tag, fields);
-
-  return Object.assign(
-    BaseCommand,
-    withCommandMetadataAst(BaseCommand, metadata),
-    metadata
-  );
+  });
 };
 
 /** A Command made by `WorkspaceCommand`; a hand-written object with `access` does not fit it. */
@@ -110,47 +82,11 @@ export const UserCommand = <
   tag: Tag,
   fields: Fields,
   { rejects }: { readonly rejects: Rejects }
-) => {
-  const metadata = {
+) =>
+  Object.assign(Schema.TaggedStruct(tag, fields), {
     tag,
     error: Schema.Union(rejects),
-  };
-
-  const BaseCommand = Schema.TaggedStruct(tag, fields);
-
-  return Object.assign(
-    BaseCommand,
-    withCommandMetadataAst(BaseCommand, metadata),
-    metadata
-  );
-};
-
-const readMetadataFromAnnotations = (
-  annotations: Schema.Annotations.Annotations | undefined
-): StoredCommandMetadata | undefined => {
-  const candidate = annotations?.[commandMetadataKey];
-
-  if (
-    Predicate.isObject(candidate) &&
-    Predicate.hasProperty(candidate, "tag") &&
-    Predicate.isString(candidate.tag) &&
-    Predicate.hasProperty(candidate, "error") &&
-    Schema.isSchema(candidate.error)
-  ) {
-    return {
-      tag: candidate.tag,
-      error: candidate.error,
-    };
-  }
-
-  return undefined;
-};
-
-export const getCommandMetadata = (
-  schema: Schema.Top
-): StoredCommandMetadata | undefined =>
-  readMetadataFromAnnotations(Schema.resolveAnnotations(schema)) ??
-  readMetadataFromAnnotations(schema.ast.annotations);
+  });
 
 const CommandOperationTypeId: unique symbol = Symbol.for(
   "@recount/kernel/CommandOperation"
@@ -160,8 +96,14 @@ const CommandOperationTypeId: unique symbol = Symbol.for(
  * The Operation that runs one Command. Only `makeCommandOperation` builds one, so an Operation
  * typed with it always checks the Command's access, whoever calls it.
  */
-export interface CommandOperation<Command extends CommandSchema, A> {
-  (command: Command["Type"]): Effect.Effect<A, CommandRejection<Command>>;
+export interface CommandOperation<
+  Command extends CommandSchema,
+  A,
+  ExtraErrors = never,
+> {
+  (
+    command: Command["Type"]
+  ): Effect.Effect<A, CommandRejection<Command> | ExtraErrors>;
   readonly [CommandOperationTypeId]: Command;
 }
 
@@ -174,27 +116,26 @@ export const makeCommandOperation = <
   Rejects extends ReadonlyArray<Schema.Top>,
   Command extends CommandSchema<AccessRejects, Rejects>,
   A,
+  ExtraErrors = never,
 >(
   command: Command & CommandSchema<AccessRejects, Rejects>,
   actor: WorkspaceActorShape,
   run: (
     command: Command["Type"]
-  ) => Effect.Effect<A, AccessRejects[number]["Type"] | Rejects[number]["Type"]>
-): CommandOperation<Command, A> =>
+  ) => Effect.Effect<
+    A,
+    AccessRejects[number]["Type"] | Rejects[number]["Type"] | ExtraErrors
+  >
+): CommandOperation<Command, A, ExtraErrors> =>
   Object.assign(
     (
       input: Command["Type"]
     ): Effect.Effect<
       A,
-      AccessRejects[number]["Type"] | Rejects[number]["Type"]
+      AccessRejects[number]["Type"] | Rejects[number]["Type"] | ExtraErrors
     > =>
       Effect.gen(function* () {
-        const effectiveActor = Option.getOrElse(
-          yield* VerifiedWorkspaceActor,
-          () => actor
-        );
-
-        yield* command.access.authorize(effectiveActor);
+        yield* command.access.authorize(actor);
 
         return yield* run(input);
       }),

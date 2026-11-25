@@ -1,4 +1,7 @@
-import { CreateClientCommand } from "@recount/domain/client";
+import {
+  ClientNotFoundError,
+  CreateClientCommand,
+} from "@recount/domain/client";
 import { ClientLookupRepository } from "@recount/domain/client/operations";
 import {
   LinkClientCommand,
@@ -18,24 +21,19 @@ import {
   CreateProjectCommand,
   projectDefaults,
 } from "@recount/domain/project";
-import {
-  AuthorizationError,
-  ClientId,
-  deriveUuid,
-  makeCommandOperation,
-  ProjectId,
-  WorkspaceActor,
-} from "@recount/kernel";
+import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
 import type {
+  ClientId,
   CommandOperation,
   ExternalClientId,
-  ImportId,
+  WorkspaceAccessDeniedError,
+  WorkspaceBusyError,
 } from "@recount/kernel";
-import { Array, Context, Effect, Layer } from "effect";
+import { Context, Effect, Layer } from "effect";
 
 import { LinkLookupRepository } from "#capabilities/connector";
 import { IntegrationLookupRepository } from "#capabilities/integration";
-import { CommandDispatcher } from "#sync";
+import { NestedCommandDispatcher } from "#sync";
 import type { DispatchWithin } from "#sync";
 
 import { linkExternalRecords } from "./import-links.ts";
@@ -43,16 +41,16 @@ import type { LinkedExternalProject } from "./import-links.ts";
 import { ImportReader } from "./import-reader.ts";
 import type { ExternalRecords } from "./import-reader.ts";
 
-const importChunkSize = 100;
-
 interface ImportOperationsShape {
   readonly applyIntegration: CommandOperation<
     typeof ApplyIntegrationImportCommand,
-    { imported: number; skipped: number }
+    { imported: number; skipped: number },
+    WorkspaceAccessDeniedError | WorkspaceBusyError
   >;
   readonly apply: CommandOperation<
     typeof ApplyImportCommand,
-    { imported: number }
+    { imported: number },
+    WorkspaceAccessDeniedError | WorkspaceBusyError
   >;
 }
 
@@ -65,11 +63,12 @@ export class ImportOperations extends Context.Service<
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
       const integrationLookupRepository = yield* IntegrationLookupRepository;
-      const commandDispatcher = yield* CommandDispatcher;
+      const nestedCommandDispatcher = yield* NestedCommandDispatcher;
       const linkLookupRepository = yield* LinkLookupRepository;
       const clientLookupRepository = yield* ClientLookupRepository;
       const importReader = yield* ImportReader;
 
+      // Runs inside `withTransaction`, after any other Import of the Workspace commits, so it plans against current links.
       const planImportFromLinks = Effect.fnUntraced(function* (
         externalRecords: ExternalRecords,
         externalProjectIds: ImportSelection["externalProjectIds"]
@@ -138,15 +137,12 @@ export class ImportOperations extends Context.Service<
         };
       });
 
-      const importProjectSlice = Effect.fnUntraced(function* (
-        importId: ImportId,
+      const importProjects = Effect.fnUntraced(function* (
         { provider, externalScopeId }: ExternalRecords,
         projects: ReadonlyArray<LinkedExternalProject>,
         clientIds: ReadonlyMap<ExternalClientId, ClientId>,
         dispatch: DispatchWithin<"manageProjects">
       ) {
-        let importedCount = 0;
-
         yield* Effect.forEach(
           projects,
           Effect.fnUntraced(function* (externalProject) {
@@ -169,55 +165,113 @@ export class ImportOperations extends Context.Service<
               );
             }
 
-            const projectId = ProjectId.make(
-              deriveUuid(
-                importId,
-                `project:entity:${externalProject.externalId}`
-              )
-            );
-
-            const createCommand = CreateProjectCommand.make({
-              projectId,
+            const createProjectCommand = CreateProjectCommand.make({
               clientId,
               name: externalProject.name,
               color: externalProject.color ?? projectDefaults.color,
               summary: externalProject.summary ?? projectDefaults.summary,
             });
 
-            const createReceipt = yield* dispatch(
-              createCommand,
-              `project:create:${externalProject.externalId}`
-            ).pipe(Effect.orDie);
+            yield* dispatch(createProjectCommand);
 
-            const linkCommand = LinkProjectCommand.make({
-              provider,
-              externalScopeId,
-              projectId,
-              externalProjectId: externalProject.externalId,
+            yield* dispatch(
+              LinkProjectCommand.make({
+                provider,
+                externalScopeId,
+                projectId: createProjectCommand.projectId,
+                externalProjectId: externalProject.externalId,
+              })
+            );
+          }),
+          { concurrency: 1, discard: true }
+        );
+      });
+
+      const resolveClientChoices = Effect.fnUntraced(function* (
+        { provider, externalScopeId }: ExternalRecords,
+        unlinkedClients: ReadonlyArray<{
+          readonly externalId: ExternalClientId;
+          readonly name: CreateClientCommand["name"];
+        }>,
+        choices: ImportSelection["clients"],
+        clientIds: Map<ExternalClientId, ClientId>,
+        dispatch: DispatchWithin<"manageClients" | "manageProjects">
+      ) {
+        const resolvedChoices = yield* Effect.forEach(
+          unlinkedClients,
+          Effect.fnUntraced(function* (externalClient) {
+            const choice = choices[externalClient.externalId];
+
+            if (choice === undefined) {
+              return yield* new ImportClientChoiceMissingError({
+                externalClientId: externalClient.externalId,
+              });
+            }
+
+            return { externalClient, choice };
+          }),
+          { concurrency: 1 }
+        );
+
+        const linkedTargetIds = [
+          ...new Set(
+            resolvedChoices.flatMap(({ choice }) =>
+              ClientImport.isAnyOf(["Link"])(choice) ? [choice.clientId] : []
+            )
+          ),
+        ];
+
+        const existingTargetClients =
+          yield* clientLookupRepository.listByIds(linkedTargetIds);
+
+        const existingTargetsById = new Map(
+          existingTargetClients.map((client) => [client.id, client] as const)
+        );
+
+        for (const clientId of linkedTargetIds) {
+          const targetClient = existingTargetsById.get(clientId);
+
+          if (targetClient === undefined) {
+            return yield* new ClientNotFoundError({ clientId });
+          }
+
+          if (!canAssignClient(targetClient)) {
+            return yield* new ClientNotAssignableError({ clientId });
+          }
+        }
+
+        yield* Effect.forEach(
+          resolvedChoices,
+          Effect.fnUntraced(function* ({ externalClient, choice }) {
+            const resolvedClientId = yield* ClientImport.match(choice, {
+              Create: Effect.fnUntraced(function* () {
+                const createClientCommand = CreateClientCommand.make({
+                  name: externalClient.name,
+                });
+
+                yield* dispatch(createClientCommand);
+
+                return createClientCommand.clientId;
+              }),
+              Link: ({ clientId: targetClientId }) =>
+                Effect.succeed(targetClientId),
             });
 
             yield* dispatch(
-              linkCommand,
-              `project:link:${externalProject.externalId}`
-            ).pipe(
-              // Concurrent or replayed link conflicts mean the external project is already linked.
-              Effect.catchTags({
-                "connector/ExternalProjectAlreadyLinkedError": () =>
-                  Effect.succeed("Duplicate" as const),
-                "connector/ProjectAlreadyLinkedError": () =>
-                  Effect.succeed("Duplicate" as const),
-              }),
-              Effect.orDie
+              LinkClientCommand.make({
+                provider,
+                externalScopeId,
+                clientId: resolvedClientId,
+                externalClientId: externalClient.externalId,
+              })
             );
 
-            if (createReceipt === "Applied") {
-              importedCount += 1;
-            }
+            clientIds.set(externalClient.externalId, resolvedClientId);
           }),
           { concurrency: 1, discard: true }
         );
 
-        return importedCount;
+        return yield* Effect.void;
       });
 
       return ImportOperations.of({
@@ -225,7 +279,6 @@ export class ImportOperations extends Context.Service<
           ApplyIntegrationImportCommand,
           workspaceActor,
           Effect.fn("ImportOperations.applyIntegration")(function* ({
-            importId,
             integrationId,
           }) {
             const credentials =
@@ -234,79 +287,25 @@ export class ImportOperations extends Context.Service<
             const externalRecords =
               yield* importReader.readExternalRecords(credentials);
 
-            const planned = yield* commandDispatcher
-              .withTransaction(
-                ApplyIntegrationImportCommand,
-                Effect.fnUntraced(function* (dispatch) {
-                  yield* integrationLookupRepository.getProvider(integrationId);
+            const imported = yield* nestedCommandDispatcher.withTransaction(
+              ApplyIntegrationImportCommand,
+              Effect.fnUntraced(function* (dispatch) {
+                yield* integrationLookupRepository.getExists(integrationId);
 
-                  const { plan, clientIds } = yield* planImportFromLinks(
-                    externalRecords,
-                    externalRecords.projects.map(
-                      (project) => project.externalId
-                    )
-                  );
+                const { plan, clientIds } = yield* planImportFromLinks(
+                  externalRecords,
+                  externalRecords.projects.map((project) => project.externalId)
+                );
 
-                  const firstChunk = plan.projects.slice(0, importChunkSize);
+                yield* importProjects(
+                  externalRecords,
+                  plan.projects,
+                  clientIds,
+                  dispatch
+                );
 
-                  const remainingChunks = Array.chunksOf(
-                    plan.projects.slice(importChunkSize),
-                    importChunkSize
-                  );
-
-                  const importedFirst = yield* importProjectSlice(
-                    importId,
-                    externalRecords,
-                    firstChunk,
-                    clientIds,
-                    dispatch
-                  );
-
-                  return {
-                    importedFirst,
-                    remainingChunks,
-                    clientIds,
-                  };
-                }),
-                { namespaceUuid: importId }
-              )
-              .pipe(
-                Effect.catchTag("auth/WorkspaceAccessDeniedError", () =>
-                  Effect.fail(new AuthorizationError())
-                )
-              );
-
-            let imported = planned.importedFirst;
-
-            yield* Effect.forEach(
-              planned.remainingChunks,
-              (chunk) =>
-                commandDispatcher
-                  .withTransaction(
-                    ApplyIntegrationImportCommand,
-                    Effect.fnUntraced(function* (dispatch) {
-                      yield* integrationLookupRepository.getProvider(
-                        integrationId
-                      );
-
-                      const count = yield* importProjectSlice(
-                        importId,
-                        externalRecords,
-                        chunk,
-                        planned.clientIds,
-                        dispatch
-                      );
-
-                      imported += count;
-                    }),
-                    { namespaceUuid: importId }
-                  )
-                  .pipe(
-                    Effect.catchTag("auth/WorkspaceAccessDeniedError", () =>
-                      Effect.fail(new AuthorizationError())
-                    )
-                  ),
-              { concurrency: 1, discard: true }
+                return plan.projects.length;
+              })
             );
 
             return {
@@ -319,7 +318,6 @@ export class ImportOperations extends Context.Service<
           ApplyImportCommand,
           workspaceActor,
           Effect.fn("ImportOperations.apply")(function* ({
-            importId,
             credentials,
             externalProjectIds,
             clients,
@@ -327,238 +325,31 @@ export class ImportOperations extends Context.Service<
             const externalRecords =
               yield* importReader.readExternalRecords(credentials);
 
-            const planned = yield* commandDispatcher
-              .withTransaction(
-                ApplyImportCommand,
-                Effect.fnUntraced(function* (dispatch) {
-                  const { provider, externalScopeId } = externalRecords;
+            const imported = yield* nestedCommandDispatcher.withTransaction(
+              ApplyImportCommand,
+              Effect.fnUntraced(function* (dispatch) {
+                const { plan, clientIds } = yield* planImportFromLinks(
+                  externalRecords,
+                  externalProjectIds
+                );
 
-                  const { plan, clientIds } = yield* planImportFromLinks(
-                    externalRecords,
-                    externalProjectIds
-                  );
+                yield* resolveClientChoices(
+                  externalRecords,
+                  plan.clients,
+                  clients,
+                  clientIds,
+                  dispatch
+                );
 
-                  const resolvedChoices = yield* Effect.forEach(
-                    plan.clients,
-                    Effect.fnUntraced(function* (externalClient) {
-                      const clientImport = yield* Effect.fromNullishOr(
-                        clients[externalClient.externalId]
-                      ).pipe(
-                        Effect.mapError(
-                          () =>
-                            new ImportClientChoiceMissingError({
-                              externalClientId: externalClient.externalId,
-                            })
-                        )
-                      );
+                yield* importProjects(
+                  externalRecords,
+                  plan.projects,
+                  clientIds,
+                  dispatch
+                );
 
-                      return yield* ClientImport.match(clientImport, {
-                        Create: () =>
-                          Effect.succeed({
-                            kind: "create" as const,
-                            externalClient,
-                          }),
-                        Link: Effect.fnUntraced(function* ({ clientId }) {
-                          const linkedClient =
-                            yield* clientLookupRepository.getById(clientId);
-
-                          if (!canAssignClient(linkedClient)) {
-                            return yield* new ClientNotAssignableError({
-                              clientId,
-                            });
-                          }
-
-                          return {
-                            kind: "link" as const,
-                            externalClient,
-                            clientId: linkedClient.id,
-                          };
-                        }),
-                      });
-                    }),
-                    { concurrency: 1 }
-                  );
-
-                  const firstClientBatch = resolvedChoices.slice(
-                    0,
-                    importChunkSize
-                  );
-
-                  const remainingClientChunks = Array.chunksOf(
-                    resolvedChoices.slice(importChunkSize),
-                    importChunkSize
-                  );
-
-                  yield* Effect.forEach(
-                    firstClientBatch,
-                    Effect.fnUntraced(function* (choice) {
-                      const targetClientId =
-                        choice.kind === "link"
-                          ? choice.clientId
-                          : ClientId.make(
-                              deriveUuid(
-                                importId,
-                                `client:entity:${choice.externalClient.externalId}`
-                              )
-                            );
-
-                      if (choice.kind === "create") {
-                        yield* dispatch(
-                          CreateClientCommand.make({
-                            clientId: targetClientId,
-                            name: choice.externalClient.name,
-                          }),
-                          `client:create:${choice.externalClient.externalId}`
-                        );
-                      }
-
-                      yield* dispatch(
-                        LinkClientCommand.make({
-                          provider,
-                          externalScopeId,
-                          clientId: targetClientId,
-                          externalClientId: choice.externalClient.externalId,
-                        }),
-                        `client:link:${choice.externalClient.externalId}`
-                      );
-
-                      clientIds.set(
-                        choice.externalClient.externalId,
-                        targetClientId
-                      );
-                    }, Effect.orDie),
-                    { concurrency: 1, discard: true }
-                  );
-
-                  const projectBudgetInFirstTx = Math.max(
-                    0,
-                    importChunkSize - firstClientBatch.length
-                  );
-
-                  const firstProjectBatch =
-                    remainingClientChunks.length === 0
-                      ? plan.projects.slice(0, projectBudgetInFirstTx)
-                      : [];
-
-                  const remainingProjectChunks = Array.chunksOf(
-                    plan.projects.slice(firstProjectBatch.length),
-                    importChunkSize
-                  );
-
-                  const importedFirst =
-                    firstProjectBatch.length === 0
-                      ? 0
-                      : yield* importProjectSlice(
-                          importId,
-                          externalRecords,
-                          firstProjectBatch,
-                          clientIds,
-                          dispatch
-                        );
-
-                  return {
-                    importedFirst,
-                    remainingClientChunks,
-                    remainingProjectChunks,
-                    clientIds,
-                  };
-                }),
-                { namespaceUuid: importId }
-              )
-              .pipe(
-                Effect.catchTag("auth/WorkspaceAccessDeniedError", () =>
-                  Effect.fail(new AuthorizationError())
-                )
-              );
-
-            yield* Effect.forEach(
-              planned.remainingClientChunks,
-              (clientChunk) =>
-                commandDispatcher
-                  .withTransaction(
-                    ApplyImportCommand,
-                    Effect.fnUntraced(function* (dispatch) {
-                      const { provider, externalScopeId } = externalRecords;
-
-                      yield* Effect.forEach(
-                        clientChunk,
-                        Effect.fnUntraced(function* (choice) {
-                          const targetClientId =
-                            choice.kind === "link"
-                              ? choice.clientId
-                              : ClientId.make(
-                                  deriveUuid(
-                                    importId,
-                                    `client:entity:${choice.externalClient.externalId}`
-                                  )
-                                );
-
-                          if (choice.kind === "create") {
-                            yield* dispatch(
-                              CreateClientCommand.make({
-                                clientId: targetClientId,
-                                name: choice.externalClient.name,
-                              }),
-                              `client:create:${choice.externalClient.externalId}`
-                            );
-                          }
-
-                          yield* dispatch(
-                            LinkClientCommand.make({
-                              provider,
-                              externalScopeId,
-                              clientId: targetClientId,
-                              externalClientId:
-                                choice.externalClient.externalId,
-                            }),
-                            `client:link:${choice.externalClient.externalId}`
-                          );
-
-                          planned.clientIds.set(
-                            choice.externalClient.externalId,
-                            targetClientId
-                          );
-                        }, Effect.orDie),
-                        { concurrency: 1, discard: true }
-                      );
-                    }),
-                    { namespaceUuid: importId }
-                  )
-                  .pipe(
-                    Effect.catchTag("auth/WorkspaceAccessDeniedError", () =>
-                      Effect.fail(new AuthorizationError())
-                    )
-                  ),
-              { concurrency: 1, discard: true }
-            );
-
-            let imported = planned.importedFirst;
-
-            yield* Effect.forEach(
-              planned.remainingProjectChunks,
-              (projectChunk) =>
-                commandDispatcher
-                  .withTransaction(
-                    ApplyImportCommand,
-                    Effect.fnUntraced(function* (dispatch) {
-                      const count = yield* importProjectSlice(
-                        importId,
-                        externalRecords,
-                        projectChunk,
-                        planned.clientIds,
-                        dispatch
-                      );
-
-                      imported += count;
-                    }),
-                    { namespaceUuid: importId }
-                  )
-                  .pipe(
-                    Effect.catchTag("auth/WorkspaceAccessDeniedError", () =>
-                      Effect.fail(new AuthorizationError())
-                    )
-                  ),
-              { concurrency: 1, discard: true }
+                return plan.projects.length;
+              })
             );
 
             return { imported };

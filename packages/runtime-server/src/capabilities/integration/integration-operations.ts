@@ -2,17 +2,16 @@ import {
   ConnectIntegrationCommand,
   DisconnectIntegrationCommand,
 } from "@recount/domain/integration";
-import {
-  AuthorizationError,
-  makeCommandOperation,
-  Transaction,
-  WorkspaceActor,
+import { makeCommandOperation, WorkspaceActor } from "@recount/kernel";
+import type {
+  CommandOperation,
+  WorkspaceAccessDeniedError,
+  WorkspaceBusyError,
 } from "@recount/kernel";
-import type { CommandOperation } from "@recount/kernel";
-import { WorkspaceActorVerifier } from "@recount/sync/server";
 import { Context, Effect, Layer } from "effect";
 
 import { Connectors } from "#capabilities/connector";
+import { WorkspaceTransaction } from "#sync";
 
 import { IntegrationRepository } from "./integration-repository.ts";
 import { Integration } from "./integration.ts";
@@ -20,11 +19,13 @@ import { Integration } from "./integration.ts";
 interface IntegrationOperationsShape {
   readonly connect: CommandOperation<
     typeof ConnectIntegrationCommand,
-    Integration
+    Integration,
+    WorkspaceAccessDeniedError | WorkspaceBusyError
   >;
   readonly disconnect: CommandOperation<
     typeof DisconnectIntegrationCommand,
-    void
+    void,
+    WorkspaceAccessDeniedError | WorkspaceBusyError
   >;
 }
 
@@ -36,14 +37,9 @@ export class IntegrationOperations extends Context.Service<
     IntegrationOperations,
     Effect.gen(function* () {
       const workspaceActor = yield* WorkspaceActor;
-      const workspaceActorVerifier = yield* WorkspaceActorVerifier;
-      const transaction = yield* Transaction;
+      const workspaceTransaction = yield* WorkspaceTransaction;
       const integrationRepository = yield* IntegrationRepository;
       const connectors = yield* Connectors;
-
-      const withTransaction = transaction.withTransaction(
-        workspaceActor.workspaceId
-      );
 
       return IntegrationOperations.of({
         connect: makeCommandOperation(
@@ -61,24 +57,16 @@ export class IntegrationOperations extends Context.Service<
               })
             );
 
-            return yield* withTransaction(
+            return yield* workspaceTransaction.run(
+              ConnectIntegrationCommand,
               Effect.gen(function* () {
-                const verifiedActor =
-                  yield* workspaceActorVerifier.verifyActiveActor.pipe(
-                    Effect.mapError(() => new AuthorizationError())
-                  );
-
-                yield* ConnectIntegrationCommand.access.authorize(
-                  verifiedActor
-                );
-
                 const integration =
                   yield* integrationRepository.insertIntegration(
                     Integration.make({
                       id: integrationId,
                       provider: credentials.provider,
                       createdByWorkspaceMemberId:
-                        verifiedActor.workspaceMemberId,
+                        workspaceActor.workspaceMemberId,
                     })
                   );
 
@@ -98,18 +86,16 @@ export class IntegrationOperations extends Context.Service<
           Effect.fn("IntegrationOperations.disconnect")(function* ({
             integrationId,
           }) {
-            const verifiedActor =
-              yield* workspaceActorVerifier.verifyActiveActor.pipe(
-                Effect.mapError(() => new AuthorizationError())
-              );
+            yield* workspaceTransaction.run(
+              DisconnectIntegrationCommand,
+              Effect.gen(function* () {
+                const integration =
+                  yield* integrationRepository.getById(integrationId);
 
-            yield* DisconnectIntegrationCommand.access.authorize(verifiedActor);
-
-            const integration =
-              yield* integrationRepository.getById(integrationId);
-
-            yield* integrationRepository.delete(integration);
-          }, withTransaction)
+                yield* integrationRepository.delete(integration);
+              })
+            );
+          })
         ),
       });
     })

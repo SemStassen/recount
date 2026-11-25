@@ -1,7 +1,7 @@
 {
   "version": "8",
   "dialect": "postgres",
-  "id": "2818d1a9-8de7-4164-a03a-7d770b7a48bd",
+  "id": "3fadf4d4-9913-4362-8e98-e74d9d516578",
   "prevIds": [
     "0cc782fc-5f5e-4d6c-8f2f-5abd84616a52",
     "95e4761e-07af-4ea4-bbeb-a1458033be22"
@@ -2552,34 +2552,6 @@
       "method": "btree",
       "concurrently": false,
       "name": "command_log_workspace_id_command_id_key",
-      "entityType": "indexes",
-      "schema": "public",
-      "table": "command_log"
-    },
-    {
-      "nameExplicit": true,
-      "columns": [
-        {
-          "value": "workspace_id",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        },
-        {
-          "value": "seq",
-          "isExpression": false,
-          "asc": true,
-          "nullsFirst": false,
-          "opclass": null
-        }
-      ],
-      "isUnique": false,
-      "where": null,
-      "with": "",
-      "method": "btree",
-      "concurrently": false,
-      "name": "command_log_workspace_id_seq_idx",
       "entityType": "indexes",
       "schema": "public",
       "table": "command_log"

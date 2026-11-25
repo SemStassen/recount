@@ -5,7 +5,7 @@ import { ExternalClientId, ExternalProjectId } from "@recount/kernel";
 import { Effect, Fiber, Latch, Layer, Redacted } from "effect";
 import { HttpClient, HttpClientResponse } from "effect/http";
 
-import { CommandDispatcher } from "#sync";
+import { NestedCommandDispatcher } from "#sync";
 
 import { seedUserWithWorkspaceMembership } from "../../seed/workspace-member.ts";
 import { seedWorkspace } from "../../seed/workspace.ts";
@@ -77,9 +77,9 @@ describe("Concurrent Float imports", () => {
 
         // Hold the Workspace's write order, so that both Imports must be waiting before either one reads its links.
         const lockHolder = yield* Effect.forkScoped(
-          CommandDispatcher.pipe(
-            Effect.flatMap((commandDispatcher) =>
-              commandDispatcher.withTransaction(ApplyImportCommand, () =>
+          NestedCommandDispatcher.pipe(
+            Effect.flatMap((nestedCommandDispatcher) =>
+              nestedCommandDispatcher.withTransaction(ApplyImportCommand, () =>
                 lockHeld.open.pipe(Effect.andThen(releaseLock.await))
               )
             ),

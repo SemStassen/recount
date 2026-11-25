@@ -6,7 +6,10 @@ import {
   ChangeWorkspaceMemberRoleCommand,
   LeaveWorkspaceCommand,
 } from "@recount/domain/workspace-member";
-import { AuthorizationError } from "@recount/kernel";
+import {
+  AuthorizationError,
+  WorkspaceAccessDeniedError,
+} from "@recount/kernel";
 import type { WorkspaceMemberId, WorkspaceRole } from "@recount/kernel";
 import { eq } from "drizzle-orm";
 import { Effect } from "effect";
@@ -110,7 +113,7 @@ describe("changing a Workspace Member's role", () => {
         ).pipe(Effect.flip);
 
         expect(afterDemotion).toStrictEqual(
-          new AuthorizationError({ permission: "manageWorkspaceMembers" })
+          new WorkspaceAccessDeniedError({ workspaceId: workspace.id })
         );
       }).pipe(Effect.provide(pgliteRuntimeTestLayer))
   );
@@ -177,7 +180,13 @@ describe("changing a Workspace Member's role", () => {
           Effect.flatMap((operations) =>
             operations.leave(LeaveWorkspaceCommand.make({}))
           ),
-          asWorkspaceMember(owner)
+          asWorkspaceMember({
+            ...owner,
+            actor: {
+              ...owner.actor,
+              role: "member",
+            },
+          })
         );
 
         const successorRole = yield* storedRole(
