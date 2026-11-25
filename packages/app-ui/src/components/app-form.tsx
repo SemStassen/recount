@@ -52,10 +52,10 @@ import { DateTime, Effect, Option, Schema } from "effect";
 import type { ComponentProps, PropsWithChildren } from "react";
 
 import { useRunEffect } from "#hooks/use-run-effect.ts";
+import type { RunServices } from "#hooks/use-run-effect.ts";
 import { HourlyRateInput } from "#lib/amount-input.ts";
 import type { DayRange } from "#lib/date-time-format.ts";
 import { makeMoneyFormat } from "#lib/make-money-format.ts";
-import type { ActionServices } from "#runtime/action-services.ts";
 
 import { AppCombobox } from "./app-combobox.tsx";
 import type { AppComboboxProps, AppComboboxValue } from "./app-combobox.tsx";
@@ -539,22 +539,30 @@ const appFormHook = createFormHook({
 
 export const { withForm } = appFormHook;
 
-interface UseAppFormOptions<S extends Schema.ConstraintDecoder<unknown>> {
+interface UseAppFormOptions<
+  S extends Schema.ConstraintDecoder<unknown>,
+  IsOutsideWorkspace extends boolean,
+> {
   readonly formId?: string;
+  readonly outsideWorkspace?: IsOutsideWorkspace;
   readonly schema: S;
   readonly defaultValues: S["Encoded"];
   readonly onSubmit: (props: {
     readonly value: S["Type"];
-  }) => Effect.Effect<void, never, ActionServices>;
+  }) => Effect.Effect<void, never, RunServices<IsOutsideWorkspace>>;
 }
 
-export function useAppForm<S extends Schema.ConstraintDecoder<unknown>>({
+export function useAppForm<
+  S extends Schema.ConstraintDecoder<unknown>,
+  const IsOutsideWorkspace extends boolean = false,
+>({
   formId,
+  outsideWorkspace,
   schema,
   defaultValues,
   onSubmit,
-}: UseAppFormOptions<S>) {
-  const runEffect = useRunEffect();
+}: UseAppFormOptions<S, IsOutsideWorkspace>) {
+  const runEffect = useRunEffect<IsOutsideWorkspace>({ outsideWorkspace });
 
   const options = {
     defaultValues,

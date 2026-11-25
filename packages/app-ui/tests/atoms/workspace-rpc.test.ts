@@ -18,10 +18,12 @@ import {
 } from "vite-plus/test";
 
 import { workspaceReactivityKeys } from "../../src/atoms/reactivity-keys.ts";
+import { updateUserPreferencesMutation } from "../../src/atoms/user-preferences.ts";
 import {
   workspaceMutation,
   workspaceQuery,
 } from "../../src/atoms/workspace-rpc.ts";
+import type { RunServices } from "../../src/hooks/use-run-effect.ts";
 import { AppRpcClient } from "../../src/runtime/app-rpc-client.ts";
 import { CurrentWorkspace } from "../../src/runtime/current-workspace.ts";
 import { fakeAppRpcClient } from "../harness/app-rpc-client.ts";
@@ -131,6 +133,25 @@ describe("workspace RPC context", () => {
         options: { headers: { [workspaceIdHeader]: workspaceId } },
       }))
     );
+  });
+
+  it("runs a Workspace write only inside a Workspace", () => {
+    const disconnectIntegration = workspaceMutation("integration/disconnect", {
+      reactivityKeys: workspaceReactivityKeys("integrations"),
+    });
+
+    expectTypeOf(disconnectIntegration({ id: integrationId })).not.toExtend<
+      Effect.Effect<unknown, unknown, RunServices<true>>
+    >();
+    expectTypeOf(disconnectIntegration({ id: integrationId })).toExtend<
+      Effect.Effect<unknown, unknown, RunServices<false>>
+    >();
+    expectTypeOf(disconnectIntegration({ id: integrationId })).not.toExtend<
+      Effect.Effect<unknown, unknown, RunServices<boolean>>
+    >();
+    expectTypeOf(
+      updateUserPreferencesMutation({ clockFormat: "24h" })
+    ).toExtend<Effect.Effect<unknown, unknown, RunServices<true>>>();
   });
 
   it("rejects non-Workspace RPC tags at the type level", () => {

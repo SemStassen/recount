@@ -113,6 +113,7 @@ function EnterEmailStep({
   const { email } = authRoute.useSearch();
 
   const form = useAppForm({
+    outsideWorkspace: true,
     schema: SendVerificationOtpForm,
     defaultValues: {
       email: email ?? "",
@@ -194,6 +195,7 @@ function ConfirmEmailStep({ email, backLabel, onBack }: ConfirmEmailStepProps) {
   const resumeNavigation = useResumeNavigation();
 
   const form = useAppForm({
+    outsideWorkspace: true,
     schema: CheckVerificationOtpForm,
     defaultValues: {
       otp: "",

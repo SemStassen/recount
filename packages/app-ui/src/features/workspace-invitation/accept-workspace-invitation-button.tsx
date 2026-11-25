@@ -19,6 +19,7 @@ export function AcceptWorkspaceInvitationButton({
   onBeforeAccept,
 }: AcceptWorkspaceInvitationButtonProps) {
   const form = useAppForm({
+    outsideWorkspace: true,
     schema: AcceptWorkspaceInvitationForm,
     defaultValues: {},
     onSubmit: Effect.fnUntraced(function* () {

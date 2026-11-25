@@ -14,35 +14,47 @@ import { Confirm, Navigation, Toasts } from "#runtime/action-services.ts";
 import { CurrentWorkspace } from "#runtime/current-workspace.ts";
 import { appRuntime } from "#runtime/runtime.ts";
 
-const outsideWorkspace = {
+const noWorkspace = {
   get id(): never {
     throw new Error("A Workspace write ran outside a Workspace.");
   },
 };
 
-export function useRunEffect() {
+export type RunServices<IsOutsideWorkspace extends boolean> = [
+  IsOutsideWorkspace,
+] extends [false]
+  ? ActionServices
+  : Exclude<ActionServices, CurrentWorkspace>;
+
+interface RunScope<IsOutsideWorkspace extends boolean> {
+  readonly outsideWorkspace?: IsOutsideWorkspace | undefined;
+}
+
+export function useRunEffect<const IsOutsideWorkspace extends boolean = false>(
+  scope?: RunScope<IsOutsideWorkspace>
+) {
   const router = useRouter();
   const toastManager = useToastManager();
   const confirmDialog = useConfirmDialog();
 
-  const workspaceMatch = useMatch({
+  const workspaceId = useMatch({
     from: workspaceRoute.id,
-    shouldThrow: false,
+    shouldThrow: scope?.outsideWorkspace !== true,
+    select: (match) => match.context.workspaceId,
   });
 
   const currentWorkspace =
-    workspaceMatch === undefined
-      ? outsideWorkspace
-      : { id: workspaceMatch.context.workspaceId };
+    workspaceId === undefined ? noWorkspace : { id: workspaceId };
 
   return async <A>(
-    effect: Effect.Effect<A, never, ActionServices>
+    effect: Effect.Effect<A, never, RunServices<IsOutsideWorkspace>>
   ): Promise<Exit.Exit<A>> =>
     await appRuntime.runPromiseExit(
       Effect.gen(function* () {
         const closeConfirmDialog = yield* Ref.make(Effect.void);
+        const run: Effect.Effect<A, never, ActionServices> = effect;
 
-        return yield* effect.pipe(
+        return yield* run.pipe(
           Effect.tapCause((cause) => {
             if (Cause.hasInterruptsOnly(cause)) {
               return Effect.void;
