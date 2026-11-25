@@ -54,22 +54,22 @@ const changeMemberRoleTo = (role: WorkspaceRole) => ({
   }),
 });
 
-const makeOwnerMemberAction = defineAction<ActiveWorkspaceMemberView>({
-  id: "member.make-owner",
+const assignOwnerRoleMemberAction = defineAction<ActiveWorkspaceMemberView>({
+  id: "member.assign-owner-role",
   label: { short: "Make owner", full: "Change role to owner" },
   icon: Icons.UserGroup,
   ...changeMemberRoleTo("owner"),
 });
 
-const makeAdminMemberAction = defineAction<ActiveWorkspaceMemberView>({
-  id: "member.make-admin",
+const assignAdminRoleMemberAction = defineAction<ActiveWorkspaceMemberView>({
+  id: "member.assign-admin-role",
   label: { short: "Make admin", full: "Change role to admin" },
   icon: Icons.UserGroup,
   ...changeMemberRoleTo("admin"),
 });
 
-const makeMemberMemberAction = defineAction<ActiveWorkspaceMemberView>({
-  id: "member.make-member",
+const assignMemberRoleMemberAction = defineAction<ActiveWorkspaceMemberView>({
+  id: "member.assign-member-role",
   label: { short: "Make member", full: "Change role to member" },
   icon: Icons.UserGroup,
   ...changeMemberRoleTo("member"),
@@ -143,9 +143,9 @@ const suspendMemberAction = defineAction<ActiveWorkspaceMemberView>({
 export const activeMemberActions: ReadonlyArray<
   Action<ActiveWorkspaceMemberView>
 > = [
-  makeOwnerMemberAction,
-  makeAdminMemberAction,
-  makeMemberMemberAction,
+  assignOwnerRoleMemberAction,
+  assignAdminRoleMemberAction,
+  assignMemberRoleMemberAction,
   leaveWorkspaceAction,
   suspendMemberAction,
 ];
