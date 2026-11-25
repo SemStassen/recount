@@ -90,7 +90,7 @@ export const showExitToast = Effect.fnUntraced(function* <
   A,
   E,
   const M extends PartialFailureMessages<E>,
->(exit: Exit.Exit<A, E>, options: ExitToastOptions<E, M>) {
+>(exit: Exit.Exit<A, E>, options: ExitToastOptions<A, E, M>) {
   if (Exit.isFailure(exit)) {
     yield* reportUnexpectedCause(exit.cause);
   }

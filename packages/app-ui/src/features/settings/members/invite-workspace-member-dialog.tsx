@@ -11,7 +11,6 @@ import {
   DialogTrigger,
 } from "@recount/ui/dialog";
 import { Icons } from "@recount/ui/icons";
-import { useToastManager } from "@recount/ui/toast";
 import { Exit, Schema, Effect } from "effect";
 
 import { sendWorkspaceInvitationMutation } from "#atoms/workspace-invitation.ts";
@@ -27,8 +26,6 @@ const InviteWorkspaceMemberForm = Schema.Struct({
 const inviteWorkspaceMemberDialogHandle = createDialogHandle();
 
 export function InviteWorkspaceMemberDialog() {
-  const toastManager = useToastManager();
-
   const form = useAppForm({
     formId: "invite-workspace-member",
     schema: InviteWorkspaceMemberForm,
@@ -39,6 +36,11 @@ export function InviteWorkspaceMemberDialog() {
       );
 
       yield* showExitToast(exit, {
+        success: () => ({
+          type: "success",
+          title: "Invitation sent",
+          description: `An invitation for ${value.email} has been created.`,
+        }),
         failure: "Couldn't invite member",
         errorMessages: {
           "rpc/WorkspaceInvitationAlreadyMemberError":
@@ -49,11 +51,6 @@ export function InviteWorkspaceMemberDialog() {
       if (Exit.isSuccess(exit)) {
         track({ name: "member_invited" });
         inviteWorkspaceMemberDialogHandle.close();
-        toastManager.add({
-          type: "success",
-          title: "Invitation sent",
-          description: `An invitation for ${value.email} has been created.`,
-        });
       }
     }),
   });
