@@ -8,7 +8,7 @@ import { BetterAuthClient } from "#runtime/better-auth-client.ts";
 export const endSessionAction = defineAction({
   id: "session.end",
   label: { short: "Sign out", full: "Sign out" },
-  icon: Icons.ArrowLeft,
+  icon: Icons.Logout,
   isAvailable: () => true,
   run: Effect.fnUntraced(function* () {
     const betterAuthClient = yield* BetterAuthClient;
