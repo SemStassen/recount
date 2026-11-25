@@ -25,7 +25,7 @@ interface ActionLabel {
 
 export interface Action<Subject> {
   readonly id: ActionId;
-  readonly label: ActionLabel;
+  readonly label: (subject: Subject) => ActionLabel;
   readonly icon: (typeof Icons)[keyof typeof Icons];
   readonly hotkey?: Hotkey;
   readonly isAvailable: (subject: Subject, viewer: ActionViewer) => boolean;
@@ -39,8 +39,10 @@ type RunKeyOption<Subject> = [Subject] extends [
   ? { readonly runKey?: (subject: Subject) => string }
   : { readonly runKey: (subject: Subject) => string };
 
-type ActionDefinition<Subject> = Omit<Action<Subject>, "runKey"> &
-  RunKeyOption<Subject>;
+type ActionDefinition<Subject> = Omit<Action<Subject>, "label" | "runKey"> &
+  RunKeyOption<Subject> & {
+    readonly label: ActionLabel | ((subject: Subject) => ActionLabel);
+  };
 
 const hasId = (subject: unknown): subject is { readonly id: string } =>
   Predicate.hasProperty(subject, "id") && Predicate.isString(subject.id);
@@ -49,9 +51,17 @@ export const defineAction = <Subject = undefined>(
   definition: ActionDefinition<Subject>
 ): Action<Subject> => {
   const customRunKey = definition.runKey;
+  const { label } = definition;
 
   return {
     ...definition,
+    label: (subject) => {
+      if (Predicate.isFunction(label)) {
+        return label(subject);
+      }
+
+      return label;
+    },
     runKey: (subject) => {
       if (customRunKey !== undefined) {
         return `${definition.id}:${customRunKey(subject)}`;
@@ -72,6 +82,7 @@ export function bindAction<Subject>(
 ): Action<undefined> {
   return {
     ...action,
+    label: () => action.label(subject),
     isAvailable: (_, viewer) => action.isAvailable(subject, viewer),
     run: (_, viewer) => action.run(subject, viewer),
     runKey: () => action.runKey(subject),

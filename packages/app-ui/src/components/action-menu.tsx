@@ -29,7 +29,7 @@ function ActionMenuItem<Subject>({
         runAction.run(action, subject);
       }}
     >
-      {action.label.short}
+      {action.label(subject).short}
     </MenuItem>
   );
 }

@@ -158,7 +158,7 @@ interface InactiveMemberEmail {
 
 export const inviteMemberAction = defineAction<InactiveMemberEmail>({
   id: "member.invite",
-  label: { short: "Invite", full: "Invite member again" },
+  label: ({ email }) => ({ short: `Invite ${email}`, full: `Invite ${email}` }),
   icon: Icons.Plus,
   runKey: ({ email }) => email,
   isAvailable: (_, { self }) =>

@@ -34,7 +34,7 @@ export function ActionButton<Subject>({
       }}
     >
       <action.icon />
-      {action.label.short}
+      {action.label(subject).short}
     </Button>
   );
 }
